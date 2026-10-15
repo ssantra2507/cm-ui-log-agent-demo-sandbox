@@ -128,3 +128,26 @@
     }
   }
 }
+
+::ng-deep {
+  .rule-indicator-dictionary-lookup-modal {
+
+    /*
+     * `.modal-content` fills that now-safely-bounded dialog height — the same `display: flex;
+     * flex-direction: column` shape `.select-case-modal` already uses elsewhere in this app ("stretch to
+     * the dialog, pin the footer, scroll the list internally") — instead of sizing to its own content or
+     * fighting the dialog with a height of its own. The grid section (below) then flex-grows into
+     * whatever's left: extra room on a tall screen becomes more visible grid instead of a dead gap above
+     * the footer, and the pager bar's presence/absence no longer changes the modal's total height — the
+     * grid just gives up a little of its own flex-grown space to it.
+     */
+    .modal-content {
+      height: 100% !important;
+      max-height: 100% !important;
+      min-height: 0 !important;
+      display: flex !important;
+      flex-direction: column;
+      overflow: hidden;
+    }
+  }
+}

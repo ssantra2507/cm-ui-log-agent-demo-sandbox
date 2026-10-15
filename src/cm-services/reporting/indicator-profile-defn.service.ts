@@ -87,8 +87,12 @@ export class IndicatorProfileDefnService {
   static readonly MAX_TO_RETURN = 10000;
   static readonly PAGE_SIZE = 500;
 
-  /** `SortColumn` indexes the Cache DataSet's columns: 0 = OID, 1 = Code, 2 = Description (Name). */
-  private static readonly SORT_COLUMN_INDEX: Record<IndicatorProfileSortField, number> = { Code: 1, Name: 2 };
+  /**
+   * `SortColumn` indexes the Cache DataSet's columns: 0 = OID, 1 = Code, 2 = Description (Name). This DataSet
+   * carries no `LastModified` column, so that sort field (client-side only, the landing grid's `rows()`) has
+   * no entry here — `searchProfiles` falls back to Name for it.
+   */
+  private static readonly SORT_COLUMN_INDEX: Partial<Record<IndicatorProfileSortField, number>> = { Code: 1, Name: 2 };
 
   // ---------------------------------------------------------------------------
   // Landing list — dictionary IndicatorProfiles_137 through the shared lookup
@@ -122,7 +126,7 @@ export class IndicatorProfileDefnService {
           UserOID: this.authenticationService.getUser()?.OID ?? 0,
           EpisodeOID: 0,
           Fetch: DictFetch.DefaultValue,
-          SortColumn: IndicatorProfileDefnService.SORT_COLUMN_INDEX[sortField],
+          SortColumn: IndicatorProfileDefnService.SORT_COLUMN_INDEX[sortField] ?? 2,
           SortColumnDirection: sortOrder === 1 ? SortColumnDirection.Ascending : SortColumnDirection.Descending,
           SearchColumn: 'Both',
         },

@@ -12,7 +12,7 @@
 <div class="ipd-list-page">
   <div class="d-flex flex-column pt-4 ipd-list-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
-      <cm-form-header [title]="title"></cm-form-header>
+      <cm-form-header [title]="title" [showHelp]="true" [helpDocumentKey]="helpTopic"></cm-form-header>
 
       <!-- ONE bordered card holds the toolbar, the count AND the grid+pager — matching RPTRK's own landing
            list (`report-document-definition.component.html`'s `.form-area`), not a toolbar floating on the
@@ -109,8 +109,23 @@
               <!-- Title / Last Modified (D-32, landed): `loadAllProfiles`'s `DisplayFields: IndicatorProfiles` now returns both. -->
               <th class="ipd-list__title-col">Title</th>
               <!-- No sort affordance while the column is empty (D-22): it would offer a sort that does nothing. -->
-              <th class="ipd-list__modified-col" [class.ipd-list__sortable--disabled]="!lastModifiedSortable()">
+              <th
+                class="ipd-list__modified-col"
+                [class.ipd-list__sortable]="lastModifiedSortable()"
+                [class.ipd-list__sortable--disabled]="!lastModifiedSortable()"
+                (click)="lastModifiedSortable() && onSort('LastModified')"
+              >
                 Last Modified
+                @if (lastModifiedSortable()) {
+                <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField() !== 'LastModified',
+                    'si-arrow-up': sortField() === 'LastModified' && sortOrder() === 1,
+                    'si-arrow-down': sortField() === 'LastModified' && sortOrder() === -1
+                  }"
+                ></i>
+                }
               </th>
               <th class="ipd-list__actions-col">Actions</th>
             </tr>

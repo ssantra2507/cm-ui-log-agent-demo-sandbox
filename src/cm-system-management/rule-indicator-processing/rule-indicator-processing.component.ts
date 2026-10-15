@@ -62,15 +62,12 @@ import {
 import {
   launchProcessOption,
   launchQueueOption,
-  messageToHtml,
-  MULTI_TAB_UNSAVED_CHANGES_TITLE,
-  multiTabUnsavedChangesMessage,
   RIP_HELP_KEYS,
   RIP_PAGE_TITLE,
-  singleTabUnsavedChangesMessage,
+  unsavedChangesMessage,
 } from './models/rule-indicator-processing.constants';
-import { RipNoteComponent } from './shared/note/note.component';
 import { openRipDialog } from './shared/rip-dialogs';
+import { RipNoteComponent } from './shared/note/note.component';
 import { DeleteEntriesTabComponent } from './tabs/delete-entries/delete-entries-tab.component';
 import { JobQueueTabComponent } from './tabs/job-queue/job-queue-tab.component';
 import { ProcessTabComponent } from './tabs/process/process-tab.component';
@@ -92,15 +89,34 @@ type LaunchCode = 'STP' | 'STPW';
  * outputs on the tabs, default view encapsulation.
  *
  * Decisions applied here: no page lock (T0.13 — `cleanupPage` releases nothing but caches); read-only from
- * sub-level security per code with actions hidden (T0.14); one entry access log on a fresh open and, as in
- * legacy (`CreateAccessLog(False, True)`, L4754-4756 / L4822-4824 / L4966-4968), one exit log with
- * `DataSaved = True` after the first successful action.
+ * sub-level security per code with actions hidden (T0.14); one entry Access log on a fresh open, same as
+ * legacy (`CreateAccessLog(True, False)`, L3607) — but the exit side is **not** legacy's one generic,
+ * single-shot `CreateAccessLog(False, True)` (L4754-4756 / L4822-4824 / L4966-4968): user feedback asked
+ * for a distinct audit row **every** time, typed by what actually happened and which section it touched —
+ * see the Audit (T13) section below (`logAction()`/`functionCodeOf()`), which has no legacy basis and
+ * instead follows the Create/Modify/Access convention `target-repo-standards.md §3` documents for already-
+ * migrated forms.
  */
 
-/** The shared "leaving the active section with unprocessed rows/edits" gate `ProcessTabComponent` and
- * `JobQueueTabComponent` both expose — see `sectionLeaveGate()`. */
-interface SectionLeaveGate {
-  confirmLeaveSection(onLeave: () => void): boolean;
+/** The silent, no-dialog counterpart every dirty-able tab exposes — see `revealErrorsFor()`. */
+interface ErrorRevealer {
+  revealErrors(): void;
+}
+
+/** Each dirty-able tab's own validate → submit entry point with **no** confirm dialog
+ * (`submitDirect()`), the per-tab step of `submitAllTabsDirect()`'s sequential save — the shell's own
+ * Unsaved-Changes modal already asked once, so a second per-tab "Confirm Process?"-style dialog would be
+ * redundant (user feedback). Each implementor emits `settled` on every exit, submitted or not, so the
+ * sequencer can never stall — see each tab's own `settled` output. */
+interface SequentialSaver {
+  submitDirect(): void;
+}
+
+/** Each dirty-able tab's own synchronous, no-API clear (`discardDrafts()`) — the shell's Unsaved-Changes
+ * modal's **Discard Changes**. Unlike `SequentialSaver`, nothing here waits on a network call or emits
+ * `settled`: `discardAllTabsDirect()` runs every tab's discard in one pass and closes immediately. */
+interface Discarder {
+  discardDrafts(): void;
 }
 
 @Component({
@@ -170,9 +186,6 @@ export class RuleIndicatorProcessingComponent
   private deleteState: DeleteState | null = null;
   private startState: StartState | null = null;
 
-  /** True once an action succeeded and the exit log with DataSaved was posted. */
-  private dataSaved = false;
-
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -237,27 +250,14 @@ export class RuleIndicatorProcessingComponent
   }
 
   /**
-   * The Unsaved-Changes modal's *Save Changes*. Runs the pending action of the first dirty tab — through that
-   * tab's own gate and confirm, so nothing is submitted without the user seeing it — and keeps the page open
-   * (the PDM tabs' behaviour, AB#1767619).
+   * Abstract contract (`ModuleComponent.saveForm`). `closeShell()`'s own Unsaved-Changes modal now drives
+   * both Save Changes and Discard Changes itself via `submitAllTabsDirect()` — the base `cancelForm()`
+   * couldn't be reused for this (its Discard branch is hard-coded to close with no API call, but this
+   * form's Discard Changes must also submit — user feedback) — so nothing calls this directly today.
+   * Kept as a reasonable equivalent (submit every dirty tab, then close) to satisfy the abstract contract.
    */
   public saveForm(): void {
-    const pending = this.dirtyTabIds()[0];
-    if (!pending) {
-      return;
-    }
-    this.focusTab(pending);
-    switch (pending) {
-      case RuleIndicatorProcessingTabId.Process:
-        this.processTab()?.submitPending();
-        break;
-      case RuleIndicatorProcessingTabId.JobQueue:
-        this.jobQueueTab()?.submitPending();
-        break;
-      case RuleIndicatorProcessingTabId.DeleteEntries:
-        this.deleteTab()?.submitPending();
-        break;
-    }
+    this.submitAllTabsDirect(this.dirtyTabIds());
   }
 
   // ---------------------------------------------------------------------------
@@ -416,6 +416,27 @@ export class RuleIndicatorProcessingComponent
     return this.accessibleTabs().some((tab) => tab.id === tabId);
   }
 
+  /** Drives each tab's `si-alert-triangle` icon (Member Relations' `isTabValid()` convention,
+   * `member-relations.component.html:74`) — true exactly while that tab is currently showing an inline
+   * validation error on screen (a required/invalid grid cell, or Start Daily/Weekly's `monthsBack`), not
+   * merely because the tab holds unsaved rows. Each tab computes its own `hasValidationError()` off the
+   * same touched/dirty gate its grid already renders the error on, so the icon never claims a problem
+   * the tab isn't actually showing. */
+  hasTabWarning(tabId: RuleIndicatorProcessingTabId): boolean {
+    switch (tabId) {
+      case RuleIndicatorProcessingTabId.Process:
+        return this.processTab()?.hasValidationError() ?? false;
+      case RuleIndicatorProcessingTabId.JobQueue:
+        return this.jobQueueTab()?.hasValidationError() ?? false;
+      case RuleIndicatorProcessingTabId.DeleteEntries:
+        return this.deleteTab()?.hasValidationError() ?? false;
+      case RuleIndicatorProcessingTabId.StartDailyWeekly:
+        return this.startTab()?.hasValidationError() ?? false;
+      default:
+        return false;
+    }
+  }
+
   isTabActive(tabId: RuleIndicatorProcessingTabId): boolean {
     return this.activeTabId() === tabId;
   }
@@ -502,8 +523,12 @@ export class RuleIndicatorProcessingComponent
    * Tab switching never prompts and never gates (T0.12, user feedback reaffirmed — a prior change gated
    * leaving Process / Modify Job Queue here too, but the state should just carry across silently like
    * Delete Entries' always has, not interrupt the switch with the Unsaved Changes popup). The footer
-   * Cancel / pill-X close gate (`closeShell()`, `sectionLeaveGate()`) is unaffected — that still asks,
-   * since closing the page is a different action than moving between its tabs.
+   * Cancel / pill-X close gate (`closeShell()`) is unaffected — that still asks, since closing the page
+   * is a different action than moving between its tabs.
+   *
+   * Every actual click still posts its own Access row (user feedback — distinct from the one Access entry
+   * log `logEntryAccess()` posts on first open): `logAction()` runs after `commitTabSelect()` so
+   * `activeHelpGroup()` reads the tab just switched *to*.
    */
   override onTabSelect(event): void {
     super.onTabSelect(event);
@@ -513,6 +538,7 @@ export class RuleIndicatorProcessingComponent
       return;
     }
     this.commitTabSelect(tab);
+    this.logAction(AccessLogAction.Access, this.functionCodeOf(this.activeHelpGroup()));
   }
 
   private commitTabSelect(tab: RuleIndicatorProcessingTabDescriptor): void {
@@ -521,18 +547,48 @@ export class RuleIndicatorProcessingComponent
     this.updateMyFooter({ description: tab.label });
   }
 
-  /** Process and Modify Job Queue both expose the identical `confirmLeaveSection()` gate (D-63,
-   * generalized); `closeShell()`'s footer-Cancel / pill-X gate (the only caller — tab switching itself
-   * never gates, see `onTabSelect()`) uses this to pick whichever one is mounted for the given tab, or
-   * `undefined` for Delete Entries / Start Daily-Weekly (no such gate) or a not-yet-mounted tab (the
-   * `focusSiblingCode()` fallback case) — the caller falls back to its own generic handling in that
-   * case. */
-  private sectionLeaveGate(id: RuleIndicatorProcessingTabId | null): SectionLeaveGate | undefined {
+  /** Every dirty-able tab's `ErrorRevealer`, or `undefined` for Start Daily/Weekly (never a member of
+   * `dirtyTabIds()`) or a not-yet-mounted tab. Used by `closeShell()` to surface real errors before the
+   * Unsaved-Changes modal can open. */
+  private errorRevealer(id: RuleIndicatorProcessingTabId): ErrorRevealer | undefined {
     switch (id) {
       case RuleIndicatorProcessingTabId.Process:
         return this.processTab();
       case RuleIndicatorProcessingTabId.JobQueue:
         return this.jobQueueTab();
+      case RuleIndicatorProcessingTabId.DeleteEntries:
+        return this.deleteTab();
+      default:
+        return undefined;
+    }
+  }
+
+  /** Every dirty-able tab's `SequentialSaver` — `saveForm()`'s per-step driver. `undefined` for Start
+   * Daily/Weekly (its own Save/Start Job is a separate action, not part of the dirty union) or a
+   * not-yet-mounted tab. */
+  private sequentialSaver(id: RuleIndicatorProcessingTabId): SequentialSaver | undefined {
+    switch (id) {
+      case RuleIndicatorProcessingTabId.Process:
+        return this.processTab();
+      case RuleIndicatorProcessingTabId.JobQueue:
+        return this.jobQueueTab();
+      case RuleIndicatorProcessingTabId.DeleteEntries:
+        return this.deleteTab();
+      default:
+        return undefined;
+    }
+  }
+
+  /** Every dirty-able tab's `Discarder` — `discardAllTabsDirect()`'s per-tab clear. Same availability as
+   * `sequentialSaver()`. */
+  private discarder(id: RuleIndicatorProcessingTabId): Discarder | undefined {
+    switch (id) {
+      case RuleIndicatorProcessingTabId.Process:
+        return this.processTab();
+      case RuleIndicatorProcessingTabId.JobQueue:
+        return this.jobQueueTab();
+      case RuleIndicatorProcessingTabId.DeleteEntries:
+        return this.deleteTab();
       default:
         return undefined;
     }
@@ -621,30 +677,67 @@ export class RuleIndicatorProcessingComponent
     this.theData = { ...(this.theData ?? { OID: 0 }), start: state };
   }
 
-  onProcessSucceeded(): void {
+  /** Rail click inside Process — user feedback: the Access audit row now follows the rail selection
+   * itself (Worklist Rules vs Indicators), not just the Process/Modify Job Queue tab switch. */
+  onProcessOptionSelected(group: RipGroup): void {
+    this.logAction(AccessLogAction.Access, this.functionCodeOf(group));
+  }
+
+  /** Mirrors `onProcessOptionSelected` for Modify Job Queue's own rail. */
+  onJobQueueOptionSelected(group: RipGroup): void {
+    this.logAction(AccessLogAction.Access, this.functionCodeOf(group));
+  }
+
+  /** User feedback — Create, named by which section (Worklist Rules vs Indicators) was actually processed. */
+  onProcessSucceeded(group: RipGroup): void {
     this.queueStale.set(true);
+    this.logAction(AccessLogAction.Create, this.functionCodeOf(group));
     this.afterAction();
   }
 
-  onModifySucceeded(): void {
+  /** Mirrors `onProcessSucceeded` on a failed submit (user feedback: audit on API failure too). */
+  onProcessFailed(group: RipGroup): void {
+    this.logAction(AccessLogAction.Create, this.functionCodeOf(group));
+  }
+
+  /** User feedback — Modify, named by which section was actually modified. */
+  onModifySucceeded(group: RipGroup): void {
+    this.logAction(AccessLogAction.Modify, this.functionCodeOf(group));
     this.afterAction();
   }
 
+  onModifyFailed(group: RipGroup): void {
+    this.logAction(AccessLogAction.Modify, this.functionCodeOf(group));
+  }
+
+  /** User feedback — Delete Entries logs as Modify, not Delete (it never touches Indicators, hence the
+   * fixed STPW). */
   onDeleteSucceeded(): void {
+    this.logAction(AccessLogAction.Modify, MidasFunctions.STPW);
     this.afterAction();
   }
 
+  onDeleteFailed(): void {
+    this.logAction(AccessLogAction.Modify, MidasFunctions.STPW);
+  }
+
+  /** User feedback — Create; Start Job isn't scoped to one section (it runs the whole queue), so this
+   * logs under the page's own launch function code rather than a derived one. */
   onJobStarted(): void {
+    this.logAction(AccessLogAction.Create, this.functionCode);
     this.afterAction();
+  }
+
+  onJobStartFailed(): void {
+    this.logAction(AccessLogAction.Create, this.functionCode);
   }
 
   onQueueLoaded(): void {
     this.queueStale.set(false);
   }
 
-  /** Each tab has already cleared its own drafts (and re-emitted); this logs and persists. */
+  /** Each tab has already cleared its own drafts (and re-emitted); this persists the pill and dirty state. */
   private afterAction(): void {
-    this.markDataSaved();
     this.refreshDirty();
     this.saveDataToSessionStorage();
   }
@@ -675,7 +768,16 @@ export class RuleIndicatorProcessingComponent
     ) {
       ids.push(RuleIndicatorProcessingTabId.Process);
     }
-    if ((this.jobQueueState?.editedOptions?.length ?? 0) > 0) {
+    // `editedOptions` alone is sticky (JobQueueTabComponent.optionHasDrafts()'s own comment) — an option
+    // emptied back to zero via onRemove() stays listed until Discard or a successful Modify. `draftsByOption`
+    // is only ever populated for edited options (buildState()), but its row arrays always reflect the
+    // option's *current* grid content, so checking those counts (not just the edited list's length) keeps
+    // an emptied-out option from reading as dirty here.
+    if (
+      Object.values(this.jobQueueState?.draftsByOption ?? {}).some(
+        (draft) => (draft?.primary?.length ?? 0) > 0 || (draft?.secondary?.length ?? 0) > 0
+      )
+    ) {
       ids.push(RuleIndicatorProcessingTabId.JobQueue);
     }
     if (this.deleteState && Object.values(this.deleteState.rowsByOption ?? {}).some((rows) => (rows?.length ?? 0) > 0)) {
@@ -692,51 +794,119 @@ export class RuleIndicatorProcessingComponent
     this.closeShell(false);
   }
 
+  /** `submitAllTabsDirect()`'s remaining tabs to submit, in fixed tab order — only ever non-empty
+   * mid-sequence. A plain footer-button Save on one tab also fires that tab's `settled` output, but
+   * finds this queue empty and is a no-op (see `onTabSettled()`). */
+  private sequentialSaveQueue: RuleIndicatorProcessingTabId[] = [];
+  /** True while the current sequence should close the pill once the queue drains — set only when
+   * `submitAllTabsDirect()` actually had something to submit, so `onTabSettled()`'s own trailing call
+   * (after the last tab's submit settles) knows to call `leavePage()` instead of silently stopping. */
+  private closingAfterSequentialSave = false;
+
   /**
-   * The one gate every close goes through (footer Cancel, pill X). Process or Modify Job Queue alone
-   * dirty defers to its own `confirmLeaveSection()` (user feedback — the generic single-tab modal below
-   * only ever named the tab, not which option(s) under it actually hold rows/edits, and offered a plain
-   * "Save Changes" instead of "Process"/"Modify"), falling back to that generic modal when the tab isn't
-   * mounted (same "before the tab exists" fallback `focusSiblingCode()` uses); two or more dirty tabs get
-   * the multi-tab warning naming them; one other dirty tab gets the base Unsaved-Changes modal naming it;
-   * otherwise the page just closes (`cancelForm` → `leavePage` → `cleanupPage`).
+   * The one gate every close goes through (footer Cancel, pill X — CF-005 — both route here). First,
+   * **validate every dirty tab**: reveal real errors (`revealErrors()`) and, if any tab is still showing
+   * one, navigate to it and stop — same `hasTabWarning()`/`focusTab()` convention used everywhere else on
+   * this page; no modal for this step, the warning icon + the field's own inline error is the message.
+   * No tab dirty just closes immediately (`leavePage` → `cleanupPage`, nothing to ask about). Once every
+   * dirty tab is confirmed valid, shows this shell's own Unsaved-Changes modal (`openRipDialog`, the same
+   * `MessageComponent`/button shape System Security's reference and this page's own `sectionSwitchMessage`
+   * dialog both use) naming every changed tab, with **Cancel / Discard Changes / Save Changes**: **Save
+   * Changes** calls `submitAllTabsDirect()` (submits every changed tab's API, no per-tab confirm, then
+   * closes); **Discard Changes** calls `discardAllTabsDirect()` (clears every changed tab's drafts with
+   * **no** API call at all, then closes — user feedback explicitly reversed an earlier instruction that
+   * Discard should also submit); **Cancel** (or a dismiss) just closes the dialog, nothing changes. This
+   * is why the base `ModuleComponent.cancelForm()` modal isn't reused here even though its button shape
+   * matches — this page's own Save/Discard button bodies both diverge from its hard-coded behaviour.
    */
   private closeShell(closeDirtyForm: boolean): void {
-    if (!closeDirtyForm) {
-      const dirty = this.dirtyTabIds();
-      const gatedTab = dirty.length === 1 ? this.sectionLeaveGate(dirty[0]) : undefined;
-      if (gatedTab) {
-        gatedTab.confirmLeaveSection(() => this.cancelForm(this.theForm, this.theData, this.accessLog, true));
-        return;
-      }
-      const names = dirty.map((id) => this.tabLabel(id));
-      if (names.length > 1) {
-        this.confirmMultiTabUnsavedChanges(names);
-        return;
-      }
-      if (names.length === 1) {
-        this.cancelForm(this.theForm, this.theData, this.accessLog, false, messageToHtml(singleTabUnsavedChangesMessage(names[0])));
-        return;
-      }
-    }
-    this.cancelForm(this.theForm, this.theData, this.accessLog, closeDirtyForm);
-  }
-
-  /** Re-entrancy guarded like `cancelForm`: a double Cancel / Cancel racing the pill X opens one modal. */
-  private confirmMultiTabUnsavedChanges(names: string[]): void {
-    if (this.modalService.getModalsCount() !== 0) {
+    if (closeDirtyForm) {
+      this.cancelForm(this.theForm, this.theData, this.accessLog, true);
       return;
     }
-    openRipDialog(this.modalService, MULTI_TAB_UNSAVED_CHANGES_TITLE, multiTabUnsavedChangesMessage(names), MessageIcon.warning, [
-      { text: 'Cancel', value: 'cancel', role: 'cancel', type: MessageButtonType.tertiary },
-      { text: 'Discard Changes', value: 'discard', role: 'confirm', type: MessageButtonType.secondary },
-    ])
+    const dirty = this.dirtyTabIds();
+    dirty.forEach((id) => this.errorRevealer(id)?.revealErrors());
+    const invalid = dirty.find((id) => this.hasTabWarning(id));
+    if (invalid) {
+      this.focusTab(invalid);
+      return;
+    }
+    if (!dirty.length) {
+      this.leavePage(this.theData, this.accessLog);
+      return;
+    }
+    // Same "don't stack a second dialog" guard the base `cancelForm()` applies before its own
+    // Unsaved-Changes modal — without it, a second Cancel (footer or pill X) while the first dialog is
+    // still open would pop a duplicate on top of it.
+    if (this.modalService.getModalsCount() > 0) {
+      return;
+    }
+    openRipDialog(
+      this.modalService,
+      'Unsaved Changes',
+      unsavedChangesMessage(dirty.map((id) => this.tabLabel(id))),
+      MessageIcon.warning,
+      [
+        { text: 'Cancel', value: 'cancel', role: 'cancel', type: MessageButtonType.tertiary },
+        { text: 'Discard Changes', value: 'discard', role: 'confirm', type: MessageButtonType.secondary },
+        { text: 'Save Changes', value: 'save', role: 'confirm', type: MessageButtonType.primary },
+      ]
+    )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((choice) => {
-        if (choice === 'discard') {
-          this.cancelForm(this.theForm, this.theData, this.accessLog, true);
+        if (choice === 'save') {
+          this.submitAllTabsDirect(dirty);
+        } else if (choice === 'discard') {
+          this.discardAllTabsDirect(dirty);
         }
       });
+  }
+
+  /**
+   * Walks every tab in `dirty` one at a time — each one's own `submitDirect()` (validate + `POST`, no
+   * confirm dialog, the shell's own Unsaved-Changes modal already asked once) — and closes the pill once
+   * the whole queue has drained. Driven by both the Unsaved-Changes modal's **Save Changes**
+   * (`closeShell()`) and the abstract `saveForm()` contract.
+   */
+  private submitAllTabsDirect(dirty: RuleIndicatorProcessingTabId[]): void {
+    this.sequentialSaveQueue = [...dirty];
+    this.closingAfterSequentialSave = this.sequentialSaveQueue.length > 0;
+    this.advanceSequentialSave();
+  }
+
+  /**
+   * The Unsaved-Changes modal's **Discard Changes** — clears every dirty tab's drafts with no API call
+   * at all (user feedback: Discard must not call any API, discard everything, and close), then closes
+   * the pill immediately. Unlike `submitAllTabsDirect()`, this has nothing to wait on — no network call,
+   * no per-tab dialog — so every tab is discarded in one synchronous pass rather than queued.
+   */
+  private discardAllTabsDirect(dirty: RuleIndicatorProcessingTabId[]): void {
+    dirty.forEach((id) => this.discarder(id)?.discardDrafts());
+    this.leavePage(this.theData, this.accessLog);
+  }
+
+  private advanceSequentialSave(): void {
+    const next = this.sequentialSaveQueue.shift();
+    if (!next) {
+      if (this.closingAfterSequentialSave) {
+        this.closingAfterSequentialSave = false;
+        this.leavePage(this.theData, this.accessLog);
+      }
+      return;
+    }
+    this.focusTab(next);
+    this.sequentialSaver(next)?.submitDirect();
+  }
+
+  /** Every `SequentialSaver`'s `settled` output routes here (see each tab's template binding). Only
+   * advances the queue mid-sequence (including the trailing call that closes the pill once the queue has
+   * drained) — a standalone footer-button Save on one tab also fires this, but finds both the queue
+   * empty and `closingAfterSequentialSave` false, so it's a no-op. */
+  onTabSettled(): void {
+    if (this.sequentialSaveQueue.length === 0 && !this.closingAfterSequentialSave) {
+      return;
+    }
+    this.advanceSequentialSave();
   }
 
   // ---------------------------------------------------------------------------
@@ -745,29 +915,50 @@ export class RuleIndicatorProcessingComponent
 
   /** Entry log once per fresh open (legacy `CreateAccessLog(True, False)`, L3607). */
   private logEntryAccess(): void {
-    const log = this.buildAccessLog(AccessLogAction.Access, undefined);
+    const log = this.buildAccessLog(AccessLogAction.Access, undefined, this.functionCode);
     log.EntryLog = true;
     log.OID = 0;
     this.postAccessLog(log, true);
   }
 
   /**
-   * After the **first** successful Process / Modify / Delete / Start Job, the exit log with `DataSaved = True`
-   * (legacy `CreateAccessLog(False, True)` behind `LogAccessExitGenerically`, which it then switches off).
-   * Posted at the action, not on close, and not on a subscription that teardown can cancel (CF-034).
+   * User feedback (no legacy basis — see `target-repo-standards.md §3`'s audit matrix for the convention
+   * this follows instead; the exact mechanics mirror `IndicatorProfileDefinitionComponent.logDelete()`,
+   * the reference implementation): every Process / Modify / Delete / Start Job — success **or** failure —
+   * gets its own brand-new, self-contained entry+exit pair. The entry call (`Access`, `OID` 0) opens a
+   * fresh row and returns *that pair's own* id; the exit call (`OID` = the id just returned) closes that
+   * same row as the real action, with `DataSaved` following from it. Correlating to the page's own
+   * `AccessLogID` (the one entry log `logEntryAccess()` posts on open) was the bug — every action ended up
+   * updating *that* row instead of creating its own, so later actions overwrote earlier ones. A plain
+   * `Access` (tab click) is the entry call alone — nothing to close. Each row still names which section
+   * (Worklist Rules → STPW, Indicators → STP) the action actually touched.
    */
-  private markDataSaved(): void {
-    if (this.dataSaved) {
+  private logAction(action: AccessLogAction, functionCode: MidasFunctions): void {
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
       return;
     }
-    this.dataSaved = true;
-    this.postAccessLog(this.buildAccessLog(AccessLogAction.Modify, this.AccessLogID), false);
+    this.accesslogService.addAuditLog(this.buildAccessLog(AccessLogAction.Access, 0, functionCode)).subscribe({
+      next: (pairLogID: number) => {
+        if (action === AccessLogAction.Access) {
+          return;
+        }
+        this.accesslogService.addAuditLog(this.buildAccessLog(action, pairLogID, functionCode)).subscribe({
+          error: (err) => console.error('Error adding audit log', err),
+        });
+      },
+      error: (err) => console.error('Error adding audit log', err),
+    });
   }
 
-  private buildAccessLog(action: AccessLogAction, oid: number | undefined): AccessLog {
+  /** Worklist Rules → STPW, Indicators → STP — the mirror of `activeHelpGroup()`'s own reverse mapping. */
+  private functionCodeOf(group: RipGroup): MidasFunctions {
+    return group === 'Indicators' ? MidasFunctions.STP : MidasFunctions.STPW;
+  }
+
+  private buildAccessLog(action: AccessLogAction, oid: number | undefined, functionCode: MidasFunctions): AccessLog {
     const log = this.accesslogService.setAccessLogAction(action, oid, GetDefaultAccessLog());
-    log.FunctionCode = this.functionCode;
-    log.GenericID = this.functionCode;
+    log.FunctionCode = functionCode;
+    log.GenericID = functionCode;
     log.EncounterOID = 0;
     log.PatientOID = 0;
     log.EmployeeOID = 0;
@@ -808,7 +999,6 @@ export class RuleIndicatorProcessingComponent
       selectedTab: this.selectedTab,
       accessLogID: this.AccessLogID,
       isDirty: this.isDirty,
-      dataSaved: this.dataSaved,
     };
   }
 
@@ -836,7 +1026,6 @@ export class RuleIndicatorProcessingComponent
       deleteEntries: this.deleteState ?? undefined,
       start: this.startState ?? undefined,
     };
-    this.dataSaved = stored.dataSaved === true;
 
     if (stored.activeTabId && this.accessibleTabs().some((tab) => tab.id === stored.activeTabId)) {
       this.activeTabId.set(stored.activeTabId);

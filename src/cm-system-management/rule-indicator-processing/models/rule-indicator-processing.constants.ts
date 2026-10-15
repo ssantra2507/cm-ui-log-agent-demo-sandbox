@@ -237,10 +237,11 @@ export const duplicateTermMessage = (names: string[]): string =>
   `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} already in the list.`;
 
 /** Months Back integer errors — BR-12's grid rule is `NonNegativeInteger`, no upper bound (user feedback:
- * the "0 to 99" wording wrongly implied a cap that was never part of this rule); T0.5's unrelated Start
- * Daily/Weekly control still caps at 99. */
+ * the "0 to 99" wording wrongly implied a cap that was never part of this rule). Start Daily/Weekly's own
+ * control (T0.5) still caps at 99, but — user feedback — also accepts 0 (not just 1-99: the
+ * `IND-MONTHS TO REFRESH WEEKLY` site parameter can itself be 0, meaning "current month only"). */
 export const MONTHS_BACK_GRID_INVALID = 'Enter a non-negative integer.';
-export const MONTHS_BACK_START_INVALID = 'Enter a whole number from 1 to 99.';
+export const MONTHS_BACK_START_INVALID = 'Enter a whole number from 0 to 99.';
 export const REQUIRED_MESSAGE = 'Required';
 
 export const RIP_WARNING_TITLE = 'Midas';
@@ -377,11 +378,10 @@ export const DEFAULT_MONTHS_TO_REFRESH_WEEKLY = '3';
 // Close gate (T6) — the same wording the PDM shell uses, so the two multi-tab shells read alike.
 // ---------------------------------------------------------------------------
 
-export const MULTI_TAB_UNSAVED_CHANGES_TITLE = 'Unsaved Changes';
-export const multiTabUnsavedChangesMessage = (tabNames: string[]): string =>
-  `You have unsaved changes in the following tabs:\n${tabNames.join('\n')}\nPlease complete or clear the required actions in those tabs before closing.`;
-export const singleTabUnsavedChangesMessage = (tabName: string): string =>
-  `You have unsaved changes in the following tab:\n${tabName}\nWould you like to save your changes before closing this page?`;
+/** Names every tab the Unsaved-Changes modal's save would cover (user feedback — the generic base
+ * message didn't say which tab(s), or how many, held changes). */
+export const unsavedChangesMessage = (tabNames: string[]): string =>
+  `You have unsaved changes in the following tab${tabNames.length > 1 ? 's' : ''}:\n${tabNames.join(', ')}\nWould you like to save your changes before closing this page?`;
 
 /** Escapes a plain string for the modal's `[innerHTML]` sink, keeping its line breaks. */
 export const messageToHtml = (text: string): string =>

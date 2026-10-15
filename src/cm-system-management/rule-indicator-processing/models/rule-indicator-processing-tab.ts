@@ -100,8 +100,6 @@ export interface RuleIndicatorProcessingStorageEntity extends PillEntity {
   theData: RuleIndicatorProcessingEntity;
   activeTabId: RuleIndicatorProcessingTabId;
   selectedTab: string;
-  /** True once any action succeeded on this pill (the Modify exit log has been posted). */
-  dataSaved: boolean;
 }
 
 /** One tab's static definition. */

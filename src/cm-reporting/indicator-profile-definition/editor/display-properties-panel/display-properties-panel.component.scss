@@ -30,16 +30,22 @@
     overflow-y: auto;
     padding: 1rem;
   }
-
-  &__footer {
-    flex: 0 0 auto;
-    padding: 0.75rem 1rem;
-    border-top: 1px solid var(--alloy-alias-color-border-subtle);
-  }
 }
 
 .ipd-color {
   gap: 0.5rem;
+}
+
+/*
+ * The global `label { padding-top: .5rem }` (cm-core/styles/controls.scss) also hits Alloy's radio labels,
+ * pushing the option text below its circle (same fix as nhsn-recomputation.component.scss).
+ */
+:host ::ng-deep sympl-radio-group .sympl-radio {
+  align-items: center;
+}
+
+:host ::ng-deep sympl-radio-group .sympl-radio__label {
+  padding-top: 0;
 }
 
 /* Same shape as edit-title-modal.component.scss's `.color-selector` — the in-app colour-input precedent. */

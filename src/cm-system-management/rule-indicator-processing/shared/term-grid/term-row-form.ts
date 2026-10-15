@@ -53,6 +53,15 @@ export const buildTermRow = (cv: CMValidators, kind: TermGridKind, row: DraftRow
 export const buildTermArray = (cv: CMValidators, kind: TermGridKind, rows: DraftRow[], disabled = false): TermRowArray =>
   new FormArray<TermRowGroup>((rows ?? []).map((row) => buildTermRow(cv, kind, row, disabled)));
 
+/** True when a row is both invalid and would actually render its inline error — term-grid.component.ts's
+ * own gate for `cellError()`/the red field state, so a tab-level "has an error on screen" signal matches
+ * exactly what the grid is showing, not just "has an invalid control somewhere". */
+export const rowHasVisibleError = (row: TermRowGroup): boolean => row.invalid && (row.touched || row.dirty);
+
+/** True when any row of the array currently shows a visible error (see `rowHasVisibleError`). */
+export const arrayHasVisibleError = (array: TermRowArray | null | undefined): boolean =>
+  (array?.controls ?? []).some(rowHasVisibleError);
+
 /** Reads a grid back as plain draft rows (raw value, so disabled read-only rows are kept too). */
 export const rowsFromArray = (array: TermRowArray | null | undefined): DraftRow[] =>
   (array?.getRawValue() ?? []).map((value) => ({

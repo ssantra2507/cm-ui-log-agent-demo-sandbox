@@ -206,7 +206,11 @@ export class IndicatorProfileEditorComponent
    * Confirm (this template branch only renders pre-Confirm, so `copyFromOID` reading stale after Confirm is
    * moot). The confirmed/compact header's own re-edit path is `profile-detail-modal`'s own `codeEditable()`.
    */
-  protected readonly codeEditable = computed(() => !this.readOnly() && !this.copyFromDraft()?.OID && this.copyFromOID === 0);
+  protected readonly codeEditable = computed(() => {
+    this.formTick();
+    const hasName = !!`${this.theForm?.get('Name')?.value ?? ''}`.trim();
+    return hasName && !this.readOnly() && !this.copyFromDraft()?.OID && this.copyFromOID === 0;
+  });
   // `cm-dictionary`'s own `[dictionary]` input is the DictionaryEnum KEY name (CommonDictionaryComponent does
   // `dictionaryList[this.dictionary]`, i.e. `DictionaryEnum['IndicatorProfiles']`, to resolve the actual
   // `IndicatorProfiles_137` string the server needs) — passing `DictionaryEnum.IndicatorProfiles` itself hands
@@ -227,8 +231,13 @@ export class IndicatorProfileEditorComponent
   /** Every crosstab variable currently valid for the selected indicators — the checklist's full set. */
   protected readonly availableCrosstabVariables = signal<DictTerm[]>([]);
 
-  /** Delete: an existing profile, editable (`common-layout-pattern.md` §4 — a `computed()`, invoked with parens). */
-  protected readonly showDeleteButton = computed(() => this.profileOIDSignal() > 0 && !this.readOnly());
+  /**
+   * Delete: only for a profile reached by **Open** (editing an existing record), editable
+   * (`common-layout-pattern.md` §4 — a `computed()`, invoked with parens). Create and Duplicate never offer it —
+   * {@link enteredViaOpen} is fixed at load, so Delete does not pop in mid-session the moment a brand-new or
+   * duplicated profile is first saved; it only appears once the user actually re-opens that saved record.
+   */
+  protected readonly showDeleteButton = computed(() => this.enteredViaOpen && !this.readOnly());
 
   protected readonly headerTitle = computed(() => {
     this.formTick();
@@ -275,6 +284,8 @@ export class IndicatorProfileEditorComponent
   private newNonce = 0;
   private dupNonce = 0;
   private isNewRecord = false;
+  /** Fixed at load from the route (`:ProfileOID` a real OID, not a `new-`/`dup-` nonce) — see {@link showDeleteButton}. */
+  protected enteredViaOpen = false;
   private lockId = 0;
   private lockMessageShown = false;
   private loaded = false;
@@ -356,7 +367,7 @@ export class IndicatorProfileEditorComponent
   protected override getReactiveForm(): UntypedFormGroup {
     const cv = this.customValidators;
     return this.fb.group({
-      Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(80)]],
+      Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(50)]],
       Code: [''],
       ProfileTitle: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(60)]],
       Comments: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(240)]],
@@ -524,6 +535,7 @@ export class IndicatorProfileEditorComponent
     const newMatch = /^new-(\d+)$/.exec(raw);
     const dupMatch = /^dup-(\d+)-(\d+)$/.exec(raw);
     this.profileOID = newMatch || dupMatch ? 0 : Number(raw) || 0;
+    this.enteredViaOpen = !newMatch && !dupMatch && this.profileOID > 0;
     this.newNonce = newMatch ? Number(newMatch[1]) || 0 : 0;
     this.copyFromOID = dupMatch ? Number(dupMatch[1]) || 0 : 0;
     this.dupNonce = dupMatch ? Number(dupMatch[2]) || 0 : 0;
@@ -670,19 +682,19 @@ export class IndicatorProfileEditorComponent
 
   /**
    * Loads the record and takes its lock. Create calls `…Get(0)` for its server-side side effect (it resets the
-   * session crosstab node and returns null by design) and reserves a Code; Duplicate additionally fetches the
-   * source's whole graph with `…Copy` (`D-14`) and merges it over the blank record ({@link applyCopyFrom}).
+   * session crosstab node and returns null by design); Duplicate additionally fetches the source's whole graph
+   * with `…Copy` (`D-14`) and merges it over the blank record ({@link applyCopyFrom}). The Code is deliberately
+   * **not** reserved here — only once Description is actually provided and Confirm is clicked
+   * ({@link confirmHeader}), not the moment a blank "Create profile" page loads.
    */
   private loadProfile(): void {
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     const target = this.profileService.get(this.profileOID, this.functionCode);
     const source = this.copyFromOID > 0 ? this.profileService.copy(this.copyFromOID) : of(null as IndicatorProfiles | null);
-    const code = this.isNewRecord ? this.profileService.reserveCode() : of('');
 
-    this.subSink.sink = forkJoin({ target, source, code }).subscribe({
-      next: ({ target: profile, source: copy, code: reserved }) => {
+    this.subSink.sink = forkJoin({ target, source }).subscribe({
+      next: ({ target: profile, source: copy }) => {
         this.spinner?.hide();
-        this.reservedCode = reserved ?? '';
 
         if (!this.handleLockInfo(profile)) {
           this.releaseReservedCode();
@@ -778,7 +790,7 @@ export class IndicatorProfileEditorComponent
       OID: blank.OID ?? 0,
       LockID: blank.LockID ?? 0,
       LockMessage: blank.LockMessage ?? '',
-      Name: `Copy of ${sourceName || source.Name || ''}`.trim().slice(0, 80),
+      Name: `Copy of ${sourceName || source.Name || ''}`.trim().slice(0, 50),
       Code: '',
       DateLastUpdate: undefined,
       UpdateBy: undefined,
@@ -1286,6 +1298,9 @@ export class IndicatorProfileEditorComponent
   // ---------------------------------------------------------------------------
 
   protected toggleSettings(): void {
+    if (!this.headerConfirmed()) {
+      return;
+    }
     if (this.openPanel() === 'settings') {
       this.closePanel();
       return;
@@ -1349,6 +1364,9 @@ export class IndicatorProfileEditorComponent
    * Display properties → the row's hidden columns, in legacy's encodings (CF-018). Mirrors `ApplyFormat`
    * (:1036-1063): colour written only when it changed (named colours already stored are left verbatim); the four
    * font members written together only when the font changed, keeping the stored face and script.
+   *
+   * Fired on every valid edit (the panel has no Apply button) — the grid row must reflect color/weight/size
+   * live, so the panel stays open and does **not** close itself here; only the header's X closes it.
    */
   protected applyFormat(change: IndicatorFormatChange): void {
     const row = this.panelRow();
@@ -1370,7 +1388,7 @@ export class IndicatorProfileEditorComponent
     row.updateValueAndValidity();
     row.markAsDirty();
     this.theForm.markAsDirty();
-    this.closePanel();
+    this.cd?.markForCheck();
   }
 
   /** Settings → Apply: the controls are bound live, so Apply only validates and closes. */
@@ -1406,22 +1424,65 @@ export class IndicatorProfileEditorComponent
   }
 
   /**
-   * Confirm on the inline header: validates Description (the one required field), applies a picked Copy From,
-   * then switches to the compact header and un-greys Indicators/Crosstab. Not a save — Save/Save & close remain
-   * separate, in the footer.
+   * Confirm on the inline header: validates Description (the one required field — the error renders directly
+   * under that field, `submittedInvalid` gating it the same way a save attempt does elsewhere), applies a
+   * picked Copy From, then switches to the compact header and un-greys Indicators/Crosstab. Not a save —
+   * Save/Save & close remain separate, in the footer. The Confirm button itself is never disabled on
+   * `nameInvalid()` — this check is what surfaces the error instead of a button that's silently unclickable.
+   *
+   * Also where the Code gets reserved for a new/duplicated record (`D-20`) — deferred from page load to here,
+   * so a blank "Create profile" page never allocates a Code the user may abandon.
    */
   protected confirmHeader(): void {
     if (this.theForm.get('Name')?.invalid) {
       this.theForm.get('Name')?.markAsTouched();
       this.submittedInvalid = true;
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.cd?.detectChanges();
       return;
     }
+    this.submittedInvalid = false;
     const copyFrom = this.copyFromDraft();
     this.copyFromDraft.set(null);
-    this.headerConfirmed.set(true);
-    if (copyFrom?.OID) {
-      this.confirmCopyFrom(copyFrom);
+
+    this.ensureCodeReserved(() => {
+      this.headerConfirmed.set(true);
+      if (copyFrom?.OID) {
+        this.confirmCopyFrom(copyFrom);
+      }
+      this.cd?.detectChanges();
+    });
+  }
+
+  /**
+   * Tab-out of Description — Code auto-populates right away rather than waiting for Confirm: a value typed
+   * and left (blur) is enough, matching legacy's own "Code assigned as soon as Description is entered" feel.
+   */
+  protected onDescriptionBlur(): void {
+    if (`${this.theForm.get('Name')?.value ?? ''}`.trim()) {
+      this.ensureCodeReserved();
     }
+  }
+
+  /**
+   * Reserves this new/duplicated record's Code (`D-20`) exactly once, the first time it's actually needed —
+   * either on Description blur or (if that never fired, e.g. a pasted value with no blur) on Confirm — never
+   * eagerly on page load. `then` runs either way: a reservation failure is a convenience lost, not a gate.
+   */
+  private ensureCodeReserved(then?: () => void): void {
+    if (!this.isNewRecord || this.reservedCode) {
+      then?.();
+      return;
+    }
+    this.subSink.sink = this.profileService.reserveCode().subscribe({
+      next: (reserved) => {
+        this.reservedCode = reserved ?? '';
+        this.theForm.get('Code')?.setValue(this.reservedCode, { emitEvent: false });
+        this.cd?.detectChanges();
+        then?.();
+      },
+      error: () => then?.(),
+    });
   }
 
   /** The toolbar's own Help — same `HelpService` call `cm-form-header`'s built-in icon makes (`:onHelp`). */
@@ -1472,9 +1533,6 @@ export class IndicatorProfileEditorComponent
     if (result.code !== this.theForm.get('Code')?.value) {
       this.theForm.get('Code')?.setValue(result.code);
       this.theForm.get('Code')?.markAsDirty();
-    }
-    if (result.copyFrom?.OID) {
-      this.confirmCopyFrom(result.copyFrom);
     }
   }
 
@@ -1607,9 +1665,10 @@ export class IndicatorProfileEditorComponent
     if (!this.indicators.controls.some((row) => this.rowHasContent(row))) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('noIndicators');
-      this.showBlockingMessage(
-        'Indicator Profile',
-        'A response is required in the indicator field. At least one indicator must be entered.'
+      this.toastService.genericToast(
+        'Cannot Save Form',
+        'A response is required in the indicator field. At least one indicator must be entered.',
+        'error'
       );
       return;
     }
@@ -1617,9 +1676,6 @@ export class IndicatorProfileEditorComponent
     if (!this.theForm.valid) {
       this.processInvalidSave(PROFILE_TAB, false, null, true);
       this.processInvalidSave(PROFILE_TAB, true);
-      if (this.theForm.get('Name')?.invalid) {
-        this.openProfileDetail();
-      }
       return;
     }
 
@@ -1629,9 +1685,10 @@ export class IndicatorProfileEditorComponent
     if (!realIndicators.length) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('labelsOnly');
-      this.showBlockingMessage(
-        'Indicator Profile',
-        'Only labels have been entered in the profile. At least one indicator must be entered.'
+      this.toastService.genericToast(
+        'Cannot Save Form',
+        'Only labels have been entered in the profile. At least one indicator must be entered.',
+        'error'
       );
       return;
     }

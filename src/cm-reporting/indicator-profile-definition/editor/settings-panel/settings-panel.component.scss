@@ -38,3 +38,51 @@
     border-top: 1px solid var(--alloy-alias-color-border-subtle);
   }
 }
+
+/*
+ * `cm-comment`'s own template chains `height: 100%` from its `<form class="h-100">` down through a
+ * `.row.flex-grow-1` (comment.component.html) — inside this panel's flex-growing `__content`, that chain
+ * resolves to a real stretched height, so the control fills all remaining vertical space and shoves
+ * Confidentiality Statement to the very bottom instead of sitting right under the textarea (same class of
+ * bug message-board-entry-panel.component.scss's own `cm-comment` override fixes). Pin it to its natural,
+ * content-sized height instead.
+ */
+:host ::ng-deep cm-comment {
+  display: block;
+  height: auto;
+
+  form.h-100 {
+    height: auto !important;
+  }
+
+  .d-flex.flex-column.h-100 {
+    height: auto !important;
+  }
+
+  .row.flex-grow-1 {
+    flex-grow: 0 !important;
+  }
+}
+
+/*
+ * The global `label { padding-top: .5rem }` (cm-core/styles/controls.scss) also hits
+ * `sympl-check-box`'s own `<label class="sympl-checkbox__label">`, pushing its text below the checkbox box
+ * (same fix as message-board-entry-panel.component.scss's "Send To All" checkbox).
+ */
+:host ::ng-deep .ipd-confidentiality .sympl-checkbox {
+  align-items: center;
+}
+
+:host ::ng-deep .ipd-confidentiality .sympl-checkbox__label {
+  padding-top: 0 !important;
+}
+
+/*
+ * `sympl-check-box` renders its checkbox box first, THEN the label (`margin-left: .5rem` on
+ * `.sympl-checkbox__label`) — so the label text starts one checkbox-width-plus-gap right of the panel's own
+ * left edge, not flush with "Comments"/"Profile restriction" above it. Pull the whole control back by that
+ * same box width (1rem, `.sympl-virtual-checkbox__box`) + label gap (.5rem) so its TEXT lines up instead.
+ */
+.ipd-confidentiality {
+  margin-left: -1.5rem;
+}

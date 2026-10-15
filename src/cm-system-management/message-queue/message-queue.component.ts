@@ -106,8 +106,6 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
   readonly messageCounts = signal<MessageQueueCountsState | null>(null);
   readonly currentVariablesFilter = signal<string[]>([]);
 
-  readonly overCap = computed(() => this.numberFound() > MESSAGE_CAP);
-
   /** Message types checked at the last Refresh — the count strip total only moves on Refresh, not on
    *  every checkbox click. Null until the first Refresh. */
   readonly refreshedSelection = signal<MessageQueueTypeSelection | null>(null);
@@ -126,6 +124,15 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     const checkedKeys = selection ? keys.filter((key) => selection[key]) : [];
     return (checkedKeys.length ? checkedKeys : keys).reduce((sum, key) => sum + counts[key], 0);
   });
+
+  /**
+   * Count shown in the over-cap warning — the same total as the count strip, so the two never
+   * disagree. Server `NumberFound` also counts the date divider rows, so it is only the fallback
+   * until the counts load.
+   */
+  readonly matchedMessageCount = computed(() => this.totalMessageCount() ?? this.numberFound());
+
+  readonly overCap = computed(() => this.matchedMessageCount() > MESSAGE_CAP);
 
   /**
    * Legacy gate: btnDisplay.Enabled = False until any message type is checked (:508, :754).
@@ -402,6 +409,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
           this.hasQueried.set(true);
           this.results.set(result?.Messages ?? []);
           this.numberFound.set(result?.NumberFound ?? 0);
+          this.switchBackupToHighPriorityIfUnfiltered(selection, requestPayload.ContainsText);
           this.toastService.genericToast('Message queue refreshed.', '', 'success');
 
           // Update counts using the exact same request payload
@@ -415,6 +423,21 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
           this.toastService.ErrorToast('Unable to refresh the message queue', 'An error occurred while loading messages.');
         },
       });
+  }
+
+  /**
+   * Backup shares queue 'H' with High Priority and is only distinguished by the "BACKUP" text filter.
+   * Once the user removes that text, the query returns plain High Priority messages, so swap the
+   * checkbox to High Priority (emitEvent false — onBackupChanged must not touch the text) to keep the
+   * sidebar selection and count strip in line with what the grid shows.
+   */
+  private switchBackupToHighPriorityIfUnfiltered(selection: MessageQueueTypeSelection, containsText: string): void {
+    if (!selection.backup || (containsText ?? '').toUpperCase().includes('BACKUP') || !this.results()?.length) {
+      return;
+    }
+    this.theForm.get('Backup').setValue(false, { emitEvent: false });
+    this.theForm.get('HighPriority').setValue(true, { emitEvent: false });
+    this.refreshedSelection.set(this.typeSelectionFromForm());
   }
 
   // -----------------------------------------------------------------------------------------------

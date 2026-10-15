@@ -108,10 +108,9 @@
           }
 
           @if (spec().kind === 'monthsBack') {
-            <td class="rip-term-grid__months-col">
+            <td class="rip-term-grid__months-col form-icon-wrapper">
               <cm-text
                 formControlName="monthsBack"
-                [maxlength]="2"
                 [cmclass]="cellClass(row, 'monthsBack')"
                 [attr.data-testid]="testId() + '-months-' + i"
               ></cm-text>

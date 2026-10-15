@@ -5,7 +5,14 @@ import { IndicatorsGridComponent } from './indicators-grid.component';
 
 /** Builds a row shaped like `IndicatorProfileEditorComponent.buildIndicatorRow`'s output. */
 const buildRow = (
-  opts: { isLabel?: boolean; indicatorValid?: boolean; color?: string; fontName?: string } = {}
+  opts: {
+    isLabel?: boolean;
+    indicatorValid?: boolean;
+    color?: string;
+    fontName?: string;
+    fontStyle?: string;
+    fontSize?: string;
+  } = {}
 ): UntypedFormGroup =>
   new UntypedFormGroup({
     Indicator: new UntypedFormControl(
@@ -15,8 +22,8 @@ const buildRow = (
     LinesToSkip: new UntypedFormControl(''),
     LabelText: new UntypedFormControl(''),
     FontName: new UntypedFormControl(opts.fontName ?? ''),
-    FontStyle: new UntypedFormControl(''),
-    FontSize: new UntypedFormControl(''),
+    FontStyle: new UntypedFormControl(opts.fontStyle ?? ''),
+    FontSize: new UntypedFormControl(opts.fontSize ?? ''),
     Color: new UntypedFormControl(opts.color ?? ''),
     FontScript: new UntypedFormControl(''),
     SubHeading: new UntypedFormControl(''),
@@ -110,6 +117,42 @@ describe('IndicatorsGridComponent', () => {
     // Neither set.
     it('should return false when the row has neither Color nor FontName', () => {
       expect(component['hasFormatting'](buildRow())).toBeFalse();
+    });
+  });
+
+  describe('rowStyle', () => {
+    // Decodes the row's hidden Color/FontStyle/FontSize columns (CF-018) into the inline style its text cell
+    // renders with — Display properties writes those columns live, so the grid cell changes with it.
+    it('should decode a hex Color to the inline color', () => {
+      expect(component['rowStyle'](buildRow({ color: '&hff0000' }))).toEqual(
+        jasmine.objectContaining({ color: '#ff0000' })
+      );
+    });
+
+    it('should default to black when Color is empty', () => {
+      expect(component['rowStyle'](buildRow())).toEqual(jasmine.objectContaining({ color: '#000000' }));
+    });
+
+    it('should map a Bold FontStyle to font-weight 700', () => {
+      expect(component['rowStyle'](buildRow({ fontStyle: 'Bold' }))).toEqual(
+        jasmine.objectContaining({ 'font-weight': '700' })
+      );
+    });
+
+    it('should map a non-Bold FontStyle to font-weight 400', () => {
+      expect(component['rowStyle'](buildRow({ fontStyle: 'Italic' }))).toEqual(
+        jasmine.objectContaining({ 'font-weight': '400' })
+      );
+    });
+
+    it('should convert FontSize from points to pixels at 4/3', () => {
+      expect(component['rowStyle'](buildRow({ fontSize: '12' }))).toEqual(
+        jasmine.objectContaining({ 'font-size': '16px' })
+      );
+    });
+
+    it('should fall back to the default 8.25pt font size when FontSize is empty', () => {
+      expect(component['rowStyle'](buildRow())).toEqual(jasmine.objectContaining({ 'font-size': '11px' }));
     });
   });
 

@@ -24,16 +24,37 @@
           -->
           <div class="ipd-inline-header" [formGroup]="theForm">
             <div class="d-flex align-items-start flex-wrap ipd-inline-header__row">
-              <div class="ipd-inline-header__field">
+              <div class="ipd-inline-header__field form-icon-wrapper">
                 <label for="ipdInlineName" class="required">Description</label>
-                <cm-text id="ipdInlineName" formControlName="Name" [maxlength]="80" placeholder="Profile name"></cm-text>
-                <span class="ipd-inline-header__counter">{{ nameLength() }}/80</span>
+                <cm-text
+                  id="ipdInlineName"
+                  formControlName="Name"
+                  [maxlength]="50"
+                  placeholder="Profile name"
+                  (onblur)="onDescriptionBlur()"
+                ></cm-text>
+                <span class="ipd-inline-header__counter">{{ nameLength() }}/50</span>
+                @if (nameInvalid() && submittedInvalid) {
+                <span class="text-invalid d-block ipd-inline-header__error">Required</span>
+                }
+              </div>
+              <div class="d-flex flex-column ipd-inline-header__divider-wrap">
+                <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
+                     rather than spanning the labels above them too. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <span class="ipd-inline-header__divider" aria-hidden="true"></span>
               </div>
               <div class="ipd-inline-header__field">
                 <label for="ipdInlineCode">Code</label>
-                <cm-text id="ipdInlineCode" formControlName="Code" [readonly]="!codeEditable()" placeholder="Assigned on save"></cm-text>
+                <cm-text id="ipdInlineCode" formControlName="Code" [readonly]="!codeEditable()"></cm-text>
               </div>
-              <div class="ipd-inline-header__field">
+              <div class="d-flex flex-column ipd-inline-header__divider-wrap">
+                <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
+                     rather than spanning the labels above them too. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <span class="ipd-inline-header__divider" aria-hidden="true"></span>
+              </div>
+              <div class="ipd-inline-header__field form-icon-wrapper">
                 <label for="ipdInlineTitle">Profile title</label>
                 <cm-text
                   id="ipdInlineTitle"
@@ -43,7 +64,13 @@
                 ></cm-text>
                 <span class="ipd-inline-header__counter">{{ profileTitleLength() }}/60</span>
               </div>
-              <div class="ipd-inline-header__field">
+              <div class="d-flex flex-column ipd-inline-header__divider-wrap">
+                <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
+                     rather than spanning the labels above them too. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <span class="ipd-inline-header__divider" aria-hidden="true"></span>
+              </div>
+              <div class="ipd-inline-header__field form-icon-wrapper">
                 <label for="ipdInlineCopyFrom">Copy from</label>
                 <cm-dictionary
                   id="ipdInlineCopyFrom"
@@ -55,11 +82,21 @@
                   (changed)="onCopyFromDraftChange($event)"
                 ></cm-dictionary>
               </div>
-              <div class="d-flex align-items-start ipd-inline-header__actions">
-                <sympl-primary-button text="Confirm" [disabled]="nameInvalid()" (click)="confirmHeader()"></sympl-primary-button>
-                <sympl-secondary-button text="Cancel" (click)="onCancel()"></sympl-secondary-button>
+              <!-- No divider after Copy from — Confirm/Cancel sit right next to it. -->
+              <div class="d-flex flex-column ipd-inline-header__actions">
+                <!-- An invisible, real `<label>` of the same height as the fields' own labels (not a fixed
+                     padding-top guess) — so Confirm/Cancel line up with the input boxes regardless of the
+                     global `label { padding-top }` rule or font changes. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <div class="d-flex gap-2">
+                  <sympl-primary-button text="Confirm" (click)="confirmHeader()"></sympl-primary-button>
+                  <sympl-secondary-button text="Cancel" (click)="onCancel()"></sympl-secondary-button>
+                </div>
               </div>
             </div>
+            <!-- Its own line below the fields/Confirm/Cancel row. Unconfirmed = always Create/Duplicate, never
+                 Open — Delete is not rendered at all here, matching showDeleteButton()'s own enteredViaOpen
+                 gate below. -->
             <div class="d-flex align-items-center ipd-inline-header__toolbar">
               <sympl-tertiary-button
                 icon="si-pencil"
@@ -67,12 +104,17 @@
                 class="mirror-sympl-tools-menu"
                 (click)="openProfileDetail()"
               ></sympl-tertiary-button>
-              <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu" (click)="openHelp()"></sympl-tertiary-button>
-              <sympl-tertiary-button icon="si-trash-2" text="Delete" class="mirror-sympl-tools-menu" [disabled]="true"></sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu"
+                (click)="openHelp()"
+              ></sympl-tertiary-button>
               <sympl-tertiary-button
                 icon="si-settings"
                 text="Settings"
                 class="mirror-sympl-tools-menu"
+                [disabled]="true"
                 (click)="toggleSettings()"
               ></sympl-tertiary-button>
             </div>
@@ -109,9 +151,11 @@
                 class="mirror-sympl-tools-menu"
                 (click)="openHelp()"
               ></sympl-tertiary-button>
-              <!-- Always rendered, like the unconfirmed header's own Delete — disabled until the record is
-                   actually saved (OID > 0) or while read-only, not hidden, so the tool strip's layout stays
-                   stable across Confirm instead of Delete popping in only after the first Save. -->
+              @if (enteredViaOpen) {
+              <!-- Delete only for a profile reached by Open (editing an existing record) — never for
+                   Create or Duplicate, even after that record's first Save (showDeleteButton()). Disabled
+                   (not hidden) only while read-only, so the tool strip's layout stays stable across a
+                   lock-driven read-only toggle. -->
               <sympl-tertiary-button
                 toolsEnd
                 icon="si-trash-2"
@@ -120,27 +164,23 @@
                 [disabled]="!showDeleteButton()"
                 (click)="deleteProfile()"
               ></sympl-tertiary-button>
-              <span toolsEnd class="ipd-settings-tool position-relative">
-                <sympl-tertiary-button
-                  icon="si-settings"
-                  text="Settings"
-                  class="mirror-sympl-tools-menu"
-                  aria-label="Open profile settings"
-                  (click)="toggleSettings()"
-                ></sympl-tertiary-button>
-                <!-- D-19: legacy's "Co&mments+" — content exists in Comments / Confidentiality. -->
-                @if (hasSettingsContent()) {
-                <span class="ipd-settings-tool__dot" title="Comments or confidentiality set"></span>
-                }
-              </span>
+              }
+              <sympl-tertiary-button
+                toolsEnd
+                icon="si-settings"
+                text="Settings"
+                class="mirror-sympl-tools-menu"
+                aria-label="Open profile settings"
+                (click)="toggleSettings()"
+              ></sympl-tertiary-button>
             </cm-form-header>
           </div>
           }
 
-          @if (nameInvalid() && submittedInvalid) {
-          <span class="text-invalid d-block pb-2">
-            Description is required — open Profile detail to enter it.
-          </span>
+          @if (headerConfirmed() && nameInvalid() && submittedInvalid) {
+          <!-- The compact header has no visible Description field to anchor a per-field error under — a
+               plain inline line here, not a popup (Save used to auto-open Profile detail on this exact case). -->
+          <span class="text-invalid d-block pb-2">Required</span>
           }
 
           @if (lockMessage()) {
@@ -155,9 +195,14 @@
           ></sympl-message-bar>
           }
 
+          @if (headerConfirmed()) {
+          <!--
+            Indicators/Crosstab are not rendered at all pre-Confirm — not even as a disabled placeholder —
+            for Create, Duplicate, AND Open alike (Open always starts confirmed, so this branch is academic
+            there). The section only exists once there is a confirmed record to add rows to.
+          -->
           <div class="container-fluid no-padding alloybody form-background ipd-editor-card">
             <div class="col-12 form-area px-4 py-3">
-              @if (headerConfirmed()) {
               @if (indicators.length > 0) {
               <cm-indicators-grid
                 [rows]="indicators"
@@ -173,10 +218,9 @@
               ></cm-indicators-grid>
               } @else {
               <!--
-                No rows yet: the same placeholder look as the unconfirmed state below, not the grid's own
-                column-header chrome (legacy's `grdIndicators` shows no headers on an empty, pre-add grid
-                either) — but active, since the record is confirmed. The grid itself only mounts once there is
-                at least one row to show.
+                No rows yet: a placeholder, not the grid's own column-header chrome (legacy's `grdIndicators`
+                shows no headers on an empty, pre-add grid either) — fully active, since the record is
+                confirmed. The grid itself only mounts once there is at least one row to show.
               -->
               <div class="ipd-grid-placeholder ipd-grid-placeholder--active">
                 <div class="d-flex align-items-center pb-1">
@@ -225,35 +269,9 @@
                   (click)="openCrosstabVariablesList()"
                 ></sympl-secondary-button>
               </div>
-              } @else {
-              <!--
-                Before Confirm, the prototype shows a placeholder, not the grid chrome (no column headers, no
-                "Add row") — the real `cm-indicators-grid`/`cm-crosstab-grid` only appear once there is a record
-                to add rows to.
-              -->
-              <div class="ipd-grid-placeholder">
-                <div class="d-flex align-items-center pb-1">
-                  <span class="ipd-grid-placeholder__title required">Indicators</span>
-                  <div class="ms-auto d-flex gap-2">
-                    <sympl-tertiary-button size="sm" icon="si-tag" text="Add label" [disabled]="true"></sympl-tertiary-button>
-                    <sympl-secondary-button size="sm" icon="si-plus" text="Add indicator" [disabled]="true"></sympl-secondary-button>
-                  </div>
-                </div>
-                <div class="ipd-grid-placeholder__empty">
-                  No indicators yet. Use <strong>Add indicator</strong> to select indicators for this profile, or
-                  <strong>Add label</strong> to insert a section heading.
-                </div>
-                <sympl-secondary-button
-                  size="sm"
-                  icon="si-grid"
-                  text="Crosstab variables"
-                  [disabled]="true"
-                  class="mt-3"
-                ></sympl-secondary-button>
-              </div>
-              }
             </div>
           </div>
+          }
         </div>
       </div>
     </div>

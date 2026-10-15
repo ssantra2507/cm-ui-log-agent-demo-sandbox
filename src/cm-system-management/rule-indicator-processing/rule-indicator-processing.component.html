@@ -27,21 +27,34 @@
             data-testid="rip-tabs"
           >
             @if (isTabRendered(TabId.Process)) {
-              <sympl-tab [name]="tabLabel(TabId.Process)" disabled="false" [selected]="isTabActive(TabId.Process)">
+              <sympl-tab
+                [name]="tabLabel(TabId.Process)"
+                disabled="false"
+                [selected]="isTabActive(TabId.Process)"
+                [icon]="hasTabWarning(TabId.Process) ? 'si-alert-triangle' : ''"
+              >
                 <cm-rip-process-tab
                   [restoredState]="restoredProcessState"
                   [launchOption]="launchProcess"
                   [visibleGroups]="visibleGroups()"
                   [readOnlyGroups]="readOnlyGroups()"
                   (stateChange)="onProcessStateChange($event)"
-                  (processSucceeded)="onProcessSucceeded()"
+                  (processSucceeded)="onProcessSucceeded($event)"
+                  (processFailed)="onProcessFailed($event)"
+                  (optionSelected)="onProcessOptionSelected($event)"
                   (cancelled)="onCancel()"
+                  (settled)="onTabSettled()"
                 ></cm-rip-process-tab>
               </sympl-tab>
             }
 
             @if (isTabRendered(TabId.JobQueue)) {
-              <sympl-tab [name]="tabLabel(TabId.JobQueue)" disabled="false" [selected]="isTabActive(TabId.JobQueue)">
+              <sympl-tab
+                [name]="tabLabel(TabId.JobQueue)"
+                disabled="false"
+                [selected]="isTabActive(TabId.JobQueue)"
+                [icon]="hasTabWarning(TabId.JobQueue) ? 'si-alert-triangle' : ''"
+              >
                 <cm-rip-job-queue-tab
                   [restoredState]="restoredJobQueueState"
                   [launchOption]="launchQueue"
@@ -50,21 +63,31 @@
                   [active]="isTabActive(TabId.JobQueue)"
                   [queueStale]="queueStale()"
                   (stateChange)="onJobQueueStateChange($event)"
-                  (modifySucceeded)="onModifySucceeded()"
+                  (modifySucceeded)="onModifySucceeded($event)"
+                  (modifyFailed)="onModifyFailed($event)"
+                  (optionSelected)="onJobQueueOptionSelected($event)"
                   (queueLoaded)="onQueueLoaded()"
                   (cancelled)="onCancel()"
+                  (settled)="onTabSettled()"
                 ></cm-rip-job-queue-tab>
               </sympl-tab>
             }
 
             @if (isTabRendered(TabId.DeleteEntries)) {
-              <sympl-tab [name]="tabLabel(TabId.DeleteEntries)" disabled="false" [selected]="isTabActive(TabId.DeleteEntries)">
+              <sympl-tab
+                [name]="tabLabel(TabId.DeleteEntries)"
+                disabled="false"
+                [selected]="isTabActive(TabId.DeleteEntries)"
+                [icon]="hasTabWarning(TabId.DeleteEntries) ? 'si-alert-triangle' : ''"
+              >
                 <cm-rip-delete-entries-tab
                   [restoredState]="restoredDeleteState"
                   [readOnly]="deleteReadOnly()"
                   (stateChange)="onDeleteStateChange($event)"
                   (deleteSucceeded)="onDeleteSucceeded()"
+                  (deleteFailed)="onDeleteFailed()"
                   (cancelled)="onCancel()"
+                  (settled)="onTabSettled()"
                 ></cm-rip-delete-entries-tab>
               </sympl-tab>
             }
@@ -74,6 +97,7 @@
                 [name]="tabLabel(TabId.StartDailyWeekly)"
                 disabled="false"
                 [selected]="isTabActive(TabId.StartDailyWeekly)"
+                [icon]="hasTabWarning(TabId.StartDailyWeekly) ? 'si-alert-triangle' : ''"
               >
                 <cm-rip-start-daily-weekly-tab
                   [restoredState]="restoredStartState"
@@ -81,6 +105,7 @@
                   [readOnly]="startReadOnly()"
                   (stateChange)="onStartStateChange($event)"
                   (jobStarted)="onJobStarted()"
+                  (jobStartFailed)="onJobStartFailed()"
                   (cancelled)="onCancel()"
                 ></cm-rip-start-daily-weekly-tab>
               </sympl-tab>

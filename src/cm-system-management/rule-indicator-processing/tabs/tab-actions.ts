@@ -43,6 +43,11 @@ export interface AddTermsContext {
   destroyRef: DestroyRef;
   /** The already-loaded queue (Modify); when absent the BR-10 check fetches it on demand. */
   queue?: SmarTrackProcessing | null;
+  /** User feedback: Modify Job Queue's Indicator-based Rules opens the lookup (so `+ Add` still works the
+   * same everywhere) but shows no results — indicator-based rules always run NOW, never queued, so
+   * `queueToDraft()` never has anything to show for this option in the first place; the lookup here
+   * shouldn't offer rules the Modify action can't meaningfully hold onto either. */
+  emptyLookup?: boolean;
 }
 
 interface ScreenResult {
@@ -124,22 +129,38 @@ export const screenTerms = (ctx: AddTermsContext, terms: DictRef[]): Observable<
   );
 };
 
+/** Marks a row's data cells dirty (`markAsTouched()` alone — what `revalidateRow` already does — isn't
+ * enough: the inline `Required` message only renders once a cell is both touched *and* dirty, so a row
+ * just added via `+ Add` and never typed into stays quiet). The term cell carries no such message. */
+const markRowDirty = (row: TermRowGroup): void => {
+  row.controls.start.markAsDirty();
+  row.controls.end.markAsDirty();
+  row.controls.monthsBack.markAsDirty();
+};
+
 /**
- * `+ Add` for one grid: CF-021 containment first (an invalid row blocks the add, and the block is explained
- * with the shared Unresolved-errors copy), then the lookup, the per-term checks, and the accepted rows
- * appended with the legacy row copy. Any rejection / warning text is shown once, after the rows are added.
+ * `+ Add` for one grid: CF-021 containment first — an invalid row blocks the add, explained inline rather
+ * than with a popup (user feedback: the Unresolved-errors modal this used to open on a blocked Add was
+ * removed; a blank Start/End (date or month) or Months Back now just shows its own inline `Required`
+ * message on the offending row, the only signal). `revalidateRow()` alone only marks the row touched, and
+ * the term-grid's inline message needs touched *and* dirty (see `cellError()`), so this also marks every
+ * control dirty first (`markRowDirty()`, the same helper `touchAllRows()` below uses) — then the lookup,
+ * the per-term checks, and the accepted rows appended with the legacy row copy. Any rejection / warning
+ * text is shown once, after the rows are added.
  */
 export const addLookedUpTerms = (ctx: AddTermsContext): void => {
   if (!ctx.array) {
     return;
   }
   if (ctx.array.invalid) {
-    ctx.array.controls.forEach((row) => revalidateRow(row));
-    showUnresolvedErrorsModal(ctx.modalService);
+    ctx.array.controls.forEach((row) => {
+      markRowDirty(row);
+      revalidateRow(row);
+    });
     return;
   }
   const lookup = LOOKUP_SPECS[ctx.lookupKey];
-  openTermLookup(ctx.modalService, lookup, ctx.spec.lookupTitle, ctx.spec.termLabel)
+  openTermLookup(ctx.modalService, lookup, ctx.spec.lookupTitle, ctx.spec.termLabel, ctx.emptyLookup)
     .pipe(
       switchMap((terms) => (terms.length ? screenTerms(ctx, terms) : EMPTY)),
       takeUntilDestroyed(ctx.destroyRef)
@@ -192,15 +213,6 @@ export const surfaceSelectionFailure = (ctx: SurfaceFailureContext): void => {
   }
   const ref = showUnresolvedErrorsModal(ctx.modalService);
   (ref?.onHidden ?? ctx.modalService?.onHidden)?.pipe(take(1)).subscribe(focusCell);
-};
-
-/** Marks a row's data cells dirty (`markAsTouched()` alone — what `revalidateRow` already does — isn't
- * enough: the inline `Required` message only renders once a cell is both touched *and* dirty, so a row
- * just added via `+ Add` and never typed into stays quiet). The term cell carries no such message. */
-const markRowDirty = (row: TermRowGroup): void => {
-  row.controls.start.markAsDirty();
-  row.controls.end.markAsDirty();
-  row.controls.monthsBack.markAsDirty();
 };
 
 /**

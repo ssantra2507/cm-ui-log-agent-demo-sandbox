@@ -111,7 +111,8 @@ describe('DisplayPropertiesPanelComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // Live preview handlers
+  // Live preview handlers — there is no Apply button; each one both updates the preview AND, when its field
+  // (and every other gating field) is currently valid, calls emitChange() to write straight onto the row.
   // ---------------------------------------------------------------------------
   describe('onColorPicked', () => {
     // Sets the form value lowercased and touched; the preview reflects the raw picked value.
@@ -123,26 +124,50 @@ describe('DisplayPropertiesPanelComponent', () => {
       expect(component['form'].get('Color')?.touched).toBeTrue();
       expect(component['previewColor']()).toBe('#FF8800');
     });
+
+    // A picked colour is always a valid hex, so it emits immediately — no Apply click needed.
+    it('should emit apply with the new lowercase colour', () => {
+      component.row = buildRow({ color: '&h000000' });
+      triggerRowChange(component);
+      spyOn(component.apply, 'emit');
+      component['onColorPicked']('#AABBCC');
+      expect(component.apply.emit).toHaveBeenCalledWith(
+        jasmine.objectContaining({ color: '#aabbcc', colorChanged: true })
+      );
+    });
+
+    it('should not emit while isInquiry is true', () => {
+      component.row = buildRow();
+      component.isInquiry = true;
+      triggerRowChange(component);
+      spyOn(component.apply, 'emit');
+      component['onColorPicked']('#AABBCC');
+      expect(component.apply.emit).not.toHaveBeenCalled();
+    });
   });
 
   describe('onColorTyped', () => {
-    // A valid typed hex updates the preview.
-    it('should update the preview when the typed Color is valid', () => {
-      component.row = buildRow();
+    // A valid typed hex updates the preview and emits.
+    it('should update the preview and emit when the typed Color is valid', () => {
+      component.row = buildRow({ color: '&h000000' });
       triggerRowChange(component);
+      spyOn(component.apply, 'emit');
       component['form'].get('Color')?.setValue('#112233');
       component['onColorTyped']();
       expect(component['previewColor']()).toBe('#112233');
+      expect(component.apply.emit).toHaveBeenCalledWith(jasmine.objectContaining({ color: '#112233' }));
     });
 
-    // An invalid typed value (fails hexCode()) must not update the preview.
-    it('should leave the preview unchanged when the typed Color is invalid', () => {
+    // An invalid typed value (fails hexCode()) must not update the preview or emit.
+    it('should leave the preview unchanged and not emit when the typed Color is invalid', () => {
       component.row = buildRow({ color: '&h000000' }); // decodes to #000000 as the initial preview
       triggerRowChange(component);
       const before = component['previewColor']();
+      spyOn(component.apply, 'emit');
       component['form'].get('Color')?.setValue('not-a-colour');
       component['onColorTyped']();
       expect(component['previewColor']()).toBe(before);
+      expect(component.apply.emit).not.toHaveBeenCalled();
     });
   });
 
@@ -155,6 +180,36 @@ describe('DisplayPropertiesPanelComponent', () => {
       component['onSizeTyped']();
       expect(component['previewSize']()).toBe('14');
     });
+
+    it('should emit apply when the typed FontSize is valid', () => {
+      component.row = buildRow({ fontSize: '8.25' });
+      triggerRowChange(component);
+      spyOn(component.apply, 'emit');
+      component['form'].get('FontSize')?.setValue('14');
+      component['onSizeTyped']();
+      expect(component.apply.emit).toHaveBeenCalledWith(jasmine.objectContaining({ size: 14, fontChanged: true }));
+    });
+
+    it('should not emit when the typed FontSize is out of range', () => {
+      component.row = buildRow({ fontSize: '8.25' });
+      triggerRowChange(component);
+      spyOn(component.apply, 'emit');
+      component['form'].get('FontSize')?.setValue('999');
+      component['onSizeTyped']();
+      expect(component.apply.emit).not.toHaveBeenCalled();
+    });
+
+    // Any currently-invalid gating field (Color here) blocks emission even from a handler whose OWN field
+    // just became valid — emitChange re-validates every gating field together, not just the one that changed.
+    it('should block emission while Color is currently invalid, even though FontSize itself is valid', () => {
+      component.row = buildRow({ fontSize: '8.25' });
+      triggerRowChange(component);
+      component['form'].get('Color')?.setValue('not-a-colour');
+      spyOn(component.apply, 'emit');
+      component['form'].get('FontSize')?.setValue('14');
+      component['onSizeTyped']();
+      expect(component.apply.emit).not.toHaveBeenCalled();
+    });
   });
 
   describe('onLabelTyped', () => {
@@ -164,6 +219,24 @@ describe('DisplayPropertiesPanelComponent', () => {
       component['form'].get('LabelText')?.setValue('New heading');
       component['onLabelTyped']();
       expect(component['previewText']()).toBe('New heading');
+    });
+
+    it('should emit apply with the new label text for a label row', () => {
+      component.row = buildRow({ isLabel: true, labelText: 'Old heading' });
+      triggerRowChange(component);
+      spyOn(component.apply, 'emit');
+      component['form'].get('LabelText')?.setValue('New heading');
+      component['onLabelTyped']();
+      expect(component.apply.emit).toHaveBeenCalledWith(jasmine.objectContaining({ labelText: 'New heading' }));
+    });
+
+    it('should not emit when the label row’s text is blank', () => {
+      component.row = buildRow({ isLabel: true, labelText: 'Old heading' });
+      triggerRowChange(component);
+      spyOn(component.apply, 'emit');
+      component['form'].get('LabelText')?.setValue('   ');
+      component['onLabelTyped']();
+      expect(component.apply.emit).not.toHaveBeenCalled();
     });
   });
 
@@ -179,6 +252,25 @@ describe('DisplayPropertiesPanelComponent', () => {
       component['weight'].set('bold');
       component['onWeight']({ detail: 'normal' } as CustomEvent<string>);
       expect(component['weight']()).toBe('normal');
+    });
+
+    it('should emit apply with the new bold flag', () => {
+      component.row = buildRow({ fontStyle: 'Regular' });
+      triggerRowChange(component);
+      spyOn(component.apply, 'emit');
+      component['onWeight']({ detail: 'bold' } as CustomEvent<string>);
+      expect(component.apply.emit).toHaveBeenCalledWith(jasmine.objectContaining({ bold: true, fontChanged: true }));
+    });
+
+    // A label row with blank text blocks emission from onWeight too — the label check in emitChange applies
+    // to every handler, not just onLabelTyped.
+    it('should not emit when a label row’s text is currently blank', () => {
+      component.row = buildRow({ isLabel: true, labelText: '' });
+      triggerRowChange(component);
+      component['form'].get('LabelText')?.setValue('');
+      spyOn(component.apply, 'emit');
+      component['onWeight']({ detail: 'bold' } as CustomEvent<string>);
+      expect(component.apply.emit).not.toHaveBeenCalled();
     });
   });
 
@@ -218,108 +310,22 @@ describe('DisplayPropertiesPanelComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // onApply
+  // emitChange — no-change / changed payload shape (exercised through the handlers, there is no Apply button)
   // ---------------------------------------------------------------------------
-  describe('onApply', () => {
-    // Inquiry mode refuses Apply outright, before even touching the form.
-    it('should do nothing when isInquiry is true', () => {
-      component.row = buildRow();
-      component.isInquiry = true;
-      triggerRowChange(component);
-      spyOn(component.apply, 'emit');
-      component['onApply']();
-      expect(component.apply.emit).not.toHaveBeenCalled();
-    });
-
-    // A label row with an empty (or whitespace-only) Label text is force-invalidated and blocks Apply.
-    it('should block Apply when a label row has an empty Label text', () => {
-      component.row = buildRow({ isLabel: true, labelText: '' });
-      triggerRowChange(component);
-      component['form'].get('LabelText')?.setValue('   ');
-      spyOn(component.apply, 'emit');
-      component['onApply']();
-      expect(component.apply.emit).not.toHaveBeenCalled();
-      expect(component['form'].get('LabelText')?.hasError('required')).toBeTrue();
-    });
-
-    // An otherwise-invalid form (e.g. bad Color) blocks Apply.
-    it('should block Apply when the form is invalid', () => {
-      component.row = buildRow();
-      triggerRowChange(component);
-      component['form'].get('Color')?.setValue('not-a-colour');
-      spyOn(component.apply, 'emit');
-      component['onApply']();
-      expect(component.apply.emit).not.toHaveBeenCalled();
-    });
-
+  describe('emitChange payload', () => {
     // No change from the loaded row — colorChanged and fontChanged are both false.
-    it('should emit colorChanged/fontChanged as false when nothing changed from the loaded row', () => {
+    it('should report colorChanged/fontChanged as false when a field is re-set to its loaded value', () => {
       component.row = buildRow({ color: '&h000000', fontStyle: 'Regular', fontSize: '8.25' });
       triggerRowChange(component);
       spyOn(component.apply, 'emit');
-      component['onApply']();
+      component['form'].get('Color')?.setValue('#000000');
+      component['onColorTyped']();
       const payload = (component.apply.emit as jasmine.Spy).calls.mostRecent().args[0] as {
         colorChanged: boolean;
         fontChanged: boolean;
       };
       expect(payload.colorChanged).toBeFalse();
       expect(payload.fontChanged).toBeFalse();
-    });
-
-    // Changing the colour sets colorChanged true and reports the new lowercase hex.
-    it('should emit colorChanged true and the new colour when Color changed', () => {
-      component.row = buildRow({ color: '&h000000' });
-      triggerRowChange(component);
-      component['form'].get('Color')?.setValue('#AABBCC');
-      spyOn(component.apply, 'emit');
-      component['onApply']();
-      const payload = (component.apply.emit as jasmine.Spy).calls.mostRecent().args[0] as {
-        color: string;
-        colorChanged: boolean;
-      };
-      expect(payload.color).toBe('#aabbcc');
-      expect(payload.colorChanged).toBeTrue();
-    });
-
-    // Changing the weight (bold) sets fontChanged true.
-    it('should emit fontChanged true when the weight changed', () => {
-      component.row = buildRow({ fontStyle: 'Regular' });
-      triggerRowChange(component);
-      component['onWeight']({ detail: 'bold' } as CustomEvent<string>);
-      spyOn(component.apply, 'emit');
-      component['onApply']();
-      const payload = (component.apply.emit as jasmine.Spy).calls.mostRecent().args[0] as {
-        bold: boolean;
-        fontChanged: boolean;
-      };
-      expect(payload.bold).toBeTrue();
-      expect(payload.fontChanged).toBeTrue();
-    });
-
-    // Changing the size sets fontChanged true.
-    it('should emit fontChanged true when the size changed', () => {
-      component.row = buildRow({ fontSize: '8.25' });
-      triggerRowChange(component);
-      component['form'].get('FontSize')?.setValue('14');
-      spyOn(component.apply, 'emit');
-      component['onApply']();
-      const payload = (component.apply.emit as jasmine.Spy).calls.mostRecent().args[0] as {
-        size: number;
-        fontChanged: boolean;
-      };
-      expect(payload.size).toBe(14);
-      expect(payload.fontChanged).toBeTrue();
-    });
-
-    // The emitted labelText always reflects the current (possibly disabled, via getRawValue-equivalent) control value.
-    it('should emit the current LabelText for a label row', () => {
-      component.row = buildRow({ isLabel: true, labelText: 'Old heading' });
-      triggerRowChange(component);
-      component['form'].get('LabelText')?.setValue('New heading');
-      spyOn(component.apply, 'emit');
-      component['onApply']();
-      const payload = (component.apply.emit as jasmine.Spy).calls.mostRecent().args[0] as { labelText: string };
-      expect(payload.labelText).toBe('New heading');
     });
   });
 });

@@ -104,6 +104,14 @@ describe('IndicatorProfileDefnService', () => {
       expect(params.SortColumn).toBe(2);
     });
 
+    // This Cache DataSet carries no LastModified column — that sort is client-side only, in the landing
+    // grid's own `rows()`. This server-paged (now-unused by the landing page) path falls back to Name.
+    it('should fall back to SortColumn 2 (Name) for sortField "LastModified"', () => {
+      service.searchProfiles('', 'LastModified').subscribe();
+      const params = dictionaryServiceMock.getDictionary.calls.mostRecent().args[1];
+      expect(params.SortColumn).toBe(2);
+    });
+
     // sortOrder 1 -> Ascending, -1 -> Descending.
     it('should map sortOrder 1 to Ascending', () => {
       service.searchProfiles('', 'Name', 1).subscribe();
