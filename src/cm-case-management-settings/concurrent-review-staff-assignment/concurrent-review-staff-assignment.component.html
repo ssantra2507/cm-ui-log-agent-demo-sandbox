@@ -1,0 +1,94 @@
+<div class="position-relative concurrent-review-staff-assignment" [class.assignment-definition-active]="activeTab === 'Assignment Definition'">
+  <div class="ind-scrollbar">
+    <div class="container-fluid px-5 py-3  pt-0" >
+      <div class="container-fluid no-padding alloybody form-background">
+        <div class="d-flex flex-column pt-4 pb-1">
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="form-header page-title">Concurrent Review Staff Assignment</div>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              aria-label="Open Help Document"
+              class="mirror-sympl-tools-menu crsa-help"
+              (click)="loadHelpDocument()"
+            ></sympl-tertiary-button>
+          </div>
+        </div>
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border form-section">
+          <div class="pt-3 px-3">
+            <sympl-tabs
+              #crsaTabs
+              has-separator="false"
+              has-extended-separator="false"
+              class="hydrated"
+              [activeIndex]="activeTabIndex"
+              (selectedTabWithInfo)="onTabSelect($event.detail?.name)"
+            >
+              @if (tabAccess.pendingReviews) {
+                <sympl-tab name="Pending Reviews" [selected]="activeTab === 'Pending Reviews'">
+                  <cm-staff-worklist-pending-reviews></cm-staff-worklist-pending-reviews>
+                </sympl-tab>
+              }
+              @if (tabAccess.rescheduleReviews) {
+                <sympl-tab name="Reschedule Reviews" [selected]="activeTab === 'Reschedule Reviews'">
+                  <cm-staff-worklist-reschedule-reviews [isActive]="activeTab === 'Reschedule Reviews'"></cm-staff-worklist-reschedule-reviews>
+                </sympl-tab>
+              }
+              @if (tabAccess.workAssignment) {
+                <sympl-tab name="Work Assignment" [selected]="activeTab === 'Work Assignment'">
+                  <cm-staff-work-assignment
+                    [isActive]="activeTab === 'Work Assignment'"
+                    (saveComplete)="onTabSaveComplete($event)"
+                  ></cm-staff-work-assignment>
+                </sympl-tab>
+              }
+              @if (tabAccess.reassignmentProcessing) {
+                <sympl-tab name="Reassignment Processing" [selected]="activeTab === 'Reassignment Processing'">
+                  <cm-staff-worklist-reassignment-processing (closeRequested)="cancelForm()"></cm-staff-worklist-reassignment-processing>
+                </sympl-tab>
+              }
+              @if (tabAccess.assignmentDefinition) {
+                <sympl-tab name="Assignment Definition" [selected]="activeTab === 'Assignment Definition'">
+                  <cm-staff-work-assignment-definition
+                    [isActive]="activeTab === 'Assignment Definition'"
+                    (saveComplete)="onTabSaveComplete($event)"
+                    (assignmentModeChange)="onAssignmentModeChange($event)"
+                    (lockCancelled)="onDefinitionLockCancelled()"
+                  ></cm-staff-work-assignment-definition>
+                </sympl-tab>
+              }
+            </sympl-tabs>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reschedule Reviews commits from the drawer's own Reschedule button and Reassignment Processing
+       carries its own actions, so neither shows the screen-level footer. -->
+  @if (activeTab !== 'Reassignment Processing' && activeTab !== 'Reschedule Reviews') {
+  <div class="container-fluid bottom-buttons global-actions py-2 px-0">
+    <div class="col-md-12 lower-btn-row row form-lower-button-row">
+      <div class="float-end lower-btn-section padding-right">
+        <sympl-primary-button
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          [disabled]="saveDisabled"
+          (click)="saveAndClose()"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          text="Save"
+          class="text-nowrap button-pad float-end"
+          [disabled]="saveDisabled"
+          (click)="saveForm()"
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
+          text="Cancel"
+          class="text-nowrap button-pad float-end"
+          (click)="cancelForm()"
+        ></sympl-tertiary-button>
+      </div>
+    </div>
+  </div>
+  }
+</div>

@@ -63,15 +63,17 @@ import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-
 import { RiskMgmtHeaderComponent } from '../header/header.component';
 import { buildEmployeeHealthRow } from './employee-health-row-builders';
 import { MedicalTabComponent } from './medical-tab/medical-tab.component';
-import { HistoryTabComponent } from './history-tab/history-tab.component';
-import { RisksTestsTabComponent } from './risks-tests-tab/risks-tests-tab.component';
+import { ImmunizationsTestingTabComponent } from './immunizations-testing-tab/immunizations-testing-tab.component';
 import { InjuriesTabComponent } from './injuries-tab/injuries-tab.component';
 import { ExposuresTabComponent } from './exposures-tab/exposures-tab.component';
 import { FollowupTabComponent } from './followup-tab/followup-tab.component';
 import { InterviewsTabComponent } from './interviews-tab/interviews-tab.component';
 import { EmployeeHealthTestIds } from './employee-health.testids';
 
-/** Employee Health component — 8-tab standalone employee-health form.
+/** Employee Health component — 5-static-tab (+ dynamic UserFields) standalone employee-health form,
+ * consolidated from the original 8-tab layout per the Figma tab-consolidation refactor: History merged
+ * into Medical, Immunizations/Risks swapped between Medical and the renamed Immunizations & Testing tab,
+ * Followup + Interviews combined under one tab bar entry (still 2 separate components).
  * Follows the modern standalone + ModuleComponent pattern (mirrors HCM Certification). The read-only
  * header and each tab's grids are decomposed into child components; the parent still owns the reactive
  * form, load/save/storage, User Fields coordination, and the app-wide Comments side panel.
@@ -85,8 +87,7 @@ import { EmployeeHealthTestIds } from './employee-health.testids';
     NgxSpinnerModule,
     RiskMgmtHeaderComponent,
     MedicalTabComponent,
-    HistoryTabComponent,
-    RisksTestsTabComponent,
+    ImmunizationsTestingTabComponent,
     InjuriesTabComponent,
     ExposuresTabComponent,
     FollowupTabComponent,
@@ -905,8 +906,9 @@ export class EmployeeHealthComponent
 
   private navigateToUserFieldsTab(): void {
     if (this.cmAlloyTabs) {
-      // User Fields is tab 8 (1-based), index 7 (0-based)
-      this.selectTab(7);
+      // User Fields is tab 6 (1-based), index 5 (0-based) — 5 static tabs + the dynamic UserFields tab,
+      // per the Figma tab-consolidation refactor (was tab 8/index 7 in the pre-refactor 8-tab layout).
+      this.selectTab(5);
       this.invalidTabAndFields.set(EmployeeHealthTabs.UserFields.toString(), new Set(['UserFields']));
       if (!this.renderedUF) {
         this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
@@ -990,6 +992,9 @@ export class EmployeeHealthComponent
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? new Map();
         this.isDirty = storedData.isDirty;
         this.submittedInvalid = storedData.submittedInvalid;
+        // Injuries is the default-selected tab. Figma tab order is Medical, Immunizations & Testing,
+        // Exposures, Injuries, Follow-up & Interviews, so Injuries sits at position 4 (1-based) in
+        // the 5-tab consolidated layout.
         this.selectedTabIndex = storedData.selectedTabIndex ?? 4;
         if (this.submittedInvalid && this.invalidTabAndFields.size > 0) {
           const firstInvalidTab = this.getFirstInvalidTabIndex();

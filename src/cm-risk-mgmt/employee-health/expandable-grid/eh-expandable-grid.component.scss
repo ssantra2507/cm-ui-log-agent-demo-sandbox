@@ -1,3 +1,10 @@
+// Mirrors claims-mgmt/general's `.claims-section-title.collapsible` idiom (common-layout-pattern.md).
+.section-title-collapsible {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
 .expandedContainer {
   border: 1px solid var(--alloy-comp-color-table-border-default);
   border-radius: 2px;

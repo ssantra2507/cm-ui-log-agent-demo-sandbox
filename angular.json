@@ -229,7 +229,10 @@
               "../cm-system-management/role-maintenance/**/*.spec.ts",
               "../cm-system-management/files-interfaces/**/*.spec.ts",
               "../cm-system-management/display-jobs/**/*.spec.ts",
-              "../cm-services/system-management/display-jobs.service.spec.ts"
+              "../cm-services/system-management/display-jobs.service.spec.ts",
+              "../cm-quality-management/medical-records/**/*.spec.ts",
+              "../cm-services/qm/medical-records.service.spec.ts",
+              "../cm-case-management-settings/**/*.spec.ts"
             ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",

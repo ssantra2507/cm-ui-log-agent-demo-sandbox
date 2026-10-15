@@ -46,12 +46,20 @@ describe('CareManagementFunctions', () => {
       expect(instance.editFunctions).not.toContain(MidasFunctions.NAV);
     });
 
-    it('should include CSA in editFunctions – ReviewCriteriaAssignment has IDEdit only', () => {
+    it('should include CSA in editFunctions – ReviewCriteriaAssignment IDEdit', () => {
       expect(instance.editFunctions).toContain(MidasFunctions.CSA);
     });
 
-    it('should NOT include CSA in viewFunctions – ReviewCriteriaAssignment has no IDView', () => {
+    it('should include CS in viewFunctions – ReviewCriteriaAssignment IDView', () => {
+      expect(instance.viewFunctions).toContain(MidasFunctions.CS);
+    });
+
+    it('should NOT include CSA in viewFunctions – CSA is the edit code, not the view code', () => {
       expect(instance.viewFunctions).not.toContain(MidasFunctions.CSA);
+    });
+
+    it('should map viewFromEdit(CSA) to CS so "Open as Read-Only" can retry into it', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.CSA)).toBe(MidasFunctions.CS);
     });
   });
 
@@ -920,14 +928,14 @@ describe('CareManagementFunctions', () => {
 
     describe('CRStaffWorkAssignmentDefinition (System-level)', () => {
       it('GetPillKey returns just functionCode', () => {
-        expect(CMFunctionsTree.CRStaffWorkAssignmentDefinition.GetPillKey(MidasFunctions.URSD, null)).toBe(
+        expect(CMFunctionsTree.CRStaffWorkAssignment.GetPillKey(MidasFunctions.URSD, null)).toBe(
           MidasFunctions.URSD
         );
       });
 
       it('GetRouteParams returns [baseRoute, functionCode]', () => {
         expect(
-          CMFunctionsTree.CRStaffWorkAssignmentDefinition.GetRouteParams('/system-management/', MidasFunctions.URSD, null)
+          CMFunctionsTree.CRStaffWorkAssignment.GetRouteParams('/system-management/', MidasFunctions.URSD, null)
         ).toEqual(['/system-management/', MidasFunctions.URSD]);
       });
     });

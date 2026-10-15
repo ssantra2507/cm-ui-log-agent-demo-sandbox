@@ -23,6 +23,10 @@ describe('LayoutComponent', () => {
   const encFacilityChangeSidebar$ = new BehaviorSubject<boolean>(false);
   const displayJobsSessionSidebar$ = new BehaviorSubject<boolean>(false);
   const messageBoardSidebar$ = new BehaviorSubject<boolean>(false);
+  const interQualSidebar$ = new BehaviorSubject<boolean>(false);
+  const assignmentRulesSidebar$ = new BehaviorSubject<boolean>(false);
+  const reassignedReviewsSidebar$ = new BehaviorSubject<boolean>(false);
+  const workAssignmentSidebar$ = new BehaviorSubject<boolean>(false);
 
   const authServiceMock: any = {
     isAuthenticated: jasmine.createSpy('isAuthenticated').and.returnValue(true),
@@ -80,6 +84,16 @@ describe('LayoutComponent', () => {
       .createSpy('getMessageBoardSidebarStatus')
       .and.returnValue(messageBoardSidebar$.asObservable()),
     setMessageBoardSidebarStatus: jasmine.createSpy('setMessageBoardSidebarStatus'),
+    getInterQualSidebarStatus: jasmine.createSpy('getInterQualSidebarStatus').and.returnValue(interQualSidebar$.asObservable()),
+    setInterQualSidebarStatus: jasmine.createSpy('setInterQualSidebarStatus'),
+    getAssignmentRulesSidebarStatus: jasmine.createSpy('getAssignmentRulesSidebarStatus').and.returnValue(assignmentRulesSidebar$.asObservable()),
+    setAssignmentRulesSidebarStatus: jasmine.createSpy('setAssignmentRulesSidebarStatus'),
+    getReassignedReviewsSidebarStatus: jasmine.createSpy('getReassignedReviewsSidebarStatus').and.returnValue(reassignedReviewsSidebar$.asObservable()),
+    setReassignedReviewsSidebarStatus: jasmine.createSpy('setReassignedReviewsSidebarStatus'),
+    getWorkAssignmentSidebarStatus: jasmine
+      .createSpy('getWorkAssignmentSidebarStatus')
+      .and.returnValue(workAssignmentSidebar$.asObservable()),
+    setWorkAssignmentSidebarStatus: jasmine.createSpy('setWorkAssignmentSidebarStatus'),
   };
 
   const coreServiceMock = {};
@@ -119,6 +133,9 @@ describe('LayoutComponent', () => {
     sidebarCommentServiceMock.setDisplayJobsSessionSidebarStatus.calls.reset();
     sidebarCommentServiceMock.requestCloseDisplayJobsSessionSidebar.calls.reset();
     sidebarCommentServiceMock.setMessageBoardSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.setAssignmentRulesSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.setReassignedReviewsSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.setWorkAssignmentSidebarStatus.calls.reset();
     routerMock.url = '/home';
 
     // Reset BehaviorSubjects
@@ -130,6 +147,9 @@ describe('LayoutComponent', () => {
     encFacilityChangeSidebar$.next(false);
     displayJobsSessionSidebar$.next(false);
     messageBoardSidebar$.next(false);
+    assignmentRulesSidebar$.next(false);
+    reassignedReviewsSidebar$.next(false);
+    workAssignmentSidebar$.next(false);
 
     await TestBed.configureTestingModule({
       declarations: [LayoutComponent],

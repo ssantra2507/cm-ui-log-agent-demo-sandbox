@@ -23,6 +23,8 @@ import { LayoutComponent } from './layout/layout.component';
 import { HeaderComponent } from './header/header.component';
 import { FooterComponent } from './footer/footer.component';
 import { DocumentListComponent } from './document-list/document-list.component';
+import { SystemRuleDefinitionSideBarComponent } from './system-rule-definition/system-rule-definition';
+import { CommentTemplateDefnComponent } from './sidebar/comment-template-defn/comment-template-defn.component';
 
 @NgModule({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -54,6 +56,8 @@ import { DocumentListComponent } from './document-list/document-list.component';
     MegaMenuModule,
     DocumentListComponent,
     MessageBoardEntryPanelComponent,
+    SystemRuleDefinitionSideBarComponent,
+    CommentTemplateDefnComponent,
   ],
   exports: [LayoutComponent],
 })

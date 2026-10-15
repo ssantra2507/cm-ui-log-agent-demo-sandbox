@@ -11,6 +11,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 describe('GeneralComponent', () => {
   let component: GeneralComponent;
@@ -23,6 +24,7 @@ describe('GeneralComponent', () => {
   let mockUtilities: Utilities;
   let mockCdRef: jasmine.SpyObj<ChangeDetectorRef>;
   let mockTypeaheadService: jasmine.SpyObj<TypeaheadService>;
+  let mockSidebarCommentService: jasmine.SpyObj<SidebarCommentsService>;
 
   const emptyDictTerm = { OID: 0, Code: '', Name: '' };
 
@@ -40,6 +42,12 @@ describe('GeneralComponent', () => {
       QMDisposition: [{ ...emptyDictTerm }],
       ExpectedDate: [''],
       Template: [{ OID: '', Code: '', Name: '' }],
+      InterQualReviewID: [''],
+      InterQualCriteriaSubset: [''],
+      InterQualCriteriaStatus: [''],
+      InterQualComments: [''],
+      InterQualReviewResults: [''],
+      InterQualReviewStatus: [''],
     });
   }
 
@@ -94,6 +102,12 @@ describe('GeneralComponent', () => {
     mockTypeaheadService = jasmine.createSpyObj('TypeaheadService', ['updateTypeAheadPosition', 'typeAheadPosition']);
     mockTypeaheadService.typeAheadPosition.and.returnValue(of(undefined));
 
+    mockSidebarCommentService = jasmine.createSpyObj('SidebarCommentsService', [
+      'isInterQualSidebarOpenFor',
+      'setInterQualSidebarStatus',
+    ]);
+    mockSidebarCommentService.isInterQualSidebarOpenFor.and.returnValue(false);
+
     await TestBed.configureTestingModule({
       declarations: [GeneralComponent],
       imports: [FormsModule, ReactiveFormsModule, TooltipModule.forRoot()],
@@ -119,6 +133,7 @@ describe('GeneralComponent', () => {
         { provide: Utilities, useValue: mockUtilities },
         { provide: ChangeDetectorRef, useValue: mockCdRef },
         { provide: TypeaheadService, useValue: mockTypeaheadService },
+        { provide: SidebarCommentsService, useValue: mockSidebarCommentService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     
@@ -1803,6 +1818,128 @@ describe('GeneralComponent', () => {
       expect(component.updateEventObj).toBeTruthy();
       expect(component.updateEventObj instanceof EventEmitter).toBe(true);
     });
+
+    it('interQualClicked should be an EventEmitter', () => {
+      expect(component.interQualClicked).toBeTruthy();
+      expect(component.interQualClicked instanceof EventEmitter).toBe(true);
+    });
+  });
+
+  // ======== showInterQualColumn Input ========
+  describe('showInterQualColumn input', () => {
+    it('should default to false', () => {
+      expect(component.showInterQualColumn).toBe(false);
+    });
+  });
+
+  // ======== openInterQualReview ========
+  describe('openInterQualReview', () => {
+    it('should emit interQualClicked with correct payload', () => {
+      spyOn(component.interQualClicked, 'emit');
+      component.setEventGridCurrentRow(1);
+      component.openInterQualReview(2);
+      expect(component.interQualClicked.emit).toHaveBeenCalledWith({
+        isOpenFlagExists: false,
+        eventIndex: 1,
+        physicianIndex: 2,
+      });
+    });
+  });
+
+  // ======== canOpenInterQual ========
+  describe('canOpenInterQual', () => {
+    it('should return true when physician has OID', () => {
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('Physician').setValue({ OID: 5, Code: 'P1', Name: 'Dr. Test' });
+      expect(component.canOpenInterQual(physGroup)).toBe(true);
+    });
+
+    it('should return false when physician has no OID', () => {
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('Physician').setValue({ OID: 0, Code: '', Name: '' });
+      expect(component.canOpenInterQual(physGroup)).toBe(false);
+    });
+
+    it('should return false when physiciansGroup is null', () => {
+      expect(component.canOpenInterQual(null)).toBe(false);
+    });
+  });
+
+  // ======== providerActionsMenu ========
+  describe('providerActionsMenu', () => {
+    it('should always include Open Quality Review item', () => {
+      component.showInterQualColumn = false;
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu.length).toBe(1);
+      expect(menu[0].key).toBe('OpenQualityReview');
+    });
+
+    it('should include Open Retrospective Review when showInterQualColumn is true', () => {
+      component.showInterQualColumn = true;
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu.length).toBe(2);
+      expect(menu[1].key).toBe('OpenRetrospectiveReview');
+    });
+
+    it('should disable Open Quality Review when service committee has no name', () => {
+      component.showInterQualColumn = false;
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('ServiceCommittee').setValue({ OID: 0, Code: '', Name: '' });
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu[0].disabled).toBe(true);
+    });
+
+    it('should disable Open Quality Review when isNavigateToQR is true', () => {
+      component.isNavigateToQR = true;
+      component.eventsObj = { 0: { 0: true } };
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('ServiceCommittee').setValue({ OID: 1, Code: 'SC', Name: 'Service' });
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu[0].disabled).toBe(true);
+    });
+
+    it('should disable Open Retrospective Review when physician has no OID', () => {
+      component.showInterQualColumn = true;
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('Physician').setValue({ OID: 0, Code: '', Name: '' });
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu[1].disabled).toBe(true);
+    });
+
+    it('should enable Open Retrospective Review when physician has OID', () => {
+      component.showInterQualColumn = true;
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('Physician').setValue({ OID: 5, Code: 'P1', Name: 'Dr. Test' });
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu[1].disabled).toBe(false);
+    });
+  });
+
+  // ======== onProviderActionSelected ========
+  describe('onProviderActionSelected', () => {
+    it('should call openQrReview for OpenQualityReview key', () => {
+      spyOn(component, 'openQrReview');
+      component.onProviderActionSelected('OpenQualityReview', 0, 1);
+      expect(component.openQrReview).toHaveBeenCalledWith(true, 1);
+    });
+
+    it('should set currentRow before calling openQrReview', () => {
+      spyOn(component, 'openQrReview');
+      component.onProviderActionSelected('OpenQualityReview', 1, 0);
+      expect(component['currentRow']).toBe(1);
+    });
+
+    it('should call openInterQualReview for OpenRetrospectiveReview key', () => {
+      spyOn(component, 'openInterQualReview');
+      component.onProviderActionSelected('OpenRetrospectiveReview', 0, 2);
+      expect(component.openInterQualReview).toHaveBeenCalledWith(2);
+    });
+
+    it('should not throw for unknown key', () => {
+      expect(() => component.onProviderActionSelected('Unknown', 0, 0)).not.toThrow();
+    });
   });
 
   // ======== AttachFile override method ========
@@ -1816,6 +1953,219 @@ describe('GeneralComponent', () => {
 
       expect(parentSpy).toHaveBeenCalled();
       expect(parentSpy.calls.mostRecent().args[5]).toBeDefined(); // 6th param (cdRef) should be defined
+    });
+  });
+
+  // ======== addRow – qmConditionallyRequired validator parity ========
+  // addRow() previously attached the generic conditionallyRequired() validator to the inserted
+  // row's DateOfEvent/Event controls, while every other row template in this file (attributeGrid,
+  // and both eventGridTemplate definitions) uses the QM-specific qmConditionallyRequired(). On the
+  // Events-row shape actually used here, the two validators produce the same conditionallyRequired
+  // outcome for every reachable input - qmConditionallyRequired()'s own bypass branch checks
+  // control.parent.value.Physician/.ServiceCommittee, fields that only exist on a Physicians *row*
+  // group, never on an Events row (which has DateOfEvent/Event but no Physician/ServiceCommittee of
+  // its own), so that branch can never take effect here. These tests pin down that current,
+  // consistent behavior; they do not on their own prove the original "can't save after adding a
+  // second event row" report is resolved, since the validator swap doesn't change what either
+  // control actually validates to on this shape - see the note left for the user in chat.
+  describe('addRow - qmConditionallyRequired validator parity', () => {
+    it('should not flag DateOfEvent/Event as conditionallyRequired on a genuinely empty inserted row', () => {
+      const events = component.theForm.get('Events') as UntypedFormArray;
+      const item = events.at(0) as UntypedFormGroup;
+      component.addRow(0, item);
+
+      const newRow = events.at(1) as UntypedFormGroup;
+      // insertItem() clears every non-array field on the new row (DateOfEvent/Event -> '').
+      newRow.get('DateOfEvent').updateValueAndValidity();
+      newRow.get('Event').updateValueAndValidity();
+
+      expect(newRow.get('DateOfEvent').hasError('conditionallyRequired')).toBe(false);
+      expect(newRow.get('Event').hasError('conditionallyRequired')).toBe(false);
+    });
+
+    it('should flag DateOfEvent as conditionallyRequired once Event on the inserted row has data', () => {
+      const events = component.theForm.get('Events') as UntypedFormArray;
+      const item = events.at(0) as UntypedFormGroup;
+      component.addRow(0, item);
+
+      const newRow = events.at(1) as UntypedFormGroup;
+      newRow.get('Event').setValue({ OID: 1, Code: 'E1', Name: 'RealEvent' });
+      newRow.get('DateOfEvent').updateValueAndValidity();
+
+      expect(newRow.get('DateOfEvent').hasError('conditionallyRequired')).toBe(true);
+    });
+
+    it('should insert the new row using the qmConditionallyRequired-backed template (dateSyntaxValidator retained)', () => {
+      const events = component.theForm.get('Events') as UntypedFormArray;
+      const item = events.at(0) as UntypedFormGroup;
+      component.addRow(0, item);
+
+      const newRow = events.at(1) as UntypedFormGroup;
+      newRow.get('DateOfEvent').setValue('not-a-date');
+      newRow.get('DateOfEvent').updateValueAndValidity();
+
+      expect(newRow.get('DateOfEvent').hasError('dateSyntax')).toBe(true);
+    });
+  });
+
+  // ======== checkInterQualRowCleared / InterQual row-cleared warning (private, via attributeErrorCheck) ========
+  describe('checkInterQualRowCleared - InterQual row-cleared warning', () => {
+    // manageDisabledDGridControls() disables every Physicians-row attribution control whenever the
+    // owning Event row itself has no data - and FormGroup.value omits disabled controls entirely, so
+    // checkInterQualRowCleared()'s isRowCleared check (which reads Physician/PhysType/etc. off
+    // physiciansGroup.value) would see them as `undefined`, not `{OID:0,...}`, and never match. Give
+    // the Event row real data first so the attribution row's controls stay enabled and visible.
+    beforeEach(() => {
+      const events = component.theForm.get('Events') as UntypedFormArray;
+      (events.at(0) as UntypedFormGroup).get('DateOfEvent').setValue('01/01/2024');
+      component.setEventGridCurrentRow(0);
+    });
+
+    it('should show the "InterQual Data Will Be Removed" modal when a fully-cleared row carries InterQualReviewID', () => {
+      const physicians = component.currentFormGroup.get('Physicians') as UntypedFormArray;
+      const physGroup = physicians.at(0) as UntypedFormGroup;
+      // buildPhysicianGroup() defaults are already the cleared shape (all OID:0, Template empty).
+      physGroup.get('InterQualReviewID').setValue('IQ-1');
+      mockModalService.show.calls.reset();
+
+      component.attributeErrorCheck();
+
+      expect(mockModalService.show).toHaveBeenCalled();
+      const modalOptions: any = mockModalService.show.calls.mostRecent().args[1];
+      expect(modalOptions.initialState.title).toBe('InterQual Data Will Be Removed');
+    });
+
+    it('should show the modal when a fully-cleared row carries InterQualComments instead of a review id', () => {
+      const physicians = component.currentFormGroup.get('Physicians') as UntypedFormArray;
+      const physGroup = physicians.at(0) as UntypedFormGroup;
+      physGroup.get('InterQualComments').setValue('Some comment');
+      mockModalService.show.calls.reset();
+
+      component.attributeErrorCheck();
+
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should not show the modal when the row still has attribution data even though InterQual data is present', () => {
+      const physicians = component.currentFormGroup.get('Physicians') as UntypedFormArray;
+      const physGroup = physicians.at(0) as UntypedFormGroup;
+      physGroup.get('Physician').setValue({ OID: 5, Code: 'P1', Name: 'Dr. Test' });
+      physGroup.get('InterQualReviewID').setValue('IQ-1');
+      mockModalService.show.calls.reset();
+
+      component.attributeErrorCheck();
+
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should not show the modal when the row has no InterQual data', () => {
+      mockModalService.show.calls.reset();
+
+      component.attributeErrorCheck();
+
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should not show the modal a second time for the same row while it stays cleared', () => {
+      const physicians = component.currentFormGroup.get('Physicians') as UntypedFormArray;
+      const physGroup = physicians.at(0) as UntypedFormGroup;
+      physGroup.get('InterQualReviewID').setValue('IQ-1');
+      mockModalService.show.calls.reset();
+
+      component.attributeErrorCheck();
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+
+      component.attributeErrorCheck();
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should warn again after the row is repopulated and then cleared a second time', () => {
+      const physicians = component.currentFormGroup.get('Physicians') as UntypedFormArray;
+      const physGroup = physicians.at(0) as UntypedFormGroup;
+      physGroup.get('InterQualReviewID').setValue('IQ-1');
+      mockModalService.show.calls.reset();
+      mockModalService.show.and.returnValue({
+        content: {},
+        hide: jasmine.createSpy('hide'),
+      } as any);
+
+      component.attributeErrorCheck();
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+
+      // Repopulate the row - checkInterQualRowCleared should drop its warned entry.
+      physGroup.get('Physician').setValue({ OID: 5, Code: 'P1', Name: 'Dr. Test' });
+      component.attributeErrorCheck();
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+
+      // Clear it again - should warn a second time.
+      physGroup.get('Physician').setValue({ ...emptyDictTerm });
+      component.attributeErrorCheck();
+      expect(mockModalService.show).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  // ======== removeInterQualData (private, via the modal's onHidden acknowledgement) ========
+  describe('removeInterQualData - InterQual row-cleared acknowledgement', () => {
+    let physGroup: UntypedFormGroup;
+
+    beforeEach(() => {
+      const events = component.theForm.get('Events') as UntypedFormArray;
+      (events.at(0) as UntypedFormGroup).get('DateOfEvent').setValue('01/01/2024');
+      component.setEventGridCurrentRow(0);
+      const physicians = component.currentFormGroup.get('Physicians') as UntypedFormArray;
+      physGroup = physicians.at(0) as UntypedFormGroup;
+      physGroup.patchValue({
+        InterQualReviewID: 'IQ-1',
+        InterQualCriteriaSubset: 'Subset',
+        InterQualCriteriaStatus: 'Status',
+        InterQualComments: 'Comment',
+        InterQualReviewResults: 'Results',
+        InterQualReviewStatus: 'Reviewed',
+      });
+      mockModalService.show.and.returnValue({
+        content: {},
+        hide: jasmine.createSpy('hide'),
+      } as any);
+    });
+
+    it('should clear all six InterQual fields once the modal is acknowledged', () => {
+      component.attributeErrorCheck();
+      expect(mockModalService.show).toHaveBeenCalled();
+
+      (mockModalService.onHidden as Subject<void>).next();
+
+      expect(physGroup.get('InterQualReviewID').value).toBe('');
+      expect(physGroup.get('InterQualCriteriaSubset').value).toBe('');
+      expect(physGroup.get('InterQualCriteriaStatus').value).toBe('');
+      expect(physGroup.get('InterQualComments').value).toBe('');
+      expect(physGroup.get('InterQualReviewResults').value).toBe('');
+      expect(physGroup.get('InterQualReviewStatus').value).toBe('');
+    });
+
+    it('should mark the row dirty after clearing InterQual data', () => {
+      component.attributeErrorCheck();
+      (mockModalService.onHidden as Subject<void>).next();
+      expect(physGroup.dirty).toBe(true);
+    });
+
+    it('should close the InterQual sidebar when it is open for this row', () => {
+      mockSidebarCommentService.isInterQualSidebarOpenFor.and.returnValue(true);
+
+      component.attributeErrorCheck();
+      (mockModalService.onHidden as Subject<void>).next();
+
+      expect(mockSidebarCommentService.isInterQualSidebarOpenFor).toHaveBeenCalledWith(physGroup);
+      expect(mockSidebarCommentService.setInterQualSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should not touch the sidebar when it is not open for this row', () => {
+      mockSidebarCommentService.isInterQualSidebarOpenFor.and.returnValue(false);
+      mockSidebarCommentService.setInterQualSidebarStatus.calls.reset();
+
+      component.attributeErrorCheck();
+      (mockModalService.onHidden as Subject<void>).next();
+
+      expect(mockSidebarCommentService.setInterQualSidebarStatus).not.toHaveBeenCalled();
     });
   });
 });

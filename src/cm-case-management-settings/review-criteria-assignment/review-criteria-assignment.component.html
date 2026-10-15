@@ -1,0 +1,177 @@
+<div class="indicator-layout-container">
+  <div class="indicator-content-area">
+    <form
+      *ngIf="theForm"
+      [formGroup]="theForm"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      class="container-fluid ind-scrollbar py-3 pb-1 pt-0"
+    >
+      <div class="container-fluid no-padding alloybody form-background pb-3">
+        <div class="d-flex flex-column pt-4 pb-1">
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="form-header page-title">Review Criteria Assignment</div>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              aria-label="Open Help Document"
+              class="mirror-sympl-tools-menu rca-help"
+              (click)="loadHelpDocument()"
+            ></sympl-tertiary-button>
+          </div>
+        </div>
+
+        <!-- White Card Container -->
+        <div class="rca-white-card">
+
+          <!-- Instruction Text -->
+          <p class="rca-instruction-text">
+            Configure which review criteria tabs are enabled for each facility. Changes take effect when saved.
+          </p>
+
+          <!-- Filter Field -->
+          @if (!isInquiryMode) {
+            <div class="d-flex align-items-end gap-3">
+              <div style="width: 360px;">
+                <sympl-search-box
+                  id="inpFacilitySearch"
+                  autofocus="false"
+                  disabled="false"
+                  label="Filter"
+                  max-results="null"
+                  pre-filter=""
+                  placeholder="Facility name..."
+                  show-icon="false"
+                  [value]="filterText"
+                  (symplvalue)="onFilterChange($event?.detail)"
+                ></sympl-search-box>
+              </div>
+            </div>
+          }
+
+          <!-- Facilities Table -->
+          <div formArrayName="Facilities">
+            @if (facilitiesFormArray.length === 0) {
+              <div class="rca-empty-state">
+                <div class="rca-empty-state-title">No facilities available</div>
+                <div class="rca-empty-state-subtitle">Facilities will appear here once loaded.</div>
+              </div>
+            } @else if (pagedFacilitiesControls().length === 0) {
+              <div class="rca-empty-state">
+                <div class="rca-empty-state-title">No facilities match your filter</div>
+                <div class="rca-empty-state-subtitle">Try a different name.</div>
+              </div>
+            } @else {
+              <div class="rca-table-container">
+                <table class="rca-table">
+                  <thead>
+                    <tr>
+                      <th class="rca-table-header rca-th-facility">Facility</th>
+                        @if (showInterQualMRSColumn) {
+                        <th class="rca-table-header rca-th-checkbox" [class.rca-th-last]="!showMCGColumn">InterQual</th>
+                        }
+                        @if (showMCGColumn) {
+                        <th class="rca-table-header rca-th-checkbox rca-th-last">MCG</th>
+                        }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of pagedFacilitiesControls(); track row.index) {
+                      <tr
+                        class="rca-table-row"
+                        [formGroupName]="row.index"
+                      >
+                        <td class="rca-table-cell">
+                          {{ row.control.get('Facility')?.value?.Name }}
+                        </td>
+
+                        <ng-container [formGroup]="criteriaGroupFor(row.control)">
+
+                            @if (showInterQualMRSColumn) {
+                            <td class="rca-table-cell rca-checkbox-cell rca-cell-bordered">
+                              <input
+                                type="checkbox"
+                                class="rca-checkbox"
+                                aria-label="InterQualMRS Active"
+                                formControlName="InterQualMRSActive"
+                                (change)="onCriteriaChanged(row.control)"
+                              />
+                            </td>
+                            }
+
+                            @if (showMCGColumn) {
+                            <td class="rca-table-cell rca-checkbox-cell rca-cell-bordered">
+                              <input
+                                type="checkbox"
+                                class="rca-checkbox"
+                                aria-label="MCG Active"
+                                formControlName="MillimanActive"
+                                (change)="onCriteriaChanged(row.control)"
+                              />
+                            </td>
+                            }
+                        </ng-container>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              @if (totalFilteredCount > pageSize) {
+                <sympl-paginator
+                  class="pt-2 mb-3"
+                  [current]="currentPage"
+                  [pageSize]="pageSize"
+                  [total]="totalFilteredCount"
+                  [compact]="true"
+                  [insertText]="'You are on page'"
+                  [showSizeChanger]="false"
+                  (paginate)="onPageChange($event)"
+                ></sympl-paginator>
+              }
+            }
+          </div>
+
+        </div>
+      </div>
+    </form>
+
+    <div class="container-fluid rca-action-bar">
+      <div class="rca-actions">
+        @if (!isInquiryMode) {
+          <sympl-tertiary-button
+            type="button"
+            text="Cancel"
+            class="text-nowrap button-pad"
+            (click)="cancelForm()"
+          ></sympl-tertiary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Save"
+            class="text-nowrap button-pad"
+            [disabled]="saveDisabled"
+            (click)="save(false)"
+          ></sympl-secondary-button>
+          <sympl-primary-button
+            type="button"
+            text="Save & close"
+            class="text-nowrap button-pad"
+            [disabled]="saveDisabled"
+            (click)="save(true)"
+          ></sympl-primary-button>
+        } @else {
+          <sympl-secondary-button
+            type="button"
+            text="Close"
+            class="text-nowrap button-pad"
+            (click)="cancelForm()"
+          ></sympl-secondary-button>
+        }
+      </div>
+    </div>
+
+    <div class="container-fluid lower-button-bar bottom-buttons global-actions"></div>
+  </div>
+</div>

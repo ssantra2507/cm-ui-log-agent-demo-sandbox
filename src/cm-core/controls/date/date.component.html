@@ -48,14 +48,28 @@
   (touchend)="this.value = ''"
   tabindex="-1"
 ></button>
- <button     
- bsDatepicker
- (keydown)="onKeyPress($event)"
- [bsConfig]="dpConfig"
- [(bsValue)]="bsValue"
- [disabled]="disabled || readonly"
- class="far fa-calendar-alt form-icon mt-n4"
- type="button"   
-[tabindex]="tabIDX">
-</button>
+@if (!(cmclass?.includes('sidebarCalendar'))) {
+   <button     
+    bsDatepicker
+    (keydown)="onKeyPress($event)"
+    [bsConfig]="dpConfig"
+    [(bsValue)]="bsValue"
+    [disabled]="disabled || readonly"
+    class="far fa-calendar-alt form-icon mt-n4"
+    type="button"   
+    [tabindex]="tabIDX">
+    </button>
+}
+@if (cmclass?.includes('sidebarCalendar')) {
+   <button     
+    (click)="onclick()"
+    [bsConfig]="dpConfig"
+    [(bsValue)]="bsValue"
+    [disabled]="disabled || readonly"
+    class="far fa-calendar-alt form-icon mt-n4"
+    type="button"   
+    [tabindex]="tabIDX">
+    </button>
+}
+
 
