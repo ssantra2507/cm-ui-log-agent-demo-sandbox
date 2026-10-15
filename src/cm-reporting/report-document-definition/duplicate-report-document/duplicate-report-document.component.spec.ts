@@ -31,8 +31,8 @@ describe('DuplicateReportDocumentComponent', () => {
     return hidden;
   };
 
-  const reportRow: ReportDocumentRow = { oid: 1, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report', lastModified: '' };
-  const documentRow: ReportDocumentRow = { oid: 2, name: 'DISCHARGE_LTR', reportType: 'ReporTrack Document', lastModified: '' };
+  const reportRow: ReportDocumentRow = { oid: 1, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report', tracer: '', lastModified: '' };
+  const documentRow: ReportDocumentRow = { oid: 2, name: 'DISCHARGE_LTR', reportType: 'ReporTrack Document', tracer: '', lastModified: '' };
 
   const duplicateResult = (
     overrides: Partial<ReportDocumentDuplicateResult> = {}
@@ -91,7 +91,7 @@ describe('DuplicateReportDocumentComponent', () => {
     });
 
     it('should still block the action when the row carries no name', () => {
-      create({ oid: 5, name: '', reportType: 'ReporTrack Report', lastModified: '' });
+      create({ oid: 5, name: '', reportType: 'ReporTrack Report', tracer: '', lastModified: '' });
       expect(component.newName()).toBe('');
     });
   });

@@ -1076,6 +1076,8 @@ export class DocumentDefinitionEditorComponent
             this.showEditorMessage(result?.Message || `${oldName} has NOT been changed to ${newName}.`, [this.okButton()]);
             return;
           }
+          // Rename is an immediate server write — the landing's cached rows are stale.
+          this.reportingService.markReportDocumentListStale();
           this.updateIdentity(newName);
           const pendingDetails =
             applied.FriendlyName !== (this.theForm.controls.FriendlyName.value ?? '') ||
@@ -2463,6 +2465,8 @@ export class DocumentDefinitionEditorComponent
     action: AccessLogAction
   ): void {
     this.afterAccessLoggedSave(action);
+    // The landing's cached rows no longer match the server (AB#1779232).
+    this.reportingService.markReportDocumentListStale();
     const name = request.Document?.Report?.Name ?? '';
     if (result.Document?.Report) {
       this.applyDocument(result.Document, result.ConcurrencyToken);

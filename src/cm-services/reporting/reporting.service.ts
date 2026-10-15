@@ -72,6 +72,13 @@ export interface DocumentWordFieldsResult {
   DefaultFields: WordField[];
 }
 
+/** D6 rescan request — `ReporTrackController.ReporTrackDocumentWordFieldsRescanRequest`. */
+export interface DocumentWordFieldsRescanRequest {
+  ReportName: string;
+  BodyDocxBase64: string;
+  KeyFields: WordField[];
+}
+
 /** D3 concurrency refusal (§5.2) — `Kind` is Changed | Locked | Missing. */
 export interface DocumentSaveConflict {
   Kind: 'Changed' | 'Locked' | 'Missing';
@@ -294,6 +301,11 @@ export type ReportDocumentType = (typeof REPORT_DOCUMENT_TYPES)[number];
 export interface ReportDocumentRow {
   oid: number;
   name: string;
+  /**
+   * The lookup's own "Tracer" column — the `ReporTrackNameTracer` set legacy's ReporTrack lookup shows
+   * (`ReporTrack.vb:710`, AB#1779232). Empty when the report/document carries no tracer.
+   */
+  tracer: string;
   /** Stamped per source dictionary set — see `REPORT_DOCUMENT_TYPES`. */
   reportType: ReportDocumentType;
   /**
@@ -474,6 +486,9 @@ export class ReportingService {
   /** Only for the two multipart import endpoints — see `inspectReportDocumentImport`. */
   private httpClient = inject(HttpClient);
   private configuration = inject(Configuration, { optional: true });
+
+  /** sessionStorage key — see `markReportDocumentListStale`. */
+  private static readonly REPORT_DOCUMENT_LIST_STALE_KEY = 'reportDocumentListStale';
 
   /** Function codes that reveal the Focus field. Legacy `ReportItemsBuildFromGrid`:92. */
   public static readonly FocusFunctionCodes = ['FEE', 'FPE', 'FPRE', 'FBE', 'FOE'];
@@ -1006,6 +1021,29 @@ export class ReportingService {
   }
 
   /**
+   * The landing restores its rows from pill session storage, but the Report/Document Definition editors are
+   * separate routes — an editor write must tell the landing its cached rows no longer match the server
+   * (AB#1779232: a saved Tracer/Last Modified otherwise never reaches the list). sessionStorage, not a field,
+   * so the flag lives exactly as long as the cached rows it invalidates.
+   */
+  public markReportDocumentListStale(): void {
+    sessionStorage.setItem(ReportingService.REPORT_DOCUMENT_LIST_STALE_KEY, '1');
+  }
+
+  /** Peek only — the landing clears the flag once a re-fetch has actually succeeded. */
+  public isReportDocumentListStale(): boolean {
+    return sessionStorage.getItem(ReportingService.REPORT_DOCUMENT_LIST_STALE_KEY) === '1';
+  }
+
+  /**
+   * Called only after a successful load: a failed or cancelled (destroyed mid-flight) re-fetch leaves the
+   * stale pill-cached rows in place, so the flag must survive for the next landing init to retry.
+   */
+  public clearReportDocumentListStale(): void {
+    sessionStorage.removeItem(ReportingService.REPORT_DOCUMENT_LIST_STALE_KEY);
+  }
+
+  /**
    * The landing-list feed: the union of the two dictionary sets, each row stamped with the type of the
    * set it arrived on.
    *
@@ -1050,8 +1088,8 @@ export class ReportingService {
    * appends the "Type"/"Last Modified" columns correctly. The bare `Name` DisplayFields hits a
    * server-side (`d="1"`) header path where the two land swapped/blank (AB#1736926 verified against a
    * live TCP trace: same OID, `Name` → `Type=""`, `LastModified="Tabular"`;
-   * `ReporTrackNameTracer` → `Type="Tabular"`, `LastModified="9/28/2026 12:03 AM"`). The extra `Tracer`
-   * column that comes along is simply unread here.
+   * `ReporTrackNameTracer` → `Type="Tabular"`, `LastModified="9/28/2026 12:03 AM"`). The `Tracer` column
+   * that comes along is mapped and shown, as in legacy (AB#1779232).
    */
   private fetchReportDocumentSet(
     dictNum: Dictionary,
@@ -1107,9 +1145,11 @@ export class ReportingService {
         // "Last Modified" arrives with a space (AB#1736926) — the header-name match every dictionary
         // consumer uses, `Dictionaries.getColumnName`, is needed rather than a bare `record.LastModified`.
         const lastModifiedKey = Dictionaries.getColumnName(record, 'Last Modified');
+        const tracerKey = Dictionaries.getColumnName(record, 'Tracer');
         return {
           oid: Number(record.OID ?? 0),
           name: ((record.Name ?? record.Description ?? record.DisplayValue ?? '') as string).trim(),
+          tracer: String(tracerKey ? record[tracerKey] ?? '' : '').trim(),
           reportType,
           lastModified: String(lastModifiedKey ? record[lastModifiedKey] ?? '' : '').trim(),
         };
@@ -1748,6 +1788,17 @@ export class ReportingService {
       `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentWordFieldsGet/${encodeURIComponent(
         (name ?? '').trim()
       )}`
+    );
+  }
+
+  /**
+   * D6 live rescan — the in-session equivalent of `GetDefaultFields` + `CheckMergeFields` (`ReporTrack.vb:3998-4019`),
+   * run against the current (possibly unsaved) body rather than the persisted `_DEFAULTFIELDS`/`_KEYFIELDS` lists.
+   */
+  public getDocumentWordFieldsRescan(request: DocumentWordFieldsRescanRequest): Observable<DocumentWordFieldsResult> {
+    return this.httpClient.post<DocumentWordFieldsResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentWordFieldsRescan`,
+      request
     );
   }
 

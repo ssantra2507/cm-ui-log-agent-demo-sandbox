@@ -98,6 +98,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     const patientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
 
     reportingService = jasmine.createSpyObj('ReportingService', [
+      'markReportDocumentListStale',
       'getAvailableFormulas',
       'getColumnCollections',
       'getDataSourceTree',

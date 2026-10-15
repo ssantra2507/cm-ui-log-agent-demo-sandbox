@@ -43,7 +43,7 @@
                same element; `container="body"` so the tooltip escapes the table's overflow. -->
           <!-- Name click = Open, gated on canOpen(); same cell pattern as definition-list.component.html:73-81. -->
           <td
-            style="width: 53%"
+            style="width: 38%"
             class="text-ellipsis"
             [class.cursor-pointer]="canOpen()"
             [tooltip]="row.name"
@@ -54,6 +54,17 @@
             (click)="canOpen() && onAction('open', row)"
           >
             {{ row.name }}
+          </td>
+          <td
+            style="width: 15%"
+            class="text-ellipsis"
+            [tooltip]="row.tracer"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+            [attr.data-testid]="testIds.rowTracer"
+          >
+            {{ row.tracer }}
           </td>
           <td
             style="width: 14%"

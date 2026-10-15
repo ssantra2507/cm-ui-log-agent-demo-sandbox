@@ -211,9 +211,11 @@ export class ReportDocumentDefinitionComponent
     this.resolvePermissions();
     this.initializePill();
 
-    // Only load list if no cached data was restored
-    if (this.rows().length === 0) {
-      this.loadList();
+    // Load when no cached data was restored, or re-fetch when an editor wrote since the rows were cached —
+    // otherwise a saved Tracer/Last Modified never reaches the list (AB#1779232).
+    const stale = this.reportingService.isReportDocumentListStale();
+    if (this.rows().length === 0 || stale) {
+      this.loadList(stale);
     }
   }
 
@@ -301,6 +303,8 @@ export class ReportDocumentDefinitionComponent
           this.loading.set(false);
           this.spinner.hide();
           this.saveDataToSessionStorage();
+          // Fresh rows are now cached, so the editor-write flag has been honoured.
+          this.reportingService.clearReportDocumentListStale();
         },
         error: () => {
           this.rows.set([]);

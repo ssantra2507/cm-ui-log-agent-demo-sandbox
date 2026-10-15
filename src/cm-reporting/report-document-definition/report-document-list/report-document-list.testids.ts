@@ -8,6 +8,7 @@ export const ReportDocumentListTestIds = {
   list: 'report-document-list',
   table: 'report-document-list-table',
   rowName: 'report-document-list-row-name',
+  rowTracer: 'report-document-list-row-tracer',
   rowType: 'report-document-list-row-type',
   rowLastModified: 'report-document-list-row-last-modified',
   rowOpen: 'report-document-list-row-open',

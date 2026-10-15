@@ -16,6 +16,7 @@ describe('ReportDocumentListComponent', () => {
       // ORDER the component produced, not about string-vs-number collation.
       name: `Row ${String(count - i).padStart(3, '0')}`,
       reportType: i % 2 === 0 ? ('ReporTrack Report' as const) : ('ReporTrack Document' as const),
+      tracer: '',
       lastModified: '',
     }));
 
@@ -80,8 +81,8 @@ describe('ReportDocumentListComponent', () => {
 
     it('should treat equal values as a tie (comparator returns 0)', () => {
       bind([
-        { oid: 1, name: 'Same', reportType: 'ReporTrack Report', lastModified: '' },
-        { oid: 2, name: 'Same', reportType: 'ReporTrack Document', lastModified: '' },
+        { oid: 1, name: 'Same', reportType: 'ReporTrack Report', tracer: '', lastModified: '' },
+        { oid: 2, name: 'Same', reportType: 'ReporTrack Document', tracer: '', lastModified: '' },
       ]);
       expect(component.sortedRows().map((r) => r.oid)).toEqual([1, 2]);
     });
@@ -159,13 +160,13 @@ describe('ReportDocumentListComponent', () => {
     it('should drop the Actions column entirely when no action is permitted', () => {
       bind(makeRows(3));
       expect(component.showActionsColumn()).toBeFalse();
-      expect(component.columnCount()).toBe(3);
+      expect(component.columnCount()).toBe(4);
     });
 
     it('should add the Actions column and widen the empty-row colspan when one action is permitted', () => {
       bind(makeRows(3), { canDelete: true });
       expect(component.showActionsColumn()).toBeTrue();
-      expect(component.columnCount()).toBe(4);
+      expect(component.columnCount()).toBe(5);
     });
 
     it('should show the Actions column for canOpen alone', () => {
@@ -214,16 +215,16 @@ describe('ReportDocumentListComponent', () => {
   });
 
   describe('columns', () => {
-    it('should declare Name, Type and Last Modified', () => {
-      expect(component.columns().map((c) => c.field)).toEqual(['name', 'reportType', 'lastModified']);
+    it('should declare Name, Tracer, Type and Last Modified — legacy lookup order (AB#1779232)', () => {
+      expect(component.columns().map((c) => c.field)).toEqual(['name', 'tracer', 'reportType', 'lastModified']);
     });
   });
 
   describe('the type column', () => {
     it('should render the stamped reportType verbatim — no inference from the name', () => {
       bind([
-        { oid: 1, name: 'Looks like a document', reportType: 'ReporTrack Report', lastModified: '' },
-        { oid: 2, name: 'Looks like a report', reportType: 'ReporTrack Document', lastModified: '' },
+        { oid: 1, name: 'Looks like a document', reportType: 'ReporTrack Report', tracer: '', lastModified: '' },
+        { oid: 2, name: 'Looks like a report', reportType: 'ReporTrack Document', tracer: '', lastModified: '' },
       ]);
       // Sorted by NAME ascending, so "Looks like a document" comes first — and it keeps the
       // 'ReporTrack Report' type it was stamped with by the dictionary set it came back on. The names are
