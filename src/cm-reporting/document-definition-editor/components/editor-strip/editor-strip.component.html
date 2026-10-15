@@ -50,8 +50,8 @@
     <sympl-tertiary-button
       icon="si-tag"
       text="Fields"
-      [class.action-active]="activePanel() === 'fields'"
-      [attr.aria-pressed]="activePanel() === 'fields'"
+      [class.action-active]="fieldsOpen()"
+      [attr.aria-pressed]="fieldsOpen()"
       [attr.data-testid]="testIds.fields"
       (click)="fields.emit()"
     ></sympl-tertiary-button>

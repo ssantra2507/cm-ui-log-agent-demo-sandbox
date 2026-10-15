@@ -12,7 +12,7 @@
       <!-- Native rows, not sympl-tree-list-item: its text is fixed at 0.875rem inside its shadow root (no part or custom
            property), too large for long source names in a 165px column. Same approach as the canvas section nav. -->
       <ul class="tree-root" role="tree" aria-label="Data sources">
-        @for (root of roots(); track sourceKey(root); let i = $index) {
+        @for (root of sortedRoots(); track sourceKey(root); let i = $index) {
           <ng-container [ngTemplateOutlet]="sourceNode" [ngTemplateOutletContext]="{ $implicit: root, level: 0, path: [], index: i }"></ng-container>
         }
         <li role="none">
@@ -82,7 +82,7 @@
           @case ('source') {
             @if (selection(); as sel) {
               @if (sel.kind === 'source') {
-                @for (field of sel.source.Fields ?? []; track key(field); let i = $index) {
+                @for (field of sortedFields(sel.source); track key(field); let i = $index) {
                   <ng-container
                     [ngTemplateOutlet]="fieldRow"
                     [ngTemplateOutletContext]="{ $implicit: field, source: sel.source, path: sel.path, crumb: '', testId: testIds.field + '-' + i }"
@@ -173,7 +173,7 @@
     </div>
     @if (hasSubtables(ds) && isOpen(ds, level)) {
       <ul role="group">
-        @for (child of ds.ChildDataSources ?? []; track sourceKey(child)) {
+        @for (child of sortSources(ds.ChildDataSources); track sourceKey(child)) {
           <ng-container
             [ngTemplateOutlet]="sourceNode"
             [ngTemplateOutletContext]="{ $implicit: child, level: level + 1, path: path.concat([ds]) }"

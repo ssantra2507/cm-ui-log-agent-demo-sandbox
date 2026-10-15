@@ -208,11 +208,20 @@
           <!-- State 2 — confirmed, no data source yet. -->
           <div class="empty-state" [attr.data-testid]="testIds.noSources">
             <p class="empty-state-title">Add at least one data source to start building your report.</p>
-            <sympl-secondary-button
-              text="Open data sources panel"
-              [attr.data-testid]="testIds.openDataSources"
-              (click)="togglePanel('dataSources')"
-            ></sympl-secondary-button>
+            @if (activePanel() === 'dataSources') {
+              <sympl-secondary-button
+                icon="si-database"
+                text="Add data source"
+                [attr.data-testid]="testIds.addDataSource"
+                (click)="openDataSourceLookup()"
+              ></sympl-secondary-button>
+            } @else {
+              <sympl-secondary-button
+                text="Open data sources panel"
+                [attr.data-testid]="testIds.openDataSources"
+                (click)="togglePanel('dataSources')"
+              ></sympl-secondary-button>
+            }
           </div>
         } @else {
           <!-- State 3 — the canvas (Phase 7). -->

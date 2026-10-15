@@ -214,13 +214,14 @@
             [reportStyle]="documentStyle()"
             [readOnly]="readOnly()"
             [activePanel]="activePanel()"
+            [fieldsOpen]="fieldsOpen()"
             [fullScreen]="fullScreen()"
             [editorReady]="editorReady()"
             (orderBy)="openOrderBy()"
             (headerFooter)="openHeaderFooter()"
             (prompts)="onPromptsClicked()"
             (specialField)="onSpecialField($event)"
-            (fields)="togglePanel('fields')"
+            (fields)="toggleFields()"
             (formatDateTime)="openFormatDateTime()"
             (labelOptions)="openLabelOptions()"
             (envelopeOptions)="openEnvelopeOptions()"
@@ -232,12 +233,12 @@
             <div class="rich-edit-area">
               <cm-app-dde-rich-edit-host></cm-app-dde-rich-edit-host>
             </div>
-            @if (activePanel() === 'fields') {
+            @if (fieldsOpen()) {
               @if (!hasSources()) {
                 <section class="fields-inline-empty rail-empty d-flex flex-column">
                   <header class="d-flex justify-content-between align-items-center">
                     <h2 class="rail-empty-title">Fields</h2>
-                    <sympl-icon name="si-x" size="md" class="cursor-pointer" aria-label="Close fields" (click)="closePanel()"></sympl-icon>
+                    <sympl-icon name="si-x" size="md" class="cursor-pointer" aria-label="Close fields" (click)="closeFields()"></sympl-icon>
                   </header>
                   <p class="rail-empty-text">Add data sources first to browse fields.</p>
                 </section>
@@ -249,7 +250,7 @@
                   [allowText]="false"
                   [specialFields]="[]"
                   (chosen)="onFieldChosen($event)"
-                  (closed)="closePanel()"
+                  (closed)="closeFields()"
                 ></cm-app-rde-field-navigator>
               }
             }
@@ -281,7 +282,7 @@
     }
   </div>
 
-  @if (activePanel() && activePanel() !== 'fields') {
+  @if (activePanel()) {
     <aside class="editor-rail" aria-label="Document definition panel">
       @switch (activePanel()) {
         @case ('dataSources') {

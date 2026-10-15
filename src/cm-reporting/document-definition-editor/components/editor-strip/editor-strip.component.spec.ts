@@ -128,8 +128,8 @@ describe('EditorStripComponent', () => {
       expect(q(T.fields)?.classList).not.toContain('action-active');
     });
 
-    it('marks Fields pressed when activePanel is fields', () => {
-      setInput('activePanel', 'fields');
+    it('marks Fields pressed when fieldsOpen is true', () => {
+      setInput('fieldsOpen', true);
       expect(q(T.fields)?.getAttribute('aria-pressed')).toBe('true');
       expect(q(T.fields)?.classList).toContain('action-active');
       expect(q(T.prompts)?.getAttribute('aria-pressed')).not.toBe('true');

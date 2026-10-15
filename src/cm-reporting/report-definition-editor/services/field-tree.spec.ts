@@ -9,6 +9,7 @@ import {
   pickKeys,
   searchFields,
   sortAttributes,
+  sortSources,
   sourceNodeKey,
   THIRD_LEVEL_TRAVERSAL_WARNING,
 } from './field-tree';
@@ -152,6 +153,38 @@ describe('field-tree (FieldPicker.vb / FieldSelectionDialog.vb, pure functions)'
 
     it('handles null/undefined as empty', () => {
       expect(sortAttributes(undefined as unknown as ReporTrackDataSourceField[])).toEqual([]);
+    });
+  });
+
+  describe('sortSources', () => {
+    const comments: ReporTrackDataSource = { SQLSchema: 'CSQL_Auth', SQLTableName: 'Comments', DisplayName: 'Authorization Comments' };
+    const params: ReporTrackDataSource = { SQLSchema: 'CSQL_Auth', SQLTableName: 'Params', DisplayName: 'authorization Parameters' };
+    const milliman: ReporTrackDataSource = { SQLSchema: 'CSQL_Auth', SQLTableName: 'Milliman', DisplayName: 'Auth Milliman Results' };
+
+    // Legacy TreeView1.Sorted order, ignoring case.
+    it('sorts ascending by display name, case-insensitive', () => {
+      expect(sortSources([params, comments, milliman]).map((s) => s.SQLTableName)).toEqual(['Milliman', 'Comments', 'Params']);
+    });
+
+    it('does not mutate the input array', () => {
+      const input = [params, comments];
+      sortSources(input);
+      expect(input).toEqual([params, comments]);
+    });
+
+    it('treats null/undefined as empty', () => {
+      expect(sortSources(null)).toEqual([]);
+      expect(sortSources(undefined)).toEqual([]);
+    });
+
+    it('keeps equal names stable and sorts unnamed or missing entries first', () => {
+      const a1 = { ...comments, SQLTableName: 'A1' };
+      const a2 = { ...comments, SQLTableName: 'A2' };
+      expect(sortSources([a1, a2]).map((s) => s.SQLTableName)).toEqual(['A1', 'A2']);
+      const unnamed: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'U' };
+      expect(sortSources([comments, unnamed])[0]).toBe(unnamed);
+      expect(sortSources([comments, null])[0]).toBeNull();
+      expect(sortSources([null, comments])[0]).toBeNull();
     });
   });
 

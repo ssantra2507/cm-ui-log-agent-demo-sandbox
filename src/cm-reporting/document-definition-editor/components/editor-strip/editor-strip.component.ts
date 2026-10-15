@@ -37,6 +37,7 @@ export class EditorStripComponent {
   readonly reportStyle = input<number>(2);
   readonly readOnly = input(false);
   readonly activePanel = input<string | null>(null);
+  readonly fieldsOpen = input(false);
   readonly fullScreen = input(false);
   /** Strip insert actions wait for the iframe (`rtd:ready`). */
   readonly editorReady = input(false);
