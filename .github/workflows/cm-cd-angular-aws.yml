@@ -1,0 +1,92 @@
+# =============================================================================
+# CM-CICD-004 — Angular CD: Deploy to IIS EC2 via SSM
+# =============================================================================
+# PURPOSE: This file belongs in grc-cm-ui-angular (app repo)
+#          at path: .github/workflows/cm-cd-angular-aws.yml
+#
+# Triggers:
+#   workflow_dispatch — manual deploy / rollback (specify s3_key)
+#
+# Internally calls:
+#   symplr-software/grc-cm-infrastructure-build/.github/workflows/cm-deploy-angular-iis.yml@qa
+# =============================================================================
+
+name: 'CM Angular — CD (Deploy)'
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        type: choice
+        options:
+          - dev
+          - qa
+        default: qa
+
+      s3_key:
+        description: 'S3 key to deploy (e.g. angular/qa-26.288.5.zip). Leave empty for {env}-latest.zip.'
+        required: false
+        type: string
+
+env:
+  S3_PREFIX: 'angular'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  resolve:
+    name: 'Resolve S3 Key'
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.resolve.outputs.environment }}
+      s3_key:      ${{ steps.resolve.outputs.s3_key }}
+      s3_bucket:   ${{ steps.resolve.outputs.s3_bucket }}
+
+    steps:
+      - name: Resolve S3 Key & Environment
+        id: resolve
+        env:
+          INPUT_ENV: ${{ inputs.environment }}
+          INPUT_KEY: ${{ inputs.s3_key }}
+        run: |
+          ENV="${INPUT_ENV}"
+          echo "environment=${ENV}" >> $GITHUB_OUTPUT
+
+          BUCKET="symplr-cm-cicd-artifacts-${ENV}"
+          echo "s3_bucket=${BUCKET}" >> $GITHUB_OUTPUT
+
+          KEY="${INPUT_KEY}"
+          if [[ -z "$KEY" ]]; then
+            KEY="${{ env.S3_PREFIX }}/${ENV}-latest.zip"
+            echo "No s3_key supplied — using ${KEY}"
+          fi
+          echo "s3_key=${KEY}" >> $GITHUB_OUTPUT
+
+          echo "Environment: ${ENV}"
+          echo "Bucket:      ${BUCKET}"
+          echo "S3 Key:      ${KEY}"
+
+      - name: Deploy Context
+        run: |
+          echo "## CD Deploy Request — Angular" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| **Environment** | ${{ steps.resolve.outputs.environment }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| **S3 Bucket** | \`${{ steps.resolve.outputs.s3_bucket }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **S3 Key** | \`${{ steps.resolve.outputs.s3_key }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Triggered by** | ${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
+
+  deploy:
+    name: 'Deploy → IIS (${{ needs.resolve.outputs.environment }})'
+    needs: resolve
+    uses: symplr-software/grc-cm-infrastructure-build/.github/workflows/cm-deploy-angular-iis.yml@qa
+    with:
+      environment: ${{ needs.resolve.outputs.environment }}
+      s3_bucket:   ${{ needs.resolve.outputs.s3_bucket }}
+      s3_key:      ${{ needs.resolve.outputs.s3_key }}
+    secrets: inherit
