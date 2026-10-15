@@ -1,0 +1,269 @@
+import { ISymplDropdownOption, ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import {
+  Dictionary,
+  DictDisplayFields,
+  DictFilter,
+  DictLookupParameters,
+  DictLookupResults,
+  SmarTrackRules,
+} from 'projects/cm-midas-api';
+import { Observable } from 'rxjs';
+import { take } from 'rxjs/operators';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import { messageHtml } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.messages';
+import { ListingColumn, ListingTagSeverity } from 'src/cm-core/layout/listing-page/listing-page.types';
+import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { IndicatorListRow } from 'src/cm-model/indicator-definition';
+
+/**
+ * Indicator Definition (STDF) listing (15.10b) — the pure pieces of the landing: the lookup parameters, the
+ * response → row mapping, the column config and the Copy hand-off to the editor.
+ *
+ * The list replaces legacy's "Indicator to Edit:" `DictLookup` (`IndicatorRuleDefn.vb:236-285`) and reads the
+ * same generic lookup, `DictLookupExecute`, with the backend's new display-field set.
+ */
+
+/**
+ * The indicator dictionary. Legacy `dicIndicator.Dictionary = SmarTrackRules_136` (`IndicatorRuleDefn.vb:258`).
+ * The user story said "236", but `_236` is `CMESponsors_236` in every `Dictionary` enum, and a bare `236` is
+ * read by the WebAPI as an enum *position*. Resolved by test on 2026-10-13 (engg-task D-11 / OQ-1).
+ */
+export const INDICATOR_LIST_DICT: Dictionary = Dictionary.SmarTrackRules136;
+
+/** Page sizes offered by the pager; 25 is the default (engg-task OQ-4). */
+export const INDICATOR_LIST_PAGE_SIZES = [10, 25, 50, 100];
+export const INDICATOR_LIST_DEFAULT_PAGE_SIZE = 25;
+
+/**
+ * The search box's text as a lookup `Input`, following legacy's `DictLookup` grammar (`DLUcontrol.vb`,
+ * `frmExpandedDLU.vb BuildInputString`): `?` (or `/`, or a blank box) lists everything; a `[` anywhere
+ * (`[x` contains, `A[B` starts with A and contains B) and a leading `]` (is-like) are the user's own syntax and
+ * pass through; any other text is sent as a `[`-prefixed *contains* term, because one box searches name **or**
+ * code (backend note: `[searchText` is contains on Name+Code). `SearchColumn: 'Both'` then lets
+ * `CoreController.dictionarylookup` float exact Code/Name matches to the top.
+ */
+export const buildIndicatorSearch = (term: string | null | undefined): string => {
+  const value = `${term ?? ''}`.trim();
+  if (!value || value === '/' || value === '?') {
+    return '?';
+  }
+  return value.includes('[') || value.startsWith(']') ? value : `[${value}`;
+};
+
+/** Like `ALL_STATUSES_KEY`, "all types" gets a real key so the radio group shows it selected; it maps to a blank `TypeCode`. */
+export const ALL_TYPES_KEY = 'all';
+
+/** The Type filter's radio buttons. Hardcoded, not a dictionary lookup (backend note); `key` is the `TypeCode`. */
+export const INDICATOR_TYPE_FILTER_OPTIONS: ISymplRadioGroupOption[] = [
+  { key: ALL_TYPES_KEY, text: 'All types' },
+  { key: 'C', text: 'Count' },
+  { key: 'S', text: 'Sum' },
+  { key: 'R', text: 'Rate' },
+  { key: 'D', text: 'Days at Risk' },
+  { key: 'M', text: 'Manual' },
+];
+
+/** Alloy's dropdown shows no selection for an empty key, so "all" has a real key that maps to a blank `Status`. */
+export const ALL_STATUSES_KEY = 'all';
+
+/** The Status filter's options; `Active` / `Inactive` are sent as-is. */
+export const INDICATOR_STATUS_FILTER_OPTIONS: ISymplDropdownOption[] = [
+  { key: ALL_STATUSES_KEY, text: 'All statuses' },
+  { key: 'Active', text: 'Active' },
+  { key: 'Inactive', text: 'Inactive' },
+];
+
+/** The listing's filter selection; an empty string means "all". */
+export interface IndicatorListFilters {
+  type: string;
+  status: string;
+}
+
+export const NO_INDICATOR_FILTERS: IndicatorListFilters = { type: '', status: '' };
+
+export const hasIndicatorFilters = (filters: IndicatorListFilters): boolean => !!(filters.type || filters.status);
+
+/** `TypeCode^Status` — e.g. `C^`, `^Active`, `C^Active`; `^` for all (backend note). */
+export const buildIndicatorFilterParameter = (filters: IndicatorListFilters): string =>
+  `${filters.type ?? ''}^${filters.status ?? ''}`;
+
+/**
+ * The `DictLookupParameters` the listing sends (engg-task A1; verified on CMDEV1 2026-10-13). No `FunctionCode`:
+ * the verified request omits it (legacy's `dicIndicator` sets none), and with it the server answered with the
+ * default Code/Description columns instead of the `IndicatorDefnList` set. The Type/Status filters ride in
+ * `FilterParameter` under the `IndicatorDefnList` filter.
+ */
+export const indicatorListParameters = (
+  term: string,
+  pageSize: number,
+  maxToReturn?: number,
+  filters: IndicatorListFilters = NO_INDICATOR_FILTERS
+): DictLookupParameters => ({
+  Filter: DictFilter.IndicatorDefnList,
+  FilterParameter: buildIndicatorFilterParameter(filters),
+  DisplayFields: DictDisplayFields.IndicatorDefnList,
+  Input: buildIndicatorSearch(term),
+  SearchColumn: 'Both',
+  PageSize: pageSize,
+  ...(maxToReturn ? { MaxToReturn: maxToReturn } : {}),
+});
+
+/** `ColumnHeaders` name → row field. Mapped by name, never by position (engg-task A1). */
+const HEADER_FIELDS: Readonly<Record<string, keyof IndicatorListRow>> = {
+  Description: 'Name',
+  Code: 'Code',
+  Type: 'Type',
+  Monitoring: 'Monitoring',
+  Status: 'Status',
+  'Last Modified': 'LastModified',
+};
+
+const normalizeHeader = (name: string): string => `${name ?? ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Headers already reported missing, so a missing column warns once per session rather than once per page. */
+const warnedMissing = new Set<string>();
+
+/**
+ * Maps a lookup page to listing rows. Each `Results.Dict[]` row carries `OID`, `DisplayValue` and one key per
+ * `ColumnHeaders` entry. A header the server does not send renders an empty column — it never shifts the others.
+ *
+ * @param response the lookup page
+ * @param fallbackHeaders the headers of the first page, for a `dictionary/page` response that omits them
+ */
+export const toIndicatorRows = (
+  response: DictLookupResults | null | undefined,
+  fallbackHeaders: readonly string[] = []
+): IndicatorListRow[] => {
+  const headers = response?.ColumnHeaders?.length ? response.ColumnHeaders : fallbackHeaders;
+  for (const expected of Object.keys(HEADER_FIELDS)) {
+    if (headers.length && !headers.includes(expected) && !warnedMissing.has(expected)) {
+      warnedMissing.add(expected);
+      console.warn(`Indicator Definition listing: the lookup returned no "${expected}" column. Headers sent:`, headers);
+    }
+  }
+  const dict = (response?.Results as { Dict?: Record<string, unknown>[] } | null)?.Dict ?? [];
+  return dict.map((entry) => {
+    const row: IndicatorListRow = {
+      OID: Number(entry?.OID) || 0,
+      Name: '',
+      Code: '',
+      Type: '',
+      Monitoring: '',
+      Status: '',
+      LastModified: '',
+    };
+    const entryKeys = Object.keys(entry ?? {});
+    for (const [header, field] of Object.entries(HEADER_FIELDS)) {
+      // Exact header first, then the entry's own key spelled differently (case/spacing/punctuation).
+      const key = entryKeys.includes(header)
+        ? header
+        : entryKeys.find((k) => normalizeHeader(k) === normalizeHeader(header)) ??
+          entryKeys.find((k) => normalizeHeader(k).startsWith(normalizeHeader(header)));
+      const value = key ? entry[key] : undefined;
+      (row as unknown as Record<string, unknown>)[field] =
+        value === null || value === undefined ? '' : typeof value === 'object' ? `${(value as { Name?: string }).Name ?? ''}` : `${value}`;
+    }
+    if (!row.Name) {
+      row.Name = `${entry?.DisplayValue ?? ''}`;
+    }
+    return row;
+  });
+};
+
+/** Manual Entry rows: no legacy "Copy from" filter (`IndicatorRuleDefn.vb:2945-2957`), and Open uses the modal. */
+export const isManualIndicatorRow = (row: IndicatorListRow | null | undefined): boolean =>
+  /^manual/i.test(`${row?.Type ?? ''}`.trim());
+
+const statusSeverity = (value: unknown): ListingTagSeverity =>
+  `${value ?? ''}`.trim().toLowerCase() === 'active' ? 'success' : 'primary';
+
+/**
+ * The target spec's columns. Widths are percentages, as the Focus Study Definition list sets them, so the long
+ * Name gets the room; the ~6% left over is the Actions column, which is just the "…" menu.
+ */
+export const INDICATOR_LIST_COLUMNS: ListingColumn[] = [
+  { field: 'Name', header: 'Name', type: 'link', width: '38%', dataType: 'string' },
+  { field: 'Code', header: 'Code', type: 'text', width: '9%', dataType: 'string' },
+  { field: 'Type', header: 'Type', type: 'text', width: '11%', dataType: 'string' },
+  {
+    field: 'Monitoring',
+    header: 'Monitoring',
+    type: 'text',
+    width: '13%',
+    sortable: false,
+    // A Rate has no monitor level in legacy (`cboMonitor` is Count-only, `:1344`), so the server sends blank.
+    value: (row: unknown) => `${(row as IndicatorListRow)?.Monitoring ?? ''}`.trim() || '—',
+  },
+  {
+    field: 'Status',
+    header: 'Status',
+    type: 'status-tag',
+    width: '10%',
+    sortable: false,
+    tagSeverity: (value: unknown) => statusSeverity(value),
+  },
+  { field: 'LastModified', header: 'Last Modified', type: 'date', width: '13%', dataType: 'date' },
+];
+
+// ---------------------------------------------------------------------------
+// Copy hand-off (landing → new editor pill)
+// ---------------------------------------------------------------------------
+
+const COPY_KEY_PREFIX = 'IndicatorDefinitionCopy|';
+
+/**
+ * Hands a `SmarTrackDefnCopy` result to the editor pill opened for `new-<Type>-<nonce>`. Session storage, not a
+ * query param: the query string is stripped on pill restore (15.10a), and the editor reads it once on init.
+ */
+export const stashIndicatorCopySource = (nonce: number, source: SmarTrackRules): void => {
+  sessionStorage.setItem(`${COPY_KEY_PREFIX}${nonce}`, JSON.stringify(source ?? {}));
+};
+
+/** Reads and removes the pending copy source for an editor nonce; null when there is none. */
+export const takeIndicatorCopySource = (nonce: number): SmarTrackRules | null => {
+  if (!nonce) {
+    return null;
+  }
+  const key = `${COPY_KEY_PREFIX}${nonce}`;
+  const raw = sessionStorage.getItem(key);
+  if (raw === null) {
+    return null;
+  }
+  sessionStorage.removeItem(key);
+  try {
+    return JSON.parse(raw) as SmarTrackRules;
+  } catch {
+    return null;
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Messages
+// ---------------------------------------------------------------------------
+
+/**
+ * Shows a `cm-message` and emits the pressed button's value once it closes — the shape
+ * `ManualIndicatorModalComponent.ask` uses, for a host that is not a `ModuleComponent`.
+ */
+export const askIndicatorMessage = (
+  modalService: BsModalService,
+  title: string,
+  message: string,
+  buttons: ModalResponseButton[],
+  icon: MessageIcon = MessageIcon.warning
+): Observable<string> => {
+  const options = Utilities.getModalOptions<MessageComponent>(
+    { title, message: messageHtml(message), icon, responseButtons: buttons },
+    'message-dialog'
+  );
+  options.ignoreBackdropClick = true;
+  const ref = modalService.show(MessageComponent, options);
+  return new Observable<string>((subscriber) => {
+    const sub = ref.onHidden.pipe(take(1)).subscribe(() => {
+      subscriber.next(`${(ref.content as { value?: string })?.value ?? ''}`);
+      subscriber.complete();
+    });
+    return () => sub.unsubscribe();
+  });
+};

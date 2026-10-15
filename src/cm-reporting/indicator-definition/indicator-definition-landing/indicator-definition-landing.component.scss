@@ -1,0 +1,36 @@
+// Filters popover (15.10b D-9): own wrapper only — no Alloy internals are styled.
+.filters {
+  position: relative;
+}
+
+.filters-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 1000;
+  width: 324px;
+  background: var(--alloy-alias-color-background-light);
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.filters-section {
+  padding: 16px;
+}
+
+.filters-footer {
+  border-top: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+// Explicitly requested override of Alloy internals: sympl-radio-group's vertical layout leaves the circle above
+// its text, so centre them against each other (same approach as report-quick-menu's vertical-radio-group).
+:host ::ng-deep .filter-type-group .sympl-radio {
+  align-items: center;
+}
+
+// The label carries top padding that pushes its text below the circle's centre (same fix as the
+// Indicator Definition sidebar's `.idsb-display`).
+:host ::ng-deep .filter-type-group .sympl-radio__label {
+  padding-top: 0;
+}

@@ -91,8 +91,10 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { IndicatorActiveModalComponent } from '../indicator-active-modal/indicator-active-modal.component';
 import { IndicatorDetailsModalComponent } from '../indicator-details-modal/indicator-details-modal.component';
 import { IndicatorRateInfoModalComponent } from '../indicator-rate-info-modal/indicator-rate-info-modal.component';
+import { takeIndicatorCopySource } from '../indicator-definition-landing/indicator-definition-listing';
 
 /** Registrant / Encounter target tables legacy writes as literals (`IndicatorRuleDefn.vb` `UpdateData`). */
 const REGISTRANT_TABLE_OID = 103;
@@ -218,7 +220,9 @@ const toTerm = (term: DictTerm | null | undefined): DictTerm | null =>
  *
  * ### Lock
  * A new record has no lock (`LockID` 0) — legacy's Add path takes none either. `FeatureLevel.System` pins the
- * pre-navigation `lockCheckID` to `1`, and the open-for-edit lock belongs to 15.10b.
+ * pre-navigation `lockCheckID` to `1`, so that check is not used. A saved indicator (15.10b) takes the lock in
+ * its Get ({@link loadExisting}); `theData.LockID` is released by every exit through {@link cleanupPage}, and a
+ * pill restore re-uses it. Contention is announced and can open read-only (no `IDView`: payload path).
  */
 @Component({
   selector: 'cm-indicator-definition-editor',
@@ -588,6 +592,10 @@ export class IndicatorDefinitionEditorComponent
 
     const restored = this.initializePageTracking();
     if (restored) {
+      if (this.isInquiryMode) {
+        // An Open-as-Read-Only pill comes back read-only, and holds no lock.
+        this.theForm.disable({ emitEvent: false });
+      }
       if (this.settingsOpen() || this.summaryOpen()) {
         this.showSidebar();
       }
@@ -599,21 +607,25 @@ export class IndicatorDefinitionEditorComponent
     }
 
     if (!requestedType) {
-      // A saved indicator's edit-open (listing / lock / load) is 15.10b. Without this pill's own state there
-      // is nothing to show, so say so rather than render an empty record that would save as a new one.
-      this.toastService.genericToast(
-        'Indicator Definition',
-        this.oid > 0
-          ? 'Opening an existing indicator is not available yet. Use the desktop application.'
-          : 'Choose an indicator type from Create.',
-        'warning'
-      );
+      if (this.oid > 0) {
+        // 15.10b: a saved indicator opened from the listing — the Get takes the record lock.
+        this.loadExisting(false);
+        return;
+      }
+      // Without a type or an OID there is nothing to show; say so rather than render an empty record.
+      this.toastService.genericToast('Indicator Definition', 'Choose an indicator type from Create.', 'warning');
       this.cleanupPage(0);
       this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
       return;
     }
 
     this.allocateAutoCode();
+    // 15.10b: the listing's row Copy opens a new pill with the copy source handed over by nonce (BL-4).
+    const copySource = takeIndicatorCopySource(this.nonce);
+    if (copySource) {
+      this.applyCopy(copySource);
+      return;
+    }
     // An untouched new indicator is not dirty, so Cancel / the pill X leave without the Unsaved Changes prompt.
     this.resetPristine();
   }
@@ -632,6 +644,97 @@ export class IndicatorDefinitionEditorComponent
       this.theForm.markAsUntouched();
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Edit-open with record lock (15.10b)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Loads a saved indicator. `SmarTrackDefnGet` takes the record lock (`^MIDIC(136,OID)` — the lock legacy's
+   * `DisplayDefinition` takes, `IndicatorRuleDefn.vb:3157-3161`), so contention from another session, another
+   * app or the legacy client comes back as `LockID` 0 with a `LockMessage`. That is **announced** (CF-024
+   * mechanism 3): "Record is Locked" with the server's message verbatim, Cancel / Open as Read-Only.
+   *
+   * `STDF` has no `IDView`, so read-only cannot be a relaunch under an inquiry code; it is the payload path
+   * (engg-task D-8): Open as Read-Only re-fetches through `SmarTrackDefnGetReadOnly` (no lock) and renders the
+   * form disabled under a `… - Read-Only` pill. Cancel leaves through `leavePage`, which releases nothing
+   * because nothing was taken.
+   */
+  private loadExisting(readOnly: boolean): void {
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.indicatorDefnGet(this.oid, readOnly).subscribe({
+      next: (rule) => {
+        this.spinner?.hide();
+        if (!rule || !TYPE_FIELDS[rule.TypeOfRule] || rule.TypeOfRule === SmarTrackRuleType.ManualIndicator) {
+          // Manual Entry is edited in the landing's modal; any other type is not an Indicator Definition record.
+          this.releaseLoadedLock(rule, readOnly);
+          this.toastService.genericToast('Indicator Definition', 'The indicator could not be opened here.', 'warning');
+          this.cleanupPage(0);
+          void this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
+          return;
+        }
+        if (!readOnly && !((rule.LockID ?? 0) > 0) && `${rule.LockMessage ?? ''}`.trim()) {
+          this.theData = { ...this.theData, OID: this.oid, LockID: 0 };
+          this.showRecordLockedOnLoadMessage({ ...rule, OID: this.oid, LockID: 0 }, () => this.loadExisting(true));
+          return;
+        }
+        this.applyExisting(rule, readOnly);
+      },
+      error: () => {
+        this.spinner?.hide();
+        this.toastService.genericToast('Indicator Definition', 'The indicator could not be opened.', 'error');
+        this.cleanupPage(0);
+        void this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
+      },
+    });
+  }
+
+  private releaseLoadedLock(rule: SmarTrackRules | null | undefined, readOnly: boolean): void {
+    const lockId = readOnly ? 0 : (rule?.LockID ?? 0);
+    if (lockId > 0) {
+      this.lockingService.removeLock(lockId);
+    }
+  }
+
+  /** Renders a loaded record: header confirmed and accepted as saved, body patched, lock kept on `theData`. */
+  private applyExisting(rule: SmarTrackRules, readOnly: boolean): void {
+    this.isNewRecord = false;
+    this.theData = {
+      ...this.theData,
+      OID: this.oid,
+      LockID: readOnly ? 0 : (rule.LockID ?? 0),
+      LockMessage: rule.LockMessage ?? '',
+    };
+    const name = `${rule.Name ?? ''}`;
+    const code = `${rule.Code ?? ''}`;
+    const title = `${rule.IndicatorIdentifier ?? ''}`;
+    this.patching = true;
+    try {
+      this.headerForm.patchValue({ Name: name, Code: code, Title: title }, { emitEvent: false });
+    } finally {
+      this.patching = false;
+    }
+    // The saved header is accepted as-is; the leave-checks re-run (with this OID) only when it changes.
+    this.lastName = name;
+    this.lastCode = code;
+    this.lastTitle = title;
+    this.savedName.set(name);
+    this.headerConfirmed.set(true);
+    this.headerSubmitted = true;
+    this.commitHeader();
+    this.applyRecord(rule, false);
+    if (readOnly) {
+      this.isInquiryMode = true;
+      this.theForm.disable({ emitEvent: false });
+      this.updateMyFooter({ name: `${this.formName} - Read-Only`, description: this.pageTitle() });
+    } else {
+      this.updateMyFooter({ description: this.pageTitle() });
+    }
+    this.theForm.markAsPristine();
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+    this.refreshSidebar();
+    this.cd?.detectChanges();
   }
 
   /** Returns true when the pill was restored from session storage. */
@@ -687,7 +790,11 @@ export class IndicatorDefinitionEditorComponent
     super.ngOnDestroy();
   }
 
-  /** Every exit path (Cancel, pill X, guard discard, Save & close) reaches this. */
+  /**
+   * Every exit path (Cancel, pill X, guard discard, Save & close, post-delete close) reaches this. Callers pass
+   * `theData.LockID` (`leavePage`, `afterSuccessfulSave`, {@link afterDelete}), so a saved indicator's record lock
+   * is released by `super.cleanupPage`.
+   */
   override cleanupPage(lockOID?: number): void {
     this.releaseAutoCode();
     super.cleanupPage(lockOID ?? 0);
@@ -1035,20 +1142,29 @@ export class IndicatorDefinitionEditorComponent
         if (!source) {
           return;
         }
-        this.applyRecord({ ...source, OID: 0, LockID: 0, LockMessage: '' }, true);
-        this.copied.set(true);
-        this.header('Title').setValue('');
-        this.lastTitle = '';
-        this.titleServerError = '';
-        this.header('Title').updateValueAndValidity();
-        this.theForm.markAsDirty();
-        this.cd?.detectChanges();
+        this.applyCopy(source);
       },
       error: () => {
         this.spinner?.hide();
         this.toastService.genericToast('Copy From', 'The selected indicator could not be copied.', 'error');
       },
     });
+  }
+
+  /**
+   * Applies a `SmarTrackDefnCopy` source to this new record — shared by the in-editor Copy From and the
+   * listing's row Copy (15.10b). Legacy `:2825-2853`: the body is copied, Name and Code stay as typed, Title
+   * ("duplicates not allowed") is cleared, and Copy From is then locked.
+   */
+  private applyCopy(source: SmarTrackRules): void {
+    this.applyRecord({ ...source, OID: 0, LockID: 0, LockMessage: '' }, true);
+    this.copied.set(true);
+    this.header('Title').setValue('');
+    this.lastTitle = '';
+    this.titleServerError = '';
+    this.header('Title').updateValueAndValidity();
+    this.theForm.markAsDirty();
+    this.cd?.detectChanges();
   }
 
   /** Patches the body (and type) from a record. The header is left as the user typed it. */
@@ -1422,14 +1538,29 @@ export class IndicatorDefinitionEditorComponent
     this.helpService?.loadHelpDocument(this.helpKey);
   }
 
+  /** Not legacy (a bare checkbox there): the header tool confirms first; Cancel leaves Active unchanged. */
   protected toggleActive(): void {
     const control = this.body('Active');
     if (!control || control.disabled || this.isInquiryMode) {
       return;
     }
-    control.setValue(!this.isActive);
-    control.markAsDirty();
-    this.theForm.markAsDirty();
+    const activate = !this.isActive;
+    const modalRef = this.modalService.show(
+      IndicatorActiveModalComponent,
+      Utilities.getModalOptions<IndicatorActiveModalComponent>(
+        { activate },
+        'modal-dialog-centered indicator-active-dialog'
+      )
+    );
+    this.subSink.sink = modalRef.onHidden.pipe(take(1)).subscribe(() => {
+      if (!modalRef.content?.confirmed) {
+        return;
+      }
+      control.setValue(activate);
+      control.markAsDirty();
+      this.theForm.markAsDirty();
+      this.cd?.detectChanges();
+    });
   }
 
   protected get copiedFromName(): string {
@@ -1863,7 +1994,8 @@ export class IndicatorDefinitionEditorComponent
     const payload: SmarTrackRules = {
       ...this.baseRecord,
       OID: this.oid,
-      LockID: 0,
+      // Legacy passes the fetched `mSTRule` (lock id included) back to `SmarTrackDefnSet`; a new record has none.
+      LockID: this.oid > 0 ? (this.theData?.LockID ?? 0) : 0,
       LockMessage: '',
       TypeOfRule: type,
       Name: `${header.Name ?? ''}`.trim(),
@@ -1993,7 +2125,8 @@ export class IndicatorDefinitionEditorComponent
     const close = (): void => {
       this.toastService.genericToast('Indicator deleted', '', 'success');
       this.theForm.markAsPristine();
-      this.cleanupPage(0);
+      // The record is gone, but the lock row its Get took is not — release it with the id.
+      this.cleanupPage(this.theData?.LockID);
       void this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
     };
     if (!message) {
@@ -2112,6 +2245,7 @@ export class IndicatorDefinitionEditorComponent
       summaryOpen: this.summaryOpen(),
       settingsTouched: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.touched),
       settingsDirty: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.dirty),
+      readOnly: this.isInquiryMode,
     };
   }
 
@@ -2124,7 +2258,14 @@ export class IndicatorDefinitionEditorComponent
     }
     this.oid = Number.isInteger(stored.oid) && stored.oid > 0 ? stored.oid : 0;
     this.isNewRecord = stored.isNewRecord !== false;
-    this.theData = { ...this.theData, OID: this.oid };
+    // 15.10b: a restored pill re-uses the lock it holds (`DataLockID`, written by saveDataToSessionStorage)
+    // rather than calling the locking Get again, which would take a second lock.
+    this.isInquiryMode = stored.readOnly === true;
+    this.theData = {
+      ...this.theData,
+      OID: this.oid,
+      LockID: this.isInquiryMode || !(this.oid > 0) ? 0 : (stored.DataLockID ?? 0),
+    };
     this.pendingAutoCode = typeof stored.pendingAutoCode === 'string' ? stored.pendingAutoCode : '';
     this.lastName = stored.lastName ?? '';
     this.lastCode = stored.lastCode ?? '';
