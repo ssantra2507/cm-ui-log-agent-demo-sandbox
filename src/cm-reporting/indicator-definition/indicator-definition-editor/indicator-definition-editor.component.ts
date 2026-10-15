@@ -621,9 +621,9 @@ export class IndicatorDefinitionEditorComponent
 
     this.allocateAutoCode();
     // 15.10b: the listing's row Copy opens a new pill with the copy source handed over by nonce (BL-4).
-    const copySource = takeIndicatorCopySource(this.nonce);
-    if (copySource) {
-      this.applyCopy(copySource);
+    const copy = takeIndicatorCopySource(this.nonce);
+    if (copy?.source) {
+      this.applyCopy(copy.source, copy.from);
       return;
     }
     // An untouched new indicator is not dirty, so Cancel / the pill X leave without the Unsaved Changes prompt.
@@ -1156,8 +1156,17 @@ export class IndicatorDefinitionEditorComponent
    * listing's row Copy (15.10b). Legacy `:2825-2853`: the body is copied, Name and Code stay as typed, Title
    * ("duplicates not allowed") is cleared, and Copy From is then locked.
    */
-  private applyCopy(source: SmarTrackRules): void {
+  private applyCopy(source: SmarTrackRules, from: DictTerm | null = null): void {
     this.applyRecord({ ...source, OID: 0, LockID: 0, LockMessage: '' }, true);
+    if (hasTerm(from)) {
+      // The listing's Duplicate has no Copy From box to pick in, so it shows the source there, as legacy does after a pick.
+      this.patching = true;
+      try {
+        this.body('CopyFrom').setValue(toTerm(from), { emitEvent: false });
+      } finally {
+        this.patching = false;
+      }
+    }
     this.copied.set(true);
     this.header('Title').setValue('');
     this.lastTitle = '';

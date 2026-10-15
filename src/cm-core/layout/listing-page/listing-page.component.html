@@ -103,6 +103,10 @@
     </div>
   </div>
 
+  @if (resultCount()) {
+  <div class="listing-result-count" data-testid="listing-result-count">{{ resultCount() }}</div>
+  }
+
   <!-- body -->
   <div class="listing-body position-relative">
     <!--
@@ -159,6 +163,8 @@
           name="listingActions"
           caption="Actions"
           cssClass="actions-column"
+          [width]="rowActionMode() === 'icons' ? 150 : undefined"
+          [minWidth]="rowActionMode() === 'icons' ? 150 : undefined"
           [allowSorting]="false"
           [allowReordering]="false"
           [allowResizing]="false"
@@ -258,6 +264,24 @@
             (click)="onRowMenuSelect(item.key, cell.data)"
           ></sympl-tertiary-button>
           }
+          } @else if (rowActionMode() === 'icons') {
+          <!-- Icon-only inline actions (prototype): Alloy tertiary buttons, the label rides aria-label and a tooltip. -->
+          <div class="listing-row-icons">
+            @for (item of menuItems(cell.data); track item.key) {
+            <sympl-tertiary-button
+              size="sm"
+              [attr.icon]="item.icon"
+              [attr.aria-label]="item.text"
+              [tooltip]="item.text"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              [disabled]="item.disabled"
+              [attr.data-testid]="'listing-row-action-' + item.key + '-' + cell.rowIndex"
+              (click)="onRowMenuSelect(item.key, cell.data)"
+            ></sympl-tertiary-button>
+            }
+          </div>
           }
         </div>
       </dx-data-grid>
