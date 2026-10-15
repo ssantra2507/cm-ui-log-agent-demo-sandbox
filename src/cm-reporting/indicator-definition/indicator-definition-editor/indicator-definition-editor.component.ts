@@ -66,13 +66,13 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import {
   INDICATOR_CREATE_TYPES,
+  INDICATOR_REQUIRED_MSG,
   IndicatorDefinitionSidebarAction,
   IndicatorDefinitionSidebarDetails,
   IndicatorDefinitionStorageEntity,
   IndicatorGridRow,
   IndicatorHeaderValues,
   IndicatorSaveChange,
-  IndicatorSettingsDraft,
   IndicatorSettingsSidebarDetails,
   IndicatorStoredFormValue,
   indicatorTypeLabel,
@@ -112,13 +112,20 @@ const MSG = {
   noNumerator: 'You must make an entry in the Numerator field before data can be saved.',
   per: 'Per must be a positive number.',
   decimal: 'Decimal places must be a single digit (0-9) or blank.',
-  referenceDateRequired: 'Reference date is required before this panel can be closed.',
+  referenceDateRequired: INDICATOR_REQUIRED_MSG,
   noConditions: 'At least one condition is required.',
   conditionErrors: 'Correct the highlighted condition errors.',
   processNow: (type: string) =>
     `A "${type}" indicator has been defined or modified.\n\nProcess this indicator now?`,
   /** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
   deleteConfirm: 'Delete this indicator and all of its summary data?',
+  monitorRequired: INDICATOR_REQUIRED_MSG,
+  saveBlockedTitle: 'Cannot Save Form',
+  saveBlocked: 'One or more problems found',
+  notSavedTitle: 'Changes could not be saved',
+  notSavedRetry: 'Your changes are still on the form — try again.',
+  notSavedRefused: 'The server refused the save. Your changes are still on the form — try again.',
+  notSavedCannotProcess: 'Your changes are still on the form.',
 };
 
 const RESERVED_CODE = /^[A-Z0-9]*[:]\d{3}(.*)?$/;
@@ -128,19 +135,19 @@ const DISPLAY_SYMBOL = /^[A-Za-z]{0,}\${0,1}%{0,1}$/;
 const TYPE_FIELDS: Record<string, readonly string[]> = {
   [SmarTrackRuleType.Count]: [
     'CopyFrom', 'MonitorType', 'TargetTable', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar',
-    'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+    'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Notes', 'Active',
   ],
   [SmarTrackRuleType.Sum]: [
     'CopyFrom', 'SumVariable', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar', 'CrosstabulateVariable',
-    'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+    'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Notes', 'Active',
   ],
   [SmarTrackRuleType.DaysAtRisk]: [
     'CopyFrom', 'DaysAtRiskVariable', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar',
-    'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+    'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Notes', 'Active',
   ],
   [SmarTrackRuleType.Rate]: [
     'CopyFrom', 'Numerator', 'Denominator', 'TargetValue', 'Factor', 'DecimalPlc', 'DefaultFunction',
-    'DisplaySymbol', 'DisplaySymbolWhere',
+    'DisplaySymbol', 'DisplaySymbolWhere', 'Notes',
   ],
 };
 
@@ -158,17 +165,18 @@ const MONITOR_HELP: Record<string, string> = {
   [SmarTrackMonitorType.MonitorModule]: 'Evaluates each event or form entry in the selected module.',
   [SmarTrackMonitorType.MonitorMultiple]: 'Evaluates each value in a multi-select field within the selected module.',
 };
-const MONITOR_REQUIRED_HELP = 'Required — determines how qualifying records are counted.';
 
 const SETTINGS_CONTROLS = [
   'DefaultFunction', 'ReferenceDateVar', 'ReferenceProviderVar', 'CrosstabulateVariable', 'DisplaySymbol',
-  'DisplaySymbolWhere',
+  'DisplaySymbolWhere', 'Notes',
 ];
+
+const SHORT_REQUIRED_BODY = ['SumVariable', 'DaysAtRiskVariable'];
 
 const BODY_CONTROLS = [
   'CopyFrom', 'MonitorType', 'TargetTable', 'SumVariable', 'DaysAtRiskVariable', 'Numerator', 'Denominator',
   'TargetValue', 'Factor', 'DecimalPlc', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar',
-  'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+  'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Notes', 'Active',
 ];
 
 /** `customPattern` is the error key `Utilities.validationError` renders verbatim. */
@@ -282,7 +290,6 @@ export class IndicatorDefinitionEditorComponent
   protected readonly headerRevision = signal(0);
   protected readonly settingsOpen = signal(false);
   protected readonly summaryOpen = signal(false);
-  protected readonly settingsApplyTried = signal(false);
 
   protected readonly typeLabel = computed(() => indicatorTypeLabel(this.ruleType()));
   protected readonly pageTitle = computed(() => this.savedName() || `New ${this.typeLabel()} Indicator`);
@@ -300,7 +307,7 @@ export class IndicatorDefinitionEditorComponent
       ? DictFilter.SmarTrackDefnMultiples
       : DictFilter.SmarTrackDefnEpisodes
   );
-  protected readonly monitorHelp = computed(() => MONITOR_HELP[this.monitor() ?? ''] ?? MONITOR_REQUIRED_HELP);
+  protected readonly monitorHelp = computed(() => MONITOR_HELP[this.monitor() ?? ''] ?? '');
   protected readonly ruleSummary = computed(() => summarizeTree(fromFlat(this.conditions())));
   protected readonly settingsHasDisplay = computed(
     () => this.shows('DisplaySymbol') && this.ruleType() !== SmarTrackRuleType.ManualIndicator
@@ -312,7 +319,7 @@ export class IndicatorDefinitionEditorComponent
   protected headerSubmitted = false;
   protected conditionsValid = true;
   private readonly conditionBuilder = viewChild(SmartrackConditionBuilderComponent);
-  private settingsDraft: IndicatorSettingsDraft | null = null;
+  private settingsRevealTick = 0;
   private sidebarShown = false;
   private detailsOpen = false;
 
@@ -451,7 +458,8 @@ export class IndicatorDefinitionEditorComponent
         DefaultFunction: [null],
         DisplaySymbol: ['', [Validators.maxLength(5), patternValidator(DISPLAY_SYMBOL, MSG.displaySymbol)]],
         DisplaySymbolWhere: [SmarTrackDisplayWhere.After],
-        Notes: ['', [Validators.maxLength(1000)]],
+        // Not persisted: `SmarTrackRules` has no notes member yet.
+        Notes: ['', [cv.noInvalidCacheCharacters()]],
         Active: [true],
       }),
     });
@@ -996,7 +1004,10 @@ export class IndicatorDefinitionEditorComponent
       return '';
     }
     const show = control.touched || this.headerSubmitted || this.submittedInvalid;
-    return show ? `${Utilities.validationError(control, label, true) || ''}` : '';
+    if (!show) {
+      return '';
+    }
+    return control.hasError('required') ? INDICATOR_REQUIRED_MSG : `${Utilities.validationError(control, label, true) || ''}`;
   }
 
   /** BL-3: Indicator Restrictions is available once Name is valid. */
@@ -1370,9 +1381,13 @@ export class IndicatorDefinitionEditorComponent
     if (!control || control.valid || control.disabled) {
       return '';
     }
-    return control.touched || this.submittedInvalid
-      ? `${Utilities.validationError(control, label, true) || ''}`
-      : '';
+    if (!(control.touched || this.submittedInvalid)) {
+      return '';
+    }
+    if (SHORT_REQUIRED_BODY.includes(name) && control.hasError('required')) {
+      return INDICATOR_REQUIRED_MSG;
+    }
+    return `${Utilities.validationError(control, label, true) || ''}`;
   }
 
   protected get numeratorError(): string {
@@ -1412,6 +1427,10 @@ export class IndicatorDefinitionEditorComponent
     if (control) {
       control.setValue(this.conditions(), { emitEvent: false });
     }
+  }
+
+  protected get monitorError(): string {
+    return this.bodyError('MonitorType', 'Monitor/count level') ? MSG.monitorRequired : '';
   }
 
   protected get conditionsError(): string {
@@ -1568,59 +1587,20 @@ export class IndicatorDefinitionEditorComponent
       return;
     }
     this.summaryOpen.set(false);
-    this.settingsDraft = {
-      values: Object.fromEntries(SETTINGS_CONTROLS.map((name) => [name, this.body(name)?.value])),
-      pristine: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.pristine),
-      displayWhere: this.displayWhere(),
-      restrictions: [...this.restrictions()],
-    };
-    this.settingsApplyTried.set(false);
     this.settingsOpen.set(true);
     this.showSidebar();
   }
 
-  protected applySettings(): void {
-    this.settingsApplyTried.set(true);
-    SETTINGS_CONTROLS.forEach((name) => this.body(name)?.markAsTouched());
-    if (this.settingsInvalid) {
-      this.refreshSidebar();
-      return;
-    }
-    this.settingsDraft = null;
-    this.hideSettings();
-  }
-
-  protected cancelSettings(): void {
-    const draft = this.settingsDraft;
-    if (draft) {
-      SETTINGS_CONTROLS.forEach((name) => {
-        const control = this.body(name);
-        if (!control || control.disabled) {
-          return;
-        }
-        control.setValue(draft.values[name]);
-        if (draft.pristine.includes(name)) {
-          control.markAsPristine();
-          control.markAsUntouched();
-        }
-      });
-      this.displayWhere.set(draft.displayWhere);
-      this.restrictions.set(draft.restrictions);
-    }
-    this.settingsDraft = null;
-    this.hideSettings();
-  }
-
   protected closeSettingsPanel(): void {
-    if (this.settingsInvalid) {
-      this.applySettings();
-      return;
-    }
-    this.cancelSettings();
+    this.hideSettings();
   }
 
   protected toggleSummary(): void {
     if (this.settingsOpen()) {
+      this.settingsOpen.set(false);
+      this.settingsRevealTick = 0;
+      this.summaryOpen.set(true);
+      this.refreshSidebar();
       return;
     }
     if (this.summaryOpen()) {
@@ -1653,17 +1633,32 @@ export class IndicatorDefinitionEditorComponent
   }
 
   private hideSettings(): void {
-    this.settingsApplyTried.set(false);
     this.settingsOpen.set(false);
+    this.settingsRevealTick = 0;
     this.hideSidebar();
   }
 
   private revealSettingsIfInvalid(): void {
-    if (this.settingsInvalid && !this.settingsOpen()) {
-      this.openSettings();
-      this.settingsApplyTried.set(true);
+    if (!this.settingsInvalid || !this.headerConfirmed()) {
+      this.refreshSidebar();
+      return;
     }
-    this.refreshSidebar();
+    SETTINGS_CONTROLS.forEach((name) => this.body(name)?.markAsTouched());
+    this.openSettings();
+    if (!this.pageInvalid) {
+      this.settingsRevealTick++;
+    }
+    this.showSidebar();
+  }
+
+  /** The page's own first error takes the focus; the panel's only gets it once the page is clean. */
+  private get pageInvalid(): boolean {
+    return (
+      this.headerForm.invalid ||
+      Object.entries(this.bodyForm.controls).some(
+        ([name, control]) => !SETTINGS_CONTROLS.includes(name) && control.enabled && control.invalid
+      )
+    );
   }
 
   private onSidebarAction(action: IndicatorDefinitionSidebarAction): void {
@@ -1671,12 +1666,6 @@ export class IndicatorDefinitionEditorComponent
       return;
     }
     switch (action.type) {
-      case 'apply':
-        this.applySettings();
-        break;
-      case 'cancel':
-        this.cancelSettings();
-        break;
       case 'close':
         if (this.settingsOpen()) {
           this.closeSettingsPanel();
@@ -1739,12 +1728,14 @@ export class IndicatorDefinitionEditorComponent
       form: this.bodyForm,
       functionCode: this.functionCode,
       readOnly: this.isInquiryMode,
-      showErrors: this.settingsApplyTried() || this.submittedInvalid,
+      showErrors: this.submittedInvalid,
+      revealTick: this.settingsRevealTick,
       showAccessFunction: this.shows('DefaultFunction'),
       showReferenceDate: this.shows('ReferenceDateVar'),
       showCrosstab: this.shows('CrosstabulateVariable'),
       showProvider: this.shows('ReferenceProviderVar'),
       showDisplay: this.settingsHasDisplay(),
+      showNotes: this.shows('Notes'),
       defaultFunctionFilter: this.defaultFunctionFilter(),
       referenceDateRequired: !daysAtRisk,
       referenceDateReadOnly: daysAtRisk,
@@ -1808,10 +1799,12 @@ export class IndicatorDefinitionEditorComponent
         this.saveInFlight.set(false);
         this.beforeSave();
         this.processInvalidSave(this.tabsEnum, false);
+        this.toastSaveBlocked();
         this.conditionBuilder()?.revealErrors();
-        this.focusInvalidField = true;
         if (this.headerConfirmed()) {
           this.openDetails();
+        } else {
+          this.focusInvalidField = true;
         }
         return;
       }
@@ -1838,6 +1831,7 @@ export class IndicatorDefinitionEditorComponent
       this.saveInFlight.set(false);
       this.submittedInvalid = true;
       this.processInvalidSave(this.tabsEnum, false);
+      this.toastSaveBlocked();
       builder?.revealErrors();
       this.revealSettingsIfInvalid();
       this.focusInvalidField = true;
@@ -1863,6 +1857,7 @@ export class IndicatorDefinitionEditorComponent
         this.spinner?.hide();
         if (result?.CannotBeProcessed) {
           this.saveInFlight.set(false);
+          this.toastNotSaved(MSG.notSavedCannotProcess);
           if (result.ConfirmationMessage) {
             this.showOk('Indicator Definition', result.ConfirmationMessage, MessageIcon.warning);
           }
@@ -1883,11 +1878,7 @@ export class IndicatorDefinitionEditorComponent
         }
         if (!(result?.OID > 0)) {
           this.saveInFlight.set(false);
-          this.toastService.genericToast(
-            'Changes could not be saved',
-            'The server refused the save. Your changes are still on the form — try again.',
-            'error'
-          );
+          this.toastNotSaved(MSG.notSavedRefused);
           return;
         }
         this.afterSave(result, payload, saveAndClose);
@@ -1895,9 +1886,17 @@ export class IndicatorDefinitionEditorComponent
       error: () => {
         this.spinner?.hide();
         this.saveInFlight.set(false);
-        this.toastService.genericToast('Changes could not be saved', 'Your changes are still on the form — try again.', 'error');
+        this.toastNotSaved(MSG.notSavedRetry);
       },
     });
+  }
+
+  private toastSaveBlocked(): void {
+    this.toastService.genericToast(MSG.saveBlockedTitle, MSG.saveBlocked, 'error');
+  }
+
+  private toastNotSaved(message: string): void {
+    this.toastService.genericToast(MSG.notSavedTitle, message, 'error');
   }
 
   private afterSave(result: SmarTrackRulesSaveResponse, payload: SmarTrackRules, saveAndClose: boolean): void {
@@ -2244,8 +2243,6 @@ export class IndicatorDefinitionEditorComponent
       copied: this.copied(),
       settingsOpen: this.settingsOpen(),
       summaryOpen: this.summaryOpen(),
-      settingsApplyTried: this.settingsApplyTried(),
-      settingsDraft: this.settingsOpen() ? this.settingsDraft : null,
       settingsTouched: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.touched),
       settingsDirty: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.dirty),
       readOnly: this.isInquiryMode,
@@ -2310,8 +2307,6 @@ export class IndicatorDefinitionEditorComponent
       const settingsOpen = stored.settingsOpen === true && this.headerConfirmed();
       this.settingsOpen.set(settingsOpen);
       this.summaryOpen.set(!settingsOpen && stored.summaryOpen === true);
-      this.settingsApplyTried.set(settingsOpen && stored.settingsApplyTried === true);
-      this.settingsDraft = settingsOpen ? (stored.settingsDraft ?? null) : null;
       this.applyType();
       this.headerForm.updateValueAndValidity({ emitEvent: false });
       this.commitHeader();

@@ -602,15 +602,15 @@ describe('ManualIndicatorModalComponent', () => {
 
     it('should show a required error once the field is touched', () => {
       control('Header.Name').markAsTouched();
-      expect(call<{ name: string }>('errors').name).toBe('Indicator name is required');
+      expect(call<{ name: string }>('errors').name).toBe('Required');
     });
 
     it('should show required errors after a save attempt even when untouched', () => {
       control('Header.Code').setValue('');
       component['submitted'] = true;
       const errors = call<{ name: string; code: string }>('errors');
-      expect(errors.name).toBe('Indicator name is required');
-      expect(errors.code).toBe('Code is required');
+      expect(errors.name).toBe('Required');
+      expect(errors.code).toBe('Required');
     });
 
     it('should show a Display Symbol pattern error once touched', () => {
@@ -672,7 +672,7 @@ describe('ManualIndicatorModalComponent', () => {
       expect(component['saving']()).toBeFalse();
       expect(component['focusInvalid']()).toBeTrue();
       expect(component['submitted']).toBeTrue();
-      expect(call<{ name: string }>('errors').name).toBe('Indicator name is required');
+      expect(call<{ name: string }>('errors').name).toBe('Required');
     });
 
     it('should not save with a blank code', () => {
@@ -680,7 +680,7 @@ describe('ManualIndicatorModalComponent', () => {
       control('Header.Code').setValue('');
       call('onSave');
       expect(indicatorService.indicatorDefnSet).not.toHaveBeenCalled();
-      expect(call<{ code: string }>('errors').code).toBe('Code is required');
+      expect(call<{ code: string }>('errors').code).toBe('Required');
     });
 
     it('should not save when the header is fine but the body is invalid', () => {

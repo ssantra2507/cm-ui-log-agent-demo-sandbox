@@ -47,6 +47,7 @@ import { AuthenticationService, LockingService } from 'src/cm-services/public-ap
 import {
   DISPLAY_SYMBOL_MSG,
   DISPLAY_SYMBOL_PATTERN,
+  INDICATOR_REQUIRED_MSG,
   indicatorTypeLabel,
   MANUAL_NOTES_MAX,
   ManualIndicatorDraft,
@@ -404,7 +405,10 @@ export class ManualIndicatorModalComponent implements OnInit {
     if (!control || control.valid || control.disabled) {
       return '';
     }
-    return control.touched || this.submitted ? `${Utilities.validationError(control, label, true) || ''}` : '';
+    if (!(control.touched || this.submitted)) {
+      return '';
+    }
+    return control.hasError('required') ? INDICATOR_REQUIRED_MSG : `${Utilities.validationError(control, label, true) || ''}`;
   }
 
   // ---------------------------------------------------------------------------
