@@ -77,6 +77,9 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   /** Applicable areas chosen in the drawer. Kept outside the form — it is a list, not an input. */
   public commentTemplateFunctions: DictTerm[] = [];
 
+  /** Whether "All Services" checkbox is checked (QM templates only) */
+  public allServicesChecked: boolean = false;
+
   /** Exposed so the drawer's inputs cap typing at the same limits the form validates against. */
   public readonly commentTemplateLimits = COMMENT_TEMPLATE_LIMITS;
 
@@ -127,6 +130,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
           return;
         }
         this.commentTemplateFunctions = [...details.functions];
+        this.allServicesChecked = details.allServices ?? false;
         this.commentTemplateForm = this.buildCommentTemplateForm(details);
         // A fresh template is a fresh chance to be assigned a code, whatever happened on the last one.
         this.commentTemplateCodeRequested = false;
@@ -204,6 +208,10 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
         Comments: (control.get('Comments')?.value as string) ?? '',
         Lines: (control.get('Lines')?.value as string)?.toString() ?? '',
       })),
+      // Preserve the multi-select configuration flags from the initial state
+      showMultiSelect: this.commentTemplateDetails.showMultiSelect,
+      multiSelectLabel: this.commentTemplateDetails.multiSelectLabel,
+      allServices: this.allServicesChecked,
     };
     this.lastPublishedState = currentState;
     this.sidebarCommentStatus.setCommentTemplateDetails(currentState);
@@ -321,13 +329,28 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
     this.publishCurrentStateToService();
   }
 
+  /** Toggle the "All Services" checkbox state */
+  toggleAllServices(): void {
+    this.allServicesChecked = !this.allServicesChecked;
+    // When "All Services" is checked, clear the selected services
+    if (this.allServicesChecked) {
+      this.commentTemplateFunctions = [];
+    }
+    this.publishCurrentStateToService();
+    this.cdr.detectChanges();
+  }
+
   /** Opens the multi-select areas lookup and appends whatever comes back that is not already chosen. */
   openCommentTemplateAreasLookup(): void {
+    // Derive dictionary from label
+    const label = this.commentTemplateDetails?.multiSelectLabel || 'Areas where available';
+    const dictionary = label === 'Services' ? DictionaryEnum.Services : DictionaryEnum.CommentsTmplLocations;
+
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
-        dictionary: DictionaryEnum.CommentsTmplLocations,
+        dictionary: dictionary,
         lookuptitle: null,
-        fieldLabelText: 'Areas where available',
+        fieldLabelText: label,
         filter: 'CareManagement',
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
@@ -422,6 +445,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
         Comments: (control.get('Comments').value as string) ?? '',
         Lines: (control.get('Lines').value as string)?.toString() ?? '',
       })),
+      allServices: this.allServicesChecked,
     };
     this.sidebarCommentStatus.requestCommentTemplateSave(request);
   }

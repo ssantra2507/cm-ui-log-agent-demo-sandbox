@@ -23,6 +23,7 @@ import {
   HCMService,
   IndicatorProfileService,
   MidasFunctions,
+  QMService,
 } from 'projects/cm-midas-api';
 import { Dictionaries, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -48,6 +49,31 @@ import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 
+/** Configuration for a comment/review template module (HCM, QM, Blood) */
+export interface TemplateModuleConfig {
+  /** Dictionary containing the template definitions */
+  dictionary: DictionaryEnum;
+  /** Page title */
+  title: string;
+  /** Which API service to use for get/set operations */
+  apiService: 'hcm' | 'qm' | 'blood';
+  /** Function code for permissions */
+  functionCode: MidasFunctions;
+  /** Configuration for the multi-select section (Functions/Services/none) */
+  multiSelectConfig?: {
+    /** Type of multi-select: 'functions' for HCM, 'services' for QM, 'none' for Blood */
+    type: 'functions' | 'services' | 'none';
+    /** Label for the multi-select section and grid column */
+    label?: string;
+    /** Dictionary enum for the multi-select lookup */
+    dictionary?: DictionaryEnum;
+    /** Column header for the grid (defaults to label if not provided) */
+    gridColumnHeader?: string;
+    /** Whether to show "All" checkbox (QM only) */
+    allowAll?: boolean;
+  };
+}
+
 export interface CommentsTemplateDefinitionStorageEntity extends PillEntity {
   Title: string;
   // AB#1749793: Store panel state for restoration after navigation
@@ -59,6 +85,7 @@ export interface CommentsTemplateDefinitionStorageEntity extends PillEntity {
   templateCode?: string;
   templateFunctions?: DictTerm[];
   templatePrompts?: { Comments: string; Lines: string }[];
+  allServices?: boolean;
 }
 
 /** A row of the templates grid. Detail fields stay empty until the row's page is fetched. */
@@ -113,6 +140,9 @@ export class CommentsTemplateDefinitionComponent
   extends OpenComponent<CommentsTemplateDefinitionStorageEntity>
   implements OnInit, OnDestroy
 {
+  /** Module configuration read from route data */
+  config!: TemplateModuleConfig;
+
   title = 'Comments Template Definition';
   functionCode: MidasFunctions;
 
@@ -171,6 +201,7 @@ export class CommentsTemplateDefinitionComponent
   });
 
   private readonly hcmApiService = inject(HCMService);
+  private readonly qmApiService = inject(QMService);
   private readonly indicatorProfileService = inject(IndicatorProfileService);
   private readonly dictionaryService = inject(DictionaryService);
   private readonly toastService = inject(ToastNotificationService);
@@ -187,6 +218,7 @@ export class CommentsTemplateDefinitionComponent
   /** Areas and content the drawer last handed over, read back while that save is in flight. */
   private pendingFunctions: DictTerm[] = [];
   private pendingPrompts: CommentTemplatePromptRow[] = [];
+  private pendingAllServices: boolean = false;
 
   /**
    * What the open drawer is editing, written only when the panel is opened. `editingOID` cannot be
@@ -225,17 +257,27 @@ export class CommentsTemplateDefinitionComponent
   }
 
   ngOnInit(): void {
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    // Read configuration from route data
+    this.config = this.route.snapshot.data['templateConfig'] as TemplateModuleConfig;
+    if (!this.config) {
+      throw new Error('TemplateModuleConfig not found in route data. Check routing configuration.');
+    }
+
+    // Set title and function code from config
+    this.title = this.config.title;
+    this.functionCode = this.config.functionCode;
+
     this.registerForTemplateSidebar();
 
-    const moduleFunction = CMFunctionsTree.CommonTemplateDefinition;
-    const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
-    const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
+    // Use the actual current route path instead of a computed one to ensure each template type
+    // (HCM, QM, Blood) gets its own unique pill and session storage
+    const currentRoute = this.router.url.split('?')[0]; // Remove query params if any
+    const pillKey = `${this.functionCode}|0`; // Unique key per template type
 
     const foundPill = this.getOrInitializePill({
       Name: this.title,
       Description: '',
-      Route: routeParams.join('/'),
+      Route: currentRoute,
       componentKey: pillKey,
     });
 
@@ -256,6 +298,7 @@ export class CommentsTemplateDefinitionComponent
         const restoredFunctions = storedData.templateFunctions ?? [];
         const restoredPrompts = storedData.templatePrompts ?? [{ Comments: '', Lines: '' }];
 
+        const showMulti = this.config.multiSelectConfig?.type !== 'none';
         if (storedData.panelMode === 'new') {
           // For new template, restore the user's entered data
           this.pushToSidebar({
@@ -264,6 +307,9 @@ export class CommentsTemplateDefinitionComponent
             code: restoredCode,
             functions: restoredFunctions,
             prompts: restoredPrompts,
+            showMultiSelect: showMulti,
+            multiSelectLabel: showMulti ? (this.config.multiSelectConfig?.label || 'Areas where available') : undefined,
+            allServices: false,
           });
         } else if (storedData.editingOID != null) {
           // For edit mode, also restore from stored data instead of re-fetching
@@ -274,6 +320,9 @@ export class CommentsTemplateDefinitionComponent
             code: restoredCode,
             functions: restoredFunctions,
             prompts: restoredPrompts,
+            showMultiSelect: showMulti,
+            multiSelectLabel: showMulti ? (this.config.multiSelectConfig?.label || 'Areas where available') : undefined,
+            allServices: storedData.allServices ?? false,
           });
           // Don't set restorePanelAfterLoad - we already have the data
         }
@@ -293,7 +342,8 @@ export class CommentsTemplateDefinitionComponent
     // Leaving the screen with a code reserved and unsaved burns the number, so hand it back. Subscribed
     // outside SubSink on purpose: sinking it would have super() cancel the request on the way out.
     if (this.assignedCode) {
-      this.dictionaryService.cancelAutoAssignCode(Dictionary.HCMCommentsTemplates531, this.assignedCode).subscribe();
+      const dictionaryId = this.getDictionaryId(this.config.dictionary);
+      this.dictionaryService.cancelAutoAssignCode(dictionaryId, this.assignedCode).subscribe();
       this.assignedCode = '';
     }
     // AB#1749793: Save current state (including panel state) so it persists across navigation.
@@ -485,7 +535,17 @@ export class CommentsTemplateDefinitionComponent
     this.panelOpen.set(true);
     this.isDirty.set(false);
     this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
-    const newTemplateState = { mode: 'new' as const, name: '', code: '', functions: [], prompts: [{ Comments: '', Lines: '' }] };
+    const showMulti = this.config.multiSelectConfig?.type !== 'none';
+    const newTemplateState = {
+      mode: 'new' as const,
+      name: '',
+      code: '',
+      functions: [],
+      prompts: [{ Comments: '', Lines: '' }],
+      showMultiSelect: showMulti,
+      multiSelectLabel: showMulti ? (this.config.multiSelectConfig?.label || 'Areas where available') : undefined,
+      allServices: false,
+    };
     this.initialTemplateState = newTemplateState as CommentTemplateSidebarDetails;
     this.panelTarget = { oid: null, isNew: true };
     this.pushToSidebar(newTemplateState);
@@ -512,12 +572,16 @@ export class CommentsTemplateDefinitionComponent
       this.panelOpen.set(true);
       this.isDirty.set(false);
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+      const showMulti = this.config.multiSelectConfig?.type !== 'none';
       const editTemplateState = {
         mode: 'edit' as const,
         name: detailed.Name,
         code: detailed.Code,
         functions: [...detailed.Functions],
         prompts: detailed.Prompts.map((prompt) => ({ ...prompt })),
+        showMultiSelect: showMulti,
+        multiSelectLabel: showMulti ? (this.config.multiSelectConfig?.label || 'Areas where available') : undefined,
+        allServices: detailed.Detail?.AllServices ?? false,
       };
       this.initialTemplateState = editTemplateState as CommentTemplateSidebarDetails;
       this.panelTarget = { oid: detailed.OID, isNew: false };
@@ -561,12 +625,16 @@ export class CommentsTemplateDefinitionComponent
         this.editingOID.set(detailed.OID);
         this.panelOpen.set(true);
         this.panelTarget = { oid: detailed.OID, isNew: false };
+        const showMulti = this.config.multiSelectConfig?.type !== 'none';
         this.pushToSidebar({
           mode: 'readonly',
           name: detailed.Name,
           code: detailed.Code,
           functions: [...detailed.Functions],
           prompts: detailed.Prompts.map((prompt): CommentTemplatePromptRow => ({ ...prompt })),
+          showMultiSelect: showMulti,
+          multiSelectLabel: showMulti ? (this.config.multiSelectConfig?.label || 'Areas where available') : undefined,
+          allServices: detailed.Detail?.AllServices ?? false,
         });
         // AB#1749793: Save panel state immediately so it persists across navigation
         this.saveDataToSessionStorage();
@@ -631,17 +699,25 @@ export class CommentsTemplateDefinitionComponent
       this.toastService.ErrorToast('Unable to save the template', 'Enter a template name before saving.');
       return;
     }
-    // AB#1744284: Validate that at least one applicable area is selected (matches legacy grdFunction.IsEmpty check)
-    if (!edited.functions || edited.functions.length === 0) {
+    // AB#1744284: Validate that at least one applicable area/service is selected, but only when multi-select is enabled
+    // Blood templates have no multi-select, so this validation doesn't apply
+    // QM templates can use "All Services" checkbox OR select specific services
+    const requiresMultiSelect = this.config.multiSelectConfig?.type !== 'none';
+    const hasAllServices = edited.allServices === true;
+    const hasSpecificSelections = edited.functions && edited.functions.length > 0;
+
+    if (requiresMultiSelect && !hasAllServices && !hasSpecificSelections) {
+      const label = this.config.multiSelectConfig?.label || 'applicable area';
       this.toastService.ErrorToast(
         'Unable to save the template',
-        'You must select at least one applicable area before data can be saved.'
+        `You must either select "All Services" or choose at least one ${label.toLowerCase()} before data can be saved.`
       );
       return;
     }
     const { oid, isNew } = target;
     this.pendingFunctions = edited.functions;
     this.pendingPrompts = edited.prompts.filter((prompt) => !!prompt.Comments?.trim());
+    this.pendingAllServices = edited.allServices ?? false;
 
     // Holds an auto-assigned code while its save is in flight. Generating one reserves it in the
     // dictionary, so a save that never lands has to hand it back or the number is burnt.
@@ -843,26 +919,29 @@ export class CommentsTemplateDefinitionComponent
     const row = source ?? (oid != null ? this.templates().find((candidate) => candidate.OID === oid) : undefined);
     const functions = source ? source.Functions : this.pendingFunctions;
     const prompts = source ? source.Prompts : this.pendingPrompts;
+    const allServices = source ? (source.Detail?.AllServices ?? false) : this.pendingAllServices;
 
     // Spread the record the server last handed back so the fields this screen never edits — Type, App
-    // and the service list — survive the round trip instead of being dropped from the save. LockMessage
-    // is dropped: it describes the state of the read, and echoing it back on a write means nothing.
+    // survive the round trip instead of being dropped from the save. LockMessage is dropped: it describes
+    // the state of the read, and echoing it back on a write means nothing.
+    // Properties set AFTER the spread override what the server returned with our edited values.
     const request: CommentTemplate = {
-      AllServices: false,
       ...(row?.Detail ?? {}),
       LockMessage: undefined,
       OID: oid ?? undefined,
       LockID: row?.LockID ?? row?.Detail?.LockID,
       Name: name,
       Code: code,
+      AllServices: allServices,
+      // Set both Functions and Services to the same list - the API will use the appropriate one based on template type
       Functions: functions.map((fn) => ({ CTFunction: fn })),
+      Services: functions.map((fn) => ({ Service: fn })),
       Prompts: prompts,
     };
 
     // Reload with the saved row's cached detail dropped, so the grid re-reads the areas and content
     // it just changed instead of redisplaying what was on screen before the save.
-    return this.hcmApiService
-      .hCMCmtTemplDefnSet(request)
+    return this.setTemplate(request)
       .pipe(tap((savedOID: number) => this.loadTemplates(savedOID ?? oid ?? undefined)));
   }
 
@@ -878,8 +957,10 @@ export class CommentsTemplateDefinitionComponent
       // which would find the reservation and report the code as a duplicate of itself.
       return of({ code: typed, reserved: typed === this.assignedCode });
     }
+    // Convert DictionaryEnum to Dictionary for the API call
+    const dictionaryId = this.getDictionaryId(this.config.dictionary);
     return this.dictionaryService
-      .getAutoAssignCode(Dictionary.HCMCommentsTemplates531)
+      .getAutoAssignCode(dictionaryId)
       .pipe(map((code: string) => ({ code, reserved: true })));
   }
 
@@ -903,9 +984,10 @@ export class CommentsTemplateDefinitionComponent
    * @param staleOID row whose cached detail must be discarded so it is re-read from the server.
    */
   private loadTemplates(staleOID?: number): void {
+    const dictionaryId = this.getDictionaryId(this.config.dictionary);
     this.subSink.sink = this.dictionaryService
       .getDictionary(
-        DictionaryEnum.HCMCommentsTemplates,
+        dictionaryId,
         { MaxToReturn: TEMPLATE_MAX_TO_RETURN, ShowDeactivatedTerms: true },
         false
       )
@@ -994,7 +1076,7 @@ export class CommentsTemplateDefinitionComponent
   }
 
   private fetchDetail(oid: number): Observable<CommentTemplate | null> {
-    return this.hcmApiService.hCMCmtTemplDefnGet(oid).pipe(
+    return this.getTemplate(oid).pipe(
       catchError(() => {
         this.toastService.ErrorToast('Failed to load template', 'Please try again.');
         return of(null);
@@ -1018,13 +1100,21 @@ export class CommentsTemplateDefinitionComponent
         if (!detail) {
           return row;
         }
+        // For QM templates, Services array is populated; for HCM templates, Functions array is populated
+        const functionsFromFunctions = (detail.Functions ?? [])
+          .map((fn) => fn?.CTFunction)
+          .filter((fn): fn is DictTerm => fn?.OID != null);
+        const functionsFromServices = (detail.Services ?? [])
+          .map((svc) => svc?.Service)
+          .filter((svc): svc is DictTerm => svc?.OID != null);
+        // Use whichever array has data
+        const functions = functionsFromServices.length > 0 ? functionsFromServices : functionsFromFunctions;
+
         return {
           ...row,
           Code: detail.Code ?? row.Code,
           LockID: detail.LockID,
-          Functions: (detail.Functions ?? [])
-            .map((fn) => fn?.CTFunction)
-            .filter((fn): fn is DictTerm => fn?.OID != null),
+          Functions: functions,
           Prompts: (detail.Prompts ?? []).map((prompt) => ({
             Comments: prompt?.Comments ?? '',
             Lines: prompt?.Lines ?? '',
@@ -1063,9 +1153,56 @@ export class CommentsTemplateDefinitionComponent
         entity.templateCode = currentDetails.code;
         entity.templateFunctions = currentDetails.functions;
         entity.templatePrompts = currentDetails.prompts;
+        entity.allServices = currentDetails.allServices;
       }
     }
 
     return entity;
+  }
+
+  // ── Config-driven API helpers ───────────────────────────────────────────────
+
+  /**
+   * Converts DictionaryEnum to Dictionary for API calls that need the legacy enum.
+   */
+  private getDictionaryId(dictionaryEnum: DictionaryEnum): Dictionary {
+    switch (dictionaryEnum) {
+      case DictionaryEnum.HCMCommentsTemplates:
+        return Dictionary.HCMCommentsTemplates531;
+      case DictionaryEnum.QMReviewTemplates:
+        return Dictionary.QMReviewTemplates178;
+      case DictionaryEnum.BloodReviewTemplates:
+        return Dictionary.BloodReviewTemplates538;
+      default:
+        throw new Error(`Unsupported dictionary: ${dictionaryEnum}`);
+    }
+  }
+
+  /**
+   * Fetches a comment template by OID using the appropriate API based on config.
+   */
+  private getTemplate(oid: number): Observable<CommentTemplate> {
+    switch (this.config.apiService) {
+      case 'hcm':
+        return this.hcmApiService.hCMCmtTemplDefnGet(oid);
+      case 'qm':
+        return this.qmApiService.getCommentTemplate(oid);
+      case 'blood':
+        return this.qmApiService.getBloodCommentTemplate(oid);
+    }
+  }
+
+  /**
+   * Saves a comment template using the appropriate API based on config.
+   */
+  private setTemplate(template: CommentTemplate): Observable<number> {
+    switch (this.config.apiService) {
+      case 'hcm':
+        return this.hcmApiService.hCMCmtTemplDefnSet(template);
+      case 'qm':
+        return this.qmApiService.setCommentTemplate(template);
+      case 'blood':
+        return this.qmApiService.setBloodCommentTemplate(template);
+    }
   }
 }

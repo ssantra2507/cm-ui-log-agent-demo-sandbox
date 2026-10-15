@@ -2053,6 +2053,18 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      DisplayName: 'QM Review Template',
+      FunctionCode: MidasFunctions.QART,
+      ClickAction: 'routerLink',
+      ActionArgs: ['/case-management-settings/qm-review-templates'],
+    },
+    {
+      DisplayName: 'Blood Review Templates',
+      FunctionCode: MidasFunctions.BBRT,
+      ClickAction: 'routerLink',
+      ActionArgs: ['/case-management-settings/blood-review-templates'],
+    },
+    {
       DisplayName: 'Data Scans',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
@@ -2610,6 +2622,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RDEP,
+          },
+          {
+            FunctionCode: MidasFunctions.QART,
+          },
+          {
+            FunctionCode: MidasFunctions.BBRT,
           },
         ],
       },
