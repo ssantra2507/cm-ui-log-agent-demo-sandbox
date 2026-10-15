@@ -293,16 +293,6 @@
   }
 }
 
-// Activate and Deactivate are the same button in either state, and both read as ordinary row actions
-// alongside Edit rather than as a destructive one - so no red, and no colour change on hover.
-.ctd-action-activation {
-  color: var(--alloy-alias-color-text-primary-default);
-
-  ::ng-deep .sympl-icon::before {
-    background-color: var(--alloy-alias-color-graphic-primary);
-  }
-}
-
 .page-container{
   padding:1rem;
   border:1px solid var(--alloy-comp-color-table-border-default);
