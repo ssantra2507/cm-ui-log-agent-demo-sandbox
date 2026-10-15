@@ -71,6 +71,10 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
     const row = leaf?.row ?? null;
     const values = new FormArray<FormGroup>([]);
     (leaf?.values ?? []).forEach((v) => values.push(this.newValueEntry(row, v)));
+    // A loaded condition whose stored values decode to nothing still shows its Value input (as a new one does), also when read-only
+    if (row && leaf?.mode !== 'missing' && values.length === 0) {
+      values.push(this.newValueEntry(row));
+    }
     const node = new FormGroup(
       {
         IsGroup: new FormControl(false),

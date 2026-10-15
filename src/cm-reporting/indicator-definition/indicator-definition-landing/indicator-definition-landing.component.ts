@@ -164,17 +164,26 @@ export class IndicatorDefinitionLandingComponent
     pageSize: this.pageSize(),
     total: this.total(),
     pageSizeOptions: INDICATOR_LIST_PAGE_SIZES,
-    showTotal: true,
+    showTotal: false,
   }));
 
   protected readonly subtitle = computed(() =>
     this.capped() ? `Showing the first ${this.total()} indicators. Refine the search to see the rest.` : ''
   );
 
+  /** Shown only for a narrowed list (a search term or a filter), never for the full unfiltered list. */
+  protected readonly resultCount = computed(() => {
+    const narrowed = !!this.searchTerm().trim() || !!this.filterType() || !!this.filterStatus();
+    if (!narrowed || (this.loading() && !this.rows().length)) {
+      return '';
+    }
+    return `${this.total()} ${this.total() === 1 ? 'result' : 'results'}`;
+  });
+
   /** Copy is offered only for the types legacy can copy — not Manual Entry (engg-task BL-4). */
   protected readonly rowMenu: ListingRowMenuItem[] = [
     { id: 'open', text: 'Open', icon: 'si-folder-open' },
-    { id: 'copy', text: 'Duplicate', icon: 'si-copy', hidden: (row: unknown) => isManualIndicatorRow(row as IndicatorListRow) },
+    { id: 'copy', text: 'Duplicate', icon: 'si-copy-plus', hidden: (row: unknown) => isManualIndicatorRow(row as IndicatorListRow) },
     { id: 'delete', text: 'Delete', icon: 'si-trash-2' },
   ];
 
@@ -535,7 +544,7 @@ export class IndicatorDefinitionLandingComponent
             return;
           }
           const nonce = ++IndicatorDefinitionLandingComponent.createNonce;
-          stashIndicatorCopySource(nonce, source);
+          stashIndicatorCopySource(nonce, source, { OID: row.OID, Name: row.Name, Code: row.Code });
           this.openNew(type, nonce);
         },
         error: () => {
