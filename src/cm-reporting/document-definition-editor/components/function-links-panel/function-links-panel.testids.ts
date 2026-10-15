@@ -12,5 +12,4 @@ export const FunctionLinksPanelTestIds = {
   focusError: 'dde-function-links-focus-error',
   readOnlyRow: 'dde-function-links-readonly-row',
   empty: 'dde-function-links-empty',
-  footerClose: 'dde-function-links-footer-close',
 } as const;

@@ -4,12 +4,26 @@
 // page container on the page background, a white bordered work area, and cm-form-footer flowing under it.
 .report-definition-editor-container {
   display: flex;
+  flex-direction: column;
   width: 100%;
   height: calc(100vh - 48px);
   min-height: 100%;
   // Same cap 17.1 documents: the 48px under-counts the app chrome, so without it the bottom edge (and the footer)
   // disappears behind the pill bar.
   max-height: 100%;
+}
+
+// Header + canvas + rail row; the footer sits below this, outside the row, so it always spans the container's
+// full width. The footer previously lived inside `.editor-container`, a flex sibling of `.editor-rail` — so
+// auto-opening the rail shrank `.editor-container` (and its footer) to ~70% width, while a report with no
+// auto-opened panel kept it full width. `position: sticky` on the footer (see below) didn't fix this: the
+// footer was still nested inside `.editor-container`, so it stuck to the bottom of THAT scrolling box, not the
+// viewport — which is why it floated in the middle of the page once the content scrolled past it. Moving the
+// footer out of this row into its own full-width row (normal flow, not scrolling, not sticky) fixes both.
+.editor-row {
+  display: flex;
+  flex: 1;
+  min-height: 0;
 }
 
 .editor-container {
@@ -71,7 +85,8 @@
     }
 
     ::ng-deep .schedule-sidebar-container .sidebar-footer .footer-actions {
-      padding: 0.5rem 1rem;
+      padding: .5rem 4rem 0.5rem 0.5rem;
+
     }
   }
 }
@@ -227,11 +242,16 @@
   }
 }
 
-// Footer flows directly below the work area, inside the scrolling container — the same neutralisation 17.1 applies
-// to cm-form-footer's own `position-absolute` / `width: 100vw` band (user-report-definition.component.scss).
+// The same neutralisation 17.1 applies to cm-form-footer's own `position-absolute` / `width: 100vw` band
+// (user-report-definition.component.scss). No longer nested in `.editor-container`'s padded, scrolling box
+// (see `.editor-row` above) — this is a normal-flow row directly under the full-width container, so it needs
+// neither `position: sticky` (there's no scrolling ancestor to stick within here) nor a negative margin to
+// bleed out of a padding box it's no longer inside. No top margin either: the footer's own `.bottom-buttons`
+// border-top is the divider, and a margin here would show as a gap under `.editor-rail`, which has no footer
+// of its own to gap against.
 cm-form-footer {
   display: block;
-  margin: 1rem -3.5rem 0;
+  margin: 0;
 
   ::ng-deep .global-actions.position-absolute {
     position: static !important;

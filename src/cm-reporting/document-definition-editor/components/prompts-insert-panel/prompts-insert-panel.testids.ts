@@ -6,5 +6,4 @@ export const PromptsInsertPanelTestIds = {
   row: 'dde-prompts-row',
   add: 'dde-prompts-add',
   empty: 'dde-prompts-empty',
-  footerClose: 'dde-prompts-footer-close',
 } as const;

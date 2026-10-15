@@ -141,12 +141,11 @@ describe('FunctionLinksPanelComponent', () => {
       expect(q(T.lockedReason)?.textContent).toContain('Locked by another user');
     });
 
-    it('emits closed from the header icon and the footer button', () => {
+    it('emits closed from the header icon', () => {
       const spy = jasmine.createSpy('closed');
       component.closed.subscribe(spy);
       q(T.close)?.click();
-      q(T.footerClose)?.click();
-      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledTimes(1);
     });
   });
 

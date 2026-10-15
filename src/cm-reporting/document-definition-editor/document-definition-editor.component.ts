@@ -10,6 +10,7 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
@@ -65,6 +66,8 @@ import {
   ReportingService,
 } from 'src/cm-services/reporting/reporting.service';
 import { UserpromptsComponent } from 'src/cm-app/app/userprompts/userprompts.component';
+import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { SelectionCriteriaSnapshot } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 import {
   normalizeReportDocumentName,
   REPORT_DEFINITION_NAME_MAX_LENGTH,
@@ -223,6 +226,10 @@ export interface DocumentDefinitionEditorPillState extends PillEntity {
   /** Formula library cache, restored on pill switch so it doesn't refetch (as `report-definition-editor` does). */
   cachedFormulas?: ReporTrackFormula[];
   cachedFormulaKey?: string;
+  /** The Schedule drawer's own in-progress inputs (dates, recipients, recurrence) — not derived from `report`,
+   *  so it must be captured/restored separately, as `report-definition-editor` does. */
+  scheduleState?: ScheduleReportState | null;
+  scheduleSelectionSnapshot?: SelectionCriteriaSnapshot | null;
 }
 
 /** Legacy protection prompts (`ReporTrack.vb:7458-7485`, `:7435-7457`). */
@@ -324,6 +331,10 @@ export class DocumentDefinitionEditorComponent
   readonly fieldsOpen = signal(false);
   readonly scheduleDefinition = signal<ReporTrackReport | null>(null);
   readonly scheduleDocuments = signal<ReporTrackDocument[]>([]);
+  private readonly scheduleReportRef = viewChild<ScheduleReportComponent>('scheduleReport');
+  /** The Schedule drawer's own in-progress inputs, captured just before a pill switch (`captureScheduleState`). */
+  private pendingScheduleState: ScheduleReportState | null = null;
+  private pendingScheduleSelectionSnapshot: SelectionCriteriaSnapshot | null = null;
   readonly sources = signal<ReporTrackDataSource[]>([]);
   readonly sourceTrees = signal<ReadonlyMap<string, ReporTrackDataSource>>(new Map());
   readonly sourceTreeList = computed(() => [...this.sourceTrees().values()]);
@@ -487,6 +498,14 @@ export class DocumentDefinitionEditorComponent
 
   /** Load document based on route - handles both initial load and pill switches */
   private loadDocumentFromRoute(routeName: string): void {
+    // Capture the schedule drawer's live inputs before this pill is possibly replaced by a different
+    // document, and persist them now — otherwise they're lost the moment the route changes.
+    if (this.activePanel() === 'schedule') {
+      this.captureScheduleState();
+    }
+    if (this.theData?.Name) {
+      this.saveDataToSessionStorage();
+    }
     const fromStorage = this.initializePill(routeName);
     const stored = fromStorage ? this.getStoredData() : null;
     const currentDocumentName = this.theData?.Name ?? '';
@@ -566,6 +585,10 @@ export class DocumentDefinitionEditorComponent
   }
 
   protected getDataToStore(): DocumentDefinitionEditorPillState {
+    // Capture the schedule drawer's latest inputs if the panel is open, so they're saved too.
+    if (this.activePanel() === 'schedule') {
+      this.captureScheduleState();
+    }
     return {
       report: this.theData,
       extras: { ...this.extras, Functions: this.functions() },
@@ -581,6 +604,8 @@ export class DocumentDefinitionEditorComponent
       fieldsOpen: this.fieldsOpen(),
       cachedFormulas: this.libraryFormulas(),
       cachedFormulaKey: this.formulaLibraryCacheKey,
+      scheduleState: this.pendingScheduleState,
+      scheduleSelectionSnapshot: this.pendingScheduleSelectionSnapshot,
     };
   }
 
@@ -801,6 +826,11 @@ export class DocumentDefinitionEditorComponent
     if (stored.fieldsOpen) {
       this.loadFormulaLibrary();
     }
+
+    // Restore the per-pill schedule state so inputs/dates/recipients persist across pill switches
+    this.pendingScheduleState = stored.scheduleState ?? null;
+    this.pendingScheduleSelectionSnapshot = stored.scheduleSelectionSnapshot ?? null;
+
     // Restore the rail panel for this specific pill - set DIRECTLY to prevent flicker
     const targetPanel = stored.activePanel ?? null;
     if (targetPanel) {
@@ -830,6 +860,15 @@ export class DocumentDefinitionEditorComponent
           error: (error: unknown) =>
             this.toastService.ErrorToast('Unable to load the function list', DocumentDefinitionEditorComponent.serverText(error, '')),
         });
+    }
+    if (panel === 'schedule') {
+      // `scheduleDefinition`/`scheduleDocuments` are plain instance signals, not part of the stored pill
+      // state — recompute them from THIS pill's own (already-restored) data, exactly as `openSchedule()`
+      // does. Otherwise `<schedule-report>` reopens fed whatever a DIFFERENT pill's `openSchedule()` last
+      // set (or `null`/`[]`), rendering that document's or the wrong scheduleType's view instead of this one.
+      const report = this.reportPayload();
+      this.scheduleDefinition.set(report);
+      this.scheduleDocuments.set([DocumentDefinitionEditorService.buildDocument(report, this.currentExtras())]);
     }
 
     // Verify after cross-component navigation settles (handles RD <-> DD race condition)
@@ -1203,12 +1242,16 @@ export class DocumentDefinitionEditorComponent
   }
 
   closePanel(): void {
+    this.captureScheduleState();
     if (this.activePanel() !== null) {
       this.activePanel.set(null);
       // Save panel state immediately for per-pill persistence
       this.saveDataToSessionStorage();
     }
+    // Both cleared — a stale report/document here is exactly what leaks into whichever pill next opens
+    // Schedule and recomputes `reportPayload()` too late, or not at all (see `restorePanelDirectly`).
     this.scheduleDefinition.set(null);
+    this.scheduleDocuments.set([]);
     this.sidebarCommentService.setScheduleSidebarStatus(false);
   }
 
@@ -1224,6 +1267,29 @@ export class DocumentDefinitionEditorComponent
     this.scheduleDefinition.set(report);
     this.scheduleDocuments.set([DocumentDefinitionEditorService.buildDocument(report, this.currentExtras())]);
     this.togglePanel('schedule');
+  }
+
+  /** Captures the schedule drawer's current state (dates, recipients, recurrence, etc.) into pendingScheduleState. */
+  private captureScheduleState(): void {
+    const ref = this.scheduleReportRef();
+    if (ref && this.activePanel() === 'schedule') {
+      try {
+        this.pendingScheduleState = ref.getStateForStorage();
+        this.pendingScheduleSelectionSnapshot = ref.buildCriteriaSnapshot();
+      } catch {
+        // State capture failed - keep existing pending state as fallback
+      }
+    }
+  }
+
+  /** Template-friendly accessor for the pending schedule state to restore on mount. */
+  pendingScheduleStateForTemplate(): ScheduleReportState | null {
+    return this.pendingScheduleState;
+  }
+
+  /** Template-friendly accessor for the pending schedule selection criteria snapshot. */
+  pendingScheduleSelectionSnapshotForTemplate(): SelectionCriteriaSnapshot | null {
+    return this.pendingScheduleSelectionSnapshot;
   }
 
   /** Schedule's document function choices, as user-report-processing builds them. */

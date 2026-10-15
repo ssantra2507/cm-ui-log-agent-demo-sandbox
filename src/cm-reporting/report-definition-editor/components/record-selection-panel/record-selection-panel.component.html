@@ -66,11 +66,6 @@
       <ng-container [ngTemplateOutlet]="level" [ngTemplateOutletContext]="{ $implicit: tree(), containerOid: 0 }"></ng-container>
     }
   </div>
-
-  <sympl-separator type="horizontal"></sympl-separator>
-  <footer class="rail-footer d-flex justify-content-end">
-    <sympl-secondary-button text="Close" [attr.data-testid]="testIds.footerClose" (click)="closed.emit()"></sympl-secondary-button>
-  </footer>
 </section>
 
 <!-- One level: rows with the level's single AND / OR pill between them (legacy one operator per level). -->

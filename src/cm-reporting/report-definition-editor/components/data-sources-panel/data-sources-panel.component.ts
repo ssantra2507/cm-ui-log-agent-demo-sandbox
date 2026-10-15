@@ -14,7 +14,6 @@ export const DataSourcesPanelTestIds = {
   join: 'rde-data-sources-join',
   remove: 'rde-data-sources-remove',
   empty: 'rde-data-sources-empty',
-  footerClose: 'rde-data-sources-footer-close',
 } as const;
 
 /**

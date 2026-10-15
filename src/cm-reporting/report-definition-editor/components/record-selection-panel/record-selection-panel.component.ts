@@ -20,7 +20,6 @@ import { CriterionKind } from './components/criterion-modal/criterion-modal.comp
 export const RecordSelectionPanelTestIds = {
   panel: 'rde-record-selection-panel',
   close: 'rde-record-selection-close',
-  footerClose: 'rde-record-selection-footer-close',
   addCondition: 'rde-record-selection-add-condition',
   addConditionMenu: 'rde-record-selection-add-condition-menu',
   addGroup: 'rde-record-selection-add-group',
