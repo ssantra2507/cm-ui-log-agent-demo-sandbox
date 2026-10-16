@@ -461,8 +461,10 @@ describe('SmartrackConditionBuilderComponent', () => {
       expect(component.isCustom()).toBeTrue();
       expect((added.get('Conditions') as FormArray).length).toBe(1);
       expect(added.get('LogicalOperator').value).toBe('And');
+      // The seeded condition is still empty, so a second grouping waits (same gate as Add condition).
+      expect(component.canAddGroup()).toBeFalse();
       component.addGroup();
-      expect(host.allGroups(component.root()).length).toBe(2);
+      expect(host.allGroups(component.root()).length).toBe(1);
     });
 
     it('falls back to And for a root with no operator', async () => {

@@ -239,6 +239,10 @@ describe('indicator-definition-listing', () => {
       expect(severity('Inactive', null)).toBe('primary');
       expect(severity(null, null)).toBe('primary');
     });
+
+    it('should show a dash for a blank status', () => {
+      expect(column('Status').emptyText).toBe('—');
+    });
   });
 
   describe('copy source stash', () => {
