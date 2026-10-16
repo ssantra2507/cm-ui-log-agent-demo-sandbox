@@ -412,6 +412,9 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
         if (status === '') {
           return timer(1500).pipe(switchMap(() => this.pollReportStatus(reportID)));
         }
+        if (status !== 'DONE') {
+          throw new Error('Error in compiling report.');
+        }
         return of(status);
       })
     );
