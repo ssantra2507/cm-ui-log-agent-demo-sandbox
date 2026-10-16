@@ -708,12 +708,6 @@ export class SupportServicesEntryComponent
       this.documentGenerateSelectied = null; // reset document generation selection to null
       this.submittedInvalid = true;
       this.processInvalidSave(HCMSupportTabs);
-      // processInvalidSave only toasts when a main-form tab is invalid; nested user field
-      // errors are tracked later in subTabValidation, so show the toast here for that case.
-      // Setting timeProcess also keeps subTabValidation from showing a duplicate toast.
-      if (this.seriesUserFields?.theModel?.invalidGrids.length > 0) {
-        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
-      }
       this.subTabValidation(supportServiceSubTabs, true);
       this.ErrorAccordionSettings();
       this.focusInvalidInEntry = true;
@@ -869,11 +863,7 @@ export class SupportServicesEntryComponent
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
 
-    // processOnSaveRules builds deferred user field tabs (e.g. nested tabs never opened) but only
-    // returns the rule result, so check the user field forms for required-field errors as well.
-    const userFieldFormsValid = !this.child?.theForm?.invalid && !this.seriesUserFields?.theForm?.invalid;
-
-    if (userFieldRulesPassed && userFieldFormsValid) {
+    if (userFieldRulesPassed) {
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
         if (this.status === 'New') {
           this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
@@ -903,8 +893,6 @@ export class SupportServicesEntryComponent
         });
       }
     }
-    // User field on-save rules (e.g. mandatory fields in nested user field tabs) blocked the save.
-    
     this.spinner?.hide();
   }
 
