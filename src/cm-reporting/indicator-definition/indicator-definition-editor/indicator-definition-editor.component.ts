@@ -464,7 +464,6 @@ export class IndicatorDefinitionEditorComponent
         DefaultFunction: [null],
         DisplaySymbol: ['', [Validators.maxLength(5), patternValidator(DISPLAY_SYMBOL, MSG.displaySymbol)]],
         DisplaySymbolWhere: [SmarTrackDisplayWhere.After],
-        // Not persisted: `SmarTrackRules` has no notes member yet.
         Notes: ['', [cv.noInvalidCacheCharacters()]],
         Active: [true],
       }),
@@ -1266,6 +1265,7 @@ export class IndicatorDefinitionEditorComponent
           DefaultFunction: toTerm(record.DefaultFunction),
           DisplaySymbol: record.DisplaySymbol ?? '',
           DisplaySymbolWhere: record.DisplaySymbolWhere ?? SmarTrackDisplayWhere.After,
+          Notes: record.Note ?? '',
           Active: record.Active ?? true,
         },
         { emitEvent: false }
@@ -2114,6 +2114,7 @@ export class IndicatorDefinitionEditorComponent
       CrosstabulateVariable: pick('CrosstabulateVariable'),
       DefaultFunction: pick('DefaultFunction'),
       QualifyingConditions: fields.has('Conditions') ? [...this.conditions()] : [],
+      Note: `${body.Notes ?? ''}`,
     };
 
     if (type === SmarTrackRuleType.Count) {

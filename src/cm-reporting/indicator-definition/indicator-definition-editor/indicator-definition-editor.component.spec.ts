@@ -10,7 +10,6 @@ import { ToastrService } from 'ngx-toastr';
 import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
 
 import {
-  AccessLogAction,
   DictFilter,
   DictTerm,
   Dictionary,
@@ -43,6 +42,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { IndicatorAccessLogService } from '../indicator-access-log.service';
 import { IndicatorActiveModalComponent } from '../indicator-active-modal/indicator-active-modal.component';
 import { IndicatorDetailsModalComponent } from '../indicator-details-modal/indicator-details-modal.component';
 import { IndicatorRateInfoModalComponent } from '../indicator-rate-info-modal/indicator-rate-info-modal.component';
@@ -73,6 +73,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
   let modalService: { show: jasmine.Spy; onHide: Subject<void> };
   let lockingService: { removeLock: jasmine.Spy };
   let accessLogService: any;
+  let indicatorAccessLog: Record<string, jasmine.Spy>;
   let spinner: { show: jasmine.Spy; hide: jasmine.Spy };
   let helpService: { loadHelpDocument: jasmine.Spy };
   let toastService: { genericToast: jasmine.Spy; successToast: jasmine.Spy };
@@ -97,14 +98,12 @@ describe('IndicatorDefinitionEditorComponent', () => {
     });
     spyOn(c(), 'getStoredData').and.callFake(() => stored);
     spyOn(c(), 'updateMyFooter');
-    spyOn(c(), 'accessLogAdd');
     spyOn(c(), 'cancelForm');
     spyOn(c(), 'purgeSelf');
     spyOn(c(), 'saveDataToSessionStorage');
     spyOn(c(), 'beforeSave');
     spyOn(c(), 'processInvalidSave');
     spyOn(c(), 'afterSuccessfulSave');
-    spyOn(c(), 'postAccessLogUpdate');
     lockedPrompt = spyOn(c(), 'showRecordLockedOnLoadMessage');
     spyOn(c(), 'showMessage').and.callFake((title: string, message: string, _icon: unknown, buttons: any[]) => {
       const hide = new Subject<void>();
@@ -187,7 +186,18 @@ describe('IndicatorDefinitionEditorComponent', () => {
       setAccessLogAction: jasmine.createSpy('setAccessLogAction').and.returnValue({}),
       addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
     };
-    spinner = { show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') };
+    indicatorAccessLog = {
+      open: jasmine
+        .createSpy('open')
+        .and.callFake((functionCode: MidasFunctions) => ({ functionCode, id: 1, closed: false, dataSaved: false })),
+      restore: jasmine.createSpy('restore').and.returnValue(null),
+      close: jasmine.createSpy('close'),
+      attach: jasmine.createSpy('attach'),
+      detach: jasmine.createSpy('detach'),
+      handOff: jasmine.createSpy('handOff'),
+      takeHandOff: jasmine.createSpy('takeHandOff').and.returnValue(null),
+    };
+    spinner ={ show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') };
     helpService = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
     toastService = { genericToast: jasmine.createSpy('genericToast'), successToast: jasmine.createSpy('successToast') };
     indicatorService = {
@@ -236,9 +246,10 @@ describe('IndicatorDefinitionEditorComponent', () => {
         { provide: LockingService, useValue: lockingService },
         {
           provide: CoreService,
-          useValue: { listOfDocument: signal(false), countOfDocument: signal(0) },
+          useValue: { listOfDocument: signal(false), countOfDocument: signal(0), getFunctionDefn: () => of({}) },
         },
         { provide: AccessLogService, useValue: accessLogService },
+        { provide: IndicatorAccessLogService, useValue: indicatorAccessLog },
         { provide: FieldRulesService, useValue: { showRules$: new BehaviorSubject(false) } },
         { provide: LoaderService, useValue: { isLoading: new BehaviorSubject(false) } },
         { provide: RulesService, useValue: { getInterQualValue: () => EMPTY } },
@@ -448,12 +459,8 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
       expect(h('Code').value).toBe('');
       expect(c().pendingAutoCode).toBe('');
-      expect(c().accessLogAdd).toHaveBeenCalledWith(
-        AccessLogAction.Access,
-        jasmine.anything(),
-        MidasFunctions.STDF,
-        jasmine.anything()
-      );
+      expect(indicatorAccessLog.open).toHaveBeenCalledOnceWith(MidasFunctions.STDF);
+      expect(indicatorAccessLog.attach).toHaveBeenCalledWith(3, indicatorAccessLog.open.calls.mostRecent().returnValue);
     });
 
     it('defaults the function code to STDF when the route has none', () => {
@@ -613,7 +620,8 @@ describe('IndicatorDefinitionEditorComponent', () => {
         create('new-Count-5');
         const resetPristine = spyOn(c(), 'resetPristine');
         component.ngOnInit();
-        expect(c().accessLogAdd).not.toHaveBeenCalled();
+        expect(indicatorAccessLog.restore).not.toHaveBeenCalled();
+        expect(indicatorAccessLog.open).toHaveBeenCalledOnceWith(MidasFunctions.STDF);
         expect(resetPristine).toHaveBeenCalled();
         expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
       });
@@ -637,6 +645,8 @@ describe('IndicatorDefinitionEditorComponent', () => {
         };
         init('new-Count-5');
         expect(component.AccessLogID).toBe(5);
+        expect(indicatorAccessLog.restore).toHaveBeenCalledOnceWith(3, MidasFunctions.STDF, 5);
+        expect(indicatorAccessLog.open).not.toHaveBeenCalled();
         expect(component.isDirty).toBeTrue();
         expect(component.submittedInvalid).toBeFalse();
         expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
@@ -1372,6 +1382,17 @@ describe('IndicatorDefinitionEditorComponent', () => {
         expect(c().copiedFromName).toBe('Source');
       });
 
+      it('shows the copied Note in Notes and saves what Notes holds', () => {
+        b('CopyFrom').setValue(term(5, 'Source'));
+        indicatorService.indicatorDefnCopy.and.returnValue(
+          of({ TypeOfRule: SmarTrackRuleType.Count, MonitorType: SmarTrackMonitorType.MonitorEncounters, Note: 'From source' })
+        );
+        c().onCopyFromChange(term(5, 'Source'));
+        expect(b('Notes').value).toBe('From source');
+        b('Notes').setValue('');
+        expect(component.buildPayload().Note).toBe('');
+      });
+
       it('reports a failed copy', () => {
         indicatorService.indicatorDefnCopy.and.returnValue(throwError(() => new Error('x')));
         c().onCopyFromChange(term(5));
@@ -1462,6 +1483,13 @@ describe('IndicatorDefinitionEditorComponent', () => {
       it('normalises terms missing Name and Code', () => {
         c().applyRecord({ TypeOfRule: SmarTrackRuleType.Sum, SumVariable: { OID: 4 } as DictTerm }, false);
         expect(b('SumVariable').value).toEqual({ OID: 4, Name: '', Code: '' });
+      });
+
+      it('patches Notes from the record Note, and clears it when the record has none', () => {
+        c().applyRecord({ TypeOfRule: SmarTrackRuleType.Count, Note: 'Line one\r\nLine two' }, false);
+        expect(b('Notes').value).toBe('Line one\r\nLine two');
+        c().applyRecord({ TypeOfRule: SmarTrackRuleType.Count }, false);
+        expect(b('Notes').value).toBe('');
       });
     });
   });
@@ -1998,13 +2026,6 @@ describe('IndicatorDefinitionEditorComponent', () => {
   });
 
   describe('save', () => {
-    it('logAccessOnSave logs Create for a new record and Modify afterwards', () => {
-      init();
-      expect(c().logAccessOnSave({})).toBe(AccessLogAction.Create);
-      c().isNewRecord = false;
-      expect(c().logAccessOnSave({})).toBe(AccessLogAction.Modify);
-    });
-
     it('onSave ignores null and saves otherwise', () => {
       init();
       spyOn(component, 'saveForm');
@@ -2109,7 +2130,9 @@ describe('IndicatorDefinitionEditorComponent', () => {
         expect(confirmed).toBeFalse();
         expect(saveOnly).toBe(1);
         expect(payload.TargetTable).toEqual({ OID: 103 });
-        expect(c().postAccessLogUpdate).toHaveBeenCalledWith(AccessLogAction.Create, 42);
+        const [entry, next] = indicatorAccessLog.open.calls.all().map((call) => call.returnValue);
+        expect(indicatorAccessLog.close).toHaveBeenCalledOnceWith(entry, true);
+        expect(indicatorAccessLog.attach).toHaveBeenCalledWith(3, next);
         expect(c().oid).toBe(42);
         expect(c().pendingAutoCode).toBe('');
         expect(locationMock.go).toHaveBeenCalledWith('/reporting/indicator-definition/STDF/42?x=1#y');
@@ -2213,24 +2236,26 @@ describe('IndicatorDefinitionEditorComponent', () => {
     });
 
     describe('afterSave', () => {
-      it('modifies a saved record without re-taking the lock or re-posting the log', () => {
+      it('modifies a saved record without re-taking the lock, and starts a new access session', () => {
         validCount();
         c().oid = 42;
         c().isNewRecord = false;
-        component.AccessLogID = 9;
         c().saveChange = { significant: false, activeChanged: false };
         c().afterSave({ OID: 42 }, { TypeOfRule: SmarTrackRuleType.Count }, false);
-        expect(c().postAccessLogUpdate).not.toHaveBeenCalled();
+        const [entry, next] = indicatorAccessLog.open.calls.all().map((call) => call.returnValue);
+        expect(indicatorAccessLog.close).toHaveBeenCalledOnceWith(entry, true);
+        expect(indicatorAccessLog.attach).toHaveBeenCalledWith(3, next);
         expect(indicatorService.indicatorDefnGet).not.toHaveBeenCalled();
         expect(c().savedName()).toBe('');
         expect(c().afterSuccessfulSave).toHaveBeenCalled();
       });
 
-      it('skips the access log update when one already exists', () => {
+      it('ends the access session on Save & close without opening another', () => {
         validCount();
-        component.AccessLogID = 9;
         c().afterSave({ OID: 42 }, { TypeOfRule: SmarTrackRuleType.Rate, Name: 'R' }, true);
-        expect(c().postAccessLogUpdate).not.toHaveBeenCalled();
+        expect(indicatorAccessLog.close).toHaveBeenCalledOnceWith(indicatorAccessLog.open.calls.first().returnValue, true);
+        expect(indicatorAccessLog.open).toHaveBeenCalledTimes(1);
+        expect(indicatorAccessLog.attach).toHaveBeenCalledWith(3, null);
         expect(c().savedName()).toBe('R');
       });
     });
@@ -2392,6 +2417,25 @@ describe('IndicatorDefinitionEditorComponent', () => {
       component.theData = { OID: 5 };
       expect(component.buildPayload().LockID).toBe(0);
     });
+
+    [SmarTrackRuleType.Count, SmarTrackRuleType.Sum, SmarTrackRuleType.DaysAtRisk, SmarTrackRuleType.Rate].forEach((type) => {
+      it(`sends Notes as Note for a ${type} indicator`, () => {
+        confirmNew(type);
+        b('Notes').setValue('Line one\nLine two');
+        expect(component.buildPayload().Note).toBe('Line one\nLine two');
+        b('Notes').setValue(null);
+        expect(component.buildPayload().Note).toBe('');
+      });
+    });
+
+    it('sends the edited Notes over the loaded Note', () => {
+      confirmNew('Count');
+      c().applyRecord({ TypeOfRule: SmarTrackRuleType.Count, Note: 'Saved' }, false);
+      b('Notes').setValue('Edited');
+      expect(component.buildPayload().Note).toBe('Edited');
+      b('Notes').setValue('');
+      expect(component.buildPayload().Note).toBe('');
+    });
   });
 
   describe('delete', () => {
@@ -2417,12 +2461,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
       indicatorService.indicatorDefnDelete.and.returnValue(of(null));
       c().onDelete();
       expect(indicatorService.indicatorDefnDelete).toHaveBeenCalledWith(42, false);
-      expect(c().accessLogAdd).toHaveBeenCalledWith(
-        AccessLogAction.Delete,
-        jasmine.anything(),
-        MidasFunctions.STDF,
-        jasmine.objectContaining({ OID: 42 })
-      );
+      expect(indicatorAccessLog.close).toHaveBeenCalledWith(indicatorAccessLog.open.calls.first().returnValue, true);
       expect(toastService.genericToast).toHaveBeenCalledWith('Indicator deleted', '', 'success');
       expect(lockingService.removeLock).toHaveBeenCalledWith(8);
       expect(routerMock.navigate).toHaveBeenCalledWith(['reporting/indicator-definition/STDF']);

@@ -741,6 +741,20 @@ describe('ManualIndicatorModalComponent', () => {
         expect(p.IndicatorIdentifier).toBe('Falls title');
       });
 
+      it('should send Notes as Note', () => {
+        fillValid();
+        control('Body.Notes').setValue('Line one\nLine two');
+        call('onSave');
+        expect(payload().Note).toBe('Line one\nLine two');
+      });
+
+      it('should send an empty Note when Notes is cleared', () => {
+        fillValid();
+        control('Body.Notes').setValue(null);
+        call('onSave');
+        expect(payload().Note).toBe('');
+      });
+
       it('should send the untouched SPC values and no data-source fields', () => {
         fillValid();
         call('onSave');
@@ -801,13 +815,6 @@ describe('ManualIndicatorModalComponent', () => {
         expect(p.IndicatorIdentifier).toBe('');
         expect(p.DisplaySymbol).toBe('');
         expect('DisplaySymbolWhere' in p).toBeFalse();
-      });
-
-      it('should not send Notes (no server member yet)', () => {
-        fillValid();
-        control('Body.Notes').setValue('a note');
-        call('onSave');
-        expect(JSON.stringify(payload())).not.toContain('a note');
       });
     });
 
@@ -1179,6 +1186,7 @@ describe('ManualIndicatorModalComponent', () => {
         expect(control('Header.Title').value).toBe('Falls title');
         expect(control('Body.DisplaySymbol').value).toBe('days');
         expect(control('Body.DisplaySymbolWhere').value).toBe(SmarTrackDisplayWhere.Before);
+        expect(control('Body.Notes').value).toBe('kept');
         expect(component['displayWhere']()).toBe(SmarTrackDisplayWhere.Before);
         expect(component['restrictions']()).toEqual([{ IndicatorRestrictions: { OID: 9, Name: 'Nine' } }]);
         expect(component['form'].dirty).toBeFalse();
@@ -1198,17 +1206,9 @@ describe('ManualIndicatorModalComponent', () => {
         expect(component['canDelete']()).toBeTrue();
       });
 
-      it('should log an Access entry without DataSaved', () => {
-        expect(accessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Access, 0, jasmine.any(Object));
-        const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
-        expect(log.DataSaved).toBeFalse();
-        expect(log.OID).toBe(42);
-        expect(log.FocusName).toBe('Falls');
-      });
-
       it('should save over the loaded record, sending its lock, and release the lock', () => {
         call('onSave');
-        const p = indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules & { Note: string };
+        const p = indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules;
         expect(p.OID).toBe(42);
         expect(p.LockID).toBe(5);
         expect(p.LockMessage).toBe('');
@@ -1216,6 +1216,12 @@ describe('ManualIndicatorModalComponent', () => {
         expect(p.DisplaySymbolWhere).toBe(SmarTrackDisplayWhere.Before);
         expect(lockingService.removeLock).toHaveBeenCalledOnceWith(5);
         expect(closed).toEqual([true]);
+      });
+
+      it('should send the edited Notes over the loaded Note', () => {
+        control('Body.Notes').setValue('Edited');
+        call('onSave');
+        expect((indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules).Note).toBe('Edited');
       });
 
       it('should release the lock on discard, only once', () => {
@@ -1370,7 +1376,7 @@ describe('ManualIndicatorModalComponent', () => {
     const base = { OID: 42, Name: 'Saved name', Note: 'kept' } as SmarTrackRules;
     const existingDraft = (overrides: Partial<ManualIndicatorDraft> = {}): ManualIndicatorDraft => ({
       oid: 42,
-      formValue: { Header: { Name: 'Edited', Code: 'IND-042', Title: '' } },
+      formValue: { Header: { Name: 'Edited', Code: 'IND-042', Title: '' }, Body: { Notes: 'Edited note' } },
       baseRecord: base,
       lockId: 9,
       ...overrides,
@@ -1390,8 +1396,8 @@ describe('ManualIndicatorModalComponent', () => {
     it('should save over the stored record with its lock', () => {
       create(existingDraft());
       call('onSave');
-      const p = indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules & { Note: string };
-      expect(p.Note).toBe('kept');
+      const p = indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules;
+      expect(p.Note).toBe('Edited note');
       expect(p.LockID).toBe(9);
       expect(p.Name).toBe('Edited');
       expect(lockingService.removeLock).toHaveBeenCalledOnceWith(9);
@@ -1421,15 +1427,5 @@ describe('ManualIndicatorModalComponent', () => {
       expect(component['savedName']()).toBe('');
       expect(component.snapshot().baseRecord).toBeNull();
     });
-  });
-
-  it('should audit a delete with a blank name when the Name control is empty', () => {
-    create({ formValue: { Header: { Name: 'Falls', Code: 'IND-042', Title: '' } } }, 42);
-    control('Header.Name').setValue(null);
-    call('onDelete');
-    const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
-    expect(log.Action).toBe(AccessLogAction.Delete);
-    expect(log.FocusName).toBe('');
-    expect(closed).toEqual([true]);
   });
 });

@@ -146,7 +146,6 @@ export class ManualIndicatorModalComponent implements OnInit {
     Body: this.fb.group({
       DisplaySymbol: ['', [Validators.maxLength(5), patternValidator(DISPLAY_SYMBOL_PATTERN, DISPLAY_SYMBOL_MSG)]],
       DisplaySymbolWhere: [SmarTrackDisplayWhere.After],
-      // Not persisted: `SmarTrackRules` has no notes member yet.
       Notes: ['', [Validators.maxLength(MANUAL_NOTES_MAX), this.cv.noInvalidCacheCharacters()]],
     }),
   });
@@ -309,6 +308,7 @@ export class ManualIndicatorModalComponent implements OnInit {
         Body: {
           DisplaySymbol: rule.DisplaySymbol ?? '',
           DisplaySymbolWhere: rule.DisplaySymbolWhere ?? SmarTrackDisplayWhere.After,
+          Notes: rule.Note ?? '',
         },
       },
       { emitEvent: false }
@@ -608,7 +608,7 @@ export class ManualIndicatorModalComponent implements OnInit {
     const body = (this.form.get('Body') as UntypedFormGroup).getRawValue() as Record<string, unknown>;
     const payload: SmarTrackRules = {
       // 15.10b: an existing record is saved over what its Get returned, as legacy passes the fetched
-      // `mSTRule` back to `SmarTrackDefnSet` — so members this modal does not render (e.g. `Note`) survive.
+      // `mSTRule` back to `SmarTrackDefnSet` — so members this modal does not render survive.
       ...(this.recordOid() > 0 ? (this.baseRecord ?? {}) : {}),
       OID: this.recordOid(),
       // Legacy sends the fetched object, lock id included; a new record has none.
@@ -637,6 +637,7 @@ export class ManualIndicatorModalComponent implements OnInit {
       CrosstabulateVariable: null,
       DefaultFunction: null,
       QualifyingConditions: [],
+      Note: `${body.Notes ?? ''}`,
     };
     const symbol = `${body.DisplaySymbol ?? ''}`.trim();
     payload.DisplaySymbol = symbol;
