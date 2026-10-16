@@ -10,6 +10,7 @@ import {
   ElementRef,
   OnDestroy,
   ChangeDetectorRef,
+  HostListener,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -73,6 +74,18 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef
   ) {}
+
+  /** A ::-webkit-scrollbar-styled scrollbar takes the textarea's I-beam cursor and ignores `cursor` itself,
+   * so flag the textarea while the pointer is past its client box (i.e. over the scrollbar track/thumb). */
+  @HostListener('mousemove', ['$event'])
+  onTextareaMouseMove(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (!target?.matches('#cm_dataEntryPrompt textarea.form-control, #cm_criteriaInstructions textarea.form-control')) {
+      return;
+    }
+    const onScrollbar = event.offsetX >= target.clientWidth || event.offsetY >= target.clientHeight;
+    target.classList.toggle('scrollbar-hover', onScrollbar);
+  }
 
   ngOnInit(): void {
     // AB#1778938: a create from the combined RDE listing runs under `RDED` until the type is picked, and the
