@@ -535,3 +535,12 @@
   margin: 0;
   text-align: center;
 }
+
+// Format Painter armed: the next field clicked takes the copied format (legacy `tbtnFormatPainter`).
+.band.painting {
+  .canvas-card,
+  .column-label,
+  .column-data {
+    cursor: copy;
+  }
+}

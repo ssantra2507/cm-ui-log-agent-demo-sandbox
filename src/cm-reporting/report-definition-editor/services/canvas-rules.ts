@@ -282,6 +282,10 @@ export interface FieldToPlace {
   hasMethod: boolean;
   formulaOid?: number;
   formulaResultType?: number;
+  /** A field option (Occurring / Ordered By / Aggregate / Trim) — legacy `FieldPicker.SelectedRightClickCode`. */
+  rightClickCode?: string;
+  /** The table the option is evaluated against — legacy `FieldPicker.RightClickSourceSchemaTable`. */
+  rightClickSourceSchemaTable?: string;
 }
 
 const baseItem = (report: ReporTrackReport, sectionOid: number, oid: number): ReporTrackReportItem => ({
@@ -362,6 +366,9 @@ export const placeField = (
     FontColor: report.DataFontColor,
     SourceData: field.formulaOid ? [] : [...field.sourceData],
     FormulaOID: field.formulaOid ?? 0,
+    // `UseFieldPickerData` copies the picker's option code and its table onto the data item (`ReporTrack.vb:4298-4303`).
+    RightClickCode: field.formulaOid ? '' : (field.rightClickCode ?? ''),
+    RightClickSourceSchemaTable: field.formulaOid || !field.rightClickCode ? '' : (field.rightClickSourceSchemaTable ?? ''),
     HasMethod: field.hasMethod,
     HasCollection: isCollection,
     WordWrap: isCollection,
@@ -491,6 +498,85 @@ export const updateItem = (
   ...report,
   ReportItems: (report.ReportItems ?? []).map((i) => (i.OID === oid ? { ...i, ...patch } : i)),
 });
+
+/**
+ * Format Painter — legacy `ReportItemPanel` click with `mobjFormatPainter` set (`ReportItemPanel.vb:242-256`): the
+ * target takes the source's font, colour, string format (alignment + word wrap) and special format code, and its
+ * custom formats only when both have the same data type. Nothing else is copied.
+ */
+export const formatPainterPatch = (
+  source: ReporTrackReportItem,
+  target: ReporTrackReportItem
+): Partial<ReporTrackReportItem> => ({
+  Font: source.Font,
+  FontSize: source.FontSize,
+  FontStyle: source.FontStyle,
+  FontColor: source.FontColor,
+  Justification: source.Justification,
+  WordWrap: source.WordWrap,
+  SpecialFormatCode: source.SpecialFormatCode,
+  ...((source.DataType ?? 0) === (target.DataType ?? 0) && source.CustomFormats
+    ? { CustomFormats: { ...source.CustomFormats } }
+    : {}),
+});
+
+/** `System.Drawing.FontStyle.ToString` — "Regular", or the set flags joined with ", " ("Bold, Italic"). */
+const fontStyleText = (style: number): string => {
+  const names = (
+    [
+      [1, 'Bold'],
+      [2, 'Italic'],
+      [4, 'Underline'],
+      [8, 'Strikeout'],
+    ] as const
+  )
+    // eslint-disable-next-line no-bitwise
+    .filter(([flag]) => ((style ?? 0) & flag) === flag)
+    .map(([, name]) => name);
+  return names.length ? names.join(', ') : 'Regular';
+};
+
+/** Legacy enum member names, as `.ToString` prints them in the tooltip. */
+const GROUP_TOTAL_TYPE_NAMES = ['None', 'Average', 'Count', 'DistinctCount', 'Max', 'Min', 'Sum'];
+const EXCEL_DATA_TYPE_NAMES = ['General', 'Text', 'ExcelDate', 'Time', 'Numeric'];
+
+/**
+ * A placed item's hover text — legacy `GetMetaData` (`ReporTrack.vb:4684-4739`), with two agreed changes: no
+ * "Data Type:" line (SQL Data Type is not shown in the web), and "Right-Click Code" reads "Field Option Code" (the web has
+ * no right-click). Lines: `<table>.<name>`, `GroupTotalType:` (group bands only), `Field Option Code:`, `Formula Code:`,
+ * `Excel Data Type:`, `Format Info:`, font and size, style.
+ */
+export const fieldMetaData = (
+  item: ReporTrackReportItem,
+  report: ReporTrackReport,
+  formulaCode: (formulaOid: number) => string = () => ''
+): string => {
+  if (!item) {
+    return '';
+  }
+  let table = '';
+  const first = item.SourceData?.[0] ?? '';
+  if (first) {
+    const [schema, sqlTable] = first.split('.');
+    table = sqlTable ?? '';
+    const source = (report?.DataSources ?? []).find((ds) => ds.SQLSchema === schema && ds.SQLTableName === sqlTable);
+    if (source?.DisplayName) {
+      table = source.DisplayName;
+    }
+  }
+  const container = (report?.ReportItems ?? []).find((i) => i.OID === item.ContainerReportItemOID);
+  const lines = [`${table ? `${table}.` : ''}${item.DisplayName ?? ''}`];
+  if ((container?.SectionName ?? '').startsWith('--')) {
+    lines.push(`GroupTotalType: ${GROUP_TOTAL_TYPE_NAMES[item.GroupTotalType ?? 0] ?? item.GroupTotalType}`);
+  }
+  lines.push(`Field Option Code: ${item.RightClickCode ?? ''}`);
+  lines.push(`Formula Code: ${item.FormulaOID ? (formulaCode(item.FormulaOID) ?? '') : ''}`);
+  lines.push(`Excel Data Type: ${EXCEL_DATA_TYPE_NAMES[item.ExcelDataType ?? 0] ?? item.ExcelDataType}`);
+  lines.push('Format Info:');
+  lines.push(`${item.Font ?? ''} ${item.FontSize ?? ''}`);
+  lines.push(fontStyleText(item.FontStyle ?? 0));
+  return lines.join('\n');
+};
 
 /** Free-form move: snapped (1/16") and clamped to the page. */
 export const moveItem = (report: ReporTrackReport, oid: number, x: number, y: number): ReporTrackReport => {

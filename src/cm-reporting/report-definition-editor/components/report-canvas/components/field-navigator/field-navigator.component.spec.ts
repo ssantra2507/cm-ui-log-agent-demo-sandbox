@@ -1,8 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { fieldKey } from '../../../../services/field-tree';
+import { FieldOptionPromptModalComponent } from '../../../field-option-prompt-modal/field-option-prompt-modal.component';
+import { TraversalAttributeModalComponent } from '../../../traversal-attribute-modal/traversal-attribute-modal.component';
 import { AddFieldChoice, FieldNavigatorComponent } from './field-navigator.component';
 
 describe('FieldNavigatorComponent ("+ Add field" drawer, §6 Phase 6/7)', () => {
@@ -16,16 +20,25 @@ describe('FieldNavigatorComponent ("+ Add field" drawer, §6 Phase 6/7)', () => 
   let fixture: ComponentFixture<FieldNavigatorComponent>;
   let component: FieldNavigatorComponent;
   let modalService: jasmine.SpyObj<BsModalService>;
+  let reportingService: jasmine.SpyObj<ReportingService>;
+  let toastService: jasmine.SpyObj<ToastNotificationService>;
   let confirmed: Subject<unknown>;
 
   beforeEach(async () => {
     confirmed = new Subject();
     modalService = jasmine.createSpyObj('BsModalService', ['show']);
     modalService.show.and.returnValue({ content: { confirmed } } as never);
+    reportingService = jasmine.createSpyObj('ReportingService', ['getReportSqlType']);
+    reportingService.getReportSqlType.and.returnValue(of(''));
+    toastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast']);
 
     await TestBed.configureTestingModule({
       imports: [FieldNavigatorComponent],
-      providers: [{ provide: BsModalService, useValue: modalService }],
+      providers: [
+        { provide: BsModalService, useValue: modalService },
+        { provide: ReportingService, useValue: reportingService },
+        { provide: ToastNotificationService, useValue: toastService },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(FieldNavigatorComponent);
     component = fixture.componentInstance;
@@ -124,6 +137,38 @@ describe('FieldNavigatorComponent ("+ Add field" drawer, §6 Phase 6/7)', () => 
     expect(picks.map((p) => p.kind)).toEqual(['formula', 'text', 'special']);
   });
 
+  it('formula, text and special rows add only through "+ Add" — a click on the row itself adds nothing', () => {
+    const picks: AddFieldChoice[] = [];
+    component.chosen.subscribe((c) => picks.push(c));
+    const host = fixture.nativeElement as HTMLElement;
+    const byTestId = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
+    fixture.componentRef.setInput('formulas', [{ OID: 1, DisplayName: 'Age' }]);
+    component.selectFormulas();
+    fixture.detectChanges();
+    const formulaAdd = byTestId(component.testIds.formula + '-0');
+    expect(formulaAdd.tagName).toBe('BUTTON');
+    expect(formulaAdd.getAttribute('aria-label')).toBe('Add Age');
+    (formulaAdd.closest('.field-row').querySelector('.row-name') as HTMLElement).click();
+    expect(picks.length).toBe(0);
+    formulaAdd.click();
+    expect(picks.map((p) => p.kind)).toEqual(['formula']);
+
+    fixture.componentRef.setInput('allowText', true);
+    fixture.componentRef.setInput('specialFields', [{ type: 5, text: 'Page Number', scope: 'pageHeaderFooter' }]);
+    component.selectRegular();
+    fixture.detectChanges();
+    const textAdd = byTestId(component.testIds.text);
+    const specialAdd = byTestId(component.testIds.special + '-0');
+    expect(specialAdd.getAttribute('aria-label')).toBe('Add Page Number');
+    (textAdd.closest('.field-row') as HTMLElement).click();
+    (specialAdd.closest('.field-row').querySelector('.row-name') as HTMLElement).click();
+    expect(picks.length).toBe(1);
+    textAdd.click();
+    specialAdd.click();
+    expect(picks.map((p) => p.kind)).toEqual(['formula', 'text', 'special']);
+  });
+
   it('showRegular is true when allowText or specialFields are present, false otherwise', () => {
     expect(component.showRegular()).toBeFalse();
     fixture.componentRef.setInput('allowText', true);
@@ -210,6 +255,179 @@ describe('FieldNavigatorComponent ("+ Add field" drawer, §6 Phase 6/7)', () => 
     it('key and sourceKey expose the stable identities', () => {
       expect(component.key(lastName)).toBe(fieldKey(lastName));
       expect(component.sourceKey(trees[0])).toBe('ds:CSQL.Patient');
+    });
+  });
+
+  describe('field options (⚙ — legacy Fields-list right-click menu)', () => {
+    const parent: ReporTrackDataSource = {
+      SQLSchema: 'CSQL',
+      SQLTableName: 'Patient',
+      DisplayName: 'Patient',
+      FilemanFileNumber: 70,
+      PrimaryKeys: ['ID'],
+    };
+    const child: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'Visits', DisplayName: 'Visits', FilemanFileNumber: 70.01 };
+    const path = [parent, child];
+    const amount = { SQLSchema: 'CSQL', SQLTable: 'Visits', SQLField: 'Amount', DisplayName: 'Amount', SQLDataType: 'Numeric' };
+    const note = { SQLSchema: 'CSQL', SQLTable: 'Visits', SQLField: 'Note', DisplayName: 'Note', SQLDataType: 'String' };
+    const doctor = {
+      SQLSchema: 'CSQL',
+      SQLTable: 'Visits',
+      SQLField: 'Doctor',
+      DisplayName: 'Doctor',
+      SQLDataType: 'String',
+      ForeignKeyTo: 'CSQL.Providers',
+    };
+    const visitDate = { SQLSchema: 'CSQL', SQLTable: 'Visits', SQLField: 'VisitDate', DisplayName: 'Visit Date', SQLDataType: 'Date' };
+
+    const keys = (): string[] => component.optionMenuFor(amount, path).map((i) => String(i.key));
+    const choose = (field: typeof amount, key: string, sourcePath = path): void => {
+      component.openOptions({ stopPropagation: () => undefined, currentTarget: document.createElement('button') } as never, child, sourcePath, field);
+      component.onOptionSelected(new CustomEvent('selected', { detail: key }));
+    };
+    const picked = (): AddFieldChoice[] => {
+      const picks: AddFieldChoice[] = [];
+      component.chosen.subscribe((c) => picks.push(c));
+      return picks;
+    };
+
+    it('offers the full grouped menu on a child-table field, numeric aggregates included', () => {
+      expect(keys()).toEqual([
+        'hdr-occurring', 'occ:1', 'occ:N', 'occ:L',
+        'hdr-ordered', 'ord:1', 'ord:N', 'ord:L',
+        'hdr-aggregate', 'agg:COUNT', 'agg:DISTINCT_COUNT', 'agg:AVG', 'agg:MEDIAN', 'agg:SDEV', 'agg:SUM', 'agg:VARIANCE',
+      ]);
+      expect(component.hasOptions(amount, path)).toBeTrue();
+    });
+
+    it('limits String / Date / FK fields to Count and Distinct Count, adds Trim for String only', () => {
+      const noteKeys = component.optionMenuFor(note, path).map((i) => String(i.key));
+      expect(noteKeys).toContain('agg:DISTINCT_COUNT');
+      expect(noteKeys).not.toContain('agg:SUM');
+      expect(noteKeys.slice(-3)).toEqual(['hdr-trim', 'trim:L', 'trim:R']);
+      expect(component.optionMenuFor(visitDate, path).map((i) => String(i.key))).not.toContain('trim:L');
+      expect(component.optionMenuFor(doctor, path).map((i) => String(i.key))).not.toContain('agg:AVG');
+    });
+
+    it('hides Aggregate in Grand Total and group footers', () => {
+      fixture.componentRef.setInput('sectionName', 'Grand Total');
+      expect(keys()).not.toContain('hdr-aggregate');
+      fixture.componentRef.setInput('sectionName', '--Visits (Footer)');
+      expect(keys()).not.toContain('agg:COUNT');
+      expect(keys()).toContain('occ:1');
+    });
+
+    it('gives a primary key no menu, and a top-level table Trim only — String fields only', () => {
+      expect(component.hasOptions({ ...amount, PrimaryKey: true }, path)).toBeFalse();
+      expect(component.optionMenuFor(note, [parent]).map((i) => String(i.key))).toEqual(['hdr-trim', 'trim:L', 'trim:R']);
+      expect(component.hasOptions(amount, [parent])).toBeFalse();
+    });
+
+    it('openOptions opens the menu on its button and toggles it closed on a second click', () => {
+      const button = document.createElement('button');
+      const event = { stopPropagation: jasmine.createSpy(), currentTarget: button } as never;
+      component.openOptions(event, child, path, amount);
+      expect(component.optionsOpen()).toBeTrue();
+      expect(component.optionsTarget()).toBe(button);
+      expect(component.optionsMenuItems().length).toBeGreaterThan(0);
+      component.openOptions(event, child, path, amount);
+      expect(component.optionsOpen()).toBeFalse();
+    });
+
+    it('openOptions does nothing for a field with no options', () => {
+      component.openOptions({ stopPropagation: () => undefined, currentTarget: document.createElement('button') } as never, parent, [parent], amount);
+      expect(component.optionsOpen()).toBeFalse();
+    });
+
+    it('an aggregate emits the field with MIDS_AGG on the parent table and its keys, no prompt', () => {
+      const picks = picked();
+      choose(amount, 'agg:SUM');
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(picks[0]).toEqual(
+        jasmine.objectContaining({
+          kind: 'field',
+          displayName: 'Amount',
+          sourceData: [fieldKey(amount)],
+          rightClickCode: 'MIDS_AGG(\'CSQL.Visits.Amount\',"SUM",ID,"","")',
+          rightClickSourceSchemaTable: 'CSQL.Patient',
+        })
+      );
+    });
+
+    it('works on an already-added field (the ⚙ path ignores the placed-key rule)', () => {
+      fixture.componentRef.setInput('placedKeys', new Set([fieldKey(amount)]));
+      const picks = picked();
+      choose(amount, 'occ:1');
+      expect(picks[0]).toEqual(jasmine.objectContaining({ rightClickCode: 'MIDS_NTH(\'CSQL.Visits.Amount\',"1",ID,"","")' }));
+    });
+
+    it('Nth Occurring asks the number first; cancelling emits nothing', () => {
+      const picks = picked();
+      choose(amount, 'occ:N');
+      const options = modalService.show.calls.mostRecent().args[1] as unknown as { initialState: { title: string } };
+      expect(modalService.show.calls.mostRecent().args[0]).toBe(FieldOptionPromptModalComponent as never);
+      expect(options.initialState.title).toBe('Select Field');
+      expect(picks.length).toBe(0);
+      confirmed.next('3');
+      expect(picks[0]).toEqual(jasmine.objectContaining({ rightClickCode: 'MIDS_NTH(\'CSQL.Visits.Amount\',"3",ID,"","")' }));
+    });
+
+    it('a pointer field traverses first, and a KB report joins the hops with @', () => {
+      reportingService.getReportSqlType.and.returnValue(of('KB'));
+      fixture.componentRef.setInput('reportName', 'R1');
+      const picks = picked();
+      choose(doctor, 'occ:L');
+      expect(modalService.show.calls.mostRecent().args[0]).toBe(TraversalAttributeModalComponent as never);
+      confirmed.next([{ SQLSchema: 'CSQL', SQLTable: 'Providers', SQLField: 'Name', DisplayName: 'Name' }]);
+      expect(reportingService.getReportSqlType).toHaveBeenCalledWith('R1');
+      expect(picks[0]).toEqual(
+        jasmine.objectContaining({
+          displayName: 'Doctor Name',
+          rightClickCode: 'MIDS_NTH(\'CSQL.Visits.Doctor@Name\',"L",ID,"","")',
+        })
+      );
+    });
+
+    it('Nth Ordered By asks the order field ("Ordered By" on the own table), then the number', () => {
+      const picks = picked();
+      choose(amount, 'ord:N');
+      const first = modalService.show.calls.mostRecent().args as unknown as [unknown, { initialState: { title: string; baseField: { ForeignKeyTo: string } } }];
+      expect(first[0]).toBe(TraversalAttributeModalComponent);
+      expect(first[1].initialState.title).toBe('Ordered By');
+      expect(first[1].initialState.baseField.ForeignKeyTo).toBe('CSQL.Visits');
+      confirmed.next([visitDate]);
+      expect(modalService.show.calls.mostRecent().args[0]).toBe(FieldOptionPromptModalComponent as never);
+      confirmed.next('2');
+      expect(picks[0]).toEqual(
+        jasmine.objectContaining({ rightClickCode: 'MIDS_NORD(\'CSQL.Visits.Amount\',"Visits.VisitDate","2",ID,"","")' })
+      );
+    });
+
+    it('Trim asks the characters to trim and evaluates against the field\'s own table', () => {
+      const picks = picked();
+      choose(note, 'trim:R');
+      const options = modalService.show.calls.mostRecent().args[1] as unknown as { initialState: { title: string; label: string } };
+      expect(options.initialState.title).toBe('Trim By');
+      expect(options.initialState.label).toBe('Characters To Trim');
+      confirmed.next('7');
+      expect(picks[0]).toEqual(
+        jasmine.objectContaining({ rightClickCode: 'MIDSTRIM(CSQL.Visits.Note,"7","R")', rightClickSourceSchemaTable: 'CSQL.Visits' })
+      );
+    });
+
+    it('Trim on a pointer that lands on a non-String field is refused with legacy\'s message', () => {
+      const picks = picked();
+      choose(doctor, 'trim:L');
+      confirmed.next([{ SQLSchema: 'CSQL', SQLTable: 'Providers', SQLField: 'Age', DisplayName: 'Age', SQLDataType: 'Integer' }]);
+      expect(toastService.ErrorToast).toHaveBeenCalledWith(jasmine.any(String), 'Selected field must be a character string for Trim function.');
+      expect(picks.length).toBe(0);
+    });
+
+    it('ignores an unknown menu key', () => {
+      const picks = picked();
+      choose(amount, 'hdr-occurring');
+      expect(picks.length).toBe(0);
+      expect(component.optionsOpen()).toBeFalse();
     });
   });
 });

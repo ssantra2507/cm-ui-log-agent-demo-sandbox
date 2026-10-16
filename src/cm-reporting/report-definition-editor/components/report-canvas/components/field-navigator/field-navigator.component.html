@@ -98,13 +98,21 @@
               <p class="pane-empty">Loading formulas…</p>
             } @else {
               @for (formula of formulas(); track formula.OID; let i = $index) {
-                <button type="button" class="field-row" [attr.data-testid]="testIds.formula + '-' + i" (click)="addFormula(formula)">
+                <div class="field-row" [attr.title]="formula.DisplayName">
                   <span class="row-text d-flex align-items-center">
                     <sympl-icon name="si-function-square" size="sm"></sympl-icon>
                     <span class="row-name">{{ formula.DisplayName }}</span>
                   </span>
-                  <span class="row-add" aria-hidden="true"><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</span>
-                </button>
+                  <span class="row-actions d-flex align-items-center">
+                    <button
+                      type="button"
+                      class="row-add"
+                      [attr.aria-label]="'Add ' + formula.DisplayName"
+                      [attr.data-testid]="testIds.formula + '-' + i"
+                      (click)="addFormula(formula)"
+                    ><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</button>
+                  </span>
+                </div>
               } @empty {
                 <p class="pane-empty" [attr.data-testid]="testIds.empty">No formulas are available for this band.</p>
               }
@@ -112,21 +120,37 @@
           }
           @case ('regular') {
             @if (allowText()) {
-              <button type="button" class="field-row" [attr.data-testid]="testIds.text" (click)="addText()">
+              <div class="field-row">
                 <span class="row-text d-flex align-items-center">
                   <sympl-icon name="si-type" size="sm"></sympl-icon>
                   <span class="row-name">Text</span>
                 </span>
-                <span class="row-add" aria-hidden="true"><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</span>
-              </button>
+                <span class="row-actions d-flex align-items-center">
+                  <button
+                    type="button"
+                    class="row-add"
+                    aria-label="Add Text"
+                    [attr.data-testid]="testIds.text"
+                    (click)="addText()"
+                  ><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</button>
+                </span>
+              </div>
             }
             @for (option of specialFields(); track option.type; let i = $index) {
-              <button type="button" class="field-row" [attr.data-testid]="testIds.special + '-' + i" (click)="addSpecial(option)">
+              <div class="field-row">
                 <span class="row-text d-flex align-items-center">
                   <span class="row-name">{{ option.text }}</span>
                 </span>
-                <span class="row-add" aria-hidden="true"><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</span>
-              </button>
+                <span class="row-actions d-flex align-items-center">
+                  <button
+                    type="button"
+                    class="row-add"
+                    [attr.aria-label]="'Add ' + option.text"
+                    [attr.data-testid]="testIds.special + '-' + i"
+                    (click)="addSpecial(option)"
+                  ><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</button>
+                </span>
+              </div>
             }
           }
           @default {
@@ -136,6 +160,22 @@
       }
     </div>
   </div>
+
+  <!-- The ⚙ field options: legacy's Fields-list right-click menu, its submenus as heading groups. -->
+  @if (optionsTarget(); as target) {
+    <sympl-contextual-menu
+      class="field-options-menu"
+      aria-label="Field options"
+      directional-hint="bottom-end"
+      [maxHeight]="optionsMaxHeight()"
+      [target]="target"
+      [items]="optionsMenuItems()"
+      [visible]="optionsOpen()"
+      [attr.data-testid]="testIds.optionsMenu"
+      (selected)="onOptionSelected($event)"
+      (menuClose)="optionsOpen.set(false)"
+    ></sympl-contextual-menu>
+  }
 </aside>
 
 <!-- One source row + (when open) its subtables. Selecting shows its fields on the right; the chevron expands. -->
@@ -184,16 +224,13 @@
   </li>
 </ng-template>
 
-<!-- One addable field. Placed fields are really disabled (D-36); traversal fields stay addable and are marked. -->
+<!-- One field. Only "+ Add" adds (a stray click on the row never does); ⚙ opens the field options. Placed fields
+     lose "+ Add" (D-36) but keep ⚙ — the same field may be placed again with an option. Traversal fields are marked. -->
 <ng-template #fieldRow let-field let-source="source" let-path="path" let-crumb="crumb" let-testId="testId">
-  <button
-    type="button"
+  <div
     class="field-row"
-    [disabled]="isDisabled(field)"
-    [attr.aria-label]="isDisabled(field) ? field.DisplayName + ' (already added)' : 'Add ' + field.DisplayName"
+    [class.is-disabled]="isDisabled(field)"
     [attr.title]="crumb ? field.DisplayName + ' — ' + crumb : field.DisplayName"
-    [attr.data-testid]="testId"
-    (click)="pickField(source, path, field)"
   >
     <span class="row-text d-flex align-items-center">
       @if (traversable(field)) {
@@ -204,10 +241,33 @@
         @if (crumb) {
           <span class="row-crumb">{{ crumb }}</span>
         }
+        @if (isDisabled(field)) {
+          <span class="visually-hidden">(already added)</span>
+        }
       </span>
     </span>
-    @if (!isDisabled(field)) {
-      <span class="row-add" aria-hidden="true"><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</span>
-    }
-  </button>
+    <span class="row-actions d-flex align-items-center">
+      @if (hasOptions(field, path)) {
+        <sympl-icon-button
+          class="compact-icon-button row-options"
+          icon="si-settings"
+          size="sm"
+          title="More options"
+          [attr.aria-label]="'More options for ' + field.DisplayName"
+          aria-haspopup="menu"
+          [attr.data-testid]="testId + testIds.optionsSuffix"
+          (click)="openOptions($event, source, path, field)"
+        ></sympl-icon-button>
+      }
+      @if (!isDisabled(field)) {
+        <button
+          type="button"
+          class="row-add"
+          [attr.aria-label]="'Add ' + field.DisplayName"
+          [attr.data-testid]="testId"
+          (click)="pickField(source, path, field)"
+        ><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</button>
+      }
+    </span>
+  </div>
 </ng-template>

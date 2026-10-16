@@ -232,6 +232,7 @@
             [trees]="sourceTreeList()"
             [readOnly]="readOnly()"
             [tempOid]="tempOidFactory"
+            [formulas]="libraryFormulas()"
             [attr.data-testid]="testIds.canvasPending"
             (changed)="onCanvasChanged($event)"
             (orderByRequested)="openOrderBy()"

@@ -1876,6 +1876,9 @@ export class DocumentDefinitionEditorComponent
       sourceData: choice.sourceData,
       lastField: choice.lastField,
       hasMethod: choice.hasMethod,
+      // A ⚙ field option: stored on the data item, and its suffix ends the merge-field name (`ReporTrack.vb:4320-4346`).
+      rightClickCode: choice.rightClickCode,
+      rightClickSourceSchemaTable: choice.rightClickSourceSchemaTable,
     };
     const mergeName = mergeFieldName(mergeItemDisplayName(pick));
     if (await this.insertMergeField(mergeName, visibility.rejectDataInHeaderFooter, DATA_FIELD_HEADER_REFUSAL)) {

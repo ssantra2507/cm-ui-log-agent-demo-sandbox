@@ -105,6 +105,7 @@ class="compact-icon-button fullscreen-toggle"
               #band
               class="band"
               [class.tabular]="isTabular()"
+              [class.painting]="painterSourceOid() !== null"
               [style.width.px]="pageWidthPx()"
               [style.min-height.px]="bandHeightPx()"
               [attr.data-testid]="testIds.band"
@@ -153,13 +154,14 @@ class="compact-icon-button fullscreen-toggle"
                         class="column-label"
                         [class.selected]="selectedOid() === column.label.OID"
                         [ngStyle]="cardStyle(column.label)"
+                        [attr.title]="itemTooltip(column.label)"
                         (mousedown)="select(column.label, $event)"
                         (dblclick)="startLabelEdit(column.label, $event)"
                       >
                         <ng-container [ngTemplateOutlet]="editableText" [ngTemplateOutletContext]="{ $implicit: column.label, index: i }"></ng-container>
                       </div>
                       @if (column.data; as data) {
-                        <div class="column-data" [class.selected]="selectedOid() === data.OID" [ngStyle]="cardStyle(data)" (mousedown)="select(data, $event)">
+                        <div class="column-data" [class.selected]="selectedOid() === data.OID" [ngStyle]="cardStyle(data)" [attr.title]="itemTooltip(data)" (mousedown)="select(data, $event)">
                           <span class="cell-text">{{ cardText(data) }}</span>
                         </div>
                       }
@@ -186,6 +188,7 @@ class="compact-icon-button fullscreen-toggle"
                     [style.width.px]="cardWidth(item)"
                     [style.min-height.px]="cardHeight(item)"
                     [ngStyle]="cardStyle(item)"
+                    [attr.title]="itemTooltip(item)"
                     [attr.data-testid]="testIds.card + '-' + i"
                     (mousedown)="startMove(item, $event)"
                     (dblclick)="startLabelEdit(item, $event)"
@@ -215,6 +218,8 @@ class="compact-icon-button fullscreen-toggle"
             [formulasLoading]="pickerFormulasLoading()"
             [allowText]="!isTabular()"
             [specialFields]="pickerSpecialFields()"
+            [reportName]="report()?.Name ?? ''"
+            [sectionName]="section.name"
             (chosen)="onFieldChosen($event)"
             (closed)="closeAddField()"
           ></cm-app-rde-field-navigator>
@@ -327,7 +332,7 @@ class="compact-icon-button"
         ></sympl-icon-button>
         @if (totalTypeMenu()) {
           <ul class="toolbar-dropdown-menu" role="menu" [attr.data-testid]="testIds.totalTypeMenu">
-            @for (opt of totalTypeOptions; track opt.key) {
+            @for (opt of totalTypeOptions(); track opt.key) {
               <li>
                 <button
                   type="button"
@@ -392,6 +397,79 @@ class="compact-icon-button"
         }
       </div>
     }
+    @if (canSuppressDuplicates()) {
+      <!-- Legacy right-click "Suppress Duplicates" (ReporTrack.vb:4874-4886): a toggle, applied at once. -->
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <sympl-icon-button
+        class="compact-icon-button"
+        icon="si-divide"
+        size="sm"
+        aria-label="Suppress duplicates"
+        [attr.title]="card.SuppressDuplicates ? 'Suppress duplicates: on' : 'Suppress duplicates'"
+        [class.pressed]="!!card.SuppressDuplicates"
+        [attr.aria-pressed]="!!card.SuppressDuplicates"
+        [attr.data-testid]="testIds.suppressDuplicates"
+        [attr.disabled]="readOnly() ? '' : null"
+        (click)="toggleSuppressDuplicates()"
+      ></sympl-icon-button>
+    }
+    @if (canSetPageDisplay()) {
+      <!-- Legacy Properties "Display On First / Last Page Only" (Page Header / Footer), as one exclusive choice. -->
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <div class="toolbar-menu-wrapper">
+        <sympl-icon-button
+          class="compact-icon-button"
+          icon="si-file-stack"
+          size="sm"
+          aria-label="Display on pages"
+          [attr.title]="'Display on: ' + currentPageDisplayLabel()"
+          aria-haspopup="menu"
+          [class.pressed]="pageDisplayMenu() || !isPageDisplay('all')"
+          [attr.aria-expanded]="pageDisplayMenu()"
+          [attr.data-testid]="testIds.pageDisplay"
+          [attr.disabled]="readOnly() ? '' : null"
+          (mousedown)="$event.stopPropagation()"
+          (click)="togglePageDisplayMenu($event)"
+        ></sympl-icon-button>
+        @if (pageDisplayMenu()) {
+          <ul class="toolbar-dropdown-menu" role="menu" [attr.data-testid]="testIds.pageDisplayMenu">
+            @for (opt of pageDisplayOptions; track opt.key) {
+              <li>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  class="toolbar-dropdown-item"
+                  [class.selected]="isPageDisplay(opt.key)"
+                  [attr.aria-checked]="isPageDisplay(opt.key)"
+                  (click)="setPageDisplay(opt.key)"
+                >
+                  @if (isPageDisplay(opt.key)) {
+                    <sympl-icon name="si-check" size="xs"></sympl-icon>
+                  } @else {
+                    <span class="dropdown-item-spacer" aria-hidden="true"></span>
+                  }
+                  <span>{{ opt.label }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+    <span class="toolbar-divider" aria-hidden="true"></span>
+    <!-- Legacy toolbar "Format Painter": armed here, the next field clicked takes this one's format. -->
+    <sympl-icon-button
+      class="compact-icon-button"
+      icon="si-paintbrush"
+      size="sm"
+      aria-label="Format painter"
+      [attr.title]="painterSourceOid() === card.OID ? 'Format painter: click a field to copy this format to it' : 'Format painter'"
+      [class.pressed]="painterSourceOid() === card.OID"
+      [attr.aria-pressed]="painterSourceOid() === card.OID"
+      [attr.data-testid]="testIds.formatPainter"
+      [attr.disabled]="readOnly() ? '' : null"
+      (click)="toggleFormatPainter()"
+    ></sympl-icon-button>
     <span class="toolbar-divider" aria-hidden="true"></span>
     <sympl-icon-button class="compact-icon-button" icon="si-settings-2" size="sm" aria-label="Field properties" title="Field properties" aria-haspopup="dialog" [class.pressed]="propertiesOid() === card.OID" [attr.aria-expanded]="propertiesOid() === card.OID" [attr.data-testid]="testIds.properties" (mousedown)="$event.stopPropagation()" (click)="openProperties($event)"></sympl-icon-button>
     @if (!readOnly()) {

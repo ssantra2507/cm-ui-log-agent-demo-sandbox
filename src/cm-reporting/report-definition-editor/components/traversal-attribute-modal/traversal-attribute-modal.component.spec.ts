@@ -43,6 +43,15 @@ describe('TraversalAttributeModalComponent (legacy FieldSelectionDialog)', () =>
     }).compileComponents();
   });
 
+  it('titles itself "Select field attribute" unless the host passes a title (Ordered By)', () => {
+    expect(create().title).toBe('Select field attribute');
+    const fixture = TestBed.createComponent(TraversalAttributeModalComponent);
+    fixture.componentInstance.title = 'Ordered By';
+    fixture.componentInstance.baseField = { SQLSchema: 'CSQL', SQLTable: 'Patient', DisplayName: 'Patient', ForeignKeyTo: 'CSQL.Providers' };
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.mainTitle')?.textContent).toBe('Ordered By');
+  });
+
   it('loads level 0 from the base field ForeignKeyTo and confirms a terminal pick', () => {
     const component = create();
     expect(reporting.getTraversalSource).toHaveBeenCalledWith('CSQL.Providers', 0);

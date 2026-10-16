@@ -4,7 +4,10 @@ import {
   bandIsTabular,
   createGroupSection,
   ensureItemIdentity,
+  fieldMetaData,
+  formatPainterPatch,
   groupSections,
+  placedKeysIn,
   itemsIn,
   moveItem,
   placeField,
@@ -165,5 +168,78 @@ describe('canvas-rules (Phase 7 / 8)', () => {
   it('adjustTabularDetails is a no-op for a Worksheet report', () => {
     const report = { ...fresh(), ReportStyle: ReportStyle.Worksheet };
     expect(adjustTabularDetails(report)).toBe(report);
+  });
+
+  describe('field options, Format Painter and hover text', () => {
+    it('placeField stores a field option on the data item, and the field can be placed again plain', () => {
+      let report = fresh();
+      const details = section(report, SectionName.Details);
+      const option = { rightClickCode: 'MIDS_NTH(\'CSQL.Patient.DOB\',"1","","","")', rightClickSourceSchemaTable: 'CSQL.Owner' };
+      const placed = placeField(report, details, { ...field('DOB'), ...option }, nextTemp, measure);
+      report = placed.report;
+      const data = report.ReportItems.find((i) => i.OID === placed.dataOid);
+      expect(data.RightClickCode).toBe(option.rightClickCode);
+      expect(data.RightClickSourceSchemaTable).toBe('CSQL.Owner');
+      // An optioned item never blocks the plain field in the picker.
+      expect(placedKeysIn(report, details.item.OID).has('CSQL.Patient.DOB')).toBeFalse();
+    });
+
+    it('placeField leaves the option empty for a plain field, and drops a table without a code', () => {
+      const report = fresh();
+      const details = section(report, SectionName.Details);
+      const placed = placeField(report, details, { ...field('DOB'), rightClickSourceSchemaTable: 'CSQL.Owner' }, nextTemp, measure);
+      const data = placed.report.ReportItems.find((i) => i.OID === placed.dataOid);
+      expect(data.RightClickCode).toBe('');
+      expect(data.RightClickSourceSchemaTable).toBe('');
+    });
+
+    it('formatPainterPatch copies font, colour, alignment, wrap and special format; custom formats only for the same data type', () => {
+      const source = {
+        Font: 'Arial',
+        FontSize: 12,
+        FontStyle: 1,
+        FontColor: -1,
+        Justification: 'C',
+        WordWrap: true,
+        SpecialFormatCode: 'M/d/yyyy',
+        DataType: 3,
+        CustomFormats: { DateTimeFormat: 'd' },
+        SuppressDuplicates: true,
+        ExcelDataType: 2,
+        GroupTotalType: GroupTotalType.Sum,
+      };
+      const same = formatPainterPatch(source, { DataType: 3 });
+      expect(same).toEqual({
+        Font: 'Arial',
+        FontSize: 12,
+        FontStyle: 1,
+        FontColor: -1,
+        Justification: 'C',
+        WordWrap: true,
+        SpecialFormatCode: 'M/d/yyyy',
+        CustomFormats: { DateTimeFormat: 'd' },
+      });
+      expect(same.CustomFormats).not.toBe(source.CustomFormats);
+      expect(formatPainterPatch(source, { DataType: 0 }).CustomFormats).toBeUndefined();
+    });
+
+    it('fieldMetaData falls back to the SQL table name and prints every flag of the style', () => {
+      const report = { ...fresh(), DataSources: [] };
+      const text = fieldMetaData(
+        { DisplayName: 'Amount', SourceData: ['CSQL.Visits.Amount'], FontStyle: 12, Font: 'Courier New', FontSize: 10, ExcelDataType: 2 },
+        report
+      );
+      expect(text.split('\n')).toEqual([
+        'Visits.Amount',
+        'Field Option Code: ',
+        'Formula Code: ',
+        'Excel Data Type: ExcelDate',
+        'Format Info:',
+        'Courier New 10',
+        'Underline, Strikeout',
+      ]);
+      expect(fieldMetaData(null, report)).toBe('');
+      expect(fieldMetaData({ DisplayName: 'Note', FontStyle: 0 }, report).split('\n')[6]).toBe('Regular');
+    });
   });
 });

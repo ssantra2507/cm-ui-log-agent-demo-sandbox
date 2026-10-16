@@ -10,17 +10,59 @@
     <sympl-icon-button class="compact-icon-button" icon="si-x" size="sm" aria-label="Close field properties" [attr.data-testid]="testIds.close" (click)="closed.emit()"></sympl-icon-button>
   </div>
 
-  <div class="popover-section d-flex gap-4">
-    <div class="read-out">
-      <p class="section-label">Field</p>
-      <p class="read-out-value">{{ fieldName() || item().DisplayName || '(text)' }}</p>
+  <div class="popover-body">
+    <div class="popover-section d-flex gap-4">
+      <div class="read-out">
+        <p class="section-label">Field</p>
+        <p class="read-out-value">{{ fieldName() || item().DisplayName || '(text)' }}</p>
+      </div>
+      <div class="read-out">
+        <p class="section-label">Type</p>
+        <p class="read-out-value">{{ typeLabel() }}</p>
+      </div>
     </div>
-    <div class="read-out">
-      <p class="section-label">Type</p>
-      <p class="read-out-value">{{ typeLabel() }}</p>
-    </div>
+
+    <!-- Legacy's Properties tabs by data type (ReportItemProperties.vb:1996-2032); other types show General alone. -->
+    @if (formatTabs().length) {
+      <sympl-tabs class="format-tabs" [attr.data-testid]="testIds.tabs">
+        <sympl-tab name="General" [selected]="true">
+          <ng-container [ngTemplateOutlet]="general"></ng-container>
+        </sympl-tab>
+        @for (tab of formatTabs(); track tab) {
+          <sympl-tab [name]="tabName(tab)">
+            @switch (tab) {
+              @case ('numeric') {
+                <ng-container [ngTemplateOutlet]="numericTab"></ng-container>
+              }
+              @case ('date') {
+                <ng-container [ngTemplateOutlet]="dateTab"></ng-container>
+              }
+              @case ('time') {
+                <ng-container [ngTemplateOutlet]="timeTab"></ng-container>
+              }
+            }
+          </sympl-tab>
+        }
+      </sympl-tabs>
+    } @else {
+      <ng-container [ngTemplateOutlet]="general"></ng-container>
+    }
+
+    @if (errorMessage()) {
+      <p class="text-invalid popover-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
   </div>
 
+  <div class="popover-footer d-flex justify-content-end align-items-center gap-2">
+    <sympl-tertiary-button [text]="readOnly() ? 'Close' : 'Cancel'" size="sm" [attr.data-testid]="testIds.cancel" (click)="closed.emit()"></sympl-tertiary-button>
+    @if (!readOnly()) {
+      <sympl-primary-button text="Apply" size="sm" [attr.disabled]="canApply() ? null : ''" [attr.data-testid]="testIds.apply" (click)="apply()"></sympl-primary-button>
+    }
+  </div>
+</div>
+
+<!-- General: Display name (Label / FreeText) and Font — legacy's "Label Setting" box and Font dialog. -->
+<ng-template #general>
   @if (showDisplayName()) {
     <div class="popover-section">
       <sympl-text-field
@@ -79,15 +121,174 @@
         (symplvalue)="onColor($event)"
       ></sympl-dropdown>
     </div>
-    @if (errorMessage()) {
-      <p class="text-invalid popover-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
-    }
+    <!-- Legacy Font dialog "Effects". -->
+    <div class="d-flex gap-4 effects">
+      <sympl-check-box label="Underline" [value]="underline()" [disabled]="readOnly()" [attr.data-testid]="testIds.underline" (symplvalue)="onEffect(underlineFlag, $event)"></sympl-check-box>
+      <sympl-check-box label="Strikeout" [value]="strikeout()" [disabled]="readOnly()" [attr.data-testid]="testIds.strikeout" (symplvalue)="onEffect(strikeoutFlag, $event)"></sympl-check-box>
+    </div>
   </div>
+</ng-template>
 
-  <div class="popover-footer d-flex justify-content-end align-items-center gap-2">
-    <sympl-tertiary-button [text]="readOnly() ? 'Close' : 'Cancel'" size="sm" [attr.data-testid]="testIds.cancel" (click)="closed.emit()"></sympl-tertiary-button>
-    @if (!readOnly()) {
-      <sympl-primary-button text="Apply" size="sm" [attr.disabled]="dirty() ? null : ''" [attr.data-testid]="testIds.apply" (click)="apply()"></sympl-primary-button>
-    }
+<!-- Numeric — legacy TabPage4 (ReportItemProperties.vb:1373-1684). -->
+<ng-template #numericTab>
+  <div class="popover-section format-grid">
+    <sympl-dropdown
+      label="Format number as"
+      [options]="numericTypeOptions"
+      [value]="numeric().type"
+      [searchable]="false"
+      [disabled]="readOnly()"
+      [attr.data-testid]="testIds.numericType"
+      (symplvalue)="onNumericType($event)"
+    ></sympl-dropdown>
+
+    <p class="section-label group-label">Standard format options</p>
+    <div class="d-flex gap-2">
+      <sympl-number-field
+        class="format-half"
+        label="Digits after decimal"
+        [min]="0"
+        [max]="20"
+        [step]="1"
+        [value]="numeric().digits"
+        [readOnly]="readOnly() || numericLocked().digits"
+        [attr.data-testid]="testIds.numericDigits"
+        (symplvalue)="onNumericDigits($event)"
+      ></sympl-number-field>
+      <sympl-dropdown
+        class="format-half"
+        label="Leading zero for fractions"
+        [options]="leadingZeroOptions"
+        [value]="numeric().leadingZero"
+        [searchable]="false"
+        [disabled]="readOnly() || numericLocked().leadingZero"
+        [attr.data-testid]="testIds.numericLeadingZero"
+        (symplvalue)="onNumericOption('leadingZero', $event)"
+      ></sympl-dropdown>
+    </div>
+    <div class="d-flex gap-2">
+      <sympl-dropdown
+        class="format-half"
+        label="Parentheses for negatives"
+        [options]="tristateOptions"
+        [value]="numeric().useParen"
+        [searchable]="false"
+        [disabled]="readOnly() || numericLocked().useParen"
+        [attr.data-testid]="testIds.numericUseParen"
+        (symplvalue)="onNumericOption('useParen', $event)"
+      ></sympl-dropdown>
+      <sympl-dropdown
+        class="format-half"
+        label="Thousands separator"
+        [options]="tristateOptions"
+        [value]="numeric().grpDigit"
+        [searchable]="false"
+        [disabled]="readOnly() || numericLocked().grpDigit"
+        [attr.data-testid]="testIds.numericGrpDigit"
+        (symplvalue)="onNumericOption('grpDigit', $event)"
+      ></sympl-dropdown>
+    </div>
+
+    <p class="section-label group-label">User-defined formatting</p>
+    <div class="d-flex gap-2 align-items-end">
+      <sympl-text-field
+        class="format-grow"
+        label="Custom format"
+        [value]="numeric().mask"
+        [disabled]="readOnly() || numericLocked().mask"
+        [attr.data-testid]="testIds.numericMask"
+        (symplvalue)="onNumericMask($event)"
+      ></sympl-text-field>
+      <sympl-secondary-button
+        text="Check format"
+        size="sm"
+        [attr.disabled]="readOnly() || numericLocked().mask ? '' : null"
+        [attr.data-testid]="testIds.numericCheck"
+        (click)="checkMask()"
+      ></sympl-secondary-button>
+    </div>
+
+    <p class="section-label group-label">Samples</p>
+    <dl class="samples" [attr.data-testid]="testIds.numericSamples">
+      @for (sample of numericSamples(); track sample.value) {
+        <dt>{{ sample.value }}</dt>
+        <dd>{{ sample.text }}</dd>
+      }
+    </dl>
   </div>
-</div>
+</ng-template>
+
+<!-- Date — legacy TabPage2. -->
+<ng-template #dateTab>
+  <div class="popover-section format-grid">
+    <p class="section-label">Order</p>
+    <sympl-radio-group
+      class="inline-radios"
+      [options]="dateOrderOptions"
+      [value]="date().order"
+      [disabled]="readOnly()"
+      [attr.data-testid]="testIds.dateOrder"
+      (symplvalue)="onDateOption('order', $event)"
+    ></sympl-radio-group>
+
+    <p class="section-label group-label">Format</p>
+    <div class="d-flex gap-2">
+      <sympl-dropdown class="format-third" label="Month" [options]="monthOptions" [value]="date().month" [searchable]="false" [disabled]="readOnly()" [attr.data-testid]="testIds.dateMonth" (symplvalue)="onDateOption('month', $event)"></sympl-dropdown>
+      <sympl-dropdown class="format-third" label="Day" [options]="dayOptions" [value]="date().day" [searchable]="false" [disabled]="readOnly()" [attr.data-testid]="testIds.dateDay" (symplvalue)="onDateOption('day', $event)"></sympl-dropdown>
+      <sympl-dropdown class="format-third" label="Year" [options]="yearOptions" [value]="date().year" [searchable]="false" [disabled]="readOnly()" [attr.data-testid]="testIds.dateYear" (symplvalue)="onDateOption('year', $event)"></sympl-dropdown>
+    </div>
+
+    <p class="section-label group-label">Day of week</p>
+    <div class="d-flex gap-2">
+      <sympl-dropdown class="format-third" label="Type" [options]="dowTypeOptions" [value]="date().dowType" [searchable]="false" [disabled]="readOnly()" [attr.data-testid]="testIds.dateDowType" (symplvalue)="onDateOption('dowType', $event)"></sympl-dropdown>
+      <sympl-dropdown class="format-third" label="Position" [options]="dowPositionOptions" [value]="date().dowPosition" [searchable]="false" [disabled]="readOnly()" [attr.data-testid]="testIds.dateDowPosition" (symplvalue)="onDateOption('dowPosition', $event)"></sympl-dropdown>
+      <sympl-dropdown class="format-third" label="Enclosure" [options]="dowEnclosureOptions" [value]="date().dowEnclosure" [searchable]="false" [disabled]="readOnly()" [attr.data-testid]="testIds.dateDowEnclosure" (symplvalue)="onDateOption('dowEnclosure', $event)"></sympl-dropdown>
+    </div>
+    <sympl-text-field class="format-third" label="Separator" [value]="date().dowSeparator" [disabled]="readOnly()" [attr.data-testid]="testIds.dateDowSeparator" (symplvalue)="onDateText('dowSeparator', $event)"></sympl-text-field>
+
+    <p class="section-label group-label">Separators</p>
+    <div class="d-flex gap-2">
+      <sympl-text-field class="format-quarter" label="Prefix" [value]="date().prefix" [disabled]="readOnly()" [attr.data-testid]="testIds.datePrefix" (symplvalue)="onDateText('prefix', $event)"></sympl-text-field>
+      <sympl-text-field class="format-quarter" label="First" [value]="date().first" [disabled]="readOnly()" [attr.data-testid]="testIds.dateFirst" (symplvalue)="onDateText('first', $event)"></sympl-text-field>
+      <sympl-text-field class="format-quarter" label="Second" [value]="date().second" [disabled]="readOnly()" [attr.data-testid]="testIds.dateSecond" (symplvalue)="onDateText('second', $event)"></sympl-text-field>
+      <sympl-text-field class="format-quarter" label="Suffix" [value]="date().suffix" [disabled]="readOnly()" [attr.data-testid]="testIds.dateSuffix" (symplvalue)="onDateText('suffix', $event)"></sympl-text-field>
+    </div>
+
+    <p class="section-label group-label">Sample</p>
+    <p class="read-out-value sample-value" [attr.data-testid]="testIds.dateSample">{{ dateSample() || '—' }}</p>
+  </div>
+</ng-template>
+
+<!-- Time — legacy TabPage3. -->
+<ng-template #timeTab>
+  <div class="popover-section format-grid">
+    <p class="section-label">Type</p>
+    <sympl-radio-group
+      class="inline-radios"
+      [options]="clockOptions"
+      [value]="time().clock"
+      [disabled]="readOnly()"
+      [attr.data-testid]="testIds.timeClock"
+      (symplvalue)="onTimeOption('clock', $event)"
+    ></sympl-radio-group>
+
+    <div class="d-flex gap-2 group-gap">
+      <sympl-dropdown class="format-third" label="Hour" [options]="hourOptions" [value]="time().hour" [searchable]="false" [disabled]="readOnly()" [attr.data-testid]="testIds.timeHour" (symplvalue)="onTimeOption('hour', $event)"></sympl-dropdown>
+      <sympl-dropdown class="format-third" label="Minute" [options]="minuteOptions" [value]="time().minute" [searchable]="false" [disabled]="readOnly()" [attr.data-testid]="testIds.timeMinute" (symplvalue)="onTimeOption('minute', $event)"></sympl-dropdown>
+      <sympl-dropdown class="format-third" label="Second" [options]="secondOptions" [value]="time().second" [searchable]="false" [disabled]="readOnly()" [attr.data-testid]="testIds.timeSecond" (symplvalue)="onTimeOption('second', $event)"></sympl-dropdown>
+    </div>
+    <div class="d-flex gap-2">
+      <sympl-text-field class="format-half" label="Hour/minute separator" [value]="time().hourMinuteSeparator" [disabled]="readOnly()" [attr.data-testid]="testIds.timeHourMinuteSeparator" (symplvalue)="onTimeText('hourMinuteSeparator', $event)"></sympl-text-field>
+      <sympl-text-field class="format-half" label="Minute/second separator" [value]="time().minuteSecondSeparator" [disabled]="readOnly()" [attr.data-testid]="testIds.timeMinuteSecondSeparator" (symplvalue)="onTimeText('minuteSecondSeparator', $event)"></sympl-text-field>
+    </div>
+    @if (time().clock === '12hr') {
+      <div class="d-flex gap-2">
+        <sympl-dropdown class="format-half" label="Symbol" [options]="symbolOptions" [value]="time().symbol" [searchable]="false" [disabled]="readOnly()" [attr.data-testid]="testIds.timeSymbol" (symplvalue)="onTimeOption('symbol', $event)"></sympl-dropdown>
+        <sympl-dropdown class="format-half" label="Symbol position" [options]="symbolPositionOptions" [value]="time().symbolPosition" [searchable]="false" [disabled]="readOnly()" [attr.data-testid]="testIds.timeSymbolPosition" (symplvalue)="onTimeOption('symbolPosition', $event)"></sympl-dropdown>
+      </div>
+    }
+
+    <p class="section-label group-label">Sample</p>
+    <p class="read-out-value sample-value" [attr.data-testid]="testIds.timeSample">{{ timeSample() || '—' }}</p>
+  </div>
+</ng-template>

@@ -250,6 +250,8 @@
                   [formulasLoading]="libraryLoading()"
                   [allowText]="false"
                   [specialFields]="[]"
+                  [reportName]="theData?.Name ?? ''"
+                  sectionName="Details"
                   (chosen)="onFieldChosen($event)"
                   (closed)="closeFields()"
                 ></cm-app-rde-field-navigator>

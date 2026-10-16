@@ -616,6 +616,212 @@ describe('ReportCanvasComponent (Phase 7, legacy ReporTrack.vb design surface)',
       });
     });
 
+    describe('field options on the toolbar (legacy right-click / Properties parity)', () => {
+      /** Grand Total holding one data field of the given data type. */
+      const grandTotalField = (dataType: number, groupTotalType = 2): ReporTrackReport => {
+        const r = baseReport();
+        r.ReportItems.push({
+          OID: 9,
+          Type: ReportItemType.SqlDataField,
+          ContainerReportItemOID: 5,
+          DisplayName: 'Amount',
+          SourceData: ['CSQL.Patient.Amount'],
+          DataType: dataType,
+          GroupTotalType: groupTotalType,
+          X: 0,
+          Y: 0,
+          Width: 1,
+          FontSize: 10,
+        });
+        return r;
+      };
+
+      it('Suppress Duplicates toggles on a Tabular Details data field, only there', () => {
+        component.select(item(4));
+        expect(component.canSuppressDuplicates()).toBeTrue();
+        component.toggleSuppressDuplicates();
+        expect(item(4).SuppressDuplicates).toBeTrue();
+        component.toggleSuppressDuplicates();
+        expect(item(4).SuppressDuplicates).toBeFalse();
+
+        component.select(item(3));
+        expect(component.canSuppressDuplicates()).toBeFalse();
+        const changes = countChanges();
+        component.toggleSuppressDuplicates();
+        expect(changes.length).toBe(0);
+      });
+
+      it('Suppress Duplicates and Excel Data Type are not offered on a Worksheet report', () => {
+        fresh({ ...baseReport(), ReportStyle: 1 });
+        component.select(item(4));
+        expect(component.canSuppressDuplicates()).toBeFalse();
+        expect(component.canSetExcelDataType()).toBeFalse();
+      });
+
+      it('Suppress Duplicates does nothing while read-only', () => {
+        component.select(item(4));
+        fixture.componentRef.setInput('readOnly', true);
+        const changes = countChanges();
+        component.toggleSuppressDuplicates();
+        expect(changes.length).toBe(0);
+      });
+
+      it('Excel Data Type offers General / Text / Date / Time only, and still names a stored Numeric', () => {
+        expect(component.excelDataTypeOptions.map((o) => o.label)).toEqual(['General', 'Text', 'Date', 'Time']);
+        const r = baseReport();
+        r.ReportItems[3] = { ...r.ReportItems[3], ExcelDataType: 4 };
+        fresh(r);
+        component.select(item(4));
+        expect(component.canSetExcelDataType()).toBeTrue();
+        expect(component.currentExcelDataTypeLabel()).toBe('Numeric');
+      });
+
+      it('Total Type: String / Date fields get Count, Distinct Count, Max, Min; numbers add Average and Sum; never None', () => {
+        fresh(grandTotalField(0));
+        go(SectionName.GrandTotal);
+        component.select(item(9));
+        expect(component.totalTypeOptions().map((o) => o.label)).toEqual(['Count', 'Distinct Count', 'Max', 'Min']);
+
+        fresh(grandTotalField(2));
+        go(SectionName.GrandTotal);
+        component.select(item(9));
+        expect(component.totalTypeOptions().map((o) => o.label)).toEqual(['Average', 'Count', 'Distinct Count', 'Max', 'Min', 'Sum']);
+      });
+
+      it('Total Type shows Count for a stored value the menu does not offer, without changing the item', () => {
+        fresh(grandTotalField(0, 6)); // Sum on a String field
+        go(SectionName.GrandTotal);
+        component.select(item(9));
+        expect(component.currentTotalTypeLabel()).toBe('Count');
+        expect(component.isTotalType(2)).toBeTrue();
+        expect(item(9).GroupTotalType).toBe(6);
+        component.setTotalType(3);
+        expect(item(9).GroupTotalType).toBe(3);
+      });
+
+      it('Display on pages is offered in Page Header / Footer and keeps First and Last exclusive', () => {
+        component.select(item(4));
+        expect(component.canSetPageDisplay()).toBeFalse();
+
+        go(SectionName.PageHeader);
+        component.onFieldChosen({ kind: 'text' });
+        const oid = component.selectedOid();
+        expect(component.canSetPageDisplay()).toBeTrue();
+        expect(component.currentPageDisplayLabel()).toBe('All pages');
+
+        component.setPageDisplay('first');
+        expect(item(oid)).toEqual(jasmine.objectContaining({ DisplayOnFirstPageOnly: true, DisplayOnLastPageOnly: false }));
+        component.setPageDisplay('last');
+        expect(item(oid)).toEqual(jasmine.objectContaining({ DisplayOnFirstPageOnly: false, DisplayOnLastPageOnly: true }));
+        expect(component.isPageDisplay('last')).toBeTrue();
+        component.setPageDisplay('all');
+        expect(item(oid)).toEqual(jasmine.objectContaining({ DisplayOnFirstPageOnly: false, DisplayOnLastPageOnly: false }));
+
+        const changes = countChanges();
+        component.setPageDisplay('all'); // unchanged
+        expect(changes.length).toBe(0);
+      });
+
+      it('the page-display menu opens from its button and closes on Escape or an outside click', () => {
+        go(SectionName.PageFooter);
+        component.onFieldChosen({ kind: 'text' });
+        const click = { stopPropagation: () => undefined } as Event;
+        component.togglePageDisplayMenu(click);
+        expect(component.pageDisplayMenu()).toBeTrue();
+        component.onEscape();
+        expect(component.pageDisplayMenu()).toBeFalse();
+        component.togglePageDisplayMenu(click);
+        component.onDocumentClick({ target: document.body } as unknown as MouseEvent);
+        expect(component.pageDisplayMenu()).toBeFalse();
+      });
+
+      it('Format Painter copies font, alignment, wrap and same-type formats to the next field, once', () => {
+        fresh(twoColumns());
+        const r = component.report();
+        const source = { ...item(4), Font: 'Arial', FontSize: 14, FontStyle: 5, FontColor: -65536, Justification: 'F', WordWrap: true, DataType: 0, CustomFormats: { DateTimeFormat: 'x' }, SuppressDuplicates: true };
+        fixture.componentRef.setInput('report', { ...r, ReportItems: r.ReportItems.map((i) => (i.OID === 4 ? source : i)) });
+        component.select(item(4));
+        component.toggleFormatPainter();
+        expect(component.painterSourceOid()).toBe(4);
+
+        component.select(item(8));
+        expect(item(8)).toEqual(
+          jasmine.objectContaining({ Font: 'Arial', FontSize: 14, FontStyle: 5, FontColor: -65536, Justification: 'F', WordWrap: true, CustomFormats: { DateTimeFormat: 'x' } })
+        );
+        expect(item(8).SuppressDuplicates).toBeFalsy();
+        expect(component.painterSourceOid()).toBeNull();
+        expect(component.selectedOid()).toBe(8);
+      });
+
+      it('Format Painter skips custom formats across data types, disarms on Escape, a second click or a band change', () => {
+        fresh(twoColumns());
+        const r = component.report();
+        fixture.componentRef.setInput('report', {
+          ...r,
+          ReportItems: r.ReportItems.map((i) => (i.OID === 4 ? { ...i, DataType: 3, CustomFormats: { DateTimeFormat: 'M/d' } } : i.OID === 8 ? { ...i, DataType: 0 } : i)),
+        });
+        component.select(item(4));
+        component.toggleFormatPainter();
+        component.select(item(8));
+        expect(item(8).CustomFormats).toBeUndefined();
+
+        component.select(item(4));
+        component.toggleFormatPainter();
+        component.toggleFormatPainter();
+        expect(component.painterSourceOid()).toBeNull();
+        component.toggleFormatPainter();
+        component.onEscape();
+        expect(component.painterSourceOid()).toBeNull();
+        component.toggleFormatPainter();
+        go(SectionName.GrandTotal);
+        expect(component.painterSourceOid()).toBeNull();
+      });
+
+      it('an armed Format Painter does not start a drag on the painted field', () => {
+        fresh({ ...baseReport(), ReportStyle: 1 });
+        go(SectionName.GrandTotal);
+        component.onFieldChosen({ kind: 'text' });
+        const first = component.selectedOid();
+        component.onFieldChosen({ kind: 'text' });
+        const second = component.selectedOid();
+        component.select(item(first));
+        component.toggleFormatPainter();
+        component.startMove(item(second), mouse(0, 0));
+        expect(component.drag()).toBeNull();
+        expect(component.painterSourceOid()).toBeNull();
+      });
+
+      it('the hover text follows legacy GetMetaData: table.name, option code, formula, Excel type, font', () => {
+        const r = baseReport();
+        r.ReportItems[3] = { ...r.ReportItems[3], RightClickCode: 'MIDS_AGG(\'x\',"COUNT","","","")', Font: 'Arial', FontSize: 9, FontStyle: 3 };
+        fresh(r);
+        expect(component.itemTooltip(item(4)).split('\n')).toEqual([
+          'Patient.Last Name',
+          'Field Option Code: MIDS_AGG(\'x\',"COUNT","","","")',
+          'Formula Code: ',
+          'Excel Data Type: General',
+          'Format Info:',
+          'Arial 9',
+          'Bold, Italic',
+        ]);
+      });
+
+      it('the hover text reads a loaded formula\'s code, and names the total in a group band', () => {
+        const r = baseReport();
+        r.ReportItems.push(
+          { OID: 10, Type: ReportItemType.Section, SectionName: '--Last Name (Footer)', ContainerReportItemOID: 0, OrderPrecedence: 0 },
+          { OID: 11, Type: ReportItemType.FormulaField, ContainerReportItemOID: 10, DisplayName: 'Age', FormulaOID: 77, GroupTotalType: 6, X: 0, Y: 0, Width: 1, FontSize: 10 }
+        );
+        fresh(r);
+        fixture.componentRef.setInput('formulas', [{ OID: 77, DisplayableFormulaCode: 'Today - DOB' }]);
+        go('--Last Name (Footer)');
+        const lines = component.itemTooltip(item(11)).split('\n');
+        expect(lines[0]).toBe('Age');
+        expect(lines[1]).toBe('GroupTotalType: Sum');
+        expect(lines).toContain('Formula Code: Today - DOB');
+      });
+    });
+
     describe('inline label edit', () => {
       it('only labels and free text are editable, and never while read-only', () => {
         expect(component.isTextEditable(item(3))).toBeTrue();

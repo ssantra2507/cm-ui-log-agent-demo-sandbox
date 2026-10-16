@@ -948,6 +948,21 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       expect(names).toEqual(['Authorization_Parameters_Authorization_ID', 'Authorization_Comments_Authorization_ID']);
     });
 
+    // A ⚙ field option: stored on the data item, and legacy's suffix ends the merge name (`ReporTrack.vb:4163-4194`).
+    it('stores a field option on the data item and suffixes the merge name', async () => {
+      confirmDoc();
+      await component.onFieldChosen({
+        ...fieldChoice('Last Name'),
+        sourcePath: undefined as never,
+        rightClickCode: 'MIDS_NTH(\'CSQL.Patient.LNAME\',"1","","","")',
+        rightClickSourceSchemaTable: 'CSQL.Owner',
+      });
+      expect(bridge.request).toHaveBeenCalledWith('rtd:insertMergeField', { name: 'Last_Name_nth1', rejectInHeaderFooter: false });
+      const data = (component['theData'].ReportItems ?? []).find((i) => i.RightClickCode);
+      expect(data?.RightClickCode).toBe('MIDS_NTH(\'CSQL.Patient.LNAME\',"1","","","")');
+      expect(data?.RightClickSourceSchemaTable).toBe('CSQL.Owner');
+    });
+
     // No source path means no root prefix.
     it('uses the bare field name when the choice has no source path', async () => {
       confirmDoc();

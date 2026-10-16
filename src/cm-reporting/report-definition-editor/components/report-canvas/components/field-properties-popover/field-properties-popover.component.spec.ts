@@ -438,4 +438,129 @@ describe('FieldPropertiesPopoverComponent (anchored overlay, replaces the field-
       expect(component.position()['width']).toBe('272px');
     });
   });
+
+  describe('Underline / Strikeout (legacy Font dialog Effects)', () => {
+    it('reads the Underline / Strikeout bits and toggles each without touching Bold / Italic', () => {
+      // eslint-disable-next-line no-bitwise
+      component = create({ ...label, FontStyle: FontStyleFlag.Bold | FontStyleFlag.Underline });
+      expect(component.underline()).toBeTrue();
+      expect(component.strikeout()).toBeFalse();
+      component.onEffect(FontStyleFlag.Strikeout, detail(true));
+      component.onEffect(FontStyleFlag.Underline, detail(false));
+      // eslint-disable-next-line no-bitwise
+      expect(component.style()).toBe(FontStyleFlag.Bold | FontStyleFlag.Strikeout);
+    });
+
+    it('choosing a Style keeps the Underline / Strikeout bits', () => {
+      // eslint-disable-next-line no-bitwise
+      component = create({ ...label, FontStyle: FontStyleFlag.Underline | FontStyleFlag.Strikeout });
+      component.onStyle(detail('italic'));
+      // eslint-disable-next-line no-bitwise
+      expect(component.style()).toBe(FontStyleFlag.Italic | FontStyleFlag.Underline | FontStyleFlag.Strikeout);
+    });
+
+    it('apply() sends the effect bits in FontStyle', () => {
+      const patches: Partial<ReporTrackReportItem>[] = [];
+      component.applied.subscribe((p) => patches.push(p));
+      component.onEffect(FontStyleFlag.Underline, detail(true));
+      component.apply();
+      expect(patches[0].FontStyle).toBe(FontStyleFlag.Underline);
+      expect(patches[0].CustomFormats).toBeUndefined();
+    });
+  });
+
+  describe('Numeric / Date / Time tabs (legacy ReportItemProperties tabs)', () => {
+    const numberItem: ReporTrackReportItem = { ...data, DataType: 2, CustomFormats: { NbrType: 'Numeric', CustomNumber: false, DateTimeFormat: '' } };
+    const patchOf = (): Partial<ReporTrackReportItem> => {
+      const patches: Partial<ReporTrackReportItem>[] = [];
+      component.applied.subscribe((p) => patches.push(p));
+      component.apply();
+      return patches[0];
+    };
+
+    it('shows the tabs by data type, and none for a String field', () => {
+      expect(component.formatTabs()).toEqual([]);
+      component = create({ ...data, DataType: 1 });
+      expect(component.formatTabs()).toEqual(['numeric']);
+      component = create({ ...data, DataType: 3 });
+      expect(component.formatTabs()).toEqual(['date']);
+      component = create({ ...data, DataType: 4 });
+      expect(component.formatTabs()).toEqual(['date', 'time']);
+      component = create({ ...data, DataType: 5 });
+      expect(component.formatTabs()).toEqual(['time']);
+      expect(component.tabName('time')).toBe('Time');
+      expect(component.position()['width']).toBe('420px');
+    });
+
+    it('an untouched tab is not dirty and Apply never rewrites CustomFormats', () => {
+      component = create(numberItem);
+      expect(component.formatsDirty()).toBeFalse();
+      expect(component.dirty()).toBeFalse();
+      component.family.set('Verdana');
+      expect(patchOf().CustomFormats).toBeUndefined();
+    });
+
+    it('Numeric: an uncustomised field starts at 2 digits; Apply writes the numeric members and CustomNumber', () => {
+      component = create(numberItem);
+      expect(component.numeric().digits).toBe(2);
+      component.onNumericDigits(detail(3));
+      component.onNumericOption('useParen', detail('Yes'));
+      const patch = patchOf();
+      expect(patch.CustomFormats).toEqual(
+        jasmine.objectContaining({ NbrType: 'Numeric', NbrDigits: 3, LeadingZero: 'Yes', UseParen: 'Yes', GrpDigit: 'Default', CustomNumber: true })
+      );
+      expect(component.numericSamples().map((s) => s.text)).toEqual(['(12.000)', '0.470', '12,345.670']);
+    });
+
+    it('Numeric: Integer locks digits and leading zero; User Defined needs a mask before Apply', () => {
+      component = create(numberItem);
+      component.onNumericType(detail('Integer'));
+      expect(component.numeric()).toEqual(jasmine.objectContaining({ type: 'Integer', digits: 0, leadingZero: 'No' }));
+      expect(component.numericLocked().digits).toBeTrue();
+
+      component.onNumericType(detail('User_Defined'));
+      expect(component.isUserDefined()).toBeTrue();
+      expect(component.canApply()).toBeFalse();
+      component.apply();
+      component.onNumericMask(detail('#,##0.0'));
+      expect(component.canApply()).toBeTrue();
+      component.checkMask();
+      expect(component.numericSamples().map((s) => s.text)).toEqual(['-12.0', '0.5', '12,345.7']);
+      expect(patchOf().CustomFormats).toEqual(jasmine.objectContaining({ NbrType: 'User_Defined', UsrDefNbrFmtMask: '#,##0.0', CustomNumber: true }));
+    });
+
+    it('Date: builds legacy DateTimeFormat from order, parts and quoted separators', () => {
+      component = create({ ...data, DataType: 3, CustomFormats: { DateOrder: 'MDY', MonthFormat: 'MM', DayFormat: 'dd', YearFormat: 'yyyy', SeparatorFirst: '/', SeparatorSecond: '/', DayofWeekType: 'None' } });
+      component.onDateOption('order', detail('YMD'));
+      component.onDateText('first', detail('-'));
+      component.onDateText('second', detail('-'));
+      expect(patchOf().CustomFormats).toEqual(
+        jasmine.objectContaining({ DateOrder: 'YMD', DateTimeFormat: "yyyy'-'MM'-'dd", SeparatorFirst: '-' })
+      );
+    });
+
+    it('Date / Time text refuses a single quote, as legacy does', () => {
+      component = create({ ...data, DataType: 3, CustomFormats: {} });
+      component.onDateText('prefix', detail('a\'b'));
+      expect(component.date().prefix).toBe('ab');
+      expect(component.errorMessage()).toContain('is not a valid character');
+    });
+
+    it('Moment: DateTimeFormat is the date code, a space, then the time code (12 hour → tt)', () => {
+      component = create({ ...data, DataType: 4, CustomFormats: { DateOrder: 'MDY', MonthFormat: 'M', DayFormat: 'd', YearFormat: 'yyyy', SeparatorFirst: '/', SeparatorSecond: '/', DayofWeekType: 'None', ClockType: '24hr', HourFormat: 'hh', MinuteFormat: 'mm', SecondFormat: 'None', SeparatorHourMinute: ':' } });
+      component.onTimeOption('clock', detail('12hr'));
+      const patch = patchOf();
+      expect(patch.CustomFormats).toEqual(
+        jasmine.objectContaining({ ClockType: '12hr', ClockTypeSymbol: 'AM/PM', DateTimeFormat: "M'/'d'/'yyyy hh':'mm tt" })
+      );
+      expect(component.timeSample()).toMatch(/^\d{2}:\d{2} (AM|PM)$/);
+    });
+
+    it('Time: 24 hour writes H and drops the clock symbol', () => {
+      component = create({ ...data, DataType: 5, CustomFormats: { ClockType: '12hr', ClockTypeSymbol: 'A/P', HourFormat: 'h', MinuteFormat: 'mm', SecondFormat: 'ss', SeparatorHourMinute: ':', SeparatorMinuteSecond: ':' } });
+      component.onTimeOption('clock', detail('24hr'));
+      component.onTimeText('minuteSecondSeparator', detail('.'));
+      expect(patchOf().CustomFormats).toEqual(jasmine.objectContaining({ ClockType: '24hr', ClockTypeSymbol: '', DateTimeFormat: "H':'mm'.'ss" }));
+    });
+  });
 });

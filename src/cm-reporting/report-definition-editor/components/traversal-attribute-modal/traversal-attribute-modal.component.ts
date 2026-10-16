@@ -63,6 +63,8 @@ export class TraversalAttributeModalComponent implements OnInit, OnDestroy {
   readonly testIds = TraversalAttributeModalTestIds;
 
   // ---- initialState
+  /** "Ordered By" when it picks a field option's order field (`FieldSelectionDialog.vb`, `mbOrderBy`, `:408`). */
+  title = 'Select field attribute';
   sourceName = '';
   baseField: ReporTrackDataSourceField = null;
   /** Levels already chosen outside this dialog (criterion modal's inline Attribute = 1); keeps the total at three. */

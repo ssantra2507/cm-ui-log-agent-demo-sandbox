@@ -25,6 +25,8 @@ import {
   bandIsTabular,
   CanvasSection,
   createGroupSection,
+  fieldMetaData,
+  formatPainterPatch,
   itemsIn,
   moveItem,
   pageWidthInches,
@@ -36,6 +38,7 @@ import {
   reorderColumn,
   resizeItem,
   sectionsOf,
+  SqlDataType,
   sqlDataTypeFromName,
   tabularColumns,
   updateItem,
@@ -53,6 +56,7 @@ import {
   Justification,
   pxToInches,
   ReportItemType,
+  ReportStyle,
   SectionName,
   specialFieldsForBand,
   toAlignment,
@@ -116,7 +120,14 @@ export const ReportCanvasTestIds = {
   excelDataType: 'rde-canvas-excel-data-type',
   excelDataTypeMenu: 'rde-canvas-excel-data-type-menu',
   centerOnPage: 'rde-canvas-center-on-page',
+  suppressDuplicates: 'rde-canvas-suppress-duplicates',
+  pageDisplay: 'rde-canvas-page-display',
+  pageDisplayMenu: 'rde-canvas-page-display-menu',
+  formatPainter: 'rde-canvas-format-painter',
 } as const;
+
+/** Display On First / Last Page Only as one choice — the two flags are mutually exclusive (`ReportItemProperties.vb:2892-2915`). */
+type PageDisplay = 'all' | 'first' | 'last';
 
 /** Drag state — native mouse events (the §0 decision), never HTML5 drag-and-drop. */
 interface DragState {
@@ -170,6 +181,8 @@ export class ReportCanvasComponent {
   readonly trees = input<ReporTrackDataSource[]>([]);
   readonly readOnly = input<boolean>(false);
   readonly tempOid = input<() => number>(() => 0);
+  /** Formulas the host has loaded (the library) — the hover text's "Formula Code" line reads them. */
+  readonly formulas = input<ReporTrackFormula[]>([]);
 
   readonly changed = output<CanvasChange>();
   readonly orderByRequested = output<void>();
@@ -335,6 +348,8 @@ export class ReportCanvasComponent {
     const changed = this.activeSection()?.item.OID !== section.item.OID;
     this.cancelLabelEdit();
     this.closeProperties();
+    // Legacy's painter works within the band on screen (one section is drawn at a time).
+    this.painterSourceOid.set(null);
     this.activeSectionOid.set(section.item.OID);
     this.selectedOid.set(null);
     this.pageMenuOpen.set(false);
@@ -385,6 +400,14 @@ export class ReportCanvasComponent {
       this.excelDataTypeMenu.set(false);
       return;
     }
+    if (this.pageDisplayMenu()) {
+      this.pageDisplayMenu.set(false);
+      return;
+    }
+    if (this.painterSourceOid() !== null) {
+      this.painterSourceOid.set(null);
+      return;
+    }
     if (this.fullscreen()) {
       this.fullscreen.set(false);
     }
@@ -392,7 +415,7 @@ export class ReportCanvasComponent {
 
   /** Close toolbar dropdowns on outside click */
   onDocumentClick(event: MouseEvent): void {
-    if (!this.totalTypeMenu() && !this.excelDataTypeMenu()) {
+    if (!this.totalTypeMenu() && !this.excelDataTypeMenu() && !this.pageDisplayMenu()) {
       return;
     }
     const target = event.target as HTMLElement;
@@ -402,6 +425,7 @@ export class ReportCanvasComponent {
     }
     this.totalTypeMenu.set(false);
     this.excelDataTypeMenu.set(false);
+    this.pageDisplayMenu.set(false);
   }
 
   // ---- Rendering helpers
@@ -466,12 +490,16 @@ export class ReportCanvasComponent {
 
   select(item: ReporTrackReportItem, event?: Event): void {
     event?.stopPropagation();
+    if (this.applyFormatPainter(item)) {
+      return;
+    }
     this.selectedOid.set(item.OID);
   }
 
   startMove(item: ReporTrackReportItem, event: MouseEvent): void {
+    const painting = this.painterSourceOid() !== null;
     this.select(item, event);
-    if (this.readOnly() || event.button !== 0) {
+    if (painting || this.readOnly() || event.button !== 0) {
       return;
     }
     event.preventDefault();
@@ -489,8 +517,9 @@ export class ReportCanvasComponent {
   }
 
   startReorder(label: ReporTrackReportItem, index: number, event: MouseEvent): void {
+    const painting = this.painterSourceOid() !== null;
     this.select(label, event);
-    if (this.readOnly() || event.button !== 0) {
+    if (painting || this.readOnly() || event.button !== 0) {
       return;
     }
     event.preventDefault();
@@ -724,7 +753,7 @@ export class ReportCanvasComponent {
   // Legacy allows setting a total aggregation on data/formula fields in Grand Total or Group bands.
   // Values map to `ReporTrack_GroupTotalType` enum: None=0, Average=1, Count=2, DistinctCount=3,
   // Max=4, Min=5, Sum=6. See `ServerClasses.vb:13398`.
-  readonly totalTypeOptions: ReadonlyArray<{ key: number; label: string }> = [
+  private readonly totalTypeLabels: ReadonlyArray<{ key: number; label: string }> = [
     { key: 0, label: 'None' },
     { key: 1, label: 'Average' },
     { key: 2, label: 'Count' },
@@ -733,6 +762,27 @@ export class ReportCanvasComponent {
     { key: 5, label: 'Min' },
     { key: 6, label: 'Sum' },
   ];
+
+  /**
+   * The menu by the field's data type — legacy `mnuReportItem_Popup` / `ShowAvgSumAggregationFunctions`
+   * (`ReporTrack.vb:4825-4873`): Date, Moment and String fields get Count, Distinct Count, Max, Min; every other type
+   * adds Average and Sum. "None" is never offered.
+   */
+  readonly totalTypeOptions = computed<ReadonlyArray<{ key: number; label: string }>>(() => {
+    const type = this.selected()?.DataType ?? SqlDataType.StringValue;
+    const textual = type === SqlDataType.Date || type === SqlDataType.Moment || type === SqlDataType.StringValue;
+    const keys = textual ? [2, 3, 4, 5] : [1, 2, 3, 4, 5, 6];
+    return this.totalTypeLabels.filter((o) => keys.includes(o.key));
+  });
+
+  /**
+   * The total the menu shows as current. Legacy forces a stored value the menu does not offer to Count when the menu
+   * opens (`:4830-4840`); here the stored value is left untouched — Count is only what the menu shows until a choice is made.
+   */
+  private readonly effectiveTotalType = computed(() => {
+    const value = this.selected()?.GroupTotalType ?? 0;
+    return this.totalTypeOptions().some((o) => o.key === value) ? value : 2;
+  });
 
   /** Total Type is offered on data/formula fields in Grand Total or Group bands (legacy only shows menu here). */
   readonly canSetTotalType = computed(() => {
@@ -748,12 +798,12 @@ export class ReportCanvasComponent {
   readonly totalTypeMenu = signal(false);
 
   currentTotalTypeLabel(): string {
-    const value = this.selected()?.GroupTotalType ?? 0;
-    return this.totalTypeOptions.find((o) => o.key === value)?.label ?? 'None';
+    const value = this.effectiveTotalType();
+    return this.totalTypeLabels.find((o) => o.key === value)?.label ?? 'Count';
   }
 
   isTotalType(value: number): boolean {
-    return (this.selected()?.GroupTotalType ?? 0) === value;
+    return this.effectiveTotalType() === value;
   }
 
   setTotalType(value: number): void {
@@ -780,21 +830,29 @@ export class ReportCanvasComponent {
   //
   // Legacy allows setting Excel export data type on data/formula fields in Details band.
   // Values map to `ReporTrack_ExcelDataType` enum: General=0, Text=1, ExcelDate=2, Time=3, Numeric=4.
-  // See `ServerClasses.vb:13390`.
+  // See `ServerClasses.vb:13390`. Legacy's menu has only the first four (`ReporTrack.vb:2377`; Numeric is
+  // commented out in Properties) — a stored Numeric is echoed and named, never offered.
   readonly excelDataTypeOptions: ReadonlyArray<{ key: number; label: string }> = [
     { key: 0, label: 'General' },
     { key: 1, label: 'Text' },
     { key: 2, label: 'Date' },
     { key: 3, label: 'Time' },
+  ];
+  private readonly excelDataTypeLabels: ReadonlyArray<{ key: number; label: string }> = [
+    ...this.excelDataTypeOptions,
     { key: 4, label: 'Numeric' },
   ];
 
-  /** Excel Data Type is offered on data/formula fields in Details band (legacy right-click Excel Data Type). */
+  /**
+   * Excel Data Type is offered on data/formula fields in the Details band of a Tabular report — legacy
+   * `AllowExcelDataTypeEdit` (`ReporTrack.vb:5930`, "only show ExcelDataType options for tabular reports").
+   */
   readonly canSetExcelDataType = computed(() => {
     const item = this.selected();
     return (
       !!item &&
       this.activeSection()?.name === SectionName.Details &&
+      (this.report()?.ReportStyle ?? ReportStyle.Tabular) === ReportStyle.Tabular &&
       (item.Type === ReportItemType.SqlDataField || item.Type === ReportItemType.FormulaField)
     );
   });
@@ -803,7 +861,7 @@ export class ReportCanvasComponent {
 
   currentExcelDataTypeLabel(): string {
     const value = this.selected()?.ExcelDataType ?? 0;
-    return this.excelDataTypeOptions.find((o) => o.key === value)?.label ?? 'General';
+    return this.excelDataTypeLabels.find((o) => o.key === value)?.label ?? 'General';
   }
 
   isExcelDataType(value: number): boolean {
@@ -828,6 +886,114 @@ export class ReportCanvasComponent {
       return;
     }
     this.excelDataTypeMenu.update((open) => !open);
+  }
+
+  // ---- Suppress Duplicates (Tabular Details) — legacy `cmnuReportItem_SuppDups` (`ReporTrack.vb:4874-4886`)
+
+  /** Legacy `AllowSupDupsEdit` (`ReporTrack.vb:5931`) — the same rule as `AllowExcelDataTypeEdit`. */
+  readonly canSuppressDuplicates = this.canSetExcelDataType;
+
+  toggleSuppressDuplicates(): void {
+    const item = this.selected();
+    if (!item || this.readOnly() || !this.canSuppressDuplicates()) {
+      return;
+    }
+    this.emit(updateItem(this.report(), item.OID, { SuppressDuplicates: !item.SuppressDuplicates }));
+  }
+
+  // ---- Display On First / Last Page Only (Page Header / Footer) — legacy Properties checkboxes
+  //      (`ReportItemProperties.vb:643-653`, mutually exclusive `:2892-2915`)
+
+  readonly pageDisplayOptions: ReadonlyArray<{ key: PageDisplay; label: string }> = [
+    { key: 'all', label: 'All pages' },
+    { key: 'first', label: 'First page only' },
+    { key: 'last', label: 'Last page only' },
+  ];
+
+  /** Legacy `AllowFLPageOnlyEdit` (`ReporTrack.vb:5934`): any item in Page Header or Page Footer. */
+  readonly canSetPageDisplay = computed(() => !!this.selected() && this.isPageBand());
+
+  readonly pageDisplayMenu = signal(false);
+
+  private readonly pageDisplay = computed<PageDisplay>(() => {
+    const item = this.selected();
+    return item?.DisplayOnFirstPageOnly ? 'first' : item?.DisplayOnLastPageOnly ? 'last' : 'all';
+  });
+
+  currentPageDisplayLabel(): string {
+    return this.pageDisplayOptions.find((o) => o.key === this.pageDisplay())?.label ?? 'All pages';
+  }
+
+  isPageDisplay(value: PageDisplay): boolean {
+    return this.pageDisplay() === value;
+  }
+
+  setPageDisplay(value: PageDisplay): void {
+    const item = this.selected();
+    this.pageDisplayMenu.set(false);
+    if (!item || this.readOnly() || this.pageDisplay() === value) {
+      return;
+    }
+    this.emit(
+      updateItem(this.report(), item.OID, {
+        DisplayOnFirstPageOnly: value === 'first',
+        DisplayOnLastPageOnly: value === 'last',
+      })
+    );
+  }
+
+  togglePageDisplayMenu(event: Event): void {
+    event.stopPropagation();
+    if (!this.canSetPageDisplay() || this.readOnly()) {
+      return;
+    }
+    this.pageDisplayMenu.update((open) => !open);
+  }
+
+  // ---- Format Painter — legacy `tbtnFormatPainter` + `ReportItemPanel` click (`ReportItemPanel.vb:242-256`):
+  //      arm on the selected item, then the next item clicked takes its format; one use per arm.
+
+  readonly painterSourceOid = signal<number | null>(null);
+
+  toggleFormatPainter(): void {
+    const item = this.selected();
+    if (!item || this.readOnly()) {
+      return;
+    }
+    this.painterSourceOid.set(this.painterSourceOid() === item.OID ? null : item.OID);
+  }
+
+  /** When armed, paint `target` and disarm. True when the click was consumed by the painter. */
+  private applyFormatPainter(target: ReporTrackReportItem): boolean {
+    const sourceOid = this.painterSourceOid();
+    if (sourceOid === null || sourceOid === target.OID) {
+      return false;
+    }
+    this.painterSourceOid.set(null);
+    const source = this.bandItems().find((i) => i.OID === sourceOid);
+    if (!source || this.readOnly()) {
+      return false;
+    }
+    this.selectedOid.set(target.OID);
+    this.emit(updateItem(this.report(), target.OID, formatPainterPatch(source, target)));
+    return true;
+  }
+
+  // ---- Hover text — legacy `GetMetaData` (`ReporTrack.vb:4684-4739`)
+
+  private readonly formulaCodes = computed(() => {
+    const map = new Map<number, string>();
+    [...(this.pickerFormulas() ?? []), ...(this.formulas() ?? [])].forEach((f) => {
+      if (f?.OID) {
+        map.set(f.OID, f.DisplayableFormulaCode ?? '');
+      }
+    });
+    return map;
+  });
+
+  itemTooltip(item: ReporTrackReportItem): string {
+    const codes = this.formulaCodes();
+    return fieldMetaData(item, this.report(), (oid) => codes.get(oid) ?? '');
   }
 
   removeSelected(): void {
@@ -960,6 +1126,8 @@ export class ReportCanvasComponent {
           displayName: choice.displayName,
           lastField: choice.lastField,
           hasMethod: choice.hasMethod,
+          rightClickCode: choice.rightClickCode,
+          rightClickSourceSchemaTable: choice.rightClickSourceSchemaTable,
         }, temp);
         this.selectedOid.set(placed.dataOid);
         this.emit(placed.report, choice.sourcePath);
