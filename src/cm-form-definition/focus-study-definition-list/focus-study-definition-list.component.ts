@@ -576,6 +576,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     if (!this.pageCleanup) {
       this.saveDataToSessionStorage();
     }
+    this.closeModalsOnLogout(this.authService.isUserLoggedIn());
     super.ngOnDestroy();
   }
 

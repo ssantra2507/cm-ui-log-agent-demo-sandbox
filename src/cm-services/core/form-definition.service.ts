@@ -16,6 +16,7 @@ import {
   FocusDefnType,
   FocusDefnCriteriaOrigin,
   UserFormDefnRuleCondition,
+  UserFormDefnLayoutDefaults,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject, firstValueFrom, forkJoin } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -262,6 +263,15 @@ export class FormDefinitionService {
    */
   public getUserFormDefnActionAppVars(body: FocusCriteriaDefn) {
     return this.focusService.getUserFormDefnActionAppVars(body?.Name);
+  }
+
+  /**
+   * Default Field Width / Field Height per response type (legacy `UserFormDefnLayoutDefaultsGet`,
+   * `UserFormDefinition.vb:12101`). Cached by `FieldTabService.loadLayoutDefaults`.
+   */
+  public getUserFormDefnLayoutDefaults(): Observable<UserFormDefnLayoutDefaults> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.rdeDefinitionService.getUserFormDefnLayoutDefaults();
   }
 
   public getUserFormDefnConditionNew(fieldOID: number, workID: number): Observable<UserFormDefnRuleCondition> {

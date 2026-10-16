@@ -460,14 +460,46 @@ export const RDEResponseTypes = [
 export const ELAPSED_RANGE_REQUIRED_MESSAGE =
   'Calculation cannot be performed until the Start and End range is defined';
 
+/** Response types that take a Field Height (legacy `msAllowFieldHeight`, `UserFormDefinition.vb:5645`). */
+export const LayoutFieldHeightTypes = ['COMMENTS', 'GRID', 'SELECT MULTIPLE', 'SPACE', 'TAB', 'WORD PROCESSING', 'MULTI-TEXT'];
+
+/** Response types that take no Field Width (legacy `msExcludeFieldWidth`, `UserFormDefinition.vb:5648`). */
+export const LayoutNoFieldWidthTypes = ['HTML CODE', 'IMAGE', 'LABEL', 'LINE', 'TAB'];
+
 /**
- * Layout defaults a row takes when its response type changes to one of these types (legacy
- * `mhtLayoutDefaults`, applied in `grdFocus_AfterEdit`). Only the boxes the type's Layout tab shows: TAB has
- * Field Height only (legacy `msExcludeFieldWidth`), SPACE has both.
+ * Default Field Width / Field Height per response type, keyed like the server table (`DefineDefaults^mmUserForm`).
+ * `FieldTabService.layoutDefaultFor` falls back to this while the server table is unavailable, so a type change
+ * still fills the Layout tab. Only sizes the type takes are listed; GRID width stays blank (sum of its columns).
  */
-export const ResponseTypeLayoutDefaults: Record<string, { FieldWidth?: string; FieldHeight?: string }> = {
-  TAB: { FieldHeight: '150' },
-  SPACE: { FieldWidth: '50', FieldHeight: '25' },
+export const ResponseTypeLayoutDefaults: Record<string, { Width?: string; Height?: number }> = {
+  CHECKBOX: { Width: '50' },
+  CATEGORICAL: { Width: '210' },
+  CATAGORICAL: { Width: '210' },
+  'COMBINED DATE/TIME': { Width: '180' },
+  COMMENTS: { Width: '300', Height: 120 },
+  COMPUTED: { Width: '210' },
+  DATE: { Width: '100' },
+  'DROP DOWN SINGLE SELECT': { Width: '210' },
+  'ELAPSED DAYS': { Width: '90' },
+  'ELAPSED TIME': { Width: '90' },
+  'ELAPSED COMBINED DAYS/TIME': { Width: '210' },
+  GRID: { Height: 125 },
+  GROUP: { Width: '210' },
+  'MULTI-TEXT': { Width: '210', Height: 75 },
+  NUMERIC: { Width: '210' },
+  'RADIO GROUP': { Width: '210' },
+  'SELECT MULTIPLE': { Width: '210', Height: 75 },
+  'SELECT SINGLE': { Width: '210' },
+  SPACE: { Width: '50', Height: 25 },
+  TAB: { Height: 150 },
+  TEXT: { Width: '210' },
+  TIME: { Width: '70' },
+  'WORD PROCESSING': { Width: '210', Height: 60 },
+  'YES/NO': { Width: '95' },
+  'YES/NO/BLANK': { Width: '230' },
+  'YES/NO/NA/BLANK': { Width: '230' },
+  'YES/NO/UNKNOWN': { Width: '175' },
+  'YES/NO/UNKNOWN/BLANK': { Width: '230' },
 };
 
 export const MemberOfTypes = ['GROUP', 'TAB', 'GRID'];

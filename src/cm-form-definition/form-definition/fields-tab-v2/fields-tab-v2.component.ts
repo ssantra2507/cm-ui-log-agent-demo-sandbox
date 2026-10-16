@@ -43,7 +43,6 @@ import {
   FORM_DEFINITION_SPINNER,
   MemberOfTypes,
   RDEFormTypeWithMandatory,
-  ResponseTypeLayoutDefaults,
   validationMessage,
 } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -480,6 +479,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   ngOnInit(): void {
+    this.fieldTabService.loadLayoutDefaults();
     this.rowDragging = {
       allowReordering: !this.isInquiryMode(),
       // Our own grip column supplies the handle (see the template), so DevExtreme's built-in icon is
@@ -1537,12 +1537,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Put the response type's Layout defaults onto the row (`ResponseTypeLayoutDefaults`): TAB → Field Height
-   * 150, SPACE → Field Width 50 / Field Height 25. Called only when the type actually changes, so it never
-   * overwrites the sizes of a row that is reopened or re-rendered; like legacy, a type change resets them.
+   * Put the response type's Layout defaults onto the row (`FieldTabService.layoutDefaultFor`: the server
+   * table, legacy `mhtLayoutDefaults`). Called only when the type actually changes, so it never overwrites
+   * the sizes of a row that is reopened or re-rendered; like legacy, a type change resets them.
    */
   private applyLayoutDefaults(row: FormGroup, responseType: string): void {
-    const defaults = ResponseTypeLayoutDefaults[String(responseType ?? '').toUpperCase()];
+    const defaults = this.fieldTabService.layoutDefaultFor(responseType);
     if (!defaults) {
       return;
     }

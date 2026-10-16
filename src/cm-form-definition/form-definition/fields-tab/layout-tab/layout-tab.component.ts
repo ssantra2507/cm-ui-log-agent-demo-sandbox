@@ -45,7 +45,10 @@ export class LayoutTabComponent implements OnInit, OnChanges {
     public fieldTabService: FieldTabService
   ) {}
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    // A blanked Field Width / Height is put back from these on blur (`restoreBlankLayoutSize`).
+    this.fieldTabService.loadLayoutDefaults();
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.definitionGridData) {

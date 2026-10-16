@@ -32,6 +32,15 @@ import { LogicPillComponent } from '../logic-pill/logic-pill.component';
 import { LogicContainerTestIds } from './logic-container.testids';
 
 /**
+ * The "nothing picked" term the pickers' `[value]` getters hand back. One shared instance, not a fresh
+ * literal per read: `cm-dictionary`'s `value` setter runs on every new reference and resets the input's
+ * `valueName` to `null`, so a getter that builds a new empty term each change-detection pass wiped the
+ * typed text between keystroke and lookup — the request then went out with no `Input` and the server
+ * returned the whole dictionary (the action Value typeahead "not filtering"). Frozen because it is shared.
+ */
+const EMPTY_TERM: DictTerm = Object.freeze({ OID: 0, Code: '', Name: '' }) as DictTerm;
+
+/**
  * The `If … Then …` shell: the condition tree on top, the single action card below.
  *
  * It exists as its own component so the *rule* concerns (name, mode, save gating, the grid's selection)
@@ -211,14 +220,14 @@ export class LogicContainerComponent implements OnChanges {
    * `FieldTerm` (`UserFormDefinition.vb:13148-13152`), so this reads the same slot `actionFieldTerm` does. */
   public get setValueFieldTerm(): DictTerm {
     const term = this.fieldIds?.at(0)?.value as DictTerm;
-    return term?.OID ? term : { OID: 0, Code: '', Name: '' };
+    return term?.OID ? term : EMPTY_TERM;
   }
 
   /** The `DictTerm` the field-list action's picker shows inside its input. A field-list action targets a
    * single field, held as `FieldIDs[0]`, so this is the selected field (or empty). */
   public get actionFieldTerm(): DictTerm {
     const term = this.fieldIds?.at(0)?.value as DictTerm;
-    return term?.OID ? term : { OID: 0, Code: '', Name: '' };
+    return term?.OID ? term : EMPTY_TERM;
   }
 
   public get rootCondition(): FormGroup {
@@ -354,13 +363,23 @@ export class LogicContainerComponent implements OnChanges {
     const options = this.setValueCodedOptions;
     const code = this.heldCodedKey(options);
     if (!code) {
-      return { OID: 0, Code: '', Name: '' };
+      return EMPTY_TERM;
     }
     const i = options.findIndex((o) => o.key === code);
     // A pick made this session carries its own Name; a reloaded value has only the option text to show.
     const name = held?.Code ? held?.Name ?? '' : options[i]?.text ?? code;
-    return { OID: i >= 0 ? i + 1 : 0, Code: code, Name: name };
+    const oid = i >= 0 ? i + 1 : 0;
+    // Same reference while the term is unchanged — see `EMPTY_TERM` for why a fresh object per read breaks
+    // the picker.
+    const cached = this.codedTermCache;
+    if (cached?.OID !== oid || cached?.Code !== code || cached?.Name !== name) {
+      this.codedTermCache = { OID: oid, Code: code, Name: name };
+    }
+    return this.codedTermCache;
   }
+
+  /** Memo for {@link setValueCodedTerm}. */
+  private codedTermCache?: DictTerm;
 
   /** True when the Set Value focus field is Multi Select — its value is a live dictionary lookup on the
    * field's own dictionary (legacy `dicActionValue`, `UserFormDefinition.vb:13317-13339`), not a free-text
@@ -536,7 +555,7 @@ export class LogicContainerComponent implements OnChanges {
    * `RuleAction.DictionaryTerm` (`UserFormDefinition.vb:13164-13169`). */
   public get setValueDictTerm(): DictTerm {
     const term = this.actionGroup?.get('DictionaryTerm')?.value as DictTerm;
-    return term?.OID ? term : { OID: 0, Code: '', Name: '' };
+    return term?.OID ? term : EMPTY_TERM;
   }
 
   /** A dictionary-backed (SELECT-family) Set Value pick.

@@ -747,6 +747,44 @@ describe('LogicContainerComponent', () => {
       });
       expect(component.setValueCodedTerm).toEqual({ OID: 2, Code: 'y', Name: 'Why' });
     });
+
+    it('should return the same reference while the held code is unchanged', () => {
+      svc.getCategoricalValueOptions.and.returnValue([{ key: 'x', text: 'Ex' }, { key: 'y', text: 'Why' }]);
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        FieldTerm: { OID: 0, Code: 'y', Name: 'Why' },
+      });
+      expect(component.setValueCodedTerm).toBe(component.setValueCodedTerm);
+    });
+  });
+
+  /*
+   * Every `[value]`-bound picker getter must hand back a stable reference while its term is unchanged.
+   * `cm-dictionary`'s `value` setter runs on each new reference and resets the typed text to `null`, so a
+   * fresh empty term per change-detection pass sent the typeahead lookup out with no `Input` and the
+   * Set Value "Value" picker listed the whole dictionary instead of filtering.
+   */
+  describe('empty picker terms are stable references', () => {
+    beforeEach(() => {
+      component.rule = makeRule({ FieldIDs: [] });
+    });
+
+    it('setValueDictTerm', () => {
+      expect(component.setValueDictTerm).toBe(component.setValueDictTerm);
+      expect(component.setValueDictTerm).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+
+    it('setValueFieldTerm', () => {
+      expect(component.setValueFieldTerm).toBe(component.setValueFieldTerm);
+    });
+
+    it('actionFieldTerm', () => {
+      expect(component.actionFieldTerm).toBe(component.actionFieldTerm);
+    });
+
+    it('setValueCodedTerm', () => {
+      expect(component.setValueCodedTerm).toBe(component.setValueCodedTerm);
+    });
   });
 
   describe('onSetValueCodedChange', () => {

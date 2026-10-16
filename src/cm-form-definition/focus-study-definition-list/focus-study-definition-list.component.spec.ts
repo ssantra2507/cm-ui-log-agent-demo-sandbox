@@ -134,8 +134,11 @@ describe('FocusStudyDefinitionListComponent', () => {
 
     authService = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', [
       'hasFunctionOrWorklistFunctionSecurity',
+      'isUserLoggedIn',
     ]);
     authService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => grantedCodes.includes(code));
+    // Logged in by default, so a plain destroy is an ordinary navigation (AB#1780054).
+    authService.isUserLoggedIn.and.returnValue(true);
 
     // `removeLock` returns void and subscribes internally (`locking.service.ts:30-34`).
     lockingService = jasmine.createSpyObj<LockingService>('LockingService', ['removeLock']);
@@ -676,6 +679,26 @@ describe('FocusStudyDefinitionListComponent', () => {
 
       // `closeForm` purged the key; re-saving would resurrect a closed pill's data.
       expect(sessionStore.has('OpenItems|3')).toBe(false);
+    });
+
+    // AB#1780054 — this lazy module's modals are not reached by AuthenticationService.logout().
+    it('closes its open modals on destroy once the user has been logged out', () => {
+      init();
+      authService.isUserLoggedIn.and.returnValue(false);
+      modalService.getModalsCount.and.returnValue(1);
+
+      component.ngOnDestroy();
+
+      expect(modalService.hide).toHaveBeenCalledOnceWith();
+    });
+
+    it('leaves modals open on an ordinary destroy (pill switch / Create) while logged in', () => {
+      init();
+      modalService.getModalsCount.and.returnValue(1);
+
+      component.ngOnDestroy();
+
+      expect(modalService.hide).not.toHaveBeenCalled();
     });
   });
 
