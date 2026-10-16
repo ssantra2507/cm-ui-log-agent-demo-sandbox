@@ -6,6 +6,7 @@ import {
   LayoutFieldHeightTypes,
   LayoutNoFieldWidthTypes,
   RDEResponseTypes,
+  ResponseTypeLayoutDefaults,
 } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
@@ -814,13 +815,13 @@ export class FieldTabService {
 
   /**
    * The Field Width / Field Height a row of this response type defaults to, as the strings the row controls
-   * hold, from the server table only. Like legacy (`grdFocus_AfterEdit`, `UserFormDefinition.vb:19870-19890`)
-   * a size the type doesn't take comes back blank. Until the table has loaded there is no default, and the
-   * row's sizes are left alone.
+   * hold. The server table wins; until it has loaded (or if the call fails) `ResponseTypeLayoutDefaults` is
+   * used. Like legacy (`grdFocus_AfterEdit`, `UserFormDefinition.vb:19870-19890`) a size the type doesn't
+   * take comes back blank. A type in neither table has no default, and the row's sizes are left alone.
    */
   public layoutDefaultFor(responseType: string): { FieldWidth?: string; FieldHeight?: string } | undefined {
     const type = String(responseType ?? '').toUpperCase();
-    const defaults = this.layoutDefaults?.[type];
+    const defaults = this.layoutDefaults?.[type] ?? ResponseTypeLayoutDefaults[type];
     if (!defaults) {
       return undefined;
     }
