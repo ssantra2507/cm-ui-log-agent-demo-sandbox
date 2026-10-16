@@ -171,13 +171,12 @@ export class CommentsTemplateDefinitionComponent
   readonly filteredTemplates = computed(() => {
     const term = this.search().trim().toLowerCase();
     const status = this.statusFilter();
-    // Matched and sorted on the name with every `@` stripped out — `row.Name` is the raw value the
-    // API returned (kept as-is so the grid can display it verbatim), and a marker sitting mid-name
-    // would otherwise split a search term in two or skew alphabetical order for no visible reason.
+    // Search against the raw name (preserving any `@` characters in the actual name) so users can
+    // find templates that legitimately contain `@` in their names. Only strip markers for sorting.
     let matches = term
       ? this.templates().filter(
           (row) =>
-            this.stripDeactivationMarker(row.Name).toLowerCase().includes(term) ||
+            row.Name.toLowerCase().includes(term) ||
             (row.Code ?? '').toLowerCase().includes(term)
         )
       : this.templates();
