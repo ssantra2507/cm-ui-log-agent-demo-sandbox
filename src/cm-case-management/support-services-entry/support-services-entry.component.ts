@@ -711,7 +711,7 @@ export class SupportServicesEntryComponent
       // processInvalidSave only toasts when a main-form tab is invalid; nested user field
       // errors are tracked later in subTabValidation, so show the toast here for that case.
       // Setting timeProcess also keeps subTabValidation from showing a duplicate toast.
-      if (this.seriesUserFields?.theModel?.invalidGrids.length > 0) {        
+      if (this.seriesUserFields?.theModel?.invalidGrids.length > 0) {
         this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       }
       this.subTabValidation(supportServiceSubTabs, true);
@@ -904,17 +904,7 @@ export class SupportServicesEntryComponent
       }
     }
     // User field on-save rules (e.g. mandatory fields in nested user field tabs) blocked the save.
-    if (!userFieldRulesPassed || seriesUserFieldRulesPassed === false || !userFieldFormsValid) {
-      this.documentGenerateSelectied = null;
-      this.submittedInvalid = true;
-      // Setting timeProcess keeps subTabValidation from showing a duplicate toast.
-      this.timeProcess = new Date();
-      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
-      this.processInvalidSave(HCMSupportTabs, false);
-      this.subTabValidation(supportServiceSubTabs, true);
-      this.ErrorAccordionSettings();
-      this.focusInvalidInEntry = true;
-    }
+    
     this.spinner?.hide();
   }
 
