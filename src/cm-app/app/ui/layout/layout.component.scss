@@ -148,11 +148,6 @@ body.no-fixed-header-padding {
 .srf-sidebar-open .sidebar-section-visible .side-bar {
   height: calc(100dvh - 6rem) !important;
 }
-.sidebar-section-visible:has(cm-app-indicator-definition-sidebar) {
-  .side-bar {
-    height: calc(100dvh - 84px) !important;
-  }
-}
 .sidebar-section-visible {
   .side-bar {
     height: calc(100dvh - 8.4rem) !important;

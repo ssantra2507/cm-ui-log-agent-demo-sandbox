@@ -92,13 +92,12 @@ describe('indicator-definition-listing', () => {
   });
 
   describe('indicatorListParameters', () => {
-    it('should build the lookup parameters without MaxToReturn by default', () => {
+    it('should build the lookup parameters without SearchColumn or MaxToReturn by default', () => {
       expect(indicatorListParameters('fall', 25)).toEqual({
         Filter: DictFilter.IndicatorDefnList,
         FilterParameter: '^',
         DisplayFields: DictDisplayFields.IndicatorDefnList,
         Input: '[fall',
-        SearchColumn: 'Both',
         PageSize: 25,
       });
     });
@@ -247,13 +246,13 @@ describe('indicator-definition-listing', () => {
 
     it('should hand a copy source over once', () => {
       stashIndicatorCopySource(901, { Name: 'Copy' } as SmarTrackRules);
-      expect(takeIndicatorCopySource(901)).toEqual({ Name: 'Copy' } as SmarTrackRules);
+      expect(takeIndicatorCopySource(901)).toEqual({ source: { Name: 'Copy' } as SmarTrackRules, from: null });
       expect(takeIndicatorCopySource(901)).toBeNull();
     });
 
-    it('should stash an empty object for a missing source', () => {
+    it('should stash an empty source for a missing source', () => {
       stashIndicatorCopySource(901, null);
-      expect(sessionStorage.getItem('IndicatorDefinitionCopy|901')).toBe('{}');
+      expect(JSON.parse(sessionStorage.getItem('IndicatorDefinitionCopy|901'))).toEqual({ source: {}, from: null });
     });
 
     it('should return null for no nonce or a malformed entry', () => {
