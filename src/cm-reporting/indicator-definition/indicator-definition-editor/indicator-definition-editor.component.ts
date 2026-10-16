@@ -94,7 +94,8 @@ import {
 import { IndicatorActiveModalComponent } from '../indicator-active-modal/indicator-active-modal.component';
 import { IndicatorDetailsModalComponent } from '../indicator-details-modal/indicator-details-modal.component';
 import { IndicatorRateInfoModalComponent } from '../indicator-rate-info-modal/indicator-rate-info-modal.component';
-import { takeIndicatorCopySource } from '../indicator-definition-landing/indicator-definition-listing';
+import { takeIndicatorCopySource, takeIndicatorPreLoad } from '../indicator-definition-landing/indicator-definition-listing';
+import { IndicatorDefinitionEditorTestIds } from './indicator-definition-editor.testids';
 
 /** Registrant / Encounter target tables legacy writes as literals (`IndicatorRuleDefn.vb` `UpdateData`). */
 const REGISTRANT_TABLE_OID = 103;
@@ -262,6 +263,8 @@ export class IndicatorDefinitionEditorComponent
   readonly RuleType = SmarTrackRuleType;
   readonly MonitorType = SmarTrackMonitorType;
   readonly helpKey = 'SmarTrackReporting_IndicatorRuleDefn';
+  /** Test IDs for e2e testing */
+  public readonly testIds = IndicatorDefinitionEditorTestIds;
 
   readonly monitorOptions: ISymplRadioGroupOption[] = [
     { key: SmarTrackMonitorType.MonitorRegistrants, text: 'Registrant' },
@@ -608,7 +611,22 @@ export class IndicatorDefinitionEditorComponent
 
     if (!requestedType) {
       if (this.oid > 0) {
-        // 15.10b: a saved indicator opened from the listing — the Get takes the record lock.
+        // 15.10b: consume the pre-navigation lock the landing took (§6.2), if present. This
+        // avoids a second SmarTrackDefnGet that would take a duplicate lock on the same record.
+        const preLoad = takeIndicatorPreLoad(this.oid);
+        if (preLoad) {
+          if (preLoad.readOnly) {
+            // Another session held the lock; user chose "Open as Read-Only" from the listing.
+            this.loadExisting(true);
+          } else if (preLoad.rule) {
+            // We already hold the pre-taken lock — apply the record directly.
+            this.applyExisting(preLoad.rule, false);
+          } else {
+            this.loadExisting(false);
+          }
+          return;
+        }
+        // No stash (direct URL, deep link, browser back) — Get takes the record lock.
         this.loadExisting(false);
         return;
       }
@@ -621,9 +639,9 @@ export class IndicatorDefinitionEditorComponent
 
     this.allocateAutoCode();
     // 15.10b: the listing's row Copy opens a new pill with the copy source handed over by nonce (BL-4).
-    const copySource = takeIndicatorCopySource(this.nonce);
-    if (copySource) {
-      this.applyCopy(copySource);
+    const copy = takeIndicatorCopySource(this.nonce);
+    if (copy?.source) {
+      this.applyCopy(copy.source, copy.from);
       return;
     }
     // An untouched new indicator is not dirty, so Cancel / the pill X leave without the Unsaved Changes prompt.
@@ -1132,7 +1150,7 @@ export class IndicatorDefinitionEditorComponent
 
   /** Copy From: patch the body from the source, keeping Name and Code and clearing Title. */
   protected onCopyFromChange(term: DictTerm): void {
-    if (this.patching || !hasTerm(term)) {
+    if (this.patching || this.copied() || !hasTerm(term)) {
       return;
     }
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -1156,8 +1174,17 @@ export class IndicatorDefinitionEditorComponent
    * listing's row Copy (15.10b). Legacy `:2825-2853`: the body is copied, Name and Code stay as typed, Title
    * ("duplicates not allowed") is cleared, and Copy From is then locked.
    */
-  private applyCopy(source: SmarTrackRules): void {
+  private applyCopy(source: SmarTrackRules, from: DictTerm | null = null): void {
     this.applyRecord({ ...source, OID: 0, LockID: 0, LockMessage: '' }, true);
+    if (hasTerm(from)) {
+      // The listing's Duplicate has no Copy From box to pick in, so it shows the source there, as legacy does after a pick.
+      this.patching = true;
+      try {
+        this.body('CopyFrom').setValue(toTerm(from), { emitEvent: false });
+      } finally {
+        this.patching = false;
+      }
+    }
     this.copied.set(true);
     this.header('Title').setValue('');
     this.lastTitle = '';
@@ -1271,16 +1298,19 @@ export class IndicatorDefinitionEditorComponent
     this.theForm.markAsDirty();
   }
 
-  /** Opens the multi-select indicator search modal matching the prototype "Add indicators" popup. */
+  /**
+   * Opens the multi-select indicator search modal matching the prototype "Add indicators" popup. Indicators
+   * already in the grid open pre-checked; on OK the grid is synced to the selection — unchecked ones are
+   * removed (keeping their row's +/- for the rest), newly checked ones are appended.
+   */
   protected openIndicatorSearch(array: UntypedFormArray, label: string): void {
     if (this.isInquiryMode) return;
 
+    const selfOids = new Set(this.selfIgnoreList.map((item) => Number(item.OID)));
     const existingIndicators = array.controls
-      .map((row) => {
-        const term = row.get('term')?.value;
-        return term?.OID ? { OID: term.OID, Name: term.Name || '', Code: term.Code || '' } : null;
-      })
-      .filter((item): item is { OID: number; Name: string; Code: string } => item !== null && item.OID != null);
+      .map((row) => row.get('term')?.value as DictTerm | null)
+      .filter((term): term is DictTerm => hasTerm(term) && !selfOids.has(Number(term.OID)))
+      .map((term) => ({ OID: Number(term.OID), Name: term.Name || '', Code: term.Code || '' }));
 
     const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
       {
@@ -1290,10 +1320,10 @@ export class IndicatorDefinitionEditorComponent
         selectionMode: 'multiple' as 'single' | 'multiple',
         searchSelectors: ['Code', 'Description'],
         dictSearchBy: 'Description',
-        ignoreList: [...existingIndicators, ...this.selfIgnoreList],
+        // The lookup pre-checks ignoreList entries; the current indicator is filtered out on OK instead.
+        ignoreList: existingIndicators,
         filter: 'IndicatorCountSumDaysManual' as DictFilter,
         functionCode: this.functionCode as MidasFunctions,
-        excludeIgnoreListFromSelection: true,
       },
       'dictionary-lookup-modal',
       false,
@@ -1302,22 +1332,41 @@ export class IndicatorDefinitionEditorComponent
     const ref = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
 
     ref.onHide?.pipe(take(1)).subscribe(() => {
-      if (ref.content && !ref.content.isClosedByXButton) {
-        const selected = ref.content?.selectedData ?? [];
-        if (selected.length) {
-          const existingOids = array.controls
-            .map((row) => (row.get('term')?.value as DictTerm | null)?.OID)
-            .filter((oid): oid is number => oid != null);
+      if (!ref.content || ref.content.isClosedByXButton) {
+        return;
+      }
+      // Lookup rows carry string OIDs; grid terms carry numbers.
+      const selected = (ref.content.selectedData ?? []).filter(
+        (term) => term?.OID != null && !selfOids.has(Number(term.OID)),
+      );
+      const selectedOids = new Set(selected.map((term) => Number(term.OID)));
+      let changed = false;
 
-          for (const term of selected) {
-            if (!existingOids.includes(term.OID)) {
-              array.push(this.newGridRow('+', term));
-            }
-          }
-
-          array.updateValueAndValidity();
-          this.theForm.markAsDirty();
+      for (let i = array.length - 1; i >= 0; i--) {
+        const term = array.at(i).get('term')?.value as DictTerm | null;
+        if (hasTerm(term) && !selectedOids.has(Number(term.OID))) {
+          array.removeAt(i);
+          changed = true;
         }
+      }
+
+      const remainingOids = new Set(
+        array.controls
+          .map((row) => (row.get('term')?.value as DictTerm | null)?.OID)
+          .filter((oid) => oid != null)
+          .map(Number),
+      );
+      for (const term of selected) {
+        if (!remainingOids.has(Number(term.OID))) {
+          array.push(this.newGridRow('+', { ...toTerm(term), OID: Number(term.OID) }));
+          remainingOids.add(Number(term.OID));
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        array.updateValueAndValidity();
+        this.theForm.markAsDirty();
       }
     });
   }
@@ -1444,6 +1493,8 @@ export class IndicatorDefinitionEditorComponent
   protected onRestrictionsChanged(restrictions: SmarTrackRulesIndicatorRestrictions[]): void {
     this.restrictions.set(restrictions);
     this.theForm.markAsDirty();
+    // markAsDirty doesn't emit valueChanges, so push the new list to the Settings panel explicitly.
+    this.refreshSidebar();
     this.cd?.detectChanges();
   }
 
@@ -1852,7 +1903,9 @@ export class IndicatorDefinitionEditorComponent
       this.saveChange = this.readSaveChange();
     }
 
-    this.subSink.sink = this.indicatorService.indicatorDefnSet(payload, confirmed).subscribe({
+    // SaveOnly (mirrors infection-ctrl.finishSave): 1 keeps the record lock (Save), 0 releases it (Save & close).
+    const saveOnly = saveAndClose ? 0 : 1;
+    this.subSink.sink = this.indicatorService.indicatorDefnSet(payload, confirmed, saveOnly).subscribe({
       next: (result: SmarTrackRulesSaveResponse) => {
         this.spinner?.hide();
         if (result?.CannotBeProcessed) {
@@ -1909,6 +1962,7 @@ export class IndicatorDefinitionEditorComponent
 
     // The code now belongs to the saved term; it must never be cancelled afterwards.
     this.pendingAutoCode = '';
+    const wasNewRecord = !(this.oid > 0);
     this.oid = result.OID;
     this.isNewRecord = false;
     this.baseRecord = { ...payload, OID: result.OID };
@@ -1916,6 +1970,9 @@ export class IndicatorDefinitionEditorComponent
     this.savedName.set(`${payload.Name ?? ''}`);
     if (!saveAndClose) {
       this.rewriteURL();
+      if (wasNewRecord) {
+        this.acquireLockAfterFirstSave();
+      }
     }
     this.theForm.markAsPristine();
     this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
@@ -1928,6 +1985,31 @@ export class IndicatorDefinitionEditorComponent
     };
 
     this.promptProcessNow(payload, finish);
+  }
+
+  /**
+   * A new record is saved without a lock (legacy's Add path takes none), so a pill left open after its first
+   * Save would edit the record unlocked. Mirrors infection-ctrl.refreshCurrentResult(): re-run the locking Get
+   * and keep only its `LockID` — the form already shows what was just saved. Outside subSink so a pill closed
+   * before the response still releases the lock it was granted.
+   */
+  private acquireLockAfterFirstSave(): void {
+    const oid = this.oid;
+    this.indicatorService.indicatorDefnGet(oid, false).subscribe({
+      next: (rule) => {
+        const lockId = rule?.LockID ?? 0;
+        if (!(lockId > 0)) {
+          return;
+        }
+        if (this.pageCleanup || this.oid !== oid) {
+          this.lockingService.removeLock(lockId);
+          return;
+        }
+        this.theData = { ...this.theData, LockID: lockId };
+      },
+      // The save itself succeeded; failing to take the lock must not make it look like it failed.
+      error: () => undefined,
+    });
   }
 
   /** Which kind of edit this save carries. A new record, or any body field besides Active, is significant. */
@@ -2313,7 +2395,12 @@ export class IndicatorDefinitionEditorComponent
       (stored.settingsTouched ?? []).forEach((name) => this.body(name)?.markAsTouched());
       (stored.settingsDirty ?? []).forEach((name) => this.body(name)?.markAsDirty());
     } finally {
-      this.patching = false;
+      // Defer resetting `patching` so that cm-dictionary `changed` events fired during the first
+      // render cycle (when `@if (headerConfirmed())` creates new component instances and Angular
+      // calls `writeValue` on each ControlValueAccessor) are suppressed. Without this, handlers
+      // like `onCopyFromChange` / `onDaysChange` would fire spuriously, re-triggering HTTP calls
+      // and clearing the restored Title.
+      setTimeout(() => { this.patching = false; });
     }
   }
 }

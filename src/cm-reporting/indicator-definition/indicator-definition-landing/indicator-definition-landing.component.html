@@ -7,7 +7,7 @@
   life=""
   persistent="true"
   [attr.message]="loadError()"
-  data-testid="indicator-definition-list-error"
+  [attr.data-testid]="testIds.listError"
 ></sympl-message-bar>
 }
 
@@ -15,12 +15,14 @@
 <cm-listing-page
   pageTitle="Indicator Definition"
   [subtitle]="subtitle()"
+  [resultCount]="resultCount()"
   [columns]="columns"
   [rows]="rows()"
   rowKey="OID"
   [search]="search()"
   [rowMenu]="rowMenu"
-  rowActionMode="menu"
+  rowActionMode="icons"
+  [rowDblClickActivate]="true"
   [paging]="paging()"
   [loading]="loading()"
   [sort]="sort()"
@@ -29,13 +31,13 @@
   (pageChange)="onPage($event)"
   (rowActivate)="onRowActivate($event)"
   (rowMenuInvoke)="onRowMenu($event)"
-  data-testid="indicator-definition-landing"
+  [attr.data-testid]="testIds.landing"
 >
   <sympl-tertiary-button
     titleActions
     icon="si-help-circle"
     text="Help"
-    data-testid="indicator-definition-help-btn"
+    [attr.data-testid]="testIds.helpBtn"
     (click)="onHelp()"
   ></sympl-tertiary-button>
 
@@ -46,11 +48,11 @@
       text="Filters"
       icon="si-sliders-horizontal"
       aria-haspopup="true"
-      data-testid="indicator-definition-filters-btn"
+      [attr.data-testid]="testIds.filtersBtn"
       (click)="toggleFilters()"
     ></sympl-secondary-button>
     @if (filtersOpen()) {
-    <div class="filters-popover" role="dialog" aria-label="Filters" data-testid="indicator-definition-filters-popover">
+    <div class="filters-popover" role="dialog" aria-label="Filters" [attr.data-testid]="testIds.filtersPopover">
       <div class="filters-section">
         <sympl-radio-group
           label="Type"
@@ -58,7 +60,7 @@
           class="filter-type-group"
           [options]="typeOptions"
           [value]="draftType() || allTypesKey"
-          data-testid="indicator-definition-filter-type"
+          [attr.data-testid]="testIds.filterType"
           (symplvalue)="onTypeFilter($event)"
         ></sympl-radio-group>
         <sympl-dropdown
@@ -66,20 +68,20 @@
           label="Status"
           [options]="statusOptions"
           [value]="draftStatus() || allStatusesKey"
-          data-testid="indicator-definition-filter-status"
+          [attr.data-testid]="testIds.filterStatus"
           (symplvalue)="onStatusFilter($event)"
         ></sympl-dropdown>
       </div>
       <div class="filters-footer d-flex align-items-center justify-content-between p-3">
         <sympl-tertiary-button
           text="Clear all"
-          data-testid="indicator-definition-filters-clear-btn"
+          [attr.data-testid]="testIds.filtersClearBtn"
           (click)="clearFilters()"
         ></sympl-tertiary-button>
         <sympl-primary-button
           type="button"
           text="Done"
-          data-testid="indicator-definition-filters-done-btn"
+          [attr.data-testid]="testIds.filtersDoneBtn"
           (click)="applyFilters()"
         ></sympl-primary-button>
       </div>
@@ -96,12 +98,12 @@
       icon="si-chevron-down"
       [iconPosition]="'right'"
       aria-haspopup="true"
-      data-testid="indicator-definition-create-btn"
+      [attr.data-testid]="testIds.createBtn"
       (click)="menuOpen.set(!menuOpen())"
     ></sympl-primary-button>
     <sympl-contextual-menu
       aria-label="Create indicator"
-      data-testid="indicator-definition-create-menu"
+      [attr.data-testid]="testIds.createMenu"
       [items]="createItems"
       directional-hint="bottom-end"
       [target]="createBtn"
@@ -119,5 +121,6 @@
     [oid]="manualOid()"
     (closed)="onManualClosed($event)"
     (dirtyChange)="onManualDirtyChange($event)"
+    [attr.data-testid]="testIds.manualModal"
   ></cm-manual-indicator-modal>
 }

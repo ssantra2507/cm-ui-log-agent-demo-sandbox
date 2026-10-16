@@ -476,20 +476,24 @@ export class IndicatorDefinitionService {
      * 
      * 
      * @param body 
-     * @param confirmed 
+     * @param confirmed
+     * @param saveOnly 1 = Save, keep the record lock; 0 = Save &amp; Close, release it
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public indicatorDefnSet(body?: SmarTrackRules, confirmed?: boolean, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackRulesSaveResponse>;
-    public indicatorDefnSet(body?: SmarTrackRules, confirmed?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackRulesSaveResponse>>;
-    public indicatorDefnSet(body?: SmarTrackRules, confirmed?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackRulesSaveResponse>>;
-    public indicatorDefnSet(body?: SmarTrackRules, confirmed?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public indicatorDefnSet(body?: SmarTrackRules, confirmed?: boolean, saveOnly?: number, observe?: 'body', reportProgress?: boolean): Observable<SmarTrackRulesSaveResponse>;
+    public indicatorDefnSet(body?: SmarTrackRules, confirmed?: boolean, saveOnly?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SmarTrackRulesSaveResponse>>;
+    public indicatorDefnSet(body?: SmarTrackRules, confirmed?: boolean, saveOnly?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SmarTrackRulesSaveResponse>>;
+    public indicatorDefnSet(body?: SmarTrackRules, confirmed?: boolean, saveOnly?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
 
         let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (confirmed !== undefined && confirmed !== null) {
             queryParameters = queryParameters.set('confirmed', <any>confirmed);
+        }
+        if (saveOnly !== undefined && saveOnly !== null) {
+            queryParameters = queryParameters.set('saveOnly', <any>saveOnly);
         }
 
         let headers = this.defaultHeaders;

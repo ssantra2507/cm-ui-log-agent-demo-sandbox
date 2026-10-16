@@ -7,6 +7,7 @@ import {
   inject,
   Input,
   OnInit,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -67,9 +68,9 @@ export class StConditionBlockComponent implements OnInit {
    * names the dictionary (legacy `DictionaryValueToEnum(qcond.ConditionDictionary)`, `:4068`); a FileMan
    * number cannot be mapped to a key here (131 is `Payer_31`, not `PhysicianQMNumAssign_131`).
    */
-  valueDictionaryKey: string | null = null;
+  readonly valueDictionaryKey = signal<string | null>(null);
   /** `loading` while the server names the dictionary, `error` when it names none we can open. */
-  dictionaryState: 'idle' | 'loading' | 'error' = 'idle';
+  readonly dictionaryState = signal<'idle' | 'loading' | 'error'>('idle');
 
   private readonly dictionaryService = inject(DictionaryService);
   private readonly host = inject(SmartrackLogicTreeHost);
@@ -164,7 +165,7 @@ export class StConditionBlockComponent implements OnInit {
     return (
       this.showValues &&
       !this.isElapsed &&
-      ((this.isDictionary && !!this.valueDictionaryKey) || (this.isSet && this.setOptions.length > 0))
+      ((this.isDictionary && !!this.valueDictionaryKey()) || (this.isSet && this.setOptions.length > 0))
     );
   }
 
@@ -180,6 +181,9 @@ export class StConditionBlockComponent implements OnInit {
 
   /** The date being picked, before it joins the table. */
   readonly dateDraft = new FormControl<string>('');
+
+  /** The "N selected" overlay steps aside while the date box is focused, so typing is not drawn over it. */
+  dateFocused = false;
 
   /** A typed date emits as it is keyed; only a complete `mm/dd/yyyy` joins the table. */
   private onDateDrafted(value: string | null): void {
@@ -255,7 +259,7 @@ export class StConditionBlockComponent implements OnInit {
         }
       : {
           ...common,
-          dictionary: DictionaryEnum[this.valueDictionaryKey as keyof typeof DictionaryEnum] as unknown as Dictionary,
+          dictionary: DictionaryEnum[this.valueDictionaryKey() as keyof typeof DictionaryEnum] as unknown as Dictionary,
           filter: this.valueDictionaryFilter as DictFilter,
           filterParameter: this.valueDictionaryFilterParameter,
           functionCode: this.functionCode,
@@ -536,28 +540,29 @@ export class StConditionBlockComponent implements OnInit {
   /** Asks the server which dictionary a `Dictionary` condition's values come from. Never falls back to free text. */
   private resolveValueDictionary(): void {
     const row = this.row;
-    this.valueDictionaryKey = null;
+    this.valueDictionaryKey.set(null);
     if (row?.ConditionType !== SmarTrackVariableType.Dictionary) {
-      this.dictionaryState = 'idle';
+      this.dictionaryState.set('idle');
       return;
     }
     const num = row.ConditionDictionary ?? 0;
     if (!(num > 0)) {
-      this.dictionaryState = 'error';
+      this.dictionaryState.set('error');
       return;
     }
-    this.dictionaryState = 'loading';
+    this.dictionaryState.set('loading');
     this.dictionaryService
       .getFilemanDictionaryEnum(num)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (dictionary) => {
-          this.valueDictionaryKey = dictionary ? this.dictionaryKeyByValue.get(`${dictionary}`) ?? null : null;
-          this.dictionaryState = this.valueDictionaryKey ? 'idle' : 'error';
+          const key = dictionary ? this.dictionaryKeyByValue.get(`${dictionary}`) ?? null : null;
+          this.valueDictionaryKey.set(key);
+          this.dictionaryState.set(key ? 'idle' : 'error');
           this.cd.markForCheck();
         },
         error: () => {
-          this.dictionaryState = 'error';
+          this.dictionaryState.set('error');
           this.cd.markForCheck();
         },
       });

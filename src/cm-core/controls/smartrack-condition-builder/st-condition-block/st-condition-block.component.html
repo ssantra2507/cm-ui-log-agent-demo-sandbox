@@ -70,11 +70,16 @@
       <!-- Dates: pick one at a time; each joins the table below, as the multi-select lookup's values do -->
       <div class="st-cb-values">
         <label class="st-cb-label req_field">Value</label>
-        <cm-date
-          [formControl]="dateDraft"
-          [readonly]="readOnly"
-          [attr.data-testid]="testIds.valueText + path"
-        ></cm-date>
+        <div class="st-cb-date" (focusin)="dateFocused = true" (focusout)="dateFocused = false">
+          <cm-date
+            [formControl]="dateDraft"
+            [readonly]="readOnly"
+            [attr.data-testid]="testIds.valueText + path"
+          ></cm-date>
+          @if (selectedSummary && !dateFocused && !dateDraft.value) {
+            <span class="st-cb-date-summary" [attr.data-testid]="testIds.valueText + path + '-summary'">{{ selectedSummary }}</span>
+          }
+        </div>
       </div>
     } @else if (row && showValues) {
       <div class="st-cb-values" formArrayName="Values">
@@ -120,9 +125,9 @@
                   (focusout)="revalidateRow(i)"
                 ></cm-text>
               </div>
-            } @else if (isDictionary && !valueDictionaryKey) {
+            } @else if (isDictionary && !valueDictionaryKey()) {
               <div class="st-cb-value-cell">
-                @if (dictionaryState === 'error') {
+                @if (dictionaryState() === 'error') {
                   <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path + '-dictionary'">{{ messages.dictionaryUnavailable }}</span>
                 } @else {
                   <span class="st-cb-hint">Loading values...</span>
@@ -132,7 +137,7 @@
               <div class="form-icon-wrapper st-cb-value-cell">
                 <cm-dictionary
                   formControlName="term"
-                  [dictionary]="valueDictionaryKey"
+                  [dictionary]="valueDictionaryKey()"
                   [dictLookupID]="row?.DictLookupID"
                   [filter]="valueDictionaryFilter"
                   [filterParameter]="valueDictionaryFilterParameter"

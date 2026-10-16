@@ -32,6 +32,7 @@ import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { INDICATOR_NOTES_MAX, ManualIndicatorErrors } from 'src/cm-model/indicator-definition';
+import { ManualIndicatorDialogTestIds } from './manual-indicator-dialog.testids';
 
 /**
  * Indicator Definition (STDF) — the Manual Entry dialog: a centred dialog over a dimmed backdrop, rendered
@@ -53,6 +54,8 @@ import { INDICATOR_NOTES_MAX, ManualIndicatorErrors } from 'src/cm-model/indicat
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ManualIndicatorDialogComponent {
+  /** Test IDs for e2e testing */
+  public readonly testIds = ManualIndicatorDialogTestIds;
   /** The host's form: `Header` (Name / Code / Title) and `Body` (DisplaySymbol / Notes). */
   readonly form = input.required<UntypedFormGroup>();
   readonly title = input('');

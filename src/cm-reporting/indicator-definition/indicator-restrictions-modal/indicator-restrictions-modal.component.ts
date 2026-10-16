@@ -7,6 +7,8 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Dictionaries, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 
+import { IndicatorRestrictionsModalTestIds } from './indicator-restrictions-modal.testids';
+
 export interface RestrictionItem {
   OID: number;
   Name: string;
@@ -28,6 +30,9 @@ export interface RestrictionItem {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class IndicatorRestrictionsModalComponent implements OnInit {
+  /** Test IDs for e2e testing */
+  public readonly testIds = IndicatorRestrictionsModalTestIds;
+
   /** Passed through `initialState`. */
   indicatorName = '';
   restrictions: SmarTrackRulesIndicatorRestrictions[] = [];

@@ -103,7 +103,7 @@ export class DictlookupSelectValueComponent
   /** selected rows array which is used to indicate which rows as selected */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private selectedRows: any[] = [];
-  /** Map to track selections across all pages, keyed by OID */
+  /** Map to track selections across all pages, keyed by numeric OID (grid rows parse OIDs as strings) */
   private allPageSelections: Map<number, DictTermWithSelection> = new Map();
   /** can adjust height boolean */
   private canAdjustHeight = false;
@@ -563,10 +563,10 @@ export class DictlookupSelectValueComponent
       this.rowData.forEach((item) => {
         if (item.selected) {
           // Add to cross-page selections
-          this.allPageSelections.set(item.OID, item);
+          this.allPageSelections.set(Number(item.OID), item);
         } else {
           // Remove from cross-page selections if unchecked
-          this.allPageSelections.delete(item.OID);
+          this.allPageSelections.delete(Number(item.OID));
         }
       });
     }
@@ -577,7 +577,7 @@ export class DictlookupSelectValueComponent
     if (this.rowData) {
       this.rowData.forEach((item) => {
         // Check if this item was previously selected
-        if (this.allPageSelections.has(item.OID)) {
+        if (this.allPageSelections.has(Number(item.OID))) {
           item.selected = true;
         }
       });
