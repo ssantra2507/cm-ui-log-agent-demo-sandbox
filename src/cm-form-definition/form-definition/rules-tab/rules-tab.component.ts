@@ -1362,11 +1362,14 @@ export class RulesTabComponent
     }, 0);
   }
 
+  /** The builder pane's own error fields. `.ng-invalid` *ancestors* are deliberately NOT matched (same as
+   * the builder's D-22 scroll): the builder sits under the rule's FormGroup, which is `ng-invalid` while
+   * only the grid row's Rule Name is blank, so `.ng-invalid input` matched the first (valid) builder input —
+   * the condition's Field name — and stole focus from the Rule Name cell. */
   private static readonly INVALID_SELECTOR =
     'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
-    '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
-    '.ng-invalid input, .ng-invalid select, ' +
-    'input.ng-invalid, select.ng-invalid';
+    '.form-icon-field-invalid input:not([type="hidden"]), .form-icon-field-invalid select, ' +
+    'input.ng-invalid:not([type="hidden"]), select.ng-invalid';
 
   /**
    * The grid row's own error cells: `cm-text` stamps `form-icon-field-invalid` on its input and
