@@ -16,7 +16,7 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
 import { Observable, of } from 'rxjs';
-import { skip, switchMap } from 'rxjs/operators';
+import { switchMap } from 'rxjs/operators';
 import { AccessLogAction, IndicatorProfiles, MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -81,6 +81,8 @@ const PAGE_SIZE = 10;
 })
 export class IndicatorProfileDefinitionComponent extends OpenComponent<IndicatorProfileListStorageEntity> implements OnInit {
   readonly title = 'Indicator Profile Definition';
+  /** Same topic the editor's own Help uses — `cm-form-header`'s built-in Help button loads it directly. */
+  readonly helpTopic = 'Indicator_Profile_Definition';
 
   /**
    * The whole list, loaded once (`RPTRK`/`report-document-definition.component.ts` pattern) via
@@ -110,7 +112,12 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
     const field = this.sortField();
     const order = this.sortOrder();
     return [...this.filteredRows()].sort((a, b) => {
-      const result = `${a[field] ?? ''}`.localeCompare(`${b[field] ?? ''}`, undefined, { sensitivity: 'base' });
+      // `LastModified` is a formatted date string ("MM/DD/YYYY…"), not sortable lexicographically
+      // (e.g. "1/2/2026" < "10/3/2025" alphabetically but not chronologically) — compare as dates instead.
+      const result =
+        field === 'LastModified'
+          ? (Date.parse(a.LastModified ?? '') || 0) - (Date.parse(b.LastModified ?? '') || 0)
+          : `${a[field] ?? ''}`.localeCompare(`${b[field] ?? ''}`, undefined, { sensitivity: 'base' });
       return order === -1 ? -result : result;
     });
   });
@@ -180,7 +187,9 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
       const stored = this.getStoredData();
       if (stored) {
         this.searchInput.set(stored.search ?? '');
-        this.sortField.set(stored.sortField === 'Code' ? 'Code' : 'Name');
+        this.sortField.set(
+          stored.sortField === 'Code' || stored.sortField === 'LastModified' ? stored.sortField : 'Name'
+        );
         this.sortOrder.set(stored.sortOrder === -1 ? -1 : 1);
       }
     }
@@ -194,9 +203,12 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
       }
     });
 
-    // An editor saved or deleted a profile — keep the list honest without a manual reload. `skip(1)` drops the
-    // BehaviorSubject's replay of an earlier change, which the initial load below already reflects.
-    this.subSink.sink = this.profileService.lastSavedProfileOID$.pipe(skip(1)).subscribe((oid) => {
+    // An editor saved or deleted a profile — keep the list honest without a manual reload. No `skip(1)`: this
+    // component is destroyed/recreated on every navigate (`shouldReuseRoute` above), so a save made while this
+    // instance didn't exist only ever reaches the next instance as the BehaviorSubject's replayed value on
+    // subscribe — skipping that replay silently drops the one reload that matters. The `oid > 0` check alone
+    // already excludes the subject's initial/unknown value, so skip(1) was never doing useful work.
+    this.subSink.sink = this.profileService.lastSavedProfileOID$.subscribe((oid) => {
       if (oid > 0) {
         this.loadList();
       }

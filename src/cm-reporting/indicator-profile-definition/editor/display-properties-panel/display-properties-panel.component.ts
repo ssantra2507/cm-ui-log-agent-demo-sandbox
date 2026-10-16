@@ -36,12 +36,15 @@ import {
  * `setValue`s each member onto the row control the save payload reads (CF-018), in legacy's exact encodings
  * (`indicator-profile-format.ts`). A signal-only preview would render correctly and persist nothing.
  *
- * - `Label text` is editable only on a label row — legacy sets `IsLabel = (CellOIDValue = 0)` and makes the box
- *   read-only for a real indicator (`IndicatorDisplayProperties.vb:52-60`).
+ * - `Label text` is shown **only** on a label row — legacy sets `IsLabel = (CellOIDValue = 0)` and a real
+ *   indicator's text is its dictionary term, not an editable field at all (`IndicatorDisplayProperties.vb:52-60`),
+ *   so the field is omitted from the panel entirely for an indicator row rather than shown read-only.
  * - `Text Color` (capital C, `D-18`) — a native colour input with its hex companion, the in-app precedent in
  *   `edit-title-modal.component.html` (no `cm-*`/`sympl-*` colour control exists).
  * - `Font size (pt)` 5-25 — `validNumber`, not `integer`: legacy's default font is **8.25pt**, so an integer rule
  *   would reject every untouched legacy row (the reverse-direction compatibility rule).
+ * - **No Apply button** — every valid edit writes straight onto the row via {@link apply} as it's made, so the
+ *   Indicators/Crosstab grid reflects color/weight/size live; the panel only closes via the header's X.
  */
 @Component({
   selector: 'cm-ipd-display-properties-panel',
@@ -99,25 +102,34 @@ export class DisplayPropertiesPanelComponent implements OnChanges {
     this.form.get('Color')?.setValue(`${value ?? ''}`.toLowerCase());
     this.form.get('Color')?.markAsTouched();
     this.previewColor.set(`${value ?? ''}`);
+    this.emitChange();
   }
 
   protected onColorTyped(): void {
     const value = `${this.form.get('Color')?.value ?? ''}`;
     if (this.form.get('Color')?.valid) {
       this.previewColor.set(value);
+      this.emitChange();
     }
   }
 
   protected onSizeTyped(): void {
     this.previewSize.set(`${this.form.get('FontSize')?.value ?? ''}`);
+    if (this.form.get('FontSize')?.valid) {
+      this.emitChange();
+    }
   }
 
   protected onLabelTyped(): void {
     this.previewText.set(`${this.form.get('LabelText')?.value ?? ''}`);
+    if (this.form.get('LabelText')?.valid && `${this.form.get('LabelText')?.value ?? ''}`.trim()) {
+      this.emitChange();
+    }
   }
 
   protected onWeight(event: CustomEvent<string>): void {
     this.weight.set(event?.detail === 'bold' ? 'bold' : 'normal');
+    this.emitChange();
   }
 
   protected showError(name: string): boolean {
@@ -128,22 +140,30 @@ export class DisplayPropertiesPanelComponent implements OnChanges {
     return `${Utilities.validationError(this.form.get(name), label, true) || ''}`;
   }
 
-  protected onApply(): void {
+  /**
+   * Writes every currently-valid field straight onto the row — called from each control's own change handler
+   * (no Apply button). An invalid field (bad hex, out-of-range size, blank label on a label row) is skipped for
+   * that emit rather than blocking the others, so a typo in one field doesn't freeze the whole panel's live
+   * preview; `isTabValid`/save-time validation still gates the actual Save.
+   */
+  private emitChange(): void {
     if (this.isInquiry) {
       return;
     }
-    this.form.markAllAsTouched();
-    if (this.isLabel() && !`${this.form.get('LabelText')?.value ?? ''}`.trim()) {
-      this.form.get('LabelText')?.setErrors({ required: true });
-    }
-    if (this.form.invalid) {
+    const colorControl = this.form.get('Color');
+    const sizeControl = this.form.get('FontSize');
+    const labelControl = this.form.get('LabelText');
+    if (colorControl?.invalid || sizeControl?.invalid) {
       return;
     }
-    const color = `${this.form.get('Color')?.value ?? DEFAULT_TEXT_COLOR}`.toLowerCase();
-    const size = Number.parseFloat(`${this.form.get('FontSize')?.value ?? ''}`);
+    if (this.isLabel() && (labelControl?.invalid || !`${labelControl?.value ?? ''}`.trim())) {
+      return;
+    }
+    const color = `${colorControl?.value ?? DEFAULT_TEXT_COLOR}`.toLowerCase();
+    const size = Number.parseFloat(`${sizeControl?.value ?? ''}`);
     const bold = this.weight() === 'bold';
     this.apply.emit({
-      labelText: `${this.form.get('LabelText')?.value ?? ''}`,
+      labelText: `${labelControl?.value ?? ''}`,
       color,
       colorChanged: color !== this.initial.color,
       bold,

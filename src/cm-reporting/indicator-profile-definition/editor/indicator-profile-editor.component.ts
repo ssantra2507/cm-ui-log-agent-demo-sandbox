@@ -28,6 +28,7 @@ import { ToastrService } from 'ngx-toastr';
 import { concat, forkJoin, from, of } from 'rxjs';
 import { concatMap, toArray } from 'rxjs/operators';
 import {
+  AccessLog,
   AccessLogAction,
   DictFilter,
   DictTerm,
@@ -44,11 +45,13 @@ import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormFooterComponent, FormHeaderComponent } from 'src/cm-core/layout/public_api';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { CrossTabFormData } from 'src/cm-model/crosstab-form';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import {
   IndicatorProfileDefinitionEntity,
   IndicatorProfileDefinitionStorageEntity,
@@ -68,6 +71,7 @@ import {
 } from 'src/cm-services/public-api';
 import { IndicatorProfileDefnService } from 'src/cm-services/reporting/indicator-profile-defn.service';
 import { CrosstabSidebarComponent } from '../../indicator-landing/crosstab-sidebar/crosstab-sidebar.component';
+import { CrosstabFreeTextModalComponent } from './crosstab-free-text-modal/crosstab-free-text-modal.component';
 import { CrosstabGridComponent } from './crosstab-grid/crosstab-grid.component';
 import { DisplayPropertiesPanelComponent } from './display-properties-panel/display-properties-panel.component';
 import {
@@ -202,7 +206,11 @@ export class IndicatorProfileEditorComponent
    * Confirm (this template branch only renders pre-Confirm, so `copyFromOID` reading stale after Confirm is
    * moot). The confirmed/compact header's own re-edit path is `profile-detail-modal`'s own `codeEditable()`.
    */
-  protected readonly codeEditable = computed(() => !this.readOnly() && !this.copyFromDraft()?.OID && this.copyFromOID === 0);
+  protected readonly codeEditable = computed(() => {
+    this.formTick();
+    const hasName = !!`${this.theForm?.get('Name')?.value ?? ''}`.trim();
+    return hasName && !this.readOnly() && !this.copyFromDraft()?.OID && this.copyFromOID === 0;
+  });
   // `cm-dictionary`'s own `[dictionary]` input is the DictionaryEnum KEY name (CommonDictionaryComponent does
   // `dictionaryList[this.dictionary]`, i.e. `DictionaryEnum['IndicatorProfiles']`, to resolve the actual
   // `IndicatorProfiles_137` string the server needs) — passing `DictionaryEnum.IndicatorProfiles` itself hands
@@ -220,9 +228,16 @@ export class IndicatorProfileEditorComponent
 
   protected readonly crosstabTitle = signal('Values for');
   protected readonly crosstabLookupID = signal('');
+  /** Every crosstab variable currently valid for the selected indicators — the checklist's full set. */
+  protected readonly availableCrosstabVariables = signal<DictTerm[]>([]);
 
-  /** Delete: an existing profile, editable (`common-layout-pattern.md` §4 — a `computed()`, invoked with parens). */
-  protected readonly showDeleteButton = computed(() => this.profileOIDSignal() > 0 && !this.readOnly());
+  /**
+   * Delete: only for a profile reached by **Open** (editing an existing record), editable
+   * (`common-layout-pattern.md` §4 — a `computed()`, invoked with parens). Create and Duplicate never offer it —
+   * {@link enteredViaOpen} is fixed at load, so Delete does not pop in mid-session the moment a brand-new or
+   * duplicated profile is first saved; it only appears once the user actually re-opens that saved record.
+   */
+  protected readonly showDeleteButton = computed(() => this.enteredViaOpen && !this.readOnly());
 
   protected readonly headerTitle = computed(() => {
     this.formTick();
@@ -269,6 +284,8 @@ export class IndicatorProfileEditorComponent
   private newNonce = 0;
   private dupNonce = 0;
   private isNewRecord = false;
+  /** Fixed at load from the route (`:ProfileOID` a real OID, not a `new-`/`dup-` nonce) — see {@link showDeleteButton}. */
+  protected enteredViaOpen = false;
   private lockId = 0;
   private lockMessageShown = false;
   private loaded = false;
@@ -350,7 +367,7 @@ export class IndicatorProfileEditorComponent
   protected override getReactiveForm(): UntypedFormGroup {
     const cv = this.customValidators;
     return this.fb.group({
-      Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(80)]],
+      Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(50)]],
       Code: [''],
       ProfileTitle: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(60)]],
       Comments: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(240)]],
@@ -518,6 +535,7 @@ export class IndicatorProfileEditorComponent
     const newMatch = /^new-(\d+)$/.exec(raw);
     const dupMatch = /^dup-(\d+)-(\d+)$/.exec(raw);
     this.profileOID = newMatch || dupMatch ? 0 : Number(raw) || 0;
+    this.enteredViaOpen = !newMatch && !dupMatch && this.profileOID > 0;
     this.newNonce = newMatch ? Number(newMatch[1]) || 0 : 0;
     this.copyFromOID = dupMatch ? Number(dupMatch[1]) || 0 : 0;
     this.dupNonce = dupMatch ? Number(dupMatch[2]) || 0 : 0;
@@ -647,7 +665,7 @@ export class IndicatorProfileEditorComponent
 
     if (!fromStorage) {
       // Access on first open only; a pill restore is not a new access.
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      this.postIndicatorProfileAccessLog(AccessLogAction.Access, this.theData);
     }
 
     // CF-005: the pill "X" runs the same path as Cancel.
@@ -664,19 +682,19 @@ export class IndicatorProfileEditorComponent
 
   /**
    * Loads the record and takes its lock. Create calls `…Get(0)` for its server-side side effect (it resets the
-   * session crosstab node and returns null by design) and reserves a Code; Duplicate additionally fetches the
-   * source's whole graph with `…Copy` (`D-14`) and merges it over the blank record ({@link applyCopyFrom}).
+   * session crosstab node and returns null by design); Duplicate additionally fetches the source's whole graph
+   * with `…Copy` (`D-14`) and merges it over the blank record ({@link applyCopyFrom}). The Code is deliberately
+   * **not** reserved here — only once Description is actually provided and Confirm is clicked
+   * ({@link confirmHeader}), not the moment a blank "Create profile" page loads.
    */
   private loadProfile(): void {
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     const target = this.profileService.get(this.profileOID, this.functionCode);
     const source = this.copyFromOID > 0 ? this.profileService.copy(this.copyFromOID) : of(null as IndicatorProfiles | null);
-    const code = this.isNewRecord ? this.profileService.reserveCode() : of('');
 
-    this.subSink.sink = forkJoin({ target, source, code }).subscribe({
-      next: ({ target: profile, source: copy, code: reserved }) => {
+    this.subSink.sink = forkJoin({ target, source }).subscribe({
+      next: ({ target: profile, source: copy }) => {
         this.spinner?.hide();
-        this.reservedCode = reserved ?? '';
 
         if (!this.handleLockInfo(profile)) {
           this.releaseReservedCode();
@@ -702,10 +720,10 @@ export class IndicatorProfileEditorComponent
         this.loaded = true;
         this.updateMyFooter({ description: record.Name || this.newRecordLabel() });
 
-        if (copy) {
-          // `…Copy` may or may not rebuild the session node; rebuild it for the copied indicators either way.
-          this.rebuildCrosstabSession();
-        }
+        // The session crosstab node is per-SESSION, not per-record — rebuild it for this profile's indicators
+        // on every load (plain Open included), not only when `…Copy` ran. Without this, Open never populated
+        // `availableCrosstabVariables`, so the checklist stayed empty even though the saved rows had patched in.
+        this.rebuildCrosstabSession();
         this.cd?.detectChanges();
       },
       error: () => {
@@ -772,7 +790,7 @@ export class IndicatorProfileEditorComponent
       OID: blank.OID ?? 0,
       LockID: blank.LockID ?? 0,
       LockMessage: blank.LockMessage ?? '',
-      Name: `Copy of ${sourceName || source.Name || ''}`.trim().slice(0, 80),
+      Name: `Copy of ${sourceName || source.Name || ''}`.trim().slice(0, 50),
       Code: '',
       DateLastUpdate: undefined,
       UpdateBy: undefined,
@@ -840,6 +858,19 @@ export class IndicatorProfileEditorComponent
       if (picked.length) {
         picked.forEach((term) => this.indicators.push(this.buildIndicatorRow({ Indicator: term })));
         this.indicators.markAsDirty();
+        // Each row's own CTVModify only fires on a LATER `Indicator` value change (`buildIndicatorRow`'s
+        // `valueChanges` subscription) — a row built here already carries its final term, so that never fires.
+        // Without this, picking indicators through this multi-select picker never rebuilt the session crosstab
+        // node, and the Crosstab Variables checklist silently never grew.
+        this.subSink.sink = from(picked)
+          .pipe(
+            concatMap((term) => this.profileService.ctvModify(0, Number(term?.OID ?? 0) || 0)),
+            toArray()
+          )
+          .subscribe({
+            next: () => this.refreshAvailableCrosstabVariables(),
+            error: () => this.refreshAvailableCrosstabVariables(),
+          });
       }
     });
   }
@@ -867,7 +898,10 @@ export class IndicatorProfileEditorComponent
     this.indicators.removeAt(index);
     this.indicators.markAsDirty();
     if (oid > 0) {
-      this.subSink.sink = this.profileService.ctvModify(oid, 0).subscribe((invalidOID) => this.removeCrosstabByOID(invalidOID));
+      this.subSink.sink = this.profileService.ctvModify(oid, 0).subscribe((invalidOID) => {
+        this.removeCrosstabByOID(invalidOID);
+        this.refreshAvailableCrosstabVariables();
+      });
     }
   }
 
@@ -890,7 +924,10 @@ export class IndicatorProfileEditorComponent
       return;
     }
     row.get('__prevOID')?.setValue(newOID, { emitEvent: false });
-    this.subSink.sink = this.profileService.ctvModify(oldOID, newOID).subscribe((invalidOID) => this.removeCrosstabByOID(invalidOID));
+    this.subSink.sink = this.profileService.ctvModify(oldOID, newOID).subscribe((invalidOID) => {
+      this.removeCrosstabByOID(invalidOID);
+      this.refreshAvailableCrosstabVariables();
+    });
   }
 
   private removeCrosstabByOID(crosstabOID: number): void {
@@ -921,7 +958,28 @@ export class IndicatorProfileEditorComponent
       from(oids).pipe(concatMap((oid) => this.profileService.ctvModify(0, oid)))
     )
       .pipe(toArray())
-      .subscribe({ error: () => undefined });
+      .subscribe({
+        next: () => this.refreshAvailableCrosstabVariables(),
+        error: () => this.refreshAvailableCrosstabVariables(),
+      });
+  }
+
+  /** Re-fetches the checklist's full set and drops any included row that fell out of it (defensive — the
+   *  single-OID removals above already cover the ordinary cases). */
+  private refreshAvailableCrosstabVariables(): void {
+    this.subSink.sink = this.profileService.listAvailableCrosstabVariables().subscribe({
+      next: (terms) => {
+        this.availableCrosstabVariables.set(terms);
+        const validOIDs = new Set(terms.map((term) => Number(term?.OID ?? 0) || 0));
+        for (let index = this.crosstabs.length - 1; index >= 0; index--) {
+          const oid = Number(this.crosstabs.at(index).get('CrosstabVariable')?.value?.OID ?? 0) || 0;
+          if (oid && !validOIDs.has(oid)) {
+            this.removeCrosstabByOID(oid);
+          }
+        }
+      },
+      error: () => this.availableCrosstabVariables.set([]),
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -945,6 +1003,129 @@ export class IndicatorProfileEditorComponent
     }
     this.crosstabs.removeAt(index);
     this.crosstabs.markAsDirty();
+  }
+
+  /** Checklist checkbox toggled — checking adds a row for that variable, unchecking removes it. */
+  protected onCrosstabVariableToggle(term: DictTerm, checked: boolean): void {
+    if (this.readOnly()) {
+      return;
+    }
+    const index = this.crosstabs.controls.findIndex(
+      (row) => Number(row.get('CrosstabVariable')?.value?.OID ?? 0) === (Number(term?.OID ?? 0) || 0)
+    );
+    if (checked) {
+      if (index >= 0) {
+        return;
+      }
+      const row = this.buildCrosstabRow({ CrosstabVariable: term, DictionaryNumber: 0 });
+      this.crosstabs.push(row);
+      this.crosstabs.markAsDirty();
+      // The row already carries its final term at construction, so `buildCrosstabRow`'s own valueChanges-driven
+      // fetch (which only fires on a LATER change) never runs — fetch the DictionaryNumber here instead.
+      this.onCrosstabVariableChanged(row);
+    } else if (index >= 0) {
+      this.removeCrosstabRow(index);
+    }
+  }
+
+  /**
+   * "Select values" clicked on an included checklist item — opens the value-picker modal directly (the
+   * prototype's flow), rather than first opening the docked "Values for <x>" sub-panel and clicking its own
+   * "Select values" button a second time. Free-text (FTX) variables have no dictionary to look up, so they get
+   * their own one-shot free-text modal instead of the dictionary picker — same direct-popup pattern either way.
+   */
+  protected onSelectCrosstabValues(term: DictTerm): void {
+    const index = this.crosstabs.controls.findIndex(
+      (control) => Number(control.get('CrosstabVariable')?.value?.OID ?? 0) === (Number(term?.OID ?? 0) || 0)
+    );
+    if (index < 0) {
+      return;
+    }
+    const row = this.crosstabs.at(index) as UntypedFormGroup;
+    const dictionaryNumber = Number(row.get('DictionaryNumber')?.value ?? 0) || 0;
+    this.subSink.sink = this.profileService.ctvValuesLookup(dictionaryNumber, term.OID).subscribe({
+      next: (lookup) => {
+        if (!lookup?.Dictionary) {
+          this.openCrosstabFreeTextModal(row, term);
+          return;
+        }
+        this.openCrosstabValuesModal(row, term, lookup.Dictionary, lookup.LookupID);
+      },
+      error: () =>
+        this.toastService.genericToast('Values could not be loaded', 'Try again, or contact support.', 'error'),
+    });
+  }
+
+  /** Shows the free-text entry modal and merges the result straight onto the row's `TextValues`. */
+  private openCrosstabFreeTextModal(row: UntypedFormGroup, term: DictTerm): void {
+    const valuesArray = row.get('TextValues') as UntypedFormArray;
+    const existingValues = (valuesArray.getRawValue() as Array<{ TextValue: string }>)
+      .map((v) => v?.TextValue)
+      .filter((v): v is string => !!v);
+
+    const modalOptions = Utilities.getModalOptions<CrosstabFreeTextModalComponent>(
+      {
+        variableName: term?.Name || '',
+        initialValues: existingValues,
+        maxLength: TEXT_VALUE_MAX_LENGTH,
+        isInquiry: this.readOnly(),
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    const ref = this.modalService.show(CrosstabFreeTextModalComponent, modalOptions);
+    const onHide = this.modalService.onHide.subscribe(() => {
+      onHide.unsubscribe();
+      const result = (ref?.content as CrosstabFreeTextModalComponent)?.result;
+      if (result) {
+        const cv = this.customValidators;
+        valuesArray.clear();
+        result.forEach((text) =>
+          valuesArray.push(
+            this.fb.group({
+              TextValue: [text, [cv.noInvalidCacheCharacters(), Validators.maxLength(TEXT_VALUE_MAX_LENGTH)]],
+            })
+          )
+        );
+        this.crosstabs.markAsDirty();
+        this.cd?.markForCheck();
+      }
+    });
+  }
+
+  /** Shows the dictionary value picker and merges the result straight onto the row's `DictionaryValues`. */
+  private openCrosstabValuesModal(row: UntypedFormGroup, term: DictTerm, dictionary: Dictionary, lookupID?: string): void {
+    const valuesArray = row.get('DictionaryValues') as UntypedFormArray;
+    const existingValues = (valuesArray.getRawValue() as Array<{ DictionaryValue: DictTerm }>)
+      .map((v) => v?.DictionaryValue)
+      .filter((v): v is DictTerm => !!v?.OID);
+
+    const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
+      {
+        dictionary,
+        title: 'Select Crosstab Values',
+        lookuptitle: term?.Name || '',
+        fieldLabelText: 'Select Values',
+        ignoreList: existingValues,
+        selectionMode: 'multiple',
+        searchSelectors: ['Code', 'Description'],
+        ...(lookupID ? { addlParams: { LookupID: lookupID } } : {}),
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    const ref = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+    const onHide = this.modalService.onHide.subscribe(() => {
+      onHide.unsubscribe();
+      const content = ref?.content as DictlookupSelectValueComponent;
+      if (content?.isClosedByXButton !== true) {
+        const selected = content?.selectedData ?? [];
+        valuesArray.clear();
+        selected.filter((item) => item?.OID).forEach((item) => valuesArray.push(this.fb.group({ DictionaryValue: [item] })));
+        this.crosstabs.markAsDirty();
+        this.cd?.markForCheck();
+      }
+    });
   }
 
   /**
@@ -1068,12 +1249,40 @@ export class IndicatorProfileEditorComponent
   // Profile Restrictions (Settings panel)
   // ---------------------------------------------------------------------------
 
-  protected addRestrictionRow(): void {
+  /**
+   * "Add" (prototype's Settings panel) opens the dictionary picker in multi-select mode, not a blank row
+   * with an inline per-row lookup — matching "Add indicator"'s own fix (`openAddIndicatorsPicker`). One row
+   * is pushed per term picked; `ignoreList` keeps an already-added restriction out of the picker's results.
+   */
+  protected openAddRestrictionsPicker(): void {
     if (this.readOnly()) {
       return;
     }
-    this.restrictions.push(this.buildRestrictionRow({ IndicatorRestrictions: emptyTerm() }));
-    this.restrictions.markAsDirty();
+    const ignoreList = this.restrictions.controls
+      .map((row) => Number(row.get('IndicatorRestrictions')?.value?.OID ?? 0))
+      .filter((oid) => oid > 0);
+    const ref = this.modalService.show(
+      DictLookupComponent,
+      Utilities.getModalOptions<DictLookupComponent>(
+        {
+          dictionary: 'IndicatorRestriction_605' as Dictionary,
+          selectionMode: 'multiple',
+          lookuptitle: 'Profile Restrictions',
+          fieldLabelText: 'Add profile restrictions',
+          functionCode: this.functionCode,
+          ignoreList,
+        },
+        'dictionary-lookup-modal'
+      )
+    );
+    const onHide = this.modalService.onHide.subscribe(() => {
+      onHide.unsubscribe();
+      const picked = (ref?.content as DictLookupComponent)?.selectedData ?? [];
+      if (picked.length) {
+        picked.forEach((term) => this.restrictions.push(this.buildRestrictionRow({ IndicatorRestrictions: term })));
+        this.restrictions.markAsDirty();
+      }
+    });
   }
 
   protected removeRestrictionRow(index: number): void {
@@ -1089,6 +1298,9 @@ export class IndicatorProfileEditorComponent
   // ---------------------------------------------------------------------------
 
   protected toggleSettings(): void {
+    if (!this.headerConfirmed()) {
+      return;
+    }
     if (this.openPanel() === 'settings') {
       this.closePanel();
       return;
@@ -1152,6 +1364,9 @@ export class IndicatorProfileEditorComponent
    * Display properties → the row's hidden columns, in legacy's encodings (CF-018). Mirrors `ApplyFormat`
    * (:1036-1063): colour written only when it changed (named colours already stored are left verbatim); the four
    * font members written together only when the font changed, keeping the stored face and script.
+   *
+   * Fired on every valid edit (the panel has no Apply button) — the grid row must reflect color/weight/size
+   * live, so the panel stays open and does **not** close itself here; only the header's X closes it.
    */
   protected applyFormat(change: IndicatorFormatChange): void {
     const row = this.panelRow();
@@ -1173,7 +1388,7 @@ export class IndicatorProfileEditorComponent
     row.updateValueAndValidity();
     row.markAsDirty();
     this.theForm.markAsDirty();
-    this.closePanel();
+    this.cd?.markForCheck();
   }
 
   /** Settings → Apply: the controls are bound live, so Apply only validates and closes. */
@@ -1209,22 +1424,65 @@ export class IndicatorProfileEditorComponent
   }
 
   /**
-   * Confirm on the inline header: validates Description (the one required field), applies a picked Copy From,
-   * then switches to the compact header and un-greys Indicators/Crosstab. Not a save — Save/Save & close remain
-   * separate, in the footer.
+   * Confirm on the inline header: validates Description (the one required field — the error renders directly
+   * under that field, `submittedInvalid` gating it the same way a save attempt does elsewhere), applies a
+   * picked Copy From, then switches to the compact header and un-greys Indicators/Crosstab. Not a save —
+   * Save/Save & close remain separate, in the footer. The Confirm button itself is never disabled on
+   * `nameInvalid()` — this check is what surfaces the error instead of a button that's silently unclickable.
+   *
+   * Also where the Code gets reserved for a new/duplicated record (`D-20`) — deferred from page load to here,
+   * so a blank "Create profile" page never allocates a Code the user may abandon.
    */
   protected confirmHeader(): void {
     if (this.theForm.get('Name')?.invalid) {
       this.theForm.get('Name')?.markAsTouched();
       this.submittedInvalid = true;
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.cd?.detectChanges();
       return;
     }
+    this.submittedInvalid = false;
     const copyFrom = this.copyFromDraft();
     this.copyFromDraft.set(null);
-    this.headerConfirmed.set(true);
-    if (copyFrom?.OID) {
-      this.confirmCopyFrom(copyFrom);
+
+    this.ensureCodeReserved(() => {
+      this.headerConfirmed.set(true);
+      if (copyFrom?.OID) {
+        this.confirmCopyFrom(copyFrom);
+      }
+      this.cd?.detectChanges();
+    });
+  }
+
+  /**
+   * Tab-out of Description — Code auto-populates right away rather than waiting for Confirm: a value typed
+   * and left (blur) is enough, matching legacy's own "Code assigned as soon as Description is entered" feel.
+   */
+  protected onDescriptionBlur(): void {
+    if (`${this.theForm.get('Name')?.value ?? ''}`.trim()) {
+      this.ensureCodeReserved();
     }
+  }
+
+  /**
+   * Reserves this new/duplicated record's Code (`D-20`) exactly once, the first time it's actually needed —
+   * either on Description blur or (if that never fired, e.g. a pasted value with no blur) on Confirm — never
+   * eagerly on page load. `then` runs either way: a reservation failure is a convenience lost, not a gate.
+   */
+  private ensureCodeReserved(then?: () => void): void {
+    if (!this.isNewRecord || this.reservedCode) {
+      then?.();
+      return;
+    }
+    this.subSink.sink = this.profileService.reserveCode().subscribe({
+      next: (reserved) => {
+        this.reservedCode = reserved ?? '';
+        this.theForm.get('Code')?.setValue(this.reservedCode, { emitEvent: false });
+        this.cd?.detectChanges();
+        then?.();
+      },
+      error: () => then?.(),
+    });
   }
 
   /** The toolbar's own Help — same `HelpService` call `cm-form-header`'s built-in icon makes (`:onHelp`). */
@@ -1275,9 +1533,6 @@ export class IndicatorProfileEditorComponent
     if (result.code !== this.theForm.get('Code')?.value) {
       this.theForm.get('Code')?.setValue(result.code);
       this.theForm.get('Code')?.markAsDirty();
-    }
-    if (result.copyFrom?.OID) {
-      this.confirmCopyFrom(result.copyFrom);
     }
   }
 
@@ -1342,8 +1597,45 @@ export class IndicatorProfileEditorComponent
   /** CF-034 / audit matrix: Create vs. Modify comes from the route, not the (possibly allocated) OID. */
   protected override logAccessOnSave(theData: IndicatorProfileDefinitionEntity): AccessLogAction {
     const action = this.isNewRecord ? AccessLogAction.Create : AccessLogAction.Modify;
-    this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
+    this.postIndicatorProfileAccessLog(action, theData);
     return action;
+  }
+
+  /**
+   * Posts this profile's audit-log entry directly, bypassing the base class's shared, stateful
+   * `accessLogAdd()`/`this.AccessLogID` tracking — the same technique
+   * `change-encounter-facility-tab.component.ts`'s own `logModify()` uses. That shared mechanism treats a
+   * non-zero `AccessLogID` as "close this existing row" by default
+   * (`AccessLogService.setAccessLogAction`'s `getCreateAccessLog`/`getModifyAccessLog` branches set
+   * `EntryLog = false` whenever an OID is passed), and `accessLogAdd` remembers the FIRST row's ID for the
+   * rest of the page's life — so Access, then Create, then Modify kept collapsing into that one shared row
+   * instead of each becoming its own entry. Building a fresh `AccessLog` (never `this.accessLog`) and always
+   * passing `OID = 0`/forcing `EntryLog = true` makes every post unconditionally a new row, for every action,
+   * with no dependency on call order or prior state.
+   */
+  private postIndicatorProfileAccessLog(action: AccessLogAction, theData: IndicatorProfileDefinitionEntity): void {
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+    const accessLog: AccessLog = this.accesslogService.setAccessLogAction(action, 0, GetDefaultAccessLog());
+    // DINP is a non-patient dictionary-term record (modulecomponent.ts's own DINP branch, same zeroing).
+    accessLog.FunctionCode = this.functionCode;
+    accessLog.GenericID = theData?.profile?.Code ?? '';
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+    accessLog.EntryLog = true;
+    accessLog.OID = 0;
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    this.accesslogService.addAuditLog(accessLog).subscribe({
+      error: (err) => console.error('Error adding audit log', err),
+    });
   }
 
   protected onSave(saveAndClose: boolean | null): void {
@@ -1373,9 +1665,10 @@ export class IndicatorProfileEditorComponent
     if (!this.indicators.controls.some((row) => this.rowHasContent(row))) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('noIndicators');
-      this.showBlockingMessage(
-        'Indicator Profile',
-        'A response is required in the indicator field. At least one indicator must be entered.'
+      this.toastService.genericToast(
+        'Cannot Save Form',
+        'A response is required in the indicator field. At least one indicator must be entered.',
+        'error'
       );
       return;
     }
@@ -1383,9 +1676,6 @@ export class IndicatorProfileEditorComponent
     if (!this.theForm.valid) {
       this.processInvalidSave(PROFILE_TAB, false, null, true);
       this.processInvalidSave(PROFILE_TAB, true);
-      if (this.theForm.get('Name')?.invalid) {
-        this.openProfileDetail();
-      }
       return;
     }
 
@@ -1395,9 +1685,10 @@ export class IndicatorProfileEditorComponent
     if (!realIndicators.length) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('labelsOnly');
-      this.showBlockingMessage(
-        'Indicator Profile',
-        'Only labels have been entered in the profile. At least one indicator must be entered.'
+      this.toastService.genericToast(
+        'Cannot Save Form',
+        'Only labels have been entered in the profile. At least one indicator must be entered.',
+        'error'
       );
       return;
     }
@@ -1691,7 +1982,7 @@ export class IndicatorProfileEditorComponent
         this.spinner?.hide();
         // Legacy: DataDeletedUsingFunction on the exit log.
         this.AccessLogSaved = true;
-        this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, this.theData);
+        this.postIndicatorProfileAccessLog(AccessLogAction.Delete, this.theData);
         this.profileService.notifyProfileChanged(this.profileOID);
         this.toastService.genericToast('Profile deleted', `${this.theForm.get('Name')?.value ?? ''} was deleted.`, 'success');
         this.theForm.markAsPristine();

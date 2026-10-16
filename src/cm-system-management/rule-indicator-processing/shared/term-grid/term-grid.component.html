@@ -1,0 +1,144 @@
+<!--
+  One processing grid: caption + Add, helper lines, then the p-table. Every editable cell carries its own
+  inline error (CF-001); the row highlight is the global .invalid-row rule.
+-->
+<div class="rip-term-grid" [attr.data-testid]="testId()">
+  <div class="rip-term-grid__caption-row d-flex align-items-end justify-content-between">
+    <div>
+      @if (spec().caption) {
+        <span class="rip-term-grid__caption d-block pb-2" [attr.data-testid]="testId() + '-caption'">{{ spec().caption }}</span>
+      } @else {
+        <span></span>
+      }
+      @for (hint of spec().hints; track hint) {
+        <small class="d-block text-subtle rip-term-grid__hint">{{ hint }}</small>
+      }
+    </div>
+    @if (!readOnly()) {
+      <sympl-secondary-button
+        size="sm"
+        icon="si-plus"
+        [text]="addLabel()"
+        (click)="onAdd()"
+        [attr.data-testid]="testId() + '-add'"
+      ></sympl-secondary-button>
+    }
+  </div>
+
+  <div class="common-grid rip-term-grid__table pt-1">
+    <p-table
+      [value]="controls()"
+      [rowTrackBy]="trackRow"
+      styleClass="p-datatable-sm color-table"
+      [scrollable]="true"
+      scrollHeight="320px"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th class="rip-term-grid__term-col">{{ spec().termLabel }}</th>
+          @if (hasDateColumns()) {
+            <th class="rip-term-grid__date-col required">{{ spec().startLabel }}</th>
+            <th class="rip-term-grid__date-col required">{{ spec().endLabel }}</th>
+          }
+          @if (spec().kind === 'monthsBack') {
+            <th class="rip-term-grid__months-col required">Months Back</th>
+          }
+          @if (!readOnly()) {
+            <th class="rip-term-grid__action-col"><span class="visually-hidden">Actions</span></th>
+          }
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-row let-i="rowIndex">
+        <tr [formGroup]="row" [class.invalid-row]="rowInvalid(row)" [attr.data-testid]="testId() + '-row-' + i">
+          <td class="rip-term-grid__term-col">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <span
+                class="text-ellipsis"
+                [tooltip]="row.controls.term.value?.Name"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+                >{{ row.controls.term.value?.Name }}</span
+              >
+              @if (spec().details) {
+                <sympl-tertiary-button
+                  size="sm"
+                  icon="si-eye"
+                  text="View details"
+                  class="text-nowrap"
+                  (click)="onDetails(row)"
+                  [attr.data-testid]="testId() + '-details-' + i"
+                ></sympl-tertiary-button>
+              }
+            </div>
+          </td>
+
+          @if (hasDateColumns()) {
+            <td class="rip-term-grid__date-col form-icon-wrapper">
+              <cm-date
+                formControlName="start"
+                [dpConfig]="dpConfig()"
+                [cmclass]="cellClass(row, 'start')"
+                (changed)="markEdited(row, 'start')"
+                [attr.data-testid]="testId() + '-start-' + i"
+              ></cm-date>
+              @if (cellError(row, 'start')) {
+                <span class="text-invalid d-block">{{ cellError(row, 'start') }}</span>
+              }
+              @if (orderError(row, 'start')) {
+                <span class="text-invalid d-block">{{ orderError(row, 'start') }}</span>
+              }
+            </td>
+            <td class="rip-term-grid__date-col form-icon-wrapper">
+              <cm-date
+                formControlName="end"
+                [dpConfig]="dpConfig()"
+                [cmclass]="cellClass(row, 'end')"
+                (changed)="markEdited(row, 'end')"
+                [attr.data-testid]="testId() + '-end-' + i"
+              ></cm-date>
+              @if (cellError(row, 'end')) {
+                <span class="text-invalid d-block">{{ cellError(row, 'end') }}</span>
+              }
+              @if (orderError(row, 'end')) {
+                <span class="text-invalid d-block">{{ orderError(row, 'end') }}</span>
+              }
+            </td>
+          }
+
+          @if (spec().kind === 'monthsBack') {
+            <td class="rip-term-grid__months-col form-icon-wrapper">
+              <cm-text
+                formControlName="monthsBack"
+                [cmclass]="cellClass(row, 'monthsBack')"
+                [attr.data-testid]="testId() + '-months-' + i"
+              ></cm-text>
+              @if (cellError(row, 'monthsBack')) {
+                <span class="text-invalid d-block">{{ cellError(row, 'monthsBack') }}</span>
+              }
+            </td>
+          }
+
+          @if (!readOnly()) {
+            <td class="rip-term-grid__action-col">
+              <sympl-tertiary-button
+                size="sm"
+                icon="si-x"
+                text="Remove"
+                (click)="onRemove(i)"
+                [attr.data-testid]="testId() + '-remove-' + i"
+              ></sympl-tertiary-button>
+            </td>
+          }
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td [attr.colspan]="columnCount()" class="text-center text-subtle py-3">{{ emptyMessage }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

@@ -1,0 +1,26 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.ipd-ftx-modal {
+  &__list {
+    list-style: none;
+    padding: 0;
+    max-height: 240px;
+    overflow-y: auto;
+
+    li {
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+      @include typography-content('bodymd', --alloy-alias-color-text-default);
+    }
+  }
+
+  &__remove {
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-left: 0.75rem;
+  }
+
+  &__empty {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  }
+}

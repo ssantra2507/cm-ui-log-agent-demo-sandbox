@@ -1,64 +1,137 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
-import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { TableModule } from 'primeng/table';
-import { revalidateRow } from 'src/cm-core/classes/grid-messages';
+import { DictTerm } from 'projects/cm-midas-api';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
+/** Legacy `grdTextValues.MaxLength = 40` (`IndicatorProfileDefn.vb:555`), same cap used elsewhere in this form. */
+const TEXT_VALUE_MAX_LENGTH = 40;
+
 /**
- * The profile's **Crosstab Variables** grid — legacy `grdCrosstabVariables` (`IndicatorProfileDefn.vb:356-404`),
- * the form's only master grid.
+ * The profile's **Crosstab Variables** checklist — legacy `grdCrosstabVariables` (`IndicatorProfileDefn.vb:356-404`),
+ * the form's only master grid, redesigned per the `MCM-AWS-Proto-2026-06` prototype's Crosstab variables panel:
+ * every variable valid for the profile's current indicators is listed up front (checkbox + name + "Select values"),
+ * rather than an "Add row" + per-row dictionary-lookup picker. The lookup step is unnecessary — the full set of
+ * valid choices is already known server-side (`IndicatorProfileDefnCTVModify`, rebuilt whenever the Indicators
+ * grid changes) and fetched in one shot (`IndicatorProfileDefnService.listAvailableCrosstabVariables`).
  *
- * Collapsed columns = legacy's one visible column, `Crosstab Variable`. The row's other members are not columns
- * in legacy either:
- * - `DictionaryNumber` — the master/detail discriminator, carried explicitly on the row (`D-28`, CF-019: it is
- *   never user-editable, but it is always written);
- * - `DictionaryValues[]` / `TextValues[]` — the two mutually exclusive detail lists, nested `FormArray`s inside
- *   the row (CF-016), edited in the docked Crosstab values panel opened by a row click (`D-2`). The summary cell
- *   only counts them.
+ * Checked state is derived from {@link rows} (one row per *included* variable) against {@link availableVariables}
+ * (every variable currently *selectable*) — there is no separate boolean flag, matching legacy §4 (inclusion is
+ * implicit in row existence).
  *
- * The lookup is the session pseudo-dictionary `IndicatorProfileDefnCrosstabs` (legacy :1004): its contents are
- * rebuilt server-side by `IndicatorProfileDefnCTVModify` every time the Indicators grid changes, so this picker
- * only offers variables valid for the profile's current indicators.
+ * The expanded selected-values list (DICT and FTX alike) and the FTX inline "Free text" entry block are ported
+ * directly from `crosstab-sidebar.component.html`'s own run-time list (Indicators > Profile) — same markup,
+ * same `si-x` remove icon, same `cm-text` + `sympl-secondary-button` "Add" pair — rather than changing that
+ * shared component, which Indicators > Profile and this editor's own "Values for <x>" sub-panel both still
+ * depend on today's exact behavior of.
  */
 @Component({
   selector: 'cm-crosstab-grid',
   standalone: true,
   templateUrl: './crosstab-grid.component.html',
   styleUrls: ['./crosstab-grid.component.scss'],
-  imports: [CommonModule, ReactiveFormsModule, TableModule, TooltipModule, CmCoreModule],
+  imports: [CommonModule, ReactiveFormsModule, TooltipModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class CrosstabGridComponent {
+  /** Included variables — one row per checked item. */
   @Input() rows: UntypedFormArray;
+  /** Every variable currently valid for the profile's selected indicators (checked or not). */
+  @Input() availableVariables: DictTerm[] = [];
   @Input() isInquiry = false;
   @Input() submittedInvalid = false;
-  @Input() selectedIndex = -1;
 
-  @Output() readonly addRow = new EventEmitter<void>();
-  @Output() readonly removeRow = new EventEmitter<number>();
-  @Output() readonly rowSelected = new EventEmitter<number>();
+  /** A variable's checkbox changed. */
+  @Output() readonly variableToggled = new EventEmitter<{ term: DictTerm; checked: boolean }>();
+  /** "Select values" clicked for an already-included DICT-type variable (opens the dictionary picker modal). */
+  @Output() readonly selectValues = new EventEmitter<DictTerm>();
 
-  readonly dictionary = 'IndicatorProfileDefnCrosstabs';
+  /** Which items' selected-values list is expanded, keyed by variable OID. */
+  private readonly expandedOIDs = new Set<number>();
+  /** One `cm-text` FormControl per FTX variable's inline "Free text" input, keyed by variable OID. */
+  private readonly freeTextControls = new Map<number, UntypedFormControl>();
+  private readonly freeTextErrors = new Map<number, string>();
+  private readonly cv = new CMValidators();
 
-  protected asGroup(row: AbstractControl): UntypedFormGroup {
-    return row as UntypedFormGroup;
+  protected rowIndexFor(term: DictTerm): number {
+    return (this.rows?.controls ?? []).findIndex(
+      (row) => Number(row.get('CrosstabVariable')?.value?.OID ?? 0) === (Number(term?.OID ?? 0) || 0)
+    );
   }
 
-  /** "Dictionary values" / "Free-text values" plus the count — what the detail panel holds for this row. */
-  protected valuesSummary(row: AbstractControl): string {
-    if (!row?.get('CrosstabVariable')?.value?.OID) {
-      return '';
+  protected isIncluded(term: DictTerm): boolean {
+    return this.rowIndexFor(term) >= 0;
+  }
+
+  /** `DictionaryNumber` ≠ 0 ⇒ dictionary values (the modal), 0 ⇒ free text (inline, below). */
+  protected isDictionaryFor(term: DictTerm): boolean {
+    const index = this.rowIndexFor(term);
+    if (index < 0) {
+      return false;
     }
-    const isDictionary = Number(row.get('DictionaryNumber')?.value ?? 0) !== 0;
-    const count = isDictionary
-      ? (row.get('DictionaryValues') as UntypedFormArray)?.length ?? 0
-      : (row.get('TextValues') as UntypedFormArray)?.length ?? 0;
-    if (!count) {
-      return 'No values selected';
+    return Number(this.rows.at(index).get('DictionaryNumber')?.value ?? 0) !== 0;
+  }
+
+  /**
+   * "Not included in the report" / "No Crosstab variable selected" / "N Crosstab variable(s) selected" —
+   * the exact wording `CrosstabSidebarComponent.computeDescription` uses for the Indicators > Profile
+   * sidepanel, ported here rather than changing that shared component (which run-time Indicators > Profile
+   * still depends on).
+   */
+  protected summaryFor(term: DictTerm): string {
+    const index = this.rowIndexFor(term);
+    if (index < 0) {
+      return 'Not included in the report';
     }
-    return `${count} value${count === 1 ? '' : 's'}`;
+    const count = this.valuesArrayFor(term)?.length ?? 0;
+    return count ? `${count} Crosstab variable${count > 1 ? 's' : ''} selected` : 'No Crosstab variable selected';
+  }
+
+  /** The selected values' display names, for the expanded list under the summary line. */
+  protected selectedValuesFor(term: DictTerm): string[] {
+    const array = this.valuesArrayFor(term);
+    if (!array) {
+      return [];
+    }
+    if (this.isDictionaryFor(term)) {
+      return (array.getRawValue() as Array<{ DictionaryValue: DictTerm }>)
+        .map((v) => v?.DictionaryValue?.Name ?? '')
+        .filter((name) => !!name);
+    }
+    return (array.getRawValue() as Array<{ TextValue: string }>).map((v) => v?.TextValue ?? '').filter((name) => !!name);
+  }
+
+  private valuesArrayFor(term: DictTerm): UntypedFormArray | null {
+    const index = this.rowIndexFor(term);
+    if (index < 0) {
+      return null;
+    }
+    const row = this.rows.at(index) as UntypedFormGroup;
+    return (this.isDictionaryFor(term) ? row.get('DictionaryValues') : row.get('TextValues')) as UntypedFormArray;
+  }
+
+  /** Only a summary with at least one selected value expands — "Summary of all the data" has nothing to show. */
+  protected hasSelectedValues(term: DictTerm): boolean {
+    return this.selectedValuesFor(term).length > 0;
+  }
+
+  protected isExpanded(term: DictTerm): boolean {
+    return this.expandedOIDs.has(Number(term?.OID ?? 0) || 0);
+  }
+
+  protected toggleExpand(term: DictTerm): void {
+    // Nothing to show yet and nothing already open — the chevron isn't rendered in this state either.
+    if (!this.hasSelectedValues(term) && !this.isExpanded(term)) {
+      return;
+    }
+    const oid = Number(term?.OID ?? 0) || 0;
+    if (this.expandedOIDs.has(oid)) {
+      this.expandedOIDs.delete(oid);
+    } else {
+      this.expandedOIDs.add(oid);
+    }
   }
 
   /** Legacy's shared duplicate handler (:1519-1527): "You may only enter one <x> in the <caption> column." */
@@ -68,33 +141,83 @@ export class CrosstabGridComponent {
       : '';
   }
 
-  /** CF-021, flat grid: Add refused while a row is invalid — binding + this guard. */
-  protected onAdd(): void {
+  protected onToggle(term: DictTerm, event: CustomEvent | Event): void {
     if (this.isInquiry) {
       return;
     }
-    const invalidRow = (this.rows?.controls ?? []).find((row) => row.invalid);
-    if (invalidRow || this.rows?.invalid) {
-      if (invalidRow) {
-        revalidateRow(invalidRow);
-      }
+    const checked = (event as CustomEvent)?.detail ?? false;
+    this.variableToggled.emit({ term, checked });
+  }
+
+  /** DICT opens the dictionary picker modal (parent's job); FTX just opens this row's inline "Free text" entry. */
+  protected onSelectValues(term: DictTerm): void {
+    if (this.isInquiry || !this.isIncluded(term)) {
       return;
     }
-    this.addRow.emit();
-  }
-
-  protected onRemove(index: number, event: Event): void {
-    event?.stopPropagation();
-    if (!this.isInquiry) {
-      this.removeRow.emit(index);
+    if (this.isDictionaryFor(term)) {
+      this.selectValues.emit(term);
+    } else {
+      this.expandedOIDs.add(Number(term?.OID ?? 0) || 0);
     }
   }
 
-  protected onRowClick(index: number): void {
-    this.rowSelected.emit(index);
+  /** Removes one selected value (DICT or FTX alike) — the `si-x` icon on each row of the expanded list. */
+  protected onRemoveValue(term: DictTerm, index: number): void {
+    if (this.isInquiry) {
+      return;
+    }
+    const array = this.valuesArrayFor(term);
+    if (!array) {
+      return;
+    }
+    array.removeAt(index);
+    array.markAsDirty();
   }
 
-  protected stop(event: Event): void {
-    event?.stopPropagation();
+  protected getFreeTextControl(term: DictTerm): UntypedFormControl {
+    const oid = Number(term?.OID ?? 0) || 0;
+    let control = this.freeTextControls.get(oid);
+    if (!control) {
+      control = new UntypedFormControl('', this.cv.noInvalidCacheCharacters());
+      this.freeTextControls.set(oid, control);
+    }
+    return control;
+  }
+
+  protected freeTextError(term: DictTerm): string {
+    return this.freeTextErrors.get(Number(term?.OID ?? 0) || 0) ?? '';
+  }
+
+  /** "Add" on the inline Free text block — mirrors `crosstab-sidebar.component.ts`'s own `addFTXEntry`. */
+  protected addFreeTextValue(term: DictTerm): void {
+    if (this.isInquiry) {
+      return;
+    }
+    const oid = Number(term?.OID ?? 0) || 0;
+    const control = this.getFreeTextControl(term);
+    const value = `${control.value ?? ''}`.trim();
+    if (!value || control.hasError('invalidCacheCharacters')) {
+      return;
+    }
+    if (value.length > TEXT_VALUE_MAX_LENGTH) {
+      this.freeTextErrors.set(oid, `Cannot exceed ${TEXT_VALUE_MAX_LENGTH} characters.`);
+      return;
+    }
+    const array = this.valuesArrayFor(term);
+    if (!array) {
+      return;
+    }
+    const isDuplicate = (array.getRawValue() as Array<{ TextValue: string }>).some(
+      (entry) => `${entry?.TextValue ?? ''}`.toLowerCase() === value.toLowerCase()
+    );
+    if (isDuplicate) {
+      this.freeTextErrors.set(oid, 'Duplicate entries found');
+      return;
+    }
+    array.push(new UntypedFormGroup({ TextValue: new UntypedFormControl(value) }));
+    array.markAsDirty();
+    this.freeTextErrors.delete(oid);
+    control.setValue('');
+    this.expandedOIDs.add(oid);
   }
 }

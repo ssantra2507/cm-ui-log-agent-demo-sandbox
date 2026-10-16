@@ -18,10 +18,16 @@ import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { ToastrService } from 'ngx-toastr';
-import { Subscription } from 'rxjs';
-import { filter, skip, take } from 'rxjs/operators';
+import { Observable, of, Subscription } from 'rxjs';
+import { filter, map, skip, take } from 'rxjs/operators';
 
-import { AccessLogAction, MidasFunctions, PatExplorerDetails, PatExplorerNode } from 'projects/cm-midas-api';
+import {
+  AccessLogAction,
+  MidasFunctions,
+  PatExplorerDetails,
+  PatExplorerNode,
+  RecordDeleteResult,
+} from 'projects/cm-midas-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -98,6 +104,7 @@ export const emptyRecordDeleteState = (): RecordDeleteState => {
     patientMRN: '',
     selectedNodeKey: '',
     expandedNodeKeys: [],
+    tree: null,
     selectedRowIndex: -1,
     source: 'none',
     scope: null,
@@ -294,9 +301,12 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   readonly patientMRN = signal('');
 
   /**
-   * The tree and episode payloads. **Not persisted** — see `RecordDeleteState`'s doc: a patient's whole
-   * record graph is unbounded, and a *stale* tree on a delete screen would offer records another
-   * session may already have removed.
+   * The tree and episode payloads.
+   *
+   * AB#1778083. `tree` is now persisted (`RecordDeleteState.tree`'s own doc has the full trade-off);
+   * `details` stays unpersisted — it's rebuilt cheaply, by a single-node fetch, as part of
+   * `finishTreeLoad`'s own reselect logic, so caching it separately would add state to keep in sync
+   * for no real cost saved.
    */
   readonly tree = signal<PatExplorerNode | null>(null);
   readonly details = signal<PatExplorerDetails | null>(null);
@@ -407,10 +417,21 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     if (this.restoredState) {
       this.applyState(this.restoredState);
       this.emitState();
-      // The tree is never persisted, so a restored patient needs a refetch — which then re-selects
-      // `selectedNodeKey` / `selectedRowIndex` once the payloads land (see `loadTree`).
       if (this.patientOID() > 0) {
-        this.loadTree(this.patientOID(), { reselect: true });
+        if (this.tree()) {
+          // AB#1778083. The tree is now persisted (see `RecordDeleteState.tree`'s own doc) — restore
+          // it straight from the cached payload rather than refetching, matching Patient Explorer's
+          // own restore pattern. `applyState` has already set `this.tree`; detect changes so the
+          // child `PdmRecordTreeComponent`'s `[tree]` input setter rebuilds its nodes before
+          // `finishTreeLoad` looks for `selectedNodeKey` inside them — same ordering `loadTree`'s own
+          // success handler uses after a fresh fetch.
+          this.cd.detectChanges();
+          this.finishTreeLoad(this.selectedNodeKey(), this.selectedRowIndex(), { reselect: true });
+        } else {
+          // No cached tree (first-ever restore, or a session storage write that never landed) — fall
+          // back to the original refetch path, which re-selects once the payload lands.
+          this.loadTree(this.patientOID(), { reselect: true });
+        }
       }
     }
   }
@@ -749,47 +770,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
         // Detect changes first so the child's `tree` input setter has rebuilt its nodes before the
         // re-selection below looks for a key inside them.
         this.cd.detectChanges();
-        if (options.reselect && nodeKey) {
-          this.selectedNodeKey.set(nodeKey);
-          // Handed over before the emission, not after — `onNodeSelected` runs synchronously inside
-          // `selectNodeByKey` and starts the details load itself.
-          this.pendingRowReselect = rowIndex;
-          if (!this.recordTree?.selectNodeByKey(nodeKey)) {
-            this.pendingRowReselect = -1;
-            // The node is gone (deleted here, or by another session). Drop the stale scope rather than
-            // leaving a description on screen for a record that no longer exists — then fall back to the
-            // default node, so the pane is populated instead of stranded on an empty state.
-            this.clearSelection();
-            this.recordTree?.selectDefaultNode();
-            this.emitState();
-          }
-        } else {
-          // First arrival on this patient. Selects the patient root by default (requirement change —
-          // see `selectDefaultNode()`'s own doc comment), so the pane is never blank before the user has
-          // clicked anything.
-          this.recordTree?.selectDefaultNode();
-        }
-        // AB#1766513: applied LAST, deliberately after selection restore, not before. `selectNodeByKey`
-        // above calls `expandAncestorsOf`, which unconditionally forces every root open (its own,
-        // pre-existing contract: a restored selection must never come back hidden inside a collapsed
-        // ancestor) — running that first and this after means this is the one that actually sticks, so
-        // a root the user explicitly collapsed (Collapse All) doesn't get silently re-opened by the
-        // selection restore that happens to run after it. Safe to apply last even when the selection is
-        // nested deep: whichever ancestors were open when the user selected that node are exactly the
-        // ancestors this snapshot already has recorded as expanded (selecting a node only ever happens
-        // while it — and therefore its whole ancestor chain — is visible), so this never re-collapses an
-        // ancestor `expandAncestorsOf` just opened for a real reason. Gated on `options.reselect` (never
-        // a fresh patient selection) precisely so `applyExpandedKeys` never has to guess whether an empty
-        // `restoredExpandedKeys` means "nothing persisted yet" or "the user collapsed everything" — only
-        // a genuine restore reaches it at all.
-        if (options.reselect) {
-          this.recordTree?.applyExpandedKeys(this.restoredExpandedKeys);
-          // Re-confirms the just-restored expansion (and selection) immediately, rather than leaving
-          // the shell's persisted snapshot stale until the user's next unrelated interaction happens to
-          // call `emitState()` again.
-          this.emitState();
-        }
-        this.cd.detectChanges();
+        this.finishTreeLoad(nodeKey, rowIndex, options);
       },
       error: (err) => {
         this.loadingTree.set(false);
@@ -798,6 +779,89 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
         this.cd.detectChanges();
       },
     });
+  }
+
+  /**
+   * Re-selects the restored node/row (or falls back to the default) and re-applies the restored
+   * expand/collapse state, once the tree payload — fresh off the server or, since AB#1778083,
+   * restored straight from the cached {@link RecordDeleteState.tree} — is sitting in `this.tree()`
+   * and the child `PdmRecordTreeComponent` has rebuilt its nodes from it.
+   *
+   * Split out of {@link loadTree}'s own `next` handler so the cache-restore path in `ngOnInit` can
+   * reuse the exact same reselect/re-expand logic without needing a server round trip of its own.
+   *
+   * @param nodeKey the node to reselect, read from `selectedNodeKey()` **before** either caller's own
+   *   re-entrant mutation of it (`loadTree`'s own comment on why; the cache-restore path has the same
+   *   requirement since `selectNodeByKey` below re-enters `onNodeSelected`).
+   * @param rowIndex likewise, read before either caller's own mutation.
+   */
+  private finishTreeLoad(nodeKey: string, rowIndex: number, options: { reselect: boolean }): void {
+    if (options.reselect && nodeKey) {
+      this.selectedNodeKey.set(nodeKey);
+      // Handed over before the emission, not after — `onNodeSelected` runs synchronously inside
+      // `selectNodeByKey` and starts the details load itself.
+      this.pendingRowReselect = rowIndex;
+      if (!this.recordTree?.selectNodeByKey(nodeKey)) {
+        this.pendingRowReselect = -1;
+        // The node is gone (deleted here, or by another session). Drop the stale scope rather than
+        // leaving a description on screen for a record that no longer exists.
+        this.clearSelection();
+        // Land on the deleted node's own parent, not the patient root — the user was working inside
+        // that branch of the tree and a post-delete jump all the way back to the top is disorienting.
+        // `parentKeyOf` reuses the same positional-key scheme `expandAncestorsOf` already relies on,
+        // so the parent folder (still present — only the one node under it was deleted) resolves
+        // correctly even though sibling positions after the deleted node may have shifted.
+        const parentKey = this.parentKeyOf(nodeKey);
+        if (!parentKey || !this.recordTree?.selectNodeByKey(parentKey)) {
+          // No parent to land on (a top-level folder with no patient root above it, or the parent
+          // itself is also gone) — only then fall back to the default node.
+          this.recordTree?.selectDefaultNode();
+        }
+        this.emitState();
+      }
+    } else {
+      // First arrival on this patient. Selects the patient root by default (requirement change —
+      // see `selectDefaultNode()`'s own doc comment), so the pane is never blank before the user has
+      // clicked anything.
+      this.recordTree?.selectDefaultNode();
+    }
+    // AB#1766513: applied LAST, deliberately after selection restore, not before. `selectNodeByKey`
+    // above calls `expandAncestorsOf`, which unconditionally forces every root open (its own,
+    // pre-existing contract: a restored selection must never come back hidden inside a collapsed
+    // ancestor) — running that first and this after means this is the one that actually sticks, so
+    // a root the user explicitly collapsed (Collapse All) doesn't get silently re-opened by the
+    // selection restore that happens to run after it. Safe to apply last even when the selection is
+    // nested deep: whichever ancestors were open when the user selected that node are exactly the
+    // ancestors this snapshot already has recorded as expanded (selecting a node only ever happens
+    // while it — and therefore its whole ancestor chain — is visible), so this never re-collapses an
+    // ancestor `expandAncestorsOf` just opened for a real reason. Gated on `options.reselect` (never
+    // a fresh patient selection) precisely so `applyExpandedKeys` never has to guess whether an empty
+    // `restoredExpandedKeys` means "nothing persisted yet" or "the user collapsed everything" — only
+    // a genuine restore reaches it at all.
+    if (options.reselect) {
+      // AB#1778083. `applyExpandedKeys` now applies across several animation frames (so a
+      // restored Expand-All doesn't replay the same mass-mount freeze on every return to the
+      // pill) — `emitState()` has to wait for its `onDone`, not run immediately after, or it
+      // would re-confirm an incomplete, mid-batch snapshot back into the persisted state.
+      this.recordTree?.applyExpandedKeys(this.restoredExpandedKeys, () => this.emitState());
+    }
+    this.cd.detectChanges();
+  }
+
+  /**
+   * The owning folder's key for a positional node key — `'n-0-3-1'` → `'n-0-3'` — the same prefix scheme
+   * `PdmRecordTreeComponent.expandAncestorsOf` already relies on. A top-level folder (`'n-0'`, exactly
+   * two segments) has no folder-level parent of its own; its parent is the whole-patient root, whose key
+   * (`'n-patient'`) is deliberately outside this prefix chain (see `PdmRecordTreeComponent.toPatientRootNode`).
+   * `''` for a key with no recoverable parent at all (empty/malformed), so the caller falls back to
+   * {@link PdmRecordTreeComponent.selectDefaultNode}.
+   */
+  private parentKeyOf(key: string): string {
+    const parts = key.split('-');
+    if (parts.length < 2) {
+      return '';
+    }
+    return parts.length === 2 ? 'n-patient' : parts.slice(0, -1).join('-');
   }
 
   /** A tree node was selected in the child pane. */
@@ -1233,11 +1297,13 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * - **`EpInfo` is a string**, and can be a composite subscript (`'67,1,2,'`). Coercing it to a number
    *   truncates it to `67` and irreversibly deletes a different record.
    *
-   * **Access-log timing, per explicit product direction (superseding the entry/exit pairing legacy's
-   * own `DeleteNode()` uses, and this screen used to reproduce):** the access-log API is invoked **only**
-   * once the delete API itself has reported success — never before the delete, and never on a failed or
-   * refused attempt. There is no pre-delete "entry" log and no failure-path audit row; a failed delete
-   * is surfaced to the user but leaves no access-log entry at all. See {@link logDeleteOutcome}.
+   * **Access-log timing differs by scope, per explicit product direction.** For encounter/episodes/
+   * episode scopes: the access-log API is invoked only once the delete API itself has reported success
+   * — never before the delete, never on a failed/refused attempt. See {@link onDeleteSucceeded}.
+   * **Whole-patient scope is the one exception**: {@link logDeleteOutcome} is called **first**, here,
+   * and `deleteRequestFor`'s request is only issued once that log call succeeds — patient-level only,
+   * because that is the one scope where the record itself is gone by the time a post-delete log could
+   * otherwise capture it.
    *
    * **CF-034 — the delete request is deliberately NOT on `subSink`.** `subSink` is unsubscribed by
    * `MidasTabComponent.ngOnDestroy`, and this tab is destroyed by an ordinary tab switch, not only by
@@ -1266,6 +1332,25 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
     this.deletionCount.update((count) => count + 1);
 
+    if (scope.kind === 'patient') {
+      // Patient-level only: log first, call the actual delete only once that log call succeeds.
+      this.logDeleteOutcome(scope).subscribe({
+        next: () => this.issueDeleteRequest(scope, request),
+        error: (err) => {
+          this.deleting.set(false);
+          console.error('Unable to write the pre-delete audit log; delete not attempted', err);
+          this.refusalMessage.set(DELETE_TRANSPORT_ERROR_MESSAGE);
+          this.toastService.ErrorToast(DELETE_TRANSPORT_ERROR_HEADER, DELETE_TRANSPORT_ERROR_MESSAGE);
+          this.syncView();
+        },
+      });
+      return;
+    }
+
+    this.issueDeleteRequest(scope, request);
+  }
+
+  private issueDeleteRequest(scope: DeleteScope, request: Observable<RecordDeleteResult>): void {
     request.subscribe({
       next: (result) => {
         this.deleting.set(false);
@@ -1285,7 +1370,9 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
           const message = result?.IsRefusal ? reason : deletionFailedMessage(reason);
           this.refusalMessage.set(message);
           // No access-log call here, per the explicit "only on success" direction above — a failed or
-          // refused delete leaves no audit row.
+          // refused delete leaves no audit row. (Patient scope already posted its log *before* this
+          // call ran — see `performDelete` — so this branch is unreachable for that scope's own log,
+          // which is unaffected by what the delete itself does.)
           if (!this.viewDestroyed) {
             this.openMessage(RECORD_DELETE_TITLE, messageToHtml(message), MessageIcon.error);
           }
@@ -1352,50 +1439,56 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   // ---------------------------------------------------------------------------
 
   /**
-   * The post-delete audit log — invoked **only** on a successful delete, per explicit product
-   * direction superseding legacy's own entry+exit pairing (`PatDelete.vb`'s `DeleteNode()` writes an
-   * "Access" entry log before every delete and an "Access"-or-"Delete" exit log after; this screen now
-   * writes neither on a failed/refused attempt, and writes exactly one row — `Action: Delete`,
-   * `DataSaved: true` — on success).
+   * The delete audit log. For encounter/episodes/episode scopes this is invoked **after** a successful
+   * delete (see {@link onDeleteSucceeded}) and writes exactly one row — `Action: Delete`, `DataSaved:
+   * true`. For a **whole-patient delete**, `performDelete` calls this method **first**, before the
+   * delete request is issued, and only proceeds to the delete once this call succeeds — see
+   * `performDelete`'s own class doc. Either way the row shape is identical; only the timing differs.
    *
-   * OIDs: both `PatientOID`/`EncounterOID` zero for a whole-patient delete (the patient is gone, so an
-   * OID pointing at it would dangle), `EncounterOID` zero for a whole-encounter delete (same reason),
-   * otherwise both carried from the scope. `DataDeletedUsingFunction` is set by
-   * `setAccessLogAction(Delete, …)`; legacy does not set it, and it is kept as this codebase's
-   * delete-audit convention.
+   * OIDs: `PatientOID` and `OID` are **always zero** — confirmed by live reproduction: a non-zero
+   * `PatientOID` makes the server-side write silently fail (200 OK, no row), and a non-zero `OID`
+   * referencing the shell's own tab-open Access log causes the server to update that row instead of
+   * inserting a separate Delete row (collapsing two log entries into one). `EncounterOID` is zero for a
+   * whole-patient or whole-encounter delete (the encounter itself, like the patient, no longer exists to
+   * point at), otherwise carried from the scope. `NonPatientName` carries the patient's display name —
+   * `PatientOID` being zero means nothing can resolve the name by OID afterward.
    *
-   * Not routed through `subSink`: the record has already been deleted, and a teardown that cancelled
-   * the POST would lose the audit trail for a change that did happen.
+   * Returns an `Observable<boolean>` — `true` once the row either posts or is determined to not apply
+   * (not logged in, or `Action === null`) — so `performDelete`'s patient-scope gate always has something
+   * to subscribe to; it never emits `false`, only `error` on a genuine transport/exception failure.
+   *
+   * Not routed through `subSink` for the post-success call: the record has already been deleted, and a
+   * teardown that cancelled the POST would lose the audit trail for a change that did happen.
    */
-  private logDeleteOutcome(scope: DeleteScope): void {
+  private logDeleteOutcome(scope: DeleteScope): Observable<boolean> {
     if (!this.isLoggedIn()) {
-      return;
+      return of(true);
     }
 
-    const isPatientScope = scope.kind === 'patient';
     const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Delete, 0, GetDefaultAccessLog());
     accessLog.FunctionCode = MidasFunctions.PTDEL;
     accessLog.PatDeleteGlobal = resolveAuditGlobal(scope);
     accessLog.OID = 0;
     accessLog.EntryLog = true;
     accessLog.DataSaved = true;
+    accessLog.PatientOID = scope.patOID;
 
-    if (isPatientScope) {
-      accessLog.PatientOID = 0;
-      accessLog.EncounterOID = 0;
-    } else {
-      accessLog.PatientOID = scope.patOID;
-      // `MENC` deleted the encounter itself, so there is no encounter left to point at.
-      accessLog.EncounterOID = scope.kind === 'encounter' ? 0 : scope.encOID;
-    }
+    // Zero for a whole-patient or whole-encounter delete: the encounter itself no longer exists to
+    // point at (`MENC` deleted it), same reasoning as the patient OID above but for the encounter.
+    accessLog.EncounterOID = scope.kind === 'patient' || scope.kind === 'encounter' ? 0 : scope.encOID;
 
     if (accessLog.Action === null) {
-      return;
+      return of(true);
     }
 
-    this.accessLogService.addAuditLog(accessLog).subscribe({
-      error: (err) => console.error('Error adding delete audit log', err),
-    });
+    return this.accessLogService.addAuditLog(accessLog).pipe(
+      map((result) => {
+        if (!result) {
+          console.error('Delete audit log was not written (server declined with no error)', accessLog);
+        }
+        return true;
+      })
+    );
   }
 
   private isLoggedIn(): boolean {
@@ -1422,8 +1515,14 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    */
   private onDeleteSucceeded(scope: DeleteScope): void {
     // First, unconditionally, and off `subSink`: the audit row for a deletion that has already
-    // happened. Everything after this point is view state.
-    this.logDeleteOutcome(scope);
+    // happened. Everything after this point is view state. Patient scope is the one exception — its
+    // log already posted *before* the delete ran (`performDelete`), so posting it again here would
+    // double-log.
+    if (scope.kind !== 'patient') {
+      this.logDeleteOutcome(scope).subscribe({
+        error: (err) => console.error('Error adding delete audit log', err),
+      });
+    }
 
     if (this.viewDestroyed) {
       // The delete landed after the tab was torn down (CF-034's window). The audit row is written and
@@ -1459,6 +1558,11 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.selectedRowIndex.set(-1);
     this.source.set(this.selectedNodeKey() ? 'tree' : 'none');
     this.details.set(null);
+    // Captured fresh off the live tree, not left to whatever `restoredExpandedKeys` happened to hold
+    // (which is only ever populated by a pill restore, `applyState`) — `loadTree`'s `reselect: true`
+    // branch applies this snapshot after the refetch, so without this the tree would collapse to just
+    // the reselected node's ancestor chain on every in-session delete.
+    this.restoredExpandedKeys = this.recordTree?.getExpandedKeys() ?? [];
     this.emitState();
     this.deleteSucceeded.emit();
     this.loadTree(patientOID, { reselect: true });
@@ -1510,6 +1614,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       // node's own chevron never touch a signal on this component, only `PdmRecordTreeComponent`'s own
       // `nodes()` — this is the one place that state gets pulled into what the shell persists (AB#1766513).
       expandedNodeKeys: this.recordTree?.getExpandedKeys() ?? [],
+      // AB#1778083. Persisted now — see `RecordDeleteState.tree`'s own doc for why.
+      tree: this.tree(),
       selectedRowIndex: this.selectedRowIndex(),
       source: this.source(),
       // The resolved scope, so the D-3 line and Delete are correct the instant the pill reopens rather
@@ -1543,6 +1649,12 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.restoredExpandedKeys = Array.isArray(state?.expandedNodeKeys)
       ? state.expandedNodeKeys.map((key) => `${key}`)
       : [];
+    // AB#1778083. A malformed/tampered value (not a plain object) falls back to `null` rather than
+    // handing something unexpected to `PdmRecordTreeComponent`'s `[tree]` setter — `ngOnInit`'s own
+    // `this.tree()` check then takes the refetch path exactly as it would for a genuinely empty cache.
+    this.tree.set(
+      state?.tree && typeof state.tree === 'object' && !Array.isArray(state.tree) ? state.tree : null
+    );
     this.selectedRowIndex.set(Number(state?.selectedRowIndex) >= 0 ? Number(state.selectedRowIndex) : -1);
     this.source.set(
       state?.source === 'tree' || state?.source === 'list' || state?.source === 'none' ? state.source : 'none'

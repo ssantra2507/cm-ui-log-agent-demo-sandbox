@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { SidebarComponent } from './sidebar.component';
-import { NO_ERRORS_SCHEMA, ElementRef } from '@angular/core';
+import { NO_ERRORS_SCHEMA, ElementRef, EventEmitter } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { CoreService } from 'src/cm-services/core/core.service';
@@ -46,6 +46,9 @@ describe('SidebarComponent', () => {
     isAppModeCM: jasmine.createSpy('isAppModeCM').and.returnValue(true),
     isFunctionSupported: jasmine.createSpy('isFunctionSupported').and.returnValue(true),
     setSideBarState: jasmine.createSpy('setSideBarState'),
+    // AB#1780622: ngOnInit subscribes to this to re-run getUserFavorites() once the site auth mode
+    // resolves, since Favorites renders on shell init and may run before that HTTP round trip lands.
+    siteAuthTypeResolved: new EventEmitter<void>(),
   };
 
   const reminderNoteServiceMock = {
@@ -440,6 +443,18 @@ describe('SidebarComponent', () => {
       tick(200);
       expect(component.listRefDashboards.nativeElement.selectedKey).toBe(5);
     }));
+
+    // AB#1780622: Favorites renders on shell init, which can run before the site auth mode's own HTTP
+    // round trip resolves — re-running getUserFavorites() once siteAuthTypeResolved fires is what
+    // lets a Security Parameters favorite present at that first, too-early pass still get dropped.
+    it('re-runs getUserFavorites() when siteAuthTypeResolved emits', () => {
+      component.ngOnInit();
+      spyOn(component, 'getUserFavorites');
+
+      authServiceMock.siteAuthTypeResolved.emit();
+
+      expect(component.getUserFavorites).toHaveBeenCalled();
+    });
   });
 
   // ════════════════════════════════════════════

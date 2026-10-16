@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { TableModule } from 'primeng/table';
 import { revalidateRow } from 'src/cm-core/classes/grid-messages';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
@@ -19,7 +18,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   standalone: true,
   templateUrl: './restrictions-grid.component.html',
   styleUrls: ['./restrictions-grid.component.scss'],
-  imports: [CommonModule, ReactiveFormsModule, TableModule, TooltipModule, CmCoreModule],
+  imports: [CommonModule, ReactiveFormsModule, TooltipModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class RestrictionsGridComponent {
@@ -29,10 +28,16 @@ export class RestrictionsGridComponent {
   @Output() readonly addRow = new EventEmitter<void>();
   @Output() readonly removeRow = new EventEmitter<number>();
 
-  readonly dictionary = 'IndicatorRestriction';
-
   protected asGroup(row: AbstractControl): UntypedFormGroup {
     return row as UntypedFormGroup;
+  }
+
+  /** The browse field's own text when restrictions exist — comma-joined names, truncated by the field's CSS. */
+  protected summaryText(): string {
+    return (this.rows?.controls ?? [])
+      .map((row) => `${row.get('IndicatorRestrictions')?.value?.Name ?? ''}`)
+      .filter((name) => !!name)
+      .join(', ');
   }
 
   protected duplicateMessage(): string {

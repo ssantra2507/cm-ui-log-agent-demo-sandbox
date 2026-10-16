@@ -1,0 +1,31 @@
+<div class="rip-tab" data-testid="rip-delete-tab">
+  <div class="rip-tab__body">
+    <cm-rip-option-rail
+      class="rip-tab__rail"
+      ariaLabel="Delete options"
+      testId="rip-delete-rail"
+      [groups]="railGroups"
+      [selected]="selectedOption()"
+      (selectedChange)="selectOption($any($event))"
+    ></cm-rip-option-rail>
+
+    <div class="rip-tab__content">
+      <div class="rip-tab__title" data-testid="rip-delete-title">{{ optionLabels[selectedOption()] }}</div>
+
+      <cm-rip-note type="warning" [message]="callout()" testId="rip-delete-callout"></cm-rip-note>
+      @if (selectedOption() === 'Focus') {
+        <cm-rip-note [message]="focusNote" testId="rip-delete-focus-note"></cm-rip-note>
+      }
+
+      <cm-rip-term-grid
+        class="rip-tab__grid"
+        [spec]="spec()"
+        [rows]="gridArray(selectedOption())"
+        [readOnly]="readOnly()"
+        testId="rip-delete-grid-0"
+        (add)="onAdd()"
+        (remove)="onRemove($event)"
+      ></cm-rip-term-grid>
+    </div>
+  </div>
+</div>

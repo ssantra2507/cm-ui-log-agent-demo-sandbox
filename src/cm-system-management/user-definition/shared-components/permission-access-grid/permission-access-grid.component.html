@@ -17,11 +17,9 @@
   </div>
 
   <!--
-    [virtualScroll] re-enabled (AB#1772716/AB#1772723 follow-up) — all 7 tabs mount at once, so an
-    un-virtualized grid rendered every row on page load, slowing it down. itemSize=44 matches the real
-    row height (was wrongly 36). Needs &__body to have a definite height (never `auto`), same as this
-    grid's original blank-render issue inside Facilities/Payers.
-    dataKey="OID" stops scroll flicker — keys rows by identity instead of position.
+    [virtualScroll] conditionally enabled via @Input() — for small datasets (< 50 items), virtual scroll is
+    unnecessary and blocks flex-fill layouts. itemSize=44 matches the real row height. When virtual scroll is on,
+    &__body needs a definite height (never `auto`). dataKey="OID" stops scroll flicker.
   -->
   <div class="permission-grid__body">
     <p-table
@@ -29,7 +27,7 @@
       dataKey="OID"
       [scrollable]="true"
       scrollHeight="flex"
-      [virtualScroll]="true"
+      [virtualScroll]="useVirtualScroll"
       [virtualScrollItemSize]="44"
       styleClass="p-datatable-sm permission-grid__table"
       [attr.data-testid]="testId ? testId + '-table' : null"

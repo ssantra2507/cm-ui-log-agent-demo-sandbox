@@ -1,9 +1,18 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormArray, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { IndicatorsGridComponent } from './indicators-grid.component';
 
 /** Builds a row shaped like `IndicatorProfileEditorComponent.buildIndicatorRow`'s output. */
 const buildRow = (
-  opts: { isLabel?: boolean; indicatorValid?: boolean; color?: string; fontName?: string } = {}
+  opts: {
+    isLabel?: boolean;
+    indicatorValid?: boolean;
+    color?: string;
+    fontName?: string;
+    fontStyle?: string;
+    fontSize?: string;
+  } = {}
 ): UntypedFormGroup =>
   new UntypedFormGroup({
     Indicator: new UntypedFormControl(
@@ -13,8 +22,8 @@ const buildRow = (
     LinesToSkip: new UntypedFormControl(''),
     LabelText: new UntypedFormControl(''),
     FontName: new UntypedFormControl(opts.fontName ?? ''),
-    FontStyle: new UntypedFormControl(''),
-    FontSize: new UntypedFormControl(''),
+    FontStyle: new UntypedFormControl(opts.fontStyle ?? ''),
+    FontSize: new UntypedFormControl(opts.fontSize ?? ''),
     Color: new UntypedFormControl(opts.color ?? ''),
     FontScript: new UntypedFormControl(''),
     SubHeading: new UntypedFormControl(''),
@@ -108,6 +117,42 @@ describe('IndicatorsGridComponent', () => {
     // Neither set.
     it('should return false when the row has neither Color nor FontName', () => {
       expect(component['hasFormatting'](buildRow())).toBeFalse();
+    });
+  });
+
+  describe('rowStyle', () => {
+    // Decodes the row's hidden Color/FontStyle/FontSize columns (CF-018) into the inline style its text cell
+    // renders with — Display properties writes those columns live, so the grid cell changes with it.
+    it('should decode a hex Color to the inline color', () => {
+      expect(component['rowStyle'](buildRow({ color: '&hff0000' }))).toEqual(
+        jasmine.objectContaining({ color: '#ff0000' })
+      );
+    });
+
+    it('should default to black when Color is empty', () => {
+      expect(component['rowStyle'](buildRow())).toEqual(jasmine.objectContaining({ color: '#000000' }));
+    });
+
+    it('should map a Bold FontStyle to font-weight 700', () => {
+      expect(component['rowStyle'](buildRow({ fontStyle: 'Bold' }))).toEqual(
+        jasmine.objectContaining({ 'font-weight': '700' })
+      );
+    });
+
+    it('should map a non-Bold FontStyle to font-weight 400', () => {
+      expect(component['rowStyle'](buildRow({ fontStyle: 'Italic' }))).toEqual(
+        jasmine.objectContaining({ 'font-weight': '400' })
+      );
+    });
+
+    it('should convert FontSize from points to pixels at 4/3', () => {
+      expect(component['rowStyle'](buildRow({ fontSize: '12' }))).toEqual(
+        jasmine.objectContaining({ 'font-size': '16px' })
+      );
+    });
+
+    it('should fall back to the default 8.25pt font size when FontSize is empty', () => {
+      expect(component['rowStyle'](buildRow())).toEqual(jasmine.objectContaining({ 'font-size': '11px' }));
     });
   });
 
@@ -238,6 +283,84 @@ describe('IndicatorsGridComponent', () => {
       const event = jasmine.createSpyObj<Event>('Event', ['stopPropagation']);
       component['stop'](event);
       expect(event.stopPropagation).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // RENDERED TEMPLATE — the indicator cell is plain text now, not `cm-dictionary`, and (unlike LabelText/
+  // LinesToSkip) carries no `stop($event)`, so a click on it bubbles to the row and opens Display properties.
+  // ---------------------------------------------------------------------------
+  describe('indicator cell (rendered)', () => {
+    let fixture: ComponentFixture<IndicatorsGridComponent>;
+    let host: IndicatorsGridComponent;
+
+    beforeEach(async () => {
+      await TestBed.configureTestingModule({ imports: [IndicatorsGridComponent] }).compileComponents();
+      fixture = TestBed.createComponent(IndicatorsGridComponent);
+      host = fixture.componentInstance;
+    });
+
+    it('should render the Indicator term\'s Name as plain text, with no cm-dictionary lookup', () => {
+      host.rows = new UntypedFormArray([buildRow()]);
+      fixture.detectChanges();
+
+      const cell = fixture.debugElement.query(By.css('.ipd-grid__indicator-cell'));
+      expect(cell).not.toBeNull();
+      expect(cell.nativeElement.textContent).toContain('Falls');
+      expect(fixture.debugElement.query(By.css('cm-dictionary'))).toBeNull();
+    });
+
+    // The behavior fix: this cell no longer calls `stop($event)`, so the row's own (click) — onRowClick —
+    // receives the bubbled event and emits rowSelected (opens Display properties).
+    it('should emit rowSelected when the indicator cell itself is clicked', () => {
+      host.rows = new UntypedFormArray([buildRow()]);
+      fixture.detectChanges();
+      spyOn(host.rowSelected, 'emit');
+
+      const cell = fixture.debugElement.query(By.css('.ipd-grid__indicator-cell'));
+      cell.nativeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(host.rowSelected.emit).toHaveBeenCalledWith(0);
+    });
+
+    // Label cell is plain text too (prototype's bold "New Label" default), not an inline cm-text input —
+    // editing moved to the Display properties panel, same as the indicator cell's own fix.
+    it('should render the label cell as plain text (no cm-text), falling back to "New Label" when blank', () => {
+      host.rows = new UntypedFormArray([buildRow({ isLabel: true })]);
+      fixture.detectChanges();
+
+      const cell = fixture.debugElement.query(By.css('.ipd-grid__label-cell'));
+      expect(cell).not.toBeNull();
+      expect(cell.nativeElement.textContent).toContain('New Label');
+      expect(cell.query(By.css('cm-text'))).toBeNull();
+    });
+
+    // Label row path matches the indicator cell's own fix: the label cell is plain text with no
+    // stop($event), so its click bubbles to the row handler and opens Display properties too.
+    it('should emit rowSelected when a label row\'s label cell is clicked', () => {
+      host.rows = new UntypedFormArray([buildRow({ isLabel: true })]);
+      fixture.detectChanges();
+      spyOn(host.rowSelected, 'emit');
+
+      const cell = fixture.debugElement.query(By.css('.ipd-grid__label-cell'));
+      cell.nativeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(host.rowSelected.emit).toHaveBeenCalledWith(0);
+    });
+
+    // The skip-column cell still calls stop($event) too — unaffected by this change.
+    it('should NOT emit rowSelected when the "No. of lines to skip" cell is clicked', () => {
+      host.rows = new UntypedFormArray([buildRow()]);
+      fixture.detectChanges();
+      spyOn(host.rowSelected, 'emit');
+
+      const cell = fixture.debugElement.query(By.css('.ipd-grid__skip-col'));
+      cell.nativeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(host.rowSelected.emit).not.toHaveBeenCalled();
     });
   });
 });

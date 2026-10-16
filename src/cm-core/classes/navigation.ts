@@ -81,6 +81,34 @@ const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: {
       mountedRoutePrefix: '/patient-data-management',
       skipPreNavigationLockCheck: true,
     },
+    {
+      // Rule & Indicator Processing (14.5): one page for STP (Indicator Processing) and STPW (Worklist/Rule
+      // Processing), legacy IndicatorProc.vb. A launch with the sibling code while the pill is open must
+      // focus that pill (on the code's opening option) rather than open a second one (CF-035) —
+      // `mountedRoutePrefix` because the page can be navigated away from while its pill stays open.
+      // `skipPreNavigationLockCheck`: legacy takes no lock on this form (decision T0.13) and there is no
+      // IDView to fall back to, so the pre-navigation modal could only strand the user (CF-024).
+      shell: 'RuleIndicatorProcessing',
+      codes: [MidasFunctions.STP, MidasFunctions.STPW],
+      mountedRoutePrefix: '/rule-indicator-processing',
+      skipPreNavigationLockCheck: true,
+    },
+    {
+      // Worklist / Rule Definition (14.4, STDW). Single code — no sibling to switch to, so this entry
+      // exists only for `skipPreNavigationLockCheck`. Unlike MPS/`ProcessorStatusMonitor`, whose
+      // `GlobalReference` is the fictitious string 'MPS' that nothing ever locks, this shell's
+      // `GlobalReference: ['MIDIC']` (care-management-functions.ts `WorklistRuleDefinition`) is the
+      // REAL legacy global `SmarTrackDefnGet` locks on `^MIDIC(136)` when a rule is opened. Without the
+      // skip, the pre-navigation check tests whether SmarTrackRules OID 1 is locked under that same
+      // global/MidFMNumber pair — a false positive whenever any session (Angular or the legacy client)
+      // genuinely has rule OID 1 open — and with no IDView to fall back to, "Open as Read-Only" only
+      // offers the generic "Available in desktop application only" toast and strands the launch. The
+      // rule actually chosen is picked inside the page, after launch, so this page answers lock
+      // contention itself from its own GET's `LockMessage` (CF-024), same as PatientDataManagement above.
+      shell: 'WorklistRuleDefinition',
+      codes: [MidasFunctions.STDW],
+      skipPreNavigationLockCheck: true,
+    },
   ];
 
 /** Navigation class used for centralizing navigation functionality. */

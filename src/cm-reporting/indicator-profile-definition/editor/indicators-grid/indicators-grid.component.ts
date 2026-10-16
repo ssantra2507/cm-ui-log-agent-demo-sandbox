@@ -3,10 +3,10 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
-import { DictFilter, MidasFunctions } from 'projects/cm-midas-api';
 import { HIDDEN_INVALID_ROW_MESSAGE, hasInvalidRow, revalidateRow } from 'src/cm-core/classes/grid-messages';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { decodeLegacyColor, isBold, parseFontSize } from '../indicator-profile-format';
 
 /**
  * The profile's **Indicators** grid — legacy `grdIndicators` (`IndicatorProfileDefn.vb:440-490`).
@@ -50,9 +50,6 @@ export class IndicatorsGridComponent {
   @Output() readonly rowSelected = new EventEmitter<number>();
   @Output() readonly reordered = new EventEmitter<{ dragIndex: number; dropIndex: number }>();
 
-  readonly dictionary = 'SmarTrackRules';
-  readonly indicatorFilter = DictFilter.IndicatorProfileDefnRuleType;
-  readonly functionCode = MidasFunctions.DINP;
   readonly hiddenInvalidRowMessage = HIDDEN_INVALID_ROW_MESSAGE;
 
   /** CF-021: set when Add is refused, so a lone `required` error renders without a save attempt. */
@@ -77,6 +74,19 @@ export class IndicatorsGridComponent {
   /** True when the row carries any print formatting — shown as a small marker so it is discoverable. */
   protected hasFormatting(row: AbstractControl): boolean {
     return !!(row?.get('Color')?.value || row?.get('FontName')?.value);
+  }
+
+  /**
+   * Decodes the row's hidden `Color`/`FontStyle`/`FontSize` columns (CF-018, `indicator-profile-format.ts`) into
+   * the inline style its text cell renders with — the Display-properties panel writes those columns live, so the
+   * grid cell changes as the panel's own preview does, with no separate "apply to grid" step.
+   */
+  protected rowStyle(row: AbstractControl): Record<string, string> {
+    return {
+      color: decodeLegacyColor(row?.get('Color')?.value as string),
+      'font-weight': isBold(row?.get('FontStyle')?.value as string) ? '700' : '400',
+      'font-size': `${parseFontSize(row?.get('FontSize')?.value as string) * (4 / 3)}px`,
+    };
   }
 
   protected hasHiddenInvalidRow(): boolean {

@@ -6,6 +6,7 @@ import {
   DictFilter,
   Dictionary,
   DictLookupResults,
+  DictTerm,
   IndicatorProfileService as IndicatorProfileApiService,
   IndicatorProfiles,
   IndicatorProfilesCrosstabVariables,
@@ -86,8 +87,12 @@ export class IndicatorProfileDefnService {
   static readonly MAX_TO_RETURN = 10000;
   static readonly PAGE_SIZE = 500;
 
-  /** `SortColumn` indexes the Cache DataSet's columns: 0 = OID, 1 = Code, 2 = Description (Name). */
-  private static readonly SORT_COLUMN_INDEX: Record<IndicatorProfileSortField, number> = { Code: 1, Name: 2 };
+  /**
+   * `SortColumn` indexes the Cache DataSet's columns: 0 = OID, 1 = Code, 2 = Description (Name). This DataSet
+   * carries no `LastModified` column, so that sort field (client-side only, the landing grid's `rows()`) has
+   * no entry here — `searchProfiles` falls back to Name for it.
+   */
+  private static readonly SORT_COLUMN_INDEX: Partial<Record<IndicatorProfileSortField, number>> = { Code: 1, Name: 2 };
 
   // ---------------------------------------------------------------------------
   // Landing list — dictionary IndicatorProfiles_137 through the shared lookup
@@ -121,7 +126,7 @@ export class IndicatorProfileDefnService {
           UserOID: this.authenticationService.getUser()?.OID ?? 0,
           EpisodeOID: 0,
           Fetch: DictFetch.DefaultValue,
-          SortColumn: IndicatorProfileDefnService.SORT_COLUMN_INDEX[sortField],
+          SortColumn: IndicatorProfileDefnService.SORT_COLUMN_INDEX[sortField] ?? 2,
           SortColumnDirection: sortOrder === 1 ? SortColumnDirection.Ascending : SortColumnDirection.Descending,
           SearchColumn: 'Both',
         },
@@ -147,6 +152,10 @@ export class IndicatorProfileDefnService {
    * `DateLastUpdate` for this display-fields set) is what `toProfileRows` reads `Title`/`LastModified` from;
    * the plain `DictionaryService.getDictionary` default (`toPagedProfiles`) still gets blank cells, which is why
    * this is a new method rather than a parameter on the old one.
+   *
+   * Passes `paging=false` deliberately: `getDictionary` injects its own `DictLookupDefaultPageSize` (e.g. 50)
+   * onto `PageSize` whenever `paging` is true and no `PageSize` is supplied, which would silently cap this
+   * one-shot call below `MaxToReturn` regardless of how many rows actually matched.
    */
   loadAllProfiles(): Observable<{ items: IndicatorProfileRow[]; truncated: boolean }> {
     return this.dictionaryService
@@ -163,7 +172,7 @@ export class IndicatorProfileDefnService {
           EpisodeOID: 0,
           Fetch: DictFetch.DefaultValue,
         },
-        true
+        false
       )
       .pipe(map((response) => this.toProfileRows(response)));
   }
@@ -222,6 +231,36 @@ export class IndicatorProfileDefnService {
   /** Clears the session crosstab node. */
   ctvClear(): Observable<boolean> {
     return (this.api.indicatorProfileDefnCTVClear() as Observable<boolean>).pipe(map((r) => r === true));
+  }
+
+  /**
+   * Every crosstab variable currently valid for this session's selected indicators — legacy's own
+   * `grdCrosstabVariables.Columns(0).DictLookup.LookupID = SessionID` (`IndicatorProfileDefn.vb:1004`), rebuilt
+   * server-side by `ctvModify`/`ctvClear` as indicators change. Fetched as a single `DictLookupExecute` (no
+   * `PageSize`) rather than per-row, so the editor can render the whole set as a checklist instead of a
+   * pick-one-at-a-time lookup.
+   */
+  listAvailableCrosstabVariables(): Observable<DictTerm[]> {
+    return this.dictionaryService
+      .getDictionary(Dictionary.IndicatorProfileDefnCrosstabs, { Input: '' }, false)
+      .pipe(
+        map((response) => {
+          const headers: string[] = response?.ColumnHeaders ?? [];
+          const nameIndex = headers.findIndex((header) => header?.toUpperCase() === 'DESCRIPTION');
+          const nameHeader = headers[nameIndex >= 0 ? nameIndex : 0];
+          const codeHeader = headers.find((header) => header?.toUpperCase() === 'CODE');
+          const rows = (response?.Results?.Dict ?? []) as unknown as Record<string, string>[];
+          return rows
+            .map(
+              (row): DictTerm => ({
+                OID: Number(row?.OID ?? 0) || 0,
+                Name: String(row?.DisplayValue ?? (nameHeader ? row?.[nameHeader] ?? '' : '')).trim(),
+                Code: codeHeader ? String(row?.[codeHeader] ?? '') : '',
+              })
+            )
+            .filter((term) => term.OID > 0);
+        })
+      );
   }
 
   /** How the "Values for <x>" dictionary list must be looked up for a crosstab variable. */
@@ -345,7 +384,8 @@ export class IndicatorProfileDefnService {
     const nameHeader = headers[nameIndex >= 0 ? nameIndex : 0];
     const codeHeader = headers.find((header) => header?.toUpperCase() === 'CODE');
     const titleHeader = headers.find((header) => header?.toUpperCase() === 'TITLE');
-    const lastModifiedHeader = headers.find((header) => header?.toUpperCase() === 'LASTMODIFIED');
+    // Cache returns this header as "Last Modified" (with a space), not "LastModified".
+    const lastModifiedHeader = headers.find((header) => header?.toUpperCase().replace(/\s+/g, '') === 'LASTMODIFIED');
 
     const items = rows
       .map(

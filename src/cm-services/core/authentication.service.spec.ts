@@ -128,9 +128,12 @@ function buildMocks() {
 
   const sessionStorageMock = jasmine.createSpyObj('SessionStorageService', [
     'getItemAsString',
+    'getItemAsValue',
+    'setItem',
     'clear',
   ]);
   sessionStorageMock.getItemAsString.and.returnValue(null);
+  sessionStorageMock.getItemAsValue.and.returnValue(false);
 
   const commonPropertiesMock = jasmine.createSpyObj('CommonPropertiesService', [
     'getMidasUser',
@@ -195,6 +198,11 @@ describe('AuthenticationService', () => {
     });
 
     service = TestBed.inject(AuthenticationService);
+    // AB#1780622: getUser() (session-restore path) and setUserToken() (fresh-login path) both now
+    // call cacheSiteAuthType() -> authService.getAuthType() as a side effect. Default every test to a
+    // safe, resolved non-SSO value so a test with no reason to care about auth mode doesn't throw on
+    // an unconfigured spy; tests that DO care override this locally.
+    mocks.authServiceMock.getAuthType.and.returnValue(of('AD'));
   });
 
   // ─── INITIAL STATE ──────────────────────────────────────────────────────────
@@ -264,6 +272,42 @@ describe('AuthenticationService', () => {
       const result = service.getUser();
       expect(mocks.commonPropertiesMock.getMidasUser).toHaveBeenCalled();
       expect(result).toBe(mockMidasUser);
+    });
+
+    // AB#1780622: a page refresh wipes this service's in-memory siteAuthType (only ever set by
+    // setUserToken, which runs on a fresh login, never on a refresh), while the session itself
+    // survives via commonProperties' storage-backed restore above — so this lazy-restore branch is
+    // the only place a refreshed session ever gets its auth type cached again.
+    it('caches the site auth type on a session restored from storage, so isSiteSSO() is not stuck false after a refresh', () => {
+      mocks.commonPropertiesMock.getMidasUser.and.returnValue(mockMidasUser);
+      mocks.authServiceMock.getAuthType.and.returnValue(of('SSO'));
+
+      service.getUser();
+
+      expect(service.isSiteSSO()).toBeTrue();
+    });
+
+    it('does not re-fetch the auth type on a second getUser() call once midasUser is already set', () => {
+      mocks.commonPropertiesMock.getMidasUser.and.returnValue(mockMidasUser);
+      mocks.authServiceMock.getAuthType.and.returnValue(of('AD'));
+
+      service.getUser();
+      mocks.authServiceMock.getAuthType.calls.reset();
+      service.getUser();
+
+      expect(mocks.authServiceMock.getAuthType).not.toHaveBeenCalled();
+    });
+
+    it('does not re-fetch the auth type when it was already cached by an earlier setUserToken (fresh-login) call', () => {
+      mocks.authServiceMock.getAuthType.and.returnValue(of('SSO'));
+      service.setUserToken({ Token: 'tok', User: { ...mockMidasUser } } as any);
+      service['midasUser'] = null; // force getUser() back onto the storage-restore branch
+      mocks.commonPropertiesMock.getMidasUser.and.returnValue(mockMidasUser);
+      mocks.authServiceMock.getAuthType.calls.reset();
+
+      service.getUser();
+
+      expect(mocks.authServiceMock.getAuthType).not.toHaveBeenCalled();
     });
   });
 
@@ -1044,6 +1088,43 @@ describe('AuthenticationService', () => {
       service.setUserToken(authResult, true);
       expect(service.setIdleParameters).toHaveBeenCalled();
     });
+
+    // AB#1780622: setUserToken is the one hook every login path (standard, AD/CWUC, SSO) funnels
+    // through, so it is where the site's auth mode gets cached for isSiteSSO()'s synchronous reads.
+    describe('site auth type caching (AB#1780622)', () => {
+      it('caches the site auth type via getAuthType and makes isSiteSSO() true for SSO', () => {
+        mocks.authServiceMock.getAuthType.and.returnValue(of('SSO'));
+        service.setUserToken(authResult);
+        expect(service.isSiteSSO()).toBeTrue();
+      });
+
+      it('makes isSiteSSO() false for a non-SSO auth type', () => {
+        mocks.authServiceMock.getAuthType.and.returnValue(of('AD'));
+        service.setUserToken(authResult);
+        expect(service.isSiteSSO()).toBeFalse();
+      });
+
+      it('emits siteAuthTypeResolved once the auth type resolves', () => {
+        mocks.authServiceMock.getAuthType.and.returnValue(of('SSO'));
+        const emitted = jasmine.createSpy('siteAuthTypeResolved');
+        service.siteAuthTypeResolved.subscribe(emitted);
+
+        service.setUserToken(authResult);
+
+        expect(emitted).toHaveBeenCalled();
+      });
+
+      it('fails open (isSiteSSO() stays false) when getAuthType errors, and still emits siteAuthTypeResolved', () => {
+        mocks.authServiceMock.getAuthType.and.returnValue(throwError(() => new Error('network')));
+        const emitted = jasmine.createSpy('siteAuthTypeResolved');
+        service.siteAuthTypeResolved.subscribe(emitted);
+
+        service.setUserToken(authResult);
+
+        expect(service.isSiteSSO()).toBeFalse();
+        expect(emitted).toHaveBeenCalled();
+      });
+    });
   });
 
   // ─── CMCleanup ──────────────────────────────────────────────────────────────
@@ -1088,6 +1169,58 @@ describe('AuthenticationService', () => {
       mocks.commonPropertiesMock.setMidasUser.calls.reset();
       service.CMCleanup(true);
       expect(mocks.commonPropertiesMock.setMidasUser).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── isEmergencyAccessActive / applyEmergencyAccessResult ───────────────────
+
+  describe('isEmergencyAccessActive', () => {
+    it('should read from sessionStorage with the EmergencyAccessActive key, defaulting to false', () => {
+      mocks.sessionStorageMock.getItemAsValue.and.returnValue(false);
+      expect(service.isEmergencyAccessActive()).toBeFalse();
+      expect(mocks.sessionStorageMock.getItemAsValue).toHaveBeenCalledWith('EmergencyAccessActive', false);
+    });
+
+    it('should return true when sessionStorage has it set', () => {
+      mocks.sessionStorageMock.getItemAsValue.and.returnValue(true);
+      expect(service.isEmergencyAccessActive()).toBeTrue();
+    });
+  });
+
+  describe('applyEmergencyAccessResult', () => {
+    const authResult: AuthResult = { Token: 'new-tok', User: { ...mockMidasUser } } as any;
+
+    it('should set environmentService.ApiToken from the result Token', () => {
+      service.applyEmergencyAccessResult(authResult, true);
+      expect(mocks.environmentServiceMock.ApiToken).toBe('new-tok');
+    });
+
+    it('should call setUser with the result User', () => {
+      spyOn(service, 'setUser');
+      service.applyEmergencyAccessResult(authResult, true);
+      expect(service.setUser).toHaveBeenCalledWith(authResult.User as MidasUser);
+    });
+
+    it('should persist isActive=true to sessionStorage under the EmergencyAccessActive key', () => {
+      service.applyEmergencyAccessResult(authResult, true);
+      expect(mocks.sessionStorageMock.setItem).toHaveBeenCalledWith('EmergencyAccessActive', true);
+    });
+
+    it('should persist isActive=false to sessionStorage under the EmergencyAccessActive key', () => {
+      service.applyEmergencyAccessResult(authResult, false);
+      expect(mocks.sessionStorageMock.setItem).toHaveBeenCalledWith('EmergencyAccessActive', false);
+    });
+
+    it('should NOT set ApiToken when authResult has no Token', () => {
+      mocks.environmentServiceMock.ApiToken = 'unchanged';
+      service.applyEmergencyAccessResult({ Token: null, User: null } as any, false);
+      expect(mocks.environmentServiceMock.ApiToken).toBe('unchanged');
+    });
+
+    it('should NOT call setUser when authResult has no User', () => {
+      spyOn(service, 'setUser');
+      service.applyEmergencyAccessResult({ Token: 'tok', User: null } as any, false);
+      expect(service.setUser).not.toHaveBeenCalled();
     });
   });
 

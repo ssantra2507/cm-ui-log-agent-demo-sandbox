@@ -11,13 +11,14 @@
   </div>
 
   <div class="ipd-panel__content" [formGroup]="form">
-    <div class="pb-3">
-      <label for="ipdLabelText" class="col-form-label-span pb-1" [class.required]="isLabel()">Label text</label>
+    @if (isLabel()) {
+    <div class="pb-3 form-icon-wrapper">
+      <label for="ipdLabelText" class="col-form-label-span pb-1 required">Label text</label>
       <cm-text
         id="ipdLabelText"
         formControlName="LabelText"
         [maxlength]="80"
-        [readonly]="!isLabel() || isInquiry"
+        [readonly]="isInquiry"
         (onblur)="onLabelTyped()"
         (changed)="onLabelTyped()"
         [cmclass]="showError('LabelText') ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -28,6 +29,7 @@
       <span class="text-invalid pt-1">Enter the label text.</span>
       }
     </div>
+    }
 
     <div class="pb-3">
       <label class="col-form-label-span pb-1 d-block">Text Color</label>
@@ -40,7 +42,7 @@
           [disabled]="isInquiry"
           (input)="onColorPicked($any($event.target).value)"
         />
-        <div class="flex-grow-1">
+        <div class="flex-grow-1 form-icon-wrapper">
           <cm-text
             formControlName="Color"
             [maxlength]="7"
@@ -68,7 +70,7 @@
       ></sympl-radio-group>
     </div>
 
-    <div class="pb-3">
+    <div class="pb-3 form-icon-wrapper">
       <label for="ipdFontSize" class="col-form-label-span pb-1 required">Font size (pt)</label>
       <cm-text
         id="ipdFontSize"
@@ -90,10 +92,5 @@
         <span [ngStyle]="previewStyle()">{{ previewText() || 'Sample text' }}</span>
       </div>
     </div>
-  </div>
-
-  <div class="ipd-panel__footer d-flex justify-content-end">
-    <sympl-primary-button size="sm" type="button" text="Apply" [disabled]="isInquiry" (click)="onApply()">
-    </sympl-primary-button>
   </div>
 </div>

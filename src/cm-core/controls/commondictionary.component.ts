@@ -372,7 +372,13 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
         this.searching = true;
         this.setValueAfterSearch = false;
         let latestSearch = this.valueName;
-        this.getDictionaryAsObservable(this.valueName).subscribe(
+        // AB#1777995 (reopened). Gated on the resolved `UserFunctions` dictionary, not the
+        // `'Favorites'` key specifically — any other consumer of this control searching the same
+        // dictionary hits the identical legacy-caption mismatch and needs the same fallback (see
+        // `DictLookupComponent.loadDictionaryData`'s own copy of this check for the modal path).
+        const isUserFunctionsSearch = this.dictionaryList[this.dictionary] === DictionaryEnum.Favorites;
+        const searchTerm = this.dictionary === 'Favorites' ? this.resolveFavoritesSearchTerm(this.valueName) : this.valueName;
+        this.getDictionaryAsObservable(searchTerm).subscribe(
           (result: DictTerm[]) => {
             this.searching = false;
             if (result) {
@@ -384,7 +390,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
                * known legacy term and merges, deduped by `Code`, before the rename below relabels
                * everything for display. See `DictionaryService.getFavoritesSearchFallbackTerm`.
                */
-              if (this.dictionary === 'Favorites') {
+              if (isUserFunctionsSearch) {
                 const fallbackTerm = this.dictionaryService.getFavoritesSearchFallbackTerm(latestSearch);
                 if (fallbackTerm) {
                   this.getDictionaryAsObservable(fallbackTerm).subscribe((fallbackResult: DictTerm[]) => {
@@ -603,5 +609,32 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     return this.dictionaryService
       .getDictionary(this.dictionaryList[this.dictionary], addlParams, false)
       .pipe(map((dict) => this.parseDictionary(dict)));
+  }
+
+  /**
+   * Favorites search is a server-side starts-with match against Cache's stored captions. Rule & Indicator
+   * Processing (task 14.5) merges the legacy STP ("Indicator Processing") and STPW ("Worklist/Rule
+   * Processing") favorites into one page — `DictionaryService.updateFavoriteList()` already relabels
+   * either stored row to "Rule & Indicator Processing" once a search returns one — but "Rule & Indicator
+   * Processing" itself was never a stored caption, so typing it found nothing (user feedback; typing
+   * either legacy caption already worked). This substitutes the term sent to the server with the STP
+   * caption once the typed text has unambiguously committed to this item, so the existing STP row (and
+   * `updateFavoriteList()`'s relabel/recode of it) comes back exactly as a literal "Indicator Processing"
+   * search already does today.
+   *
+   * The length-6 ("rule &") guard is load-bearing, not cosmetic: `care-management-functions.ts` also has a
+   * "Rule Function Definition" Favorite, which shares the first five characters ("Rule ") with "Rule &
+   * Indicator Processing" — rewriting on a shorter, still-ambiguous prefix (e.g. a bare "r" or "rule")
+   * would silently hijack every other Favorite starting with "R", including that one. Once 6 characters
+   * are typed, `startsWith` below only continues to match if the 6th was "&", which is already enough to
+   * distinguish the two.
+   */
+  private resolveFavoritesSearchTerm(term: string): string {
+    const RULE_INDICATOR_PROCESSING_SEARCH = 'rule & indicator processing';
+    const RULE_INDICATOR_PROCESSING_ALIAS = 'Indicator Processing';
+    const normalized = (term ?? '').trim().toLowerCase();
+    const isRuleIndicatorProcessingSearch =
+      normalized.length >= 'rule &'.length && RULE_INDICATOR_PROCESSING_SEARCH.startsWith(normalized);
+    return isRuleIndicatorProcessingSearch ? RULE_INDICATOR_PROCESSING_ALIAS : term;
   }
 }

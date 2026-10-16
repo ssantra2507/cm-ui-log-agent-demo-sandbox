@@ -191,12 +191,10 @@
                 }
 
                 <!--
-                  AB#1773987: Locked Out + Deactivate are ONE flex item, top-aligned via `.header-grid`'s
-                  `align-items: flex-start` plus the invisible label-spacer below (lands them on the INPUT
-                  row, zoom-safe, no magic number). NOT grouped with Provider — the prototype shows Provider
-                  sizing independently (sometimes staying up top alone); forcing the pairing wrapped Provider
-                  down early. Trade-off: when this wraps alone, the spacer still costs one label's height of
-                  blank space above it (no CSS way to detect "alone on my line" to skip it).
+                  AB#1780326: Locked Out + Deactivate are ONE flex item, top-aligned (not bottom-aligned)
+                  so an error message growing a sibling field taller never shifts this row — see the .scss.
+                  The spacer is a real (invisible) label, same markup as the field labels, so its height
+                  always matches theirs exactly instead of a hand-tuned rem guess.
                 -->
                 <div class="user-definition__header-side">
                   <label class="pb-1 user-definition__header-side-spacer" aria-hidden="true">&nbsp;</label>
@@ -284,6 +282,7 @@
                     [submittedInvalid]="submittedInvalid"
                     [functionCode]="functionCode"
                     [context]="context()"
+                    [isNetworkAuthEnabled]="isNetworkAuthEnabled()"
                     [roles]="roles()"
                     [dashboards]="dashboards()"
                     [users]="users()"

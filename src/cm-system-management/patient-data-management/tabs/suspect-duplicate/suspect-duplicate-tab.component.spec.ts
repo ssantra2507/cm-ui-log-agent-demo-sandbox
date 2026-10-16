@@ -384,7 +384,7 @@ describe('SuspectDuplicateTabComponent', () => {
 
       component.ngOnInit();
 
-      expect(lastMessageArgs().title).toBe('Suspected Duplicate is locked');
+      expect(lastMessageArgs().title).toBe('Suspected Duplicates is locked');
       expect(lastMessageArgs().message).toBe('Locked by SMITHJ. Every action on this screen is disabled.');
       expect(lastMessageArgs().icon).toBe(MessageIcon.warning);
     });
@@ -547,12 +547,113 @@ describe('SuspectDuplicateTabComponent', () => {
       expect(mockSuspectDuplicate.getQueue).toHaveBeenCalledWith([1]);
     });
 
-    it('should page back to the anchor patient when the restored position is beyond 1', () => {
+    it('should walk forward via Next to the restored position when it is ahead of the default landing', () => {
+      // The default landing (position 1, from `getQueue`'s mock) is BEHIND the restored target
+      // (position 3) here, so the restore walks forward one `Next` call at a time — see
+      // `walkToPosition`'s own doc comment for why this can never use a single `Selected`-lookup jump.
+      component.restoredState = restored;
+      let currentPosition = 1;
+      mockSuspectDuplicate.navigate.and.callFake(() => {
+        currentPosition += 1;
+        return of({ ...basePatient, SelectedPatTPOOID: currentPosition } as SuspectDuplicate);
+      });
+
+      component.ngOnInit();
+
+      expect(mockSuspectDuplicate.navigate).toHaveBeenCalledWith('Anderson,Mark', 1, 1);
+      expect(mockSuspectDuplicate.navigate).toHaveBeenCalledWith('Anderson,Mark', 1, 2);
+      expect(component.selectedPatTPOOID()).toBe(3);
+    });
+
+    it('should jump directly via the exact-name Selected lookup when the restored position is behind the default landing', () => {
+      // The default landing here (position 5, from `getQueue`'s mock) is AHEAD of the restored target
+      // (position 3) — `Previous` cannot reach it (confirmed broken live from a fresh anchor; see
+      // `walkToPosition`'s own doc comment), so the restore jumps directly instead.
+      mockSuspectDuplicate.getQueue.and.returnValue(of({ ...basePatient, SelectedPatTPOOID: 5 } as SuspectDuplicate));
+      mockSuspectDuplicate.navigate.and.returnValue(
+        of({ ...basePatient, SelectedPatTPOOID: 3, SelectedPatName: 'Anderson,Mark' } as SuspectDuplicate)
+      );
       component.restoredState = restored;
 
       component.ngOnInit();
 
       expect(mockSuspectDuplicate.navigate).toHaveBeenCalledWith('Anderson,Mark', 0, 3);
+      expect(component.selectedPatTPOOID()).toBe(3);
+    });
+
+    it('should stay on the default landing when the exact-name jump does not echo back the expected patient', () => {
+      // A resolver that comes back for a different patient than the one named must never be trusted —
+      // see `jumpToPosition`'s own doc comment on why this is verified, not assumed.
+      mockSuspectDuplicate.getQueue.and.returnValue(of({ ...basePatient, SelectedPatTPOOID: 5 } as SuspectDuplicate));
+      mockSuspectDuplicate.navigate.and.returnValue(
+        of({ ...basePatient, SelectedPatTPOOID: 3, SelectedPatName: 'Someone,Else' } as SuspectDuplicate)
+      );
+      component.restoredState = restored;
+
+      component.ngOnInit();
+
+      expect(component.selectedPatTPOOID()).toBe(5);
+    });
+
+    it('should re-assert the restored candidate index once a forward walk reaches the target', () => {
+      // `applyPatient`'s own queued-decision-or-1 default would otherwise overwrite the just-restored
+      // index the moment the walk's final step lands (AB#1779544).
+      component.restoredState = { ...restored, selectedPatTPOOID: 2, selectedDupNumOID: 2 };
+      mockSuspectDuplicate.navigate.and.returnValue(
+        of({
+          ...basePatient,
+          SelectedPatTPOOID: 2,
+          SuspectedDuplicates: [basePatient.SuspectedDuplicates[0], basePatient.SuspectedDuplicates[0]],
+        } as SuspectDuplicate)
+      );
+
+      component.ngOnInit();
+
+      expect(component.selectedDupNumOID()).toBe(2);
+    });
+
+    it('should fall back to the default candidate when the restored index no longer fits the reloaded list', () => {
+      component.restoredState = { ...restored, selectedPatTPOOID: 2, selectedDupNumOID: 5 };
+      mockSuspectDuplicate.navigate.and.returnValue(of({ ...basePatient, SelectedPatTPOOID: 2 } as SuspectDuplicate));
+
+      component.ngOnInit();
+
+      expect(component.selectedDupNumOID()).toBe(1);
+    });
+
+    it('should restore the candidate index with no position walk when already at the default landing', () => {
+      // Default landing (position 1, from `getQueue`'s mock) already matches the restored target, so
+      // no walk/jump fires — but the candidate pager within that one patient must still be re-asserted.
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({
+          ...basePatient,
+          SelectedPatTPOOID: 1,
+          SuspectedDuplicates: [basePatient.SuspectedDuplicates[0], basePatient.SuspectedDuplicates[0]],
+        } as SuspectDuplicate)
+      );
+      component.restoredState = { ...restored, selectedPatTPOOID: 1, selectedDupNumOID: 2 };
+
+      component.ngOnInit();
+
+      expect(mockSuspectDuplicate.navigate).not.toHaveBeenCalled();
+      expect(component.selectedDupNumOID()).toBe(2);
+    });
+
+    it('currentState() should report the pending restore anchor, not 0, while the reload is still in flight', () => {
+      // `ngOnInit`'s own synchronous emit (via `applyRestoredStateOnce`) fires before this GET resolves.
+      // Without the fallback, that emit broadcasts position 0 as the "last seen" position — and a
+      // reviewer who navigated away again before the reload finished would have that 0 persisted,
+      // breaking the NEXT restore too (AB#1779544, 3rd pass).
+      const pending = new Subject<SuspectDuplicate>();
+      mockSuspectDuplicate.getQueue.and.returnValue(pending.asObservable());
+      component.restoredState = restored;
+
+      component.ngOnInit();
+
+      expect(component.currentState().selectedPatTPOOID).toBe(3);
+
+      pending.next(basePatient);
+      pending.complete();
     });
 
     it('should NOT issue an extra navigate when the restored position is 1 or less', () => {
@@ -656,6 +757,31 @@ describe('SuspectDuplicateTabComponent', () => {
       });
 
       expect(mockSuspectDuplicate.getQueue).not.toHaveBeenCalled();
+    });
+
+    it('should restore facilityOIDs before the GET fires even when ngOnChanges runs before ngOnInit', () => {
+      // Angular calls ngOnChanges BEFORE ngOnInit on first creation whenever an input (isActive) arrives
+      // already true — exactly the case of a pill restore landing directly on this tab. Without
+      // `applyRestoredStateOnce` guaranteeing the restore applies first, this GET would read the
+      // facility filter's un-restored default (empty) instead of the one the reviewer had applied
+      // (AB#1779544).
+      component.restoredState = {
+        ...emptySuspectDuplicateState(),
+        facilityOIDs: [2],
+        facilityNames: ['Midas General Hospital'],
+      };
+      component.isActive = true;
+
+      component.ngOnChanges({
+        isActive: { currentValue: true, previousValue: undefined, firstChange: true, isFirstChange: () => true },
+      });
+
+      expect(mockSuspectDuplicate.getQueue).toHaveBeenCalledWith([2]);
+
+      // ngOnInit then runs, in Angular's real order — must not double-apply the restore or double-load.
+      component.ngOnInit();
+
+      expect(mockSuspectDuplicate.getQueue).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -888,6 +1014,124 @@ describe('SuspectDuplicateTabComponent', () => {
       component.previousDuplicate();
 
       expect(component.selectedDupNumOID()).toBe(1);
+    });
+  });
+
+  // AB#1776173. queuedMergeForPatient/queuedRemoveForPatient used to key on SelectedPatTPOOID
+  // alone, so a decision queued against candidate 1 left candidate 2's cards showing the same
+  // stale "Queued: …"/disabled chrome after paging with nextDuplicate(). Both computeds now also
+  // match on SuspectedDupNumOID (the candidate index), matching legacy's own candidate-pager
+  // re-check (SuspectDuplicate.vb btnPrevDup_Click/btnNextDup_Click).
+  describe('QUEUEING — candidate-scoped state (AB#1776173)', () => {
+    const twoCandidates = {
+      ...basePatient,
+      SuspectedDuplicates: [
+        { ...basePatient.SuspectedDuplicates![0] },
+        { ...basePatient.SuspectedDuplicates![0], SuspectedDupPatName: 'Second,Candidate' },
+      ],
+    } as SuspectDuplicate;
+
+    beforeEach(() => {
+      mockSuspectDuplicate.getQueue.and.returnValue(of(twoCandidates));
+      component.ngOnInit();
+    });
+
+    it('queuedMergeForPatient should return the row for the displayed candidate only', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
+
+      expect(component.queuedMergeForPatient()).not.toBeNull();
+
+      component.nextDuplicate();
+
+      expect(component.queuedMergeForPatient()).toBeNull();
+    });
+
+    it('queuedRemoveForPatient should return the row for the displayed candidate only', () => {
+      component.pendingRemove.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1 }]);
+
+      expect(component.queuedRemoveForPatient()).not.toBeNull();
+
+      component.nextDuplicate();
+
+      expect(component.queuedRemoveForPatient()).toBeNull();
+    });
+
+    it('hasQueuedRequestForPatient should clear after paging to a candidate with no decision of its own', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'right' }]);
+      expect(component.hasQueuedRequestForPatient()).toBeTrue();
+
+      component.nextDuplicate();
+
+      expect(component.hasQueuedRequestForPatient()).toBeFalse();
+    });
+
+    it('hasQueuedRequestForPatient should re-show the decision when paging back to the candidate it was recorded against', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'right' }]);
+      component.nextDuplicate();
+      expect(component.hasQueuedRequestForPatient()).toBeFalse();
+
+      component.previousDuplicate();
+
+      expect(component.hasQueuedRequestForPatient()).toBeTrue();
+    });
+
+    it('hasPatientSideDecision should only be true for the candidate the left-card merge was queued against', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
+      expect(component.hasPatientSideDecision()).toBeTrue();
+
+      component.nextDuplicate();
+
+      expect(component.hasPatientSideDecision()).toBeFalse();
+    });
+
+    it('hasDuplicateSideDecision should only be true for the candidate the right-card merge was queued against', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'right' }]);
+      expect(component.hasDuplicateSideDecision()).toBeTrue();
+
+      component.nextDuplicate();
+
+      expect(component.hasDuplicateSideDecision()).toBeFalse();
+    });
+
+    it('hasDuplicateSideDecision should only be true for the candidate Mark as Different was queued against', () => {
+      component.pendingRemove.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1 }]);
+      expect(component.hasDuplicateSideDecision()).toBeTrue();
+
+      component.nextDuplicate();
+
+      expect(component.hasDuplicateSideDecision()).toBeFalse();
+    });
+
+    it('canQueueDecision should allow queuing against a different candidate of the same patient that already has a decision', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
+      component.nextDuplicate();
+      mockBsModalService.show.calls.reset();
+
+      component.queueMarkAsDifferent();
+
+      expect(component.pendingRemove()).toEqual([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 2 }]);
+      // The first candidate's own decision must survive untouched.
+      expect(component.pendingMerge()).toEqual([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
+    });
+
+    it('canQueueDecision should still refuse a second decision against the SAME candidate', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
+
+      component.queueMarkAsDifferent();
+
+      expect(lastMessageArgs().message).toBe(REQUEST_ALREADY_QUEUED_MESSAGE);
+      expect(component.pendingRemove()).toEqual([]);
+    });
+
+    it('cancelQueuedRequest should drop only the displayed candidate\'s row, leaving a different candidate\'s row for the same patient intact', () => {
+      component.pendingMerge.set([
+        { SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' },
+        { SelectedPatTPOOID: 1, SuspectedDupNumOID: 2, MergeOption: 'right' },
+      ]);
+
+      component.cancelQueuedRequest();
+
+      expect(component.pendingMerge()).toEqual([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 2, MergeOption: 'right' }]);
     });
   });
 
@@ -1416,13 +1660,13 @@ describe('SuspectDuplicateTabComponent', () => {
 
     it('duplicateCardTitle should show "N of M", or "-" when there are no candidates', () => {
       component.ngOnInit();
-      expect(component.duplicateCardTitle()).toBe('Suspected Duplicate 1 of 1');
+      expect(component.duplicateCardTitle()).toBe('Suspected Duplicates 1 of 1');
 
       mockSuspectDuplicate.getQueue.and.returnValue(
         of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate)
       );
       reload();
-      expect(component.duplicateCardTitle()).toBe('Suspected Duplicate - of -');
+      expect(component.duplicateCardTitle()).toBe('Suspected Duplicates - of -');
     });
 
     it('fieldRows should render the full labelled list with blank values when nothing is loaded', () => {

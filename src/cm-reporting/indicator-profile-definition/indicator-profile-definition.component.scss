@@ -73,11 +73,29 @@ button.search-trigger {
   pointer-events: auto;
 }
 
+// The one bordered card holding toolbar + count + grid + pager — RPTRK's own `.form-area`
+// (`report-document-definition.component.scss`), same border/radius/background tokens.
+.ipd-list__card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+  background: var(--alloy-alias-color-background-light, #ffffff);
+  margin-bottom: 1.25rem;
+}
+
 .ipd-list {
+  &__subtitle {
+    color: var(--alloy-alias-color-text-subtle, #5b6770);
+    font-size: 0.875rem;
+    margin-top: -0.25rem;
+    margin-bottom: 0.75rem;
+  }
+
   &__toolbar {
     flex: 0 0 auto;
     gap: 0.75rem;
-    margin-top: 0.5rem;
     padding-bottom: 0.75rem;
   }
 
@@ -94,10 +112,9 @@ button.search-trigger {
 
   // No more flex-grow/overflow-hidden sizing — paginated now (RPTRK's own grid), so the content is at most
   // `PAGE_SIZE` rows and the box sizes to it instead of claiming the rest of the page's height.
+  // No border of its own now — it's nested inside `.ipd-list__card`, which already carries the border.
   &__grid {
-    border: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
-    border-radius: 2px;
-    background-color: var(--alloy-alias-color-background-light, #ffffff);
+    border-top: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
   }
 
   // Inside the grid's own bordered box (not a sibling floating below it, outside the border) — a divider

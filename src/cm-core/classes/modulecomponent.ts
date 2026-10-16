@@ -1354,6 +1354,30 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         accessLog.IncorrectPatientOID = 0;
         accessLog.NonPatientName = null;
         break;
+      case MidasFunctions.STP:
+      case MidasFunctions.STPW:
+        // Rule & Indicator Processing (14.5, legacy IndicatorProc.vb). A system utility with no record: no
+        // patient, encounter or employee, and the screen's placeholder OID must not leak into EncounterOID
+        // through the generic default above. GenericID carries the launch code, as on System Security.
+        accessLog.GenericID = functionCode;
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.EmployeeOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        break;
+      case MidasFunctions.STDW:
+        // Worklist / Rule Definition (14.4, legacy WorklistRuleDefn.vb). Keyed by the rule, not by a patient:
+        // GenericID is the rule's Code, and the rule OID must not be logged as an EncounterOID.
+        accessLog.GenericID = theData?.Code ?? '';
+        // `theData.Name` is the rule's description here, not a Focus name.
+        accessLog.FocusName = null;
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.EmployeeOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        break;
     }
 
     // When user logged out automatically, its happening before page leave, so we cannot add a log

@@ -18,7 +18,7 @@
           [readonly]="isInquiry"
           [attr.data-testid]="testIds.privacyProfile"
         ></cm-dictionary>
-        <!-- Matches E-mail's error slot below only when it's actually showing, so the WHOLE row (this field, the checkboxes) grows together with it instead of just the E-mail column. Empty/absent otherwise, so the default (no-error) row stays as tight as the design. -->
+        <!-- Matches error slot for E-mail - keeps the whole row aligned when it shows an error -->
         @if (hasError(theForm.get('EMailAddress'))) {
         <div class="user-tab-reserved-error"></div>
         }
@@ -36,30 +36,79 @@
         <span class="text-invalid pt-1">{{ validationError(theForm.get('EMailAddress'), 'E-mail Address') }}</span>
         }
       </div>
-      <!-- Shared inline checkbox from user-definition.component.scss, same fix as the header's Locked Out. -->
-      <div class="col-auto">
-        <div class="user-definition-checkbox">
+      @if (isNetworkAuthEnabled) {
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="networkId" class="pb-1">Network ID</label>
+        <div class="position-relative">
           <input
-            type="checkbox"
-            id="canChangePassword"
-            formControlName="AllowUserToChangePassword"
-            [attr.data-testid]="testIds.canChangePassword"
+            #networkIdInput
+            type="text"
+            id="networkId"
+            class="form-control"
+            formControlName="NetworkID"
+            [placeholder]="'Search network users...'"
+            [readonly]="isInquiry"
+            [typeahead]="networkUsers$"
+            [typeaheadAsync]="true"
+            [typeaheadOptionsLimit]="50"
+            [typeaheadMinLength]="0"
+            typeaheadOptionField="Code"
+            [typeaheadItemTemplate]="networkUserTemplate"
+            [title]="theForm.get('NetworkID')?.value || ''"
+            (typeaheadOnSelect)="onNetworkUserSelect($event)"
+            (typeaheadNoResults)="onNetworkUserNoResults($event)"
+            (input)="onNetworkUserSearch($event)"
+            (focus)="onNetworkUserFocus()"
+            (blur)="onNetworkUserBlur()"
+            [attr.data-testid]="testIds.networkId"
           />
-          <label for="canChangePassword" class="check-box-label">User Can Change Password</label>
+          @if (theForm.get('NetworkID')?.value && !isInquiry) {
+            <button
+              type="button"
+              class="fa fa-times form-icon mt-n4"
+              aria-label="Clear"
+              (click)="clearNetworkId()"
+              [attr.data-testid]="testIds.networkId + '-clear'"
+            >
+            </button>
+          }
         </div>
+        <ng-template #networkUserTemplate let-model="item" let-index="index">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">{{ model.Name }}</span>
+            <small class="text-muted ms-2">{{ model.Code }}</small>
+          </div>
+        </ng-template>
+        @if (noNetworkUserResult) {
+        <div class="dropdown open bottom dropdown-menu text-center font-italic">No results found.</div>
+        }
+        <!-- Reserved error space - keeps alignment when E-mail shows error -->
         @if (hasError(theForm.get('EMailAddress'))) {
         <div class="user-tab-reserved-error"></div>
         }
       </div>
-      <div class="col-auto">
-        <div class="user-definition-checkbox">
-          <input
-            type="checkbox"
-            id="patientLevelSecurity"
-            formControlName="PatientLvlSecurity"
-            [attr.data-testid]="testIds.patientLevelSecurity"
-          />
-          <label for="patientLevelSecurity" class="check-box-label">Enable Patient Level Security</label>
+      }
+      <!-- Checkbox group: always on new row when Network ID is hidden -->
+      <div class="col-auto user-tab-checkbox-group w-100">
+        <div class="user-tab-checkbox-row">
+          <div class="user-definition-checkbox">
+            <input
+              type="checkbox"
+              id="canChangePassword"
+              formControlName="AllowUserToChangePassword"
+              [attr.data-testid]="testIds.canChangePassword"
+            />
+            <label for="canChangePassword" class="check-box-label">User Can Change Password</label>
+          </div>
+          <div class="user-definition-checkbox">
+            <input
+              type="checkbox"
+              id="patientLevelSecurity"
+              formControlName="PatientLvlSecurity"
+              [attr.data-testid]="testIds.patientLevelSecurity"
+            />
+            <label for="patientLevelSecurity" class="check-box-label">Enable Patient Level Security</label>
+          </div>
         </div>
         @if (hasError(theForm.get('EMailAddress'))) {
         <div class="user-tab-reserved-error"></div>

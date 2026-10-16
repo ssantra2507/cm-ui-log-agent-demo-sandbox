@@ -162,7 +162,14 @@ patient lookup screen table height adjustments
   Pass the table's styleClass value and the fixed row height.
 
   Builds on scrollableGrid and adds virtual-scroll-specific fixes:
-  - border-left/right on the table, replacing the row border's merged left/right edges.
+  - a full border on the OUTER, static `.p-datatable` box — not the inner, scrolling `<table>` — so the
+    grid always has a visible, closed boundary regardless of scroll position. Putting it on the table
+    itself (the original approach, left/right only, no top/bottom) left the box with no bottom edge:
+    scrolling to the true end of a long list showed the last row but never a line marking "this is where
+    the grid ends" (reported live, AB#1777857 Issue 5 follow-up — "grid border bottom which show like grid
+    end position is not visible", seen on every virtual-scroll grid since this mixin is shared by all of
+    them). A border on the outer box is immune to the row-math concern below, since it never participates
+    in CDK's per-row `translateY` positioning.
   - row border swapped for a box-shadow, so CDK's translateY(n * $rowHeight)
     row math never drifts (a real border adds to row height; box-shadow doesn't).
 
@@ -176,9 +183,9 @@ patient lookup screen table height adjustments
   // Add virtual-scroll-specific border handling
   ::ng-deep {
     .p-datatable.#{$className} {
+      border: 1px solid var(--sympl-color-border-subtle, #e0e0e0) !important;
+
       .p-datatable-table {
-        border-left: 1px solid var(--sympl-color-border-subtle, #e0e0e0) !important;
-        border-right: 1px solid var(--sympl-color-border-subtle, #e0e0e0) !important;
         table-layout: fixed !important;
         width: 100% !important;
       }

@@ -370,6 +370,38 @@ describe('MessageQueueComponent', () => {
     });
   });
 
+  // totalMessageCount — count strip total from the sidebar counts
+  describe('totalMessageCount', () => {
+    const counts = { error: 3, highPriority: 40, lowPriority: 32, interfaceType: 175, backup: 0 };
+
+    it('should return null before the counts load', () => {
+      fixture.detectChanges();
+      component.messageCounts.set(null);
+      expect(component.totalMessageCount()).toBeNull();
+    });
+
+    it('should sum all five types when no type is checked', () => {
+      fixture.detectChanges();
+      component.messageCounts.set(counts);
+      expect(component.totalMessageCount()).toBe(250);
+    });
+
+    it('should not change when types are checked until Refresh', () => {
+      fixture.detectChanges();
+      component.messageCounts.set(counts);
+      component.theForm.get('HighPriority').setValue(true);
+      expect(component.totalMessageCount()).toBe(250);
+    });
+
+    it('should sum only the types checked at the last Refresh', () => {
+      fixture.detectChanges();
+      component.messageCounts.set(counts);
+      component.refreshedSelection.set({ error: false, highPriority: true, lowPriority: true, interfaceType: false, backup: false });
+      component.theForm.get('Error').setValue(true);
+      expect(component.totalMessageCount()).toBe(72);
+    });
+  });
+
   // Variables FormArray — CF-021 add-guard
   describe('variables FormArray', () => {
     beforeEach(() => fixture.detectChanges());
@@ -461,6 +493,41 @@ describe('MessageQueueComponent', () => {
 
       const call = messageQueueServiceMock.getMessageQueueMessages.calls.mostRecent().args[0];
       expect(call.Variables).toEqual([]);
+    });
+
+    it('should switch Backup to High Priority when BACKUP text was removed and messages came back', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
+        of({
+          Messages: [{ Code: '1', Message: 'm', Queue: 'High Priority', Date: '1/1/2026', Time: '10:00' }],
+          NumberFound: 1,
+          NumberReturned: 1,
+        })
+      );
+      component.theForm.get('Backup').setValue(true);
+      component.theForm.get('ContainsText').setValue('');
+
+      component.refresh();
+
+      expect(component.theForm.get('Backup').value).toBeFalse();
+      expect(component.theForm.get('HighPriority').value).toBeTrue();
+      expect(component.refreshedSelection()?.highPriority).toBeTrue();
+      expect(component.refreshedSelection()?.backup).toBeFalse();
+    });
+
+    it('should keep Backup checked while the BACKUP text filter is still applied', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
+        of({
+          Messages: [{ Code: '1', Message: 'BACKUP m', Queue: 'High Priority', Date: '1/1/2026', Time: '10:00' }],
+          NumberFound: 1,
+          NumberReturned: 1,
+        })
+      );
+      component.theForm.get('Backup').setValue(true);
+
+      component.refresh();
+
+      expect(component.theForm.get('Backup').value).toBeTrue();
+      expect(component.theForm.get('HighPriority').value).toBeFalse();
     });
 
     it('should clear results and stop loading on error', () => {
@@ -692,7 +759,18 @@ describe('MessageQueueComponent', () => {
     });
 
     it('should flag overCap when more than 500 messages are found', () => {
+      component.messageCounts.set(null);
       component.numberFound.set(501);
+      expect(component.overCap()).toBeTrue();
+    });
+
+    it('should use the count strip total for the over-cap warning once counts load', () => {
+      component.numberFound.set(540);
+      component.messageCounts.set({ error: 0, highPriority: 0, lowPriority: 538, interfaceType: 0, backup: 0 });
+      component.refreshedSelection.set({ error: true, highPriority: false, lowPriority: true, interfaceType: false, backup: false });
+
+      expect(component.matchedMessageCount()).toBe(538);
+      expect(component.matchedMessageCount()).toBe(component.totalMessageCount());
       expect(component.overCap()).toBeTrue();
     });
   });
