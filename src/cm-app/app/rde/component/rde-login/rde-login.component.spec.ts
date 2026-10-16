@@ -7,7 +7,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { ToastrService } from 'ngx-toastr';
 import { BehaviorSubject, of } from 'rxjs';
-import { AuthService, MidasAppMode } from 'projects/cm-midas-api';
+import { AuthService, ELAService, MidasAppMode } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
@@ -152,6 +152,7 @@ describe('RdeLoginComponent', () => {
         { provide: CommonPropertiesService, useValue: commonPropertiesServiceMock },
         { provide: DomSanitizer, useValue: sanitizerMock },
         { provide: AuthService, useValue: apiAuthServiceMock },
+        { provide: ELAService, useValue: {} },
         { provide: SessionStorageService, useValue: sessionStorageMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],

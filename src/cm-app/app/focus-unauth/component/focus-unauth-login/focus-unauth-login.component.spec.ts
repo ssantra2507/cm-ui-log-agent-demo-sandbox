@@ -9,6 +9,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of, Subject } from 'rxjs';
 import {
   AuthService,
+  ELAService,
   FocusDefnCriteriaOrigin,
   FocusDefnType,
   MidasAppMode,
@@ -167,6 +168,7 @@ describe('FocusUnauthLoginComponent', () => {
         { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
         { provide: DomSanitizer, useValue: mockSanitizer },
         { provide: AuthService, useValue: mockAuthService },
+        { provide: ELAService, useValue: {} },
         { provide: SessionStorageService, useValue: mockSessionStorage },
       ],
       schemas: [NO_ERRORS_SCHEMA],

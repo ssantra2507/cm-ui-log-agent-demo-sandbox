@@ -43,8 +43,6 @@ export class NewVerificationCodeComponent extends CleanUpComponent implements On
   @Input() invalidCode = false;
   /** emitted when the user asks for a new code to be sent */
   @Output() resendCode = new EventEmitter<void>();
-  /** emitted when the user wants to try a different delivery method or contact their admin */
-  @Output() tryDifferentMethod = new EventEmitter<void>();
   /** emitted when the user clicks "Cancel" — caller handles showing the sign-in-cancelled dialog */
   @Output() cancelRequested = new EventEmitter<void>();
   /** emitted when the countdown reaches zero — caller should open the code-expired dialog */

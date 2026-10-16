@@ -191,10 +191,6 @@ export class MfaFlowService {
           this.hideAndThen(newCodeRef, () => this.openSignInCancelled(result$));
         });
 
-        newCodeContent?.tryDifferentMethod.pipe(take(1)).subscribe(() => {
-          this.hideAndThen(newCodeRef, () => this.openDeliveryMethod(loginResult, result$));
-        });
-
         newCodeContent?.codeExpired.pipe(take(1)).subscribe(() => {
           this.hideAndThen(newCodeRef, () => this.openCodeExpired(loginResult, result$));
         });
