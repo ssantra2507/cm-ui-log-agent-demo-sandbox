@@ -253,7 +253,6 @@ export class DictionaryService {
    */
 
   private environmentService = inject(EnvironmentService);
-  private http = inject(HttpClient);
 
   private get baseUrl(): string {
     return this.environmentService?.Config?.ApiUrl ?? '';
