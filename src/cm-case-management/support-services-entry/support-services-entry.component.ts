@@ -869,7 +869,11 @@ export class SupportServicesEntryComponent
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
 
-    if (userFieldRulesPassed) {
+    // processOnSaveRules builds deferred user field tabs (e.g. nested tabs never opened) but only
+    // returns the rule result, so check the user field forms for required-field errors as well.
+    const userFieldFormsValid = !this.child?.theForm?.invalid && !this.seriesUserFields?.theForm?.invalid;
+
+    if (userFieldRulesPassed && userFieldFormsValid) {
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
         if (this.status === 'New') {
           this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
@@ -898,6 +902,18 @@ export class SupportServicesEntryComponent
           this.afterSave(res, postData, this.documentGenerateSelectied);
         });
       }
+    }
+    // User field on-save rules (e.g. mandatory fields in nested user field tabs) blocked the save.
+    if (!userFieldRulesPassed || seriesUserFieldRulesPassed === false || !userFieldFormsValid) {
+      this.documentGenerateSelectied = null;
+      this.submittedInvalid = true;
+      // Setting timeProcess keeps subTabValidation from showing a duplicate toast.
+      this.timeProcess = new Date();
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.processInvalidSave(HCMSupportTabs, false);
+      this.subTabValidation(supportServiceSubTabs, true);
+      this.ErrorAccordionSettings();
+      this.focusInvalidInEntry = true;
     }
     this.spinner?.hide();
   }
