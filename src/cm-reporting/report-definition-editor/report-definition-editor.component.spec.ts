@@ -717,6 +717,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       expect(lastModal()).toBe(FormulaBuilderModalComponent);
       saved.next(3);
       expect(load).toHaveBeenCalled();
+      expect(toast.successToast).toHaveBeenCalledWith('Save Success!', 'Formula Saved Successfully');
     });
 
     it('opens the builder for an edit once the lock is granted', () => {
@@ -825,6 +826,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
         expect(lastModal()).toBe(CollectionModalComponent);
         saved.next(1);
         expect(load).toHaveBeenCalled();
+        expect(toast.successToast).toHaveBeenCalledWith('Save Success!', 'Collection Saved Successfully');
       });
 
       it('onCreateCollection is a no-op in inquiry mode', () => {

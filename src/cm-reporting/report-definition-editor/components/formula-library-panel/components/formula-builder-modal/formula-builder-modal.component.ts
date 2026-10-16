@@ -63,6 +63,25 @@ import { TraversalAttributeModalComponent } from '../../../traversal-attribute-m
 /** Description cap — legacy `wpDescription.MaxLength` (`FormulaBuilder.vb:757`). */
 const DESCRIPTION_MAX_LENGTH = 32500;
 
+/**
+ * Same rule and message as `CMValidators.noInvalidCacheCharacters` + `noInvalidCacheCharactersErrMsg`
+ * (`validators.ts:861-900`, e.g. the Encounter Diagnoses Complaints field) — checked in this fixed order,
+ * listing every one actually present: "Cannot contain x" / "x or y" / "x, y, or z".
+ */
+const invalidCacheCharactersError = (value: string): string => {
+  const chars = ['^', '~', '\\'].filter((c) => value.includes(c));
+  if (!chars.length) {
+    return '';
+  }
+  const message =
+    chars.length === 1
+      ? chars[0]
+      : chars.length === 2
+        ? `${chars[0]} or ${chars[1]}`
+        : `${chars[0]}, ${chars[1]}, or ${chars[2]}`;
+  return `Cannot contain ${message}`;
+};
+
 /** `data-testid` constants. */
 export const FormulaBuilderModalTestIds = {
   dialog: 'rde-formula-builder-dialog',
@@ -139,8 +158,10 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
 
   readonly treesSignal = signal<ReporTrackDataSource[]>([]);
   readonly name = signal('');
+  readonly nameError = computed(() => invalidCacheCharactersError(this.name()));
   readonly resultType = signal<ReporTrackSQLDataType>(ReporTrackSQLDataType.Numeric);
   readonly description = signal('');
+  readonly descriptionError = computed(() => invalidCacheCharactersError(this.description()));
   readonly tokens = signal<FormulaToken[]>([]);
   readonly items = signal<FormulaToken[]>([]);
   readonly pendingNumber = signal<string | null>(null);
@@ -461,6 +482,14 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
       this.errorMessage.set(FORMULA_NAME_EMPTY_MESSAGE);
       return;
     }
+    if (this.nameError()) {
+      this.errorMessage.set(this.nameError());
+      return;
+    }
+    if (this.descriptionError()) {
+      this.errorMessage.set(this.descriptionError());
+      return;
+    }
     const error = this.isCombined() ? validateCombined(this.items()) : validateFormula(this.tokens(), this.reportHasSources);
     if (error) {
       this.errorMessage.set(error);
@@ -530,11 +559,11 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
           this.saving.set(false);
           // `FormulaSet^mmReporTrackFormula` releases the payload's lock whether or not the save succeeded.
           this.lockSettled = true;
-          if (!oid) {
-            this.errorMessage.set('Unable to save formula');
-            return;
-          }
-          this.saved.emit(oid);
+          // Reaching here means the POST itself succeeded — the formula IS saved. `oid` is not a reliable
+          // success/failure signal on its own (the server can legitimately return a falsy OID on a real
+          // save); treating it as one made every successful save show "Unable to save formula" while the
+          // record was already committed, left the modal open, and skipped the library refresh below.
+          this.saved.emit(oid || this.loaded?.OID || 0);
           this.bsModalRef.hide();
         },
         error: () => {

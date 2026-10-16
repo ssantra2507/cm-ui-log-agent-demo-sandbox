@@ -64,6 +64,8 @@ import {
   DocumentSaveRequest,
   DocumentSaveResult,
   ReportingService,
+  SqlccCollection,
+  SqlccCollSummary,
 } from 'src/cm-services/reporting/reporting.service';
 import { UserpromptsComponent } from 'src/cm-app/app/userprompts/userprompts.component';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
@@ -101,6 +103,7 @@ import {
 import { IndicatorCriterionModalComponent } from '../report-definition-editor/components/record-selection-panel/components/indicator-criterion-modal/indicator-criterion-modal.component';
 import { FormulaLibraryPanelComponent } from '../report-definition-editor/components/formula-library-panel/formula-library-panel.component';
 import { FormulaBuilderModalComponent } from '../report-definition-editor/components/formula-library-panel/components/formula-builder-modal/formula-builder-modal.component';
+import { CollectionModalComponent } from '../report-definition-editor/components/formula-library-panel/components/collection-modal/collection-modal.component';
 import {
   AddFieldChoice,
   FieldNavigatorComponent,
@@ -130,6 +133,7 @@ import {
   setLevelJoin,
 } from '../report-definition-editor/services/criteria-tree';
 import { FORMULA_DELETE_FAILED_MESSAGE, FORMULA_LOCKED_MESSAGE } from '../report-definition-editor/services/formula-rules';
+import { collectionDeleteMessage } from '../report-definition-editor/services/collection-rules';
 import {
   ReportDefinitionEditorService,
   SurfacedReportFields,
@@ -225,6 +229,7 @@ export interface DocumentDefinitionEditorPillState extends PillEntity {
   fieldsOpen?: boolean;
   /** Formula library cache, restored on pill switch so it doesn't refetch (as `report-definition-editor` does). */
   cachedFormulas?: ReporTrackFormula[];
+  cachedCollections?: SqlccCollSummary[];
   cachedFormulaKey?: string;
   /** The Schedule drawer's own in-progress inputs (dates, recipients, recurrence) — not derived from `report`,
    *  so it must be captured/restored separately, as `report-definition-editor` does. */
@@ -342,6 +347,7 @@ export class DocumentDefinitionEditorComponent
   readonly parameters = signal<ReporTrackReportParameter[]>([]);
   readonly prompts = signal<DocumentPrompt[]>([]);
   readonly libraryFormulas = signal<ReporTrackFormula[]>([]);
+  readonly libraryCollections = signal<SqlccCollSummary[]>([]);
   readonly libraryLoading = signal(false);
   readonly usedFormulaOids = signal<ReadonlySet<number>>(new Set());
   readonly functionLookupsPrimed = signal(false);
@@ -603,6 +609,7 @@ export class DocumentDefinitionEditorComponent
       activePanel: this.activePanel(),
       fieldsOpen: this.fieldsOpen(),
       cachedFormulas: this.libraryFormulas(),
+      cachedCollections: this.libraryCollections(),
       cachedFormulaKey: this.formulaLibraryCacheKey,
       scheduleState: this.pendingScheduleState,
       scheduleSelectionSnapshot: this.pendingScheduleSelectionSnapshot,
@@ -804,11 +811,13 @@ export class DocumentDefinitionEditorComponent
     // The cache key check in loadFormulaLibrary will handle invalidation if sources change later.
     if (stored.cachedFormulas && stored.cachedFormulaKey) {
       this.libraryFormulas.set(stored.cachedFormulas);
+      this.libraryCollections.set(stored.cachedCollections ?? []);
       this.formulaLibraryCacheKey = stored.cachedFormulaKey;
     } else {
       // No cached data for this pill - clear so next open triggers fresh load
       this.formulaLibraryCacheKey = '';
       this.libraryFormulas.set([]);
+      this.libraryCollections.set([]);
     }
 
     if (stored.confirmed) {
@@ -1537,6 +1546,7 @@ export class DocumentDefinitionEditorComponent
     const sources = (this.theData?.DataSources ?? []).map(schemaTableOf);
     if (!sources.length) {
       this.libraryFormulas.set([]);
+      this.libraryCollections.set([]);
       this.formulaLibraryCacheKey = '';
       return;
     }
@@ -1550,18 +1560,23 @@ export class DocumentDefinitionEditorComponent
     }
 
     this.libraryLoading.set(true);
-    this.reportingService
-      .getAvailableFormulas(sources, true)
+    forkJoin([
+      this.reportingService.getAvailableFormulas(sources, true),
+      // A collections failure must not blank the formulas: the two halves are independent in legacy too.
+      this.reportingService.getColumnCollections(sources).pipe(catchError(() => of([] as SqlccCollSummary[]))),
+    ])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (formulas) => {
+        next: ([formulas, collections]) => {
           this.libraryLoading.set(false);
           this.libraryFormulas.set(formulas ?? []);
+          this.libraryCollections.set(collections ?? []);
           this.formulaLibraryCacheKey = cacheKey;
         },
         error: (error: unknown) => {
           this.libraryLoading.set(false);
           this.libraryFormulas.set([]);
+          this.libraryCollections.set([]);
           this.formulaLibraryCacheKey = '';
           this.toastService.ErrorToast('Unable to load formulas', DocumentDefinitionEditorComponent.serverText(error, ''));
         },
@@ -1590,6 +1605,7 @@ export class DocumentDefinitionEditorComponent
       ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((oid: number) => {
         this.formulaSources.delete(oid);
         this.loadFormulaLibrary(true); // Force refresh after mutation
+        this.toastService.successToast('Save Success!', 'Formula Saved Successfully');
       });
     };
     if (!formula) {
@@ -1634,6 +1650,89 @@ export class DocumentDefinitionEditorComponent
           },
           error: () => this.showEditorMessage(FORMULA_DELETE_FAILED_MESSAGE, [this.okButton()]),
         });
+    });
+  }
+
+  /**
+   * `+ Collection` — legacy's New -> "Create new Column Collection" branch (`FormulaLibrary.vb:1437-1460`),
+   * ported from `report-definition-editor.component.ts`. The dialog needs the document's sources: they are
+   * what the Parent Table lookup is primed from.
+   */
+  onCreateCollection(): void {
+    if (this.readOnly()) {
+      return;
+    }
+    this.reportingService
+      .getReportSqlType(this.theData?.Name ?? '')
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((type) => this.showCollectionModal(null, null, type ?? ''));
+  }
+
+  /**
+   * Edit a collection — legacy `bEdit_Click`'s collection branch (`FormulaLibrary.vb:1380-1419`), which loads
+   * it through `SQLCCCollectionGet` with `InquiryMode` false and so takes the lock.
+   */
+  onEditCollection(collection: SqlccCollSummary): void {
+    if (this.readOnly() || !collection?.CollectionOID) {
+      return;
+    }
+    forkJoin([
+      this.reportingService.getColumnCollectionForEdit(collection.CollectionOID),
+      this.reportingService.getReportSqlType(this.theData?.Name ?? ''),
+    ])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ([locked, type]) => this.showCollectionModal(locked ?? null, collection, type ?? ''),
+        error: (error: unknown) =>
+          this.toastService.ErrorToast('Unable to open the collection', DocumentDefinitionEditorComponent.serverText(error, '')),
+      });
+  }
+
+  /**
+   * Delete a column collection — legacy `bDelete_Click`'s collection branch (`FormulaLibrary.vb:1327-1348`):
+   * OK / Cancel defaulting to Cancel, then `SQLCCCollectionDelete`, then the list is rebuilt.
+   */
+  onDeleteCollection(collection: SqlccCollSummary): void {
+    if (this.readOnly() || !collection?.CollectionOID) {
+      return;
+    }
+    this.showEditorMessage(collectionDeleteMessage(collection.CollectionName ?? ''), [this.cancelButton(), this.okButton()], (value) => {
+      if (value !== 'OK') {
+        return;
+      }
+      this.reportingService
+        .deleteColumnCollection(collection.CollectionOID ?? 0)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (deleted) => {
+            if (!deleted) {
+              this.showEditorMessage(`${collection.CollectionName ?? ''} could not be deleted.`, [this.okButton()]);
+              return;
+            }
+            this.loadFormulaLibrary(true); // Force refresh after mutation
+          },
+          error: (error: unknown) =>
+            this.toastService.ErrorToast('Unable to delete the collection', DocumentDefinitionEditorComponent.serverText(error, '')),
+        });
+    });
+  }
+
+  private showCollectionModal(collection: SqlccCollection | null, summary: SqlccCollSummary | null, reportSqlType: string): void {
+    const ref = this.modalService.show(
+      CollectionModalComponent,
+      Utilities.getModalOptions<CollectionModalComponent>(
+        {
+          collection,
+          summary,
+          schemaTables: (this.theData?.DataSources ?? []).map(schemaTableOf),
+          reportSqlType,
+        },
+        'modal-lg modal-dialog-centered rde-collection-dialog'
+      )
+    );
+    ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe(() => {
+      this.loadFormulaLibrary(true);
+      this.toastService.successToast('Save Success!', 'Collection Saved Successfully');
     });
   }
 

@@ -22,6 +22,7 @@ import { AccessLogService, AuthenticationService, CoreService, LockingService, O
 import { ScheduleReportComponent } from '../indicator-landing/schedule-report/schedule-report.component';
 import { ReportDefinitionEditorService } from '../report-definition-editor/services/report-definition-editor.service';
 import { DataSourceLookupModalComponent } from '../report-definition-editor/components/data-source-lookup-modal/data-source-lookup-modal.component';
+import { CollectionModalComponent } from '../report-definition-editor/components/formula-library-panel/components/collection-modal/collection-modal.component';
 import { ReportItemType } from '../report-definition-editor/services/report-canvas-data';
 import { AddFieldChoice } from '../report-definition-editor/components/report-canvas/components/field-navigator/field-navigator.component';
 import { DocumentDefinitionEditorComponent, DocumentDefinitionEditorPillState } from './document-definition-editor.component';
@@ -63,7 +64,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     hello: jasmine.Spy;
     detach: jasmine.Spy;
   };
-  let toast: { ErrorToast: jasmine.Spy; genericToast: jasmine.Spy };
+  let toast: { ErrorToast: jasmine.Spy; genericToast: jasmine.Spy; successToast: jasmine.Spy };
   let mockParamMap: { get: (key: string) => string | null };
 
   // Root singletons outlive a TestBed teardown, so spy once and reset on later tests.
@@ -139,6 +140,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       'markReportDocumentListStale',
       'getDataSourceTree',
       'getAvailableFormulas',
+      'getColumnCollections',
       'getFormula',
       'primeDocumentFunctionLookup',
       'resolveDocumentFunction',
@@ -148,6 +150,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     reportingService.getDataSourceTree.and.returnValue(of(null));
     reportingService.getAvailableFormulas.and.returnValue(of([]));
+    reportingService.getColumnCollections.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
     reportingService.primeDocumentFunctionLookup.and.returnValue(of(true));
 
@@ -278,6 +281,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     toast = {
       ErrorToast: spyOrReset(realToast, 'ErrorToast').and.stub(),
       genericToast: spyOrReset(realToast, 'genericToast').and.stub(),
+      successToast: spyOrReset(realToast, 'successToast').and.stub(),
     };
 
     // Empty route name -> startNewDocument; only the name gate renders.
@@ -1293,7 +1297,7 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
     hello: jasmine.Spy;
     detach: jasmine.Spy;
   };
-  let toast: { ErrorToast: jasmine.Spy; genericToast: jasmine.Spy };
+  let toast: { ErrorToast: jasmine.Spy; genericToast: jasmine.Spy; successToast: jasmine.Spy };
   let routeStub: { snapshot: { paramMap: { get: (key: string) => string | null } }; url: Subject<unknown>; paramMap?: Subject<{ get: (key: string) => string | null }> };
   let saveSession: jasmine.Spy;
   let getStored: jasmine.Spy;
@@ -1354,6 +1358,7 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
     toast = {
       ErrorToast: spyOrReset(realToast, 'ErrorToast').and.stub(),
       genericToast: spyOrReset(realToast, 'genericToast').and.stub(),
+      successToast: spyOrReset(realToast, 'successToast').and.stub(),
     };
     scheduleStatus = spyOrReset(component['sidebarCommentService'], 'setScheduleSidebarStatus');
     saveSession = instanceSpy('saveDataToSessionStorage').and.stub();
@@ -1380,6 +1385,7 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       'markReportDocumentListStale',
       'getDataSourceTree',
       'getAvailableFormulas',
+      'getColumnCollections',
       'getFormula',
       'primeDocumentFunctionLookup',
       'resolveDocumentFunction',
@@ -1389,6 +1395,7 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
     (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     reportingService.getDataSourceTree.and.returnValue(of(null));
     reportingService.getAvailableFormulas.and.returnValue(of([]));
+    reportingService.getColumnCollections.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
     reportingService.primeDocumentFunctionLookup.and.returnValue(of(true));
 
@@ -2181,7 +2188,7 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     hello: jasmine.Spy;
     detach: jasmine.Spy;
   };
-  let toast: { ErrorToast: jasmine.Spy; genericToast: jasmine.Spy };
+  let toast: { ErrorToast: jasmine.Spy; genericToast: jasmine.Spy; successToast: jasmine.Spy };
   let replaceState: jasmine.Spy;
 
   // Root singletons outlive a TestBed teardown, so spy once and reset on later tests.
@@ -2283,6 +2290,7 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       'markReportDocumentListStale',
       'getDataSourceTree',
       'getAvailableFormulas',
+      'getColumnCollections',
       'getFormula',
       'primeDocumentFunctionLookup',
       'resolveDocumentFunction',
@@ -2292,6 +2300,7 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     reportingService.getDataSourceTree.and.returnValue(of(null));
     reportingService.getAvailableFormulas.and.returnValue(of([]));
+    reportingService.getColumnCollections.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
     reportingService.primeDocumentFunctionLookup.and.returnValue(of(true));
 
@@ -2422,6 +2431,7 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     toast = {
       ErrorToast: spyOrReset(realToast, 'ErrorToast').and.stub(),
       genericToast: spyOrReset(realToast, 'genericToast').and.stub(),
+      successToast: spyOrReset(realToast, 'successToast').and.stub(),
     };
     replaceState = spyOrReset(component['location'], 'replaceState').and.stub();
 
@@ -3247,7 +3257,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
     hello: jasmine.Spy;
     detach: jasmine.Spy;
   };
-  let toast: { ErrorToast: jasmine.Spy; genericToast: jasmine.Spy };
+  let toast: { ErrorToast: jasmine.Spy; genericToast: jasmine.Spy; successToast: jasmine.Spy };
   let mockParamMap: { get: (key: string) => string | null };
 
   // Root singletons outlive a TestBed teardown, so spy once and reset on later tests.
@@ -3312,6 +3322,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       'markReportDocumentListStale',
       'getDataSourceTree',
       'getAvailableFormulas',
+      'getColumnCollections',
       'getFormula',
       'primeDocumentFunctionLookup',
       'resolveDocumentFunction',
@@ -3320,10 +3331,13 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       'getReportSqlType',
       'getFormulaForEdit',
       'deleteFormula',
+      'getColumnCollectionForEdit',
+      'deleteColumnCollection',
     ]);
     (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     reportingService.getDataSourceTree.and.returnValue(of(null));
     reportingService.getAvailableFormulas.and.returnValue(of([]));
+    reportingService.getColumnCollections.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
     reportingService.primeDocumentFunctionLookup.and.returnValue(of(true));
 
@@ -3454,6 +3468,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
     toast = {
       ErrorToast: spyOrReset(realToast, 'ErrorToast').and.stub(),
       genericToast: spyOrReset(realToast, 'genericToast').and.stub(),
+      successToast: spyOrReset(realToast, 'successToast').and.stub(),
     };
 
     // Empty route name -> startNewDocument; only the name gate renders.
@@ -4504,6 +4519,23 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
         expect(component.libraryFormulas()).toEqual([]);
       });
 
+      it('loads column collections for the document sources alongside the formulas', () => {
+        reportingService.getAvailableFormulas.and.returnValue(of([{ OID: 1, DisplayName: 'Age' }] as never));
+        reportingService.getColumnCollections.and.returnValue(of([{ CollectionOID: 2 }] as never));
+        component.loadFormulaLibrary();
+        expect(reportingService.getColumnCollections).toHaveBeenCalledWith(['CSQL.Patient']);
+        expect(component.libraryFormulas().length).toBe(1);
+        expect(component.libraryCollections().length).toBe(1);
+      });
+
+      it('keeps the formulas when only the collections call fails', () => {
+        reportingService.getAvailableFormulas.and.returnValue(of([{ OID: 1 }] as never));
+        reportingService.getColumnCollections.and.returnValue(throwError(() => new Error('boom')));
+        component.loadFormulaLibrary();
+        expect(component.libraryFormulas().length).toBe(1);
+        expect(component.libraryCollections()).toEqual([]);
+      });
+
       it('toasts and empties the list on failure', () => {
         component.libraryFormulas.set([{ OID: 1 }] as never);
         reportingService.getAvailableFormulas.and.returnValue(throwError(() => ({ error: 'No formulas.' })));
@@ -4547,6 +4579,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
         saved.next(7);
         expect(component['formulaSources'].has(7)).toBeFalse();
         expect(reload).toHaveBeenCalledWith(true);
+        expect(toast.successToast).toHaveBeenCalledWith('Save Success!', 'Formula Saved Successfully');
       });
 
       it('opens an existing formula with the locked copy', () => {
@@ -4642,6 +4675,80 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
         component.onDeleteFormula({ OID: 3, DisplayName: 'Age' });
         ref.onHidden.next();
         expect(lastMessage()).toBe(FORMULA_DELETE_FAILED_MESSAGE);
+      });
+    });
+
+    describe('column collections', () => {
+      it('onCreateCollection opens the collection dialog and reloads on save', () => {
+        const load = spyOn(component, 'loadFormulaLibrary');
+        const saved = emitting<number>('saved');
+        component.onCreateCollection();
+        expect(lastModal()).toBe(CollectionModalComponent);
+        saved.next(1);
+        expect(load).toHaveBeenCalledWith(true);
+        expect(toast.successToast).toHaveBeenCalledWith('Save Success!', 'Collection Saved Successfully');
+      });
+
+      it('onCreateCollection is a no-op when read-only', () => {
+        component.readOnly.set(true);
+        component.onCreateCollection();
+        expect(modalService.show).not.toHaveBeenCalled();
+      });
+
+      it('onEditCollection loads with the lock and opens the dialog', () => {
+        reportingService.getColumnCollectionForEdit.and.returnValue(of({ CollectionOID: 2 } as never));
+        component.onEditCollection({ CollectionOID: 2 });
+        expect(reportingService.getColumnCollectionForEdit).toHaveBeenCalledWith(2);
+        expect(lastModal()).toBe(CollectionModalComponent);
+      });
+
+      it('onEditCollection is a no-op without an OID', () => {
+        component.onEditCollection({});
+        expect(reportingService.getColumnCollectionForEdit).not.toHaveBeenCalled();
+      });
+
+      it('onEditCollection reports a failed load', () => {
+        reportingService.getColumnCollectionForEdit.and.returnValue(throwError(() => ({ error: 'boom' })));
+        component.onEditCollection({ CollectionOID: 2 });
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to open the collection', 'boom');
+      });
+
+      it('onDeleteCollection is a no-op without an OID', () => {
+        component.onDeleteCollection({});
+        expect(modalService.show).not.toHaveBeenCalled();
+      });
+
+      it('onDeleteCollection deletes on OK and reloads', () => {
+        const load = spyOn(component, 'loadFormulaLibrary');
+        reportingService.deleteColumnCollection.and.returnValue(of(true as never));
+        const ref = answer('OK');
+        component.onDeleteCollection({ CollectionOID: 2, CollectionName: 'C_COL' });
+        ref.onHidden.next();
+        expect(reportingService.deleteColumnCollection).toHaveBeenCalledWith(2);
+        expect(load).toHaveBeenCalledWith(true);
+      });
+
+      it('onDeleteCollection does nothing on Cancel', () => {
+        const ref = answer('Cancel');
+        component.onDeleteCollection({ CollectionOID: 2, CollectionName: 'C_COL' });
+        ref.onHidden.next();
+        expect(reportingService.deleteColumnCollection).not.toHaveBeenCalled();
+      });
+
+      it('onDeleteCollection reports a refused delete', () => {
+        reportingService.deleteColumnCollection.and.returnValue(of(false as never));
+        const ref = answer('OK');
+        component.onDeleteCollection({ CollectionOID: 2, CollectionName: 'C_COL' });
+        ref.onHidden.next();
+        expect(lastMessage()).toBe('C_COL could not be deleted.');
+      });
+
+      it('onDeleteCollection reports a failed delete', () => {
+        reportingService.deleteColumnCollection.and.returnValue(throwError(() => ({ error: 'boom' })));
+        const ref = answer('OK');
+        component.onDeleteCollection({ CollectionOID: 2, CollectionName: 'C_COL' });
+        ref.onHidden.next();
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to delete the collection', 'boom');
       });
     });
   });
