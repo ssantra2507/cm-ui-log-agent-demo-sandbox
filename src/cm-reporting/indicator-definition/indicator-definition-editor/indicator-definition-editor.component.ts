@@ -609,8 +609,13 @@ export class IndicatorDefinitionEditorComponent
       if (this.settingsOpen() || this.summaryOpen()) {
         this.showSidebar();
       }
-      // The pill was switched away from before the code allocation came back: ask again.
-      if (this.isNewRecord && !`${this.header('Code')?.value ?? ''}`.trim() && !this.pendingAutoCode) {
+      // The pill was switched away from before the code allocation came back: ask again (only if name already entered).
+      if (
+        this.isNewRecord &&
+        `${this.header('Name')?.value ?? ''}`.trim() &&
+        !`${this.header('Code')?.value ?? ''}`.trim() &&
+        !this.pendingAutoCode
+      ) {
         this.allocateAutoCode();
       }
       return;
@@ -645,8 +650,8 @@ export class IndicatorDefinitionEditorComponent
       return;
     }
 
-    this.allocateAutoCode();
     // 15.10b: the listing's row Copy opens a new pill with the copy source handed over by nonce (BL-4).
+    // Code is auto-assigned only after the indicator name is entered (via checkName → allocateAutoCode).
     const copy = takeIndicatorCopySource(this.nonce);
     if (copy?.source) {
       this.applyCopy(copy.source, copy.from);
