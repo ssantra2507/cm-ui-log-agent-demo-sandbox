@@ -55,6 +55,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    * Used in case, to avoid tooltip conflicts with global styling
    */
   @Input() detachFromBody: boolean = false;
+  /** when true, both the typeahead dropdown and the search modal show Description only (no Code column) */
   @Input() removeCode: boolean = false;
   /** placeholder text shown in the search input while no dictionary value is selected */
   @Input() placeholder: string = '';
