@@ -99,7 +99,11 @@
         <div class="form-icon-wrapper">
           <cm-dictionary
             dictionary="SmarTrackRules"
-            [maxToReturn]="500"
+            [maxToReturn]="10000"
+            [dictLookupID]="lookupID"
+            [filter]="'StdReportIndicator'"
+            [dictUserOID]="userOID"
+            [sortColumnDirection]="'Descending'"
             formControlName="indicator"
             [readonly]="isIndicatorReadonly()"
             [functionCode]="functionCode"
