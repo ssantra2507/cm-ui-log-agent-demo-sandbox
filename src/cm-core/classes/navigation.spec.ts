@@ -631,9 +631,11 @@ describe('Navigation', () => {
     beforeEach(() => {
       authService.isFunctionSupported.and.returnValue(true);
       openItemsService.getItemByProp.and.returnValue(null);
+      // The User Fields Definition lock check runs first; default it to unlocked.
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
     });
 
-    it('should use criticalCareLockCheck (not the generic lockCheck) with BOTH OIDs', () => {
+    it('should use criticalCareLockCheck for the record lock with BOTH OIDs', () => {
       // CE = Critical Care Entry, globref MIDCC, FeatureLevel Episode (D-16 CUT ⇒ Blood Bank's shape).
       // CF-024: lockCheck('MIDCC', episodeOID || encounterOID, …) would name MIDCC record #episodeOID —
       // a different, usually non-existent record — and answer 'Not Locked' forever. Unlike Blood Bank and
@@ -641,7 +643,25 @@ describe('Navigation', () => {
       lockingService.criticalCareLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('CE', 100, 200, 500, 'name', {} as BsModalRef);
       expect(lockingService.criticalCareLockCheck).toHaveBeenCalledWith(200, 500);
-      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+    });
+
+    it('should check the User Fields Definition lock with the module file number before the record lock', () => {
+      lockingService.criticalCareLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('CE', 100, 200, null, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDCC', 200, null, 13);
+    });
+
+    // A new episode resolves OID 0 server-side, where criticalCareLockCheck reports 'Not Locked' without
+    // seeing the User Fields Definition lock — the refusal must still come before navigation.
+    it('should show Form is Locked and not open Critical Care while the User Fields Definition is being modified', () => {
+      lockingService.lockCheck.and.returnValue(
+        of({ Result: 'User fields definition is being modified.' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'showFormIsLockedMessage');
+      navigation.navigate('CE', 100, 200, null, 'name', {} as BsModalRef);
+      expect(navigation.showFormIsLockedMessage).toHaveBeenCalled();
+      expect(lockingService.criticalCareLockCheck).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
     });
 
     // `this.episodeOID ?? 0` — a new episode carries no OID.
