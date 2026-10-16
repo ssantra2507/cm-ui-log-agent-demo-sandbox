@@ -205,4 +205,5 @@ export interface IndicatorDefinitionLandingStorageEntity extends PillEntity {
   page?: number;
   pageSize?: number;
   sort?: { field: string; order: 1 | -1 | null } | null;
+  accessLogId?: number;
 }

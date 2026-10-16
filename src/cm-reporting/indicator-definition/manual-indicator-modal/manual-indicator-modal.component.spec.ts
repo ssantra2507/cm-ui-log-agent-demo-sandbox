@@ -4,9 +4,6 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { Observable, of, Subject, throwError } from 'rxjs';
 
 import {
-  AccessLog,
-  AccessLogAction,
-  AccessLogApplication,
   DictTerm,
   Dictionary,
   IndicatorDefinitionService,
@@ -56,7 +53,7 @@ describe('ManualIndicatorModalComponent', () => {
   let dictionaryService: { getAutoAssignCode: jasmine.Spy; cancelAutoAssignCode: jasmine.Spy };
   let modalService: { show: jasmine.Spy };
   let toastService: { successToast: jasmine.Spy; genericToast: jasmine.Spy };
-  let accessLogService: { setAccessLogAction: jasmine.Spy; addAuditLog: jasmine.Spy };
+  let accessLogService: { addAuditLog: jasmine.Spy };
   let authenticationService: { isUserLoggedIn: jasmine.Spy };
   let helpService: { loadHelpDocument: jasmine.Spy };
 
@@ -129,12 +126,7 @@ describe('ManualIndicatorModalComponent', () => {
       successToast: jasmine.createSpy('successToast'),
       genericToast: jasmine.createSpy('genericToast'),
     };
-    accessLogService = {
-      setAccessLogAction: jasmine
-        .createSpy('setAccessLogAction')
-        .and.callFake((action: AccessLogAction, _oid: number, log: AccessLog) => ({ ...log, Action: action })),
-      addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
-    };
+    accessLogService = { addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)) };
     authenticationService = { isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true) };
     helpService = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
 
@@ -715,28 +707,10 @@ describe('ManualIndicatorModalComponent', () => {
       expect(component['saving']()).toBeFalse();
     });
 
-    it('should post the CREATE audit entry as its own row', () => {
+    it('should leave the access log to the host: no audit row of its own on save', () => {
       fillValid('Falls');
       call('onSave');
-      expect(accessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Create, 0, jasmine.any(Object));
-      const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
-      expect(log.Action).toBe(AccessLogAction.Create);
-      expect(log.EntryLog).toBeTrue();
-      expect(log.DataSaved).toBeTrue();
-      expect(log.OID).toBe(42);
-      expect(log.EncounterOID).toBe(42);
-      expect(log.PatientOID).toBe(0);
-      expect(log.FunctionCode).toBe(MidasFunctions.STDF);
-      expect(log.FocusName).toBe('Falls');
-      expect(log.Application).toBe(AccessLogApplication.Web);
-    });
-
-    it('should log, not throw, when the audit post fails', () => {
-      accessLogService.addAuditLog.and.returnValue(throwError(() => new Error('audit')));
-      const consoleSpy = spyOn(console, 'error');
-      fillValid();
-      call('onSave');
-      expect(consoleSpy).toHaveBeenCalledWith('Error adding audit log', jasmine.any(Error));
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
       expect(closed).toEqual([true]);
     });
 
@@ -943,10 +917,10 @@ describe('ManualIndicatorModalComponent', () => {
       expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
     });
 
-    it('should save an edited indicator under its own OID and audit an UPDATE', () => {
+    it('should save an edited indicator under its own OID', () => {
       call('onSave');
       expect((indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules).OID).toBe(42);
-      expect(accessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Modify, 0, jasmine.any(Object));
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
     it('should ignore Delete for a new indicator', () => {
@@ -955,7 +929,7 @@ describe('ManualIndicatorModalComponent', () => {
       expect(indicatorService.indicatorDefnDelete).not.toHaveBeenCalled();
     });
 
-    it('should delete after the user confirms, audit, toast and close (Scenario 80)', () => {
+    it('should delete after the user confirms, toast and close (Scenario 80)', () => {
       indicatorService.indicatorDefnDelete.and.returnValues(
         of({ NeedsConfirmation: true, ConfirmationMessage: 'Delete all summary data?' }),
         of({ OID: 42 })
@@ -972,11 +946,7 @@ describe('ManualIndicatorModalComponent', () => {
       ]);
       expect(toastService.genericToast).toHaveBeenCalledWith('Indicator deleted', '', 'success');
       expect(closed).toEqual([true]);
-      const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
-      expect(log.Action).toBe(AccessLogAction.Delete);
-      expect(log.OID).toBe(42);
-      expect(log.FocusName).toBe(name);
-      expect(log.EntryLog).toBeTrue();
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
     it('should keep the indicator when the user says No (Scenario 81)', () => {

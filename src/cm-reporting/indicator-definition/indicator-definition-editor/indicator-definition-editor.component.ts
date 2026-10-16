@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  inject,
   OnDestroy,
   OnInit,
   signal,
@@ -31,7 +32,6 @@ import { EMPTY, Observable, of, timer } from 'rxjs';
 import { catchError, map, switchMap, take } from 'rxjs/operators';
 
 import {
-  AccessLogAction,
   DictFilter,
   DictTerm,
   Dictionary,
@@ -95,6 +95,7 @@ import { IndicatorActiveModalComponent } from '../indicator-active-modal/indicat
 import { IndicatorDetailsModalComponent } from '../indicator-details-modal/indicator-details-modal.component';
 import { IndicatorRateInfoModalComponent } from '../indicator-rate-info-modal/indicator-rate-info-modal.component';
 import { takeIndicatorCopySource } from '../indicator-definition-landing/indicator-definition-listing';
+import { IndicatorAccessLogService, IndicatorAccessSession } from '../indicator-access-log.service';
 
 /** Registrant / Encounter target tables legacy writes as literals (`IndicatorRuleDefn.vb` `UpdateData`). */
 const REGISTRANT_TABLE_OID = 103;
@@ -344,6 +345,8 @@ export class IndicatorDefinitionEditorComponent
   private titleServerError = '';
   /** Suppresses the user-change side effects while the form is patched programmatically. */
   private patching = false;
+  private readonly indicatorAccessLog = inject(IndicatorAccessLogService);
+  private accessSession: IndicatorAccessSession | null = null;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -591,6 +594,10 @@ export class IndicatorDefinitionEditorComponent
     this.subSink.sink = this.theForm.valueChanges.subscribe(() => this.refreshSidebar());
 
     const restored = this.initializePageTracking();
+    this.accessSession = restored
+      ? this.indicatorAccessLog.restore(this.footerItemIndex, this.functionCode, this.AccessLogID)
+      : (this.indicatorAccessLog.takeHandOff() ?? this.indicatorAccessLog.open(this.functionCode));
+    this.indicatorAccessLog.attach(this.footerItemIndex, this.accessSession);
     if (restored) {
       if (this.isInquiryMode) {
         // An Open-as-Read-Only pill comes back read-only, and holds no lock.
@@ -614,6 +621,7 @@ export class IndicatorDefinitionEditorComponent
       }
       // Without a type or an OID there is nothing to show; say so rather than render an empty record.
       this.toastService.genericToast('Indicator Definition', 'Choose an indicator type from Create.', 'warning');
+      this.handBackAccess();
       this.cleanupPage(0);
       this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
       return;
@@ -670,6 +678,7 @@ export class IndicatorDefinitionEditorComponent
           // Manual Entry is edited in the landing's modal; any other type is not an Indicator Definition record.
           this.releaseLoadedLock(rule, readOnly);
           this.toastService.genericToast('Indicator Definition', 'The indicator could not be opened here.', 'warning');
+          this.handBackAccess();
           this.cleanupPage(0);
           void this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
           return;
@@ -684,6 +693,7 @@ export class IndicatorDefinitionEditorComponent
       error: () => {
         this.spinner?.hide();
         this.toastService.genericToast('Indicator Definition', 'The indicator could not be opened.', 'error');
+        this.handBackAccess();
         this.cleanupPage(0);
         void this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
       },
@@ -765,10 +775,6 @@ export class IndicatorDefinitionEditorComponent
 
     this.updateMyFooter({ componentKey, description: this.pageTitle() });
 
-    if (!fromStorage) {
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
-    }
-
     // CF-005: the pill "X" runs the same path as Cancel.
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
@@ -787,6 +793,7 @@ export class IndicatorDefinitionEditorComponent
       this.releaseAutoCode();
     }
     this.hideSidebar();
+    this.indicatorAccessLog.detach(this.footerItemIndex);
     super.ngOnDestroy();
   }
 
@@ -797,7 +804,22 @@ export class IndicatorDefinitionEditorComponent
    */
   override cleanupPage(lockOID?: number): void {
     this.releaseAutoCode();
+    this.indicatorAccessLog.close(this.accessSession, false);
+    this.accessSession = null;
     super.cleanupPage(lockOID ?? 0);
+  }
+
+  private handBackAccess(): void {
+    this.indicatorAccessLog.handOff(this.accessSession);
+    this.accessSession = null;
+  }
+
+  protected override getTheDataToStore(): IndicatorDefinitionStorageEntity | string {
+    const result = super.getTheDataToStore();
+    if (typeof result !== 'string') {
+      result.accessLogID = this.accessSession?.id ?? 0;
+    }
+    return result;
   }
 
   // ---------------------------------------------------------------------------
@@ -1775,12 +1797,6 @@ export class IndicatorDefinitionEditorComponent
   // Save
   // ---------------------------------------------------------------------------
 
-  protected override logAccessOnSave(theData: SmarTrackRules): AccessLogAction {
-    const action = this.isNewRecord ? AccessLogAction.Create : AccessLogAction.Modify;
-    this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
-    return action;
-  }
-
   protected onSave(saveAndClose: boolean | null): void {
     if (saveAndClose === null) {
       return;
@@ -1900,12 +1916,9 @@ export class IndicatorDefinitionEditorComponent
   }
 
   private afterSave(result: SmarTrackRulesSaveResponse, payload: SmarTrackRules, saveAndClose: boolean): void {
-    // CF-034: the Create/Modify entry is logged once the record exists, before any navigation can start.
-    const action = this.logAccessOnSave({ ...payload, OID: result.OID });
-    this.afterAccessLoggedSave(action);
-    if (action === AccessLogAction.Create && !this.AccessLogID) {
-      this.postAccessLogUpdate(action, result.OID);
-    }
+    this.indicatorAccessLog.close(this.accessSession, true);
+    this.accessSession = saveAndClose ? null : this.indicatorAccessLog.open(this.functionCode);
+    this.indicatorAccessLog.attach(this.footerItemIndex, this.accessSession);
 
     // The code now belongs to the saved term; it must never be cancelled afterwards.
     this.pendingAutoCode = '';
@@ -2120,8 +2133,7 @@ export class IndicatorDefinitionEditorComponent
 
   /** Legacy closes the form once the indicator is gone, after showing any message the server returned. */
   private afterDelete(message: string): void {
-    // Scenario 100: the DELETE audit row.
-    this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, { ...this.baseRecord, OID: this.oid });
+    this.indicatorAccessLog.close(this.accessSession, true);
     const close = (): void => {
       this.toastService.genericToast('Indicator deleted', '', 'success');
       this.theForm.markAsPristine();

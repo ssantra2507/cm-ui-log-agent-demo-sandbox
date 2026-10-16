@@ -15,8 +15,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
-  AccessLogAction,
-  AccessLogApplication,
   DictLookupResults,
   IndicatorDefinitionService,
   MidasFunctions,
@@ -42,13 +40,12 @@ import {
   IndicatorListRow,
   ManualIndicatorDraft,
 } from 'src/cm-model/indicator-definition';
-import { GetDefaultAccessLog } from 'src/cm-model/public-api';
-import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AuthenticationService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
+import { IndicatorAccessLogService, IndicatorAccessSession } from '../indicator-access-log.service';
 import { ManualIndicatorModalComponent } from '../manual-indicator-modal/manual-indicator-modal.component';
 import {
   ALL_STATUSES_KEY,
@@ -187,7 +184,7 @@ export class IndicatorDefinitionLandingComponent
   private readonly dictionaryService = inject(DictionaryService);
   private readonly indicatorService = inject(IndicatorDefinitionService);
   private readonly lockingService = inject(LockingService);
-  private readonly accessLogService = inject(AccessLogService);
+  private readonly indicatorAccessLog = inject(IndicatorAccessLogService);
   private readonly toastService = inject(ToastNotificationService);
   private readonly helpService = inject(HelpService);
   private readonly listRequest$ = new Subject<ListRequest>();
@@ -195,6 +192,7 @@ export class IndicatorDefinitionLandingComponent
   private deleting = false;
   /** Set once the pill is closing: its state is purged and must not be written back. */
   private closing = false;
+  private accessSession: IndicatorAccessSession | null = null;
 
   /**
    * Per-click nonce for a new editor pill. Static so it survives this component being recreated, and
@@ -228,6 +226,11 @@ export class IndicatorDefinitionLandingComponent
       componentKey: this.functionCode,
     });
     const stored = fromStorage ? this.getStoredData() : null;
+    this.accessSession =
+      this.indicatorAccessLog.takeHandOff() ??
+      this.indicatorAccessLog.restore(this.footerItemIndex, this.functionCode, stored?.accessLogId ?? 0) ??
+      this.indicatorAccessLog.open(this.functionCode);
+    this.indicatorAccessLog.attach(this.footerItemIndex, this.accessSession);
     const draft = stored?.manualDraft ?? null;
     if (draft) {
       this.manualDraft.set(draft);
@@ -251,8 +254,9 @@ export class IndicatorDefinitionLandingComponent
         return;
       }
       const modal = this.manualOpen() ? this.manualModal() : undefined;
+      this.closing = true;
       if (modal && !event.closeDirtyForm) {
-        modal.confirmClose().subscribe((closed) => closed && this.closePage());
+        modal.confirmClose().subscribe((closed) => (closed ? this.closePage() : (this.closing = false)));
         return;
       }
       modal?.discard();
@@ -261,6 +265,7 @@ export class IndicatorDefinitionLandingComponent
   }
 
   override ngOnDestroy(): void {
+    this.indicatorAccessLog.detach(this.footerItemIndex);
     this.persistState();
     super.ngOnDestroy();
   }
@@ -282,6 +287,7 @@ export class IndicatorDefinitionLandingComponent
       page: this.currentPage(),
       pageSize: this.pageSize(),
       sort: this.sort(),
+      accessLogId: this.accessSession?.id ?? 0,
     };
   }
 
@@ -513,6 +519,9 @@ export class IndicatorDefinitionLandingComponent
       this.manualOpen.set(true);
       return;
     }
+    if (!this.isOpenInPill(row.OID)) {
+      this.handOffAccess();
+    }
     this.saveDataToSessionStorage();
     void this.router.navigate(['/reporting/indicator-definition', this.functionCode, `${row.OID}`]);
   }
@@ -623,9 +632,9 @@ export class IndicatorDefinitionLandingComponent
     );
   }
 
-  /** The Delete audit row is posted first (CF-034 shape), then any server message, then the list re-queries. */
+  /** The access row closes as saved and a new one opens (legacy recursion), then any server message, then the list re-queries. */
   private afterListDelete(row: IndicatorListRow, result: SmarTrackRulesSaveResponse): void {
-    this.logDelete(row);
+    this.restartAccess(true);
     const refresh = (): void => {
       this.toastService.genericToast('Indicator deleted', '', 'success');
       // A new lookup: the old cursor still holds the deleted row. A page left empty clamps to the last page.
@@ -639,20 +648,6 @@ export class IndicatorDefinitionLandingComponent
     this.message('Indicator Definition', message, [
       { text: 'OK', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
     ]).subscribe(refresh);
-  }
-
-  /** `AccessLogAction.Delete` with the rule OID and `STDF`, as the editor's `afterDelete` posts it. */
-  private logDelete(row: IndicatorListRow): void {
-    const log = this.accessLogService.setAccessLogAction(AccessLogAction.Delete, 0, GetDefaultAccessLog());
-    log.EntryLog = true;
-    log.DataSaved = true;
-    log.OID = row.OID;
-    log.EncounterOID = row.OID;
-    log.PatientOID = 0;
-    log.FunctionCode = this.functionCode;
-    log.FocusName = row.Name;
-    log.Application = AccessLogApplication.Web;
-    this.accessLogService.addAuditLog(log).subscribe({ error: (err) => console.error('Error adding audit log', err) });
   }
 
   private message(
@@ -683,6 +678,7 @@ export class IndicatorDefinitionLandingComponent
 
   /** `saved` is true once the indicator was saved or deleted — the list then shows its new state. */
   protected onManualClosed(saved: boolean): void {
+    this.restartAccess(saved);
     this.manualOpen.set(false);
     this.manualDraft.set(null);
     this.manualOid.set(0);
@@ -709,12 +705,26 @@ export class IndicatorDefinitionLandingComponent
 
   /** Opens a new editor pill. The type and a per-click nonce ride the `:OID` path segment. */
   private openNew(type: SmarTrackRuleType, nonce: number = ++IndicatorDefinitionLandingComponent.createNonce): void {
+    this.handOffAccess();
     this.saveDataToSessionStorage();
     const segment = `new-${type}-${nonce}`;
     void this.router.navigate(['/reporting/indicator-definition', this.functionCode, segment]);
   }
 
+  private handOffAccess(): void {
+    this.indicatorAccessLog.handOff(this.accessSession);
+    this.accessSession = null;
+  }
+
+  private restartAccess(dataSaved: boolean): void {
+    this.indicatorAccessLog.close(this.accessSession, dataSaved);
+    this.accessSession = this.closing ? null : this.indicatorAccessLog.open(this.functionCode);
+    this.indicatorAccessLog.attach(this.footerItemIndex, this.accessSession);
+  }
+
   private closePage(): void {
+    this.indicatorAccessLog.close(this.accessSession, false);
+    this.accessSession = null;
     this.closing = true;
     this.manualOpen.set(false);
     this.manualDraft.set(null);
