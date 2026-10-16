@@ -385,6 +385,18 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
    * field is cleared, so Save is the one point guaranteed to run before every save.
    */
   saveCommentTemplate(): void {
+    // Check that at least one Content field has non-empty text
+    const prompts = this.getCommentTemplatePromptControls();
+    const hasContent = prompts.some((prompt) => {
+      const comments = ((prompt.get('Comments')?.value as string) ?? '').trim();
+      return comments.length > 0;
+    });
+
+    if (!hasContent) {
+      this.toastService.ErrorToast('Unable to save the template', 'At least one Content text field is required.');
+      return;
+    }
+
     if (this.commentTemplateForm.invalid) {
       // Touching every control puts the inline message under the offending field. On its own that was not
       // enough: the panel body scrolls, so the field at fault can sit off screen and Save then reads as a

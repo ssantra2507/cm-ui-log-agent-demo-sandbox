@@ -125,7 +125,7 @@
       <!-- Content -->
       <div class="ctd-panel-content" formArrayName="Prompts">
         <div class="ctd-panel-content-header">
-          <label class="ctd-panel-label">Content</label>
+          <label class="ctd-panel-label"><span class="text-danger req-color">*</span> Content</label>
           <sympl-secondary-button size="sm" text="+ Add" (click)="addCommentTemplatePrompt()" [disabled]="commentTemplateIsReadOnly"></sympl-secondary-button>
         </div>
 
@@ -140,11 +140,20 @@
               <textarea
                 [id]="'inpContentText' + i"
                 class="form-control ctd-content-textarea"
+                [class.ng-invalid]="showCommentTemplateError(item.get('Comments'))"
+                [class.ng-touched]="item.get('Comments')?.touched"
                 formControlName="Comments"
                 rows="2"
                 [maxlength]="commentTemplateLimits.promptTextMaxLength"
                 placeholder="Enter comment text..."
               ></textarea>
+              @if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').hasError('invalidCacheCharacters')) {
+                <p class="ctd-panel-error">Can't contains ~,^ or \</p>
+              } @else if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').invalid) {
+                <p class="ctd-panel-error">
+                  Comment text is limited to {{ commentTemplateLimits.promptTextMaxLength }} characters
+                </p>
+              }
             </div>
             <div class="ctd-content-card-footer">
               <div class="ctd-lines-group">
@@ -173,13 +182,6 @@
                 Remove
               </button>
             </div>
-            @if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').hasError('invalidCacheCharacters')) {
-              <p class="ctd-panel-error">Can't contains ~,^ or \</p>
-            } @else if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').invalid) {
-              <p class="ctd-panel-error">
-                Comment text is limited to {{ commentTemplateLimits.promptTextMaxLength }} characters
-              </p>
-            }
             @if (showCommentTemplateError(item.get('Lines')) && item.get('Lines').invalid) {
               <p class="ctd-panel-error">
                 Empty lines must be a whole number from {{ commentTemplateLimits.promptLinesMin }} to
