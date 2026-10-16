@@ -335,6 +335,22 @@ export class StConditionBlockComponent implements OnInit {
     return Utilities.validationError(control, label, this.submittedInvalid);
   }
 
+  get valueRequired(): boolean {
+    return this.host.valueRequired();
+  }
+
+  /** Leaf-level problems (D-21 checkbox, missing value) surface after a blocked save. */
+  get leafError(): string {
+    if (!this.submittedInvalid || !this.row) {
+      return '';
+    }
+    const errors = this.node?.errors;
+    if (errors?.checkboxValueRequired) {
+      return `${errors.checkboxValueRequired}`;
+    }
+    return '';
+  }
+
   get fieldError(): string | boolean {
     const field = this.node?.get('Field');
     if (!field || field.valid) {

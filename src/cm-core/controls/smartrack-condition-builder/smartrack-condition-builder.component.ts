@@ -68,6 +68,7 @@ export class SmartrackConditionBuilderComponent {
    * sibling set, groups, NOT, reorder / move), and the saved rows are the same flat legacy shape.
    */
   readonly alwaysCustom = input<boolean>(false);
+  readonly valueRequired = input<boolean>(true);
 
   /** `true` when every condition, value and group name is valid (and no async check is pending). */
   readonly validityChange = output<boolean>();
@@ -109,6 +110,11 @@ export class SmartrackConditionBuilderComponent {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.rootSubscription?.unsubscribe());
+    this.host.valueRequired = this.valueRequired;
+    effect(() => {
+      this.valueRequired();
+      untracked(() => this.revalidateLeaves());
+    });
     effect(() => {
       const value = this.conditions();
       if (value === this.lastEmitted) {
@@ -321,6 +327,17 @@ export class SmartrackConditionBuilderComponent {
     if (userEdit) {
       this.edited.emit();
     }
+  }
+
+  private revalidateLeaves(): void {
+    const root = this.root();
+    if (!root) {
+      return;
+    }
+    this.host.allLeaves(root).forEach((leaf) => leaf.updateValueAndValidity({ emitEvent: false }));
+    this.host.invalidateCompleteness();
+    this.repaintTree();
+    this.reportValidityAfterRender();
   }
 
   private hasGroups(): boolean {

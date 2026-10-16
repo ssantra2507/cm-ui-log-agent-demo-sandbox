@@ -18,6 +18,8 @@ export const StConditionMessages = {
   /** IsLike value rule (`:2556-2575`). */
   isLikeChars:
     'The Is Like value can have any combination of alpha-numeric characters and the following characters: "%", "_", and "\\".',
+  /** D-21 (PO): a checkbox-field condition with Has Value needs a Y or N value. */
+  checkboxValueRequired: 'Select Yes or No for this checkbox field.',
   /** Module:Field is mandatory on every condition row. */
   fieldRequired: 'Required',
   valueCheckFailed: 'This value could not be checked. Try again.',

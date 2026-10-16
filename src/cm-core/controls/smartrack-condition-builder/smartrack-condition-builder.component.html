@@ -37,6 +37,7 @@
             type="button"
             text="Add group"
             icon="si-plus-circle"
+            [attr.disabled]="canAddGroup() ? null : true"
             [attr.data-testid]="testIds.addGroupBtn"
             (click)="addGroup()"
           ></sympl-secondary-button>

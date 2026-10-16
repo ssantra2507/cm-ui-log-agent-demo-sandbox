@@ -44,7 +44,7 @@
     @if (usesPicker) {
       <!-- Dictionary / set-of-codes values: a lookup that multi-selects, the chosen values listed below the row -->
       <div class="st-cb-values">
-        <label class="st-cb-label">Value</label>
+        <label class="st-cb-label" [class.req_field]="valueRequired">Value</label>
         <div class="form-icon-wrapper st-cb-picker">
           <cm-text
             type="text"
@@ -69,7 +69,7 @@
     } @else if (usesDateList) {
       <!-- Dates: pick one at a time; each joins the table below, as the multi-select lookup's values do -->
       <div class="st-cb-values">
-        <label class="st-cb-label">Value</label>
+        <label class="st-cb-label" [class.req_field]="valueRequired">Value</label>
         <div class="st-cb-date" (focusin)="dateFocused = true" (focusout)="dateFocused = false">
           <cm-date
             [formControl]="dateDraft"
@@ -88,7 +88,7 @@
             <span>Operator</span><span>Days</span><span>Hours</span>
           </div>
         } @else {
-          <label class="st-cb-label">Value</label>
+          <label class="st-cb-label" [class.req_field]="valueRequired">Value</label>
         }
         @for (entry of values.controls; track entry; let i = $index) {
           <div class="st-cb-value-row" [formGroupName]="i">
@@ -259,5 +259,11 @@
         </ng-template>
       </p-table>
     </div>
+  }
+
+  @if (row) {
+    @if (leafError) {
+      <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path">{{ leafError }}</span>
+    }
   }
 </div>

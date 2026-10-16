@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Directive, forwardRef, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ControlValueAccessor, FormArray, FormGroup, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -442,19 +443,109 @@ describe('SmartrackConditionBuilderComponent', () => {
       expect(component.canAddCondition()).toBeFalse();
     });
 
-    it('allows adding when a condition has a field but no value', async () => {
-      await create([
-        { Variable: { OID: 3, Name: 'Notes' }, ConditionType: SmarTrackVariableType.FreeText, LogicalOperator: AND },
-        {
-          Variable: { OID: 4, Name: 'Flag' },
-          ConditionType: SmarTrackVariableType.SetOfCodes,
-          LogicalOperator: AND,
-          SetItems: [{ InternalValue: 'Y' }, { InternalValue: 'N' }],
-        },
-      ]);
+    const noValueRows = (): SmarTrackRulesQualifyingConditions[] => [
+      { Variable: { OID: 3, Name: 'Notes' }, ConditionType: SmarTrackVariableType.FreeText, LogicalOperator: AND },
+      {
+        Variable: { OID: 4, Name: 'Flag' },
+        ConditionType: SmarTrackVariableType.SetOfCodes,
+        LogicalOperator: AND,
+        SetItems: [{ InternalValue: 'Y' }, { InternalValue: 'N' }],
+      },
+    ];
+
+    it('requires a value by default before adding', async () => {
+      await create(noValueRows());
+      expect(rootConditions().at(0).valid).toBeTrue();
+      expect(rootConditions().at(1).errors).toEqual({ checkboxValueRequired: StConditionMessages.checkboxValueRequired });
+      expect(component.canAddCondition()).toBeFalse();
+      expect(component.canAddGroup()).toBeFalse();
+    });
+
+    it('allows adding a condition with no value when valueRequired is off', async () => {
+      await create(noValueRows(), { valueRequired: false });
       expect(component.root().valid).toBeTrue();
       expect(component.canAddCondition()).toBeTrue();
       expect(component.canAddGroup()).toBeTrue();
+    });
+
+    it('re-applies the value rule when valueRequired changes', async () => {
+      await create(noValueRows(), { valueRequired: false });
+      fixture.componentRef.setInput('valueRequired', true);
+      await settle();
+      expect(component.root().valid).toBeFalse();
+      expect(component.canAddCondition()).toBeFalse();
+    });
+
+    it('lifts the value rule when valueRequired is switched off', async () => {
+      await create(noValueRows());
+      expect(component.canAddCondition()).toBeFalse();
+      fixture.componentRef.setInput('valueRequired', false);
+      await settle();
+      expect(component.root().valid).toBeTrue();
+      expect(component.canAddCondition()).toBeTrue();
+      expect(validityChanges[validityChanges.length - 1]).toBeTrue();
+    });
+
+    it('reports the tree invalid by default and valid with valueRequired off', async () => {
+      await create(noValueRows());
+      expect(validityChanges[validityChanges.length - 1]).toBeFalse();
+      await create(noValueRows(), { valueRequired: false });
+      expect(validityChanges[validityChanges.length - 1]).toBeTrue();
+    });
+
+    it('ignores Add condition and Add group while a value is missing by default', async () => {
+      await create(noValueRows(), { alwaysCustom: true });
+      component.addCondition();
+      component.addGroup();
+      expect(rootConditions().length).toBe(2);
+      expect(host.allGroups(component.root()).length).toBe(0);
+    });
+
+    it('adds a condition and a group with values missing when valueRequired is off', async () => {
+      await create(noValueRows(), { alwaysCustom: true, valueRequired: false });
+      component.addCondition();
+      expect(rootConditions().length).toBe(3);
+      rootConditions().removeAt(2);
+      component.addGroup();
+      expect(host.allGroups(component.root()).length).toBe(1);
+    });
+
+    it('lets an Is Not Entered condition through by default', async () => {
+      await create([
+        {
+          Variable: { OID: 3, Name: 'Notes' },
+          ConditionType: SmarTrackVariableType.FreeText,
+          LogicalOperator: AND,
+          CheckIfDataMissing: true,
+        },
+      ]);
+      expect(component.canAddCondition()).toBeTrue();
+    });
+
+    it('disables the toolbar Add condition and Add group buttons by default', async () => {
+      await create(noValueRows(), { alwaysCustom: true });
+      const button = (id: string): HTMLElement => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+      expect(button(component.testIds.addConditionBtn).hasAttribute('disabled')).toBeTrue();
+      expect(button(component.testIds.addGroupBtn).hasAttribute('disabled')).toBeTrue();
+    });
+
+    it('enables the toolbar Add condition and Add group buttons with valueRequired off', async () => {
+      await create(noValueRows(), { alwaysCustom: true, valueRequired: false });
+      const button = (id: string): HTMLElement => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+      expect(button(component.testIds.addConditionBtn).hasAttribute('disabled')).toBeFalse();
+      expect(button(component.testIds.addGroupBtn).hasAttribute('disabled')).toBeFalse();
+    });
+
+    it('disables Duplicate on a condition with no value by default only', async () => {
+      const duplicateDisabled = (): boolean => {
+        const tree = fixture.debugElement.query(By.directive(LogicTreeComponent)).componentInstance as LogicTreeComponent;
+        const items = tree.conditionMenuItems(true, rootConditions().at(0) as FormGroup) as Array<{ key: string; disabled: boolean }>;
+        return items.find((i) => i.key === 'Duplicate').disabled;
+      };
+      await create(noValueRows());
+      expect(duplicateDisabled()).toBeTrue();
+      await create(noValueRows(), { valueRequired: false });
+      expect(duplicateDisabled()).toBeFalse();
     });
 
     it('will not add while read-only, incomplete or without a tree', async () => {
