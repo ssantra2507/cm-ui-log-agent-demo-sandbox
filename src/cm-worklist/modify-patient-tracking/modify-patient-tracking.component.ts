@@ -775,7 +775,12 @@ export class ModifyPatientTrackingComponent
       next: (data) => {
         this.spinner.hide();
         this.theData = data ?? ({ LockID: 0 } as ModifyPatientTracking);
-        this.rows.set(this.theData.Patients ?? []);
+        // Legacy sorts ascending by Name once, after all rows load (`PatTrackMod.vb:311-315`,
+        // `lvwPatients.Sorting = SortOrder.Ascending` on the primary/Name column) and never
+        // re-sorts afterward — newly added patients are appended, not re-sorted into place (see
+        // `stagePatient()` below). Replicate the initial pass here; the API itself returns rows
+        // in server/unsorted order.
+        this.rows.set([...(this.theData.Patients ?? [])].sort((a, b) => (a?.Name ?? '').localeCompare(b?.Name ?? '')));
         this.ruleLoaded.set(true);
         this.loadedRule = rule;
         this.discarded = false;
