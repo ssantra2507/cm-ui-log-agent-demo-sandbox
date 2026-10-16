@@ -326,6 +326,15 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     return rowCode ? rowCode(row) : MidasFunctions.FD;
   }
 
+  /**
+   * The code an audit row falls back to when `codeForRow` resolves none — the listing's own create code
+   * (`FD` for Focus, `MRS` for Medical Records), never a hard-coded `FD` (engg-task 11.12). Only reachable
+   * defensively: every caller is a row action already hidden when the row has no code.
+   */
+  private auditCodeForRow(row: FocusDefnRow): MidasFunctions {
+    return this.codeForRow(row) ?? this.config().createCode;
+  }
+
   /** `pageRows` keeps only the rows the config accepts (RDE: granted, mapped types). FD keeps all. */
   private visibleRows(rows: FocusDefnRow[]): FocusDefnRow[] {
     const rowVisible = this.config().rowVisible;
@@ -342,7 +351,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
 
   private readonly columnDefs = computed<ListingColumn[]>(() => {
     const typeLabel = this.config().typeLabel;
-    return [
+    const columns: ListingColumn[] = [
     {
       field: 'Name',
       header: 'Name',
@@ -379,6 +388,14 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       tagSeverity: (_value: unknown, row: unknown) => this.statusSeverity(row as FocusDefnRow),
     },
     ];
+    if (this.config().showType !== false) {
+      return columns;
+    }
+    // Medical Records Definition (engg-task 11.12): no `Type` column — every row is `Encounter`. Its 14.5%
+    // goes to Name, so Last Modified / Status keep their widths and the actions column its remainder.
+    return columns
+      .filter((column) => column.field !== 'Type')
+      .map((column) => (column.field === 'Name' ? { ...column, width: '63%' } : column));
   });
 
   /**
@@ -888,6 +905,16 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
           // Display only: RDE shows its type label (`Risk` / �); the copy still uses `row.Type`.
           sourceType: this.config().typeLabel?.(row) ?? row.Type,
           isRDE: this.config().origin === FocusDefnCriteriaOrigin.RemoteDataEntry,
+          // Medical Records Definition (engg-task 11.12): its own title / duplicate wording, no Type line
+          // and no option checkboxes. Absent for FD/RDE, which keep the modal exactly as before.
+          ...(this.config().duplicate
+            ? {
+                titleOverride: this.config().duplicate.title,
+                showType: this.config().duplicate.showType,
+                showOptions: this.config().duplicate.showOptions,
+                duplicateNameMessage: this.config().duplicate.duplicateNameMessage,
+              }
+            : {}),
           authentication: !!row.AuthenticationRequired,
           displayDeactivatedItems: !!row.DisplayDeactivatedItems,
           preview: !!row.Preview,
@@ -915,8 +942,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     let lockId = 0;
 
     this.subSink.sink = this.focusService
-      // Type is static in the modal — always the SOURCE's type, never a user choice.
-      .userFormDefnCopy(row.OID, row.Type)
+      // Type is static in the modal — always the SOURCE's type, never a user choice. Medical Records
+      // forces `Encounter`, as legacy does on every save (engg-task 11.12).
+      .userFormDefnCopy(row.OID, this.config().duplicate?.newFocusType ?? row.Type)
       .pipe(
         switchMap((copy) => {
           // `UserFormDefnCopy` returns a scratch object with `OID: 0` and `LockID: 0` — a copy is
@@ -939,7 +967,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
         next: (newOID: number) => {
           // Audited before the toast/refetch: `loadList` is the only other work on this path and it
           // does not tear the component down, but the log belongs with the write that caused it.
-          this.logDuplicateAccess(result.name, newOID, this.codeForRow(row) ?? MidasFunctions.FD);
+          this.logDuplicateAccess(result.name, newOID, this.auditCodeForRow(row));
           // The copy is LISTED, not opened — no new pill.
           this.toastService.genericToast(`${this.config().itemNoun} duplicated`, '', 'success');
           this.loadList();
@@ -1023,6 +1051,22 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       delete content[field];
     }
 
+    const savedFlags = this.config().duplicate?.savedFlags;
+    if (savedFlags) {
+      // Medical Records Definition (engg-task 11.12, D-5): no Draft / Authentication / Preview in legacy MR,
+      // so the copy is saved Active with all three off, keeps the source's own `DisplayDeactivatedItems`
+      // (the modal offers no options), and keeps the copy's `Origin` (`MedicalRecordsQM`) from Cache.
+      return {
+        ...content,
+        OID: 0,
+        Name: result.name,
+        Origin: FocusDefnCriteriaOrigin.MedicalRecordsQM,
+        Draft: savedFlags.draft,
+        AuthenticationRequired: savedFlags.authentication,
+        Preview: savedFlags.preview,
+      };
+    }
+
     return {
       ...content,
       // A duplicate is always a new record. Stated rather than inherited so the OID can never
@@ -1043,7 +1087,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       row?.OID,
       (dto) => ({ ...dto, Name: (dto?.Name ?? '').endsWith('@') ? dto.Name : `${dto?.Name ?? ''}@` }),
       `${this.config().itemNoun} deactivated`,
-      this.codeForRow(row) ?? MidasFunctions.FD
+      this.auditCodeForRow(row)
     );
   }
 
@@ -1052,7 +1096,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       row?.OID,
       (dto) => ({ ...dto, Name: (dto?.Name ?? '').replace(/@+$/, '') }),
       `${this.config().itemNoun} activated`,
-      this.codeForRow(row) ?? MidasFunctions.FD
+      this.auditCodeForRow(row)
     );
   }
 

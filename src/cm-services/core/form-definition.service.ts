@@ -139,11 +139,15 @@ export class FormDefinitionService {
     let code: MidasFunctions;
     let single = 'Single';
     let responseType = JSON.parse(sessionStorage?.getItem('responseType')) || {};
+    // Medical Records Definition keeps its own bucket (engg-task 11.12, D-7): its type list is the
+    // `FocusDefnMedRecQATypes` whitelist, which must never be served from (or into) the FD cache key.
     code =
       functionCode === MidasFunctions.RDEDP ||
       functionCode === MidasFunctions.RDEDR ||
       functionCode === MidasFunctions.RDEEHE
         ? MidasFunctions.RDEDP
+        : functionCode === MidasFunctions.MRS
+        ? MidasFunctions.MRS
         : MidasFunctions.FD;
 
     if (!responseType[code]) {
@@ -172,6 +176,9 @@ export class FormDefinitionService {
         ? 'FocusDefnLabelTypes'
         : functionCode === 'Single'
         ? 'FocusDefnSingleTypes'
+        : functionCode === MidasFunctions.MRS
+        ? // Legacy `FocusDefinition.vb:3104`: the server whitelist `,YN,NU,SE,TX,DT,SS,TM,WP,` (`mmDictLU.MAC:724`).
+          'FocusDefnMedRecQATypes'
         : 'FocusDefnFocusTypes';
 
     const modalStructure: DictLookupParameters = {
@@ -463,6 +470,10 @@ export class FormDefinitionService {
     if (functionCode === MidasFunctions.FD) {
       this.formDefinitionType = formResData?.Type ? formResData?.Type : userDefinedFormType;
     }
+    // Medical Records Definition: legacy forces the type to Encounter on every save (`FocusDefinition.vb:2390-2391`).
+    if (functionCode === MidasFunctions.MRS) {
+      this.formDefinitionType = 'Encounter';
+    }
 
     return this.formDefinitionType;
   }
@@ -704,9 +715,11 @@ export class FormDefinitionService {
    * @param rulesTabData - the Rules-tab payload
    * @param previewSave - `true` when this save was started by `Preview` (legacy's `Save and Preview`);
    *   see the `Preview` field below.
+   * @param functionCode - the editor's function code. Only `MRS` changes the payload (see the end of
+   *   this method); every other caller may omit it.
    * @returns the `FocusCriteriaDefn` to send
    */
-  public saveFocusDefinition(theData, theForm, rulesTabData, previewSave: boolean = false) {
+  public saveFocusDefinition(theData, theForm, rulesTabData, previewSave: boolean = false, functionCode?: string) {
     let formType: FocusDefnType;
     let originType: FocusDefnCriteriaOrigin;
     const UserInfo: DictTerm = {
@@ -783,6 +796,24 @@ export class FormDefinitionService {
       // only correct "no rules" payload.
       Rules: rulesTabData?.length ? rulesTabData : [],
     };
+    if (functionCode === MidasFunctions.MRS) {
+      // Medical Records Definition (engg-task 11.12, CF-018 / CF-027). The `focusDefnType` switch above maps
+      // `Encounter` to origin `Focus`, which would file the record as a Focus Definition that the legacy
+      // `MRS` screen (filtered on `FocusDefnMedRecQA`, piece 6 = `M`) can never see again. Set explicitly:
+      // - `Origin`: `MedicalRecordsQM` (^ENUM `M`);
+      // - `Type`: always `Encounter` (legacy `FocusDefinition.vb:2390-2391`);
+      // - `Draft` / `AuthenticationRequired` / `Preview`: `false` — legacy MR has none of them (D-5);
+      // - `DisplayDeactivatedItems`: the control, which the MRS editor never writes (its Settings toggle is a
+      //   UI-only filter, Q3), so this is the value the definition was loaded with.
+      SaveObject = {
+        ...SaveObject,
+        Origin: FocusDefnCriteriaOrigin.MedicalRecordsQM,
+        Type: FocusDefnType.Encounter,
+        Draft: false,
+        AuthenticationRequired: false,
+        Preview: false,
+      };
+    }
     return SaveObject;
   }
 

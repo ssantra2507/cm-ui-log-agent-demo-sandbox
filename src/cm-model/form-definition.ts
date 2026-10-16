@@ -63,6 +63,12 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   rdeRequiredPreloaded?: boolean;
   /** RDE (L-F13): `DDFieldLFN` -> FieldID of DB rows added/removed this session (legacy `mhtRDEDDLFNs`). */
   rdeFieldIdByLfn?: Record<string, number>;
+  /**
+   * Medical Records Definition (engg-task 11.12, Q3): the Settings `Display inactive items` toggle is a
+   * **UI-only** grid filter for `MRS` — never written to the `displayDeactivatedItems` control, never
+   * persisted, never dirtying the form. Kept in the pill state only so a pill switch keeps the view.
+   */
+  showInactiveItems?: boolean;
 }
 
 export enum UFDTabs {
@@ -294,12 +300,44 @@ export enum FocusSubTabEncounter {
   'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout|Explorer',
 }
 
+/**
+ * Medical Records Definition (`MRS`). Legacy `FocusDefinition.SetupSubCategory` (`FocusDefinition.vb:2530-2601`)
+ * shows only the response type's own tab (Categorical / Computed / Elapsed / Single/Multi-Select) plus
+ * Instructions. The Restrictions tab never shows for MRS (`FacilityRestrictionInvisible`, `:3391-3432`), and
+ * the legacy form has no Text / Prompt / Layout / Explorer / Comments tabs.
+ */
+export enum FocusSubTabMRS {
+  'CATEGORICAL' = 'Categorical|Instructions',
+  'CHECKBOX' = 'Instructions',
+  'COMBINED DATE/TIME' = 'Instructions',
+  'COMMENTS' = 'Instructions',
+  'COMPUTED' = 'Computed|Instructions',
+  'DATE' = 'Instructions',
+  'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions',
+  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions',
+  'ELAPSED DAYS' = 'Elapsed Days|Instructions',
+  'ELAPSED TIME' = 'Elapsed Time|Instructions',
+  'NUMERIC' = 'Instructions',
+  'RADIO GROUP' = 'Instructions',
+  'SELECT MULTIPLE' = 'Single/Multi-Select|Instructions',
+  'SELECT SINGLE' = 'Single/Multi-Select|Instructions',
+  'TEXT' = 'Instructions',
+  'TIME' = 'Instructions',
+  'WORD PROCESSING' = 'Instructions',
+  'YES/NO' = 'Instructions',
+  'YES/NO/BLANK' = 'Instructions',
+  'YES/NO/NA/BLANK' = 'Instructions',
+  'YES/NO/UNKNOWN' = 'Instructions',
+  'YES/NO/UNKNOWN/BLANK' = 'Instructions',
+}
+
 export const responseTypeSubTabCommonConfig = {
   FieldSubTabsUFD,
   FieldSubTabsRDE,
   FocusSubTabProcess,
   FocusSubTabPatient,
   FocusSubTabEncounter,
+  FocusSubTabMRS,
 };
 
 export const responseTypeSubtabMap = [
@@ -322,6 +360,12 @@ export const responseTypeSubtabMap = [
   {
     name: 'Encounter',
     key: 'FocusSubTabEncounter',
+  },
+  // Must stay after `Encounter`: an MRS definition is saved as type Encounter, and the last match wins in
+  // `FormDefinitionService.getResponseTypeSubtabConfig`.
+  {
+    name: 'MRS',
+    key: 'FocusSubTabMRS',
   },
 ];
 
@@ -542,7 +586,24 @@ export const GetRDEFormDefinition = () => {
   };
 };
 
-export const FormDefinitionCodes = ['FD', 'RDEDR', 'RDEEHE', 'RDEDP', 'ESD', 'URE'];
+/**
+ * Medical Records Definition (`MRS`, engg-task 11.12) has two tabs: `Criteria` (the Fields tab under its
+ * `MRS` label — the tab *key* stays `Fields`) and `Qualifying Criteria`. No Rules / Form tabs (U7).
+ */
+export enum MRSFormDefinitionTabs {
+  fieldsTab,
+  qualifyingTab,
+}
+export const GetMRSFormDefinition = () => {
+  return {
+    ByField: {
+      fieldsTab: MRSFormDefinitionTabs.fieldsTab,
+      qualifyingTab: MRSFormDefinitionTabs.qualifyingTab,
+    },
+  };
+};
+
+export const FormDefinitionCodes = ['FD', 'RDEDR', 'RDEEHE', 'RDEDP', 'ESD', 'URE', 'MRS'];
 export interface DictMaint_Ext extends DictMaint {
   DisplayValue?: string;
   Code?: string;

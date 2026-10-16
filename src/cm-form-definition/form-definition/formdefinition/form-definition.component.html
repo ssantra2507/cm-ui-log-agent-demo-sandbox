@@ -60,7 +60,8 @@
                     The type badge is the same teal badge as `Authentication` in the design, so it
                     reuses `.option` rather than carrying a style of its own.
                   -->
-                  @if (functionCode !== 'ESD' && deftype) {
+                  <!-- No type badge for Medical Records Definition: every MRS definition is Encounter. -->
+                  @if (functionCode !== 'ESD' && !isMrs && deftype) {
                   <span class="option">{{ deftype }}</span>
                   }
                   <!--
@@ -75,7 +76,7 @@
                   <span class="option">Active</span>
                   } @if (authentication && functionCode !== 'ESD') {
                   <span class="option">Authentication</span>
-                  } @if (displayDeactivatedItems) {
+                  } @if (isMrs ? showInactiveItems : displayDeactivatedItems) {
                   <span class="option">Display inactive items</span>
                   } @if (preview) {
                   <span class="option">Display rules in preview</span>
@@ -183,7 +184,9 @@
                           No Draft toggle for User Fields (U-3): a Draft UF definition is activated
                           through `Activate` under Status options instead, one-way.
                         -->
-                        @if (!isEsd) {
+                        <!-- Medical Records Definition (U9, D-5): no Draft, Authentication or rules-in-preview
+                             toggles — legacy MR has none of them. Display inactive items stays, UI-only (Q3). -->
+                        @if (!isEsd && !isMrs) {
                         <div class="settings-option">
                           <sympl-toggle
                             name="chkDraft"
@@ -197,7 +200,7 @@
                           <span class="settings-option-name">Draft</span>
                         </div>
                         }
-                        @if (functionCode !== 'ESD') {
+                        @if (functionCode !== 'ESD' && !isMrs) {
                         <div class="settings-option">
                           <sympl-toggle
                             name="chkAuthentication"
@@ -216,8 +219,8 @@
                             name="chkDisplayDeactivatedItems"
                             class="settings-toggle"
                             read-only="false"
-                            [disabled]="isInquiryMode ? true : false"
-                            [attr.value]="displayDeactivatedItems"
+                            [disabled]="isInquiryMode && !isMrs ? true : false"
+                            [attr.value]="isMrs ? showInactiveItems : displayDeactivatedItems"
                             (symplvalue)="onSettingToggle('displayDeactivatedItems', $event)"
                             [attr.data-testid]="testIds.chkDisplayDeactivatedItems"
                           ></sympl-toggle>
@@ -228,6 +231,7 @@
                           the form, so it stays live in inquiry mode - a read-only definition can still
                           be previewed with or without its rules.
                         -->
+                        @if (!isMrs) {
                         <div class="settings-option">
                           <sympl-toggle
                             name="chkPreview"
@@ -244,6 +248,7 @@
                           -->
                           <span class="settings-option-name">Display rules in preview</span>
                         </div>
+                        }
                         <!--
                           `Status options`. These two moved off the tools bar: the design puts
                           `Activate study` and `Delete` here, which is also why the identity row no
@@ -284,6 +289,8 @@
                       </div>
                     </sympl-overlay-panel>
                   </div>
+                  <!-- No Preview for Medical Records Definition (U8). -->
+                  @if (!isMrs) {
                   <sympl-tertiary-button
                     id="studypreviewlnk"
                     icon="si-eye"
@@ -294,6 +301,7 @@
                     [attr.data-testid]="testIds.previewBtn"
                   >
                   </sympl-tertiary-button>
+                  }
                 </div>
               </div>
             </div>
@@ -405,11 +413,12 @@
                     (selectedTabWithInfo)="tabSelect($event)"
                     [attr.data-testid]="testIds.cmAlloyTabs"
                   >
-                    <sympl-tab [selected]="activeIndex === 'Fields'" name="Fields" [attr.data-testid]="testIds.fields">
+                    <!-- The tab *key* is always `Fields`; only its label is `Criteria` for MRS (U7) — see `tabKeyForName`. -->
+                    <sympl-tab [selected]="activeIndex === 'Fields'" [name]="fieldsTabLabel" [attr.data-testid]="testIds.fields">
                       @if (isDataLoaded) {
                       <cm-app-fields-tab-v2
                         [theForm]="theForm"
-                        [displayDeactivatedItems]="displayDeactivatedItems"
+                        [displayDeactivatedItems]="isMrs ? showInactiveItems : displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"
                         [isDraft]="draft"
                         [screenModeValue]="screenMode"
@@ -433,6 +442,8 @@
                       ></cm-app-fields-tab-v2>
                       }
                     </sympl-tab>
+                    <!-- No Rules tab for Medical Records Definition (U7). -->
+                    @if (!isMrs) {
                     <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules" [attr.data-testid]="testIds.rules2">
                       @if (isDataLoaded) {
                       <cm-app-rules-tab
@@ -460,12 +471,15 @@
                       ></cm-app-rules-tab>
                       }
                     </sympl-tab>
-                    @if (isFD) {
+                    }
+                    @if (isFD || isMrs) {
                     <sympl-tab [selected]="activeIndex === 'Qualifying Criteria'" name="Qualifying Criteria" [attr.data-testid]="testIds.qualifyingCriteria">
                       <cm-app-qualifying-criteria-tab
                         [theModel]="qualifyingCriteria"
-                        [placeHolder]="placeHolderText.quality"
+                        [placeHolder]="isMrs ? placeHolderText.qualityMedicalRecords : placeHolderText.quality"
                         [theForm]="theForm.get('qualifyingTab')"
+                        [secure]="isMrs ? secureDescription : false"
+                        [override]="isMrs ? secureOverride : false"
                         [active]="activeIndex === 'Qualifying Criteria'"
                         [attr.data-testid]="testIds.cmAppQualifyingCriteriaTab"
                       ></cm-app-qualifying-criteria-tab>
@@ -483,6 +497,8 @@
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     }
+                    <!-- No Form tab for Medical Records Definition (U7); `loadData` keeps its group hydrated. -->
+                    @if (!isMrs) {
                     <sympl-tab [selected]="activeIndex === 'Form'" name="Form" [attr.data-testid]="testIds.form">
                       <cm-app-forms-tab
                         [theForm]="theForm.get('formTab')"
@@ -493,6 +509,7 @@
                         [attr.data-testid]="testIds.cmAppFormsTab"
                       ></cm-app-forms-tab>
                     </sympl-tab>
+                    }
                     @if (isRDE) {
                     <sympl-tab [selected]="activeIndex === 'Save Options'" name="Save Options" [attr.data-testid]="testIds.saveOptions">
                       <cm-app-rde-save-options-tab

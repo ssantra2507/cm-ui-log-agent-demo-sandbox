@@ -874,6 +874,46 @@ export class CMFunctionsTree {
       return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
+  // Medical Records Definition (engg-task 11.12) — the fourth definition type on the Focus Study shell.
+  // Same shape as `RdeDefinition` above (listing on its own literal segment, editor on `entry/…`).
+  public static MedicalRecordsDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.MRS,
+    // No `IDView`: legacy has no Medical Records Definition inquiry code (`XMIDIC.gof`); read-only rides
+    // the record lock only, through `Navigation.openReadOnly` (as FD / ESD / RDE*).
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/formdefinition',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 0,
+    // The same `^MIDPFC` record lock every Form Designer module takes — and the legacy `MRS` screen too.
+    GlobalReference: ['MIDPFC'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 = the listing pill, keyed by the function code alone (mega menu + Favorites resolve one pill).
+      if (!formOID) {
+        return functionCode + '|';
+      }
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 → the listing route `/formdefinition/mrs/MRS`.
+      if (!formOID) {
+        return [baseRoute + '/mrs', functionCode];
+      }
+      return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
   public static RdeDefinitionRisk: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEDR,
     // No `IDView`: Remote Data Entry Definition has no inquiry access (task 11.11 Q3). Read-only rides the
@@ -1987,6 +2027,13 @@ export class CareManagementFunctions {
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
+      // Medical Records Definition (engg-task 11.12): opens the listing pill, as Focus Definition does.
+      // Legacy menu text verbatim (`GUIMENU.gof`), not the window caption "Medical Records Quality Definition".
+      DisplayName: 'Medical Records Definition',
+      FunctionCode: MidasFunctions.MRS,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       DisplayName: 'Criteria Review Assignment',
       FunctionCode: MidasFunctions.CSA,
       ClickAction: 'openDefaultRouteFunction',
@@ -2516,6 +2563,10 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RDEP,
+          },
+          {
+            // engg-task 11.12 (U2): after RDE Parameters.
+            FunctionCode: MidasFunctions.MRS,
           },
         ],
       },
