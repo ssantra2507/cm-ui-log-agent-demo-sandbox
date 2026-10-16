@@ -2,8 +2,19 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { PositioningService } from 'ngx-bootstrap/positioning';
-import { SimpleChange } from '@angular/core';
-import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
+import {
+  Component,
+  DebugElement,
+  ElementRef,
+  EventEmitter,
+  forwardRef,
+  Input,
+  Output,
+  SimpleChange,
+  ViewChild,
+} from '@angular/core';
+import { By } from '@angular/platform-browser';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
 import { LayoutTabComponent } from './layout-tab.component';
 import { constantSubTabs } from 'src/cm-core/classes/constant';
 import { SimpleChanges } from '@angular/core';
@@ -215,5 +226,117 @@ describe('LayoutTabComponent', () => {
 
       expect(() => component.checkFieldsToShow()).not.toThrow();
     });
+  });
+});
+
+/** Stand-in for `cm-text`: the same `onblur` / `cleared` outputs and public `inp` the Layout tab binds to. */
+@Component({
+  standalone: false,
+  selector: 'cm-text',
+  template: '<input #inp />',
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => CmTextStubComponent), multi: true }],
+})
+class CmTextStubComponent implements ControlValueAccessor {
+  @Input() placeholder: string;
+  @Input() showMaxLengthError: boolean;
+  @Input() cmclass: string;
+  @Input() setTooltip: boolean;
+  @Output() onblur = new EventEmitter<FocusEvent>();
+  @Output() cleared = new EventEmitter<string>();
+  @ViewChild('inp') inp: ElementRef<HTMLInputElement>;
+  writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+}
+
+describe('LayoutTabComponent – blank Field Width / Height restore (AB#1780344)', () => {
+  let fixture: ComponentFixture<LayoutTabComponent>;
+  let fieldTabServiceSpy: jasmine.SpyObj<FieldTabService>;
+
+  function layoutRow(type: string): FormGroup {
+    return new FormGroup({
+      ResponseValidation: new FormGroup({ Name: new FormControl(type) }),
+      PromptWidth: new FormControl(''),
+      FieldWidth: new FormControl(''),
+      LayoutRow: new FormControl(''),
+      LayoutColumn: new FormControl(''),
+      FieldHeight: new FormControl(''),
+    });
+  }
+
+  function render(type: string): FormGroup {
+    const row = layoutRow(type);
+    fixture.componentRef.setInput('definitionGridData', row);
+    fixture.detectChanges();
+    return row;
+  }
+
+  function box(testId: string): DebugElement {
+    return fixture.debugElement.query(By.css(`[data-testid="${testId}"]`));
+  }
+
+  beforeEach(async () => {
+    fieldTabServiceSpy = jasmine.createSpyObj('FieldTabService', [
+      'loadLayoutDefaults',
+      'restoreBlankLayoutSize',
+      'validateTabOnChange',
+    ]);
+    await TestBed.configureTestingModule({
+      declarations: [LayoutTabComponent, CmTextStubComponent],
+      imports: [ReactiveFormsModule],
+      providers: [
+        { provide: FieldTabService, useValue: fieldTabServiceSpy },
+        { provide: BsModalService, useValue: {} },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(LayoutTabComponent);
+  });
+
+  it('loads the server layout defaults on init', () => {
+    render(constantSubTabs.text);
+    expect(fieldTabServiceSpy.loadLayoutDefaults).toHaveBeenCalled();
+  });
+
+  it('restores a blank Field width on blur (TEXT)', () => {
+    const row = render(constantSubTabs.text);
+    box('layout-tab-field-width-2').triggerEventHandler('onblur', {});
+    expect(fieldTabServiceSpy.restoreBlankLayoutSize).toHaveBeenCalledWith(row, 'FieldWidth');
+  });
+
+  it('puts focus back in the Field width box after the clear (×) button, so the next outside click blurs it', () => {
+    render(constantSubTabs.text);
+    const de = box('layout-tab-field-width-2');
+    const focus = spyOn((de.componentInstance as CmTextStubComponent).inp.nativeElement, 'focus');
+    de.triggerEventHandler('cleared', '');
+    expect(focus).toHaveBeenCalled();
+    expect(fieldTabServiceSpy.restoreBlankLayoutSize).not.toHaveBeenCalled();
+  });
+
+  it('wires both SPACE boxes (first-row width, second-row height)', () => {
+    const row = render(constantSubTabs.space);
+    const width = box('layout-tab-field-width');
+    const height = box('layout-tab-field-height');
+    width.triggerEventHandler('onblur', {});
+    height.triggerEventHandler('onblur', {});
+    expect(fieldTabServiceSpy.restoreBlankLayoutSize).toHaveBeenCalledWith(row, 'FieldWidth');
+    expect(fieldTabServiceSpy.restoreBlankLayoutSize).toHaveBeenCalledWith(row, 'FieldHeight');
+
+    const widthFocus = spyOn((width.componentInstance as CmTextStubComponent).inp.nativeElement, 'focus');
+    const heightFocus = spyOn((height.componentInstance as CmTextStubComponent).inp.nativeElement, 'focus');
+    width.triggerEventHandler('cleared', '');
+    height.triggerEventHandler('cleared', '');
+    expect(widthFocus).toHaveBeenCalled();
+    expect(heightFocus).toHaveBeenCalled();
+  });
+
+  it('wires the GRID Field height box', () => {
+    const row = render(constantSubTabs.grid);
+    const height = box('layout-tab-field-height-2');
+    height.triggerEventHandler('onblur', {});
+    expect(fieldTabServiceSpy.restoreBlankLayoutSize).toHaveBeenCalledWith(row, 'FieldHeight');
+
+    const focus = spyOn((height.componentInstance as CmTextStubComponent).inp.nativeElement, 'focus');
+    height.triggerEventHandler('cleared', '');
+    expect(focus).toHaveBeenCalled();
   });
 });

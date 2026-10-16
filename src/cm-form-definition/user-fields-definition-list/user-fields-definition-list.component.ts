@@ -319,6 +319,7 @@ export class UserFieldsDefinitionListComponent extends OpenComponent<UserFieldsD
     if (!this.pageCleanup) {
       this.saveDataToSessionStorage();
     }
+    this.closeModalsOnLogout(this.authService.isUserLoggedIn());
     super.ngOnDestroy();
   }
 

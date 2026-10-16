@@ -2138,6 +2138,20 @@ export class FormDefinitionComponent
   }
 
   /**
+   * On logout or session expiry, takes down every modal this screen or its tabs opened (Study / RDE
+   * details, dictionary lookup, messages, …) — see `OpenComponent.closeModalsOnLogout` (AB#1780054).
+   * `studyDetailsRef` is nulled first so its `onHidden` arm doesn't treat the teardown as a Cancel and
+   * close the pill.
+   */
+  private closeOpenModals(): void {
+    const loggedIn = this.authenticationService?.isUserLoggedIn();
+    if (!loggedIn) {
+      this.studyDetailsRef = null;
+    }
+    this.closeModalsOnLogout(loggedIn);
+  }
+
+  /**
    * The footer's `Close`. Takes the preview down before `cancelForm` runs, for two reasons: the modal
    * lives outside this component's view, so the lock release and navigation `cancelForm` performs would
    * leave it hanging over the next screen (`CF-005`); and `cancelForm` only raises its unsaved-changes
@@ -2150,9 +2164,12 @@ export class FormDefinitionComponent
     this.cancelForm(this.theForm, this.theData, this.accessLog);
   }
 
-  /** Closes the preview modal with the pill, then runs the base teardown. */
+  /** Closes the preview modal and any other open modal with the pill, then runs the base teardown. */
   public override ngOnDestroy(): void {
-    this.closePreviewModal();
+    if (this.authenticationService?.isUserLoggedIn()) {
+      this.closePreviewModal();
+    }
+    this.closeOpenModals();
     // `NgxSpinnerService` publishes through a `BehaviorSubject`, so the last state pushed for a spinner
     // name is replayed to the next component that mounts under it. Closing the pill mid-load would
     // otherwise leave `show: true` standing for `FORM_DEFINITION_SPINNER`, and the next definition

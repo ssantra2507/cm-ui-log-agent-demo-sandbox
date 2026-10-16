@@ -10,6 +10,7 @@ import {
   ElementRef,
   OnDestroy,
   ChangeDetectorRef,
+  HostListener,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -58,6 +59,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private rdeFormMandatoryFields;
   private isESD = false;
   public tabSetConfig = [];
+  /** An RDE database TEXT row: the Text tab's inputs are read-only (L-F9) — see `updateResponseTab`. */
+  public isTextTabReadonly = false;
   private responseType;
   private responseTypeTabs;
   private selectedTerm;
@@ -71,6 +74,18 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef
   ) {}
+
+  /** A ::-webkit-scrollbar-styled scrollbar takes the textarea's I-beam cursor and ignores `cursor` itself,
+   * so flag the textarea while the pointer is past its client box (i.e. over the scrollbar track/thumb). */
+  @HostListener('mousemove', ['$event'])
+  onTextareaMouseMove(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (!target?.matches('#cm_dataEntryPrompt textarea.form-control, #cm_criteriaInstructions textarea.form-control')) {
+      return;
+    }
+    const onScrollbar = event.offsetX >= target.clientWidth || event.offsetY >= target.clientHeight;
+    target.classList.toggle('scrollbar-hover', onScrollbar);
+  }
 
   ngOnInit(): void {
     // AB#1778938: a create from the combined RDE listing runs under `RDED` until the type is picked, and the
@@ -118,6 +133,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         if (this.isRDE && this.responseType === 'TEXT' && this.isRdeModuleField()) {
           headerData = headerData?.filter((tabName) => tabName !== 'Text');
         }
+        this.isTextTabReadonly = this.isRDE && this.responseType === 'TEXT' && this.isRdeDbField();
         // Legacy `:7773-7779`: the RDE module field `Facility` (Facility dictionary) has no Single/Multi-Select
         // tab. A user field that uses the Facility dictionary keeps it.
         if (this.isRDE && SelectResponseTypes.includes(this.responseType) && this.isRdeFacilityModuleField()) {
@@ -147,6 +163,11 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private isRdeModuleField(): boolean {
     const kind = this.fieldTabService?.rdeFieldKind(this.defGridRowData, this.functionCode);
     return kind === 'module' || kind === 'ehSub';
+  }
+
+    /** Same test as the Fields tab's `isRdeDbRow`: anything that is not a formatting row. */
+  private isRdeDbField(): boolean {
+    return this.fieldTabService?.rdeFieldKind(this.defGridRowData, this.functionCode) !== 'formatting';
   }
 
   private isRdeFacilityModuleField(): boolean {

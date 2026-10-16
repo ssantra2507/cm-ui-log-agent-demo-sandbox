@@ -57,7 +57,7 @@ describe('FormDefinitionService', () => {
     modalHideSubject = new Subject<void>();
     mockModalRef = { content: { value: 'OK' }, hide: jasmine.createSpy('hide') };
 
-    rdeServiceSpy  = jasmine.createSpyObj('RDEService',  ['userFormDefnCheckName', 'getFormOptions', 'saveParameters']);
+    rdeServiceSpy  = jasmine.createSpyObj('RDEService',  ['userFormDefnCheckName', 'getFormOptions', 'saveParameters', 'getUserFormDefnLayoutDefaults']);
     focusServiceSpy = jasmine.createSpyObj('FocusService', ['getUserFormDefinition', 'setUserFormDefinition', 'getSaveddata', 'buildUserFormDefnCondDict', 'getUserFormDefnCondDBFields', 'getUserFormDefnActionAppVars', 'getUserFormDefnConditionNew']);
     coreServiceSpy  = jasmine.createSpyObj('CoreService',  ['dictionaryLookup']);
     authServiceSpy  = jasmine.createSpyObj('AuthenticationService', ['getUser']);
@@ -1221,6 +1221,15 @@ describe('FormDefinitionService', () => {
       focusServiceSpy.getUserFormDefnActionAppVars.and.returnValue(of({ AppVars: [] } as any));
       service.getUserFormDefnActionAppVars(body);
       expect(focusServiceSpy.getUserFormDefnActionAppVars).toHaveBeenCalledWith('TestDef');
+    });
+
+    it('getUserFormDefnLayoutDefaults should delegate to the RDE service (AB#1780344)', () => {
+      const table = { LayoutDefaults: [{ FieldTypeName: 'TEXT', Height: 20, Width: '210' }] };
+      rdeServiceSpy.getUserFormDefnLayoutDefaults.and.returnValue(of(table) as any);
+      let result;
+      service.getUserFormDefnLayoutDefaults().subscribe((r) => (result = r));
+      expect(rdeServiceSpy.getUserFormDefnLayoutDefaults).toHaveBeenCalled();
+      expect(result).toEqual(table);
     });
 
     it('getUserFormDefnConditionNew should delegate to focusService with fieldOID and workID', () => {

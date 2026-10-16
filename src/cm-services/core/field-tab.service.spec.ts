@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Subject } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
@@ -1494,6 +1494,200 @@ describe('FieldTabService', () => {
       // `CloneRow` was added alongside `Delete` (handled in `ComputedTabComponent`'s menu dispatch).
       expect(service.setComputedMenuItems().map((item) => item.key)).toEqual(['CloneRow', 'Delete']);
       expect(service.setComputedMenuItems().map((item) => item.text)).toEqual(['Duplicate row', 'Delete row']);
+    });
+  });
+
+  // ─── layout defaults (AB#1780344) ───────────────────────────────────────────
+
+  describe('layout defaults', () => {
+    const serverTable = {
+      LayoutDefaults: [
+        { FieldTypeName: 'TEXT', Height: 20, Width: '210' },
+        { FieldTypeName: 'NUMERIC', Height: 20, Width: '210' },
+        { FieldTypeName: 'TAB', Height: 150, Width: '210' },
+        { FieldTypeName: 'GRID', Height: 125 },
+        { FieldTypeName: 'SPACE', Height: 25, Width: '50' },
+        { FieldTypeName: 'COMMENTS', Height: 120, Width: '300' },
+        { FieldTypeName: 'LABEL', Height: 20, Width: '210' },
+      ],
+    };
+
+    function layoutRow(type: string, width = '', height = ''): FormGroup {
+      return new FormGroup({
+        ResponseValidation: new FormGroup({ Name: new FormControl(type) }),
+        FieldWidth: new FormControl(width),
+        FieldHeight: new FormControl(height),
+      });
+    }
+
+    beforeEach(() => {
+      mockFormDefinitionService.getUserFormDefnLayoutDefaults = jasmine
+        .createSpy('getUserFormDefnLayoutDefaults')
+        .and.returnValue(of(serverTable));
+    });
+
+    describe('loadLayoutDefaults', () => {
+      it('fetches the table only once', () => {
+        service.loadLayoutDefaults();
+        service.loadLayoutDefaults();
+        expect(mockFormDefinitionService.getUserFormDefnLayoutDefaults).toHaveBeenCalledTimes(1);
+      });
+
+      it('allows a retry after the request fails', () => {
+        mockFormDefinitionService.getUserFormDefnLayoutDefaults.and.returnValue(throwError(() => new Error('x')));
+        service.loadLayoutDefaults();
+        mockFormDefinitionService.getUserFormDefnLayoutDefaults.and.returnValue(of(serverTable));
+        service.loadLayoutDefaults();
+        expect(mockFormDefinitionService.getUserFormDefnLayoutDefaults).toHaveBeenCalledTimes(2);
+        expect(service.layoutDefaultFor('TEXT')?.FieldWidth).toBe('210');
+      });
+
+      it('copes with an empty response (falls back to the client table)', () => {
+        mockFormDefinitionService.getUserFormDefnLayoutDefaults.and.returnValue(of(null));
+        service.loadLayoutDefaults();
+        expect(service.layoutDefaultFor('TEXT')).toEqual({ FieldWidth: '210', FieldHeight: '' });
+      });
+
+      it('falls back to the client table when the request fails', () => {
+        mockFormDefinitionService.getUserFormDefnLayoutDefaults.and.returnValue(throwError(() => new Error('404')));
+        service.loadLayoutDefaults();
+        expect(service.layoutDefaultFor('DATE')).toEqual({ FieldWidth: '100', FieldHeight: '' });
+      });
+    });
+
+    describe('layoutDefaultFor', () => {
+      describe('before the server table loads (ResponseTypeLayoutDefaults fallback)', () => {
+        const expected: Record<string, { FieldWidth: string; FieldHeight: string }> = {
+          CHECKBOX: { FieldWidth: '50', FieldHeight: '' },
+          CATEGORICAL: { FieldWidth: '210', FieldHeight: '' },
+          'COMBINED DATE/TIME': { FieldWidth: '180', FieldHeight: '' },
+          COMMENTS: { FieldWidth: '300', FieldHeight: '120' },
+          COMPUTED: { FieldWidth: '210', FieldHeight: '' },
+          DATE: { FieldWidth: '100', FieldHeight: '' },
+          'DROP DOWN SINGLE SELECT': { FieldWidth: '210', FieldHeight: '' },
+          'ELAPSED DAYS': { FieldWidth: '90', FieldHeight: '' },
+          'ELAPSED TIME': { FieldWidth: '90', FieldHeight: '' },
+          'ELAPSED COMBINED DAYS/TIME': { FieldWidth: '210', FieldHeight: '' },
+          GRID: { FieldWidth: '', FieldHeight: '125' },
+          GROUP: { FieldWidth: '210', FieldHeight: '' },
+          NUMERIC: { FieldWidth: '210', FieldHeight: '' },
+          'RADIO GROUP': { FieldWidth: '210', FieldHeight: '' },
+          'SELECT MULTIPLE': { FieldWidth: '210', FieldHeight: '75' },
+          'SELECT SINGLE': { FieldWidth: '210', FieldHeight: '' },
+          SPACE: { FieldWidth: '50', FieldHeight: '25' },
+          TAB: { FieldWidth: '', FieldHeight: '150' },
+          TEXT: { FieldWidth: '210', FieldHeight: '' },
+          TIME: { FieldWidth: '70', FieldHeight: '' },
+          'WORD PROCESSING': { FieldWidth: '210', FieldHeight: '60' },
+          'YES/NO': { FieldWidth: '95', FieldHeight: '' },
+          'YES/NO/BLANK': { FieldWidth: '230', FieldHeight: '' },
+          'YES/NO/NA/BLANK': { FieldWidth: '230', FieldHeight: '' },
+          'YES/NO/UNKNOWN': { FieldWidth: '175', FieldHeight: '' },
+          'YES/NO/UNKNOWN/BLANK': { FieldWidth: '230', FieldHeight: '' },
+        };
+
+        Object.entries(expected).forEach(([type, sizes]) => {
+          it(`${type} -> width '${sizes.FieldWidth}', height '${sizes.FieldHeight}'`, () => {
+            expect(service.layoutDefaultFor(type)).toEqual(sizes);
+          });
+        });
+
+        it('has no default for HTML CODE / IMAGE / LABEL / LINE (no sizes apply)', () => {
+          ['HTML CODE', 'IMAGE', 'LABEL', 'LINE'].forEach((type) => expect(service.layoutDefaultFor(type)).toBeUndefined());
+        });
+      });
+
+      it('prefers the server table over the client fallback once loaded', () => {
+        mockFormDefinitionService.getUserFormDefnLayoutDefaults.and.returnValue(
+          of({ LayoutDefaults: [{ FieldTypeName: 'TEXT', Height: 20, Width: '150' }] })
+        );
+        service.loadLayoutDefaults();
+        expect(service.layoutDefaultFor('TEXT')?.FieldWidth).toBe('150');
+      });
+
+      describe('after load', () => {
+        beforeEach(() => service.loadLayoutDefaults());
+
+        it('returns the server width, and no height for a type that takes none', () => {
+          expect(service.layoutDefaultFor('TEXT')).toEqual({ FieldWidth: '210', FieldHeight: '' });
+        });
+
+        it('matches the response type case-insensitively', () => {
+          expect(service.layoutDefaultFor('numeric')).toEqual({ FieldWidth: '210', FieldHeight: '' });
+        });
+
+        it('TAB takes a height and no width (legacy msExcludeFieldWidth)', () => {
+          expect(service.layoutDefaultFor('TAB')).toEqual({ FieldWidth: '', FieldHeight: '150' });
+        });
+
+        it('GRID keeps a blank width (null = sum of the column widths)', () => {
+          expect(service.layoutDefaultFor('GRID')).toEqual({ FieldWidth: '', FieldHeight: '125' });
+        });
+
+        it('SPACE and COMMENTS take both sizes', () => {
+          expect(service.layoutDefaultFor('SPACE')).toEqual({ FieldWidth: '50', FieldHeight: '25' });
+          expect(service.layoutDefaultFor('COMMENTS')).toEqual({ FieldWidth: '300', FieldHeight: '120' });
+        });
+
+        it('LABEL takes neither size', () => {
+          expect(service.layoutDefaultFor('LABEL')).toEqual({ FieldWidth: '', FieldHeight: '' });
+        });
+
+        it('returns undefined for a type missing from the table, or no type', () => {
+          expect(service.layoutDefaultFor('UNKNOWN')).toBeUndefined();
+          expect(service.layoutDefaultFor(undefined as never)).toBeUndefined();
+        });
+      });
+    });
+
+    describe('restoreBlankLayoutSize', () => {
+      beforeEach(() => {
+        spyOn(service, 'validateTabOnChange');
+        service.loadLayoutDefaults();
+      });
+
+      it('puts the type default back into a blank Field Width and revalidates', () => {
+        const row = layoutRow('TEXT');
+        service.restoreBlankLayoutSize(row, 'FieldWidth');
+        expect(row.get('FieldWidth')?.value).toBe('210');
+        expect(service.validateTabOnChange).toHaveBeenCalledWith(row);
+      });
+
+      it('puts the type default back into a blank Field Height', () => {
+        const row = layoutRow('TAB');
+        service.restoreBlankLayoutSize(row, 'FieldHeight');
+        expect(row.get('FieldHeight')?.value).toBe('150');
+      });
+
+      it('treats a whitespace-only value as blank', () => {
+        const row = layoutRow('NUMERIC', '   ');
+        service.restoreBlankLayoutSize(row, 'FieldWidth');
+        expect(row.get('FieldWidth')?.value).toBe('210');
+      });
+
+      it('leaves a value the user typed alone', () => {
+        const row = layoutRow('TEXT', '99');
+        service.restoreBlankLayoutSize(row, 'FieldWidth');
+        expect(row.get('FieldWidth')?.value).toBe('99');
+        expect(service.validateTabOnChange).not.toHaveBeenCalled();
+      });
+
+      it('leaves a GRID width blank (no width default)', () => {
+        const row = layoutRow('GRID');
+        service.restoreBlankLayoutSize(row, 'FieldWidth');
+        expect(row.get('FieldWidth')?.value).toBe('');
+        expect(service.validateTabOnChange).not.toHaveBeenCalled();
+      });
+
+      it('does nothing for a type with no default', () => {
+        const row = layoutRow('UNKNOWN');
+        service.restoreBlankLayoutSize(row, 'FieldWidth');
+        expect(row.get('FieldWidth')?.value).toBe('');
+      });
+
+      it('does nothing without a row', () => {
+        expect(() => service.restoreBlankLayoutSize(null as never, 'FieldWidth')).not.toThrow();
+      });
     });
   });
 });

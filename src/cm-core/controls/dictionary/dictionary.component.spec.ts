@@ -471,6 +471,16 @@ describe('DictionaryComponent', () => {
       component.getInputDetails(event);
       expect(component.tWidth).toBeGreaterThan(0);
     });
+
+    it('should open the list above the input near the bottom of the window', () => {
+      const h = window.innerHeight;
+      const event = {
+        srcElement: { clientWidth: 400 },
+        target: { getBoundingClientRect: () => ({ left: 100, right: 500, top: h - 80, bottom: h - 40 }) },
+      };
+      component.getInputDetails(event);
+      expect(component.dropup).toBeTrue();
+    });
   });
 
   describe('property setters/getters', () => {

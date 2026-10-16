@@ -57,7 +57,7 @@
             </div>
             } @case ('Text') {
             <div>
-              <cm-app-text-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppTextTab + '-' + $index"></cm-app-text-tab>
+              <cm-app-text-tab [definitionGridData]="defGridRowData" [disable]="isTextTabReadonly" [attr.data-testid]="testIds.cmAppTextTab + '-' + $index"></cm-app-text-tab>
             </div>
             } @case ('Elapsed Combo') {
             <div>
