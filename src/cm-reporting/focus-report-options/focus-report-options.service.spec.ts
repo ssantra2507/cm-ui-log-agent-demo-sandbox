@@ -532,6 +532,86 @@ describe('FocusReportOptionsService', () => {
     });
   });
 
+  describe('Focus ID must belong to the selected Focus', () => {
+    it('isInSelectedFocus: matches the selected focus, rejects another focus and unresolved results', () => {
+      expect(service.isInSelectedFocus({ FocusOID: 4022 }, 4022)).toBeTrue();
+      expect(service.isInSelectedFocus({ FocusOID: 930 }, 4022)).toBeFalse();
+      expect(service.isInSelectedFocus({}, 4022)).toBeFalse();
+      expect(service.isInSelectedFocus(null, 4022)).toBeFalse();
+      // No selected focus: any resolved FocusOID counts
+      expect(service.isInSelectedFocus({ FocusOID: 930 }, undefined)).toBeTrue();
+    });
+
+    it('resolveFocusIds reports an id from a different focus as not found', (done) => {
+      focusServiceSpy.findFocusID.and.callFake((id: string) =>
+        of(
+          id === '26-124'
+            ? ({ FocusOID: 4022, PatientOID: 501, FocusID: '26-124' } as FocusLookupByIDAllTypesResult)
+            : ({ FocusOID: 930, PatientOID: 502, EncounterOID: 43, FocusID: '26-125' } as FocusLookupByIDAllTypesResult)
+        )
+      );
+
+      service.resolveFocusIds(['26-124', '26-125'], FocusDefnType.Patient, 4022).subscribe(({ resolved, notFound }) => {
+        expect(resolved.Patients).toEqual([501]);
+        expect(resolved.Encounters).toBeUndefined();
+        expect(notFound).toEqual(['26-125']);
+        done();
+      });
+    });
+
+    it('validateFocusIdsWithDemographics returns found: false, with no demographics call, for an id from a different focus', (done) => {
+      focusServiceSpy.findFocusID.and.returnValue(
+        of({ FocusOID: 930, PatientOID: 502, EncounterOID: 43, FocusID: '26-125' } as FocusLookupByIDAllTypesResult)
+      );
+
+      service.validateFocusIdsWithDemographics(['26-125'], FocusDefnType.Patient, [], 4022).subscribe((results) => {
+        expect(results).toEqual([{ id: '26-125', found: false }]);
+        expect(patientServiceSpy.getPatDemo).not.toHaveBeenCalled();
+        done();
+      });
+    });
+  });
+
+  describe('Focus ID lookup sends the selected sub-report FocusType', () => {
+    it('resolveFocusIds passes focusType to findFocusID and reports an unresolved id as not found', (done) => {
+      focusServiceSpy.findFocusID.and.callFake((id: string) =>
+        of(
+          id === '26-124'
+            ? ({ FocusOID: 5, PatientOID: 501, FocusID: '26-124' } as FocusLookupByIDAllTypesResult)
+            : ({} as FocusLookupByIDAllTypesResult)
+        )
+      );
+
+      service.resolveFocusIds(['26-124', '26-125'], FocusDefnType.Patient).subscribe(({ resolved, notFound }) => {
+        expect(focusServiceSpy.findFocusID).toHaveBeenCalledWith('26-124', true, true, FocusDefnType.Patient);
+        expect(focusServiceSpy.findFocusID).toHaveBeenCalledWith('26-125', true, true, FocusDefnType.Patient);
+        expect(resolved.Patients).toEqual([501]);
+        expect(notFound).toEqual(['26-125']);
+        done();
+      });
+    });
+
+    it('resolveFocusIds sends no FocusType when none is given', (done) => {
+      focusServiceSpy.findFocusID.and.returnValue(of({ FocusOID: 7, EncounterOID: 43 } as FocusLookupByIDAllTypesResult));
+
+      service.resolveFocusIds(['26-125']).subscribe(() => {
+        expect(focusServiceSpy.findFocusID).toHaveBeenCalledWith('26-125', true, true, undefined);
+        done();
+      });
+    });
+
+    it('validateFocusIdsWithDemographics passes focusType to findFocusID', (done) => {
+      focusServiceSpy.findFocusID.and.returnValue(of({} as FocusLookupByIDAllTypesResult));
+
+      service.validateFocusIdsWithDemographics(['26-125'], FocusDefnType.Patient).subscribe((results) => {
+        expect(focusServiceSpy.findFocusID).toHaveBeenCalledWith('26-125', true, true, FocusDefnType.Patient);
+        expect(results).toEqual([{ id: '26-125', found: false }]);
+        expect(patientServiceSpy.getPatDemo).not.toHaveBeenCalled();
+        done();
+      });
+    });
+  });
+
   it('reads the Selected By answer', () => {
     const form = new FormGroup<Record<string, FormControl>>({});
     form.addControl('f_' + FOCUS_FIELD_ID.selectedBy, new FormControl({ label: 'Patient', value: 'Patient' }));

@@ -269,6 +269,16 @@ export class FocusReportOptionsService {
   private readonly focusService = inject(FocusService);
   private readonly patientService = inject(PatientService);
 
+  /** True when a Focus ID lookup result is an entry of the selected Focus. The lookup searches
+   *  every focus, so an id that exists in a different focus still comes back with a FocusOID;
+   *  passing it on to the report fails server-side (<UNDEFINED>GETDATA+1^mmFocStdRptPE).
+   *  `FocusOID` on the result is the focus (form) definition the entry belongs to — the same
+   *  value the Focus lookup modal opens as FormOID. With no selected focus, any FocusOID counts. */
+  isInSelectedFocus(result: FocusLookupByIDAllTypesResult | null | undefined, focusOID?: number): boolean {
+    if (!result?.FocusOID) return false;
+    return !focusOID || result.FocusOID === focusOID;
+  }
+
   /** FocusEncSummary.rpt etc. — legacy derives 15 names from FocusType × ReportType
    *  (FocusRptOptions.vb:6008+); only the Care Management Encounter ones are wired up. */
   crystalReportName(focusType: FocusDefnType, reportType: FocusStdRptType): string {
@@ -797,12 +807,15 @@ export class FocusReportOptionsService {
   /** Resolves typed Focus IDs (e.g. "26-531") to OIDs via the same lookup the "Focus lookup"
    *  modal uses (focusLookupByIDAllTypes), validate-only. Which FocusStdRpt bucket(s) each
    *  resolved OID belongs in is unverified against the legacy M routine — every non-zero OID
-   *  on the result is added to its matching bucket rather than guessing a single one. */
-  resolveFocusIds(ids: string[]): Observable<FocusIdResolution> {
+   *  on the result is added to its matching bucket rather than guessing a single one.
+   *  `focusType` (the selected sub-report) is sent as FocusType so the lookup only resolves ids
+   *  of that focus type; an id of another type comes back unresolved and is reported as not found.
+   *  `focusOID` (the selected Focus) additionally rejects ids that belong to a different focus. */
+  resolveFocusIds(ids: string[], focusType?: FocusDefnType, focusOID?: number): Observable<FocusIdResolution> {
     if (!ids.length) return of({ resolved: {}, notFound: [] });
     return forkJoin(
       ids.map((id) =>
-        this.focusService.findFocusID(id, true, true).pipe(
+        this.focusService.findFocusID(id, true, true, focusType).pipe(
           map((result) => ({ id, result })),
           catchError(() => of({ id, result: null as FocusLookupByIDAllTypesResult | null }))
         )
@@ -817,7 +830,7 @@ export class FocusReportOptionsService {
           { bucket: 'Providers', key: 'ProviderOID' },
         ];
         for (const { id, result } of entries) {
-          if (!result?.FocusOID) {
+          if (!this.isInSelectedFocus(result, focusOID)) {
             resolution.notFound.push(id);
             continue;
           }
@@ -849,14 +862,15 @@ export class FocusReportOptionsService {
   validateFocusIdsWithDemographics(
     ids: string[],
     focusType: FocusDefnType,
-    chosenFacilityOIDs: number[] = []
+    chosenFacilityOIDs: number[] = [],
+    focusOID?: number
   ): Observable<FocusIdValidation[]> {
     if (!ids.length) return of<FocusIdValidation[]>([]);
     return forkJoin(
       ids.map((id) =>
-        this.focusService.findFocusID(id, true, true).pipe(
+        this.focusService.findFocusID(id, true, true, focusType).pipe(
           switchMap((result) => {
-            if (!result?.FocusOID) return of<FocusIdValidation>({ id, found: false });
+            if (!this.isInSelectedFocus(result, focusOID)) return of<FocusIdValidation>({ id, found: false });
             const patientOID = result.PatientOID ?? 0;
             if (!patientOID) return of<FocusIdValidation>({ id, found: true });
             return this.patientService.getPatDemo(patientOID, result.EncounterOID ?? 0).pipe(

@@ -96,6 +96,15 @@ export interface StandardReportTabState {
   orGroupMembers?: [string, OrGroupInfo][];
 }
 
+/** Escapes text for safe insertion into a formly HTML template (typed Focus IDs end up in one). */
+const escapeHtml = (text: string): string =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 @Component({
   selector: 'cm-standard-report-tab',
   standalone: true,
@@ -145,6 +154,10 @@ export class StandardReportTabComponent implements OnInit {
    *  Cleared on every panel rebuild (applyFocusFields) since a ID valid under one Focus/report
    *  type isn't necessarily valid under another. */
   private validatedFocusIds = new Set<string>();
+  /** Typed Focus IDs that failed validation (not found, or not in the selected Focus) — shown as
+   *  an inline error under the Focus ID field. Only ids still present in the grid are shown, so
+   *  deleting or retyping a row clears its error. Cleared on every panel rebuild. */
+  private invalidFocusIds = signal<string[]>([]);
 
   standardReportList = signal<ISymplDropdownOption[]>([]);
   selectedReport = signal<string | null>(null);
@@ -1393,6 +1406,68 @@ export class StandardReportTabComponent implements OnInit {
     } as ExtendedFormlyFieldConfig;
   }
 
+  /** Inline error under the Focus ID field listing every invalid id still in the grid, one
+   *  legacy "Focus ID - <id> does not exist in <Focus> focus." line per id. */
+  private focusIdInvalidErrorTemplate(): ExtendedFormlyFieldConfig {
+    return {
+      template: '',
+      hide: true,
+      expressions: {
+        hide: () => this.currentInvalidFocusIds().length === 0,
+        template: () => {
+          const focusName = this.focusInput?.focus?.Name;
+          const focusType = this.focusInput?.focusType ?? FocusDefnType.Encounter;
+          const lines = this.currentInvalidFocusIds().map((id) =>
+            escapeHtml(this.focusOptionsService.focusIdNotFoundMessage(id, focusName, focusType))
+          );
+          return `<div class="invalid-feedback d-block">${lines.join('<br>')}</div>`;
+        },
+      },
+    } as ExtendedFormlyFieldConfig;
+  }
+
+  /** Invalid Focus IDs that are still typed in the grid (a deleted or retyped row drops out). */
+  private currentInvalidFocusIds(): string[] {
+    const invalid = this.invalidFocusIds();
+    if (!invalid.length) return [];
+    const present = new Set(this.focusOptionsService.readFocusIds(this.criteriaForm));
+    return invalid.filter((id) => present.has(id));
+  }
+
+  /** Flags only the grid rows holding an invalid Focus ID (focusIdNotFound error on the row's
+   *  value control), so cm-multitext's own per-row 'form-icon-field-invalid' border marks those
+   *  rows and not the blank/valid ones. The error is dropped automatically when a row is edited
+   *  (the control re-validates); this re-syncs it after every validation and row update. */
+  private applyInvalidFocusIdRowErrors(): void {
+    const rows = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focusIds));
+    if (!(rows instanceof UntypedFormArray)) return;
+    const invalid = new Set(this.currentInvalidFocusIds());
+    rows.controls.forEach((row) => {
+      const valueCtrl = row.get('value');
+      if (!valueCtrl) return;
+      const text = valueCtrl.value as string;
+      const id = text ? this.focusOptionsService.extractFocusId(text) : '';
+      const { focusIdNotFound, ...otherErrors } = valueCtrl.errors ?? {};
+      const errors = id && invalid.has(id) ? { ...otherErrors, focusIdNotFound: true } : otherErrors;
+      if (!!focusIdNotFound !== !!errors.focusIdNotFound) {
+        valueCtrl.setErrors(Object.keys(errors).length ? errors : null);
+      }
+    });
+  }
+
+  /** Marks ids invalid (`invalid`) and/or valid again (`valid`) and refreshes the inline error. */
+  private updateInvalidFocusIds(invalid: string[], valid: string[] = []): void {
+    this.invalidFocusIds.update((current) => {
+      const next = current.filter((id) => !valid.includes(id));
+      invalid.forEach((id) => {
+        if (!next.includes(id)) next.push(id);
+      });
+      return next;
+    });
+    this.applyInvalidFocusIdRowErrors();
+    this.cdr.markForCheck();
+  }
+
   /** Returns expressions that append 'is-invalid' to the outer fieldGroup wrapper once the
    *  Encounter Types field has been touched and fails the report's allowed-codes list (or is empty). */
   private encounterTypesErrorClassExpressions(key: string, baseClass: string): FormlyFieldConfig['expressions'] {
@@ -1732,6 +1807,7 @@ export class StandardReportTabComponent implements OnInit {
               : field.mandatory
               ? [this.requiredErrorTemplate(key, 'TextMultiple')]
               : []),
+            ...(field.fieldId === FOCUS_FIELD_ID.focusIds ? [this.focusIdInvalidErrorTemplate()] : []),
           ],
         };
 
@@ -2204,6 +2280,7 @@ export class StandardReportTabComponent implements OnInit {
     const focusInput = this.focusInput;
     if (!focusInput) return;
     this.validatedFocusIds.clear();
+    this.invalidFocusIds.set([]);
     const set = this.focusOptionsService.buildFields(focusInput);
     this.focusSet = set;
     this.applyFields(set.fields);
@@ -2332,15 +2409,15 @@ export class StandardReportTabComponent implements OnInit {
       .map((f) => f.OID)
       .filter((oid): oid is number => !!oid);
     this.focusOptionsService
-      .validateFocusIdsWithDemographics(newIds, focusType, chosenFacilityOIDs)
+      .validateFocusIdsWithDemographics(newIds, focusType, chosenFacilityOIDs, this.focusInput?.focus?.OID)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((results) => {
-        const focusName = this.focusInput?.focus?.Name;
+        this.updateInvalidFocusIds(
+          results.filter((result) => !result.found).map((result) => result.id),
+          results.filter((result) => result.found).map((result) => result.id)
+        );
         results.forEach(({ id, found, displayLabel, facilityWarning }) => {
-          if (!found) {
-            this.toastService.ErrorToast(this.focusOptionsService.focusIdNotFoundMessage(id, focusName, focusType));
-            return;
-          }
+          if (!found) return;
           this.validatedFocusIds.add(id);
           if (facilityWarning) {
             this.confirmFocusIdFacilityWarning(id, facilityWarning.facilityName, displayLabel);
@@ -2394,6 +2471,7 @@ export class StandardReportTabComponent implements OnInit {
       row?.value && this.focusOptionsService.extractFocusId(row.value) === id ? { value: label } : row
     );
     ctrl?.setValue(updated);
+    this.applyInvalidFocusIdRowErrors();
   }
 
   /** Blanks a specific typed Focus ID row's value — mirrors legacy's cell-commit rejection when
@@ -2409,6 +2487,7 @@ export class StandardReportTabComponent implements OnInit {
       row?.value && this.focusOptionsService.extractFocusId(row.value) === id ? { value: '' } : row
     );
     ctrl?.setValue(updated);
+    this.applyInvalidFocusIdRowErrors();
   }
 
   /** Compile path for FOCUS SUMMARY — validates the generated panel and emits the FocusStdRpt
@@ -2461,11 +2540,15 @@ export class StandardReportTabComponent implements OnInit {
       return;
     }
     this.focusOptionsService
-      .resolveFocusIds(focusIds)
+      .resolveFocusIds(focusIds, focusInput.focusType, focusInput.focus?.OID)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({ resolved, notFound }) => {
+        // Every typed id was just re-checked, so this replaces the inline error list outright
+        this.invalidFocusIds.set(notFound);
+        this.applyInvalidFocusIdRowErrors();
+        this.cdr.markForCheck();
         if (notFound.length) {
-          this.toastService.ErrorToast('Focus ID not found: ' + notFound.join(', '));
+          this.toastService.ErrorToast('Please fix all invalid fields');
           return;
         }
         this.emitFocusCompile(focusInput, set, raw, resolved);

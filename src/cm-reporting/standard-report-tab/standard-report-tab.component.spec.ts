@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
-import { ReactiveFormsModule, UntypedFormArray, UntypedFormGroup, UntypedFormControl } from '@angular/forms';
+import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, UntypedFormControl } from '@angular/forms';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { of, throwError, Subject } from 'rxjs';
 import { StandardReportTabComponent } from './standard-report-tab.component';
@@ -5701,6 +5701,11 @@ describe('StandardReportTabComponent', () => {
       }
     };
     const focusIdRows = (): { value: string }[] => component.criteriaForm.get(component.fkey(FOCUS_FIELD_ID.focusIds))?.value ?? [];
+    /** Rendered inline error under the Focus ID field ('' when hidden). */
+    const inlineFocusIdError = (): string => {
+      const tpl = (component as any).focusIdInvalidErrorTemplate();
+      return tpl.expressions.hide() ? '' : tpl.expressions.template();
+    };
 
     beforeEach(() => {
       (component as any).focusInput = {
@@ -5714,21 +5719,92 @@ describe('StandardReportTabComponent', () => {
       setFocusIdRows([{ value: '26-123' }]);
     });
 
-    it('shows the not-found error toast and leaves the row untouched when the id does not resolve', () => {
+    it('shows the not-found inline error and leaves the row untouched when the id does not resolve', () => {
       focusServiceSpy.findFocusID.and.returnValue(ret({}));
 
       (component as any).validateFocusIdOnBlur();
 
-      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith(
+      expect(toastServiceSpy.ErrorToast).not.toHaveBeenCalled();
+      expect(inlineFocusIdError()).toContain(
         'Focus ID - 26-123 does not exist in FALLS focus.'
       );
       expect(focusIdRows()).toEqual([{ value: '26-123' }]);
       expect((component as any).validatedFocusIds.has('26-123')).toBeFalse();
     });
 
+    it('sends the selected sub-report FocusType on blur and shows the inline error when the id does not resolve', () => {
+      (component as any).focusInput = {
+        ...(component as any).focusInput,
+        focusType: FocusDefnType.Patient,
+        focus: { OID: 4022, Name: 'TAT - BUG 115689 - PATIENT LEVEL', Code: '' },
+      };
+      setFocusIdRows([{ value: '26-125' }]);
+      focusServiceSpy.findFocusID.and.returnValue(ret({}));
+
+      (component as any).validateFocusIdOnBlur();
+
+      expect(focusServiceSpy.findFocusID).toHaveBeenCalledWith('26-125', true, true, FocusDefnType.Patient);
+
+      expect(toastServiceSpy.ErrorToast).not.toHaveBeenCalled();
+      expect(inlineFocusIdError()).toContain(
+        'Focus ID - 26-125 does not exist in TAT - BUG 115689 - PATIENT LEVEL focus.'
+      );
+      expect(patientServiceSpy.getPatDemo).not.toHaveBeenCalled();
+      expect((component as any).validatedFocusIds.has('26-125')).toBeFalse();
+    });
+
+    it('shows the inline error when the id exists but in a different focus than the selected one', () => {
+      (component as any).focusInput = {
+        ...(component as any).focusInput,
+        focusType: FocusDefnType.Patient,
+        focus: { OID: 4022, Name: 'TAT - BUG 115689 - PATIENT LEVEL', Code: '' },
+      };
+      setFocusIdRows([{ value: '26-125' }]);
+      focusServiceSpy.findFocusID.and.returnValue(
+        ret({ FocusOID: 930, PatientOID: 502, EncounterOID: 43, FocusID: '26-125' })
+      );
+
+      (component as any).validateFocusIdOnBlur();
+
+      expect(toastServiceSpy.ErrorToast).not.toHaveBeenCalled();
+      expect(inlineFocusIdError()).toContain(
+        'Focus ID - 26-125 does not exist in TAT - BUG 115689 - PATIENT LEVEL focus.'
+      );
+      expect(patientServiceSpy.getPatDemo).not.toHaveBeenCalled();
+      expect((component as any).validatedFocusIds.has('26-125')).toBeFalse();
+    });
+
+    it('compileFocusReport passes the sub-report FocusType, shows the inline error and does not compile', () => {
+      const focusOptionsService = (component as any).focusOptionsService;
+      (component as any).focusInput = {
+        ...(component as any).focusInput,
+        focusType: FocusDefnType.Patient,
+        focus: { OID: 4022, Name: 'TAT - BUG 115689 - PATIENT LEVEL', Code: '' },
+      };
+      (component as any).focusSet = {};
+      (component as any).rawStdReport = { Name: 'FOCUS SUMMARY - CARE MANAGEMENT' };
+      spyOn(focusOptionsService, 'readSelectedBy').and.returnValue('FocusID');
+      spyOn(focusOptionsService, 'firstMissingMandatory').and.returnValue(null);
+      spyOn(component as any, 'validateEncounterTypesFields').and.returnValue(true);
+      spyOn(focusOptionsService, 'readFocusIds').and.returnValue(['26-125']);
+      const resolveSpy = spyOn(focusOptionsService, 'resolveFocusIds').and.returnValue(
+        ret({ resolved: {}, notFound: ['26-125'] })
+      );
+      const emitSpy = spyOn(component as any, 'emitFocusCompile');
+
+      (component as any).compileFocusReport();
+
+      expect(resolveSpy).toHaveBeenCalledWith(['26-125'], FocusDefnType.Patient, 4022);
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fix all invalid fields');
+      expect(inlineFocusIdError()).toContain(
+        'Focus ID - 26-125 does not exist in TAT - BUG 115689 - PATIENT LEVEL focus.'
+      );
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+
     it('enriches the row with the demographics-resolved label when the id matches and the facility is chosen', () => {
       focusServiceSpy.findFocusID.and.returnValue(
-        ret({ FocusOID: 5, PatientOID: 501, EncounterOID: 42, FocusID: '26-123' })
+        ret({ FocusOID: 4021, PatientOID: 501, EncounterOID: 42, FocusID: '26-123' })
       );
       patientServiceSpy.getPatDemo.and.returnValue(
         ret({ Info: { Name: 'Dinesh,Valandas', EncStartDate: '9/26/2024', EncFacility: { OID: 9, Name: 'JAK Facility Two', Code: '' } } })
@@ -5757,16 +5833,118 @@ describe('StandardReportTabComponent', () => {
 
       (component as any).validateFocusIdOnBlur();
 
-      expect(focusServiceSpy.findFocusID).toHaveBeenCalledWith('26-123', true, true);
-      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith(
+      expect(focusServiceSpy.findFocusID).toHaveBeenCalledWith('26-123', true, true, FocusDefnType.Encounter);
+      expect(toastServiceSpy.ErrorToast).not.toHaveBeenCalled();
+      expect(inlineFocusIdError()).toContain(
         'Focus ID - 26-123 does not exist in FALLS focus.'
       );
+    });
+
+    describe('inline Focus ID error for a list of ids', () => {
+      const focusResult = (oid: number) =>
+        ret({ FocusOID: oid, PatientOID: 501, EncounterOID: 42, FocusID: 'x' });
+
+      beforeEach(() => {
+        patientServiceSpy.getPatDemo.and.returnValue(
+          ret({ Info: { Name: 'Dinesh,Valandas', EncStartDate: '9/26/2024', EncFacility: { OID: 9, Name: 'JAK Facility Two', Code: '' } } })
+        );
+      });
+
+      it('lists only the invalid ids when one id in the list is invalid', () => {
+        setFocusIdRows([{ value: '26-123' }, { value: '26-999' }, { value: '26-124' }]);
+        focusServiceSpy.findFocusID.and.callFake((id: string) => (id === '26-999' ? ret({}) : focusResult(4021)));
+
+        (component as any).validateFocusIdOnBlur();
+
+        const error = inlineFocusIdError();
+        expect(error).toContain('Focus ID - 26-999 does not exist in FALLS focus.');
+        expect(error).not.toContain('26-123');
+        expect(error).not.toContain('26-124');
+        expect(toastServiceSpy.ErrorToast).not.toHaveBeenCalled();
+      });
+
+      it('shows one line per invalid id when several are invalid', () => {
+        setFocusIdRows([{ value: '26-998' }, { value: '26-999' }]);
+        focusServiceSpy.findFocusID.and.returnValue(ret({}));
+
+        (component as any).validateFocusIdOnBlur();
+
+        expect(inlineFocusIdError()).toContain(
+          'Focus ID - 26-998 does not exist in FALLS focus.<br>Focus ID - 26-999 does not exist in FALLS focus.'
+        );
+      });
+
+      it('hides the inline error when every id is valid', () => {
+        setFocusIdRows([{ value: '26-123' }]);
+        focusServiceSpy.findFocusID.and.returnValue(focusResult(4021));
+
+        (component as any).validateFocusIdOnBlur();
+
+        expect(inlineFocusIdError()).toBe('');
+      });
+
+      it('clears the error for an id once its row is removed from the grid', () => {
+        setFocusIdRows([{ value: '26-999' }]);
+        focusServiceSpy.findFocusID.and.returnValue(ret({}));
+        (component as any).validateFocusIdOnBlur();
+        expect(inlineFocusIdError()).toContain('26-999');
+
+        setFocusIdRows([{ value: '' }]);
+
+        expect(inlineFocusIdError()).toBe('');
+      });
+
+      it('clears the error for an id that becomes valid on a later blur', () => {
+        setFocusIdRows([{ value: '26-999' }]);
+        focusServiceSpy.findFocusID.and.returnValue(ret({}));
+        (component as any).validateFocusIdOnBlur();
+        expect(inlineFocusIdError()).toContain('26-999');
+
+        focusServiceSpy.findFocusID.and.returnValue(focusResult(4021));
+        (component as any).validateFocusIdOnBlur();
+
+        expect(inlineFocusIdError()).toBe('');
+      });
+
+      it('flags only the rows holding an invalid id, never the blank or valid rows', () => {
+        // cm-multitext registers the field as a FormArray of { value } groups in criteriaForm
+        const key = component.fkey(FOCUS_FIELD_ID.focusIds);
+        const fb = new UntypedFormBuilder();
+        component.criteriaForm.setControl(
+          key,
+          fb.array([fb.group({ value: '26-124' }), fb.group({ value: '26-123' }), fb.group({ value: '' })])
+        );
+        const rowCtrl = (i: number) => (component.criteriaForm.get(key) as UntypedFormArray).at(i).get('value');
+        focusServiceSpy.findFocusID.and.callFake((id: string) => (id === '26-124' ? ret({}) : focusResult(4021)));
+
+        (component as any).validateFocusIdOnBlur();
+
+        expect(rowCtrl(0)?.hasError('focusIdNotFound')).toBeTrue();
+        expect(rowCtrl(1)?.errors).toBeNull();
+        expect(rowCtrl(2)?.errors).toBeNull();
+        expect(inlineFocusIdError()).toContain('Focus ID - 26-124 does not exist in FALLS focus.');
+
+        // Editing the invalid row clears its flag (the control re-validates)
+        rowCtrl(0)?.setValue('26-125');
+        expect(rowCtrl(0)?.errors).toBeNull();
+        expect(inlineFocusIdError()).toBe('');
+      });
+
+      it('escapes typed text in the inline error', () => {
+        (component as any).invalidFocusIds.set(['<b>x</b>']);
+        spyOn((component as any).focusOptionsService, 'readFocusIds').and.returnValue(['<b>x</b>']);
+
+        const error = inlineFocusIdError();
+
+        expect(error).toContain('&lt;b&gt;x&lt;/b&gt;');
+        expect(error).not.toContain('<b>x</b>');
+      });
     });
 
     describe('facility-not-chosen confirm', () => {
       beforeEach(() => {
         focusServiceSpy.findFocusID.and.returnValue(
-          ret({ FocusOID: 5, PatientOID: 501, EncounterOID: 42, FocusID: '26-123' })
+          ret({ FocusOID: 4021, PatientOID: 501, EncounterOID: 42, FocusID: '26-123' })
         );
         patientServiceSpy.getPatDemo.and.returnValue(
           ret({ Info: { Name: 'Dinesh,Valandas', EncStartDate: '9/26/2024', EncFacility: { OID: 9, Name: 'JAK Facility Two', Code: '' } } })
