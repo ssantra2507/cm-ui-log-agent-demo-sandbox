@@ -169,15 +169,26 @@
     color: var(--alloy-comp-color-action-primarycta-background-default);
     cursor: pointer;
 
-    &:hover,
+    // Same hover and focus ring as the ⚙ beside it (Alloy `sympl-icon-button`'s iconcta tokens): both read on a plain
+    // row and on a hovered (grey) one, and keyboard focus keeps a visible ring rather than a faint fill.
+    &:hover {
+      background: var(--alloy-comp-color-action-iconcta-background-hover);
+    }
+
     &:focus-visible {
-      background: var(--alloy-alias-color-background-subtle);
+      outline: 0;
+      box-shadow: inset 0 0 0 3px var(--alloy-comp-color-action-iconcta-border-focus);
     }
   }
 
   // An added field: its name dims, ⚙ stays fully usable.
   &.is-disabled .row-text {
     opacity: 0.4;
+  }
+
+  // Hover reads like the tree on the left (same token); the row itself still isn't a click target.
+  &:hover {
+    background: var(--alloy-alias-color-background-subtle);
   }
 
   // The row whose ⚙ menu is open (an added one too) — the selected tree node's tint.
