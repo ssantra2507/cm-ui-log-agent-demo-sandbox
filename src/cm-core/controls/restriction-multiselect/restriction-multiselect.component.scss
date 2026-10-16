@@ -10,25 +10,31 @@
     display: block;
     margin-bottom: 4px;
     padding-top: 0;
-
+ 
     &.required {
       padding-left: 10px;
     }
   }
-
+ 
   // Browse input - override readonly styling
   .form-icon-field {
     cursor: pointer !important;
     background-color: #fff !important;
-
+ 
+    // The global `.form-control[readonly]` rule fades the border; keep it matching the cm-dictionary fields.
     &:read-only {
       background-color: #fff !important;
       opacity: 1 !important;
+      @include border(--alloy-alias-color-border-default);
+      &:focus {
+        @include border(--alloy-alias-color-border-secondary-strong);
+      }
     }
-
+ 
     &:disabled {
       cursor: not-allowed !important;
       background-color: #e9ecef !important;
+      @include border(--alloy-alias-color-background-subtle);
     }
   }
 
