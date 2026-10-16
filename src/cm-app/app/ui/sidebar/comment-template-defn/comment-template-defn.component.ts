@@ -37,9 +37,9 @@ import { SubSink } from 'subsink';
  * A prompt that skips no lines is stored as 0, so 0 is the floor.
  */
 export const COMMENT_TEMPLATE_LIMITS = {
-  nameMaxLength: 100,
+  nameMaxLength: 50,
   codeMaxLength: 15,
-  promptTextMaxLength: 255,
+  promptTextMaxLength: 500,
   promptLinesMin: 0,
   promptLinesMax: 99,
 };
