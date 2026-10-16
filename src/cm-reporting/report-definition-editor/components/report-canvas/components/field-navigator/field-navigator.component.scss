@@ -169,15 +169,21 @@
     color: var(--alloy-comp-color-action-primarycta-background-default);
     cursor: pointer;
 
+    // One step darker than the row hover below, so it still shows on a hovered row.
     &:hover,
     &:focus-visible {
-      background: var(--alloy-alias-color-background-subtle);
+      background: var(--alloy-alias-color-background-default);
     }
   }
 
   // An added field: its name dims, ⚙ stays fully usable.
   &.is-disabled .row-text {
     opacity: 0.4;
+  }
+
+  // Hover reads like the tree on the left (same token); the row itself still isn't a click target.
+  &:hover {
+    background: var(--alloy-alias-color-background-subtle);
   }
 
   // The row whose ⚙ menu is open (an added one too) — the selected tree node's tint.
