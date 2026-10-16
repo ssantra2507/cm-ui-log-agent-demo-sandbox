@@ -10,6 +10,7 @@ import {
   SmarTrackRulesQualifyingConditions,
   SmarTrackVariableType,
 } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { LogicTreeComponent } from '../logic-tree/logic-tree.component';
 import { SMARTRACK_CONDITION_SOURCE } from './smartrack-condition-source';
@@ -575,6 +576,22 @@ describe('SmartrackConditionBuilderComponent', () => {
       expect(component.root().pending).toBeTrue();
       expect(validityChanges).toEqual(before);
       await component.settled();
+    });
+
+    it('rejects a FreeText value with an invalid cache character before the server check', async () => {
+      await create([
+        {
+          Variable: { OID: 3, Name: 'Notes' },
+          ConditionType: SmarTrackVariableType.FreeText,
+          LogicalOperator: AND,
+          ConditionValues: [{ Value: { OID: 0, Name: '=abc' } }],
+        },
+      ]);
+      const text = ((rootConditions().at(0).get('Values') as FormArray).at(0) as FormGroup).get('text');
+      text.setValue('~');
+      expect(text.pending).toBeFalse();
+      expect(text.errors).toEqual({ invalidCacheCharacters: '~' });
+      expect(Utilities.validationError(text)).toBe('Cannot contain ~');
     });
   });
 });

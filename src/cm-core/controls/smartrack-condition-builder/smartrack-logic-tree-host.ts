@@ -11,6 +11,7 @@ import {
 import { Observable, of, timer } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { DictTerm, SmarTrackRulesQualifyingConditions, SmarTrackVariableType } from 'projects/cm-midas-api';
+import { CMValidators } from '../../classes/validators';
 import { LogicTreeHost } from '../logic-tree/logic-tree-host';
 import {
   emptyValueEntry,
@@ -58,6 +59,7 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
   root: FormGroup | null = null;
 
   private readonly source = inject(SMARTRACK_CONDITION_SOURCE);
+  private readonly cmValidators = new CMValidators();
   /** Template-bound (Duplicate / Add condition, per leaf per pass), so computed once per value/status change. */
   private completeness = new WeakMap<FormGroup, boolean>();
   private addAllowed: boolean | null = null;
@@ -239,6 +241,9 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
     if (!elapsed && row) {
       if (isLikeRow(row)) {
         textValidators.push(this.isLikeValidator);
+      }
+      if (row.ConditionType === SmarTrackVariableType.FreeText) {
+        textValidators.push(this.cmValidators.noInvalidCacheCharacters());
       }
       if (
         isLikeRow(row) ||
