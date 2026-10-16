@@ -29,6 +29,7 @@ import {
   WorklistOption,
 } from '../../models/rule-indicator-processing-tab';
 import {
+  addToGridMessage,
   CONFIRM_DELETE_MESSAGE,
   CONFIRM_DELETE_TITLE,
   DELETE_CALLOUTS,
@@ -45,7 +46,7 @@ import { openRipDialog, showRipMessage } from '../../shared/rip-dialogs';
 import { RipTermGridComponent } from '../../shared/term-grid/term-grid.component';
 import { arrayHasVisibleError, buildTermArray, rowsFromArray, TermRowArray } from '../../shared/term-grid/term-row-form';
 import { processingErrorText } from '../../shared/term-lookup';
-import { addLookedUpTerms, touchAllRows } from '../tab-actions';
+import { addLookedUpTerms, RIP_CHECK_TITLE, touchAllRows } from '../tab-actions';
 
 /**
  * Tab 3 — **Delete Entries** (legacy `tpDelete` "Delete", `IndicatorProc.vb:2431-2432`; handler
@@ -185,12 +186,21 @@ export class DeleteEntriesTabComponent implements OnInit {
   /**
    * Footer `Delete` (destructive): confirm → `POST delete` (`DeleteItems[]`, `DeleteOption`). A cancelled
    * confirm returns `EMPTY` (CF-008). The server's result message — how many entries were deleted (BR-14) —
-   * is shown when it has one; otherwise the toast states how many rules were cleared (D-32).
+   * is shown as a toast when it has one (user feedback — this used to block on its own "Delete Entries" /
+   * "<n> worklist entries have been deleted" popup, the same complaint `submitDirect()` below already fixed
+   * for the shell's Save-Changes path); otherwise the toast states how many rules were cleared (D-32).
+   *
+   * User feedback: clicking Delete with no rows in the grid used to no-op silently — now names the
+   * on-screen option in an info popup instead, mirroring the Process tab's own empty-grid message.
    */
   onDelete(): void {
     const option = this.selectedOption();
     const rows = rowsFromArray(this.gridArray(option)).map((row) => row.term);
-    if (this.readOnly() || this.busy() || !rows.length) {
+    if (this.readOnly() || this.busy()) {
+      return;
+    }
+    if (!rows.length) {
+      showRipMessage(this.modalService, RIP_CHECK_TITLE, addToGridMessage(WORKLIST_OPTION_LABELS[option]), MessageIcon.info).subscribe();
       return;
     }
     const payload = this.service.toDeletePayload(option, rows);
@@ -209,7 +219,7 @@ export class DeleteEntriesTabComponent implements OnInit {
                   this.emitState();
                   this.deleteSucceeded.emit();
                   if (message?.trim()) {
-                    showRipMessage(this.modalService, CONFIRM_DELETE_TITLE, message, MessageIcon.info).subscribe();
+                    this.toastService.genericToast(CONFIRM_DELETE_TITLE, message, 'success');
                   } else {
                     this.toastService.genericToast(DELETE_SUCCEEDED_HEADER, entriesClearedToast(rows.length), 'success');
                   }

@@ -2,10 +2,11 @@ import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { EMPTY, forkJoin, from, Observable, of } from 'rxjs';
-import { catchError, concatMap, map, shareReplay, switchMap, take, toArray } from 'rxjs/operators';
-import { revalidateRow, showUnresolvedErrorsModal } from 'src/cm-core/classes/grid-messages';
+import { catchError, concatMap, map, shareReplay, switchMap, toArray } from 'rxjs/operators';
+import { revalidateRow } from 'src/cm-core/classes/grid-messages';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SmarTrackProcessing } from 'src/cm-services/system-management/rule-indicator-processing-api.service';
 import {
   LOOKUP_SPECS,
@@ -177,7 +178,7 @@ export const addLookedUpTerms = (ctx: AddTermsContext): void => {
 };
 
 export interface SurfaceFailureContext {
-  modalService: BsModalService;
+  toastService: ToastNotificationService;
   host: HTMLElement;
   array: TermRowArray | undefined;
   result: SelectionFailure;
@@ -192,10 +193,12 @@ export interface SurfaceFailureContext {
  * A blank mandatory cell (`reason: 'mandatory'`) no longer opens a blocking dialog (user feedback) — the
  * inline "Required" error the `markAsTouched()`/`markAsDirty()`/`revalidateRow()` above already produces, on
  * every grid in every tab that runs this gate (Process, Modify Job Queue), is the only signal now, and the
- * cell is focused immediately rather than waiting on a dialog close. A format / order error (`reason:
- * 'invalid'` — an unparsable date, a bad Months Back, a start after end) still opens the shared
- * Unresolved-errors modal: that is a different kind of failure than a simple blank-field miss, and was not
- * part of this feedback.
+ * cell is focused immediately. A format / order error (`reason: 'invalid'` — an unparsable date, a bad
+ * Months Back, a start after end) used to additionally block on the shared Unresolved-errors modal; user
+ * feedback removed that blocking popup too, in favor of a toast — worded "Cannot Save Form" / "One or more
+ * problems found", the same text `ModuleComponent.processInvalidSave()` already toasts on every other
+ * already-migrated form, rather than this grid family's own CF-021 wording — so the cell is focused right
+ * away instead of waiting on a dialog close.
  */
 export const surfaceSelectionFailure = (ctx: SurfaceFailureContext): void => {
   const { result } = ctx;
@@ -207,12 +210,10 @@ export const surfaceSelectionFailure = (ctx: SurfaceFailureContext): void => {
   }
   const cellId = `${ctx.gridTestId}-${result.control === 'monthsBack' ? 'months' : result.control}-${result.rowIndex}`;
   const focusCell = (): void => ctx.host?.querySelector<HTMLInputElement>(`[data-testid="${cellId}"] input`)?.focus();
-  if (result.reason === 'mandatory') {
-    focusCell();
-    return;
+  if (result.reason !== 'mandatory') {
+    ctx.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
   }
-  const ref = showUnresolvedErrorsModal(ctx.modalService);
-  (ref?.onHidden ?? ctx.modalService?.onHidden)?.pipe(take(1)).subscribe(focusCell);
+  focusCell();
 };
 
 /**

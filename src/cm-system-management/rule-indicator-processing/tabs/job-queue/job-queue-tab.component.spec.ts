@@ -197,10 +197,22 @@ describe('JobQueueTabComponent (T9)', () => {
     expect(api.process.calls.mostRecent().args[0].FunctionCode).toBe(MidasFunctions.STP);
   });
 
-  it('does nothing on Modify with no edits', () => {
+  it('does nothing on Modify with no edits, and shows an info popup instead of silently no-opping', () => {
     create({ active: true });
     component.onModify();
     expect(api.process).not.toHaveBeenCalled();
+    expect(dialogs.some((d) => d.includes('Edit an entry in the grid before modifying.'))).toBeTrue();
+  });
+
+  it('toasts "Cannot Save Form" (not a modal) for a non-mandatory failure, e.g. an invalid Months Back', () => {
+    create({ active: true });
+    component.selectOption('ScheduleWeekly');
+    component.gridArray('ScheduleWeekly', 1).push(buildTermRow(TestBed.inject(CMValidators), 'monthsBack', { term: { OID: 7, Code: 'P', Name: 'P' }, start: '', end: '', monthsBack: '-1' }));
+    component.onModify();
+    expect(api.process).not.toHaveBeenCalled();
+    expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+    const monthsBackControl = component.gridArray('ScheduleWeekly', 1).at(0).controls.monthsBack;
+    expect(monthsBackControl.touched).toBeTrue();
   });
 
   describe('Confirm Modify (user feedback — mirrors the Process tab)', () => {

@@ -11,13 +11,33 @@
  *
  * Deliberately does NOT extend `.large-modal-content` (`cm-core/styles/modal.scss`) — that class pins
  * the dialog to the top of the viewport (`top: 0%`) and forces a fixed `height: 94vh` regardless of
- * content, which is exactly the empty space below the Close button the user reported. Omitting both
- * `top`/`transform` and `height` instead falls back to the same default centered, size-to-content
- * behaviour `.message-dialog` (the confirmation/Unsaved-Changes popups) already has.
+ * content, which is exactly the empty space below the Close button the user reported.
+ *
+ * User feedback (follow-up, round 2 — a `display: flex` on `.rip-details-modal` itself did NOT fix
+ * centering or widen the popup): Bootstrap's own `.modal-dialog` (`bootstrap.scss`) carries
+ * `max-width: var(--bs-modal-width)` (500px) at `>= 576px`, unconditionally, on every dialog regardless
+ * of class. Making the dialog `display: flex` turns `.modal-content` into a flex item *of that
+ * 500px-capped box* — flex's default shrink-to-fit then squeezes it back down toward ~500px no matter
+ * what `width` was requested, which is exactly why neither the centering nor the later width increase
+ * visibly took effect. `.large-modal-content` (the dictionary-lookup popups' own sizing, `modal.scss`)
+ * never touches `.modal-dialog`'s `display` at all — it sizes and positions `.modal-content` directly
+ * (`left: 50%; transform: translate(-50%, 0%)`, `top: 0%`), which is immune to the parent's own
+ * shrink-to-fit because the child is taken out of normal flow sizing entirely. The same technique is
+ * used here, with `position: fixed` so the `top`/`left` percentages resolve against the viewport itself
+ * (not `.modal-dialog`'s own, possibly still-500px-wide box) and `translate(-50%, -50%)` for true
+ * vertical + horizontal centering — `.large-modal-content`'s own `translate(-50%, 0%)` only centers
+ * horizontally, intentionally pinning to the top (`top: 0%`) instead, which is the dictionary-lookup
+ * popups' look this module's own popups were never meant to copy, only their *width* (`calc(92vh / 1.1)`
+ * / `max-width: 95vw`) was.
  */
 .rip-details-modal .modal-content {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   resize: none;
-  width: min(700px, 95vw);
+  width: calc(98vh / 1.1);
+  max-width: 95vw;
   min-height: 0;
   max-height: 85vh;
 }
