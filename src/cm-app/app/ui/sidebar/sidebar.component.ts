@@ -180,6 +180,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
     this.editReminderNotes = false;
     this.cmFunctions = new CareManagementFunctions();
+    // AB#1780622: getUserFavorites() (called from ngAfterContentInit, right after this method) can run
+    // before AuthenticationService's own site-auth-type HTTP round trip resolves — Favorites renders on
+    // shell init, not on a user action, so there's no later synchronous read to fall back on. Re-run it
+    // once that round trip lands, so a Security Parameters favorite present at the first, too-early
+    // pass still gets dropped once SSO is confirmed enabled.
+    this.subSink.sink = this.authenticationService.siteAuthTypeResolved.subscribe(() => this.getUserFavorites());
     this.registerSidebarComments();
     this.registerSidebarDocument();
     this.registerSidebarMessageBoard();

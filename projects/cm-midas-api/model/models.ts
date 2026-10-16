@@ -663,7 +663,7 @@ export * from './navigateSuspectDuplicateQuery';
 export * from './resolveSuspectDuplicateOIDsQuery';
 export * from './processSuspectDuplicateRequestsCommand';
 export * from './processSuspectDuplicateRequestsResult';
-export * from './getSuspectDuplicateQueueMultiRequest';
+export * from './getSuspectDuplicateQueueRequest';
 export * from './systemInfo';
 export * from './systemInfoReason';
 export * from './terminateDisplayJobsSessionRequest';	

@@ -444,9 +444,22 @@ export class SystemSecurityComponent
    * deciding whether the *consolidated screen* is reachable at all, but must not leak into which
    * *individual tab* is shown — a user with only SCM/CS must still not see the Security Definition tab.
    */
+  /**
+   * AB#1780622: Security Definition ("Security Parameters") sets the local-Midas-password policy —
+   * meaningless once the site authenticates via SSO, so this tab is pulled entirely for every user,
+   * not just an SSO-managed one. Site-wide, not per-user: `authenticationService.isSiteSSO()` is a
+   * synchronous read of the site's cached auth mode (populated at login, any auth mode, by
+   * `AuthenticationService.setUserToken` → `cacheSiteAuthType`) — **not** the narrower per-record
+   * `isSSOEnabled` on `user-definition.component.ts`, which hides one user's password field based on
+   * whether *that user* is SSO-managed. Being synchronous and already resolved well before this screen
+   * mounts, this folds straight into the existing permission filter below rather than needing a
+   * separate async correction pass once the tab list is already built.
+   */
   private setTabAccess(): void {
     this.accessibleTabs = this.allTabs.filter(
-      (tab) => this.authenticationService.getSubLevelSecurityLevelForFunction(tab.functionCode) >= 0
+      (tab) =>
+        this.authenticationService.getSubLevelSecurityLevelForFunction(tab.functionCode) >= 0 &&
+        !(tab.id === SystemSecurityTabId.SecurityDefinition && this.authenticationService.isSiteSSO())
     );
 
     const requested = this.accessibleTabs.find((tab) => tab.functionCode === this.functionCode);

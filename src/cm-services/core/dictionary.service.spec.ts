@@ -19,6 +19,7 @@ describe('DictionaryService', () => {
     Config: { DictLookupMaxToReturn: number; DictLookupDefaultPageSize: number };
     isFunctionSupported: jasmine.Spy;
     hasFunctionOrWorklistFunctionSecurity: jasmine.Spy;
+    isSiteSSO: jasmine.Spy;
   };
   let favoriteServiceMock: { isFocusFunction: jasmine.Spy; getFocusText: jasmine.Spy };
 
@@ -43,6 +44,9 @@ describe('DictionaryService', () => {
       hasFunctionOrWorklistFunctionSecurity: jasmine
         .createSpy('hasFunctionOrWorklistFunctionSecurity')
         .and.returnValue(false),
+      // AB#1780622: default to a non-SSO site so existing updateFavoriteList behavior is unaffected;
+      // the dedicated SSO describe block below overrides per-test.
+      isSiteSSO: jasmine.createSpy('isSiteSSO').and.returnValue(false),
     };
 
     favoriteServiceMock = {
@@ -668,6 +672,54 @@ describe('DictionaryService', () => {
       const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
       expect(result.length).toBe(1);
       expect(result[0].Code).toBe(MidasFunctions.GIND);
+    });
+
+    // AB#1780622: Security Definition's password-policy settings don't apply once the site
+    // authenticates via SSO, so its Favorite/dictionary-search entry (SD, labelled 'Security
+    // Parameters') is dropped from every list this method feeds — saved Favorites, the Add Favorite
+    // picker, and every cm-dictionary/dictlookup search all call through here.
+    describe('SSO site auth mode (AB#1780622)', () => {
+      it('drops the SD item when the site is SSO', () => {
+        authServiceMock.isSiteSSO.and.returnValue(true);
+        const data = [{ FunctionCode: MidasFunctions.SD, ButtonText: 'Security Parameters' }];
+
+        const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+
+        expect(result.length).toBe(0);
+      });
+
+      it('keeps the SD item (and still relabels it) when the site is not SSO', () => {
+        authServiceMock.isSiteSSO.and.returnValue(false);
+        const data = [{ FunctionCode: MidasFunctions.SD, ButtonText: 'System Security Parameters' }];
+
+        const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+
+        expect(result.length).toBe(1);
+        expect(result[0].ButtonText).toBe('Security Parameters');
+      });
+
+      it('does not drop a sibling item under SSO just because SD is also present in the list', () => {
+        authServiceMock.isSiteSSO.and.returnValue(true);
+        const data = [
+          { FunctionCode: MidasFunctions.SD, ButtonText: 'Security Parameters' },
+          { FunctionCode: 'SCM', ButtonText: 'Secure Comment Maintenance' },
+        ];
+
+        const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+
+        expect(result.length).toBe(1);
+        expect(result[0].FunctionCode).toBe('SCM');
+      });
+
+      it('still filters SD out by isFunctionSupported first — SSO is an additional gate, not a replacement', () => {
+        authServiceMock.isFunctionSupported.and.returnValue(false);
+        authServiceMock.isSiteSSO.and.returnValue(false);
+        const data = [{ FunctionCode: MidasFunctions.SD, ButtonText: 'Security Parameters' }];
+
+        const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+
+        expect(result.length).toBe(0);
+      });
     });
   });
 });

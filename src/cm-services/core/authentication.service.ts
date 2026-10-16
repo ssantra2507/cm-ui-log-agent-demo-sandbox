@@ -55,8 +55,25 @@ export enum LogoutReason {
 export class AuthenticationService {
   /** Broadcast logout event  */
   @Output() logoutEvent = new EventEmitter();
+  /**
+   * AB#1780622. Broadcast once per session when {@link cacheSiteAuthType} resolves, for anything that
+   * rendered before that HTTP round trip finished and read {@link isSiteSSO} too early — the sidebar's
+   * Favorites list in particular, which builds on shell init rather than on a user action, so there is
+   * no later synchronous read to fall back on the way a user-triggered Add-Favorite/dictionary search
+   * has.
+   */
+  @Output() siteAuthTypeResolved = new EventEmitter<void>();
   /** midasUser is the currently logged in user.  This is saved at the session level for frequent use */
   private midasUser: MidasUser;
+  /**
+   * AB#1780622. The site's auth mode, cached once per session so a synchronous caller — anything
+   * filtering a list, not just a template binding — can read it without an HTTP round trip. Populated
+   * by {@link cacheSiteAuthType} from {@link setUserToken}, the one hook every login path (standard,
+   * AD/CWUC, and SSO) already funnels through, so it is warm before any post-login UI (sidebar,
+   * Favorites, menus) ever renders. `null` until then; {@link isSiteSSO} treats that as "not SSO"
+   * (fail open to visible, never fail closed to hidden on an unresolved/failed check).
+   */
+  private siteAuthType: MidasAuthType | null = null;
   /** loggedIn is a boolean flag which determines if the user is currently logged in */
   public loggedIn = false;
   /** Flag that indicates whether sidebar is visible or not */
@@ -340,6 +357,15 @@ export class AuthenticationService {
   public getUser(): MidasUser {
     if (!this.midasUser) {
       this.midasUser = this.commonProperties.getMidasUser();
+      // AB#1780622: a page refresh wipes this service's in-memory siteAuthType (populated only by
+      // setUserToken, which runs on a fresh login, never on a refresh) while the user's own session
+      // survives via commonProperties' storage-backed restore right above — without this, isSiteSSO()
+      // stays permanently false for the rest of that restored session, silently un-hiding Security
+      // Definition and its Favorite the moment the page reloads. Guarded on siteAuthType still being
+      // unresolved so a session that already cached it (the fresh-login path) never re-fires here.
+      if (this.midasUser && this.siteAuthType === null) {
+        this.cacheSiteAuthType();
+      }
     }
     return this.midasUser;
   }
@@ -542,6 +568,7 @@ export class AuthenticationService {
     this.openItemsService.initializeItemList();
     this.midasUser = authResult.User as MidasUser;
     this.configureKeepAlive();
+    this.cacheSiteAuthType();
 
     if (loginUI) {
       this.setIdleParameters();
@@ -1126,6 +1153,34 @@ export class AuthenticationService {
    */
   public getAuthType(): Observable<MidasAuthType> {
     return this.authService.getAuthType();
+  }
+
+  /**
+   * AB#1780622. Fires once per {@link setUserToken} (i.e. once per login, any auth mode) to populate
+   * {@link siteAuthType} for {@link isSiteSSO}'s synchronous reads. Not routed through any component's
+   * `subSink` — this service outlives every component, so there is nothing to unsubscribe it from.
+   */
+  private cacheSiteAuthType(): void {
+    this.getAuthType().subscribe({
+      next: (authType) => {
+        this.siteAuthType = authType;
+        this.siteAuthTypeResolved.emit();
+      },
+      error: () => {
+        this.siteAuthType = null;
+        this.siteAuthTypeResolved.emit();
+      },
+    });
+  }
+
+  /**
+   * AB#1780622. True once the site's auth mode is known to be SSO — synchronous, for callers (list
+   * filters, template bindings) that cannot await an HTTP round trip. `false` (not an error) until
+   * {@link cacheSiteAuthType} resolves, which is the deliberate fail-open: nothing hides on a race or
+   * a failed check, only once SSO is positively confirmed.
+   */
+  public isSiteSSO(): boolean {
+    return this.siteAuthType === MidasAuthType.SSO;
   }
 
   /** Verifies the midas user credentials

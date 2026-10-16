@@ -802,8 +802,10 @@ export class SuspectDuplicateTabComponent
 
   /**
    * Panel's "Apply" — commits the draft selection and re-filters the whole queue. Legacy re-runs its
-   * whole `FormDataLoad` on `dicFilterFacility_Validated` (`:1337-1345`); 2+ picks here route through the
-   * WebAPI's multi-facility aggregate query instead of legacy's single-OID `SuspectDupGetDupMsg` call.
+   * whole `FormDataLoad` on `dicFilterFacility_Validated` (`:1337-1345`); any number of picks here route
+   * through the one WebAPI endpoint, which walks and merges every selected facility server-side
+   * (`SuspectDuplicateDataService.getQueue` posts the id list the endpoint expects — the former separate
+   * multi-facility endpoint is retired).
    */
   applyFacilityFilter(): void {
     if (this.isInquiry) {

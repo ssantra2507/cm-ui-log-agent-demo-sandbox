@@ -511,6 +511,15 @@ export class DictionaryService {
     return data?.filter((item) => {
       // Check if function is supported
       if (this.authenticationService.isFunctionSupported(item[code])) {
+        // AB#1780622: Security Definition's password-policy settings don't apply once the site
+        // authenticates via SSO — drop "Security Parameters" (SD) from every surface this method
+        // feeds (saved Favorites, the Add Favorite picker, and every cm-dictionary/dictlookup search),
+        // without narrowing `isFunctionSupported` itself, which also backs the whole System Security
+        // screen's SD-OR-SCM-OR-CS menu gate (`hasFunctionOrWorklistFunctionSecurity`) — doing it there
+        // would wrongly hide the whole screen from a user who only holds SCM/CS.
+        if (item[code] === MidasFunctions.SD && this.authenticationService.isSiteSSO()) {
+          return false;
+        }
         // If this method was invoked from a Dictionary Lookup, do not update Focus items
         if (code === 'Code' && this.favoriteService.isFocusFunction(item[code])) {
           return true;
