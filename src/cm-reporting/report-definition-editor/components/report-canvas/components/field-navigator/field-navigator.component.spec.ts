@@ -149,6 +149,9 @@ describe('FieldNavigatorComponent ("+ Add field" drawer, §6 Phase 6/7)', () => 
     const formulaAdd = byTestId(component.testIds.formula + '-0');
     expect(formulaAdd.tagName).toBe('BUTTON');
     expect(formulaAdd.getAttribute('aria-label')).toBe('Add Age');
+    // Icon only: the name is in aria-label / title, no visible "Add" text.
+    expect((formulaAdd.textContent ?? '').trim()).toBe('');
+    expect(formulaAdd.getAttribute('title')).toBe('Add');
     (formulaAdd.closest('.field-row').querySelector('.row-name') as HTMLElement).click();
     expect(picks.length).toBe(0);
     formulaAdd.click();
@@ -332,6 +335,61 @@ describe('FieldNavigatorComponent ("+ Add field" drawer, §6 Phase 6/7)', () => 
       expect(component.optionsMenuItems().length).toBeGreaterThan(0);
       component.openOptions(event, child, path, amount);
       expect(component.optionsOpen()).toBeFalse();
+    });
+
+    it('highlights only the row whose menu is open, and clears it on close', () => {
+      const event = { stopPropagation: () => undefined, currentTarget: document.createElement('button') } as never;
+      expect(component.isOptionsRow(amount)).toBeFalse();
+      component.openOptions(event, child, path, amount);
+      expect(component.isOptionsRow(amount)).toBeTrue();
+      expect(component.isOptionsRow(note)).toBeFalse();
+      component.optionsOpen.set(false);
+      expect(component.isOptionsRow(amount)).toBeFalse();
+    });
+
+    it('sizes the menu in pixels as a number (Alloy appends "px"), capped at 22rem', () => {
+      component.openOptions({ stopPropagation: () => undefined, currentTarget: document.createElement('button') } as never, child, path, amount);
+      const height = component.optionsMaxHeight();
+      expect(typeof height).toBe('number');
+      expect(height).toBeGreaterThanOrEqual(120);
+      expect(height).toBeLessThanOrEqual(352);
+    });
+
+    it('closes the open menu on a scroll outside it or a resize, but not on a scroll inside it', () => {
+      const open = (): void => {
+        component.openOptions({ stopPropagation: () => undefined, currentTarget: document.createElement('button') } as never, child, path, amount);
+        fixture.detectChanges();
+      };
+      const host = fixture.nativeElement as HTMLElement;
+
+      open();
+      const menu = host.querySelector('sympl-contextual-menu') as HTMLElement;
+      const inner = menu.appendChild(document.createElement('div'));
+      inner.dispatchEvent(new Event('scroll'));
+      expect(component.optionsOpen()).toBeTrue();
+
+      (host.querySelector('.pane-scroll') as HTMLElement).dispatchEvent(new Event('scroll'));
+      expect(component.optionsOpen()).toBeFalse();
+      expect(component.isOptionsRow(amount)).toBeFalse();
+
+      open();
+      window.dispatchEvent(new Event('resize'));
+      expect(component.optionsOpen()).toBeFalse();
+    });
+
+    it('listens for scrolls only while the menu is open', () => {
+      const added = spyOn(document, 'addEventListener').and.callThrough();
+      const removed = spyOn(document, 'removeEventListener').and.callThrough();
+      fixture.detectChanges();
+      expect(added).not.toHaveBeenCalledWith('scroll', jasmine.any(Function), jasmine.anything());
+
+      component.openOptions({ stopPropagation: () => undefined, currentTarget: document.createElement('button') } as never, child, path, amount);
+      fixture.detectChanges();
+      expect(added).toHaveBeenCalledWith('scroll', jasmine.any(Function), { capture: true, passive: true });
+
+      component.optionsOpen.set(false);
+      fixture.detectChanges();
+      expect(removed).toHaveBeenCalledWith('scroll', jasmine.any(Function), { capture: true });
     });
 
     it('openOptions does nothing for a field with no options', () => {

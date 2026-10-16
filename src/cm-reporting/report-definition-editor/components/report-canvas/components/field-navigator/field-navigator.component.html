@@ -107,10 +107,11 @@
                     <button
                       type="button"
                       class="row-add"
+                      title="Add"
                       [attr.aria-label]="'Add ' + formula.DisplayName"
                       [attr.data-testid]="testIds.formula + '-' + i"
                       (click)="addFormula(formula)"
-                    ><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</button>
+                    ><sympl-icon name="si-plus" size="sm"></sympl-icon></button>
                   </span>
                 </div>
               } @empty {
@@ -129,10 +130,11 @@
                   <button
                     type="button"
                     class="row-add"
+                    title="Add"
                     aria-label="Add Text"
                     [attr.data-testid]="testIds.text"
                     (click)="addText()"
-                  ><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</button>
+                  ><sympl-icon name="si-plus" size="sm"></sympl-icon></button>
                 </span>
               </div>
             }
@@ -145,10 +147,11 @@
                   <button
                     type="button"
                     class="row-add"
+                    title="Add"
                     [attr.aria-label]="'Add ' + option.text"
                     [attr.data-testid]="testIds.special + '-' + i"
                     (click)="addSpecial(option)"
-                  ><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</button>
+                  ><sympl-icon name="si-plus" size="sm"></sympl-icon></button>
                 </span>
               </div>
             }
@@ -230,6 +233,7 @@
   <div
     class="field-row"
     [class.is-disabled]="isDisabled(field)"
+    [class.options-open]="isOptionsRow(field)"
     [attr.title]="crumb ? field.DisplayName + ' — ' + crumb : field.DisplayName"
   >
     <span class="row-text d-flex align-items-center">
@@ -263,10 +267,11 @@
         <button
           type="button"
           class="row-add"
+          title="Add"
           [attr.aria-label]="'Add ' + field.DisplayName"
           [attr.data-testid]="testId"
           (click)="pickField(source, path, field)"
-        ><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</button>
+        ><sympl-icon name="si-plus" size="sm"></sympl-icon></button>
       }
     </span>
   </div>

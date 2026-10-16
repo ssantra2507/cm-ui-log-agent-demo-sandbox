@@ -158,26 +158,47 @@
     gap: 0.25rem;
   }
 
+  // "+" icon only (its name is in `aria-label` / `title`), no fill until hovered — like the ⚙ beside it.
   .row-add {
-    @include typography-content('bodysmbold', --alloy-comp-color-action-primarycta-background-default);
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    padding: 0 0.25rem;
+    padding: 0.25rem;
     border: 0;
     border-radius: 4px;
-    background: var(--alloy-alias-color-background-secondary-subtle);
+    background: transparent;
+    color: var(--alloy-comp-color-action-primarycta-background-default);
     cursor: pointer;
 
     &:hover,
     &:focus-visible {
-      background: var(--alloy-alias-color-background-secondary-default, var(--alloy-alias-color-background-secondary-subtle));
+      background: var(--alloy-alias-color-background-subtle);
     }
   }
 
   // An added field: its name dims, ⚙ stays fully usable.
   &.is-disabled .row-text {
     opacity: 0.4;
+  }
+
+  // The row whose ⚙ menu is open (an added one too) — the selected tree node's tint.
+  &.options-open {
+    background: var(--alloy-alias-color-background-secondary-subtle);
+  }
+}
+
+// ⚙ Field options menu at the navigator's density — the pattern of the canvas's page-band Add field menu
+// (`report-canvas.component.scss`). sympl-contextual-menu renders unencapsulated, so its items take bodysm by re-pointing
+// the bodymd token they read, and its group headers (a hard-coded 1rem) match the "Search all fields" label.
+:host ::ng-deep sympl-contextual-menu.field-options-menu {
+  --alloy-alias-type-bodymd-size: var(--alloy-alias-type-bodysm-size);
+
+  .sympl-contextual-menu__item__button {
+    padding: 0.375rem 0.75rem;
+  }
+
+  .sympl-contextual-menu__item--header {
+    @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+    padding: 0.5rem 0.75rem 0.25rem;
   }
 }
 

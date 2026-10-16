@@ -4,12 +4,13 @@ import {
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  effect,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
-import { CommonModule, NgTemplateOutlet } from '@angular/common';
+import { CommonModule, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -88,6 +89,23 @@ export const FieldNavigatorTestIds = {
   empty: 'rde-field-navigator-empty',
 } as const;
 
+/** The ⚙ menu's tallest height (22rem). */
+const OPTIONS_MENU_MAX_PX = 352;
+/** The fixed blue app header, as `sidebar-comments.service.ts` takes it. */
+const APP_HEADER_PX = 60;
+/** Clearance kept between the menu and the header / viewport edge. */
+const OPTIONS_MENU_MARGIN_PX = 16;
+
+/**
+ * The ⚙ menu fits the larger room — below the button, or above it under the app header — so the floating menu never
+ * has to shift up into the header (first rows of a short viewport).
+ */
+const optionsMaxHeightFor = (anchor: DOMRect): number => {
+  const below = window.innerHeight - anchor.bottom - OPTIONS_MENU_MARGIN_PX;
+  const above = anchor.top - APP_HEADER_PX - OPTIONS_MENU_MARGIN_PX;
+  return Math.max(120, Math.min(OPTIONS_MENU_MAX_PX, Math.max(below, above)));
+};
+
 /**
  * "+ Add field" as an in-canvas drawer (prototype `ReportCanvas.tsx` DetailsFieldNavigator) — replaces the former
  * add-field dialog. Left pane: the source tree (roots open by default, subtables collapsed), then Formulas, then — free-form
@@ -104,23 +122,6 @@ export const FieldNavigatorTestIds = {
  * (`services/field-operation-rules.ts`) — which stays usable on an already-added row, since the same field may be placed
  * again with an option (`placedKeysIn` ignores optioned items).
  */
-/** The ⚙ menu's tallest height (22rem). */
-const OPTIONS_MENU_MAX_PX = 352;
-/** The fixed blue app header, as `sidebar-comments.service.ts` takes it. */
-const APP_HEADER_PX = 60;
-/** Clearance kept between the menu and the header / viewport edge. */
-const OPTIONS_MENU_MARGIN_PX = 16;
-
-/**
- * The ⚙ menu fits the larger room — below the button, or above it under the app header — so the floating menu never
- * has to shift up into the header (first rows of a short viewport).
- */
-const optionsMaxHeightFor = (anchor: DOMRect): string => {
-  const below = window.innerHeight - anchor.bottom - OPTIONS_MENU_MARGIN_PX;
-  const above = anchor.top - APP_HEADER_PX - OPTIONS_MENU_MARGIN_PX;
-  return `${Math.max(120, Math.min(OPTIONS_MENU_MAX_PX, Math.max(below, above)))}px`;
-};
-
 @Component({
   selector: 'cm-app-rde-field-navigator',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -134,6 +135,7 @@ export class FieldNavigatorComponent {
   private destroyRef = inject(DestroyRef);
   private reportingService = inject(ReportingService);
   private toastService = inject(ToastNotificationService);
+  private document = inject(DOCUMENT);
 
   readonly trees = input<ReporTrackDataSource[]>([]);
   /** The definition's name — its `ReportSQLType` (KB or CSQL) decides the option code's hop delimiter. */
@@ -282,10 +284,43 @@ export class FieldNavigatorComponent {
   readonly optionsMenuItems = signal<ISymplContextualMenuItem[]>([]);
   readonly optionsTarget = signal<HTMLElement | null>(null);
   readonly optionsOpen = signal(false);
-  /** Sized per open (`optionsMaxHeightFor`) so the menu never slides up under the fixed app header. */
-  readonly optionsMaxHeight = signal(`${OPTIONS_MENU_MAX_PX}px`);
-  private optionsContext: { source: ReporTrackDataSource; sourcePath: ReporTrackDataSource[]; field: ReporTrackDataSourceField } | null =
-    null;
+  /** Pixels, sized per open (`optionsMaxHeightFor`) so the menu never slides up under the fixed app header. Alloy appends `px`. */
+  readonly optionsMaxHeight = signal(OPTIONS_MENU_MAX_PX);
+  private readonly optionsContext = signal<{
+    source: ReporTrackDataSource;
+    sourcePath: ReporTrackDataSource[];
+    field: ReporTrackDataSourceField;
+  } | null>(null);
+
+  /** The row whose ⚙ menu is open — highlighted, already-added rows included. */
+  isOptionsRow(field: ReporTrackDataSourceField): boolean {
+    return this.optionsOpen() && this.optionsContext()?.field === field;
+  }
+
+  /**
+   * The menu floats over the page, anchored where ⚙ was. Any scroll outside it (list, tree, canvas, page) or a resize
+   * would leave it detached from its row and pushed against the app header, so it closes, as menus do. Its own item
+   * list may scroll. Listening only while it is open, in the capture phase (`scroll` does not bubble).
+   */
+  private readonly closeOptionsOnScroll = effect((onCleanup) => {
+    if (!this.optionsOpen()) {
+      return;
+    }
+    const view = this.document.defaultView;
+    const close = (event: Event): void => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('sympl-contextual-menu')) {
+        return;
+      }
+      this.optionsOpen.set(false);
+    };
+    this.document.addEventListener('scroll', close, { capture: true, passive: true });
+    view?.addEventListener('resize', close, { passive: true });
+    onCleanup(() => {
+      this.document.removeEventListener('scroll', close, { capture: true });
+      view?.removeEventListener('resize', close);
+    });
+  });
 
   /** The ⚙ menu for a row; empty means no ⚙ button (a primary key, or a top-level non-String field). */
   optionMenuFor(field: ReporTrackDataSourceField, sourcePath: ReporTrackDataSource[]): ISymplContextualMenuItem[] {
@@ -312,7 +347,7 @@ export class FieldNavigatorComponent {
       this.optionsOpen.set(false);
       return;
     }
-    this.optionsContext = { source, sourcePath, field };
+    this.optionsContext.set({ source, sourcePath, field });
     this.optionsMaxHeight.set(optionsMaxHeightFor(target.getBoundingClientRect()));
     this.optionsMenuItems.set(items);
     this.optionsTarget.set(target);
@@ -323,7 +358,7 @@ export class FieldNavigatorComponent {
     const key = String((event as CustomEvent<string | number>).detail ?? '');
     this.optionsOpen.set(false);
     const option = fieldOptionFromKey(key);
-    const ctx = this.optionsContext;
+    const ctx = this.optionsContext();
     if (option && ctx) {
       this.runOption(ctx.source, ctx.sourcePath, ctx.field, option);
     }
