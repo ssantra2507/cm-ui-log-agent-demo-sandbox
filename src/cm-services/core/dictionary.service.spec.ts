@@ -483,6 +483,41 @@ describe('DictionaryService', () => {
       expect(result[0].Name).toBe('Change Encounter Facility');
     });
 
+    // Task 14.5 — STP/STPW merge into one Rule & Indicator Processing page/Favorite.
+    it('should rename STPW label and keep code STPW (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.STPW, ButtonText: 'Worklist/Rule Processing' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].ButtonText).toBe('Rule & Indicator Processing (Worklist/Rule Processing, Indicator Processing)');
+      expect(result[0].FunctionCode).toBe(MidasFunctions.STPW);
+    });
+
+    it('should rename STP label and normalise code to STPW when no STPW sibling exists (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.STP, ButtonText: 'Indicator Processing' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].ButtonText).toBe('Rule & Indicator Processing (Worklist/Rule Processing, Indicator Processing)');
+      expect(result[0].FunctionCode).toBe(MidasFunctions.STPW);
+    });
+
+    it('should drop the STP item when a true STPW sibling is also present (dedup, FunctionCode path)', () => {
+      const data = [
+        { FunctionCode: MidasFunctions.STPW, ButtonText: 'Worklist/Rule Processing' },
+        { FunctionCode: MidasFunctions.STP, ButtonText: 'Indicator Processing' },
+      ];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].FunctionCode).toBe(MidasFunctions.STPW);
+    });
+
+    it('should rename STP/STPW label (Code/dictionary path)', () => {
+      const data = [{ Code: MidasFunctions.STP, Name: 'Indicator Processing' }];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].Name).toBe('Rule & Indicator Processing (Worklist/Rule Processing, Indicator Processing)');
+      expect(result[0].Code).toBe(MidasFunctions.STPW);
+    });
+
     it('should skip label rename for RDE function codes', () => {
       const originalLabel = 'RDE Definition Risk';
       const data = [{ FunctionCode: 'RDEDR', ButtonText: originalLabel }];

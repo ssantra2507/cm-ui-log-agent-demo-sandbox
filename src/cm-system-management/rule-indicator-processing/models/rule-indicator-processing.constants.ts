@@ -273,6 +273,20 @@ export const confirmActionTitle = (group: RipGroup, action: 'Process' | 'Modify'
   `Confirm ${group === 'Indicators' ? 'Indicator' : 'Worklist Rules'} ${action}`;
 
 /**
+ * User feedback: Process (and Delete Entries) used to no-op silently when the active option's grid held
+ * no rows — clicking the action button simply did nothing, with no indication why. This names the option
+ * so the user knows what to add first.
+ */
+export const addToGridMessage = (optionLabel: string): string => `Add ${optionLabel} to the grid before continuing.`;
+
+/**
+ * Modify Job Queue's own "nothing to submit" message (user feedback, same no-op-silently complaint as
+ * `addToGridMessage` above) — its grids are pre-populated from the server queue rather than starting
+ * empty, so "add to the grid" doesn't fit; the actual gate is that nothing has been edited yet.
+ */
+export const MODIFY_NOTHING_EDITED_MESSAGE = 'Edit an entry in the grid before modifying.';
+
+/**
  * D-63 — the cross-section rail switch (user feedback): moving from a WORKLIST RULES option to an
  * INDICATORS option, or vice versa, while the section being left holds any draft rows (in any of its
  * options, not just the one on screen) asks what to do with them, instead of silently carrying them

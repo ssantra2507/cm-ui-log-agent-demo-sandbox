@@ -1,7 +1,7 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -137,11 +137,14 @@ describe('StartDailyWeeklyTabComponent (T11)', () => {
     api.status.calls.reset();
     component.onJobTypeChange('W');
     component.monthsBack.setValue('4');
+    let started = 0;
+    component.jobStarted.subscribe(() => started++);
     component.onStartJob();
     expect(dialogs[0]).toContain('Start Weekly Update job now?');
     expect(dialogs[0]).toContain('This processes everything in the job queue, including items set to Run Tonight');
     expect(api.startJob).toHaveBeenCalledWith({ StartOption: 'W', StartMonthsBack: '4' });
     expect(toast.genericToast).toHaveBeenCalledWith('Start Success!', 'The job has been started.', 'success');
+    expect(started).toBe(1);
     expect(api.status).not.toHaveBeenCalled();
     tick(START_JOB_STATUS_REFRESH_MS);
     expect(api.status).toHaveBeenCalledTimes(1);
@@ -154,15 +157,39 @@ describe('StartDailyWeeklyTabComponent (T11)', () => {
     expect(api.startJob).not.toHaveBeenCalled();
   });
 
-  it('Stop: legacy question + BR-13 caution, then POST stopjob and a refresh', () => {
+  it('Start Job failure emits jobStartFailed and toasts the error (audit log must post on failure too)', () => {
+    create();
+    api.startJob.and.returnValue(throwError(() => new Error('boom')));
+    let failed = 0;
+    component.jobStartFailed.subscribe(() => failed++);
+    component.onStartJob();
+    expect(failed).toBe(1);
+    expect(toast.genericToast).toHaveBeenCalledWith('Unable to start', 'The job could not be started.', 'error');
+  });
+
+  it('Stop: legacy question + BR-13 caution, then POST stopjob, a refresh, and jobStopped emitted', () => {
     create({ active: true });
     api.status.calls.reset();
     dialogValue = 'yes';
+    let stopped = 0;
+    component.jobStopped.subscribe(() => stopped++);
     component.onStop({ JobType: 'WEEKLYUPDATE', JobID: 'J1' });
     expect(dialogs[0]).toContain('Are you sure you want to stop WEEKLYUPDATE?');
     expect(dialogs[0]).toContain('The job stops while compiling data');
     expect(api.stopJob).toHaveBeenCalledWith('J1');
     expect(api.status).toHaveBeenCalledTimes(1);
+    expect(stopped).toBe(1);
+  });
+
+  it('Stop failure emits jobStopFailed and toasts the error (audit log must post on failure too)', () => {
+    create({ active: true });
+    dialogValue = 'yes';
+    api.stopJob.and.returnValue(throwError(() => new Error('boom')));
+    let failed = 0;
+    component.jobStopFailed.subscribe(() => failed++);
+    component.onStop({ JobType: 'WEEKLYUPDATE', JobID: 'J1' });
+    expect(failed).toBe(1);
+    expect(toast.genericToast).toHaveBeenCalledWith('Unable to stop', 'The job could not be stopped.', 'error');
   });
 
   it('read-only: no Start Job, no Stop, Update Status still works (D-22)', () => {

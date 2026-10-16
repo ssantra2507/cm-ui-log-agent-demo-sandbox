@@ -39,6 +39,7 @@ import {
   WorklistOption,
 } from '../../models/rule-indicator-processing-tab';
 import {
+  addToGridMessage,
   buildRailGroups,
   confirmActionTitle,
   confirmProcessMessage,
@@ -66,7 +67,7 @@ import { openIndicatorDetails, openRipDialog, openRuleDetails, showRipMessage } 
 import { RipTermGridComponent } from '../../shared/term-grid/term-grid.component';
 import { arrayHasVisibleError, buildTermArray, rowsFromArray, TermRowArray } from '../../shared/term-grid/term-row-form';
 import { processingErrorText } from '../../shared/term-lookup';
-import { addLookedUpTerms, surfaceSelectionFailure, touchAllRows } from '../tab-actions';
+import { addLookedUpTerms, RIP_CHECK_TITLE, surfaceSelectionFailure, touchAllRows } from '../tab-actions';
 
 /**
  * Tab 1 — **Process** (legacy `tpProcess`, `IndicatorProc.vb:241-242`; handler `btnProcess_Click` L4887-4995).
@@ -380,6 +381,9 @@ export class ProcessTabComponent implements OnInit {
    * process` with the whole section's lists (`toSectionProcessPayload`, the same builder D-63's
    * cross-section Process already uses). A cancelled confirm returns `EMPTY` (CF-008). Nothing is sent
    * while any row in the section fails — the first bad option is surfaced, same as the cross-section gate.
+   *
+   * User feedback: clicking Process with no rows anywhere in the section used to no-op silently — now
+   * names the on-screen option in an info popup instead, so the user knows to add rows first.
    */
   onProcess(): void {
     if (this.isReadOnly() || this.busy()) {
@@ -388,6 +392,7 @@ export class ProcessTabComponent implements OnInit {
     const group = groupOfOption(this.selectedOption());
     const sectionOptions = this.sectionOptionsWithDrafts(group);
     if (!sectionOptions.length) {
+      showRipMessage(this.modalService, RIP_CHECK_TITLE, addToGridMessage(PROCESS_OPTION_LABELS[this.selectedOption()]), MessageIcon.info).subscribe();
       return;
     }
     const failure = this.validateSection(group);
@@ -498,7 +503,7 @@ export class ProcessTabComponent implements OnInit {
     }
     touchAllRows(PROCESS_GRIDS[option].map((_, index) => this.gridArray(option, index)));
     surfaceSelectionFailure({
-      modalService: this.modalService,
+      toastService: this.toastService,
       host: this.host.nativeElement,
       array: this.gridArray(option, result.gridIndex),
       result,

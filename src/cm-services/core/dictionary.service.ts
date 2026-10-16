@@ -636,7 +636,12 @@ export class DictionaryService {
               if (item[code] === MidasFunctions.STP && data.find((i) => i !== item && i[code] === MidasFunctions.STPW)) {
                 return false;
               }
-              item[label] = 'Rule & Indicator Processing';
+              // User feedback: the Edit Favorites search list's label spells out both legacy functions
+              // this merged entry stands in for, so a user searching by either old name still recognizes
+              // the result. The search itself is unaffected — it still runs server-side against Cache's
+              // own (unchanged) FunctionList caption; this only renames what's displayed once a row has
+              // already matched.
+              item[label] = 'Rule & Indicator Processing (Worklist/Rule Processing, Indicator Processing)';
               item[code] = MidasFunctions.STPW;
             }
             // Worklist / Rule Definition (task 14.4, CF-037). The legacy caption is "Worklist/Rule

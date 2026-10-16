@@ -85,6 +85,12 @@ export class StartDailyWeeklyTabComponent implements OnInit {
   /** Mirrors `jobStarted` on a failed submit (user feedback — the audit log must post on API failure too,
    * not just success). */
   readonly jobStartFailed = output<void>();
+  /** CURRENT JOBS row Stop, confirmed — user feedback: Stop now posts its own Modify audit row too, under
+   * the page's own launch function code (Start/Stop acts on the whole shared job queue, not one section —
+   * same as `jobStarted`). */
+  readonly jobStopped = output<void>();
+  /** Mirrors `jobStopped` on a failed stop (user feedback — the audit log must post on API failure too). */
+  readonly jobStopFailed = output<void>();
   readonly cancelled = output<void>();
 
   private readonly service = inject(RuleIndicatorProcessingService);
@@ -253,6 +259,7 @@ export class StartDailyWeeklyTabComponent implements OnInit {
             : this.service.stopJob(job.JobID).pipe(
                 tap((message) => {
                   this.updateStatus();
+                  this.jobStopped.emit();
                   if (message?.trim()) {
                     showRipMessage(this.modalService, CONFIRM_STOP_TITLE, message, MessageIcon.warning).subscribe();
                   }
@@ -262,7 +269,10 @@ export class StartDailyWeeklyTabComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        error: (err: unknown) => this.toastService.genericToast(TOAST_UNABLE_TO_STOP, processingErrorText(err, 'The job could not be stopped.'), 'error'),
+        error: (err: unknown) => {
+          this.jobStopFailed.emit();
+          this.toastService.genericToast(TOAST_UNABLE_TO_STOP, processingErrorText(err, 'The job could not be stopped.'), 'error');
+        },
       });
   }
 
