@@ -1,0 +1,17 @@
+@use 'src/cm-app/variables' as *;
+
+.data-scan {
+  ::ng-deep .sympl-tabs__header {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-flex;
+  }
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.ds-help > button {
+  padding-right: 0rem !important;
+}

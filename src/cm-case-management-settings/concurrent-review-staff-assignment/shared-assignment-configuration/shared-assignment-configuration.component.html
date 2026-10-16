@@ -1,0 +1,81 @@
+<form [formGroup]="theForm" autocomplete="off" class="sac-form">
+
+  <!-- Native radios rather than sympl-radio-group: the label is then the flex row itself, so the
+       control and its text centre against each other without reaching into a shared component's
+       internal layout. `accent-color` keeps them on brand. -->
+  <div class="sac-group">
+    <p class="sac-group-label">Assign Staff By</p>
+    <div class="sac-options">
+      @for (option of assignByOptions; track option.key) {
+        <label class="sac-option">
+          <input type="radio" class="sac-radio" formControlName="AssignBy" [value]="option.key" />
+          <span class="sac-option-text">{{ option.text }}</span>
+        </label>
+      }
+    </div>
+  </div>
+
+  <!-- Alloy's dropdown, bound the way the rest of the app binds it, with its own label rather than a
+       hand-rolled one.
+
+       The open panel is pinned below the field by the `.sac-field` callout rules in the stylesheet -
+       left to itself, Alloy flips it above the field. `maxHeight` is below the component's 300px
+       default, and `.sac-form` reserves that height under the fields so the card is tall enough to
+       show the whole panel. See `assignmentFieldMenuHeight`.
+
+       Both dropdowns are also held back until the dictionary read returns: sympl-dropdown reads its
+       `options` once in componentWillLoad and never watches the property, so an element created
+       before the terms arrive stays empty for good. See `assignmentFieldsLoaded`. -->
+  <div class="sac-fields">
+    <div class="sac-field">
+      @if (assignmentFieldsLoaded) {
+        <sympl-dropdown
+          id="SharedFirstAssignment"
+          label="First Assignment"
+          [required]="true"
+          [options]="assignmentFieldOptions"
+          [value]="theForm?.get('FirstAssignment')?.value"
+          [searchable]="true"
+          [showClear]="true"
+          [maxHeight]="assignmentFieldMenuHeight"
+          [errorMessage]="firstAssignmentError"
+          (symplvalue)="onAssignmentFieldChange('FirstAssignment', $event.detail)"
+          (symplBlur)="onFirstAssignmentBlur()"
+        ></sympl-dropdown>
+      }
+    </div>
+
+    @if (showSecondAssignment) {
+      <!-- The field chosen as the first assignment is left out of this list, and the block is keyed on it
+           so the element is rebuilt when it changes - for the same reason the two are held back until the
+           dictionary read returns, a live dropdown never picks up a re-filtered `options`. See
+           `secondAssignmentOptionsKey`. -->
+      @for (optionsKey of secondAssignmentOptionsKey; track optionsKey) {
+        <div class="sac-field">
+          @if (assignmentFieldsLoaded) {
+            <sympl-dropdown
+              id="SharedSecondAssignment"
+              label="Second Assignment"
+              [required]="true"
+              [options]="secondAssignmentOptions"
+              [value]="theForm?.get('SecondAssignment')?.value"
+              [searchable]="true"
+              [showClear]="true"
+              [maxHeight]="assignmentFieldMenuHeight"
+              [errorMessage]="secondAssignmentError"
+              (symplvalue)="onAssignmentFieldChange('SecondAssignment', $event.detail)"
+              (symplBlur)="onSecondAssignmentBlur()"
+            ></sympl-dropdown>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  <!-- Second Assignment reports being unanswered under the field itself — see `secondAssignmentError`.
+       The duplicate guard is about the pair rather than one field, so it is still stated under both of
+       them, and held back until the form is dirty so the card does not open on it. -->
+  @if (theForm?.dirty && theForm?.errors?.duplicateAssignment) {
+    <div class="sac-error">The two assignment fields have to be different.</div>
+  }
+</form>

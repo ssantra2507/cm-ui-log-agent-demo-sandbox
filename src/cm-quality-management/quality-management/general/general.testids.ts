@@ -1,0 +1,23 @@
+/** Test ids for general. Imported by the component and by its e2e page object. */
+export const GeneralTestIds = {
+  location: 'general-location',
+  description: 'general-description',
+  surgicalProcedure: 'general-surgical-procedure',
+  surgicalProcedure2: 'general-surgical-procedure-2',
+  procedureCriteriaBtn: 'general-procedure-criteria-btn',
+  infoSource: 'general-info-source',
+  dateOfEvent: 'general-date-of-event',
+  event: 'general-event',
+  outcome: 'general-outcome',
+  significance: 'general-significance',
+  qmReviewer: 'general-qm-reviewer',
+  openAttachmentsModalBtn: 'general-open-attachments-modal-btn',
+  siMoreHorizontal: 'general-si-more-horizontal',
+  physician: 'general-physician',
+  physType: 'general-phys-type',
+  serviceCommittee: 'general-service-committee',
+  qmDisposition: 'general-qm-disposition',
+  expectedDate: 'general-expected-date',
+  template: 'general-template',
+  providerActionsQuickMenu: 'general-provider-actions-quick-menu',
+} as const;

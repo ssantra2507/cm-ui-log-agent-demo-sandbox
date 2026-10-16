@@ -1,0 +1,191 @@
+<!--
+  Comments Template Definition drawer. `.comments-template-section` is kept on the root: the pop-out
+  styles that key off it live in layout.component.scss, which is ViewEncapsulation.None and so still
+  reaches in here.
+-->
+<div class="comments-template-section comment-template-defn-section" [class.ctd-popout]="popOut">
+  <div class="popout-overlay modal-backdrop" (click)="closePanel()"></div>
+  <!-- No `container` / padding utilities: the panel's own sections carry the 1.25rem gutter, as in the
+       design, and a Bootstrap container would put a second one outside them. -->
+  <div id="side-bar-section" class="side-bar-wrapper">
+    @if (popOut) {
+    <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+      <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closePanel()"></sympl-icon>
+    </div>
+    }
+    <div class="row review-heading-border ctd-panel-heading d-flex align-items-center">
+      <div class="col px-0">
+        <div class="body-lg--bold mb-0 review-comments">
+          {{ commentTemplateIsReadOnly ? 'View Template' : (commentTemplateIsNew ? 'New Template' : 'Edit Template') }}
+        </div>
+      </div>
+      <div class="col-auto pe-0 popout-section">
+        <sympl-tertiary-button
+          type="button"
+          icon="si-arrow-up-right"
+          aria-label="Popout"
+          text="Pop out"
+          (click)="popOutPanel()"
+        ></sympl-tertiary-button>
+        <sympl-tertiary-button
+          type="button"
+          icon="si-x"
+          aria-label="close"
+          (click)="closePanel()"
+        ></sympl-tertiary-button>
+      </div>
+    </div>
+
+    <form [formGroup]="commentTemplateForm" autocomplete="off" class="ctd-panel-body">
+      <!-- Template Name + Code -->
+      <div class="ctd-panel-name-row">
+        <div class="ctd-panel-name">
+          <label for="inpTemplateName" class="ctd-panel-label ctd-Template-Name">
+            <span class="text-danger req-color">*</span> Template Name
+          </label>
+          <cm-text
+            id="inpTemplateName"
+            formControlName="Name"
+            [maxlength]="commentTemplateLimits.nameMaxLength"
+            placeholder="Enter template name"
+            (onblur)="onCommentTemplateNameBlur()"
+          ></cm-text>
+            @if (showCommentTemplateError(commentTemplateForm.get('Name')) && commentTemplateForm.get('Name').hasError('invalidCacheCharacters')) {
+            <p class="ctd-panel-error">Can't contains ~,^ or \</p>
+           }@else if (showCommentTemplateError(commentTemplateForm.get('Name')) && commentTemplateForm.get('Name').invalid) {
+            <p class="ctd-panel-error">Template name is required</p>
+          }
+        </div>
+        <div class="ctd-panel-code">
+          <label for="inpTemplateCode" class="ctd-panel-label ctd-panel-label-sm ctd-Template-Name">Code</label>
+          <cm-text
+            id="inpTemplateCode"
+            formControlName="Code"
+            type="text"
+            [maxlength]="commentTemplateLimits.codeMaxLength"
+            placeholder="Auto"
+          ></cm-text>
+          @if (showCommentTemplateError(commentTemplateForm.get('Code')) && commentTemplateForm.get('Code').hasError('invalidCacheCharacters')) {
+            <p class="ctd-panel-error">Can't contains ~,^ or \</p>
+          } @else {
+            <p class="ctd-panel-hint">Auto-generated if blank</p>
+          }
+        </div>
+      </div>
+
+      <!-- Areas where available -->
+      <div class="ctd-panel-field">
+        <label class="ctd-panel-label">
+          <span class="text-danger req-color">*</span> Areas where available
+        </label>
+        <button type="button" class="ctd-panel-select-button" (click)="openCommentTemplateAreasLookup()" [disabled]="commentTemplateIsReadOnly">
+          <span>Select areas where available...</span>
+          <sympl-icon name="si-search" size="sm"></sympl-icon>
+        </button>
+        @if (commentTemplateFunctions.length) {
+          <div class="ctd-chip-list">
+            @for (area of commentTemplateFunctions; track area.OID) {
+              <div class="ctd-chip">
+                <span>{{ area.Name }}</span>
+                @if (!commentTemplateIsReadOnly) {
+                  <sympl-icon
+                    name="si-x"
+                    size="sm"
+                    class="cursor-pointer ctd-chip-remove"
+                    [attr.aria-label]="'Remove ' + area.Name"
+                    (click)="removeCommentTemplateFunction(area.OID)"
+                  ></sympl-icon>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Content -->
+      <div class="ctd-panel-content" formArrayName="Prompts">
+        <div class="ctd-panel-content-header">
+          <label class="ctd-panel-label">Content</label>
+          <sympl-secondary-button size="sm" text="+ Add" (click)="addCommentTemplatePrompt()" [disabled]="commentTemplateIsReadOnly"></sympl-secondary-button>
+        </div>
+
+        @if (getCommentTemplatePromptControls().length === 0) {
+          <div class="ctd-content-empty">No content added. Click "+ Add" to begin.</div>
+        }
+
+        @for (item of getCommentTemplatePromptControls(); track item; let i = $index) {
+          <div class="ctd-content-card" [formGroupName]="i">
+            <div class="ctd-panel-field">
+              <label class="ctd-panel-label ctd-panel-label-sm" [attr.for]="'inpContentText' + i">Text</label>
+              <textarea
+                [id]="'inpContentText' + i"
+                class="form-control ctd-content-textarea"
+                formControlName="Comments"
+                rows="2"
+                [maxlength]="commentTemplateLimits.promptTextMaxLength"
+                placeholder="Enter comment text..."
+              ></textarea>
+            </div>
+            <div class="ctd-content-card-footer">
+              <div class="ctd-lines-group">
+                <!-- A bare input rather than cm-text: Angular's own number value accessor is what lets
+                     Backspace empty the field. cm-text binds `[value]` one way and feeds the raw DOM
+                     string back through its own string setter, so an emptied number field never lands.
+                     No min/max attributes either - Angular turns those into validators, and the limits
+                     already live on the control. The floor is 0, not 1: a stored prompt that skips no
+                     lines carries 0, so min="1" would hold the whole form invalid. -->
+                <input
+                  [id]="'inpContentLines' + i"
+                  type="number"
+                  class="form-control ctd-lines-input"
+                  formControlName="Lines"
+                  placeholder="1"
+                />
+                <label
+                  class="ctd-panel-label ctd-panel-label-sm ctd-lines-label"
+                  [attr.for]="'inpContentLines' + i"
+                >
+                  Empty lines after text
+                </label>
+              </div>
+              <button type="button" class="ctd-content-remove" (click)="removeCommentTemplatePrompt(i)" [disabled]="commentTemplateIsReadOnly">
+                <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
+                Remove
+              </button>
+            </div>
+            @if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').hasError('invalidCacheCharacters')) {
+              <p class="ctd-panel-error">Can't contains ~,^ or \</p>
+            } @else if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').invalid) {
+              <p class="ctd-panel-error">
+                Comment text is limited to {{ commentTemplateLimits.promptTextMaxLength }} characters
+              </p>
+            }
+            @if (showCommentTemplateError(item.get('Lines')) && item.get('Lines').invalid) {
+              <p class="ctd-panel-error">
+                Empty lines must be a whole number from {{ commentTemplateLimits.promptLinesMin }} to
+                {{ commentTemplateLimits.promptLinesMax }}
+              </p>
+            }
+          </div>
+        }
+      </div>
+    </form>
+
+    <div class="ctd-panel-footer">
+      <sympl-tertiary-button
+        type="button"
+        [text]="commentTemplateIsReadOnly ? 'Close' : 'Cancel'"
+        class="text-nowrap button-pad"
+        (click)="closePanel()"
+      ></sympl-tertiary-button>
+      @if (!commentTemplateIsReadOnly) {
+        <sympl-primary-button
+          type="button"
+          [text]="commentTemplateIsNew ? 'Save Template' : 'Save Changes'"
+          class="text-nowrap button-pad"
+          (click)="saveCommentTemplate()"
+        ></sympl-primary-button>
+      }
+    </div>
+  </div>
+</div>

@@ -33,6 +33,7 @@ import { TimesTabComponent as SurgeryTimesTabComponent } from './surgery/times-t
 import { StaffTabComponent as SurgeryStaffTabComponent } from './surgery/staff-tab/staff-tab.component';
 import { ProcedureGridComponent as SurgeryProcedureGridComponent } from './surgery/procedure-grid/procedure-grid.component';
 import { StaffGridComponent as SurgeryStaffGridComponent } from './surgery/staff-grid/staff-grid.component';
+import { InterqualReviewComponent } from './quality-management/interqual/interqual-review.component';
 
 /** Quality Management Module used for the items in the Encounter menu in the application. */
 @NgModule({
@@ -80,6 +81,7 @@ import { StaffGridComponent as SurgeryStaffGridComponent } from './surgery/staff
     // per-module header/footer copy.
     FormHeaderComponent,
     FormFooterComponent,
+    InterqualReviewComponent,
   ],
   providers: [CMValidators],
   exports: [],
