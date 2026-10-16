@@ -17,6 +17,8 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { catchError, forkJoin, map, Observable, of, switchMap, take, tap } from 'rxjs';
 import {
+  AccessLog,
+  AccessLogAction,
   CommentTemplate,
   Dictionary,
   DictTerm,
@@ -45,9 +47,11 @@ import {
   SidebarCommentsService,
 } from 'src/cm-services/app/sidebar-comments.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 
 /** Configuration for a comment/review template module (HCM, QM, Blood) */
 export interface TemplateModuleConfig {
@@ -245,12 +249,16 @@ export class CommentsTemplateDefinitionComponent
    */
   private lastKnownTemplateData: CommentTemplateSidebarDetails | null = null;
 
+  /** Access log for audit trail */
+  private accessLog: AccessLog = GetDefaultAccessLog();
+
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
     router: Router,
     fieldRulesService: FieldRulesService,
-    sessionStorage: SessionStorageService
+    sessionStorage: SessionStorageService,
+    private accessLogService: AccessLogService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
@@ -746,12 +754,14 @@ export class CommentsTemplateDefinitionComponent
               return duplicateMessage
                 ? fail(duplicateMessage)
                 : this.persist(oid, name, resolved.code).pipe(
-                    tap(() => {
+                    tap((savedOID: number) => {
                       // The code is in use now, so neither the failure path nor closePanel may release it.
                       reservedCode = '';
                       this.assignedCode = '';
                       this.isDirty.set(false);
                       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+                      // Add audit log entry for the save
+                      this.addAuditLog(isNew ? AccessLogAction.Create : AccessLogAction.Modify, savedOID);
                       this.toastService.genericToast(
                         isNew ? 'Template created' : 'Template saved',
                         isNew ? `"${name}" has been created.` : `"${name}" has been updated.`,
@@ -885,7 +895,9 @@ export class CommentsTemplateDefinitionComponent
         const cleanName = this.stripDeactivationMarker(detailed.Name);
         const name = deactivating ? `${cleanName}${DEACTIVATED_SUFFIX}` : cleanName;
         return this.persist(detailed.OID, name, detailed.Code, detailed).pipe(
-          tap(() => {
+          tap((savedOID: number) => {
+            // Add audit log entry for the activation/deactivation change
+            this.addAuditLog(AccessLogAction.Modify, savedOID);
             this.toastService.genericToast(
               deactivating ? 'Template deactivated' : 'Template activated',
               deactivating ? `"${cleanName}" has been deactivated.` : `"${cleanName}" is now active.`,
@@ -974,6 +986,15 @@ export class CommentsTemplateDefinitionComponent
   /** Strips every `@` from the name, wherever it appears, collapsing the whitespace it leaves behind. */
   private stripDeactivationMarker(name: string): string {
     return name.split(DEACTIVATED_SUFFIX).join('').replace(/\s{2,}/g, ' ').trim();
+  }
+
+  /** Adds an audit log entry for template save actions */
+  private addAuditLog(action: AccessLogAction, oid: number | null): void {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid ?? 0;
+    this.accessLog.FunctionCode = this.functionCode;
+    this.accessLog.DataSaved = true;
+    this.subSink.sink = this.accessLogService.addAuditLog(this.accessLog).subscribe();
   }
 
   // ── Loading ─────────────────────────────────────────────────────────────────
