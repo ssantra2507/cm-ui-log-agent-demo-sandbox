@@ -7,14 +7,19 @@
   <div class="dialog-body">
     <div class="row g-3 pb-3">
       <div class="col-md-6">
-        <sympl-text-field
-          label="Name"
-          required
-          [value]="name()"
-          [readOnly]="isEdit()"
-          [attr.data-testid]="testIds.name"
-          (symplvalue)="onName($event)"
-        ></sympl-text-field>
+        <div [class.is-invalid]="!!nameError()">
+          <sympl-text-field
+            label="Name"
+            required
+            [value]="name()"
+            [readOnly]="isEdit()"
+            [attr.data-testid]="testIds.name"
+            (symplvalue)="onName($event)"
+          ></sympl-text-field>
+        </div>
+        @if (nameError()) {
+          <span class="text-invalid field-error">{{ nameError() }}</span>
+        }
       </div>
       <div class="col-md-6">
         <sympl-dropdown
@@ -29,13 +34,18 @@
       <div class="col-12">
         <!-- No `maxchar`: it is what renders the character counter. The 32500 cap is enforced in
              `onDescription` instead, so the limit survives without the counter. -->
-        <sympl-text-area
-          label="Description"
-          rows="2"
-          [value]="description()"
-          [attr.data-testid]="testIds.description"
-          (symplvalue)="onDescription($event)"
-        ></sympl-text-area>
+        <div [class.is-invalid]="!!descriptionError()">
+          <sympl-text-area
+            label="Description"
+            rows="2"
+            [value]="description()"
+            [attr.data-testid]="testIds.description"
+            (symplvalue)="onDescription($event)"
+          ></sympl-text-area>
+        </div>
+        @if (descriptionError()) {
+          <span class="text-invalid field-error">{{ descriptionError() }}</span>
+        }
       </div>
     </div>
 

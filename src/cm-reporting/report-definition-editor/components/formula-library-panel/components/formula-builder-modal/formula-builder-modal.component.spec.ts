@@ -63,6 +63,66 @@ describe('FormulaBuilderModalComponent (Phase 10, legacy FormulaBuilder)', () =>
     expect(modalRef.hide).toHaveBeenCalled();
   });
 
+  /**
+   * The server can legitimately return a falsy OID on a real save — reaching `next()` already means the
+   * POST succeeded. Gating success on `oid` truthiness showed "Unable to save formula" for a save that had
+   * already committed server-side, left the modal open, and skipped the caller's library refresh.
+   */
+  it('treats a falsy save response as success, not as a failure', () => {
+    reporting.saveFormula.and.returnValue(of(0));
+    const component = create({ trees: [patient] });
+    const saved: number[] = [];
+    component.saved.subscribe((oid) => saved.push(oid));
+    component.onName(detail('New Formula'));
+    component.addFunction('Today');
+    component.save();
+    expect(saved).toEqual([0]);
+    expect(component.errorMessage()).toBe('');
+    expect(modalRef.hide).toHaveBeenCalled();
+  });
+
+  /** Same `~ ^ \` rule enforced on Name everywhere else in the app (`CMValidators.noInvalidCacheCharacters`). */
+  it('flags a Name with a Cache-reserved character live, and refuses to save it', () => {
+    const component = create({ trees: [patient] });
+    component.onName(detail('Birth^Date'));
+    expect(component.nameError()).toBe('Cannot contain ^');
+    component.addFunction('Today');
+    component.save();
+    expect(reporting.saveFormula).not.toHaveBeenCalled();
+    expect(component.errorMessage()).toBe('Cannot contain ^');
+  });
+
+  it('clears the Name error once the reserved character is removed', () => {
+    const component = create({ trees: [patient] });
+    component.onName(detail('Bad~Name'));
+    expect(component.nameError()).toBe('Cannot contain ~');
+    component.onName(detail('Good Name'));
+    expect(component.nameError()).toBe('');
+  });
+
+  /** Lists every reserved character actually present, in the fixed `^, ~, \` order — same as every other
+   *  `noInvalidCacheCharacters` consumer (e.g. the Encounter Diagnoses Complaints field). */
+  it('lists every reserved character present, "x, y, or z" style', () => {
+    const component = create({ trees: [patient] });
+    component.onName(detail('a^b'));
+    expect(component.nameError()).toBe('Cannot contain ^');
+    component.onName(detail('a^b~c'));
+    expect(component.nameError()).toBe('Cannot contain ^ or ~');
+    component.onName(detail('~^\\rishu'));
+    expect(component.nameError()).toBe('Cannot contain ^, ~, or \\');
+  });
+
+  it('flags a Description with a Cache-reserved character and refuses to save it', () => {
+    const component = create({ trees: [patient] });
+    component.onName(detail('Good Name'));
+    component.onDescription(detail('~^\\rishu2'));
+    expect(component.descriptionError()).toBe('Cannot contain ^, ~, or \\');
+    component.addFunction('Today');
+    component.save();
+    expect(reporting.saveFormula).not.toHaveBeenCalled();
+    expect(component.errorMessage()).toBe('Cannot contain ^, ~, or \\');
+  });
+
   it('refuses a duplicate name with the legacy message and keeps the dialog open', () => {
     reporting.formulaNameIsUnique.and.returnValue(of(false));
     const component = create({ trees: [patient] });

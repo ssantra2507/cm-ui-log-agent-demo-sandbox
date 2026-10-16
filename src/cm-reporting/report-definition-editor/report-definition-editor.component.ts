@@ -1369,6 +1369,7 @@ export class ReportDefinitionEditorComponent
       // Its sources may have changed — the remove check must re-read them.
       this.formulaSources.delete(oid);
       this.loadFormulaLibrary(true); // Force refresh after mutation
+      this.toastService.successToast('Save Success!', 'Formula Saved Successfully');
     });
   }
 
@@ -1471,7 +1472,10 @@ export class ReportDefinitionEditorComponent
         'modal-lg modal-dialog-centered rde-collection-dialog'
       )
     );
-    ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe(() => this.loadFormulaLibrary(true));
+    ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe(() => {
+      this.loadFormulaLibrary(true);
+      this.toastService.successToast('Save Success!', 'Collection Saved Successfully');
+    });
   }
 
   /** A fresh, unique, non-zero temporary identity (negative, so it can never collide with a saved OID). */

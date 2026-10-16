@@ -158,4 +158,26 @@
     white-space: pre-line;
     margin: 0.5rem 0 0;
   }
+
+  .field-error {
+    display: block;
+    margin-top: 0.25rem;
+  }
+}
+
+// `sympl-text-field` renders unshadowed; reach its inner field the same way save-as-modal does.
+:host ::ng-deep {
+  .is-invalid .sympl-input-field {
+    border-color: var(--alloy-alias-color-status-critical-strong) !important;
+  }
+}
+
+// `sympl-text-area` renders in a REAL shadow root, so `::ng-deep` cannot reach its inner `<textarea>` at
+// all — not a specificity problem, a hard boundary. CSS custom properties are the one thing that DOES cross
+// that boundary (that's what they're for): its own stylesheet paints the border from
+// `--alloy-alias-color-border-default` (idle) / `--alloy-alias-color-border-secondary-strong` (focused), so
+// overriding both on the host, from outside, recolors it without ever entering the shadow tree.
+.is-invalid > sympl-text-area {
+  --alloy-alias-color-border-default: var(--alloy-alias-color-status-critical-strong);
+  --alloy-alias-color-border-secondary-strong: var(--alloy-alias-color-status-critical-strong);
 }
