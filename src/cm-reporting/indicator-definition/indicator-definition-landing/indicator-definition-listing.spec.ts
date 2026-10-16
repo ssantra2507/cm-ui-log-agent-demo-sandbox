@@ -239,6 +239,10 @@ describe('indicator-definition-listing', () => {
       expect(severity('Inactive', null)).toBe('primary');
       expect(severity(null, null)).toBe('primary');
     });
+
+    it('should show a dash for a blank status', () => {
+      expect(column('Status').emptyText).toBe('—');
+    });
   });
 
   describe('copy source stash', () => {
@@ -248,6 +252,11 @@ describe('indicator-definition-listing', () => {
       stashIndicatorCopySource(901, { Name: 'Copy' } as SmarTrackRules);
       expect(takeIndicatorCopySource(901)).toEqual({ source: { Name: 'Copy' } as SmarTrackRules, from: null });
       expect(takeIndicatorCopySource(901)).toBeNull();
+    });
+
+    it('should hand over the indicator the copy came from', () => {
+      stashIndicatorCopySource(901, { Name: 'Copy' } as SmarTrackRules, { OID: 7, Name: 'Falls', Code: 'FALL' });
+      expect(takeIndicatorCopySource(901).from).toEqual({ OID: 7, Name: 'Falls', Code: 'FALL' });
     });
 
     it('should stash an empty source for a missing source', () => {

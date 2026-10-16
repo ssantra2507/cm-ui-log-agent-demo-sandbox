@@ -525,13 +525,14 @@ describe('IndicatorDefinitionEditorComponent', () => {
         'IndicatorDefinitionCopy|5',
         JSON.stringify({
           source: { TypeOfRule: SmarTrackRuleType.Rate, Name: 'Src', IndicatorIdentifier: 'T' },
-          from: null,
+          from: { OID: 3, Name: 'Src', Code: 'S' },
         })
       );
       init('new-Count-5');
       expect(c().copied()).toBeTrue();
       expect(c().ruleType()).toBe(SmarTrackRuleType.Rate);
       expect(h('Title').value).toBe('');
+      expect(b('CopyFrom').value?.OID).toBe(3);
       expect(component.theForm.dirty).toBeTrue();
       expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
     });

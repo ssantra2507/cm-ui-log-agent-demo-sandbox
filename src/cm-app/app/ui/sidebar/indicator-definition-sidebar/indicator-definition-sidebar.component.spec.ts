@@ -11,7 +11,11 @@ import {
 } from '@angular/forms';
 import { BehaviorSubject } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { IndicatorDefinitionSidebarDetails, IndicatorSettingsSidebarDetails } from 'src/cm-model/indicator-definition';
+import {
+  INDICATOR_NOTES_MAX,
+  IndicatorDefinitionSidebarDetails,
+  IndicatorSettingsSidebarDetails,
+} from 'src/cm-model/indicator-definition';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { IndicatorDefinitionSidebarComponent } from './indicator-definition-sidebar.component';
 import { TruncationCheckDirective } from 'src/cm-core/directives/truncation-check.directive';
@@ -219,9 +223,9 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       render();
 
       const control = (details as any).settings.form.get('Notes');
-      control.setValue('x'.repeat(32500));
+      control.setValue('x'.repeat(INDICATOR_NOTES_MAX));
       expect(control.hasError('maxlength')).toBeFalse();
-      control.setValue('x'.repeat(32501));
+      control.setValue('x'.repeat(INDICATOR_NOTES_MAX + 1));
       expect(control.hasError('maxlength')).toBeTrue();
     });
 

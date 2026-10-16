@@ -215,8 +215,8 @@
               {{ cellValue(cell.data, column) }}
             </button>
             } @case ('status-tag') {
-            <!-- A blank status renders an empty cell, not an empty tag. -->
-            @if (cellValue(cell.data, column)) {
+            <!-- A blank status renders the column's emptyText (or an empty cell), not an empty tag. -->
+            @if (cellValue(cell.data, column).trim()) {
             <sympl-tag
               size="md"
               variant="default"
@@ -224,6 +224,8 @@
               [severity]="tagSeverity(cell.data, column)"
               [attr.data-testid]="testIds.symplTag"
             ></sympl-tag>
+            } @else if (column.emptyText) {
+            <span [attr.data-testid]="testIds.statusEmpty">{{ column.emptyText }}</span>
             }
             } @case ('date') {
             <span>{{

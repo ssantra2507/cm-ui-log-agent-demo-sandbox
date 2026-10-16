@@ -103,6 +103,8 @@
     flex-direction: column;
     gap: 0.5rem;
     margin-top: 0.5rem;
+    max-height: 13rem;
+    overflow-y: auto;
   }
 
   .manual-indicator-restriction-card {

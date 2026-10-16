@@ -7,6 +7,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { RestrictionMultiselectComponent } from 'src/cm-core/controls/restriction-multiselect/restriction-multiselect.component';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import {
+  INDICATOR_NOTES_MAX,
   IndicatorDefinitionSidebarAction,
   IndicatorDefinitionSidebarDetails,
   IndicatorSettingsSidebarDetails,
@@ -33,7 +34,7 @@ import { TruncationCheckDirective } from 'src/cm-core/directives/truncation-chec
 })
 export class IndicatorDefinitionSidebarComponent implements OnInit, OnDestroy {
   public details: IndicatorDefinitionSidebarDetails | null = null;
-  protected readonly notesMaxLength = 32500;
+  protected readonly notesMaxLength = INDICATOR_NOTES_MAX;
   protected readonly selectInvalidField = signal(false);
 
   private readonly subSink = new SubSink();
