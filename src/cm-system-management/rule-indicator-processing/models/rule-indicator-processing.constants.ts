@@ -139,7 +139,7 @@ const ruleGrid = (option: WorklistOption, kind: 'date' | 'month', hints: string[
   endLabel: kind === 'month' ? END_MONTH : END_DATE,
   details: 'rule',
   hints,
-  lookupTitle: `Select ${WORKLIST_OPTION_LABELS[option]}`,
+  lookupTitle: WORKLIST_OPTION_LABELS[option],
 });
 
 const indicatorGrid = (caption: string, kind: TermGridKind, hints: string[]): TermGridSpec => ({
@@ -150,7 +150,7 @@ const indicatorGrid = (caption: string, kind: TermGridKind, hints: string[]): Te
   endLabel: END_MONTH,
   details: 'indicator',
   hints,
-  lookupTitle: 'Select Indicator',
+  lookupTitle: 'Indicator',
 });
 
 const profileGrid = (caption: string, kind: TermGridKind, hints: string[]): TermGridSpec => ({
@@ -161,7 +161,7 @@ const profileGrid = (caption: string, kind: TermGridKind, hints: string[]): Term
   endLabel: END_MONTH,
   details: null,
   hints,
-  lookupTitle: 'Select Indicator Profile',
+  lookupTitle: 'Indicator Profile',
 });
 
 /** Worklist-type grids, Process and Modify (T0.2: Indicator-based is MM/YYYY month). */
