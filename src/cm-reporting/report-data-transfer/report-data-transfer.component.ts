@@ -116,6 +116,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
 
   userOID = 0;
   sessionID = 0;
+  lookupID = '';
   userName = '';
 
   private isClosing = false;
@@ -141,6 +142,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     const user = this.authService.getUser();
     this.userOID = user?.OID || 0;
     this.sessionID = this.authService.getSessionId() || 0;
+    this.lookupID = this.sessionID ? `${this.sessionID}` : '';
     this.userName = user?.Name || '';
 
     this.initializeForm();
