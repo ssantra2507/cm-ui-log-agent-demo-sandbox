@@ -23,7 +23,7 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
-import { decodeValues, emptyValueEntry, isCheckboxSet, isDateLike, isLikeRow, modeOfRow, StValueMode } from '../condition-adapter';
+import { decodeValues, emptyValueEntry, isDateLike, isLikeRow, modeOfRow, StValueMode } from '../condition-adapter';
 import { SmartrackLogicTreeHost } from '../smartrack-logic-tree-host';
 import { messageHtml, StConditionMessages } from '../smartrack-condition-builder.messages';
 import { SMARTRACK_CONDITION_SOURCE } from '../smartrack-condition-source';
@@ -335,6 +335,10 @@ export class StConditionBlockComponent implements OnInit {
     return Utilities.validationError(control, label, this.submittedInvalid);
   }
 
+  get valueRequired(): boolean {
+    return this.host.valueRequired();
+  }
+
   /** Leaf-level problems (D-21 checkbox, missing value) surface after a blocked save. */
   get leafError(): string {
     if (!this.submittedInvalid || !this.row) {
@@ -518,10 +522,6 @@ export class StConditionBlockComponent implements OnInit {
           if (decoded.length) {
             decoded.forEach((v) => this.values.push(this.host.newValueEntry(seeded, v)));
           } else {
-            this.values.push(this.host.newValueEntry(seeded));
-          }
-          // A checkbox (Y/N set) starts with its one row; the D-21 validator then asks for Yes or No.
-          if (isCheckboxSet(seeded) && this.values.length === 0) {
             this.values.push(this.host.newValueEntry(seeded));
           }
           this.node.updateValueAndValidity();

@@ -4,9 +4,6 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { Observable, of, Subject, throwError } from 'rxjs';
 
 import {
-  AccessLog,
-  AccessLogAction,
-  AccessLogApplication,
   DictTerm,
   Dictionary,
   IndicatorDefinitionService,
@@ -58,7 +55,7 @@ describe('ManualIndicatorModalComponent', () => {
   let dictionaryService: { getAutoAssignCode: jasmine.Spy; cancelAutoAssignCode: jasmine.Spy };
   let modalService: { show: jasmine.Spy };
   let toastService: { successToast: jasmine.Spy; genericToast: jasmine.Spy };
-  let accessLogService: { setAccessLogAction: jasmine.Spy; addAuditLog: jasmine.Spy };
+  let accessLogService: { addAuditLog: jasmine.Spy };
   let authenticationService: { isUserLoggedIn: jasmine.Spy };
   let helpService: { loadHelpDocument: jasmine.Spy };
   let lockingService: jasmine.SpyObj<LockingService>;
@@ -133,12 +130,7 @@ describe('ManualIndicatorModalComponent', () => {
       successToast: jasmine.createSpy('successToast'),
       genericToast: jasmine.createSpy('genericToast'),
     };
-    accessLogService = {
-      setAccessLogAction: jasmine
-        .createSpy('setAccessLogAction')
-        .and.callFake((action: AccessLogAction, _oid: number, log: AccessLog) => ({ ...log, Action: action })),
-      addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
-    };
+    accessLogService = { addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)) };
     authenticationService = { isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true) };
     helpService = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
     lockingService = jasmine.createSpyObj<LockingService>('LockingService', ['removeLock']);
@@ -725,28 +717,10 @@ describe('ManualIndicatorModalComponent', () => {
       expect(component['saving']()).toBeFalse();
     });
 
-    it('should post the CREATE audit entry as its own row', () => {
+    it('should leave the access log to the host: no audit row of its own on save', () => {
       fillValid('Falls');
       call('onSave');
-      expect(accessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Create, 0, jasmine.any(Object));
-      const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
-      expect(log.Action).toBe(AccessLogAction.Create);
-      expect(log.EntryLog).toBeTrue();
-      expect(log.DataSaved).toBeTrue();
-      expect(log.OID).toBe(42);
-      expect(log.EncounterOID).toBe(42);
-      expect(log.PatientOID).toBe(0);
-      expect(log.FunctionCode).toBe(MidasFunctions.STDF);
-      expect(log.FocusName).toBe('Falls');
-      expect(log.Application).toBe(AccessLogApplication.Web);
-    });
-
-    it('should log, not throw, when the audit post fails', () => {
-      accessLogService.addAuditLog.and.returnValue(throwError(() => new Error('audit')));
-      const consoleSpy = spyOn(console, 'error');
-      fillValid();
-      call('onSave');
-      expect(consoleSpy).toHaveBeenCalledWith('Error adding audit log', jasmine.any(Error));
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
       expect(closed).toEqual([true]);
     });
 
@@ -765,6 +739,20 @@ describe('ManualIndicatorModalComponent', () => {
         expect(p.Name).toBe('Falls');
         expect(p.Code).toBe('IND-001');
         expect(p.IndicatorIdentifier).toBe('Falls title');
+      });
+
+      it('should send Notes as Note', () => {
+        fillValid();
+        control('Body.Notes').setValue('Line one\nLine two');
+        call('onSave');
+        expect(payload().Note).toBe('Line one\nLine two');
+      });
+
+      it('should send an empty Note when Notes is cleared', () => {
+        fillValid();
+        control('Body.Notes').setValue(null);
+        call('onSave');
+        expect(payload().Note).toBe('');
       });
 
       it('should send the untouched SPC values and no data-source fields', () => {
@@ -827,13 +815,6 @@ describe('ManualIndicatorModalComponent', () => {
         expect(p.IndicatorIdentifier).toBe('');
         expect(p.DisplaySymbol).toBe('');
         expect('DisplaySymbolWhere' in p).toBeFalse();
-      });
-
-      it('should not send Notes (no server member yet)', () => {
-        fillValid();
-        control('Body.Notes').setValue('a note');
-        call('onSave');
-        expect(JSON.stringify(payload())).not.toContain('a note');
       });
     });
 
@@ -953,10 +934,10 @@ describe('ManualIndicatorModalComponent', () => {
       expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
     });
 
-    it('should save an edited indicator under its own OID and audit an UPDATE', () => {
+    it('should save an edited indicator under its own OID', () => {
       call('onSave');
       expect((indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules).OID).toBe(42);
-      expect(accessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Modify, 0, jasmine.any(Object));
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
     it('should ignore Delete for a new indicator', () => {
@@ -965,7 +946,7 @@ describe('ManualIndicatorModalComponent', () => {
       expect(indicatorService.indicatorDefnDelete).not.toHaveBeenCalled();
     });
 
-    it('should delete after the user confirms, audit, toast and close (Scenario 80)', () => {
+    it('should delete after the user confirms, toast and close (Scenario 80)', () => {
       indicatorService.indicatorDefnDelete.and.returnValues(
         of({ NeedsConfirmation: true, ConfirmationMessage: 'Delete all summary data?' }),
         of({ OID: 42 })
@@ -982,11 +963,7 @@ describe('ManualIndicatorModalComponent', () => {
       ]);
       expect(toastService.genericToast).toHaveBeenCalledWith('Indicator deleted', '', 'success');
       expect(closed).toEqual([true]);
-      const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
-      expect(log.Action).toBe(AccessLogAction.Delete);
-      expect(log.OID).toBe(42);
-      expect(log.FocusName).toBe(name);
-      expect(log.EntryLog).toBeTrue();
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
     it('should keep the indicator when the user says No (Scenario 81)', () => {
@@ -1209,6 +1186,7 @@ describe('ManualIndicatorModalComponent', () => {
         expect(control('Header.Title').value).toBe('Falls title');
         expect(control('Body.DisplaySymbol').value).toBe('days');
         expect(control('Body.DisplaySymbolWhere').value).toBe(SmarTrackDisplayWhere.Before);
+        expect(control('Body.Notes').value).toBe('kept');
         expect(component['displayWhere']()).toBe(SmarTrackDisplayWhere.Before);
         expect(component['restrictions']()).toEqual([{ IndicatorRestrictions: { OID: 9, Name: 'Nine' } }]);
         expect(component['form'].dirty).toBeFalse();
@@ -1228,17 +1206,9 @@ describe('ManualIndicatorModalComponent', () => {
         expect(component['canDelete']()).toBeTrue();
       });
 
-      it('should log an Access entry without DataSaved', () => {
-        expect(accessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Access, 0, jasmine.any(Object));
-        const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
-        expect(log.DataSaved).toBeFalse();
-        expect(log.OID).toBe(42);
-        expect(log.FocusName).toBe('Falls');
-      });
-
       it('should save over the loaded record, sending its lock, and release the lock', () => {
         call('onSave');
-        const p = indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules & { Note: string };
+        const p = indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules;
         expect(p.OID).toBe(42);
         expect(p.LockID).toBe(5);
         expect(p.LockMessage).toBe('');
@@ -1246,6 +1216,12 @@ describe('ManualIndicatorModalComponent', () => {
         expect(p.DisplaySymbolWhere).toBe(SmarTrackDisplayWhere.Before);
         expect(lockingService.removeLock).toHaveBeenCalledOnceWith(5);
         expect(closed).toEqual([true]);
+      });
+
+      it('should send the edited Notes over the loaded Note', () => {
+        control('Body.Notes').setValue('Edited');
+        call('onSave');
+        expect((indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules).Note).toBe('Edited');
       });
 
       it('should release the lock on discard, only once', () => {
@@ -1400,7 +1376,7 @@ describe('ManualIndicatorModalComponent', () => {
     const base = { OID: 42, Name: 'Saved name', Note: 'kept' } as SmarTrackRules;
     const existingDraft = (overrides: Partial<ManualIndicatorDraft> = {}): ManualIndicatorDraft => ({
       oid: 42,
-      formValue: { Header: { Name: 'Edited', Code: 'IND-042', Title: '' } },
+      formValue: { Header: { Name: 'Edited', Code: 'IND-042', Title: '' }, Body: { Notes: 'Edited note' } },
       baseRecord: base,
       lockId: 9,
       ...overrides,
@@ -1420,8 +1396,8 @@ describe('ManualIndicatorModalComponent', () => {
     it('should save over the stored record with its lock', () => {
       create(existingDraft());
       call('onSave');
-      const p = indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules & { Note: string };
-      expect(p.Note).toBe('kept');
+      const p = indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules;
+      expect(p.Note).toBe('Edited note');
       expect(p.LockID).toBe(9);
       expect(p.Name).toBe('Edited');
       expect(lockingService.removeLock).toHaveBeenCalledOnceWith(9);
@@ -1451,15 +1427,5 @@ describe('ManualIndicatorModalComponent', () => {
       expect(component['savedName']()).toBe('');
       expect(component.snapshot().baseRecord).toBeNull();
     });
-  });
-
-  it('should audit a delete with a blank name when the Name control is empty', () => {
-    create({ formValue: { Header: { Name: 'Falls', Code: 'IND-042', Title: '' } } }, 42);
-    control('Header.Name').setValue(null);
-    call('onDelete');
-    const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
-    expect(log.Action).toBe(AccessLogAction.Delete);
-    expect(log.FocusName).toBe('');
-    expect(closed).toEqual([true]);
   });
 });

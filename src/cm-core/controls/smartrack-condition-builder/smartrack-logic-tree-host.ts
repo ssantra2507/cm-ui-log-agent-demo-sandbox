@@ -11,6 +11,7 @@ import {
 import { Observable, of, timer } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { DictTerm, SmarTrackRulesQualifyingConditions, SmarTrackVariableType } from 'projects/cm-midas-api';
+import { CMValidators } from '../../classes/validators';
 import { LogicTreeHost } from '../logic-tree/logic-tree-host';
 import {
   emptyValueEntry,
@@ -57,7 +58,10 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
   /** The tree root, set by the builder; the group-name validator reads its siblings from here. */
   root: FormGroup | null = null;
 
+  valueRequired: () => boolean = () => true;
+
   private readonly source = inject(SMARTRACK_CONDITION_SOURCE);
+  private readonly cmValidators = new CMValidators();
   /** Template-bound (Duplicate / Add condition, per leaf per pass), so computed once per value/status change. */
   private completeness = new WeakMap<FormGroup, boolean>();
   private addAllowed: boolean | null = null;
@@ -75,7 +79,7 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
     if (row && leaf?.mode !== 'missing' && values.length === 0) {
       values.push(this.newValueEntry(row));
     }
-    const node = new FormGroup(
+    return new FormGroup(
       {
         IsGroup: new FormControl(false),
         Not: new FormControl(!!leaf?.not),
@@ -86,7 +90,6 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
       },
       { validators: [this.leafValidator] }
     );
-    return node;
   }
 
   newGroup(existingGroups: number, operator: string): FormGroup {
@@ -100,7 +103,8 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
   }
 
   /**
-   * CF-021: a condition is complete once its field is chosen and it is valid and, unless it is Is Not Entered, holds at least one value.
+   * CF-021: a condition is complete once its field is chosen and it is valid and, unless it is Is Not Entered
+   * or `valueRequired` is off, holds at least one value.
    */
   leafComplete(node: FormGroup): boolean {
     const cached = this.completeness.get(node);
@@ -123,11 +127,7 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
     if (!row || node.invalid || node.pending) {
       return false;
     }
-    if (node.get('ValueMode')?.value === 'missing') {
-      return true;
-    }
-    const entries = ((node.get('Values') as FormArray)?.controls ?? []) as FormGroup[];
-    return entries.some((entry) => !isEmptyEntry(row, entry.getRawValue() as StValueEntry));
+    return !this.valueRequired() || node.get('ValueMode')?.value === 'missing' || this.hasValues(node);
   }
 
   /** A new condition waits until every existing one is complete. */
@@ -240,6 +240,9 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
       if (isLikeRow(row)) {
         textValidators.push(this.isLikeValidator);
       }
+      if (row.ConditionType === SmarTrackVariableType.FreeText) {
+        textValidators.push(this.cmValidators.noInvalidCacheCharacters());
+      }
       if (
         isLikeRow(row) ||
         row.ConditionType === SmarTrackVariableType.Range ||
@@ -339,10 +342,10 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
     return problem ? custom(problem) : null;
   };
 
-  /** D-21: a checkbox field with Has Value needs a Y/N row. */
+  /** D-21: a checkbox field with Has Value needs a Y/N row (only while `valueRequired`). */
   private readonly leafValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
     const row = control.get('Row')?.value as SmarTrackRulesQualifyingConditions | null;
-    if (!row || control.get('ValueMode')?.value !== 'has' || !isCheckboxSet(row)) {
+    if (!this.valueRequired() || !row || control.get('ValueMode')?.value !== 'has' || !isCheckboxSet(row)) {
       return null;
     }
     const values = ((control.get('Values') as FormArray)?.controls ?? []).map((v) => `${v.get('text')?.value ?? ''}`.trim());

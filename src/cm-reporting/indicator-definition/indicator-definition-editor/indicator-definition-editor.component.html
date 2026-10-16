@@ -106,7 +106,6 @@
                 (click)="onCancel()"
               ></sympl-secondary-button>
             </div>
-            <span class="idd-tool-divider"></span>
           } @else {
             <div class="idd-heading" [attr.data-testid]="testIds.heading">
               <span class="idd-heading-name" [attr.data-testid]="testIds.headingName">{{ headerName }}</span>
@@ -161,7 +160,6 @@
                 [attr.data-testid]="testIds.delete"
                 (click)="onDelete()"
               ></sympl-tertiary-button>
-              <span class="idd-tool-divider"></span>
               <sympl-tertiary-button
                 type="button"
                 text="Settings"
@@ -172,7 +170,6 @@
                 (click)="toggleSettings()"
               ></sympl-tertiary-button>
               @if (shows('Active')) {
-                <span class="idd-tool-divider"></span>
                 <sympl-tertiary-button
                   type="button"
                   [text]="isActive ? 'Deactivate' : 'Activate'"
@@ -348,6 +345,7 @@
                   [readOnly]="isInquiryMode"
                   [showActions]="false"
                   [alwaysCustom]="true"
+                  [valueRequired]="false"
                   [submittedInvalid]="submittedInvalid"
                   (validityChange)="onConditionsValidity($event)"
                   (edited)="onConditionsEdited()"

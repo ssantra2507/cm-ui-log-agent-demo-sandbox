@@ -21,7 +21,7 @@ export const StConditionMessages = {
   /** D-21 (PO): a checkbox-field condition with Has Value needs a Y or N value. */
   checkboxValueRequired: 'Select Yes or No for this checkbox field.',
   /** Module:Field is mandatory on every condition row. */
-  fieldRequired: 'Module:Field is required',
+  fieldRequired: 'Required',
   valueCheckFailed: 'This value could not be checked. Try again.',
   /** The server named no dictionary we can open for a `Dictionary` condition (never a free-text fallback). */
   dictionaryUnavailable: 'The values for this field cannot be loaded. Remove the condition or contact support.',

@@ -314,3 +314,7 @@
   border: none;
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
+
+.idsb-section ::ng-deep restriction-multiselect input.form-control {
+  border: 0.0625rem solid var(--alloy-alias-color-border-default);
+}

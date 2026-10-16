@@ -17,8 +17,6 @@ import { Observable, of } from 'rxjs';
 import { distinctUntilChanged, filter, map, take } from 'rxjs/operators';
 
 import {
-  AccessLogAction,
-  AccessLogApplication,
   DictTerm,
   IndicatorDefinitionService,
   MidasFunctions,
@@ -39,8 +37,6 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { GetDefaultAccessLog } from 'src/cm-model/public-api';
-import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AuthenticationService, LockingService } from 'src/cm-services/public-api';
@@ -121,7 +117,6 @@ export class ManualIndicatorModalComponent implements OnInit {
   private readonly indicatorService = inject(IndicatorDefinitionService);
   private readonly modalService = inject(BsModalService);
   private readonly toastService = inject(ToastNotificationService);
-  private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -151,7 +146,6 @@ export class ManualIndicatorModalComponent implements OnInit {
     Body: this.fb.group({
       DisplaySymbol: ['', [Validators.maxLength(5), patternValidator(DISPLAY_SYMBOL_PATTERN, DISPLAY_SYMBOL_MSG)]],
       DisplaySymbolWhere: [SmarTrackDisplayWhere.After],
-      // Not persisted: `SmarTrackRules` has no notes member yet.
       Notes: ['', [Validators.maxLength(INDICATOR_NOTES_MAX), this.cv.noInvalidCacheCharacters()]],
     }),
   });
@@ -314,6 +308,7 @@ export class ManualIndicatorModalComponent implements OnInit {
         Body: {
           DisplaySymbol: rule.DisplaySymbol ?? '',
           DisplaySymbolWhere: rule.DisplaySymbolWhere ?? SmarTrackDisplayWhere.After,
+          Notes: rule.Note ?? '',
         },
       },
       { emitEvent: false }
@@ -328,8 +323,6 @@ export class ManualIndicatorModalComponent implements OnInit {
     }
     this.form.markAsPristine();
     this.form.updateValueAndValidity({ emitEvent: false });
-    // The editor's matrix: an existing record logs Access on open (Modify on save, Delete on delete).
-    this.logEntry(AccessLogAction.Access, this.recordOid(), name, false);
     this.cd.markForCheck();
   }
 
@@ -523,7 +516,7 @@ export class ManualIndicatorModalComponent implements OnInit {
             );
             return;
           }
-          this.afterSave(result.OID, payload);
+          this.afterSave();
         },
         error: () => {
           this.saving.set(false);
@@ -538,10 +531,9 @@ export class ManualIndicatorModalComponent implements OnInit {
   }
 
   /** Manual Indicators are never processed (Scenario 65), so there is no "Process now?" prompt. */
-  private afterSave(oid: number, payload: SmarTrackRules): void {
+  private afterSave(): void {
     this.finished = true;
     this.checks.commitAutoCode();
-    this.logEntry(this.recordOid() > 0 ? AccessLogAction.Modify : AccessLogAction.Create, oid, payload.Name);
     this.releaseLock();
     this.toastService.successToast();
     this.closed.emit(true);
@@ -596,8 +588,6 @@ export class ManualIndicatorModalComponent implements OnInit {
   /** Legacy closes the form once the indicator is gone, after showing any message the server returned. */
   private afterDelete(message: string): void {
     this.finished = true;
-    // Scenario 100: the DELETE audit row.
-    this.logEntry(AccessLogAction.Delete, this.recordOid(), `${this.control('Header.Name')?.value ?? ''}`.trim());
     this.releaseLock();
     const close = (): void => {
       this.toastService.genericToast('Indicator deleted', '', 'success');
@@ -612,32 +602,13 @@ export class ManualIndicatorModalComponent implements OnInit {
     ]).subscribe(close);
   }
 
-  /**
-   * Scenarios 98-100: the CREATE / UPDATE / DELETE audit row. The modal has no page-level Access entry to
-   * close, so the row is posted as its own entry log — the shape `ModuleComponent.accessLogAdd(...,
-   * postAsNewEntry)` sends.
-   */
-  private logEntry(action: AccessLogAction, oid: number, name: string, dataSaved = true): void {
-    const log = this.accessLogService.setAccessLogAction(action, 0, GetDefaultAccessLog());
-    log.EntryLog = true;
-    log.DataSaved = dataSaved;
-    log.OID = oid;
-    log.EncounterOID = oid;
-    log.PatientOID = 0;
-    log.FunctionCode = this.functionCode();
-    log.FocusName = name;
-    log.Application = AccessLogApplication.Web;
-    // Fire-and-forget, outside takeUntilDestroyed: the host removes this component straight after.
-    this.accessLogService.addAuditLog(log).subscribe({ error: (err) => console.error('Error adding audit log', err) });
-  }
-
   /** The Manual Indicator's `SmarTrackRules`, as the editor writes one (legacy `UpdateData`). */
   private buildPayload(): SmarTrackRules {
     const header = this.headerForm.getRawValue() as Record<string, unknown>;
     const body = (this.form.get('Body') as UntypedFormGroup).getRawValue() as Record<string, unknown>;
     const payload: SmarTrackRules = {
       // 15.10b: an existing record is saved over what its Get returned, as legacy passes the fetched
-      // `mSTRule` back to `SmarTrackDefnSet` — so members this modal does not render (e.g. `Note`) survive.
+      // `mSTRule` back to `SmarTrackDefnSet` — so members this modal does not render survive.
       ...(this.recordOid() > 0 ? (this.baseRecord ?? {}) : {}),
       OID: this.recordOid(),
       // Legacy sends the fetched object, lock id included; a new record has none.
@@ -666,6 +637,7 @@ export class ManualIndicatorModalComponent implements OnInit {
       CrosstabulateVariable: null,
       DefaultFunction: null,
       QualifyingConditions: [],
+      Note: `${body.Notes ?? ''}`,
     };
     const symbol = `${body.DisplaySymbol ?? ''}`.trim();
     payload.DisplaySymbol = symbol;

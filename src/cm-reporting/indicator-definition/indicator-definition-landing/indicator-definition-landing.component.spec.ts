@@ -4,23 +4,15 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Observable, of, Subject, throwError } from 'rxjs';
 
-import {
-  AccessLog,
-  AccessLogAction,
-  AccessLogApplication,
-  DictLookupResults,
-  IndicatorDefinitionService,
-  MidasFunctions,
-  SmarTrackRuleType,
-} from 'projects/cm-midas-api';
+import { DictLookupResults, IndicatorDefinitionService, MidasFunctions, SmarTrackRuleType } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { IndicatorListRow, ManualIndicatorDraft } from 'src/cm-model/indicator-definition';
-import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AuthenticationService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
+import { IndicatorAccessLogService } from '../indicator-access-log.service';
 import { IndicatorDefinitionLandingComponent } from './indicator-definition-landing.component';
 import { IndicatorDefinitionLandingTestIds } from './indicator-definition-landing.testids';
 import { INDICATOR_LIST_DEFAULT_PAGE_SIZE, INDICATOR_LIST_DICT } from './indicator-definition-listing';
@@ -96,7 +88,7 @@ describe('IndicatorDefinitionLandingComponent', () => {
   let dictionaryService: { getDictionary: jasmine.Spy; getBatch: jasmine.Spy };
   let indicatorService: { indicatorDefnGet: jasmine.Spy; indicatorDefnCopy: jasmine.Spy; indicatorDefnDelete: jasmine.Spy };
   let lockingService: { removeLock: jasmine.Spy };
-  let accessLogService: { setAccessLogAction: jasmine.Spy; addAuditLog: jasmine.Spy };
+  let indicatorAccessLog: Record<string, jasmine.Spy>;
   let toastService: { genericToast: jasmine.Spy };
   let helpService: { loadHelpDocument: jasmine.Spy };
 
@@ -170,11 +162,16 @@ describe('IndicatorDefinitionLandingComponent', () => {
       indicatorDefnDelete: jasmine.createSpy('indicatorDefnDelete').and.returnValue(of({})),
     };
     lockingService = { removeLock: jasmine.createSpy('removeLock') };
-    accessLogService = {
-      setAccessLogAction: jasmine
-        .createSpy('setAccessLogAction')
-        .and.callFake((action: AccessLogAction, _oid: number, log: AccessLog) => ({ ...log, Action: action })),
-      addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
+    indicatorAccessLog = {
+      open: jasmine
+        .createSpy('open')
+        .and.callFake((functionCode: MidasFunctions) => ({ functionCode, id: 1, closed: false, dataSaved: false })),
+      restore: jasmine.createSpy('restore').and.returnValue(null),
+      close: jasmine.createSpy('close'),
+      attach: jasmine.createSpy('attach'),
+      detach: jasmine.createSpy('detach'),
+      handOff: jasmine.createSpy('handOff'),
+      takeHandOff: jasmine.createSpy('takeHandOff').and.returnValue(null),
     };
     toastService = { genericToast: jasmine.createSpy('genericToast') };
     helpService = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
@@ -198,7 +195,7 @@ describe('IndicatorDefinitionLandingComponent', () => {
         { provide: DictionaryService, useValue: dictionaryService },
         { provide: IndicatorDefinitionService, useValue: indicatorService },
         { provide: LockingService, useValue: lockingService },
-        { provide: AccessLogService, useValue: accessLogService },
+        { provide: IndicatorAccessLogService, useValue: indicatorAccessLog },
         { provide: ToastNotificationService, useValue: toastService },
         { provide: HelpService, useValue: helpService },
       ],
@@ -971,20 +968,10 @@ describe('IndicatorDefinitionLandingComponent', () => {
       expect(indicatorService.indicatorDefnDelete).toHaveBeenCalledWith(5, false);
       expect(lockingService.removeLock).toHaveBeenCalledWith(9);
       expect(component['deleting']).toBeFalse();
-      const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
-      expect(accessLogService.setAccessLogAction.calls.mostRecent().args[0]).toBe(AccessLogAction.Delete);
-      expect(log).toEqual(
-        jasmine.objectContaining({
-          EntryLog: true,
-          DataSaved: true,
-          OID: 5,
-          EncounterOID: 5,
-          PatientOID: 0,
-          FunctionCode: MidasFunctions.STDF,
-          FocusName: 'Ind 5',
-          Application: AccessLogApplication.Web,
-        })
-      );
+      const session = indicatorAccessLog.open.calls.first().returnValue;
+      expect(indicatorAccessLog.close).toHaveBeenCalledOnceWith(session, true);
+      expect(indicatorAccessLog.open).toHaveBeenCalledTimes(2);
+      expect(indicatorAccessLog.attach).toHaveBeenCalledWith(PILL, indicatorAccessLog.open.calls.mostRecent().returnValue);
       expect(toastService.genericToast).toHaveBeenCalledWith('Indicator deleted', '', 'success');
       expect(dictionaryService.getDictionary).toHaveBeenCalled();
     });
@@ -995,13 +982,6 @@ describe('IndicatorDefinitionLandingComponent', () => {
       del();
       expect(lockingService.removeLock).not.toHaveBeenCalled();
       expect(toastService.genericToast).toHaveBeenCalledWith('Indicator deleted', '', 'success');
-    });
-
-    it('should log an audit failure to the console', () => {
-      const err = spyOn(console, 'error');
-      accessLogService.addAuditLog.and.returnValue(throwError(() => 'boom'));
-      del();
-      expect(err).toHaveBeenCalledWith('Error adding audit log', 'boom');
     });
 
     it('should show the server message after a delete before refreshing', () => {
@@ -1020,7 +1000,7 @@ describe('IndicatorDefinitionLandingComponent', () => {
       expect(options.initialState.responseButtons.map((b: { value: string }) => b.value)).toEqual(['Cancel']);
       expect(indicatorService.indicatorDefnDelete).not.toHaveBeenCalled();
       expect(lockingService.removeLock).not.toHaveBeenCalled();
-      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(indicatorAccessLog.close).not.toHaveBeenCalled();
       expect(component['deleting']).toBeFalse();
     });
 
@@ -1028,7 +1008,7 @@ describe('IndicatorDefinitionLandingComponent', () => {
       indicatorService.indicatorDefnDelete.and.returnValue(of({ CannotBeProcessed: true, ConfirmationMessage: 'In use' }));
       del();
       expect(modalService.show.calls.mostRecent().args[1].initialState.message).toBe('In use');
-      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(indicatorAccessLog.close).not.toHaveBeenCalled();
       expect(lockingService.removeLock).toHaveBeenCalledWith(9);
     });
 
@@ -1036,7 +1016,7 @@ describe('IndicatorDefinitionLandingComponent', () => {
       indicatorService.indicatorDefnDelete.and.returnValue(of({ CannotBeProcessed: true }));
       del();
       expect(modalService.show).not.toHaveBeenCalled();
-      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(indicatorAccessLog.close).not.toHaveBeenCalled();
       expect(lockingService.removeLock).toHaveBeenCalledWith(9);
     });
 
@@ -1051,7 +1031,7 @@ describe('IndicatorDefinitionLandingComponent', () => {
       expect(options.initialState.message).toBe('Really?');
       expect(options.initialState.responseButtons.map((b: { value: string }) => b.value)).toEqual(['yes', 'no']);
       expect(indicatorService.indicatorDefnDelete).toHaveBeenCalledWith(5, true);
-      expect(accessLogService.addAuditLog).toHaveBeenCalled();
+      expect(indicatorAccessLog.close).toHaveBeenCalledWith(jasmine.anything(), true);
     });
 
     it('should use the default confirm text and stop when the user says No', () => {
@@ -1062,7 +1042,7 @@ describe('IndicatorDefinitionLandingComponent', () => {
         'Delete this indicator and all of its summary data?'
       );
       expect(indicatorService.indicatorDefnDelete).toHaveBeenCalledTimes(1);
-      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(indicatorAccessLog.close).not.toHaveBeenCalled();
       expect(lockingService.removeLock).toHaveBeenCalledWith(9);
     });
 
