@@ -13,9 +13,15 @@
 // `.over-flow-x-hidden` would make it one, and on Field help the visible character counters overflow
 // it by a few pixels, so an inner scrollbar appeared. `clip`, not `hidden`, on x: with `hidden` the
 // browser silently turns overflow-y: visible into auto, which keeps the scrollbar.
+// The checkbox sits flush on the left edge, so its border and focus ring reach just past it and the clip
+// cut them off. A padding/negative-margin pair widens the clip box by 0.25rem without moving the content.
 .rde-parameters-basic-info {
   overflow-x: clip;
   overflow-y: visible;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+  margin-left: -0.25rem;
+  margin-right: -0.25rem;
 }
 
 // Section card, per common-layout-pattern.md §7 (headingsm title + subtle divider).
