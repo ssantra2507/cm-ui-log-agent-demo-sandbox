@@ -1,8 +1,12 @@
 import { Injectable } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ValidatorFn, Validators, NonNullableFormBuilder } from '@angular/forms';
-import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, MidasFunctions, UserFormDefnLayoutDefault } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { RDEResponseTypes } from 'src/cm-model/form-definition';
+import {
+  LayoutFieldHeightTypes,
+  LayoutNoFieldWidthTypes,
+  RDEResponseTypes,
+} from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
@@ -784,6 +788,65 @@ export class FieldTabService {
       this.tabvalid.next(false);
     }
   }
+  /** Server Layout defaults keyed by upper-cased response type (legacy `mhtLayoutDefaults`); `null` until loaded. */
+  private layoutDefaults: Record<string, UserFormDefnLayoutDefault> | null = null;
+  private layoutDefaultsRequested = false;
+
+  /** Fetch the per-type Layout defaults once (legacy `CreateLayoutDefaultsHashTable`, `UserFormDefinition.vb:12088`). */
+  public loadLayoutDefaults(): void {
+    if (this.layoutDefaultsRequested) {
+      return;
+    }
+    this.layoutDefaultsRequested = true;
+    this.formDefinitionService.getUserFormDefnLayoutDefaults().subscribe({
+      next: (response) => {
+        const table: Record<string, UserFormDefnLayoutDefault> = {};
+        (response?.LayoutDefaults ?? []).forEach((item) => {
+          if (item?.FieldTypeName) {
+            table[item.FieldTypeName.toUpperCase()] = item;
+          }
+        });
+        this.layoutDefaults = table;
+      },
+      error: () => (this.layoutDefaultsRequested = false),
+    });
+  }
+
+  /**
+   * The Field Width / Field Height a row of this response type defaults to, as the strings the row controls
+   * hold, from the server table only. Like legacy (`grdFocus_AfterEdit`, `UserFormDefinition.vb:19870-19890`)
+   * a size the type doesn't take comes back blank. Until the table has loaded there is no default, and the
+   * row's sizes are left alone.
+   */
+  public layoutDefaultFor(responseType: string): { FieldWidth?: string; FieldHeight?: string } | undefined {
+    const type = String(responseType ?? '').toUpperCase();
+    const defaults = this.layoutDefaults?.[type];
+    if (!defaults) {
+      return undefined;
+    }
+    return {
+      // A null GRID width means "sum of the column widths", so it stays blank.
+      FieldWidth: LayoutNoFieldWidthTypes.includes(type) ? '' : (defaults.Width ?? ''),
+      FieldHeight: LayoutFieldHeightTypes.includes(type) && defaults.Height != null ? String(defaults.Height) : '',
+    };
+  }
+
+  /**
+   * Put the response type's default back into a Field Width / Field Height box the user left blank (legacy
+   * `txtFieldWidth_Validated` / `txtFieldHeight_Validated`, `UserFormDefinition.vb:21930-21960`).
+   */
+  public restoreBlankLayoutSize(row: FormGroup, controlName: 'FieldWidth' | 'FieldHeight'): void {
+    const control = row?.get(controlName);
+    if (!control || String(control.value ?? '').trim() !== '') {
+      return;
+    }
+    const value = this.layoutDefaultFor(row.getRawValue()?.ResponseValidation?.Name)?.[controlName];
+    if (value) {
+      control.setValue(value);
+      this.validateTabOnChange(row);
+    }
+  }
+
   validateTabOnChange(definitionGridData) {
     const checkform = this?.customizeFormValidate(definitionGridData);
     if (checkform.status === 'INVALID') {

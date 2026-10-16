@@ -33,6 +33,17 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
  * The grid itself is not instantiated (CUSTOM_ELEMENTS_SCHEMA), so these exercise the component's
  * event handlers exactly as DevExtreme would call them.
  */
+/**
+ * What `FieldTabService.layoutDefaultFor` returns once the server table (`GetUserFormDefnLayoutDefaults`) has
+ * loaded: a size the type does not take comes back blank. Types not listed have no default (as before load).
+ */
+const LAYOUT_DEFAULTS: Record<string, { FieldWidth: string; FieldHeight: string }> = {
+  TEXT: { FieldWidth: '210', FieldHeight: '' },
+  TAB: { FieldWidth: '', FieldHeight: '150' },
+  SPACE: { FieldWidth: '50', FieldHeight: '25' },
+  LABEL: { FieldWidth: '', FieldHeight: '' },
+};
+
 describe('FieldsTabV2Component', () => {
   let component: FieldsTabV2Component;
   let fixture: ComponentFixture<FieldsTabV2Component>;
@@ -162,6 +173,8 @@ describe('FieldsTabV2Component', () => {
                   data?.get('MemberOf')?.get('Name')?.value === selectedField?.get('Criteria')?.value
               ),
             isResponseTypeDisabled: () => false,
+            loadLayoutDefaults: jasmine.createSpy('loadLayoutDefaults'),
+            layoutDefaultFor: (type: string) => LAYOUT_DEFAULTS[String(type ?? '').toUpperCase()],
             fieldFacilityCheckForRDE: () => false,
             // Mirrors the real service: the FOCUS-SUBCRITERIA default for a dictionary-backed row that
             // names no dictionary of its own, and a no-op everywhere else. The component calls this from
@@ -1491,16 +1504,22 @@ describe('FieldsTabV2Component', () => {
    * panel reads the same `ExcludeList.ExcludeFromMandatory` list, so the grid's Required cell must agree
    * with it rather than only honouring the row-level read-only state.
    */
-  /** Legacy `mhtLayoutDefaults`: picking TAB or SPACE seeds the Customize-row layout size. */
+  /** Legacy `mhtLayoutDefaults` (server `GetUserFormDefnLayoutDefaults`): a type change seeds the layout size. */
   describe('layout defaults by response type', () => {
-    it('sets Field Height 150 when the type changes to TAB', () => {
+    it('loads the server layout defaults on init', () => {
+      component.ngOnInit();
+
+      expect(TestBed.inject(FieldTabService).loadLayoutDefaults).toHaveBeenCalled();
+    });
+
+    it('sets Field Height 150 and blanks Field Width when the type changes to TAB', () => {
       const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', FieldWidth: '80' });
 
       component.onResponseTypeChange(row, 'TAB');
 
       expect(row.get('FieldHeight')?.value).toBe('150');
-      // TAB has no Field Width box (legacy `msExcludeFieldWidth`), so its width is left alone.
-      expect(row.get('FieldWidth')?.value).toBe('80');
+      // TAB takes no Field Width (legacy `msExcludeFieldWidth`), and legacy blanks it on the type change.
+      expect(row.get('FieldWidth')?.value).toBe('');
     });
 
     it('sets Field Width 50 and Field Height 25 when the type changes to SPACE', () => {
@@ -1512,7 +1531,25 @@ describe('FieldsTabV2Component', () => {
       expect(row.get('FieldHeight')?.value).toBe('25');
     });
 
-    it('leaves the size alone for a type with no layout defaults', () => {
+    it('seeds the server default for an ordinary type too (TEXT -> width 210, no height)', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'SPACE', FieldWidth: '50', FieldHeight: '25' });
+
+      component.onResponseTypeChange(row, 'TEXT');
+
+      expect(row.get('FieldWidth')?.value).toBe('210');
+      expect(row.get('FieldHeight')?.value).toBe('');
+    });
+
+    it('blanks both sizes for a type that takes neither (LABEL)', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'SPACE', FieldWidth: '50', FieldHeight: '25' });
+
+      component.onResponseTypeChange(row, 'LABEL');
+
+      expect(row.get('FieldWidth')?.value).toBe('');
+      expect(row.get('FieldHeight')?.value).toBe('');
+    });
+
+    it('leaves the size alone when there is no default for the type (or the table has not loaded)', () => {
       const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', FieldWidth: '80', FieldHeight: '20' });
 
       component.onResponseTypeChange(row, 'DATE');
