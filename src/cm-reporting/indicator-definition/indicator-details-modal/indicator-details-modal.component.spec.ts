@@ -13,6 +13,7 @@ import { of, Subject } from 'rxjs';
 
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { IndicatorDetailsModalComponent } from './indicator-details-modal.component';
+import { IndicatorDetailsModalTestIds } from './indicator-details-modal.testids';
 
 @Directive({
   selector: 'cm-text',
@@ -64,6 +65,11 @@ describe('IndicatorDetailsModalComponent', () => {
       .compileComponents();
   });
 
+  it('exposes the test ids', () => {
+    setup();
+    expect(component.testIds).toEqual(IndicatorDetailsModalTestIds);
+  });
+
   it('shows the indicator type read-only', () => {
     setup();
     expect(component['typeDisplay'].value).toBe('Count');
@@ -72,7 +78,7 @@ describe('IndicatorDetailsModalComponent', () => {
   it('marks itself saved and closes when the save check passes', () => {
     setup();
     component.save = jasmine.createSpy('save').and.returnValue(of(true));
-    el('indicator-details-save').click();
+    el(IndicatorDetailsModalTestIds.save).click();
     expect(component.save).toHaveBeenCalled();
     expect(component.saved).toBeTrue();
     expect(modalRef.hide).toHaveBeenCalled();
@@ -81,7 +87,7 @@ describe('IndicatorDetailsModalComponent', () => {
   it('stays open and unsaved when the save check fails', () => {
     setup();
     component.save = () => of(false);
-    el('indicator-details-save').click();
+    el(IndicatorDetailsModalTestIds.save).click();
     expect(component.saved).toBeFalse();
     expect(modalRef.hide).not.toHaveBeenCalled();
   });
@@ -91,8 +97,8 @@ describe('IndicatorDetailsModalComponent', () => {
     const result = new Subject<boolean>();
     const save = jasmine.createSpy('save').and.returnValue(result);
     component.save = save;
-    el('indicator-details-save').click();
-    el('indicator-details-save').click();
+    el(IndicatorDetailsModalTestIds.save).click();
+    el(IndicatorDetailsModalTestIds.save).click();
     expect(save).toHaveBeenCalledTimes(1);
     result.next(true);
     expect(component.saved).toBeTrue();
@@ -102,32 +108,55 @@ describe('IndicatorDetailsModalComponent', () => {
     setup('   ');
     const save = jasmine.createSpy('save').and.returnValue(of(true));
     component.save = save;
-    el('indicator-details-save').click();
+    el(IndicatorDetailsModalTestIds.save).click();
     expect(save).not.toHaveBeenCalled();
-    expect(el('indicator-details-save').getAttribute('disabled')).not.toBeNull();
+    expect(el(IndicatorDetailsModalTestIds.save).getAttribute('disabled')).not.toBeNull();
+  });
+
+  it('saves and closes with the default save check', () => {
+    setup();
+    el(IndicatorDetailsModalTestIds.save).click();
+    expect(component.saved).toBeTrue();
+    expect(modalRef.hide).toHaveBeenCalled();
+  });
+
+  it('does not save while the name is empty (null)', () => {
+    setup(null);
+    const save = jasmine.createSpy('save').and.returnValue(of(true));
+    component.save = save;
+    el(IndicatorDetailsModalTestIds.save).click();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('closes unsaved on Cancel and on the X', () => {
     setup();
-    el('indicator-details-cancel').click();
-    el('indicator-details-close').click();
+    el(IndicatorDetailsModalTestIds.cancel).click();
+    el(IndicatorDetailsModalTestIds.close).click();
     expect(modalRef.hide).toHaveBeenCalledTimes(2);
     expect(component.saved).toBeFalse();
   });
 
   it('hides Save in inquiry mode', () => {
     setup('Falls', true);
-    expect(el('indicator-details-save')).toBeNull();
+    expect(el(IndicatorDetailsModalTestIds.save)).toBeNull();
   });
 
   it('labels the confirm button OK', () => {
     setup();
-    expect(el('indicator-details-save').getAttribute('text')).toBe('OK');
+    expect(el(IndicatorDetailsModalTestIds.save).getAttribute('text')).toBe('OK');
   });
 
   it('renders the errors the editor reports', () => {
     setup('Falls', false, (name: string) => (name === 'Code' ? 'Code already used' : ''));
     expect(fixture.nativeElement.textContent).toContain('Code already used');
+  });
+
+  it('tags each inline error with its field test id', () => {
+    setup('Falls', false, (name: string) => (name === 'Title' ? '' : `${name} error`));
+    expect(el(IndicatorDetailsModalTestIds.nameError).textContent).toContain('Name error');
+    expect(el(IndicatorDetailsModalTestIds.codeError).textContent).toContain('Code error');
+    expect(el(IndicatorDetailsModalTestIds.titleError)).toBeNull();
+    expect(el(IndicatorDetailsModalTestIds.heading).textContent).toContain('Indicator details');
   });
 
   describe('invalid fields, as Medical Records shows them', () => {
@@ -142,21 +171,21 @@ describe('IndicatorDetailsModalComponent', () => {
 
     it('puts the red invalid class on the errored input only', () => {
       setup('Falls', false, codeError);
-      expect((el('indicator-details-code') as any).cmclass).toBe('form-icon-field-invalid');
-      expect((el('indicator-details-name') as any).cmclass).toBe('form-icon-field');
-      expect((el('indicator-details-title') as any).cmclass).toBe('form-icon-field');
+      expect((el(IndicatorDetailsModalTestIds.code) as any).cmclass).toBe('form-icon-field-invalid');
+      expect((el(IndicatorDetailsModalTestIds.name) as any).cmclass).toBe('form-icon-field');
+      expect((el(IndicatorDetailsModalTestIds.title) as any).cmclass).toBe('form-icon-field');
     });
 
     it('keeps the fields inside a form', () => {
       setup();
-      const form = el('indicator-details-name').closest('form');
+      const form = el(IndicatorDetailsModalTestIds.name).closest('form');
       expect(form).not.toBeNull();
-      expect(form.contains(el('indicator-details-title'))).toBeTrue();
+      expect(form.contains(el(IndicatorDetailsModalTestIds.title))).toBeTrue();
     });
 
     it('focuses the first invalid input when it opens with errors', async () => {
       setup('Falls', false, codeError);
-      const focus = spyOn(invalidInputIn('indicator-details-code'), 'focus');
+      const focus = spyOn(invalidInputIn(IndicatorDetailsModalTestIds.code), 'focus');
       await nextTask();
       expect(focus).toHaveBeenCalled();
     });
@@ -165,10 +194,10 @@ describe('IndicatorDetailsModalComponent', () => {
       setup();
       await nextTask();
       fixture.detectChanges();
-      const focus = spyOn(invalidInputIn('indicator-details-code'), 'focus');
+      const focus = spyOn(invalidInputIn(IndicatorDetailsModalTestIds.code), 'focus');
       component.save = () => of(false);
 
-      el('indicator-details-save').click();
+      el(IndicatorDetailsModalTestIds.save).click();
       fixture.detectChanges();
       await nextTask();
 
