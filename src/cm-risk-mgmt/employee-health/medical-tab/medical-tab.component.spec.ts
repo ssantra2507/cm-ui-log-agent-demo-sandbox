@@ -5,6 +5,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 import { AuthService, CoreService as ApiCoreService, HomeService, NeonatalService, QMService } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ActivatedRoute } from '@angular/router';
@@ -38,6 +39,7 @@ describe('MedicalTabComponent', () => {
         // needs QMService and NeonatalService alongside CoreService.
         QMService,
         NeonatalService,
+        { provide: ApiDictionaryService, useValue: {} },
         // The Immunizations detail panel projects cm-comment, which injects ActivatedRoute.
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map() } } },
       ],
