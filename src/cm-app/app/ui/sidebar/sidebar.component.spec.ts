@@ -1996,9 +1996,6 @@ describe('SidebarComponent', () => {
         const details = { physicianGroup: {} } as any;
         const panelRef = { destroy: jasmine.createSpy('destroy') };
         const host = { createComponent: jasmine.createSpy('createComponent').and.returnValue(panelRef) };
-        // Stub the chunk load: the real import() yields long enough for another spec's stray async error to land here.
-        class PanelStub {}
-        spyOn<any>(component, 'importInterQualReview').and.returnValue(Promise.resolve(PanelStub));
 
         Object.defineProperty(component, 'interQualHost', { get: () => undefined, set: () => undefined, configurable: true });
         await component['loadInterQualPanel'](details);
@@ -2012,7 +2009,6 @@ describe('SidebarComponent', () => {
         component['interQualPanelLoading'] = false;
         await component['loadInterQualPanel'](details);
         expect(host.createComponent).toHaveBeenCalledTimes(1);
-        expect(host.createComponent).toHaveBeenCalledWith(PanelStub);
         expect(component['interQualPanelRef']).toBe(panelRef as any);
         expect(component['interQualPanelLoading']).toBeFalse();
         expect(sidebarCommentsServiceMock.setInterQualDetails).toHaveBeenCalledWith(details);

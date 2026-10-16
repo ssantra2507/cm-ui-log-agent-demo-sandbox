@@ -12,7 +12,6 @@ import {
   OnInit,
   Output,
   Renderer2,
-  Type,
   ViewChild,
   ViewContainerRef,
   inject,
@@ -978,18 +977,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       return;
     }
     this.interQualPanelLoading = true;
-    const InterqualReviewComponent = await this.importInterQualReview();
-    this.interQualPanelRef = this.interQualHost.createComponent(InterqualReviewComponent);
-    this.interQualPanelLoading = false;
-    this.sidebarCommentStatus.setInterQualDetails(details);
-  }
-
-  /** The dynamic import behind loadInterQualPanel(), split out so specs can stub the chunk load. */
-  private async importInterQualReview(): Promise<Type<unknown>> {
     const { InterqualReviewComponent } = await import(
       'src/cm-quality-management/quality-management/interqual/interqual-review.component'
     );
-    return InterqualReviewComponent;
+    this.interQualPanelRef = this.interQualHost.createComponent(InterqualReviewComponent);
+    this.interQualPanelLoading = false;
+    this.sidebarCommentStatus.setInterQualDetails(details);
   }
 
   /** Plays the InterQual panel's open/close transition. Opening renders the panel immediately in
