@@ -8,6 +8,8 @@ import { take } from 'rxjs/operators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 
+import { IndicatorDetailsModalTestIds } from './indicator-details-modal.testids';
+
 @Component({
   selector: 'cm-indicator-details-modal',
   standalone: true,
@@ -17,6 +19,9 @@ import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class IndicatorDetailsModalComponent implements OnInit {
+  /** Test IDs for e2e testing */
+  public readonly testIds = IndicatorDetailsModalTestIds;
+
   form = new UntypedFormGroup({});
   typeLabel = '';
   readOnly = false;

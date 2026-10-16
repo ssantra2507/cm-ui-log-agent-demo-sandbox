@@ -9,6 +9,8 @@ import {
 } from 'projects/cm-midas-api';
 import { LogicPillComponent } from 'src/cm-core/controls/logic-tree/logic-pill/logic-pill.component';
 
+import { IndicatorRateInfoModalTestIds } from './indicator-rate-info-modal.testids';
+
 export interface ConditionDisplay {
   variable: string;
   badges: string[];
@@ -24,6 +26,9 @@ export interface ConditionDisplay {
   styleUrls: ['./indicator-rate-info-modal.component.scss'],
 })
 export class IndicatorRateInfoModalComponent implements OnInit {
+  /** Test IDs for e2e testing */
+  public readonly testIds = IndicatorRateInfoModalTestIds;
+
   public indicatorName = '';
   public indicatorCode = '';
   public indicatorData: SmarTrackRules | null = null;
@@ -47,13 +52,18 @@ export class IndicatorRateInfoModalComponent implements OnInit {
     this.isActive = this.indicatorData.Active === true;
 
     const rows = (this.indicatorData.QualifyingConditions as SmarTrackRulesQualifyingConditions[]) ?? [];
-    this.conditions = rows
-      .filter((c) => c?.Variable?.Name)
-      .map((c) => ({
-        variable: c.Variable?.Name || '',
-        badges: this.conditionBadges(c),
-        logicalOperator: c.LogicalOperator === 'None' ? '' : c.LogicalOperator || '',
-      }));
+    this.conditions = rows.flatMap((c) => {
+      const variable = c?.Variable?.Name;
+      return variable
+        ? [
+            {
+              variable,
+              badges: this.conditionBadges(c),
+              logicalOperator: c.LogicalOperator === 'None' ? '' : c.LogicalOperator || '',
+            },
+          ]
+        : [];
+    });
   }
 
   private conditionBadges(cond: SmarTrackRulesQualifyingConditions): string[] {
@@ -63,7 +73,8 @@ export class IndicatorRateInfoModalComponent implements OnInit {
     if ((cond.IsLike || cond.ConditionType === 'IsLike') && !cond.ConditionValues?.length) {
       return ['Is Like'];
     }
-    if (!cond.ConditionValues?.length) {
+    const conditionValues = cond.ConditionValues;
+    if (!conditionValues?.length) {
       return ['Is Entered'];
     }
 
@@ -74,9 +85,7 @@ export class IndicatorRateInfoModalComponent implements OnInit {
           ? 'Is Like'
           : 'Has Value';
 
-    const values = (cond.ConditionValues || [])
-      .map((v) => this.displayValue(cond, v))
-      .filter(Boolean);
+    const values = conditionValues.map((v) => this.displayValue(cond, v)).filter(Boolean);
 
     return [label, ...values];
   }

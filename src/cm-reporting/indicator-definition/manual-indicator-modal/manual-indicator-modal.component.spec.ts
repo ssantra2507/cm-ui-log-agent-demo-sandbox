@@ -22,6 +22,7 @@ import { AuthenticationService, LockingService } from 'src/cm-services/public-ap
 import { ManualIndicatorDraft } from 'src/cm-model/indicator-definition';
 import { HEADER_MSG } from '../indicator-header-checks';
 import { ManualIndicatorModalComponent } from './manual-indicator-modal.component';
+import { ManualIndicatorModalTestIds } from './manual-indicator-modal.testids';
 
 interface FakeModalRef {
   content: { value?: string };
@@ -49,6 +50,7 @@ describe('ManualIndicatorModalComponent', () => {
     indicatorDefnTitleCheck: jasmine.Spy;
     indicatorDefnSet: jasmine.Spy;
     indicatorDefnDelete: jasmine.Spy;
+    indicatorDefnGet: jasmine.Spy;
   };
   let dictionaryService: { getAutoAssignCode: jasmine.Spy; cancelAutoAssignCode: jasmine.Spy };
   let modalService: { show: jasmine.Spy };
@@ -56,6 +58,7 @@ describe('ManualIndicatorModalComponent', () => {
   let accessLogService: { addAuditLog: jasmine.Spy };
   let authenticationService: { isUserLoggedIn: jasmine.Spy };
   let helpService: { loadHelpDocument: jasmine.Spy };
+  let lockingService: jasmine.SpyObj<LockingService>;
 
   const call = <T = unknown>(name: string, ...args: unknown[]): T =>
     (component as unknown as Record<string, (...a: unknown[]) => T>)[name](...args);
@@ -104,6 +107,7 @@ describe('ManualIndicatorModalComponent', () => {
       indicatorDefnTitleCheck: jasmine.createSpy('indicatorDefnTitleCheck').and.returnValue(of(false)),
       indicatorDefnSet: jasmine.createSpy('indicatorDefnSet').and.returnValue(of({ OID: 42 })),
       indicatorDefnDelete: jasmine.createSpy('indicatorDefnDelete').and.returnValue(of({ OID: 42 })),
+      indicatorDefnGet: jasmine.createSpy('indicatorDefnGet').and.returnValue(of(null)),
     };
     dictionaryService = {
       getAutoAssignCode: jasmine.createSpy('getAutoAssignCode').and.returnValue(of('IND-001')),
@@ -129,6 +133,7 @@ describe('ManualIndicatorModalComponent', () => {
     accessLogService = { addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)) };
     authenticationService = { isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true) };
     helpService = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
+    lockingService = jasmine.createSpyObj<LockingService>('LockingService', ['removeLock']);
 
     await TestBed.configureTestingModule({
       imports: [ManualIndicatorModalComponent],
@@ -140,7 +145,7 @@ describe('ManualIndicatorModalComponent', () => {
         { provide: AccessLogService, useValue: accessLogService },
         { provide: AuthenticationService, useValue: authenticationService },
         { provide: HelpService, useValue: helpService },
-        { provide: LockingService, useValue: jasmine.createSpyObj('LockingService', ['removeLock']) },
+        { provide: LockingService, useValue: lockingService },
       ],
     })
       // The dialog is covered by its own spec; here it is an unknown element.
@@ -157,6 +162,11 @@ describe('ManualIndicatorModalComponent', () => {
 
     it('should create', () => {
       expect(component).toBeTruthy();
+    });
+
+    it('should expose its test ids and tag the dialog host', () => {
+      expect(component.testIds).toEqual(ManualIndicatorModalTestIds);
+      expect(fixture.nativeElement.querySelector(`[data-testid="${ManualIndicatorModalTestIds.dialog}"]`)).not.toBeNull();
     });
 
     it('should title the dialog for a new Manual Entry indicator', () => {
@@ -1085,5 +1095,341 @@ describe('ManualIndicatorModalComponent', () => {
       fixture.destroy();
       expect(allocation.observed).toBeFalse();
     });
+
+    it('should release the record lock when torn down by a logout', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(of({ OID: 42, Name: 'Falls', LockID: 5 }));
+      create(null, 42);
+      authenticationService.isUserLoggedIn.and.returnValue(false);
+      fixture.destroy();
+      expect(lockingService.removeLock).toHaveBeenCalledOnceWith(5);
+    });
+
+    it('should keep the record lock when its pill is merely switched away from', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(of({ OID: 42, Name: 'Falls', LockID: 5 }));
+      create(null, 42);
+      fixture.destroy();
+      expect(lockingService.removeLock).not.toHaveBeenCalled();
+    });
+
+    it('should keep tracking the newer message box when an older one closes', () => {
+      create();
+      component['form'].markAsDirty();
+      keepNextOpen = true;
+      let firstResult: boolean;
+      component.confirmClose().subscribe((v) => (firstResult = v));
+      keepNextOpen = true;
+      component.confirmClose().subscribe();
+      (shownRefs[0].onHidden as Subject<unknown>).next(undefined);
+      expect(firstResult).toBeFalse();
+      expect(component['messageRef'] as unknown).toBe(shownRefs[1]);
+      fixture.destroy();
+      expect(shownRefs[0].hide).not.toHaveBeenCalled();
+      expect(shownRefs[1].hide).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // EDIT-OPEN WITH RECORD LOCK (15.10b)
+  // ---------------------------------------------------------------------------
+
+  describe('loadExisting', () => {
+    const rule = (overrides: Partial<SmarTrackRules> = {}): SmarTrackRules => ({
+      OID: 42,
+      Name: 'Falls',
+      Code: 'IND-042',
+      IndicatorIdentifier: 'Falls title',
+      DisplaySymbol: 'days',
+      DisplaySymbolWhere: SmarTrackDisplayWhere.Before,
+      IndicatorRestrictions: [{ IndicatorRestrictions: { OID: 9, Name: 'Nine' } }],
+      LockID: 5,
+      Note: 'kept',
+      ...overrides,
+    } as SmarTrackRules);
+
+    it('should fetch the indicator with a lock and not allocate a code', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(of(rule()));
+      create(null, 42);
+      expect(indicatorService.indicatorDefnGet).toHaveBeenCalledOnceWith(42, false);
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+    });
+
+    it('should keep the modal busy while the fetch is in flight', () => {
+      const pending = new Subject<SmarTrackRules>();
+      indicatorService.indicatorDefnGet.and.returnValue(pending);
+      create(null, 42);
+      expect(component['saving']()).toBeTrue();
+      expect(component['canDelete']()).toBeFalse();
+      let result: boolean;
+      component.confirmClose().subscribe((v) => (result = v));
+      expect(result).toBeFalse();
+      pending.next(rule());
+      expect(component['saving']()).toBeFalse();
+      expect(component['canDelete']()).toBeTrue();
+    });
+
+    describe('applyExisting', () => {
+      beforeEach(() => {
+        indicatorService.indicatorDefnGet.and.returnValue(of(rule()));
+        create(null, 42);
+      });
+
+      it('should fill the form from the record, pristine', () => {
+        expect(control('Header.Name').value).toBe('Falls');
+        expect(control('Header.Code').value).toBe('IND-042');
+        expect(control('Header.Title').value).toBe('Falls title');
+        expect(control('Body.DisplaySymbol').value).toBe('days');
+        expect(control('Body.DisplaySymbolWhere').value).toBe(SmarTrackDisplayWhere.Before);
+        expect(component['displayWhere']()).toBe(SmarTrackDisplayWhere.Before);
+        expect(component['restrictions']()).toEqual([{ IndicatorRestrictions: { OID: 9, Name: 'Nine' } }]);
+        expect(component['form'].dirty).toBeFalse();
+        expect(component['readOnly']()).toBeFalse();
+        expect(component['form'].enabled).toBeTrue();
+      });
+
+      it('should title the dialog with the saved name', () => {
+        expect(component['title']()).toBe('Falls');
+      });
+
+      it('should hold the lock and accept the saved header as checked', () => {
+        expect(component.heldLockId()).toBe(5);
+        expect(component['checks'].lastName).toBe('Falls');
+        expect(component['checks'].lastCode).toBe('IND-042');
+        expect(component['checks'].lastTitle).toBe('Falls title');
+        expect(component['canDelete']()).toBeTrue();
+      });
+
+      it('should log an Access entry without DataSaved', () => {
+        expect(accessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Access, 0, jasmine.any(Object));
+        const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+        expect(log.DataSaved).toBeFalse();
+        expect(log.OID).toBe(42);
+        expect(log.FocusName).toBe('Falls');
+      });
+
+      it('should save over the loaded record, sending its lock, and release the lock', () => {
+        call('onSave');
+        const p = indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules & { Note: string };
+        expect(p.OID).toBe(42);
+        expect(p.LockID).toBe(5);
+        expect(p.LockMessage).toBe('');
+        expect(p.Note).toBe('kept');
+        expect(p.DisplaySymbolWhere).toBe(SmarTrackDisplayWhere.Before);
+        expect(lockingService.removeLock).toHaveBeenCalledOnceWith(5);
+        expect(closed).toEqual([true]);
+      });
+
+      it('should release the lock on discard, only once', () => {
+        component.discard();
+        component['releaseLock']();
+        expect(lockingService.removeLock).toHaveBeenCalledOnceWith(5);
+        expect(component.heldLockId()).toBe(0);
+      });
+
+      it('should carry the record, lock and read-only state in the snapshot', () => {
+        const snap = component.snapshot();
+        expect(snap.oid).toBe(42);
+        expect(snap.lockId).toBe(5);
+        expect(snap.readOnly).toBeFalse();
+        expect(snap.baseRecord).toEqual(rule());
+      });
+    });
+
+    it('should fall back to defaults for a record with missing members', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(of({ LockID: 3 } as SmarTrackRules));
+      create(null, 42);
+      expect(control('Header.Name').value).toBe('');
+      expect(control('Header.Code').value).toBe('');
+      expect(control('Header.Title').value).toBe('');
+      expect(control('Body.DisplaySymbol').value).toBe('');
+      expect(component['displayWhere']()).toBe(SmarTrackDisplayWhere.After);
+      expect(control('Body.DisplaySymbolWhere').value).toBe(SmarTrackDisplayWhere.After);
+      expect(component['restrictions']()).toEqual([]);
+      expect(component['title']()).toBe('Manual Entry Indicator');
+      expect(component.heldLockId()).toBe(3);
+    });
+
+    it('should open editable without a lock when the server sends neither lock nor message', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(of(rule({ LockID: undefined, LockMessage: undefined })));
+      create(null, 42);
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(component['readOnly']()).toBeFalse();
+      expect(component.heldLockId()).toBe(0);
+    });
+
+    it('should not treat a blank lock message as contention', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(of(rule({ LockID: 0, LockMessage: '   ' })));
+      create(null, 42);
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(control('Header.Name').value).toBe('Falls');
+    });
+
+    it('should warn and close when the indicator cannot be found', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(of(null));
+      create(null, 42);
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'Indicator Definition',
+        'The indicator could not be found.',
+        'warning'
+      );
+      expect(closed).toEqual([false]);
+      expect(component['saving']()).toBeFalse();
+    });
+
+    it('should report a failed fetch and close', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(throwError(() => new Error('500')));
+      create(null, 42);
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'Indicator Definition',
+        'The indicator could not be opened.',
+        'error'
+      );
+      expect(closed).toEqual([false]);
+      expect(component['saving']()).toBeFalse();
+    });
+
+    describe('lock contention', () => {
+      const locked = (): SmarTrackRules => rule({ LockID: 0, LockMessage: 'Locked by JSMITH' });
+
+      it('should announce the lock with the server message, ignoring backdrop clicks', () => {
+        indicatorService.indicatorDefnGet.and.returnValue(of(locked()));
+        answers = ['Cancel'];
+        create(null, 42);
+        const shown = lastShown();
+        expect(shown.title).toBe('Record is Locked');
+        expect(shown.message).toContain('Locked by JSMITH');
+        expect(shown.buttons).toEqual(['Cancel', 'oaro']);
+        expect(shown.ignoreBackdropClick).toBeTrue();
+      });
+
+      it('should close on Cancel without releasing any lock', () => {
+        indicatorService.indicatorDefnGet.and.returnValue(of(locked()));
+        answers = ['Cancel'];
+        create(null, 42);
+        expect(closed).toEqual([false]);
+        expect(lockingService.removeLock).not.toHaveBeenCalled();
+        expect(indicatorService.indicatorDefnGet).toHaveBeenCalledTimes(1);
+      });
+
+      describe('Open as Read-Only', () => {
+        beforeEach(() => {
+          indicatorService.indicatorDefnGet.and.returnValues(of(locked()), of(rule({ LockID: 0 })));
+          answers = ['oaro'];
+          create(null, 42);
+        });
+
+        it('should re-fetch without a lock', () => {
+          expect(indicatorService.indicatorDefnGet.calls.allArgs()).toEqual([
+            [42, false],
+            [42, true],
+          ]);
+          expect(closed).toEqual([]);
+        });
+
+        it('should open read-only with the form disabled and no lock held', () => {
+          expect(component['readOnly']()).toBeTrue();
+          expect(component['form'].disabled).toBeTrue();
+          expect(component.heldLockId()).toBe(0);
+          expect(control('Header.Name').value).toBe('Falls');
+          expect(component['canDelete']()).toBeFalse();
+        });
+
+        it('should ignore Save', () => {
+          call('onSave');
+          expect(indicatorService.indicatorDefnNameCheck).not.toHaveBeenCalled();
+          expect(indicatorService.indicatorDefnSet).not.toHaveBeenCalled();
+        });
+
+        it('should ignore Delete', () => {
+          call('onDelete');
+          expect(indicatorService.indicatorDefnDelete).not.toHaveBeenCalled();
+        });
+
+        it('should show no errors for its disabled fields', () => {
+          component['submitted'] = true;
+          control('Header.Name').setValue('');
+          expect(call<{ name: string }>('errors').name).toBe('');
+        });
+
+        it('should carry the read-only state in the snapshot', () => {
+          expect(component.snapshot().readOnly).toBeTrue();
+          expect(component.snapshot().lockId).toBe(0);
+        });
+      });
+
+      it('should not ask again when the read-only fetch comes back without a lock', () => {
+        indicatorService.indicatorDefnGet.and.returnValues(of(locked()), of(locked()));
+        answers = ['oaro'];
+        create(null, 42);
+        expect(modalService.show).toHaveBeenCalledTimes(1);
+        expect(component['readOnly']()).toBeTrue();
+      });
+    });
+  });
+
+  describe('restored draft of an existing indicator', () => {
+    const base = { OID: 42, Name: 'Saved name', Note: 'kept' } as SmarTrackRules;
+    const existingDraft = (overrides: Partial<ManualIndicatorDraft> = {}): ManualIndicatorDraft => ({
+      oid: 42,
+      formValue: { Header: { Name: 'Edited', Code: 'IND-042', Title: '' } },
+      baseRecord: base,
+      lockId: 9,
+      ...overrides,
+    });
+
+    it('should re-use the lock it holds instead of fetching again', () => {
+      create(existingDraft());
+      expect(indicatorService.indicatorDefnGet).not.toHaveBeenCalled();
+      expect(component.heldLockId()).toBe(9);
+    });
+
+    it('should title the dialog with the saved name, not the edited one', () => {
+      create(existingDraft());
+      expect(component['title']()).toBe('Saved name');
+    });
+
+    it('should save over the stored record with its lock', () => {
+      create(existingDraft());
+      call('onSave');
+      const p = indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules & { Note: string };
+      expect(p.Note).toBe('kept');
+      expect(p.LockID).toBe(9);
+      expect(p.Name).toBe('Edited');
+      expect(lockingService.removeLock).toHaveBeenCalledOnceWith(9);
+    });
+
+    it('should restore read-only with the form disabled', () => {
+      create(existingDraft({ readOnly: true, lockId: undefined }));
+      expect(component['readOnly']()).toBeTrue();
+      expect(component['form'].disabled).toBeTrue();
+      expect(component['canDelete']()).toBeFalse();
+      expect(component.heldLockId()).toBe(0);
+    });
+
+    it('should stay editable when the draft is not read-only', () => {
+      create(existingDraft({ readOnly: false }));
+      expect(component['readOnly']()).toBeFalse();
+      expect(component['form'].enabled).toBeTrue();
+    });
+
+    it('should fall back to the generic title for a stored record without a name', () => {
+      create(existingDraft({ baseRecord: { OID: 42 } as SmarTrackRules }));
+      expect(component['title']()).toBe('Manual Entry Indicator');
+    });
+
+    it('should leave the saved name blank without a stored record', () => {
+      create(existingDraft({ baseRecord: undefined }));
+      expect(component['savedName']()).toBe('');
+      expect(component.snapshot().baseRecord).toBeNull();
+    });
+  });
+
+  it('should audit a delete with a blank name when the Name control is empty', () => {
+    create({ formValue: { Header: { Name: 'Falls', Code: 'IND-042', Title: '' } } }, 42);
+    control('Header.Name').setValue(null);
+    call('onDelete');
+    const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+    expect(log.Action).toBe(AccessLogAction.Delete);
+    expect(log.FocusName).toBe('');
+    expect(closed).toEqual([true]);
   });
 });

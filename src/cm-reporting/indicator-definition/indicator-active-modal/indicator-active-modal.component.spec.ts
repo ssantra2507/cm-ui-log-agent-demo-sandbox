@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 
 import { IndicatorActiveModalComponent } from './indicator-active-modal.component';
+import { IndicatorActiveModalTestIds } from './indicator-active-modal.testids';
 
 describe('IndicatorActiveModalComponent', () => {
   let component: IndicatorActiveModalComponent;
@@ -26,39 +27,44 @@ describe('IndicatorActiveModalComponent', () => {
     }).compileComponents();
   });
 
+  it('exposes the test ids', () => {
+    setup(true);
+    expect(component.testIds).toEqual(IndicatorActiveModalTestIds);
+  });
+
   it('shows the activate copy', () => {
     setup(true);
-    expect(el('indicator-active-title').textContent).toContain('Activate rule');
-    expect(el('indicator-active-message').textContent).toContain('included in the next scheduled processing run');
-    expect((el('indicator-active-confirm') as HTMLElement & { text: string }).text).toBe('Activate');
-    expect(el('indicator-active-confirm').classList).not.toContain('iam-confirm--warning');
+    expect(el(IndicatorActiveModalTestIds.title).textContent).toContain('Activate rule');
+    expect(el(IndicatorActiveModalTestIds.message).textContent).toContain('included in the next scheduled processing run');
+    expect((el(IndicatorActiveModalTestIds.confirm) as HTMLElement & { text: string }).text).toBe('Activate');
+    expect(el(IndicatorActiveModalTestIds.confirm).classList).not.toContain('iam-confirm--warning');
   });
 
   it('shows the deactivate copy with the warning button', () => {
     setup(false);
-    expect(el('indicator-active-title').textContent).toContain('Deactivate rule');
-    expect(el('indicator-active-message').textContent).toContain('excluded from scheduled background processing');
-    expect((el('indicator-active-confirm') as HTMLElement & { text: string }).text).toBe('Deactivate');
-    expect(el('indicator-active-confirm').classList).toContain('iam-confirm--warning');
+    expect(el(IndicatorActiveModalTestIds.title).textContent).toContain('Deactivate rule');
+    expect(el(IndicatorActiveModalTestIds.message).textContent).toContain('excluded from scheduled background processing');
+    expect((el(IndicatorActiveModalTestIds.confirm) as HTMLElement & { text: string }).text).toBe('Deactivate');
+    expect(el(IndicatorActiveModalTestIds.confirm).classList).toContain('iam-confirm--warning');
   });
 
   it('confirms and hides on the confirm button', () => {
     setup(true);
-    el('indicator-active-confirm').click();
+    el(IndicatorActiveModalTestIds.confirm).click();
     expect(component.confirmed).toBeTrue();
     expect(modalRef.hide).toHaveBeenCalled();
   });
 
   it('hides without confirming on Cancel', () => {
     setup(false);
-    el('indicator-active-cancel').click();
+    el(IndicatorActiveModalTestIds.cancel).click();
     expect(component.confirmed).toBeFalse();
     expect(modalRef.hide).toHaveBeenCalled();
   });
 
   it('hides without confirming on the close icon', () => {
     setup(true);
-    el('indicator-active-close').click();
+    el(IndicatorActiveModalTestIds.close).click();
     expect(component.confirmed).toBeFalse();
     expect(modalRef.hide).toHaveBeenCalled();
   });
@@ -71,32 +77,32 @@ describe('IndicatorActiveModalComponent', () => {
     beforeEach(() => setup(false));
 
     it('pads the header 16px by 24px', () => {
-      expect(padding(getComputedStyle(el('indicator-active-modal').querySelector('.iam-header') as HTMLElement))).toBe(
+      expect(padding(getComputedStyle(el(IndicatorActiveModalTestIds.modal).querySelector('.iam-header') as HTMLElement))).toBe(
         '16px 24px 16px 24px',
       );
     });
 
     it('pads the message 20px by 24px with relaxed 14px text', () => {
-      const s = style('indicator-active-message');
+      const s = style(IndicatorActiveModalTestIds.message);
       expect(padding(s)).toBe('20px 24px 20px 24px');
       expect(s.fontSize).toBe('14px');
       expect(s.lineHeight).toBe('22.75px');
     });
 
     it('pads the footer 16px by 24px with a 12px button gap', () => {
-      const s = getComputedStyle(el('indicator-active-modal').querySelector('.iam-footer') as HTMLElement);
+      const s = getComputedStyle(el(IndicatorActiveModalTestIds.modal).querySelector('.iam-footer') as HTMLElement);
       expect(padding(s)).toBe('16px 24px 16px 24px');
       expect(s.columnGap).toBe('12px');
     });
 
     it('renders a bold 16px title', () => {
-      const s = style('indicator-active-title');
+      const s = style(IndicatorActiveModalTestIds.title);
       expect(s.fontSize).toBe('16px');
       expect(s.fontWeight).toBe('700');
     });
 
     it('gives the close icon a 4px rounded hit area', () => {
-      const s = style('indicator-active-close');
+      const s = style(IndicatorActiveModalTestIds.close);
       expect(padding(s)).toBe('4px 4px 4px 4px');
       expect(s.borderRadius).toBe('4px');
       expect(s.cursor).toBe('pointer');

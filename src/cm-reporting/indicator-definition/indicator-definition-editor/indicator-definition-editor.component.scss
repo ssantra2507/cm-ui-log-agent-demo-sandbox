@@ -368,7 +368,16 @@ cm-indicator-definition-editor {
     line-height: 1.5;
   }
 
+  // Prototype: the info icon sits right after the indicator name, not at the row's end.
+  .idd-rate-term-line {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
   .idd-rate-info-btn {
+    flex: 0 0 auto;
     align-self: center;
   }
 

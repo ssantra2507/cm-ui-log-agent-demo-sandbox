@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Directive, EventEmitter, forwardRef, NO_ERRORS_SCHEMA, Output } from '@angular/core';
+import { Component, Directive, EventEmitter, forwardRef, inject, NO_ERRORS_SCHEMA, Output } from '@angular/core';
 import { ComponentFixture, fakeAsync, flushMicrotasks, TestBed } from '@angular/core/testing';
 import {
   ControlValueAccessor,
@@ -19,6 +19,7 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MANUAL_NOTES_MAX } from 'src/cm-model/indicator-definition';
 import { ManualIndicatorDialogComponent } from './manual-indicator-dialog.component';
+import { ManualIndicatorDialogTestIds } from './manual-indicator-dialog.testids';
 
 /** Stands in for `cm-text`: a value accessor with no outputs, so `(onblur)` binds as a DOM event. */
 @Directive({
@@ -32,14 +33,25 @@ class StubTextDirective implements ControlValueAccessor {
   registerOnTouched(): void {}
 }
 
-/** Stands in for `cm-dictionary`, including its `changed` output. */
-@Directive({
+/** Stands in for `cm-dictionary` (a component, so the `#restrictionDict` query resolves to it), with its `changed` output. */
+@Component({
   selector: 'cm-dictionary',
   standalone: true,
+  template: '',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubDictionaryDirective), multi: true }],
 })
 class StubDictionaryDirective implements ControlValueAccessor {
+  /** When set, the stub starts out already pointing its search at the dialog's lookup. */
+  static presetLookup = false;
   @Output() changed = new EventEmitter<DictTerm>();
+  openDictionarySearch: unknown;
+
+  constructor() {
+    if (StubDictionaryDirective.presetLookup) {
+      this.openDictionarySearch = inject(ManualIndicatorDialogComponent)['restrictionLookupFn'];
+    }
+  }
+
   writeValue(): void {}
   registerOnChange(): void {}
   registerOnTouched(): void {}
@@ -107,6 +119,10 @@ describe('ManualIndicatorDialogComponent', () => {
 
     it('should create', () => {
       expect(component).toBeTruthy();
+    });
+
+    it('should expose its test ids', () => {
+      expect(component.testIds).toEqual(ManualIndicatorDialogTestIds);
     });
 
     it('should default its inputs', () => {
@@ -364,6 +380,15 @@ describe('ManualIndicatorDialogComponent', () => {
       expect(removed).toEqual([]);
     });
 
+    it('should treat a Save with no selection data as nothing checked', () => {
+      component['openRestrictionLookup']();
+      lookupContent.selectedData = undefined;
+      lookupContent.isClosedByXButton = false;
+      modalHide.next(null);
+      expect(added).toEqual([]);
+      expect(removed).toEqual([1, 2]);
+    });
+
     it('should change nothing when closed with X', () => {
       component['openRestrictionLookup']();
       closeLookup([{ OID: 9, Name: 'Nine' }] as DictTerm[], true);
@@ -384,8 +409,8 @@ describe('ManualIndicatorDialogComponent', () => {
       fixture.detectChanges();
       cancelled = 0;
       component.cancelled.subscribe(() => cancelled++);
-      backdrop = el('indicator-definition-manual-backdrop');
-      dialog = el('indicator-definition-manual-dialog');
+      backdrop = el(ManualIndicatorDialogTestIds.manualBackdrop);
+      dialog = el(ManualIndicatorDialogTestIds.manualDialog);
     });
 
     it('should cancel when the press and the click are both on the backdrop', () => {
@@ -443,13 +468,14 @@ describe('ManualIndicatorDialogComponent', () => {
       expect(fixture.nativeElement.querySelector('#manualIndicatorTitle').textContent.trim()).toBe(
         'New Manual Entry Indicator'
       );
+      expect(el(ManualIndicatorDialogTestIds.manualTitle).textContent.trim()).toBe('New Manual Entry Indicator');
     });
 
     it('should emit cancelled from the close icon', () => {
       fixture.detectChanges();
       let cancelled = 0;
       component.cancelled.subscribe(() => cancelled++);
-      el('indicator-definition-manual-close').dispatchEvent(new Event('click'));
+      el(ManualIndicatorDialogTestIds.manualClose).dispatchEvent(new Event('click'));
       expect(cancelled).toBe(1);
     });
 
@@ -457,7 +483,7 @@ describe('ManualIndicatorDialogComponent', () => {
       fixture.detectChanges();
       let cancelled = 0;
       component.cancelled.subscribe(() => cancelled++);
-      el('indicator-definition-manual-cancel').dispatchEvent(new Event('click'));
+      el(ManualIndicatorDialogTestIds.manualCancel).dispatchEvent(new Event('click'));
       expect(cancelled).toBe(1);
     });
 
@@ -465,7 +491,7 @@ describe('ManualIndicatorDialogComponent', () => {
       fixture.detectChanges();
       let saved = 0;
       component.saved.subscribe(() => saved++);
-      el('indicator-definition-manual-save').dispatchEvent(new Event('click'));
+      el(ManualIndicatorDialogTestIds.manualSave).dispatchEvent(new Event('click'));
       expect(saved).toBe(1);
     });
 
@@ -474,7 +500,7 @@ describe('ManualIndicatorDialogComponent', () => {
         fixture.detectChanges();
         let help = 0;
         component.help.subscribe(() => help++);
-        el('indicator-definition-manual-help').dispatchEvent(new Event('click'));
+        el(ManualIndicatorDialogTestIds.manualHelp).dispatchEvent(new Event('click'));
         expect(help).toBe(1);
       });
 
@@ -482,8 +508,8 @@ describe('ManualIndicatorDialogComponent', () => {
         fixture.detectChanges();
         let deleted = 0;
         component.deleted.subscribe(() => deleted++);
-        expect(el('indicator-definition-manual-delete').hasAttribute('disabled')).toBeTrue();
-        el('indicator-definition-manual-delete').dispatchEvent(new Event('click'));
+        expect(el(ManualIndicatorDialogTestIds.manualDelete).hasAttribute('disabled')).toBeTrue();
+        el(ManualIndicatorDialogTestIds.manualDelete).dispatchEvent(new Event('click'));
         expect(deleted).toBe(0);
       });
 
@@ -492,8 +518,8 @@ describe('ManualIndicatorDialogComponent', () => {
         fixture.detectChanges();
         let deleted = 0;
         component.deleted.subscribe(() => deleted++);
-        expect(el('indicator-definition-manual-delete').hasAttribute('disabled')).toBeFalse();
-        el('indicator-definition-manual-delete').dispatchEvent(new Event('click'));
+        expect(el(ManualIndicatorDialogTestIds.manualDelete).hasAttribute('disabled')).toBeFalse();
+        el(ManualIndicatorDialogTestIds.manualDelete).dispatchEvent(new Event('click'));
         expect(deleted).toBe(1);
       });
 
@@ -503,8 +529,8 @@ describe('ManualIndicatorDialogComponent', () => {
         fixture.detectChanges();
         let deleted = 0;
         component.deleted.subscribe(() => deleted++);
-        expect(el('indicator-definition-manual-delete').hasAttribute('disabled')).toBeTrue();
-        el('indicator-definition-manual-delete').dispatchEvent(new Event('click'));
+        expect(el(ManualIndicatorDialogTestIds.manualDelete).hasAttribute('disabled')).toBeTrue();
+        el(ManualIndicatorDialogTestIds.manualDelete).dispatchEvent(new Event('click'));
         expect(deleted).toBe(0);
       });
     });
@@ -512,19 +538,19 @@ describe('ManualIndicatorDialogComponent', () => {
     it('should hide Save when read-only', () => {
       fixture.componentRef.setInput('readOnly', true);
       fixture.detectChanges();
-      expect(el('indicator-definition-manual-save')).toBeNull();
-      expect(el('indicator-definition-manual-cancel')).not.toBeNull();
+      expect(el(ManualIndicatorDialogTestIds.manualSave)).toBeNull();
+      expect(el(ManualIndicatorDialogTestIds.manualCancel)).not.toBeNull();
     });
 
     it('should disable Save while saving', () => {
       fixture.componentRef.setInput('saving', true);
       fixture.detectChanges();
-      expect(el('indicator-definition-manual-save').hasAttribute('disabled')).toBeTrue();
+      expect(el(ManualIndicatorDialogTestIds.manualSave).hasAttribute('disabled')).toBeTrue();
     });
 
     it('should not disable Save when not saving', () => {
       fixture.detectChanges();
-      expect(el('indicator-definition-manual-save').hasAttribute('disabled')).toBeFalse();
+      expect(el(ManualIndicatorDialogTestIds.manualSave).hasAttribute('disabled')).toBeFalse();
     });
 
     it('should emit the blur outputs from the header fields', () => {
@@ -534,9 +560,9 @@ describe('ManualIndicatorDialogComponent', () => {
       component.codeBlur.subscribe(() => calls.push('code'));
       component.titleBlur.subscribe(() => calls.push('title'));
 
-      el('indicator-definition-name').dispatchEvent(new CustomEvent('onblur'));
-      el('indicator-definition-code').dispatchEvent(new CustomEvent('onblur'));
-      el('indicator-definition-title').dispatchEvent(new CustomEvent('onblur'));
+      el(ManualIndicatorDialogTestIds.name).dispatchEvent(new CustomEvent('onblur'));
+      el(ManualIndicatorDialogTestIds.code).dispatchEvent(new CustomEvent('onblur'));
+      el(ManualIndicatorDialogTestIds.title).dispatchEvent(new CustomEvent('onblur'));
 
       expect(calls).toEqual(['name', 'code', 'title']);
     });
@@ -545,7 +571,7 @@ describe('ManualIndicatorDialogComponent', () => {
       fixture.detectChanges();
       const emitted: SmarTrackDisplayWhere[] = [];
       component.displayWhereChange.subscribe((v) => emitted.push(v));
-      el('indicator-definition-display-where').dispatchEvent(
+      el(ManualIndicatorDialogTestIds.displayWhere).dispatchEvent(
         new CustomEvent('symplvalue', { detail: SmarTrackDisplayWhere.Before })
       );
       expect(emitted).toEqual([SmarTrackDisplayWhere.Before]);
@@ -553,10 +579,10 @@ describe('ManualIndicatorDialogComponent', () => {
 
     it('should mark the radio group disabled only when read-only', () => {
       fixture.detectChanges();
-      expect(el('indicator-definition-display-where').hasAttribute('disabled')).toBeFalse();
+      expect(el(ManualIndicatorDialogTestIds.displayWhere).hasAttribute('disabled')).toBeFalse();
       fixture.componentRef.setInput('readOnly', true);
       fixture.detectChanges();
-      expect(el('indicator-definition-display-where').hasAttribute('disabled')).toBeTrue();
+      expect(el(ManualIndicatorDialogTestIds.displayWhere).hasAttribute('disabled')).toBeTrue();
     });
 
     it('should emit restrictionAdded when the lookup picks a term', () => {
@@ -580,24 +606,42 @@ describe('ManualIndicatorDialogComponent', () => {
       expect(options.initialState.seedValue).toBe('abc');
     });
 
+    it('should leave a dictionary that already uses the multi-select lookup untouched', () => {
+      StubDictionaryDirective.presetLookup = true;
+      try {
+        // A fresh dialog, so the stub is constructed while the preset is on.
+        fixture.destroy();
+        fixture = TestBed.createComponent(ManualIndicatorDialogComponent);
+        component = fixture.componentInstance;
+        fixture.componentRef.setInput('form', buildForm());
+        fixture.detectChanges();
+        const dict = component['restrictionDict']() as unknown as StubDictionaryDirective;
+        expect(dict).toBe(fixture.debugElement.query(By.directive(StubDictionaryDirective)).componentInstance);
+        expect(dict.openDictionarySearch).toBe(component['restrictionLookupFn']);
+      } finally {
+        StubDictionaryDirective.presetLookup = false;
+      }
+    });
+
     describe('restriction chips', () => {
       it('should render no chips when there are no restrictions', () => {
         fixture.detectChanges();
-        expect(el('indicator-definition-restriction-chips')).toBeNull();
+        expect(el(ManualIndicatorDialogTestIds.restrictionChips)).toBeNull();
       });
 
       it('should render one chip per restriction', () => {
         fixture.componentRef.setInput('restrictions', [restriction(1), restriction(2)]);
         fixture.detectChanges();
-        expect(el('indicator-definition-restriction-chip-0')).not.toBeNull();
-        expect(el('indicator-definition-restriction-chip-1')).not.toBeNull();
-        expect(el('indicator-definition-restriction-chip-2')).toBeNull();
+        expect(el(`${ManualIndicatorDialogTestIds.restrictionChip}-0`)).not.toBeNull();
+        expect(el(`${ManualIndicatorDialogTestIds.restrictionChip}-1`)).not.toBeNull();
+        expect(el(`${ManualIndicatorDialogTestIds.restrictionChip}-2`)).toBeNull();
+        expect(el(`${ManualIndicatorDialogTestIds.restrictionName}-1`).textContent.trim()).toBe('R2');
       });
 
       it('should show the selected count', () => {
         fixture.componentRef.setInput('restrictions', [restriction(1), restriction(2)]);
         fixture.detectChanges();
-        expect(el('indicator-definition-restriction-count').textContent.trim()).toBe('2 selected');
+        expect(el(ManualIndicatorDialogTestIds.restrictionCount).textContent.trim()).toBe('2 selected');
       });
 
       it('should emit restrictionRemoved with the removed card OID', () => {
@@ -605,7 +649,7 @@ describe('ManualIndicatorDialogComponent', () => {
         fixture.detectChanges();
         const removed: number[] = [];
         component.restrictionRemoved.subscribe((oid) => removed.push(oid));
-        el('indicator-definition-restriction-remove-1').click();
+        el(`${ManualIndicatorDialogTestIds.restrictionRemove}-1`).click();
         expect(removed).toEqual([2]);
       });
 
@@ -614,7 +658,7 @@ describe('ManualIndicatorDialogComponent', () => {
         fixture.detectChanges();
         const removed: number[] = [];
         component.restrictionRemoved.subscribe((oid) => removed.push(oid));
-        el('indicator-definition-restriction-remove-0').click();
+        el(`${ManualIndicatorDialogTestIds.restrictionRemove}-0`).click();
         expect(removed).toEqual([]);
       });
 
@@ -622,8 +666,8 @@ describe('ManualIndicatorDialogComponent', () => {
         fixture.componentRef.setInput('restrictions', [restriction(1)]);
         fixture.componentRef.setInput('readOnly', true);
         fixture.detectChanges();
-        expect(el('indicator-definition-restriction-chip-0')).not.toBeNull();
-        expect(el('indicator-definition-restriction-remove-0')).toBeNull();
+        expect(el(`${ManualIndicatorDialogTestIds.restrictionChip}-0`)).not.toBeNull();
+        expect(el(`${ManualIndicatorDialogTestIds.restrictionRemove}-0`)).toBeNull();
       });
     });
 
@@ -654,6 +698,11 @@ describe('ManualIndicatorDialogComponent', () => {
           'Symbol error',
           'Notes error',
         ]);
+        expect(el(ManualIndicatorDialogTestIds.nameError).textContent.trim()).toBe('Indicator name is required');
+        expect(el(ManualIndicatorDialogTestIds.codeError).textContent.trim()).toBe('Code is required');
+        expect(el(ManualIndicatorDialogTestIds.titleError).textContent.trim()).toBe('Title error');
+        expect(el(ManualIndicatorDialogTestIds.displaySymbolError).textContent.trim()).toBe('Symbol error');
+        expect(el(ManualIndicatorDialogTestIds.notesError).textContent.trim()).toBe('Notes error');
       });
 
       it('should render only the messages that are set', () => {
@@ -667,18 +716,18 @@ describe('ManualIndicatorDialogComponent', () => {
       it('should show the current length against the limit', () => {
         form.get('Body.Notes').setValue('hello');
         fixture.detectChanges();
-        expect(el('indicator-definition-notes-count').textContent.trim()).toBe(`5/${MANUAL_NOTES_MAX}`);
+        expect(el(ManualIndicatorDialogTestIds.notesCount).textContent.trim()).toBe(`5/${MANUAL_NOTES_MAX}`);
       });
 
       it('should not flag the counter below the limit', () => {
         fixture.detectChanges();
-        expect(el('indicator-definition-notes-count').classList).not.toContain('manual-indicator-count--max');
+        expect(el(ManualIndicatorDialogTestIds.notesCount).classList).not.toContain('manual-indicator-count--max');
       });
 
       it('should flag the counter at the limit', () => {
         form.get('Body.Notes').setValue('x'.repeat(MANUAL_NOTES_MAX));
         fixture.detectChanges();
-        expect(el('indicator-definition-notes-count').classList).toContain('manual-indicator-count--max');
+        expect(el(ManualIndicatorDialogTestIds.notesCount).classList).toContain('manual-indicator-count--max');
       });
     });
   });

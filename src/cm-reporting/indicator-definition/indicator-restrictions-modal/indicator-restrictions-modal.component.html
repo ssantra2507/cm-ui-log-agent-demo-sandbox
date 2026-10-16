@@ -1,13 +1,13 @@
-<div class="restriction-modal" data-testid="indicator-restrictions-modal">
+<div class="restriction-modal" [attr.data-testid]="testIds.modal">
   <!-- Header -->
   <div class="restriction-modal__header">
-    <h2 class="restriction-modal__title">Select restrictions</h2>
+    <h2 class="restriction-modal__title" [attr.data-testid]="testIds.title">Select restrictions</h2>
     <sympl-icon-button
       icon="si-x"
       size="sm"
       type="button"
       aria-label="Close"
-      data-testid="indicator-restrictions-close"
+      [attr.data-testid]="testIds.close"
       (click)="close()"
     ></sympl-icon-button>
   </div>
@@ -21,7 +21,7 @@
         placeholder="Search…"
         [(ngModel)]="searchText"
         (ngModelChange)="applyFilters()"
-        data-testid="indicator-restrictions-search"
+        [attr.data-testid]="testIds.search"
         #searchInput
       />
     </div>
@@ -33,21 +33,21 @@
       <div
         class="restriction-item"
         (click)="toggleItem(item)"
-        [attr.data-testid]="'indicator-restrictions-item-' + item.OID"
+        [attr.data-testid]="testIds.item + '-' + item.OID"
       >
         <input
           type="checkbox"
           [checked]="isSelected(item.OID)"
           (click)="$event.stopPropagation(); toggleItem(item)"
-          [attr.data-testid]="'indicator-restrictions-checkbox-' + item.OID"
+          [attr.data-testid]="testIds.checkbox + '-' + item.OID"
         />
         <div class="restriction-item__content">
-          <div class="restriction-item__name">{{ item.Name }}</div>
-          <div class="restriction-item__category">{{ item.Category }}</div>
+          <div class="restriction-item__name" [attr.data-testid]="testIds.name + '-' + item.OID">{{ item.Name }}</div>
+          <div class="restriction-item__category" [attr.data-testid]="testIds.category + '-' + item.OID">{{ item.Category }}</div>
         </div>
       </div>
     } @empty {
-      <div class="restriction-empty">No restrictions found</div>
+      <div class="restriction-empty" [attr.data-testid]="testIds.empty">No restrictions found</div>
     }
   </div>
 
@@ -56,14 +56,14 @@
     <sympl-secondary-button
       type="button"
       text="Cancel"
-      data-testid="indicator-restrictions-cancel"
+      [attr.data-testid]="testIds.cancel"
       (click)="close()"
     ></sympl-secondary-button>
     <sympl-primary-button
       type="button"
       text="Add restrictions"
       [attr.disabled]="readOnly ? true : null"
-      data-testid="indicator-restrictions-select"
+      [attr.data-testid]="testIds.select"
       (click)="ok()"
     ></sympl-primary-button>
   </div>

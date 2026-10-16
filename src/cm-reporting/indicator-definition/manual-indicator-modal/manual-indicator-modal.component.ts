@@ -51,6 +51,7 @@ import {
 } from 'src/cm-model/indicator-definition';
 import { IndicatorHeaderChecks, patternValidator } from '../indicator-header-checks';
 import { ManualIndicatorDialogComponent } from '../manual-indicator-dialog/manual-indicator-dialog.component';
+import { ManualIndicatorModalTestIds } from './manual-indicator-modal.testids';
 
 /** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
 const DELETE_CONFIRM_MSG = 'Delete this indicator and all of its summary data?';
@@ -77,6 +78,8 @@ const DELETE_CONFIRM_MSG = 'Delete this indicator and all of its summary data?';
   providers: [CMValidators],
 })
 export class ManualIndicatorModalComponent implements OnInit {
+  /** Test IDs for e2e testing */
+  public readonly testIds = ManualIndicatorModalTestIds;
   readonly functionCode = input<MidasFunctions>(MidasFunctions.STDF);
   /** A draft the host stored when its pill was switched away from; restored instead of a fresh open. */
   readonly draft = input<ManualIndicatorDraft | null>(null);

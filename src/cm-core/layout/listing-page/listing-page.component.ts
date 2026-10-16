@@ -89,6 +89,8 @@ export class ListingPageComponent {
    */
   public pageTitle = input.required<string>();
   public subtitle = input<string>();
+  /** Optional count line under the toolbar (e.g. "12 results"); nothing renders when empty. */
+  public resultCount = input<string>();
 
   public columns = input.required<ListingColumn[]>();
   public rows = input.required<readonly unknown[]>();
@@ -97,10 +99,12 @@ export class ListingPageComponent {
   public search = input<ListingSearch | null>(null);
   public actions = input<ListingAction[]>([]);
   public rowMenu = input<ListingRowMenuItem[]>([]);
-  public rowActionMode = input<'menu' | 'button' | 'none'>('menu');
+  public rowActionMode = input<'menu' | 'button' | 'icons' | 'none'>('menu');
 
   public paging = input<ListingPaging | null>(null);
   public loading = input<boolean>(false);
+  /** Opt-in: double-clicking a data row emits `rowActivate`, like clicking the primary link cell. */
+  public rowDblClickActivate = input<boolean>(false);
   public sort = input<ListingSort | null>(null);
 
   // ---- outputs ----
@@ -263,6 +267,28 @@ export class ListingPageComponent {
   public onRowActivate(row: unknown): void {
     this.selected = row;
     this.rowActivate.emit(row);
+  }
+
+  /**
+   * DevExtreme `onRowDblClick` — emits `rowActivate` so double-clicking anywhere on a data row
+   * opens the record, identical to clicking the primary (link-type) cell.
+   *
+   * The link cell already fires `rowActivate` on single-click, so if the double-click lands on
+   * that cell the first click has already started the action; we suppress the redundant emission
+   * by checking whether the event target is inside a `.listing-link` button.
+   *
+   * Opt-in via `rowDblClickActivate`; a no-op otherwise, so other hosts of this page are unaffected.
+   */
+  public onDblClickRow(event: { data?: unknown; rowType?: string; event?: Event }): void {
+    if (!this.rowDblClickActivate() || event?.rowType !== 'data') {
+      return;
+    }
+    const target = event?.event?.target as HTMLElement | null;
+    // Ignore interactive controls: the link cell (first click already activated), row menu/action buttons, tags.
+    if (target?.closest('.listing-link, .actions-column, .dx-command-edit, sympl-quick-menu, sympl-tertiary-button, sympl-tag, button, a, input')) {
+      return;
+    }
+    this.onRowActivate(event.data);
   }
 
   /**

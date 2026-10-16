@@ -218,13 +218,12 @@ export class SmartrackConditionBuilderComponent {
     this.emit(true);
   }
 
+  /** Same gate as Add condition: a new grouping waits until every existing condition is complete. */
   canAddGroup(): boolean {
-    return !this.readOnly();
-
+    return !this.readOnly() && this.canAddCondition();
   }
 
   addGroup(): void {
-
     const root = this.root();
     if (!root || !this.canAddGroup()) {
       return;
