@@ -104,7 +104,7 @@ import { findInTrees } from './services/link-rules';
 import {
   ConditionRequest,
   CriterionMove,
-  RecordSelectionPanelComponent, 
+  RecordSelectionPanelComponent,
 } from './components/record-selection-panel/record-selection-panel.component';
 import { CanvasChange, ReportCanvasComponent } from './components/report-canvas/report-canvas.component';
 import { OrderByModalComponent } from './components/report-canvas/components/order-by-modal/order-by-modal.component';
