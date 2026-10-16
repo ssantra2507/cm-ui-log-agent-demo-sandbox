@@ -6,6 +6,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { RDE_HELP_TEXT_MAX_LENGTH, RdeParametersData } from '../rde-parameters.constants';
+import { FieldHelpTabTestIds } from './field-help-tab.testids';
 
 /**
  * Remote Data Entry Parameters — Field help tab.
@@ -25,6 +26,9 @@ import { RDE_HELP_TEXT_MAX_LENGTH, RdeParametersData } from '../rde-parameters.c
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class FieldHelpTabComponent extends MidasTabComponent<RdeParametersData> {
+  readonly testIds: Readonly<Record<string, string>> = FieldHelpTabTestIds;
+
+
   protected readonly helpTextMaxLength = RDE_HELP_TEXT_MAX_LENGTH;
 
   /** The three prompt help texts, in legacy `cboField` order. "Affected individual" persists as

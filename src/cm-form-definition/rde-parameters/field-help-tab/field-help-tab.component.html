@@ -14,6 +14,7 @@
           [override]="false"
           [viewonly]="isInquiry"
           [commentRows]="4"
+          [attr.data-testid]="testIds.helpText + '-' + field.control"
         ></cm-comment>
         @if (theForm.get(field.control)?.hasError('maxlength')) {
         <span class="d-block text-invalid pt-1">Cannot exceed {{ helpTextMaxLength }} characters.</span>
@@ -37,6 +38,7 @@
           [override]="false"
           [viewonly]="isInquiry"
           [commentRows]="8"
+          [attr.data-testid]="testIds.generalInstructions"
         ></cm-comment>
         @if (theForm.get('RDEGeneralInstructions')?.hasError('maxlength')) {
         <span class="d-block text-invalid pt-1">Cannot exceed {{ helpTextMaxLength }} characters.</span>

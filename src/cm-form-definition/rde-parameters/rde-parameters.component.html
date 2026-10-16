@@ -9,6 +9,7 @@
       [showComments]="false"
       [showHelp]="true"
       [helpDocumentKey]="helpDocumentKey"
+      [attr.data-testid]="testIds.header"
     ></cm-form-header>
 
     <div class="no-padding fill-available alloybody form-background">
@@ -23,17 +24,20 @@
               has-extended-separator="false"
               #cmAlloyTabs
               (selectedTabWithInfo)="onTabSelect($event)"
+              [attr.data-testid]="testIds.tabs"
             >
               <sympl-tab
                 [name]="tabNames[RdeParametersTabs.Parameters]"
                 disabled="false"
                 [icon]="isTabValid(tabKeys.parameters) ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.parametersTab"
               >
                 <div class="form-section-nonmodal">
                   <cm-rde-parameters-parameters-tab
                     [theForm]="theForm"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
+                    [attr.data-testid]="testIds.parametersTabContent"
                   ></cm-rde-parameters-parameters-tab>
                 </div>
               </sympl-tab>
@@ -41,12 +45,14 @@
                 [name]="tabNames[RdeParametersTabs.FieldHelp]"
                 disabled="false"
                 [icon]="isTabValid(tabKeys.fieldHelp) ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.fieldHelpTab"
               >
                 <div class="form-section-nonmodal">
                   <cm-rde-parameters-field-help-tab
                     [theForm]="theForm"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
+                    [attr.data-testid]="testIds.fieldHelpTabContent"
                   ></cm-rde-parameters-field-help-tab>
                 </div>
               </sympl-tab>
@@ -61,4 +67,9 @@
 <!-- Bottom bar — shared cm-form-footer: Cancel -> Save -> Save & close. There is no inquiry code, so
      never a Close button. [disabled] stays at its default false: gating goes through updateFormValidity ->
      processInvalidSave, which names the failing tab and field (Save is never disabled by default). -->
-<cm-form-footer [mode]="'edit'" (save)="saveForm($event === true)" (cancelled)="onFooterCancel()"></cm-form-footer>
+<cm-form-footer
+  [mode]="'edit'"
+  (save)="saveForm($event === true)"
+  (cancelled)="onFooterCancel()"
+  [attr.data-testid]="testIds.footer"
+></cm-form-footer>

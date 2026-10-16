@@ -6,6 +6,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { RDE_SECTION_DESCRIPTION_MAX_LENGTH, RdeParametersData } from '../rde-parameters.constants';
+import { ParametersTabTestIds } from './parameters-tab.testids';
 
 /**
  * Remote Data Entry Parameters — Parameters tab.
@@ -29,6 +30,9 @@ import { RDE_SECTION_DESCRIPTION_MAX_LENGTH, RdeParametersData } from '../rde-pa
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ParametersTabComponent extends MidasTabComponent<RdeParametersData> {
+  readonly testIds: Readonly<Record<string, string>> = ParametersTabTestIds;
+
+
   protected readonly descriptionMaxLength = RDE_SECTION_DESCRIPTION_MAX_LENGTH;
 
   constructor() {

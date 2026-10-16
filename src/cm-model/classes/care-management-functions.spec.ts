@@ -423,4 +423,47 @@ describe('CareManagementFunctions', () => {
       ).toEqual(['/risk-mgmt/event', MidasFunctions.RE, 222, 111, 333, 'NONPT']);
     });
   });
+
+  describe('Remote Data Entry Parameters function entries', () => {
+    it('registers RDEP as a default-route function that no longer opens the retired modal', () => {
+      const rdep = cmFunctions.getFavoriteListDataForItem(MidasFunctions.RDEP);
+      expect(rdep?.ClickAction).toBe('openDefaultRouteFunction');
+      expect(rdep?.LookupOptions).toBeUndefined();
+    });
+
+    it('keeps " Entry" in the RDEP display name (exempt from the Entry/Inquiry strip)', () => {
+      const rdep = cmFunctions.getFavoriteListDataForItem(MidasFunctions.RDEP);
+      expect(rdep?.DisplayName).toBe('Remote Data Entry Parameters');
+    });
+
+    it('declares RDEP as an edit function with no inquiry code', () => {
+      expect(cmFunctions.editFunctions).toContain(MidasFunctions.RDEP);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.RDEP)).toBe('' as MidasFunctions);
+      expect(CMFunctionsTree.RdeParameters.IDView).toBeUndefined();
+    });
+
+    it('resolves the module function from the RDEP code', () => {
+      expect(cmFunctions.getFunctionFromFunctionCode(MidasFunctions.RDEP)).toBe(CMFunctionsTree.RdeParameters);
+    });
+
+    it('is a System-level function with the fixed MIDAS lock node and global reference', () => {
+      expect(CMFunctionsTree.RdeParameters.FeatureLevel).toBe(FeatureLevel.System);
+      expect(CMFunctionsTree.RdeParameters.MidFMNumber).toBe(1);
+      expect(CMFunctionsTree.RdeParameters.GlobalReference).toEqual([MidasFunctions.RDEP]);
+    });
+
+    it('uses the function code as the pill key', () => {
+      expect(CMFunctionsTree.RdeParameters.GetPillKey(MidasFunctions.RDEP, 0)).toBe(MidasFunctions.RDEP);
+    });
+
+    it('routes to /formdefinition/rde-parameters/<code> (no double slash)', () => {
+      const route = CMFunctionsTree.RdeParameters.GetRouteParams(
+        CMFunctionsTree.RdeParameters.DefaultRoute,
+        MidasFunctions.RDEP,
+        0
+      );
+      expect(route).toEqual(['/formdefinition/rde-parameters', MidasFunctions.RDEP]);
+      expect(route.join('/')).toBe('/formdefinition/rde-parameters/RDEP');
+    });
+  });
 });

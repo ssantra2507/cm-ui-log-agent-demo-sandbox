@@ -741,31 +741,6 @@ describe('MenuService', () => {
     });
   });
 
-  // ─── openRemoteDataEntryParameterLookup ───────────────────────────────────
-
-  describe('openRemoteDataEntryParameterLookup', () => {
-    beforeEach(() => {
-      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-    });
-
-    it('should call originalEvent.preventDefault() when event.originalEvent exists', () => {
-      const preventSpy = jasmine.createSpy('preventDefault');
-      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { originalEvent: { preventDefault: preventSpy } });
-      expect(preventSpy).toHaveBeenCalled();
-    });
-
-    it('should call event.preventDefault() when event has no originalEvent', () => {
-      const preventSpy = jasmine.createSpy('preventDefault');
-      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { preventDefault: preventSpy });
-      expect(preventSpy).toHaveBeenCalled();
-    });
-
-    it('should call modalService.show', () => {
-      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { originalEvent: { preventDefault: () => {} } });
-      expect(mockModalService.show).toHaveBeenCalled();
-    });
-  });
-
   // ─── openEmployeeLookup ──────────────────────────────────────────────────
 
   describe('openEmployeeLookup', () => {

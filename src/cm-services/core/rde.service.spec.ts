@@ -366,12 +366,12 @@ describe('RdeService', () => {
           RDEEmployeeScreen: false,
           RDERiskDescription: 'Risk desc',
           RDEPatrelDescription: 'Patrel desc',
-          RDEEmployeeHealthDescription: 'EH desc',
+          RDEEmployeeDescription: 'EH desc',
         },
       });
       expect(svc.siteParameters.RDERiskDescription).toBe('Risk desc');
       expect(svc.siteParameters.RDEPatrelDescription).toBe('Patrel desc');
-      expect(svc.siteParameters.RDEEmployeeHealthDescription).toBe('EH desc');
+      expect(svc.siteParameters.RDEEmployeeDescription).toBe('EH desc');
     });
     it('should default RDERiskDescription and RDEPatrelDescription to empty when falsy', () => {
       TestBed.resetTestingModule();
@@ -380,7 +380,7 @@ describe('RdeService', () => {
       });
       expect(svc.siteParameters.RDERiskDescription).toBe('');
       expect(svc.siteParameters.RDEPatrelDescription).toBe('');
-      expect(svc.siteParameters.RDEEmployeeHealthDescription).toBe('');
+      expect(svc.siteParameters.RDEEmployeeDescription).toBe('');
     });
     it('should handle null formOptions without throwing and leave the defaults in place', () => {
       TestBed.resetTestingModule();

@@ -10,7 +10,12 @@
     <!-- Risk -->
     <div class="rde-parameters-section-row">
       <div>
-        <sympl-check-box label="Risk" formControlName="RDERiskScreen" [disabled]="isInquiry"></sympl-check-box>
+        <sympl-check-box
+          label="Risk"
+          formControlName="RDERiskScreen"
+          [disabled]="isInquiry"
+          [attr.data-testid]="testIds.riskCheckbox"
+        ></sympl-check-box>
       </div>
       <div class="rde-parameters-description">
         <label for="rdepRiskDescription" class="pb-1">Section description</label>
@@ -22,6 +27,7 @@
           [viewonly]="isInquiry"
           [commentRows]="3"
           [showCounter]="false"
+          [attr.data-testid]="testIds.riskDescription"
         ></cm-comment>
         @if (theForm.get('RDERiskDescription')?.hasError('maxlength')) {
         <span class="d-block text-invalid pt-1">Cannot exceed {{ descriptionMaxLength }} characters.</span>
@@ -36,6 +42,7 @@
           label="Patient Relations"
           formControlName="RDEPatrelScreen"
           [disabled]="isInquiry"
+          [attr.data-testid]="testIds.patrelCheckbox"
         ></sympl-check-box>
       </div>
       <div class="rde-parameters-description">
@@ -48,6 +55,7 @@
           [viewonly]="isInquiry"
           [commentRows]="3"
           [showCounter]="false"
+          [attr.data-testid]="testIds.patrelDescription"
         ></cm-comment>
         @if (theForm.get('RDEPatrelDescription')?.hasError('maxlength')) {
         <span class="d-block text-invalid pt-1">Cannot exceed {{ descriptionMaxLength }} characters.</span>
@@ -63,6 +71,7 @@
           label="Employee Health"
           formControlName="RDEEmployeeScreen"
           [disabled]="isInquiry"
+          [attr.data-testid]="testIds.employeeCheckbox"
         ></sympl-check-box>
       </div>
       <div class="rde-parameters-description">
@@ -75,6 +84,7 @@
           [viewonly]="isInquiry"
           [commentRows]="3"
           [showCounter]="false"
+          [attr.data-testid]="testIds.employeeDescription"
         ></cm-comment>
         @if (theForm.get('RDEEmployeeDescription')?.hasError('maxlength')) {
         <span class="d-block text-invalid pt-1">Cannot exceed {{ descriptionMaxLength }} characters.</span>

@@ -53,6 +53,7 @@ import {
   RdeParametersStorageEntity,
   RdeParametersTabs,
 } from './rde-parameters.constants';
+import { RdeParametersTestIds } from './rde-parameters.testids';
 
 /**
  * Remote Data Entry Parameters (RDEP) — parent container. Replaces the retired
@@ -96,6 +97,9 @@ export class RdeParametersComponent
   extends ModuleComponent<RdeParametersData, RdeParametersStorageEntity>
   implements OnInit, AfterViewInit
 {
+  readonly testIds: Readonly<Record<string, string>> = RdeParametersTestIds;
+
+
   private readonly destroyRef = inject(DestroyRef);
   private readonly formDefinitionService = inject(FormDefinitionService);
 
