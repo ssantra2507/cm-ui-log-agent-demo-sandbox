@@ -92,7 +92,7 @@ describe('indicator-definition-listing', () => {
   });
 
   describe('indicatorListParameters', () => {
-    it('should build the lookup parameters without MaxToReturn by default', () => {
+    it('should build the lookup parameters without SearchColumn or MaxToReturn by default', () => {
       expect(indicatorListParameters('fall', 25)).toEqual({
         Filter: DictFilter.IndicatorDefnList,
         FilterParameter: '^',
@@ -259,9 +259,9 @@ describe('indicator-definition-listing', () => {
       expect(takeIndicatorCopySource(901).from).toEqual({ OID: 7, Name: 'Falls', Code: 'FALL' });
     });
 
-    it('should stash an empty object for a missing source', () => {
+    it('should stash an empty source for a missing source', () => {
       stashIndicatorCopySource(901, null);
-      expect(sessionStorage.getItem('IndicatorDefinitionCopy|901')).toBe('{"source":{},"from":null}');
+      expect(JSON.parse(sessionStorage.getItem('IndicatorDefinitionCopy|901'))).toEqual({ source: {}, from: null });
     });
 
     it('should return null for no nonce or a malformed entry', () => {

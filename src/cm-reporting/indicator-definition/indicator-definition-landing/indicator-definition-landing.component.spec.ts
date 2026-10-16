@@ -907,17 +907,18 @@ describe('IndicatorDefinitionLandingComponent', () => {
       expect(indicatorService.indicatorDefnCopy).not.toHaveBeenCalled();
     });
 
-    it('should stash the copy and open a new editor pill', () => {
+    it('should stash the copy with its source term and open a new editor pill', () => {
       const source = { TypeOfRule: SmarTrackRuleType.Rate, Name: 'Copy' };
+      const row = listRow(4);
       indicatorService.indicatorDefnCopy.and.returnValue(of(source));
-      call('onRowMenu', { id: 'copy', row: listRow(4) });
+      call('onRowMenu', { id: 'copy', row });
       const [, fn, segment] = router.navigate.calls.mostRecent().args[0];
       expect(fn).toBe(MidasFunctions.STDF);
       const match = /^new-Rate-(\d+)$/.exec(segment);
       expect(match).toBeTruthy();
       expect(JSON.parse(sessionStorage.getItem(`IndicatorDefinitionCopy|${match[1]}`))).toEqual({
         source,
-        from: { OID: 4, Name: 'Ind 4', Code: 'C4' },
+        from: { OID: row.OID, Name: row.Name, Code: row.Code },
       });
       expect(component['loading']()).toBeFalse();
     });

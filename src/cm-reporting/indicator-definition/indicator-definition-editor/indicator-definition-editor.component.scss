@@ -7,14 +7,6 @@ cm-indicator-definition-editor {
     flex: 1 1 auto;
     height: auto;
   }
-
-  > cm-form-footer {
-    flex: 0 0 auto;
-
-    .lower-button-bar {
-      position: static !important;
-    }
-  }
 }
 
 .indicator-definition-editor {
@@ -28,7 +20,10 @@ cm-indicator-definition-editor {
   }
 
   .idd-content {
-    padding: 1.5rem 3.5rem;
+    // Extra bottom padding clears the `position: fixed` cm-form-footer band (styles.scss's
+    // `.lower-button-bar { bottom: 2.38rem }` plus its own height), the same clearance the other
+    // shared-footer forms reserve - e.g. Surgery's `padding-bottom: 2rem`.
+    padding: 1.5rem 3.5rem 5.5rem;
   }
 
   .idd-header {
@@ -257,6 +252,10 @@ cm-indicator-definition-editor {
     margin-top: 0.5rem;
     font-size: 0.75rem;
     color: var(--alloy-alias-color-text-subtle);
+  }
+
+  .form-icon-wrapper {
+    position: relative;
   }
 
   .idd-lookup {

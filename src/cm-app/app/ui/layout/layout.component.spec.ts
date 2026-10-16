@@ -23,6 +23,7 @@ describe('LayoutComponent', () => {
   const assignmentRulesSidebar$ = new BehaviorSubject<boolean>(false);
   const reassignedReviewsSidebar$ = new BehaviorSubject<boolean>(false);
   const workAssignmentSidebar$ = new BehaviorSubject<boolean>(false);
+  const indicatorDefinitionSidebar$ = new BehaviorSubject<boolean>(false);
 
   const authServiceMock: any = {
     isAuthenticated: jasmine.createSpy('isAuthenticated').and.returnValue(true),
@@ -71,6 +72,10 @@ describe('LayoutComponent', () => {
       .createSpy('getWorkAssignmentSidebarStatus')
       .and.returnValue(workAssignmentSidebar$.asObservable()),
     setWorkAssignmentSidebarStatus: jasmine.createSpy('setWorkAssignmentSidebarStatus'),
+    getIndicatorDefinitionSidebarStatus: jasmine
+      .createSpy('getIndicatorDefinitionSidebarStatus')
+      .and.returnValue(indicatorDefinitionSidebar$.asObservable()),
+    requestIndicatorDefinitionAction: jasmine.createSpy('requestIndicatorDefinitionAction'),
   };
 
   const coreServiceMock = {};
@@ -106,6 +111,8 @@ describe('LayoutComponent', () => {
     sidebarCommentServiceMock.setAssignmentRulesSidebarStatus.calls.reset();
     sidebarCommentServiceMock.setReassignedReviewsSidebarStatus.calls.reset();
     sidebarCommentServiceMock.setWorkAssignmentSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.requestIndicatorDefinitionAction.calls.reset();
+    sidebarCommentServiceMock.requestIndicatorDefinitionAction.and.stub();
     routerMock.url = '/home';
 
     // Reset BehaviorSubjects
@@ -116,6 +123,7 @@ describe('LayoutComponent', () => {
     assignmentRulesSidebar$.next(false);
     reassignedReviewsSidebar$.next(false);
     workAssignmentSidebar$.next(false);
+    indicatorDefinitionSidebar$.next(false);
 
     await TestBed.configureTestingModule({
       declarations: [LayoutComponent],
@@ -386,6 +394,63 @@ describe('LayoutComponent', () => {
       });
     });
 
+    describe('indicator definition sidebar subscription', () => {
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should track the panel and open the sidebar when status is true', () => {
+        indicatorDefinitionSidebar$.next(true);
+        expect(component['indicatorDefinitionEnabled']).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should keep sidebarPrevEnabled when the panel opens over an open sidebar', () => {
+        component['sidebarPrevEnabled'] = true;
+        indicatorDefinitionSidebar$.next(true);
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+
+      it('should close the sidebar when the panel closes and the sidebar was not open before', () => {
+        indicatorDefinitionSidebar$.next(true);
+        component['sidebarPrevEnabled'] = false;
+        authServiceMock.setSideBarState.calls.reset();
+        indicatorDefinitionSidebar$.next(false);
+        expect(component['indicatorDefinitionEnabled']).toBeFalse();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        expect(component['sidebarPrevEnabled']).toBeFalse();
+      });
+
+      it('should leave the sidebar open (Favorites) when the panel closes and the sidebar was open before', () => {
+        indicatorDefinitionSidebar$.next(true);
+        component['sidebarPrevEnabled'] = true;
+        authServiceMock.setSideBarState.calls.reset();
+        indicatorDefinitionSidebar$.next(false);
+        expect(component['indicatorDefinitionEnabled']).toBeFalse();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalledWith(false, false);
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+
+      it('should show Favorites on the first toggler click while the panel is open', () => {
+        indicatorDefinitionSidebar$.next(true);
+        component['sidebarPrevEnabled'] = false;
+        sidebarCommentServiceMock.requestIndicatorDefinitionAction.and.callFake(() => indicatorDefinitionSidebar$.next(false));
+        authServiceMock.setSideBarState.calls.reset();
+
+        component.onSidebarTogglerClicked();
+
+        expect(sidebarCommentServiceMock.requestIndicatorDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
+        expect(component['indicatorDefinitionEnabled']).toBeFalse();
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalledWith(false, false);
+        expect(authServiceMock.setSideBarState.calls.mostRecent().args).toEqual([true, false]);
+      });
+    });
+
     describe('updateRouteFlags on init and navigation', () => {
       it('should set isQualityManagementRoute when URL includes qualitymanagement', fakeAsync(() => {
         routerMock.url = '/qualitymanagement/review';
@@ -632,6 +697,41 @@ describe('LayoutComponent', () => {
       component.onSidebarTogglerClicked();
       expect(component['pendingFavouritesOpen']).toBeTrue();
       expect(sidebarCommentServiceMock.requestCloseCrossTabSidebar).toHaveBeenCalled();
+    });
+
+    it('should open the sidebar and request an indicator definition close when the panel is open and prev was false', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = false;
+      component['indicatorDefinitionEnabled'] = true;
+      component['sidebarPrevEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      expect(sidebarCommentServiceMock.requestIndicatorDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
+      expect(component['pendingFavouritesOpen']).toBeFalse();
+    });
+
+    it('should only request an indicator definition close when the panel is open and prev was true', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = false;
+      component['indicatorDefinitionEnabled'] = true;
+      component['sidebarPrevEnabled'] = true;
+      authServiceMock.setSideBarState.calls.reset();
+      component.onSidebarTogglerClicked();
+      expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      expect(sidebarCommentServiceMock.requestIndicatorDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+    });
+
+    it('should not touch the indicator definition panel when it is closed', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = false;
+      component['indicatorDefinitionEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(sidebarCommentServiceMock.requestIndicatorDefinitionAction).not.toHaveBeenCalled();
     });
 
     it('should call toggleSideNav and flip sidebarPrevEnabled when no sidebars are enabled', () => {

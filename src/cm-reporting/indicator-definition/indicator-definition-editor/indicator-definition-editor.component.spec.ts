@@ -118,6 +118,13 @@ describe('IndicatorDefinitionEditorComponent', () => {
     component.ngOnInit();
   };
 
+  /** A new indicator whose name was accepted, so the auto code 'IND-1' has been allocated. */
+  const initNamed = (segment: string | null = 'new-Count-5', name = 'Falls'): void => {
+    init(segment);
+    h('Name').setValue(name);
+    c().checkName(false).subscribe();
+  };
+
   /** Answers the oldest open message box; `undefined` closes it with no ref content at all. */
   const answer = (value?: string): void => {
     const msg = pending.shift();
@@ -430,7 +437,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
   });
 
   describe('ngOnInit', () => {
-    it('disables route reuse, clears the patient and allocates a code for a new type', () => {
+    it('disables route reuse, clears the patient and opens a new type without a code', () => {
       init('new-Sum-7');
       expect(routerMock.routeReuseStrategy.shouldReuseRoute()).toBeFalse();
       expect(patientService.clearPatient).toHaveBeenCalled();
@@ -438,9 +445,9 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(c().ruleType()).toBe(SmarTrackRuleType.Sum);
       expect(c().nonce).toBe(7);
       expect(c().isNewRecord).toBeTrue();
-      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136);
-      expect(h('Code').value).toBe('IND-1');
-      expect(c().pendingAutoCode).toBe('IND-1');
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+      expect(h('Code').value).toBe('');
+      expect(c().pendingAutoCode).toBe('');
       expect(c().accessLogAdd).toHaveBeenCalledWith(
         AccessLogAction.Access,
         jasmine.anything(),
@@ -513,7 +520,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(indicatorService.indicatorDefnGet).toHaveBeenCalledWith(42, false);
     });
 
-    it('applies a copy source handed over by nonce', () => {
+    it('applies a copy source handed over by nonce and waits for a name before allocating a code', () => {
       sessionStorage.setItem(
         'IndicatorDefinitionCopy|5',
         JSON.stringify({
@@ -527,6 +534,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(h('Title').value).toBe('');
       expect(b('CopyFrom').value?.OID).toBe(3);
       expect(component.theForm.dirty).toBeTrue();
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
     });
 
     it('resets the untouched new form to pristine on the next tick', fakeAsync(() => {
@@ -603,9 +611,22 @@ describe('IndicatorDefinitionEditorComponent', () => {
 
       it('continues as a fresh open when nothing was stored', () => {
         stored = null;
-        init('new-Count-5');
+        create('new-Count-5');
+        const resetPristine = spyOn(c(), 'resetPristine');
+        component.ngOnInit();
         expect(c().accessLogAdd).not.toHaveBeenCalled();
-        expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
+        expect(resetPristine).toHaveBeenCalled();
+        expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+      });
+
+      it('does not allocate a code for a restored new pill whose name is still blank', () => {
+        stored = {
+          ruleType: SmarTrackRuleType.Count,
+          formValue: { Header: { Name: '  ', Code: '', Title: '' }, Body: {} },
+        };
+        init('new-Count-5');
+        expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+        expect(h('Code').value).toBe('');
       });
 
       it('restores a pill and re-allocates a missing code', () => {
@@ -761,20 +782,27 @@ describe('IndicatorDefinitionEditorComponent', () => {
 
   describe('ngOnDestroy and cleanupPage', () => {
     it('cancels the allocated code on a logout teardown', () => {
-      init();
+      initNamed();
       authenticationService.isUserLoggedIn.and.returnValue(false);
       component.ngOnDestroy();
       expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136, 'IND-1');
     });
 
-    it('keeps the code when the pill is only left in the background', () => {
+    it('has nothing to cancel on a logout teardown when no name was entered', () => {
       init();
+      authenticationService.isUserLoggedIn.and.returnValue(false);
+      component.ngOnDestroy();
+      expect(dictionaryService.cancelAutoAssignCode).not.toHaveBeenCalled();
+    });
+
+    it('keeps the code when the pill is only left in the background', () => {
+      initNamed();
       component.ngOnDestroy();
       expect(dictionaryService.cancelAutoAssignCode).not.toHaveBeenCalled();
     });
 
     it('does not cancel again after a cleanup', () => {
-      init();
+      initNamed();
       component.cleanupPage();
       dictionaryService.cancelAutoAssignCode.calls.reset();
       authenticationService.isUserLoggedIn.and.returnValue(false);
@@ -790,15 +818,15 @@ describe('IndicatorDefinitionEditorComponent', () => {
     });
 
     it('cleanupPage releases the code and the given lock', () => {
-      init();
+      initNamed();
       component.cleanupPage(17);
-      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalled();
+      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136, 'IND-1');
       expect(lockingService.removeLock).toHaveBeenCalledWith(17);
       expect(component.pageCleanup).toBeTrue();
     });
 
     it('releaseAutoCode swallows a cancel failure and is idempotent', () => {
-      init();
+      initNamed();
       dictionaryService.cancelAutoAssignCode.and.returnValue(throwError(() => new Error('x')));
       expect(() => c().releaseAutoCode()).not.toThrow();
       c().releaseAutoCode();
@@ -818,7 +846,10 @@ describe('IndicatorDefinitionEditorComponent', () => {
     it('ignores a blank or failed allocation', () => {
       dictionaryService.getAutoAssignCode.and.returnValue(of(null));
       init();
+      c().allocateAutoCode();
+      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
       expect(h('Code').value).toBe('');
+      expect(c().pendingAutoCode).toBe('');
       dictionaryService.getAutoAssignCode.and.returnValue(throwError(() => new Error('x')));
       c().allocateAutoCode();
       expect(c().pendingAutoCode).toBe('');
@@ -907,6 +938,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
 
       it('does not re-allocate when a code is pending', () => {
         indicatorService.indicatorDefnNameCheck.and.returnValue(of('Other term'));
+        c().pendingAutoCode = 'IND-1';
         h('Code').setValue('');
         dictionaryService.getAutoAssignCode.calls.reset();
         h('Name').setValue('Falls');
@@ -934,10 +966,77 @@ describe('IndicatorDefinitionEditorComponent', () => {
         answer(undefined);
         expect(result).toBeFalse();
       });
+
+      describe('auto code after the name is entered', () => {
+        it('allocates the code once a unique name is accepted', () => {
+          expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+          h('Name').setValue('Falls');
+          c().checkName().subscribe();
+          expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledOnceWith(Dictionary.SmarTrackRules136);
+          expect(h('Code').value).toBe('IND-1');
+          expect(c().pendingAutoCode).toBe('IND-1');
+          expect(c().lastCode).toBe('');
+        });
+
+        it('allocates the code when the name field is blurred', () => {
+          h('Name').setValue('Falls');
+          c().onNameBlur();
+          expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledTimes(1);
+          expect(h('Code').value).toBe('IND-1');
+        });
+
+        it('does not allocate for a blank or invalid name', () => {
+          h('Name').setValue('   ');
+          c().checkName().subscribe();
+          h('Name').setValue('a^b');
+          c().checkName().subscribe();
+          expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+          expect(h('Code').value).toBe('');
+        });
+
+        it('does not allocate while a duplicate name is only flagged on blur', () => {
+          indicatorService.indicatorDefnNameCheck.and.returnValue(of('Other term'));
+          h('Name').setValue('Falls');
+          c().onNameBlur();
+          expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+        });
+
+        it('does not allocate when a duplicate name is declined', () => {
+          indicatorService.indicatorDefnNameCheck.and.returnValue(of('Other term'));
+          h('Name').setValue('Falls');
+          c().checkName().subscribe();
+          answer('no');
+          expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+        });
+
+        it('keeps a code the user typed before the name', () => {
+          h('Code').setValue('MY1');
+          h('Name').setValue('Falls');
+          c().checkName().subscribe();
+          expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+          expect(h('Code').value).toBe('MY1');
+        });
+
+        it('allocates only once when the name is changed again', () => {
+          h('Name').setValue('Falls');
+          c().checkName().subscribe();
+          h('Name').setValue('Falls v2');
+          c().checkName().subscribe();
+          expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledTimes(1);
+          expect(h('Code').value).toBe('IND-1');
+        });
+
+        it('does not allocate for a saved record', () => {
+          c().oid = 42;
+          h('Name').setValue('Falls');
+          c().checkName().subscribe();
+          expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+        });
+      });
     });
 
     describe('checkCode', () => {
-      beforeEach(() => init());
+      beforeEach(() => initNamed());
 
       it('trims, releases a replaced auto code and accepts a unique code', () => {
         h('Code').setValue(' NEW1 ');

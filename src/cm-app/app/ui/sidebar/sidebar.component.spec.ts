@@ -3238,16 +3238,18 @@ describe('SidebarComponent', () => {
     });
 
     describe('Indicator definition', () => {
-      it('shows the drawer and collapses the sidebar it opened', () => {
+      it('toggles the drawer and leaves the sidebar open/close decision to the layout', () => {
+        const toggleVisibility = spyOn(component as any, 'toggleSidebarVisibility');
         component.registerSidebarIndicatorDefinition();
-        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
 
         indicatorDefinitionSidebarStatusSubject.next(true);
         expect(component.showIndicatorDefinition).toBeTrue();
+        expect(toggleVisibility).toHaveBeenCalledWith(true);
 
         indicatorDefinitionSidebarStatusSubject.next(false);
         expect(component.showIndicatorDefinition).toBeFalse();
-        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        expect(toggleVisibility).toHaveBeenCalledWith(false);
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
       });
     });
 

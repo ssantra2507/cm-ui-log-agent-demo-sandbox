@@ -2248,9 +2248,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public registerSidebarIndicatorDefinition(): void {
     this.subSink.sink = this.sidebarCommentStatus.getIndicatorDefinitionSidebarStatus().subscribe((status: boolean) => {
-      if (!status && this.showIndicatorDefinition) {
-        this.authenticationService?.setSideBarState(false, false);
-      }
       this.showIndicatorDefinition = status;
       this.toggleSidebarVisibility(status);
     });
