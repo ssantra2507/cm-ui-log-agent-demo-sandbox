@@ -60,7 +60,7 @@ export const hcmCaseManagementSettingsRoutes: Routes = [
     data: {
       templateConfig: {
         dictionary: DictionaryEnum.QMReviewTemplates,
-        title: 'QM Review Template',
+        title: 'QM Review Templates',
         apiService: 'qm',
         functionCode: MidasFunctions.QART,
         multiSelectConfig: {

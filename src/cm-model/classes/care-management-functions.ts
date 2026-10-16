@@ -2053,7 +2053,7 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'QM Review Template',
+      DisplayName: 'QM Review Templates',
       FunctionCode: MidasFunctions.QART,
       ClickAction: 'routerLink',
       ActionArgs: ['/case-management-settings/qm-review-templates'],
