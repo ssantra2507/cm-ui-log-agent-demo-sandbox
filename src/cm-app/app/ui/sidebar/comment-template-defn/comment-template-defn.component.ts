@@ -456,6 +456,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   }
 
   closePanel(): void {
-    this.closed.emit();
+    // Request close via service so main component can check for unsaved changes
+    this.sidebarCommentStatus.requestCommentTemplateClose();
   }
 }

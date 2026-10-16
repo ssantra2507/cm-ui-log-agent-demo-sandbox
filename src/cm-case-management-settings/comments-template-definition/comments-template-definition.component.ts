@@ -15,7 +15,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { catchError, forkJoin, map, Observable, of, switchMap, take, tap } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, Subject, switchMap, take, tap } from 'rxjs';
 import {
   AccessLog,
   AccessLogAction,
@@ -171,6 +171,9 @@ export class CommentsTemplateDefinitionComponent
 
   /** Store the initial template state when panel opens to detect actual changes */
   private initialTemplateState: CommentTemplateSidebarDetails | null = null;
+
+  /** Emits when save completes successfully - used for save-then-navigate flows */
+  private saveCompleted$ = new Subject<void>();
 
   readonly filteredTemplates = computed(() => {
     const term = this.search().trim().toLowerCase();
@@ -405,6 +408,10 @@ export class CommentsTemplateDefinitionComponent
     this.subSink.sink = this.sidebarCommentsService.commentTemplateCodeRequest$.subscribe(() => {
       this.assignCodeForNewTemplate();
     });
+
+    this.subSink.sink = this.sidebarCommentsService.commentTemplateCloseRequest$.subscribe(() => {
+      this.handleCloseRequest();
+    });
   }
 
   /**
@@ -457,8 +464,27 @@ export class CommentsTemplateDefinitionComponent
   }
 
   cancelForm(): void {
-    this.purgeSelf();
-    this.router.navigate([this.getReturnRoute()]);
+    if (this.isDirty()) {
+      this.confirmDiscardChanges(() => {
+        this.closePanel();
+        this.purgeSelf();
+        this.router.navigate([this.getReturnRoute()]);
+      });
+    } else {
+      this.purgeSelf();
+      this.router.navigate([this.getReturnRoute()]);
+    }
+  }
+
+  /** Handles close request from sidebar (Cancel button or X click) */
+  private handleCloseRequest(): void {
+    if (this.isDirty()) {
+      this.confirmDiscardChanges(() => {
+        this.closePanel();
+      });
+    } else {
+      this.closePanel();
+    }
   }
 
   loadHelpDocument(): void {
@@ -486,12 +512,23 @@ export class CommentsTemplateDefinitionComponent
   /** Paging away leaves the edited row off screen, so the drawer closes with the page change. */
   onPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
     const detail = event?.detail ?? {};
-    this.ngZone.run(() => {
-      this.currentPage.set(detail.page ?? detail.current ?? 1);
-      this.overflowOID.set(null);
-      this.closePanel();
-      this.loadVisibleDetails();
-    });
+    if (this.isDirty()) {
+      this.confirmDiscardChanges(() => {
+        this.ngZone.run(() => {
+          this.currentPage.set(detail.page ?? detail.current ?? 1);
+          this.overflowOID.set(null);
+          this.closePanel();
+          this.loadVisibleDetails();
+        });
+      });
+    } else {
+      this.ngZone.run(() => {
+        this.currentPage.set(detail.page ?? detail.current ?? 1);
+        this.overflowOID.set(null);
+        this.closePanel();
+        this.loadVisibleDetails();
+      });
+    }
   }
 
   toggleSort(): void {
@@ -562,6 +599,18 @@ export class CommentsTemplateDefinitionComponent
 
   /** Opens the drawer for a row, fetching its detail first when the grid has only the summary. */
   openEditPanel(row: TemplateRow): void {
+    // Check if there are unsaved changes before opening a different template
+    if (this.isDirty() && this.editingOID() !== row.OID) {
+      this.confirmDiscardChanges(() => {
+        this.proceedToOpenPanel(row);
+      });
+      return;
+    }
+    this.proceedToOpenPanel(row);
+  }
+
+  /** Actually opens the edit panel after dirty check passes */
+  private proceedToOpenPanel(row: TemplateRow): void {
     this.subSink.sink = this.ensureDetail(row).subscribe((detailed) => {
       if (!detailed) {
         return;
@@ -767,6 +816,7 @@ export class CommentsTemplateDefinitionComponent
                         isNew ? `"${name}" has been created.` : `"${name}" has been updated.`,
                         'success'
                       );
+                      this.saveCompleted$.next();
                       this.closePanel();
                     }),
                     map(() => true)
@@ -918,6 +968,69 @@ export class CommentsTemplateDefinitionComponent
         return of(false);
       })
     );
+  }
+
+  /**
+   * Shows a confirmation modal when the user attempts to navigate away with unsaved changes.
+   * @param onConfirm Callback to execute if the user chooses to discard changes or after successful save
+   */
+  private confirmDiscardChanges(onConfirm: () => void): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'Would you like to save your changes before closing this page?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
+          },
+          {
+            text: 'Save Changes',
+            value: 'Save',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+    modalOptions.ignoreBackdropClick = true;
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+
+    this.subSink.sink = this.modalService.onHidden
+      .pipe(
+        take(1),
+        tap(() => {
+          if (modalRef.content?.value === 'Discard') {
+            onConfirm();
+          } else if (modalRef.content?.value === 'Save') {
+            // Get current form data from sidebar and save it
+            const details = this.sidebarCommentsService.commentTemplateDetails.value || this.lastKnownTemplateData;
+            if (details) {
+              const saveRequest: CommentTemplateSaveRequest = {
+                name: details.name ?? '',
+                code: details.code ?? '',
+                functions: details.functions ?? [],
+                prompts: details.prompts ?? [],
+                allServices: details.allServices ?? false,
+              };
+              // Save and wait for completion before proceeding
+              this.subSink.sink = this.saveCompleted$.pipe(take(1)).subscribe(() => {
+                onConfirm();
+              });
+              this.savePanel(saveRequest);
+            } else {
+              // No details to save, just close
+              onConfirm();
+            }
+          }
+        })
+      )
+      .subscribe();
   }
 
   // ── Persistence ─────────────────────────────────────────────────────────────

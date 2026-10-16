@@ -412,6 +412,17 @@ export class SidebarCommentsService {
     this.#commentTemplateCodeRequest.next();
   }
 
+  readonly #commentTemplateCloseRequest = new Subject<void>();
+  readonly commentTemplateCloseRequest$ = this.#commentTemplateCloseRequest.asObservable();
+
+  /**
+   * Drawer requests to close (user clicked Cancel/X). The main component will check for unsaved changes
+   * and show a confirmation modal if needed before actually closing.
+   */
+  requestCommentTemplateClose(): void {
+    this.#commentTemplateCloseRequest.next();
+  }
+
   readonly #commentTemplateCodeAssigned = new Subject<string>();
   readonly commentTemplateCodeAssigned$ = this.#commentTemplateCodeAssigned.asObservable();
 
