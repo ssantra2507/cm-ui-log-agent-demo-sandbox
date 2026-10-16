@@ -201,6 +201,13 @@ export const DOCUMENT_SPECIAL_FIELDS: readonly DocumentSpecialField[] = [
   { type: ReportItemType.SpecialFieldTracer, text: 'Tracer' },
 ];
 
+/** The three Print special fields the `DataType` getter resolves to a date/time type instead of `String` (`ReportItem.vb:126-135`). */
+const SPECIAL_FIELD_DATA_TYPES: Partial<Record<ReportItemType, SqlDataType>> = {
+  [ReportItemType.SpecialFieldPrintDate]: SqlDataType.Date,
+  [ReportItemType.SpecialFieldPrintDateTime]: SqlDataType.Moment,
+  [ReportItemType.SpecialFieldPrintTime]: SqlDataType.TimeAsString,
+};
+
 /** Special field — `BuildSpecialFieldReportItem` then `DisplayName` with "/" removed (`ReporTrack.vb:6428-6502`, `:6772-6779`). */
 export const addSpecialField = (report: ReporTrackReport, field: DocumentSpecialField, nextTempOid: () => number): DocumentItemAdded => {
   const details = detailsSection(report);
@@ -213,7 +220,7 @@ export const addSpecialField = (report: ReporTrackReport, field: DocumentSpecial
     FontStyle: report.LabelFontStyle ?? 0,
     FontColor: report.LabelFontColor,
     SpecialFormatCode: SPECIAL_FORMAT_CODES[field.type] ?? '',
-    DataType: SqlDataType.StringValue,
+    DataType: SPECIAL_FIELD_DATA_TYPES[field.type] ?? SqlDataType.StringValue,
   };
   return {
     report: { ...report, ReportItems: [...(report.ReportItems ?? []), item] },
@@ -293,7 +300,11 @@ export const setPromptItems = (report: ReporTrackReport, prompts: readonly Docum
 export const dateTimeItems = (report: ReporTrackReport): ReporTrackReportItem[] =>
   detailItems(report).filter(
     (i) =>
-      (i.Type === ReportItemType.SqlDataField || i.Type === ReportItemType.FormulaField) &&
+      (i.Type === ReportItemType.SqlDataField ||
+        i.Type === ReportItemType.FormulaField ||
+        i.Type === ReportItemType.SpecialFieldPrintDate ||
+        i.Type === ReportItemType.SpecialFieldPrintDateTime ||
+        i.Type === ReportItemType.SpecialFieldPrintTime) &&
       [SqlDataType.Date, SqlDataType.DateTime, SqlDataType.Moment, SqlDataType.TimeAsString].includes(i.DataType ?? -1)
   );
 
