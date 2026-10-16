@@ -45,7 +45,7 @@ import {
   DISPLAY_SYMBOL_PATTERN,
   INDICATOR_REQUIRED_MSG,
   indicatorTypeLabel,
-  MANUAL_NOTES_MAX,
+  INDICATOR_NOTES_MAX,
   ManualIndicatorDraft,
   ManualIndicatorErrors,
 } from 'src/cm-model/indicator-definition';
@@ -146,7 +146,7 @@ export class ManualIndicatorModalComponent implements OnInit {
     Body: this.fb.group({
       DisplaySymbol: ['', [Validators.maxLength(5), patternValidator(DISPLAY_SYMBOL_PATTERN, DISPLAY_SYMBOL_MSG)]],
       DisplaySymbolWhere: [SmarTrackDisplayWhere.After],
-      Notes: ['', [Validators.maxLength(MANUAL_NOTES_MAX), this.cv.noInvalidCacheCharacters()]],
+      Notes: ['', [Validators.maxLength(INDICATOR_NOTES_MAX), this.cv.noInvalidCacheCharacters()]],
     }),
   });
 

@@ -215,6 +215,8 @@ export const INDICATOR_LIST_COLUMNS: ListingColumn[] = [
     width: '9%',
     sortable: false,
     tagSeverity: (value: unknown) => statusSeverity(value),
+    // Rate and Manual Entry carry no Active flag, so the server sends a blank Status — show a dash like Monitoring.
+    emptyText: '—',
   },
   { field: 'LastModified', header: 'Last Modified', type: 'date', width: '13%', dataType: 'date' },
 ];

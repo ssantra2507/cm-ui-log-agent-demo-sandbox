@@ -30,8 +30,8 @@ export const INDICATOR_CREATE_TYPES: ReadonlyArray<IndicatorCreateType> = [
 export const DISPLAY_SYMBOL_PATTERN = /^[A-Za-z]{0,}\${0,1}%{0,1}$/;
 export const DISPLAY_SYMBOL_MSG = 'Display Symbol can have letters, a $ or a %.';
 
-/** Manual Entry notes limit (UX prototype). */
-export const MANUAL_NOTES_MAX = 1000;
+/** Notes limit for every indicator type — the Settings side panel and the Manual Entry dialog alike. */
+export const INDICATOR_NOTES_MAX = 32500;
 
 /** The short message every required Indicator Definition field shows. */
 export const INDICATOR_REQUIRED_MSG = 'Required';
