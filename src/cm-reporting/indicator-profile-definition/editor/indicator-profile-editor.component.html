@@ -33,10 +33,14 @@
                   placeholder="Profile name"
                   (onblur)="onDescriptionBlur()"
                 ></cm-text>
-                <span class="ipd-inline-header__counter">{{ nameLength() }}/50</span>
-                @if (nameInvalid() && submittedInvalid) {
-                <span class="text-invalid d-block ipd-inline-header__error">Required</span>
-                }
+                <div class="d-flex justify-content-between align-items-baseline ipd-inline-header__counter-row">
+                  @if (nameInvalid() && submittedInvalid) {
+                  <span class="text-invalid ipd-inline-header__error">Required</span>
+                  } @else {
+                  <span></span>
+                  }
+                  <span class="ipd-inline-header__counter">{{ nameLength() }}/50</span>
+                </div>
               </div>
               <div class="d-flex flex-column ipd-inline-header__divider-wrap">
                 <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
@@ -104,12 +108,14 @@
                 class="mirror-sympl-tools-menu"
                 (click)="openProfileDetail()"
               ></sympl-tertiary-button>
+              <span class="ipd-tool-sep" aria-hidden="true"></span>
               <sympl-tertiary-button
                 icon="si-help-circle"
                 text="Help"
                 class="mirror-sympl-tools-menu"
                 (click)="openHelp()"
               ></sympl-tertiary-button>
+              <span class="ipd-tool-sep" aria-hidden="true"></span>
               <sympl-tertiary-button
                 icon="si-settings"
                 text="Settings"
@@ -137,42 +143,44 @@
                 <span class="ipd-context__value">{{ headerProfileTitle() || 'Not set' }}</span>
               </div>
 
-              <sympl-tertiary-button
-                toolsEnd
-                icon="si-pencil"
-                text="Indicator profile detail"
-                class="mirror-sympl-tools-menu"
-                (click)="openProfileDetail()"
-              ></sympl-tertiary-button>
-              <sympl-tertiary-button
-                toolsEnd
-                icon="si-help-circle"
-                text="Help"
-                class="mirror-sympl-tools-menu"
-                (click)="openHelp()"
-              ></sympl-tertiary-button>
-              @if (enteredViaOpen) {
-              <!-- Delete only for a profile reached by Open (editing an existing record) — never for
-                   Create or Duplicate, even after that record's first Save (showDeleteButton()). Disabled
-                   (not hidden) only while read-only, so the tool strip's layout stays stable across a
-                   lock-driven read-only toggle. -->
-              <sympl-tertiary-button
-                toolsEnd
-                icon="si-trash-2"
-                text="Delete"
-                class="mirror-sympl-tools-menu"
-                [disabled]="!showDeleteButton()"
-                (click)="deleteProfile()"
-              ></sympl-tertiary-button>
-              }
-              <sympl-tertiary-button
-                toolsEnd
-                icon="si-settings"
-                text="Settings"
-                class="mirror-sympl-tools-menu"
-                aria-label="Open profile settings"
-                (click)="toggleSettings()"
-              ></sympl-tertiary-button>
+              <!-- Single toolsEnd wrapper so separators live inside the editor's own DOM and are always styled correctly. -->
+              <div toolsEnd class="d-flex align-items-center ipd-tools-group">
+                <sympl-tertiary-button
+                  icon="si-pencil"
+                  text="Indicator profile detail"
+                  class="mirror-sympl-tools-menu"
+                  (click)="openProfileDetail()"
+                ></sympl-tertiary-button>
+                <span class="ipd-tool-sep" aria-hidden="true"></span>
+                <sympl-tertiary-button
+                  icon="si-help-circle"
+                  text="Help"
+                  class="mirror-sympl-tools-menu"
+                  (click)="openHelp()"
+                ></sympl-tertiary-button>
+                @if (enteredViaOpen) {
+                <!-- Delete only for a profile reached by Open (editing an existing record) — never for
+                     Create or Duplicate, even after that record's first Save (showDeleteButton()). Disabled
+                     (not hidden) only while read-only, so the tool strip's layout stays stable across a
+                     lock-driven read-only toggle. -->
+                <span class="ipd-tool-sep" aria-hidden="true"></span>
+                <sympl-tertiary-button
+                  icon="si-trash-2"
+                  text="Delete"
+                  class="mirror-sympl-tools-menu"
+                  [disabled]="!showDeleteButton()"
+                  (click)="deleteProfile()"
+                ></sympl-tertiary-button>
+                }
+                <span class="ipd-tool-sep" aria-hidden="true"></span>
+                <sympl-tertiary-button
+                  icon="si-settings"
+                  text="Settings"
+                  class="mirror-sympl-tools-menu"
+                  aria-label="Open profile settings"
+                  (click)="toggleSettings()"
+                ></sympl-tertiary-button>
+              </div>
             </cm-form-header>
           </div>
           }

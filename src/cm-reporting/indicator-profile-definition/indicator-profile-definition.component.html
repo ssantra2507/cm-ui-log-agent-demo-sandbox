@@ -13,6 +13,7 @@
   <div class="d-flex flex-column pt-4 ipd-list-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <cm-form-header [title]="title" [showHelp]="true" [helpDocumentKey]="helpTopic"></cm-form-header>
+      <p class="ipd-list__subtitle">Define and manage groups of indicators for reporting profiles.</p>
 
       <!-- ONE bordered card holds the toolbar, the count AND the grid+pager — matching RPTRK's own landing
            list (`report-document-definition.component.html`'s `.form-area`), not a toolbar floating on the
@@ -143,7 +144,7 @@
                 <span class="ipd-list__link">{{ row.Name }}</span>
               </td>
               <td class="text-truncate">{{ row.Code }}</td>
-              <td class="text-truncate">{{ row.Title }}</td>
+              <td class="text-truncate">{{ row.Title || '-' }}</td>
               <td class="text-truncate">{{ row.LastModified }}</td>
               <!--
                 Four inline buttons, matching RPTRK's row actions exactly (`report-document-list.component.html`)

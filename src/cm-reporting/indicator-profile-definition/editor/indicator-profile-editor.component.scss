@@ -149,18 +149,17 @@
   }
 
   &__counter {
-    display: block;
-    text-align: right;
     line-height: 1;
-    margin-bottom: 0;
+    white-space: nowrap;
     @include typography-content('bodysm', --alloy-alias-color-text-subtle);
   }
 
-  /* `cm-text`'s own clear-icon button floats with a `mt-n4` negative margin (text.component.html), which
-   * otherwise leaves this row looking like it has extra space below the counter. Pull the error line up
-   * to sit right under it instead of floating distance away. */
+  &__counter-row {
+    gap: 0.5rem;
+    min-height: 1.25rem;
+  }
+
   &__error {
-    margin-top: -0.5rem;
     line-height: 1.1;
   }
 
@@ -227,6 +226,17 @@
     background: var(--alloy-alias-color-border-subtle);
     margin: 0 0.5rem;
   }
+}
+
+.ipd-tools-group {
+  gap: 0.25rem;
+}
+
+.ipd-tool-sep {
+  width: 1px;
+  height: 2.25rem;
+  background-color: var(--alloy-comp-color-table-border-default, #d9e1e9);
+  flex-shrink: 0;
 }
 
 .ipd-settings-tool__dot {
