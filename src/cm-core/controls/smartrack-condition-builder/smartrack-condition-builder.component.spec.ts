@@ -442,6 +442,21 @@ describe('SmartrackConditionBuilderComponent', () => {
       expect(component.canAddCondition()).toBeFalse();
     });
 
+    it('allows adding when a condition has a field but no value', async () => {
+      await create([
+        { Variable: { OID: 3, Name: 'Notes' }, ConditionType: SmarTrackVariableType.FreeText, LogicalOperator: AND },
+        {
+          Variable: { OID: 4, Name: 'Flag' },
+          ConditionType: SmarTrackVariableType.SetOfCodes,
+          LogicalOperator: AND,
+          SetItems: [{ InternalValue: 'Y' }, { InternalValue: 'N' }],
+        },
+      ]);
+      expect(component.root().valid).toBeTrue();
+      expect(component.canAddCondition()).toBeTrue();
+      expect(component.canAddGroup()).toBeTrue();
+    });
+
     it('will not add while read-only, incomplete or without a tree', async () => {
       await create([dictRow(1, 'Unit')], { readOnly: true });
       component.addCondition();
