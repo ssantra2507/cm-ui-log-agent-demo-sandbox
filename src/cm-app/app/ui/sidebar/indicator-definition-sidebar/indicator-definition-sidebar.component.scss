@@ -94,6 +94,11 @@
   resize: none;
 }
 
+// Positioned, cm-comment's anchor paints over the fixed form footer's top border.
+:host ::ng-deep #idsbNotes .anchor {
+  position: static;
+}
+
 .idsb-tags {
   display: flex;
   flex-wrap: wrap;
