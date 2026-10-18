@@ -1297,6 +1297,20 @@ describe('IndicatorDefinitionEditorComponent', () => {
         c().onDisplayWhereChange(null);
         expect(b('DisplaySymbolWhere').value).toBe(SmarTrackDisplayWhere.After);
       });
+
+      it('leaves the form pristine when the radio group echoes the current value on load', () => {
+        indicatorService.indicatorDefnGet.and.returnValue(
+          of({ OID: 42, TypeOfRule: SmarTrackRuleType.Count, DisplaySymbolWhere: SmarTrackDisplayWhere.Before })
+        );
+        init('42');
+        c().openSettings();
+        sidebarAction$.next({ type: 'displayWhere', value: SmarTrackDisplayWhere.Before });
+        expect(b('DisplaySymbolWhere').dirty).toBeFalse();
+        expect(component.theForm.pristine).toBeTrue();
+        sidebarAction$.next({ type: 'displayWhere', value: SmarTrackDisplayWhere.After });
+        expect(b('DisplaySymbolWhere').dirty).toBeTrue();
+        expect(component.theForm.dirty).toBeTrue();
+      });
     });
 
     describe('function filter handlers', () => {

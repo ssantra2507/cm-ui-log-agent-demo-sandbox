@@ -1108,6 +1108,9 @@ export class IndicatorDefinitionEditorComponent
 
   private setDisplayWhere(next: SmarTrackDisplayWhere): void {
     const value = next || SmarTrackDisplayWhere.After;
+    if (value === this.body('DisplaySymbolWhere').value) {
+      return;
+    }
     this.displayWhere.set(value);
     this.body('DisplaySymbolWhere').setValue(value);
     this.body('DisplaySymbolWhere').markAsDirty();
