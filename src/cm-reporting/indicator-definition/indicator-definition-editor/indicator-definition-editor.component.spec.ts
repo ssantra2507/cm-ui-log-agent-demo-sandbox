@@ -713,6 +713,20 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(component.theForm.pristine).toBeTrue();
     });
 
+    it('stays pristine when the Days field echoes the loaded Days term on first render', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(
+        of({ OID: 42, TypeOfRule: SmarTrackRuleType.DaysAtRisk, DaysAtRiskVariable: term(3), ReferenceDateVar: term(4) })
+      );
+      init('42');
+      c().onDaysChange(term(3));
+      expect(indicatorService.indicatorDefnReferenceDate).not.toHaveBeenCalled();
+      expect(component.theForm.pristine).toBeTrue();
+      indicatorService.indicatorDefnReferenceDate.and.returnValue(of({ OID: 8, Name: 'Admit' }));
+      c().onDaysChange(term(5));
+      expect(indicatorService.indicatorDefnReferenceDate).toHaveBeenCalledWith(5);
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
     it('applies a record without lock fields or header values', () => {
       indicatorService.indicatorDefnGet.and.returnValue(of({ TypeOfRule: SmarTrackRuleType.Count }));
       init('42');

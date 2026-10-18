@@ -324,6 +324,7 @@ export class IndicatorDefinitionEditorComponent
   protected conditionsValid = true;
   private readonly conditionBuilder = viewChild(SmartrackConditionBuilderComponent);
   private settingsRevealTick = 0;
+  private refDateDaysOid = 0;
   private sidebarShown = false;
   private detailsOpen = false;
 
@@ -1136,9 +1137,11 @@ export class IndicatorDefinitionEditorComponent
 
   /** Days change: derive the Reference Date (CF-018) and switch the Access Function filter. */
   protected onDaysChange(term: DictTerm): void {
-    if (this.patching) {
+    const oid = hasTerm(term) ? Number(term.OID) : 0;
+    if (this.patching || (oid && oid === this.refDateDaysOid)) {
       return;
     }
+    this.refDateDaysOid = oid;
     this.switchFunctionFilter(this.functionFilterFor(term));
     const refDate = this.body('ReferenceDateVar');
     if (!hasTerm(term)) {
@@ -1228,6 +1231,7 @@ export class IndicatorDefinitionEditorComponent
     this.patching = true;
     try {
       this.baseRecord = { ...record };
+      this.refDateDaysOid = hasTerm(record.DaysAtRiskVariable) ? Number(record.DaysAtRiskVariable.OID) : 0;
       if (record.TypeOfRule && TYPE_FIELDS[record.TypeOfRule]) {
         this.ruleType.set(record.TypeOfRule);
       }
@@ -2393,6 +2397,8 @@ export class IndicatorDefinitionEditorComponent
       delete rest.Numerator;
       delete rest.Denominator;
       this.bodyForm.patchValue(rest, { emitEvent: false });
+      const days = body.DaysAtRiskVariable as DictTerm;
+      this.refDateDaysOid = hasTerm(days) ? Number(days.OID) : 0;
       this.conditions.set(stored.conditions ?? []);
       this.restrictions.set(stored.restrictions ?? []);
       this.defaultFunctionFilter.set(
