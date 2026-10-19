@@ -8,9 +8,23 @@
   height: calc(100dvh - 5.5rem);
 }
 
+// The outer page no longer scrolls as one blob — only the grid body does (see
+// `.grid-table-wrapper` below), so the title/toolbar/paginator stay put while rows scroll
+// under a sticky header. That means every ancestor between `.ind-scrollbar` and
+// `.grid-table-wrapper` has to pass its height down via flex instead of growing with content.
 .ind-scrollbar > .container-fluid:first-of-type {
   flex: 1 1 auto;
-  overflow-y: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  > .container-fluid {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
 }
 
 .bottom-buttons {
@@ -30,6 +44,7 @@
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1rem;
+  flex-shrink: 0;
 }
 
 .ctd-search-filters {
@@ -88,6 +103,15 @@
   white-space: nowrap;
   text-align: left;
   border-right: .063rem solid var(--alloy-comp-color-table-border-light);
+  border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+
+  // Sticky header for the grid's own scroll region (`.grid-table-wrapper`). The background has
+  // to be set per-cell rather than on `.ctd-header-row` — a sticky `<tr>`/`<thead>` lets row
+  // content show through on scroll in most browsers.
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--alloy-comp-color-table-background-subtle);
 }
 
 .ctd-sort-button {
@@ -293,11 +317,24 @@
   }
 }
 
-.page-container{
-  padding:1rem;
-  border:1px solid var(--alloy-comp-color-table-border-default);
+.page-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1rem;
+  border: 1px solid var(--alloy-comp-color-table-border-default);
   background: #fff;
   border-radius: 4px;
+}
+
+// Scroll region for the grid only — header stays sticky inside it (`.ctd-header-cell`) while
+// the title/toolbar above and paginator below stay fixed in view.
+.grid-table-wrapper {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
 }
 
 // ── Status toggle ────────────────────────────────────────────────────────────

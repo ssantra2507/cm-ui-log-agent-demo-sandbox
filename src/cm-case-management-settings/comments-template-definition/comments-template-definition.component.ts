@@ -40,6 +40,7 @@ import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { AuthenticationService, DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
+import { LockingService } from 'src/cm-services/core/locking.service';
 import {
   CommentTemplatePromptRow,
   CommentTemplateSaveRequest,
@@ -90,6 +91,9 @@ export interface CommentsTemplateDefinitionStorageEntity extends PillEntity {
   templateFunctions?: DictTerm[];
   templatePrompts?: { Comments: string; Lines: string }[];
   allServices?: boolean;
+  // AB#1783095: Store grid search/sort so they survive a pill switch, same as the panel state above
+  search?: string;
+  sortAscending?: boolean;
 }
 
 /** A row of the templates grid. Detail fields stay empty until the row's page is fetched. */
@@ -217,6 +221,7 @@ export class CommentsTemplateDefinitionComponent
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly sidebarCommentsService = inject(SidebarCommentsService);
   private readonly authenticationService = inject(AuthenticationService);
+  private readonly lockingService = inject(LockingService);
 
   /** True while the drawer is open, so reopening it does not re-announce the status. */
   private sidebarEnabled = false;
@@ -232,6 +237,9 @@ export class CommentsTemplateDefinitionComponent
    * `false` the status stream carries, which would turn an in-flight edit into an insert.
    */
   private panelTarget: { oid: number | null; isNew: boolean } | null = null;
+
+  /** LockID the open drawer's row holds, so it can be released on every exit path. */
+  private editLockID: number | null = null;
 
   /**
    * Code CodeAutoAssign reserved for the template in the drawer, sitting in the Code field unsaved.
@@ -294,6 +302,9 @@ export class CommentsTemplateDefinitionComponent
     if (foundPill) {
       const storedData = this.getStoredData();
       this.title = storedData?.Title ?? this.title;
+      // AB#1783095: Restore grid search/sort regardless of panel state
+      this.search.set(storedData?.search ?? '');
+      this.sortAscending.set(storedData?.sortAscending ?? true);
       // AB#1749793: Restore panel state if it was open when user navigated away
       if (storedData?.panelOpen) {
         this.panelOpen.set(true);
@@ -355,6 +366,11 @@ export class CommentsTemplateDefinitionComponent
       const dictionaryId = this.getDictionaryId(this.config.dictionary);
       this.dictionaryService.cancelAutoAssignCode(dictionaryId, this.assignedCode).subscribe();
       this.assignedCode = '';
+    }
+    // Release any held lock here too, since this can fire on exit paths that skip closePanel().
+    if (this.editLockID) {
+      this.lockingService.removeLock(this.editLockID);
+      this.editLockID = null;
     }
     // AB#1749793: Save current state (including panel state) so it persists across navigation.
     // DO NOT call closePanel() here - that would clear the state we just saved.
@@ -471,6 +487,8 @@ export class CommentsTemplateDefinitionComponent
         this.router.navigate([this.getReturnRoute()]);
       });
     } else {
+      // Close the panel (and release its lock) even with nothing dirty to confirm.
+      this.closePanel();
       this.purgeSelf();
       this.router.navigate([this.getReturnRoute()]);
     }
@@ -592,6 +610,8 @@ export class CommentsTemplateDefinitionComponent
     };
     this.initialTemplateState = newTemplateState as CommentTemplateSidebarDetails;
     this.panelTarget = { oid: null, isNew: true };
+    // A new template has no record to lock.
+    this.editLockID = null;
     this.pushToSidebar(newTemplateState);
     // AB#1749793: Save panel state immediately so it persists across navigation
     this.saveDataToSessionStorage();
@@ -628,6 +648,14 @@ export class CommentsTemplateDefinitionComponent
       this.panelOpen.set(true);
       this.isDirty.set(false);
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+      // A previous row's lock may still be tracked here if the panel switched rows directly —
+      // openEditPanel() skips closePanel() when nothing was dirty. Release it before overwriting,
+      // or switching rows without saving/closing leaks a lock per row switched through.
+      if (this.editLockID) {
+        this.lockingService.removeLock(this.editLockID);
+      }
+      // The fetch above took the lock for this row — track it so it can be released on exit.
+      this.editLockID = detailed.LockID ?? null;
       const showMulti = this.config.multiSelectConfig?.type !== 'none';
       const editTemplateState = {
         mode: 'edit' as const,
@@ -676,14 +704,19 @@ export class CommentsTemplateDefinitionComponent
 
     this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
       if (messageRef.content.formclosed && messageRef.content.value === 'oaro') {
-        // User chose to open as read-only
+        // User chose to open as read-only. Release whatever lock the previous row's edit panel
+        // was holding — read-only mode never takes a lock, so there's nothing to track in its place.
+        if (this.editLockID) {
+          this.lockingService.removeLock(this.editLockID);
+        }
+        this.editLockID = null;
         this.panelMode.set('edit'); // Set to edit first (will be overridden by readonly mode in drawer)
         this.editingOID.set(detailed.OID);
         this.panelOpen.set(true);
         this.panelTarget = { oid: detailed.OID, isNew: false };
         const showMulti = this.config.multiSelectConfig?.type !== 'none';
-        this.pushToSidebar({
-          mode: 'readonly',
+        const readonlyTemplateState = {
+          mode: 'readonly' as const,
           name: detailed.Name,
           code: detailed.Code,
           functions: [...detailed.Functions],
@@ -691,7 +724,11 @@ export class CommentsTemplateDefinitionComponent
           showMultiSelect: showMulti,
           multiSelectLabel: showMulti ? (this.config.multiSelectConfig?.label || 'Areas where available') : undefined,
           allServices: detailed.Detail?.AllServices ?? false,
-        });
+        };
+        // Baseline for updatePillDirtyFlag() — without this it compares against whatever
+        // initialTemplateState was left over from a prior panel, marking a read-only open dirty.
+        this.initialTemplateState = readonlyTemplateState as CommentTemplateSidebarDetails;
+        this.pushToSidebar(readonlyTemplateState);
         // AB#1749793: Save panel state immediately so it persists across navigation
         this.saveDataToSessionStorage();
         this.cdr.markForCheck();
@@ -721,6 +758,11 @@ export class CommentsTemplateDefinitionComponent
     this.isDirty.set(false);
     // Clear dirty flag from pill
     this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+    // Release the lock the open row holds.
+    if (this.editLockID) {
+      this.lockingService.removeLock(this.editLockID);
+      this.editLockID = null;
+    }
     // The drawer is going away with a reserved code still in it, so hand the number back. A save that
     // used it clears `assignedCode` first, which is what stops this releasing a code now in use.
     this.releaseCode(this.assignedCode);
@@ -1188,15 +1230,23 @@ export class CommentsTemplateDefinitionComponent
     }
     this.subSink.sink = forkJoin(pending.map((row) => this.fetchDetail(row.OID))).subscribe((details) => {
       this.mergeDetails(details);
+      // The preview fetch only needs to read the data for display — nobody is editing, so hand
+      // the lock straight back instead of leaving it held.
+      details.forEach((detail) => {
+        if (detail?.LockID) {
+          this.lockingService.removeLock(detail.LockID);
+        }
+      });
       this.cdr.markForCheck();
     });
   }
 
-  /** Resolves a row that is guaranteed to carry areas and content, fetching only when needed. */
+  /**
+   * Resolves a row with areas and content, always fetching fresh — a cached preview's lock may
+   * already have been handed back, so reusing it here would open the row believing it holds a
+   * lock it doesn't.
+   */
   private ensureDetail(row: TemplateRow): Observable<TemplateRow | null> {
-    if (row.detailLoaded) {
-      return of(row);
-    }
     return this.fetchDetail(row.OID).pipe(
       map((detail) => {
         if (!detail) {
@@ -1274,6 +1324,9 @@ export class CommentsTemplateDefinitionComponent
       panelOpen: this.panelOpen(),
       panelMode: this.panelMode(),
       editingOID: this.editingOID(),
+      // AB#1783095: Grid search/sort survive a pill switch, independent of panel state
+      search: this.search(),
+      sortAscending: this.sortAscending(),
     };
 
     // AB#1749793 (reopen fix): Capture the user's entered template data so it's not lost on navigation

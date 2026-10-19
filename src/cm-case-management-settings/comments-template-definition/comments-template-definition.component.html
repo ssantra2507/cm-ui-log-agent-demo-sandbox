@@ -54,7 +54,8 @@
       </div>
 
       <!-- Grid -->
-      <div class="grid-table">
+      <div class="grid-table-wrapper">
+        <div class="grid-table">
         <table class="w-100 border-view">
           <colgroup>
             <col />
@@ -176,6 +177,7 @@
             }
           </tbody>
         </table>
+        </div>
 
         @if (totalCount() > pageSize) {
           <sympl-paginator
