@@ -26,8 +26,6 @@ export const ManualIndicatorDialogTestIds = {
   /** Per row: `restrictionRemove + '-' + index`. */
   restrictionRemove: 'indicator-definition-restriction-remove',
   notes: 'indicator-definition-notes',
-  notesCount: 'indicator-definition-notes-count',
-  notesError: 'indicator-definition-notes-error',
   manualCancel: 'indicator-definition-manual-cancel',
   manualSave: 'indicator-definition-manual-save',
 } as const;
