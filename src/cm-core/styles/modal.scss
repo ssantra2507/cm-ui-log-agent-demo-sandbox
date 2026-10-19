@@ -521,7 +521,8 @@ cm-core-grid-comment {
   max-height: 100vh;
   overflow: hidden;
 
-  &:not([style*='height']) {
+  // Matches a bare `height` declaration only, not `min-height`/`max-height`/`line-height`.
+  &:not([style^='height']):not([style*=' height']):not([style*=';height']) {
     max-height: 80vh;
   }
 }
