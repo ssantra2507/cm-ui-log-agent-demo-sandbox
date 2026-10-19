@@ -41,6 +41,16 @@ const routes: Routes = [
     component: RdeDefinitionListComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
   },
+  // Remote Data Entry Parameters (`/formdefinition/rde-parameters/RDEP`) — a System-level settings page.
+  // Two segments with a literal first one, so neither the single-segment `:FunctionCode` routes (the ESD
+  // canMatch above, the Focus listing below) nor `rde/:FunctionCode` can shadow it.
+  {
+    path: 'rde-parameters/:FunctionCode',
+    loadComponent: () =>
+      import('./rde-parameters/rde-parameters.component').then((m) => m.RdeParametersComponent),
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    canDeactivate: [CanDeactivateGuard],
+  },
   // Medical Records Definition listing (`/formdefinition/mrs/MRS`, engg-task 11.12) — literal `mrs`
   // segment, so before the `:FunctionCode` catch-all (which would load the Focus Study listing).
   {

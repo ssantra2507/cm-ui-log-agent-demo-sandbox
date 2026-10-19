@@ -161,7 +161,8 @@ export class RuleBuilderComponent implements OnChanges {
   }
 
   /** Focuses the first invalid input/select inside the builder body. Deferred so Angular has applied
-   * the error classes and change detection has run. */
+   * the error classes and change detection has run. `.ng-invalid` ancestors are not matched — see
+   * `scrollFirstProblemIntoView` (D-22): they hit the first valid input under an invalid group/rule. */
   private focusFirstErrorInBuilder(): void {
     setTimeout(() => {
       const builderEl = document.querySelector('.cm-fd-builder-body');
@@ -170,9 +171,8 @@ export class RuleBuilderComponent implements OnChanges {
       }
       const invalidEl = builderEl.querySelector<HTMLElement>(
         'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
-        '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
-        '.ng-invalid input, .ng-invalid select, ' +
-        'input.ng-invalid, select.ng-invalid'
+        '.form-icon-field-invalid input:not([type="hidden"]), .form-icon-field-invalid select, ' +
+        'input.ng-invalid:not([type="hidden"]), select.ng-invalid'
       );
       invalidEl?.focus();
     }, 150);

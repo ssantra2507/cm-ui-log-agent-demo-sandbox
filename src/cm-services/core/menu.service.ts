@@ -10,7 +10,6 @@ import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientl
 import { EmployeeLookupComponent } from 'src/cm-core/modal/employeelookup/employeelookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { AuthService, MidasFunctions } from 'projects/cm-midas-api';
-import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -451,25 +450,6 @@ export class MenuService {
       'patient-lookup-modal'
     );
     this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
-  }
-
-  /** opens the RDE Parameters (settings) modal
-   * @param cmFunction is the Care Management Functions object to use.
-   * @param event is the handler to the lookup event.
-   */
-  public openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event): void {
-    if (event?.originalEvent) {
-      event.originalEvent.preventDefault();
-    } else {
-      event.preventDefault();
-    }
-    const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
-      {
-        cmFunction,
-      },
-      'rde-parameter-lookup-modal'
-    );
-    this.modalService.show(RdeParameterLookupComponent, modalOptions);
   }
 
   /** opens the DataVision SmartReport URL in a new browser tab */

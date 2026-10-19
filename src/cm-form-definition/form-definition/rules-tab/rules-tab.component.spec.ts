@@ -2368,6 +2368,19 @@ describe('RulesTabComponent', () => {
       expect(selector).not.toContain('ng-invalid');
     });
 
+    it('builder selector should not match through an ng-invalid ancestor (blank Rule Name must not focus Field name)', () => {
+      const selector: string = (RulesTabComponent as any).INVALID_SELECTOR;
+      expect(selector).not.toContain('.ng-invalid input');
+      expect(selector).not.toContain('.ng-invalid select');
+    });
+
+    it('builder selector should not match a valid input under an invalid rule FormGroup', () => {
+      const host = document.createElement('div');
+      host.innerHTML =
+        '<form class="ng-invalid"><div class="ng-invalid"><input id="field-name" class="ng-valid"></div></form>';
+      expect(host.querySelector((RulesTabComponent as any).INVALID_SELECTOR)).toBeNull();
+    });
+
     it('should skip the row lookup when the row is not rendered in the grid (index -1)', fakeAsync(() => {
       arrange({ builderHasError: true, rowHasError: true });
       gridInstance.getRowIndexByKey.and.returnValue(-1);
