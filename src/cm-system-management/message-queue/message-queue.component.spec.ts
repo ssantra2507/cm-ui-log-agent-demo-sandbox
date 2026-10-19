@@ -511,7 +511,7 @@ describe('MessageQueueComponent', () => {
       expect(call.Variables).toEqual([]);
     });
 
-    it('should switch Backup to High Priority when BACKUP text was removed and messages came back', () => {
+    it('should keep Backup checked and select High Priority when BACKUP text was removed and High messages came back', () => {
       messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
         of({
           Messages: [{ Code: '1', Message: 'm', Queue: 'High Priority', Date: '1/1/2026', Time: '10:00' }],
@@ -524,10 +524,92 @@ describe('MessageQueueComponent', () => {
 
       component.refresh();
 
-      expect(component.theForm.get('Backup').value).toBeFalse();
+      expect(component.theForm.get('Backup').value).toBeTrue();
       expect(component.theForm.get('HighPriority').value).toBeTrue();
       expect(component.refreshedSelection()?.highPriority).toBeTrue();
-      expect(component.refreshedSelection()?.backup).toBeFalse();
+      expect(component.refreshedSelection()?.backup).toBeTrue();
+    });
+
+    it('should select every message type present in the grid when BACKUP text was removed', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
+        of({
+          Messages: [
+            { Code: '1', Message: 'a', Queue: 'E', Date: '1/1/2026', Time: '10:00' },
+            { Code: '2', Message: 'b', Queue: 'H', Date: '1/1/2026', Time: '10:01' },
+            { Code: '3', Message: 'c', Queue: 'Low Priority', Date: '1/1/2026', Time: '10:02' },
+            { Code: '4', Message: 'd', Queue: 'Interface', Date: '1/1/2026', Time: '10:03' },
+          ],
+          NumberFound: 4,
+          NumberReturned: 4,
+        })
+      );
+      component.theForm.get('Backup').setValue(true);
+      component.theForm.get('ContainsText').setValue('');
+
+      component.refresh();
+
+      expect(component.theForm.get('Backup').value).toBeTrue();
+      expect(component.theForm.get('Error').value).toBeTrue();
+      expect(component.theForm.get('HighPriority').value).toBeTrue();
+      expect(component.theForm.get('LowPriority').value).toBeTrue();
+      expect(component.theForm.get('Interface').value).toBeTrue();
+      expect(component.refreshedSelection()).toEqual({
+        error: true,
+        highPriority: true,
+        lowPriority: true,
+        interfaceType: true,
+        backup: true,
+      });
+    });
+
+    it('should only select the types present in the grid and ignore rows without a known queue', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
+        of({
+          Messages: [
+            { Code: '1', Message: 'a', Queue: 'I', Date: '1/1/2026', Time: '10:00' },
+            { Code: '', Message: '', Queue: '', Date: '1/1/2026', Time: '' },
+          ],
+          NumberFound: 2,
+          NumberReturned: 2,
+        })
+      );
+      component.theForm.get('Backup').setValue(true);
+      component.theForm.get('ContainsText').setValue('');
+
+      component.refresh();
+
+      expect(component.theForm.get('Backup').value).toBeTrue();
+      expect(component.theForm.get('Interface').value).toBeTrue();
+      expect(component.theForm.get('Error').value).toBeFalse();
+      expect(component.theForm.get('HighPriority').value).toBeFalse();
+      expect(component.theForm.get('LowPriority').value).toBeFalse();
+    });
+
+    it('should not change the selection when BACKUP text was removed but no messages came back', () => {
+      component.theForm.get('Backup').setValue(true);
+      component.theForm.get('ContainsText').setValue('');
+
+      component.refresh();
+
+      expect(component.theForm.get('Backup').value).toBeTrue();
+      expect(component.theForm.get('HighPriority').value).toBeFalse();
+    });
+
+    it('should not clear the Contains text when selecting types from the grid', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
+        of({
+          Messages: [{ Code: '1', Message: 'm', Queue: 'H', Date: '1/1/2026', Time: '10:00' }],
+          NumberFound: 1,
+          NumberReturned: 1,
+        })
+      );
+      component.theForm.get('Backup').setValue(true);
+      component.theForm.get('ContainsText').setValue('disk');
+
+      component.refresh();
+
+      expect(component.theForm.get('ContainsText').value).toBe('disk');
+      expect(component.theForm.get('HighPriority').value).toBeTrue();
     });
 
     it('should keep Backup checked while the BACKUP text filter is still applied', () => {
