@@ -100,6 +100,8 @@
   // Scrolls past a third of the viewport rather than growing the condition without bound.
   max-height: 35dvh;
   overflow-y: auto;
+  // Keeps the sticky header's z-index under the fixed cm-form-footer.
+  isolation: isolate;
 }
 
 // The header stays in view while the values scroll.
