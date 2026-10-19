@@ -37,9 +37,9 @@ import { SubSink } from 'subsink';
  * A prompt that skips no lines is stored as 0, so 0 is the floor.
  */
 export const COMMENT_TEMPLATE_LIMITS = {
-  nameMaxLength: 100,
+  nameMaxLength: 50,
   codeMaxLength: 15,
-  promptTextMaxLength: 255,
+  promptTextMaxLength: 500,
   promptLinesMin: 0,
   promptLinesMax: 99,
 };
@@ -76,6 +76,9 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
 
   /** Applicable areas chosen in the drawer. Kept outside the form — it is a list, not an input. */
   public commentTemplateFunctions: DictTerm[] = [];
+
+  /** Whether "All Services" checkbox is checked (QM templates only) */
+  public allServicesChecked: boolean = false;
 
   /** Exposed so the drawer's inputs cap typing at the same limits the form validates against. */
   public readonly commentTemplateLimits = COMMENT_TEMPLATE_LIMITS;
@@ -127,6 +130,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
           return;
         }
         this.commentTemplateFunctions = [...details.functions];
+        this.allServicesChecked = details.allServices ?? false;
         this.commentTemplateForm = this.buildCommentTemplateForm(details);
         // A fresh template is a fresh chance to be assigned a code, whatever happened on the last one.
         this.commentTemplateCodeRequested = false;
@@ -204,6 +208,10 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
         Comments: (control.get('Comments')?.value as string) ?? '',
         Lines: (control.get('Lines')?.value as string)?.toString() ?? '',
       })),
+      // Preserve the multi-select configuration flags from the initial state
+      showMultiSelect: this.commentTemplateDetails.showMultiSelect,
+      multiSelectLabel: this.commentTemplateDetails.multiSelectLabel,
+      allServices: this.allServicesChecked,
     };
     this.lastPublishedState = currentState;
     this.sidebarCommentStatus.setCommentTemplateDetails(currentState);
@@ -321,13 +329,28 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
     this.publishCurrentStateToService();
   }
 
+  /** Toggle the "All Services" checkbox state */
+  toggleAllServices(): void {
+    this.allServicesChecked = !this.allServicesChecked;
+    // When "All Services" is checked, clear the selected services
+    if (this.allServicesChecked) {
+      this.commentTemplateFunctions = [];
+    }
+    this.publishCurrentStateToService();
+    this.cdr.detectChanges();
+  }
+
   /** Opens the multi-select areas lookup and appends whatever comes back that is not already chosen. */
   openCommentTemplateAreasLookup(): void {
+    // Derive dictionary from label
+    const label = this.commentTemplateDetails?.multiSelectLabel || 'Areas where available';
+    const dictionary = label === 'Services' ? DictionaryEnum.Services : DictionaryEnum.CommentsTmplLocations;
+
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
-        dictionary: DictionaryEnum.CommentsTmplLocations,
+        dictionary,
         lookuptitle: null,
-        fieldLabelText: 'Areas where available',
+        fieldLabelText: label,
         filter: 'CareManagement',
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
@@ -362,6 +385,18 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
    * field is cleared, so Save is the one point guaranteed to run before every save.
    */
   saveCommentTemplate(): void {
+    // Check that at least one Content field has non-empty text
+    const prompts = this.getCommentTemplatePromptControls();
+    const hasContent = prompts.some((prompt) => {
+      const comments = ((prompt.get('Comments')?.value as string) ?? '').trim();
+      return comments.length > 0;
+    });
+
+    if (!hasContent) {
+      this.toastService.ErrorToast('Unable to save the template', 'At least one Content text field is required.');
+      return;
+    }
+
     if (this.commentTemplateForm.invalid) {
       // Touching every control puts the inline message under the offending field. On its own that was not
       // enough: the panel body scrolls, so the field at fault can sit off screen and Save then reads as a
@@ -422,6 +457,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
         Comments: (control.get('Comments').value as string) ?? '',
         Lines: (control.get('Lines').value as string)?.toString() ?? '',
       })),
+      allServices: this.allServicesChecked,
     };
     this.sidebarCommentStatus.requestCommentTemplateSave(request);
   }
@@ -432,6 +468,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   }
 
   closePanel(): void {
-    this.closed.emit();
+    // Request close via service so main component can check for unsaved changes
+    this.sidebarCommentStatus.requestCommentTemplateClose();
   }
 }

@@ -73,13 +73,32 @@
         </div>
       </div>
 
-      <!-- Areas where available -->
+      <!-- Areas where available / Services -->
+      @if (commentTemplateDetails?.showMultiSelect === true) {
       <div class="ctd-panel-field">
         <label class="ctd-panel-label">
-          <span class="text-danger req-color">*</span> Areas where available
+          <span class="text-danger req-color">*</span> {{ commentTemplateDetails?.multiSelectLabel || 'Areas where available' }}
         </label>
-        <button type="button" class="ctd-panel-select-button" (click)="openCommentTemplateAreasLookup()" [disabled]="commentTemplateIsReadOnly">
-          <span>Select areas where available...</span>
+        @if (commentTemplateDetails?.multiSelectLabel === 'Services') {
+          <div class="ctd-checkbox-wrapper">
+            <input
+              type="checkbox"
+              id="chkAllServices"
+              class="form-check-input"
+              [checked]="allServicesChecked"
+              [disabled]="commentTemplateIsReadOnly"
+              (change)="toggleAllServices()"
+            />
+            <label for="chkAllServices" class="form-check-label ms-2">All Services</label>
+          </div>
+        }
+        <button
+          type="button"
+          class="ctd-panel-select-button"
+          [class.ctd-panel-select-readonly]="allServicesChecked"
+          (click)="openCommentTemplateAreasLookup()"
+          [disabled]="commentTemplateIsReadOnly || allServicesChecked">
+          <span>Select {{ commentTemplateDetails?.multiSelectLabel?.toLowerCase() || 'areas where available' }}...</span>
           <sympl-icon name="si-search" size="sm"></sympl-icon>
         </button>
         @if (commentTemplateFunctions.length) {
@@ -101,11 +120,12 @@
           </div>
         }
       </div>
+      }
 
       <!-- Content -->
       <div class="ctd-panel-content" formArrayName="Prompts">
         <div class="ctd-panel-content-header">
-          <label class="ctd-panel-label">Content</label>
+          <label class="ctd-panel-label"><span class="text-danger req-color">*</span> Content</label>
           <sympl-secondary-button size="sm" text="+ Add" (click)="addCommentTemplatePrompt()" [disabled]="commentTemplateIsReadOnly"></sympl-secondary-button>
         </div>
 
@@ -120,11 +140,20 @@
               <textarea
                 [id]="'inpContentText' + i"
                 class="form-control ctd-content-textarea"
+                [class.ng-invalid]="showCommentTemplateError(item.get('Comments'))"
+                [class.ng-touched]="item.get('Comments')?.touched"
                 formControlName="Comments"
                 rows="2"
                 [maxlength]="commentTemplateLimits.promptTextMaxLength"
                 placeholder="Enter comment text..."
               ></textarea>
+              @if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').hasError('invalidCacheCharacters')) {
+                <p class="ctd-panel-error">Can't contains ~,^ or \</p>
+              } @else if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').invalid) {
+                <p class="ctd-panel-error">
+                  Comment text is limited to {{ commentTemplateLimits.promptTextMaxLength }} characters
+                </p>
+              }
             </div>
             <div class="ctd-content-card-footer">
               <div class="ctd-lines-group">
@@ -153,13 +182,6 @@
                 Remove
               </button>
             </div>
-            @if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').hasError('invalidCacheCharacters')) {
-              <p class="ctd-panel-error">Can't contains ~,^ or \</p>
-            } @else if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').invalid) {
-              <p class="ctd-panel-error">
-                Comment text is limited to {{ commentTemplateLimits.promptTextMaxLength }} characters
-              </p>
-            }
             @if (showCommentTemplateError(item.get('Lines')) && item.get('Lines').invalid) {
               <p class="ctd-panel-error">
                 Empty lines must be a whole number from {{ commentTemplateLimits.promptLinesMin }} to

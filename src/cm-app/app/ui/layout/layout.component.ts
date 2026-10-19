@@ -48,6 +48,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public interQualEnabled: boolean = false;
 
+  public commentTemplateEnabled: boolean = false;
+
   private pendingFavouritesOpen: boolean = false;
 
   public isQualityManagementRoute: boolean = false;
@@ -103,7 +105,11 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
     this.subSink.sink = this.router.events.subscribe((e) => {
       if (e instanceof NavigationEnd) {
-        this.hidePatientHeader = e.url.includes('/formdefinition/') || e.url.includes('/documentlist/');
+        this.hidePatientHeader = e.url.includes('/formdefinition/')
+          || e.url.includes('/documentlist/')
+          || e.url.includes('/commentsTemplateDefinition/')
+          || e.url.includes('/qm-review-templates')
+          || e.url.includes('/blood-review-templates');
       }
     });
     this.sidebarPrevEnabled = this.authenticationService.getSideBarState();
@@ -258,6 +264,24 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       )
       .subscribe();
 
+    // Comment Template sidebar (HCM, QM, Blood Review Templates)
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentTemplateSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.commentTemplateEnabled = status;
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
     this.updateRouteFlags();
 
     this.subSink.add(
@@ -370,6 +394,13 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       // invalid, so this close is always safe to issue directly.
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.setInterQualSidebarStatus(false);
+    } else if (this.commentTemplateEnabled) {
+      // Comment Template sidebar (HCM, QM, Blood Review Templates) - same pattern as comments/documents
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.setCommentTemplateSidebarStatus(false);
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;

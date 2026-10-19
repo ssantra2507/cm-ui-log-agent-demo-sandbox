@@ -1555,17 +1555,18 @@ describe('SidebarComponent', () => {
       expect(component.showCommentTemplate).toBeFalse();
     });
 
-    // The drawer force-opens the sidebar container, so it has to be collapsed again on close —
-    // otherwise the Favorites section shows through underneath.
-    it('collapses the sidebar it opened, and leaves an untouched one alone', () => {
+    // AB#1779855: layout.component now owns the open/closed decision (it has to tell "switching to
+    // Favorites" apart from "just closing the panel"), so the sidebar itself must no longer close the
+    // container on its own — doing so here as well would race layout.component's own setSideBarState
+    // call and could leave the sidebar collapsed when the user was actually switching to Favorites.
+    it('no longer closes the sidebar container itself — leaves that decision to layout.component', () => {
       component.registerSidebarCommentTemplate();
-      // The initial  replayed on subscribe must not close a sidebar the user opened themselves.
       expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
 
       commentTemplateSidebarStatusSubject.next(true);
       commentTemplateSidebarStatusSubject.next(false);
 
-      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
     });
   });
 
