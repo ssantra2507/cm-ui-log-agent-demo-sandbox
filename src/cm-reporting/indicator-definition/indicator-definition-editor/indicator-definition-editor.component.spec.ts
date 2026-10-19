@@ -1214,10 +1214,14 @@ describe('IndicatorDefinitionEditorComponent', () => {
 
       it('shows Required, or the validator message', () => {
         h('Name').markAsTouched();
+        // Required waits for Confirm/Save — touching the field is not enough.
+        expect(c().headerError('Name', 'Name')).toBe('');
+        c().headerSubmitted = true;
         expect(c().headerError('Name', 'Name')).toBe(INDICATOR_REQUIRED_MSG);
+        c().headerSubmitted = false;
+        // Any other error still shows as soon as the field is touched.
         h('Name').setValue('a^b');
         expect(c().headerError('Name', 'Name')).toContain('Cannot contain');
-        c().headerSubmitted = false;
         h('Name').markAsUntouched();
         component.submittedInvalid = true;
         expect(c().headerError('Name', 'Name')).toContain('Cannot contain');
@@ -1726,8 +1730,13 @@ describe('IndicatorDefinitionEditorComponent', () => {
     });
 
     it('uses the short Required message for Sum / Days fields', () => {
-      b('SumVariable').markAsTouched();
+      component.submittedInvalid = true;
       expect(c().bodyError('SumVariable', 'Sum')).toBe(INDICATOR_REQUIRED_MSG);
+    });
+
+    it('does not show a Required message before Save, even once the field is touched', () => {
+      b('SumVariable').markAsTouched();
+      expect(c().bodyError('SumVariable', 'Sum')).toBe('');
     });
 
     it('uses the validator message otherwise', () => {

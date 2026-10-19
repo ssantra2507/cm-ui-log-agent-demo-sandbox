@@ -8,8 +8,8 @@ import {
   ValidationErrors,
   ValidatorFn,
 } from '@angular/forms';
-import { Observable, of, timer } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { MonoTypeOperatorFunction, Observable, of, Subject, timer } from 'rxjs';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { DictTerm, SmarTrackRulesQualifyingConditions, SmarTrackVariableType } from 'projects/cm-midas-api';
 import { CMValidators } from '../../classes/validators';
 import { LogicTreeHost } from '../logic-tree/logic-tree-host';
@@ -39,6 +39,16 @@ const HOURS_PATTERN = /^\d{0,2}(\.\d{0,2})?$/;
 
 const custom = (message: string): ValidationErrors => ({ customPattern: message });
 
+/**
+ * Pings `settled` once the source completes or errors — unlike `finalize`, not when it is unsubscribed
+ * (a control cancels its pending async validator on every new value). After a microtask: the control
+ * applies the result only once its composed validators have all completed.
+ */
+const notifyOnSettle = <T>(settled: Subject<void>): MonoTypeOperatorFunction<T> => {
+  const notify = (): void => queueMicrotask(() => settled.next());
+  return tap({ complete: notify, error: notify });
+};
+
 /** The value the Module:Field picker holds once chosen. */
 const hasTerm = (term: DictTerm | null | undefined): boolean => !!term && (term.OID ?? 0) > 0;
 
@@ -54,6 +64,12 @@ const hasTerm = (term: DictTerm | null | undefined): boolean => !!term && (term.
 export class SmartrackLogicTreeHost implements LogicTreeHost {
   /** Bumped after a blocked save so the OnPush tree repaints group problems. */
   readonly revealErrorsTick = signal(0);
+
+  /**
+   * Fires when a server value check settles. A control built with a value (Duplicate, load) runs its first check
+   * with `emitEvent: false`, so its result never reaches `statusChanges`; the builder listens here instead.
+   */
+  readonly valueChecked = new Subject<void>();
 
   /** The tree root, set by the builder; the group-name validator reads its siblings from here. */
   root: FormGroup | null = null;
@@ -382,7 +398,8 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
       return timer(300).pipe(
         switchMap(() => this.source.validateValue(oid, text)),
         map((r) => (r?.ValidResult === false ? custom(r.ValidationMessage || 'Invalid value') : null)),
-        catchError(() => of(custom(StConditionMessages.valueCheckFailed)))
+        catchError(() => of(custom(StConditionMessages.valueCheckFailed))),
+        notifyOnSettle(this.valueChecked)
       );
     };
   }
