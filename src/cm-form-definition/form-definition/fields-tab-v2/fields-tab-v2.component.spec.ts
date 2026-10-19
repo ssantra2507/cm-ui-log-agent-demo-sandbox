@@ -202,6 +202,8 @@ describe('FieldsTabV2Component', () => {
               }
               return true;
             },
+            // Covered in field-tab.service.spec; the hydration paths only need it to exist.
+            normalizeCommentLineEndings: jasmine.createSpy('normalizeCommentLineEndings'),
             // Panel-only validity: the real service clones the row through populateFieldTable and drops
             // `Criteria`, so the customize panel's own fields are all that is left. The seeded clone
             // carries no validators, i.e. "panel valid" — tests that need a blocked panel reassign this.

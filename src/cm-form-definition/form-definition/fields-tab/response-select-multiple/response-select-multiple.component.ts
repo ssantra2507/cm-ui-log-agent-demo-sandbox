@@ -128,10 +128,8 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
             this.subCriteria = [];
             this.subCriteriaBeginWith = [];
             this.subCriteriaEndWith = [];
-            if (this.definitionGridData?.status !== 'INVALID') {
-              this.fieldTabService?.tabvalid?.next(false);
-            }
             this.revalidateSubCriteria();
+            this.fieldTabService?.validateTabOnChange(this.definitionGridData);
             this.cdRef?.detectChanges();
           } else {
             this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
@@ -142,6 +140,7 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
         this.previousValue = selectedTerm?.target?.value;
         this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
         this.revalidateSubCriteria();
+        this.fieldTabService?.validateTabOnChange(this.definitionGridData);
       }
     }
   }
@@ -150,6 +149,11 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
   // only re-runs a control's own validators when that control itself changes — so switching Terms has
   // to ask each SubCriteria array to recheck itself, or it keeps whatever the previous mode left behind
   // (same reasoning as `FieldsTabV2Component.changeResponseType`'s `MidicDictionary` recheck).
+  //
+  // Callers then republish `tabvalid` with `validateTabOnChange` — the same verdict the Subcriteria
+  // lookups' `(changed)` publishes. The shell's Add Row is disabled on `tabvalid`, and leaving `Selected`
+  // destroys the lookup that set it, so without this Add Row stayed disabled after going back to `All`
+  // (AB#1782909). The recheck runs with `emitEvent: false`, so nothing else would notice either.
   private revalidateSubCriteria() {
     this.definitionGridData?.get('SubCriteria')?.updateValueAndValidity({ emitEvent: false });
     this.definitionGridData?.get('SubCriteriaBeginWith')?.updateValueAndValidity({ emitEvent: false });
