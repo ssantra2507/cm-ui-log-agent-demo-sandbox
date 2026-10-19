@@ -85,7 +85,7 @@
     }
 
     ::ng-deep .schedule-sidebar-container .sidebar-footer .footer-actions {
-      padding: .5rem 4rem 0.5rem 0.5rem;
+      padding: .5rem 3.3rem 0.5rem 0.5rem;
 
     }
   }
@@ -252,6 +252,9 @@
 cm-form-footer {
   display: block;
   margin: 0;
+  // Match .editor-container's right padding (line 38) so the button row's right edge lines up with
+  // the editor body's right border above it, instead of using the footer's own default 2.35rem.
+  --cm-form-footer-padding-right: 1.5rem;
 
   ::ng-deep .global-actions.position-absolute {
     position: static !important;
