@@ -389,7 +389,7 @@ describe('ResponseSelectMultipleComponent', () => {
       } as any);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
       spyOn(fieldTabService, 'modalServiceResposeCheck').and.returnValue(true);
-      spyOn(fieldTabService.tabvalid, 'next');
+      spyOn(fieldTabService, 'validateTabOnChange');
       spyOn(component.cdRef, 'detectChanges');
 
       const event = { target: { value: 'BeginEnd' } };
@@ -404,14 +404,16 @@ describe('ResponseSelectMultipleComponent', () => {
         // Only the SubCriteria grids are cleared; the dictionary is kept (legacy `ClearSubCritControls`).
         expect(mockFormGroup.get('MidicDictionary').value.Name).toBe('OLD-DICT');
         expect(mockFormGroup.get('SubCriteria').value[0].SubCriteria as unknown).toEqual({});
-        expect(fieldTabService.tabvalid.next).toHaveBeenCalledWith(false);
+        expect(fieldTabService.validateTabOnChange).toHaveBeenCalledWith(mockFormGroup);
         expect(component.cdRef.detectChanges).toHaveBeenCalled();
 
         done();
       }, 10);
     });
 
-    it('should show modal and update data when user confirms change with invalid form', (done) => {
+    // AB#1782909: the row's status used to be read *before* the SubCriteria recheck, so it still carried
+    // the previous mode's `required` error and `tabvalid` was never cleared.
+    it('should republish validity after the SubCriteria recheck when user confirms change', (done) => {
       const mockFormGroup = new FormGroup({
         DictTermsToUse: new FormControl('Selected'),
         DisplayOrder: new FormControl(''),
@@ -454,18 +456,19 @@ describe('ResponseSelectMultipleComponent', () => {
       } as any);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
       spyOn(fieldTabService, 'modalServiceResposeCheck').and.returnValue(true);
-      spyOn(fieldTabService.tabvalid, 'next');
+      const calls: string[] = [];
+      spyOn<any>(component, 'revalidateSubCriteria').and.callFake(() => calls.push('revalidate'));
+      spyOn(fieldTabService, 'validateTabOnChange').and.callFake(() => calls.push('publish'));
       spyOn(component.cdRef, 'detectChanges');
-      spyOnProperty(mockFormGroup, 'status', 'get').and.returnValue('INVALID');
 
-      const event = { target: { value: 'BeginEnd' } };
+      const event = { target: { value: 'All' } };
       component.selectTerms(event);
 
       setTimeout(() => {
         onHideSubject.next();
 
-        expect(component.previousValue).toBe('BeginEnd');
-        expect(fieldTabService.tabvalid.next).not.toHaveBeenCalled();
+        expect(component.previousValue).toBe('All');
+        expect(calls).toEqual(['revalidate', 'publish']);
 
         done();
       }, 10);
@@ -514,6 +517,7 @@ describe('ResponseSelectMultipleComponent', () => {
       } as any);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
       spyOn(fieldTabService, 'modalServiceResposeCheck').and.returnValue(false);
+      spyOn(fieldTabService, 'validateTabOnChange');
 
       const event = { target: { value: 'BeginEnd' } };
       component.selectTerms(event);
@@ -523,9 +527,107 @@ describe('ResponseSelectMultipleComponent', () => {
 
         expect(component.previousValue).toBe('Selected');
         expect(mockFormGroup.get('DictTermsToUse').value).toBe('Selected');
+        expect(fieldTabService.validateTabOnChange).not.toHaveBeenCalled();
 
         done();
       }, 10);
+    });
+
+    it('should republish validity after the SubCriteria recheck when switching with no existing data', () => {
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('Selected'),
+        DisplayOrder: new FormControl('1'),
+        SubCriteriaBeginWith: new FormArray([]),
+        SubCriteriaEndWith: new FormArray([]),
+        SubCriteria: new FormArray([]),
+      });
+      component.definitionGridData = mockFormGroup;
+      component.previousValue = 'Selected';
+      const calls: string[] = [];
+      spyOn<any>(component, 'revalidateSubCriteria').and.callFake(() => calls.push('revalidate'));
+      spyOn(fieldTabService, 'validateTabOnChange').and.callFake(() => calls.push('publish'));
+
+      component.selectTerms({ target: { value: 'All' } });
+
+      expect(fieldTabService.validateTabOnChange).toHaveBeenCalledWith(mockFormGroup);
+      expect(calls).toEqual(['revalidate', 'publish']);
+    });
+
+    it('should not republish validity when the same term is clicked again', () => {
+      component.definitionGridData = new FormGroup({ DictTermsToUse: new FormControl('All') });
+      component.previousValue = 'All';
+      spyOn(fieldTabService, 'validateTabOnChange');
+
+      component.selectTerms({ target: { value: 'All' } });
+
+      expect(fieldTabService.validateTabOnChange).not.toHaveBeenCalled();
+    });
+  });
+
+  // AB#1782909 end-to-end through the real `FieldTabService`: the shell's Add Row is disabled on
+  // `tabvalid`, so the flag has to follow the Terms radio in both directions.
+  describe('Add Row enablement across Terms switches (AB#1782909)', () => {
+    // `populateFieldTable` only builds the skeleton (the SubCriteria arrays come from `rowData`); the
+    // editor patches the values in afterwards.
+    //
+    // Each array is then swapped the way a mounted `cm-dictionarymultr` swaps it (`buildControl` →
+    // `setControl`, same validator). That is not cosmetic: `setControl` re-adds the key last, and
+    // `customizeFormValidate` patches its copy in key order — so only once the array sits *after*
+    // `DictTermsToUse` does the copy's `subCriteriaRequired` see the row's Terms. The repro reaches that
+    // state by showing the Selected lookup before switching back.
+    const buildRow = (terms: string): FormGroup => {
+      const row = fieldTabService.populateFieldTable({ SubCriteria: [], SubCriteriaBeginWith: [], SubCriteriaEndWith: [] });
+      row.patchValue({
+        Criteria: 'Select Single Value',
+        DictTermsToUse: terms,
+        ResponseValidation: { Name: 'SELECT SINGLE', OID: '', Code: '' },
+        MidicDictionary: { OID: 236, Name: 'ACTION', Code: '' },
+      });
+      ['SubCriteria', 'SubCriteriaBeginWith', 'SubCriteriaEndWith'].forEach((key) => {
+        row.setControl(key, new FormArray([], row.get(key).validator));
+        // Built before it had a parent, so its conditional validator has not seen the Terms yet.
+        row.get(key).updateValueAndValidity();
+      });
+      return row;
+    };
+
+    it('should re-enable Add Row when Terms goes from an empty Selected back to All', () => {
+      const row = buildRow('Selected');
+      component.definitionGridData = row;
+      component.previousValue = 'Selected';
+      // What the Selected-mode Subcriteria lookup's `(changed)` publishes for an empty pick.
+      expect(row.get('SubCriteria').hasError('required')).toBeTrue();
+      fieldTabService.validateTabOnChange(row);
+      expect(fieldTabService.tabvalid.value).toBeTrue();
+
+      component.selectTerms({ target: { value: 'All' } });
+
+      expect(row.get('SubCriteria').valid).toBeTrue();
+      expect(fieldTabService.tabvalid.value).toBeFalse();
+    });
+
+    it('should keep Add Row disabled when Terms goes from All to an empty Selected', () => {
+      const row = buildRow('All');
+      component.definitionGridData = row;
+      component.previousValue = 'All';
+      fieldTabService.tabvalid.next(false);
+
+      component.selectTerms({ target: { value: 'Selected' } });
+
+      expect(row.get('SubCriteria').hasError('required')).toBeTrue();
+      expect(fieldTabService.tabvalid.value).toBeTrue();
+    });
+
+    it('should keep Add Row disabled when Terms goes from All to an empty Begin/End', () => {
+      const row = buildRow('All');
+      component.definitionGridData = row;
+      component.previousValue = 'All';
+      fieldTabService.tabvalid.next(false);
+
+      component.selectTerms({ target: { value: 'BeginEnd' } });
+
+      expect(row.get('SubCriteriaBeginWith').hasError('required')).toBeTrue();
+      expect(fieldTabService.tabvalid.value).toBeTrue();
     });
   });
 
