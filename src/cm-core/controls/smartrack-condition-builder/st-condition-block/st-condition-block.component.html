@@ -96,35 +96,50 @@
 
             @if (isElapsed) {
               <div class="st-cb-elapsed">
-                <cm-text
-                  type="text"
-                  formControlName="attr"
-                  maxlength="1"
-                  [readonly]="readOnly"
-                  placeholder="< > ="
-                  [attr.data-testid]="testIds.elapsedAttr + path + '-' + i"
-                  [cmclass]="error(entry.get('attr')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                ></cm-text>
-                <cm-text
-                  type="text"
-                  formControlName="days"
-                  maxlength="10"
-                  [readonly]="readOnly"
-                  placeholder="Days"
-                  [attr.data-testid]="testIds.elapsedDays + path + '-' + i"
-                  [cmclass]="error(entry.get('days')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                  (focusout)="revalidateRow(i)"
-                ></cm-text>
-                <cm-text
-                  type="text"
-                  formControlName="hours"
-                  maxlength="10"
-                  [readonly]="readOnly"
-                  placeholder="Hours"
-                  [attr.data-testid]="testIds.elapsedHours + path + '-' + i"
-                  [cmclass]="error(entry.get('hours')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                  (focusout)="revalidateRow(i)"
-                ></cm-text>
+                <div>
+                  <cm-text
+                    type="text"
+                    formControlName="attr"
+                    maxlength="1"
+                    [readonly]="readOnly"
+                    placeholder="< > ="
+                    [attr.data-testid]="testIds.elapsedAttr + path + '-' + i"
+                    [cmclass]="error(entry.get('attr')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  ></cm-text>
+                  @if (error(entry.get('attr'))) {
+                    <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path + '-attr-' + i">{{ error(entry.get('attr')) }}</span>
+                  }
+                </div>
+                <div>
+                  <cm-text
+                    type="text"
+                    formControlName="days"
+                    maxlength="10"
+                    [readonly]="readOnly"
+                    placeholder="Days"
+                    [attr.data-testid]="testIds.elapsedDays + path + '-' + i"
+                    [cmclass]="error(entry.get('days')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (focusout)="revalidateRow(i)"
+                  ></cm-text>
+                  @if (error(entry.get('days'))) {
+                    <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path + '-days-' + i">{{ error(entry.get('days')) }}</span>
+                  }
+                </div>
+                <div>
+                  <cm-text
+                    type="text"
+                    formControlName="hours"
+                    maxlength="10"
+                    [readonly]="readOnly"
+                    placeholder="Hours"
+                    [attr.data-testid]="testIds.elapsedHours + path + '-' + i"
+                    [cmclass]="error(entry.get('hours')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (focusout)="revalidateRow(i)"
+                  ></cm-text>
+                  @if (error(entry.get('hours'))) {
+                    <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path + '-hours-' + i">{{ error(entry.get('hours')) }}</span>
+                  }
+                </div>
               </div>
             } @else if (isDictionary && !valueDictionaryKey()) {
               <div class="st-cb-value-cell">
@@ -186,10 +201,8 @@
               </button>
             }
 
-            @for (c of ['text', 'attr', 'days', 'hours']; track c) {
-              @if (error(entry.get(c))) {
-                <span class="d-block hasTexError text-invalid st-cb-row-error">{{ error(entry.get(c)) }}</span>
-              }
+            @if (error(entry.get('text'))) {
+              <span class="d-block hasTexError text-invalid st-cb-row-error">{{ error(entry.get('text')) }}</span>
             }
           </div>
         }
@@ -211,14 +224,20 @@
     } @else {
       <div class="st-cb-values">
         <label class="st-cb-label">Value</label>
-        <cm-text type="text" placeholder="Enter value" [disabled]="true" cmclass="form-icon-field"></cm-text>
+        <cm-text
+          type="text"
+          placeholder="Enter value"
+          [disabled]="true"
+          cmclass="form-icon-field"
+          [attr.data-testid]="testIds.valuePlaceholder + path"
+        ></cm-text>
       </div>
     }
   </div>
 
   @if (row && usesValueTable && selectedValues.length) {
     <div class="st-cb-selected">
-      <p-table #valuesTable [value]="selectedValues" dataKey="index">
+      <p-table #valuesTable [value]="selectedValues" dataKey="index" [attr.data-testid]="testIds.valuesTable + path">
         <ng-template pTemplate="header">
           <tr>
             <th class="st-cb-selected-op"></th>

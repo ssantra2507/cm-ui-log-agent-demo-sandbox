@@ -35,8 +35,6 @@ import { SMARTRACK_CONDITION_SOURCE } from './smartrack-condition-source';
 
 const IS_LIKE_PATTERN = /^[A-Za-z0-9%\\_.]*$/;
 const ELAPSED_ATTRIBUTES = ['<', '>', '='];
-const INTEGER_PATTERN = /^\d*$/;
-const HOURS_PATTERN = /^\d{0,2}(\.\d{0,2})?$/;
 
 const custom = (message: string): ValidationErrors => ({ customPattern: message });
 
@@ -312,10 +310,10 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
       text: new FormControl(e.text ?? '', textValidators, textAsync),
       term: new FormControl<DictTerm | null>(e.term ?? null),
       attr: new FormControl(e.attr ?? '=', elapsed ? [this.elapsedAttributeValidator] : []),
-      days: new FormControl(e.days ?? '', elapsed ? [this.patternValidator(INTEGER_PATTERN, 'Enter an integer')] : []),
+      days: new FormControl(e.days ?? '', elapsed ? [this.cmValidators.nonNegativeInteger()] : []),
       hours: new FormControl(
         e.hours ?? '',
-        elapsed ? [this.patternValidator(HOURS_PATTERN, 'Hours must be in the form ##.##')] : []
+        elapsed ? [this.cmValidators.nonNegativeNumeric()] : []
       ),
     });
   }
@@ -422,11 +420,6 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
     }
     return ELAPSED_ATTRIBUTES.includes(attr) ? null : custom(StConditionMessages.elapsedAttribute);
   };
-
-  private patternValidator(pattern: RegExp, message: string): ValidatorFn {
-    return (control: AbstractControl): ValidationErrors | null =>
-      pattern.test(`${control.value ?? ''}`.trim()) ? null : custom(message);
-  }
 
   /** Legacy cell-commit check `SmarTrackDefnValidate(Variable.OID, text)`; debounced per keystroke. */
   private serverValueValidator(row: SmarTrackRulesQualifyingConditions): AsyncValidatorFn {

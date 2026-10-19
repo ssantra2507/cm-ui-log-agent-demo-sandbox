@@ -59,6 +59,7 @@
       [leafTemplate]="leaf"
       firstLabel="If"
       groupId="st-cond-root"
+      [attr.data-testid]="testIds.tree"
       [maxGroupDepth]="isCustom() ? 1 : 0"
       [allowNot]="isCustom()"
       [allowMoveBetweenGroups]="isCustom()"
@@ -82,5 +83,6 @@
     [functionCode]="functionCode()"
     [submittedInvalid]="submittedInvalid()"
     [path]="'-' + path"
+    [attr.data-testid]="testIds.condition + '-' + path"
   ></cm-st-condition-block>
 </ng-template>
