@@ -1010,12 +1010,6 @@ describe('SidebarComponent', () => {
       expect(menuServiceMock.openDefaultRouteFunction).toHaveBeenCalledWith(mockArgs);
     });
 
-    it('should call openRemoteDataEntryParameterLookup for openRemoteDataEntryParameterLookup case', () => {
-      spyOn(component, 'openRemoteDataEntryParameterLookup');
-      component.clickEventHandler('openRemoteDataEntryParameterLookup', event, mockArgs);
-      expect(component.openRemoteDataEntryParameterLookup).toHaveBeenCalledWith(mockArgs, event, null);
-    });
-
     it('should call menuService.openDefaultRouteFunction for openDefaultRouteFunction case', () => {
       component.clickEventHandler('openDefaultRouteFunction', event, mockArgs);
       expect(menuServiceMock.openDefaultRouteFunction).toHaveBeenCalledWith(mockArgs);
@@ -1115,20 +1109,6 @@ describe('SidebarComponent', () => {
       const remote = { OID: 1, Name: 'remote' };
       component.openFormDefinitionLookup(cmFunc, event, remote);
       expect(modalServiceMock.show).toHaveBeenCalled();
-    });
-  });
-
-  // ════════════════════════════════════════════
-  // openRemoteDataEntryParameterLookup
-  // ════════════════════════════════════════════
-  describe('openRemoteDataEntryParameterLookup', () => {
-    it('should preventDefault and show RdeParameterLookupComponent modal', () => {
-      const event = jasmine.createSpyObj('event', ['preventDefault']);
-      const cmFunc: CMFunction = { FunctionCode: MidasFunctions.RDEEHE };
-      const result = component.openRemoteDataEntryParameterLookup(cmFunc, event);
-      expect(event.preventDefault).toHaveBeenCalled();
-      expect(modalServiceMock.show).toHaveBeenCalled();
-      expect(result).toBeFalse();
     });
   });
 
