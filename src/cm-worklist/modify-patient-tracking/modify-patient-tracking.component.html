@@ -110,6 +110,10 @@
                   [value]="rows()"
                   [scrollable]="true"
                   scrollHeight="flex"
+                  dataKey="PatientOID"
+                  selectionMode="single"
+                  [selection]="selectedRow()"
+                  (selectionChange)="selectedRow.set($event)"
                   [attr.data-testid]="testIds.patientsGrid"
                 >
                   <ng-template pTemplate="header">
@@ -134,7 +138,7 @@
                   </ng-template>
 
                   <ng-template pTemplate="body" let-row>
-                    <tr>
+                    <tr [pSelectableRow]="row">
                       <!-- CF-022 — `text-ellipsis` WITHOUT a tooltip is a regression once the column is
                            narrower than the data, and patient names demonstrably overflow
                            (`QCSPatchTest,SPT20141103_105752_01` in the legacy screenshot). -->

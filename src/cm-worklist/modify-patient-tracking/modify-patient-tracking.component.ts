@@ -129,6 +129,10 @@ export class ModifyPatientTrackingComponent
    *  does not apply — its absence here is the design, not an omission). */
   readonly rows = signal<ModifyPatientTrackingPatients[]>([]);
 
+  /** Highlights the first row once a rule's list loads. Cosmetic only — Remove is a per-row button,
+   *  not selection-based. Never re-targeted on add/remove. */
+  readonly selectedRow = signal<ModifyPatientTrackingPatients | null>(null);
+
   /** Set once a rule's list has actually loaded. Needed SEPARATELY from `LockID` because
    *  `theData.LockID === 0` is ALSO the before-any-rule-is-picked state — gating the lock
    *  announcement on `LockID` alone fires a spurious "record is locked" message on an empty screen
@@ -327,6 +331,7 @@ export class ModifyPatientTrackingComponent
   private resumeDirtySession(stored: ModifyPatientTrackingStorageEntity): void {
     this.theData = { LockID: stored.DataLockID } as ModifyPatientTracking;
     this.rows.set(stored.Rows ?? []);
+    this.selectedRow.set(this.rows()[0] ?? null);
     this.ruleLoaded.set(true);
     this.loadedRule = stored.SelectedRule;
     this.inquiry.set(false);
@@ -781,6 +786,7 @@ export class ModifyPatientTrackingComponent
         // `stagePatient()` below). Replicate the initial pass here; the API itself returns rows
         // in server/unsorted order.
         this.rows.set([...(this.theData.Patients ?? [])].sort((a, b) => (a?.Name ?? '').localeCompare(b?.Name ?? '')));
+        this.selectedRow.set(this.rows()[0] ?? null);
         this.ruleLoaded.set(true);
         this.loadedRule = rule;
         this.discarded = false;
@@ -909,6 +915,7 @@ export class ModifyPatientTrackingComponent
 
   private clearList(): void {
     this.rows.set([]);
+    this.selectedRow.set(null);
     this.ruleLoaded.set(false);
     this.theData = { LockID: 0 } as ModifyPatientTracking;
     this.loadedRule = null;
