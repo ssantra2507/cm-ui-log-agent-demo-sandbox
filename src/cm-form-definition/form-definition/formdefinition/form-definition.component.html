@@ -54,7 +54,9 @@
                   -->
                   <span class="d-flex align-items-center study-header-name">
                     <span class="definition-name">{{ theForm?.getRawValue()?.name }}</span>
+                    @if (hasIdentityTags) {
                     <span class="identity-divider" aria-hidden="true">|</span>
+                    }
                   </span>
                   <!--
                     The type badge is the same teal badge as `Authentication` in the design, so it

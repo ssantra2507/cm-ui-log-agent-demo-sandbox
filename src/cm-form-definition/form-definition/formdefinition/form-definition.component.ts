@@ -227,6 +227,21 @@ export class FormDefinitionComponent
    */
   public showInactiveItems: boolean = false;
   /**
+   * Whether the header identity row renders any tag after the name. Mirrors the `@if` conditions on those
+   * tags so the name's trailing `|` divider only shows when something follows it — an MRS definition with
+   * `Display inactive items` off has no tags at all.
+   */
+  get hasIdentityTags(): boolean {
+    return (
+      (this.functionCode !== 'ESD' && !this.isMrs && !!this.deftype) ||
+      !!this.draft ||
+      this.isEsd ||
+      (!!this.authentication && this.functionCode !== 'ESD') ||
+      !!(this.isMrs ? this.showInactiveItems : this.displayDeactivatedItems) ||
+      !!this.preview
+    );
+  }
+  /**
    * The redesigned Focus Study shell — full-width Fields grid, Preview in a modal, no legacy side
    * preview panel. Focus Definition (`FD`) and User Fields Definition (`ESD`) both use it; the RDE
    * definitions keep the pre-redesign split view. A plain boolean set once in `ngAfterViewInit`,
