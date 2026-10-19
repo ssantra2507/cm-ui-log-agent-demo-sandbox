@@ -1943,6 +1943,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * setCurrentPatient method, or has no Current Encounter
    */
   get isNoEncountersMessageShown(): boolean {
+    // AB#1771065: Hide the "No Encounters" message when encounters are blocked by privacy profile
+    if (this.shouldBlockEncountersForPatientLevel()) {
+      return true;
+    }
+
     // special handling for when lookup is launched from worklist entry
     if (_toLower(location.hash).indexOf('worklist') > 0 && this.enteringPatientOID && this.currentPatient) {
       return this.hasCurrentEncounters;
@@ -2063,6 +2068,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.selectedEncounter = null;
     if (encounters.length === 0) {
       encounters = this.selectedPatient.Encounters;
+    }
+
+    // AB#1771065: Block encounters for patient-level functions when privacy profile requires it
+    // Matches legacy PatientLookup.vb behavior where encounters are hidden when:
+    // MidasObj.CurrentFunction.Level = FunctionLevel.Patient AND BlockEncDispPatLevelFunc = true
+    if (this.shouldBlockEncountersForPatientLevel()) {
+      this.resetCurrentEncounters();
+      return;
     }
 
     if (encounters) {
@@ -3338,5 +3351,32 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   isPatientLevel(): boolean {
     return this.cmFunction.LookupOptions?.FormLevel === 'Patient' || this.formLevel === 'Patient';
+  }
+
+  /**
+   * Determines if encounters should be blocked based on privacy profile.
+   * Encounters are blocked ONLY when:
+   * 1. User's privacy profile has BlockEncDispPatLevelFunc set to true, AND
+   * 2. The current function is Patient-level (not Encounter-level)
+   *
+   * This matches legacy behavior in PatientLookup.vb line 2048, which checks:
+   * MidasObj.CurrentFunction.Level = ServerClasses.FunctionLevel.Patient
+   *
+   * @returns true if encounters should be hidden
+   */
+  shouldBlockEncountersForPatientLevel(): boolean {
+    if (!this.blockEncDisForPat) {
+      return false;
+    }
+
+    // Check the function's actual Level from the database (matches legacy MidasObj.CurrentFunction.Level)
+    // The functionDefn.Level is loaded from the API and represents the function's true level
+    if (this.functionDefn?.Level === FunctionLevel.Patient) {
+      return true;
+    }
+
+    // Fallback to UI formLevel check if functionDefn is not yet loaded or doesn't have Level set
+    // This handles edge cases during initialization
+    return this.isPatientLevel();
   }
 }
