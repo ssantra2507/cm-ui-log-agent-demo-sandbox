@@ -302,15 +302,21 @@ export class SmartrackConditionBuilderComponent {
         this.repaintTree();
       })
     );
-    // Hand each condition its stored draft; the block takes it when it creates its draft row
-    const storedDrafts = untracked(() => this.drafts());
-    this.host.allLeaves(root).forEach((leaf, i) => {
-      const draft = storedDrafts?.[i];
+    // Hand each condition its stored draft (the block takes it when it creates its draft row). A stored draft that no
+    // longer fits its condition is dropped, and `drafts` is brought in line with what was actually applied.
+    const storedDrafts = untracked(() => this.drafts()) ?? [];
+    const applied = this.host.allLeaves(root).map((leaf, i): StElapsedDraft | null => {
+      const draft = storedDrafts[i];
       if (draft && draft.oid > 0 && draft.oid === (leaf.get('Row')?.value?.Variable?.OID ?? 0)) {
         this.host.setPendingDraft(leaf, draft.entry);
+        return draft;
       }
+      return null;
     });
-    this.lastDraftsJson = JSON.stringify(storedDrafts ?? []);
+    this.lastDraftsJson = JSON.stringify(applied);
+    if (this.lastDraftsJson !== JSON.stringify(storedDrafts)) {
+      this.drafts.set(applied);
+    }
     this.root.set(root);
     this.count.set(conditionCount(tree));
     this.lastEmittedJson = JSON.stringify(toFlat(tree));
