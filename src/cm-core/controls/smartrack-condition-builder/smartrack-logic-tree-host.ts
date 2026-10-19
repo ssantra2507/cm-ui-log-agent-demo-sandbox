@@ -8,8 +8,8 @@ import {
   ValidationErrors,
   ValidatorFn,
 } from '@angular/forms';
-import { Observable, of, Subject, timer } from 'rxjs';
-import { catchError, finalize, map, switchMap } from 'rxjs/operators';
+import { MonoTypeOperatorFunction, Observable, of, Subject, timer } from 'rxjs';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { DictTerm, SmarTrackRulesQualifyingConditions, SmarTrackVariableType } from 'projects/cm-midas-api';
 import { CMValidators } from '../../classes/validators';
 import { LogicTreeHost } from '../logic-tree/logic-tree-host';
@@ -38,6 +38,16 @@ const INTEGER_PATTERN = /^\d*$/;
 const HOURS_PATTERN = /^\d{0,2}(\.\d{0,2})?$/;
 
 const custom = (message: string): ValidationErrors => ({ customPattern: message });
+
+/**
+ * Pings `settled` once the source completes or errors — unlike `finalize`, not when it is unsubscribed
+ * (a control cancels its pending async validator on every new value). After a microtask: the control
+ * applies the result only once its composed validators have all completed.
+ */
+const notifyOnSettle = <T>(settled: Subject<void>): MonoTypeOperatorFunction<T> => {
+  const notify = (): void => queueMicrotask(() => settled.next());
+  return tap({ complete: notify, error: notify });
+};
 
 /** The value the Module:Field picker holds once chosen. */
 const hasTerm = (term: DictTerm | null | undefined): boolean => !!term && (term.OID ?? 0) > 0;
@@ -389,8 +399,7 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
         switchMap(() => this.source.validateValue(oid, text)),
         map((r) => (r?.ValidResult === false ? custom(r.ValidationMessage || 'Invalid value') : null)),
         catchError(() => of(custom(StConditionMessages.valueCheckFailed))),
-        // After a microtask: the control applies the result only once its composed validators have all completed
-        finalize(() => queueMicrotask(() => this.valueChecked.next()))
+        notifyOnSettle(this.valueChecked)
       );
     };
   }
