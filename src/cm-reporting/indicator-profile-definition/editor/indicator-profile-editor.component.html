@@ -8,9 +8,9 @@
   position: fixed, never a z-index (CF-038). The wrapper stays mounted at width 0 so it can animate; only the
   panel inside it is switched. The footer sits outside the scrolling area, a direct child of the page.
 -->
-<div class="ipd-editor-page position-relative">
+<div class="ipd-editor-page">
   <div class="ipd-editor-layout">
-    <div class="ipd-editor-content" [class.with-sidebar]="anyPanelOpen()">
+    <div class="ipd-editor-content position-relative" [class.with-sidebar]="anyPanelOpen()">
       <div class="d-flex flex-column pt-4 ipd-editor-scroll">
         <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
           @if (!headerConfirmed()) {
@@ -268,7 +268,7 @@
                 card as Indicators, divided by the border below, matching the prototype's two-box layout
                 (header card, then one Indicators+Crosstab card) rather than three stacked grid sections.
               -->
-              <div class="ipd-crosstab-launcher mt-3 pt-3 border-top">
+              <div class="ipd-crosstab-launcher">
                 <sympl-secondary-button
                   size="sm"
                   icon="si-grid"
@@ -281,6 +281,15 @@
           </div>
           }
         </div>
+      </div>
+
+      <div class="ipd-editor__footer">
+        <cm-form-footer
+          [mode]="readOnly() ? 'inquiry' : 'edit'"
+          [disabled]="saveInFlight()"
+          (save)="onSave($event)"
+          (cancelled)="onCancel()"
+        ></cm-form-footer>
       </div>
     </div>
 
@@ -338,14 +347,5 @@
       }
       }
     </div>
-  </div>
-
-  <div class="ipd-editor__footer">
-    <cm-form-footer
-      [mode]="readOnly() ? 'inquiry' : 'edit'"
-      [disabled]="saveInFlight()"
-      (save)="onSave($event)"
-      (cancelled)="onCancel()"
-    ></cm-form-footer>
   </div>
 </div>
