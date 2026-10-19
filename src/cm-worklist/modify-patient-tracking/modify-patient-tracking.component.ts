@@ -332,9 +332,13 @@ export class ModifyPatientTrackingComponent
     this.theData = { LockID: stored.DataLockID } as ModifyPatientTracking;
     this.rows.set(stored.Rows ?? []);
     // Restore whichever row was highlighted before the pill switch, falling back to the first row
-    // only if that one is gone (e.g. removed while away).
+    // only if that one is gone (e.g. removed while away) or never stored.
     this.selectedRow.set(
-      this.rows().find((row) => row.PatientOID === stored.SelectedPatientOID) ?? this.rows()[0] ?? null
+      (stored.SelectedPatientOID != null
+        ? this.rows().find((row) => row.PatientOID === stored.SelectedPatientOID)
+        : undefined) ??
+        this.rows()[0] ??
+        null
     );
     this.ruleLoaded.set(true);
     this.loadedRule = stored.SelectedRule;
