@@ -1085,6 +1085,29 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       await component.onSpecialField(DOCUMENT_SPECIAL_FIELDS[0]);
       expect(component['theData'].ReportItems.some((i) => i.DisplayName === 'Report Title')).toBeFalse();
     });
+
+    it('onSpecialField stays untouched when the user declines to unprotect', async () => {
+      confirmDoc();
+      bridge.isProtected.set(true);
+      const ref = answer('No');
+      const pending = component.onSpecialField(DOCUMENT_SPECIAL_FIELDS[0]);
+      ref.onHidden.next();
+      await pending;
+      expect(bridge.request).not.toHaveBeenCalled();
+    });
+
+    it('insertPrompt inserts the prompt merge field into an editable document', async () => {
+      confirmDoc();
+      await component.insertPrompt({ promptNumber: 1, text: 'Ask' });
+      expect(bridge.request).toHaveBeenCalledWith('rtd:insertMergeField', { name: jasmine.any(String), rejectInHeaderFooter: false });
+    });
+
+    it('a listing refuses a collection pick named only by its display name', async () => {
+      confirmDoc('Listing', '5');
+      await component.onFieldChosen({ ...fieldChoice('Notes_COL'), lastField: undefined as never });
+      expect(lastMessage()).toBe(COLLECTION_LISTING_REFUSAL);
+      expect(bridge.request).not.toHaveBeenCalled();
+    });
   });
 
   describe('save gating', () => {
@@ -1263,6 +1286,61 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       await pending;
       expect(editorService.save).toHaveBeenCalledTimes(2);
       expect(editorService.save.calls.argsFor(1)[0].ConfirmedWarnings).toBeTrue();
+    });
+
+    it('No on the server confirmation stops the save', async () => {
+      confirmDoc();
+      bridge.ready.set(true);
+      editorService.save.and.returnValue(of({ ConfirmationMessage: 'Continue?' } as never));
+      const ref = answer('No');
+      const pending = component.saveForm();
+      await new Promise<void>((resolve) => setTimeout(resolve));
+      ref.onHidden.next();
+      await pending;
+      expect(editorService.save).toHaveBeenCalledTimes(1);
+      expect(component.saving()).toBeFalse();
+    });
+
+    it('falls back to the not-saved message when the failed call has no text body', async () => {
+      confirmDoc();
+      bridge.ready.set(true);
+      editorService.save.and.returnValue(throwError(() => new Error('x')));
+      await component.saveForm();
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to save the document', 'MY_DOC has NOT been saved.');
+    });
+
+    it('saveForm and saveAs do nothing without a definition', async () => {
+      component['theData'] = undefined as never;
+      await component.saveForm();
+      await component.saveAs();
+      expect(editorService.save).not.toHaveBeenCalled();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('flags the list when an existing document saves a changed Tracer', async () => {
+      confirmDoc();
+      bridge.ready.set(true);
+      component['theData'] = { ...component['theData'], OID: 5, Tracer: 'OLD' };
+      component['theForm'].controls.Tracer.setValue('NEW');
+      await component.saveForm(false);
+      expect(reportingService.markReportDocumentListStale).toHaveBeenCalled();
+      expect(reportingService.reportDocumentListDirty()).toBeTrue();
+    });
+
+    it('adopts the document the server returns after a save', async () => {
+      confirmDoc();
+      bridge.ready.set(true);
+      editorService.save.and.returnValue(
+        of({
+          Saved: true,
+          OID: 77,
+          ConcurrencyToken: 'tok3',
+          Document: { Report: { Name: 'MY_DOC', OID: 77, ReportStyle: DocumentStyle.WordDocument, Tracer: '' }, Functions: [] },
+        } as never)
+      );
+      await component.saveForm(false);
+      expect(component['theData'].OID).toBe(77);
+      expect(component['concurrencyToken']).toBe('tok3');
     });
 
     it('onFooterSave ignores a split-menu click and forwards Save & close', () => {
@@ -1629,6 +1707,97 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       create('doc1');
       expect(component['secureComments']).toBeTrue();
     });
+
+    it('takes the function code from the route when present', () => {
+      routeStub.snapshot.paramMap = { get: (key: string) => (key === 'FunctionCode' ? 'RTKR' : null) };
+      fixture = TestBed.createComponent(DocumentDefinitionEditorComponent);
+      component = fixture.componentInstance;
+      getOrInit = instanceSpy('getOrInitializePill').and.returnValue(false);
+      fixture.detectChanges();
+      expect(component['functionCode']).toBe('RTKR' as never);
+      expect(getOrInit.calls.mostRecent().args[0].componentKey).toBe('RTKR|DOC|NEW');
+    });
+
+    it('starts a new document when the route paramMap emits no name', () => {
+      routeStub.paramMap = new Subject();
+      create(null);
+      routeStub.paramMap.next(paramMapOf(null));
+      expect(editorService.load).not.toHaveBeenCalled();
+      expect(component.confirmed()).toBeFalse();
+    });
+
+    it('captures the schedule drawer inputs before a route switch', () => {
+      routeStub.paramMap = new Subject();
+      create('doc1');
+      routeStub.paramMap.next(paramMapOf('doc1'));
+      component.activePanel.set('schedule');
+      (component as unknown as Record<string, unknown>)['scheduleReportRef'] = () => ({
+        getStateForStorage: () => ({ recipients: ['A'] }),
+        buildCriteriaSnapshot: () => ({ name: 'X' }),
+      });
+      routeStub.paramMap.next(paramMapOf('doc2'));
+      expect(component.pendingScheduleStateForTemplate()).toEqual({ recipients: ['A'] } as never);
+    });
+
+    it('treats a missing secure-comment answer as not secured', () => {
+      coreSvc.getSecureComment.and.returnValue(of(null as never));
+      create('doc1');
+      expect(component['secureComments']).toBeFalse();
+    });
+
+    it('falls back to empty field lists and body when the server answers null', () => {
+      editorService.wordFields.and.returnValue(of(null as never));
+      editorService.body.and.returnValue(of(null as never));
+      create('doc1');
+      expect(component['keyFields']).toEqual([]);
+      expect(component['defaultFields']).toEqual([]);
+      expect(component['lastBody']).toBe('');
+    });
+
+    it('keeps a label the server already supplied', () => {
+      const doc = loadedDoc({}, DocumentStyle.WordLabels) as unknown as { Document: Record<string, unknown> };
+      doc.Document['ChosenLabel'] = { Name: '5163', ProductName: 'Avery' };
+      editorService.load.and.returnValue(of(doc as never));
+      create('doc1');
+      expect(component['extras'].ChosenLabel?.Name).toBe('5163');
+      expect(component.layoutIndicator()).toBe('Avery - 5163');
+    });
+
+    it('applyDocument defaults every missing wrapper and report member', () => {
+      create(null);
+      component['applyDocument'](null as never, undefined as never);
+      expect(component['extras']).toEqual({ Functions: [], ChosenLabel: null, EnvelopeSize: '', EnvelopeHeight: 0, EnvelopeWidth: 0 });
+      expect(component.functions()).toEqual([]);
+      expect(component['concurrencyToken']).toBeNull();
+      expect(component.documentStyle()).toBe(DocumentStyle.WordDocument);
+      expect(component.nameValue()).toBe('');
+      expect(component['theForm'].getRawValue()).toEqual(jasmine.objectContaining({ Name: '', FriendlyName: '', Tracer: '', Comments: '' }));
+      expect(component.confirmed()).toBeTrue();
+    });
+
+    it('refreshDerivedState tolerates a missing report and null surfaced values', () => {
+      create(null);
+      component['theData'] = null as never;
+      component['theForm'].patchValue({ FriendlyName: null, Tracer: null }, { emitEvent: false });
+      component['refreshDerivedState']();
+      expect(component.documentName()).toBe('');
+      expect(component.titleChip()).toBe('');
+      expect(component.tracerChip()).toBe('');
+      expect(component.sources()).toEqual([]);
+      expect(component.linkCount()).toBe(0);
+      expect(component.parameters()).toEqual([]);
+    });
+
+    it('clears the layout indicator for a label or envelope document with no layout chosen', () => {
+      create(null);
+      component['extras'] = { ...component['extras'], ChosenLabel: null, EnvelopeSize: '' };
+      component.documentStyle.set(DocumentStyle.WordLabels);
+      component['refreshDerivedState']();
+      expect(component.layoutIndicator()).toBe('');
+      component.documentStyle.set(DocumentStyle.WordEnvelope);
+      component['refreshDerivedState']();
+      expect(component.layoutIndicator()).toBe('');
+    });
   });
 
   describe('load failures', () => {
@@ -1655,6 +1824,12 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       editorService.load.and.returnValue(of(loadedDoc({ ReportStyle: undefined })));
       create('rep1');
       expect(component.loadFailed()).toBeTrue();
+    });
+
+    it('reports a load result with no Document', () => {
+      editorService.load.and.returnValue(of({} as never));
+      create('ghost');
+      expect(component.loadFailedMessage()).toBe('ghost could not be found.');
     });
 
     it('uses the server text when the load call fails with a string body', () => {
@@ -1840,6 +2015,79 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       routeStub.paramMap.next(paramMapOf('doc2'));
       expect(component.activePanel()).toBeNull();
     });
+
+    it('restores the same document pill when the route returns to it', () => {
+      routeStub.paramMap = new Subject();
+      create('doc1');
+      routeStub.paramMap.next(paramMapOf('doc1'));
+      editorService.load.calls.reset();
+      getOrInit.and.returnValue(true);
+      getStored.and.returnValue(storedState({ activePanel: null }));
+      routeStub.paramMap.next(paramMapOf('doc1'));
+      expect(editorService.load).not.toHaveBeenCalled();
+      expect(component['concurrencyToken']).toBe('tokS');
+    });
+
+    it('loads fresh and keeps the panel when the stored pill has a panel but no report', () => {
+      const close = spyOn(DocumentDefinitionEditorComponent.prototype, 'closePanel').and.callThrough();
+      create('doc1', storedState({ report: undefined, activePanel: 'formulas' } as never));
+      expect(editorService.load).toHaveBeenCalledWith('doc1');
+      expect(close).not.toHaveBeenCalled();
+    });
+
+    it('discards a stored pill with an unnamed report on a named route', () => {
+      create('doc1', storedState({ report: { DataSources: [] } as never }));
+      expect(editorService.load).toHaveBeenCalledWith('doc1');
+    });
+
+    it('starts a new document when a named stored pill opens on a nameless route', () => {
+      create(null, storedState());
+      expect(editorService.load).not.toHaveBeenCalled();
+      expect(component.confirmed()).toBeFalse();
+    });
+
+    it('restores the cached formula library when the pill carries one', () => {
+      create('doc1', storedState({ cachedFormulas: [{ OID: 1 }], cachedFormulaKey: 'CSQL.Patient' } as never));
+      expect(component.libraryFormulas().length).toBe(1);
+      expect(component.libraryCollections()).toEqual([]);
+      expect(component['formulaLibraryCacheKey']).toBe('CSQL.Patient');
+    });
+
+    it('drops cached formulas stored without a cache key', () => {
+      create('doc1', storedState({ cachedFormulas: [{ OID: 1 }], cachedFormulaKey: '' } as never));
+      expect(component.libraryFormulas()).toEqual([]);
+      expect(component['formulaLibraryCacheKey']).toBe('');
+    });
+
+    it('restores the stored schedule drawer state', () => {
+      create('doc1', storedState({ scheduleState: { recipients: ['A'] }, scheduleSelectionSnapshot: { name: 'X' } } as never));
+      expect(component.pendingScheduleStateForTemplate()).toEqual({ recipients: ['A'] } as never);
+      expect(component.pendingScheduleSelectionSnapshotForTemplate()).toEqual({ name: 'X' } as never);
+    });
+
+    it('loads the formula library for a restored formulas panel', fakeAsync(() => {
+      const load = spyOn(DocumentDefinitionEditorComponent.prototype, 'loadFormulaLibrary');
+      create('doc1', storedState({ activePanel: 'formulas' }));
+      expect(load).toHaveBeenCalled();
+      expect(scheduleStatus).toHaveBeenCalledWith(true);
+      tick(100);
+    }));
+
+    it('keeps the schedule sidebar off for a restored fields panel', fakeAsync(() => {
+      create('doc1', storedState({ activePanel: 'fields' }));
+      expect(component.activePanel()).toBe('fields');
+      expect(scheduleStatus).not.toHaveBeenCalledWith(true);
+      tick(100);
+    }));
+
+    it('does not prime the function lookups again once primed', fakeAsync(() => {
+      create('doc1', storedState({ activePanel: 'functionLinks' }));
+      tick(100);
+      reportingService.primeDocumentFunctionLookup.calls.reset();
+      component['restoreFromStorage'](storedState({ activePanel: 'functionLinks' }));
+      tick(100);
+      expect(reportingService.primeDocumentFunctionLookup).not.toHaveBeenCalled();
+    }));
   });
 
   describe('getDataToStore', () => {
@@ -1978,6 +2226,21 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       flushMicrotasks();
       expect(component['lastBody']).toBe('QQ==');
     }));
+
+    it('queues an empty body for a null payload', () => {
+      create(null);
+      component['queueBody'](null as never);
+      expect(component['pendingBody']).toBe('');
+      expect(component['lastBody']).toBe('');
+    });
+
+    it('keeps a pending body until the page is ready', async () => {
+      create(null);
+      component['pendingBody'] = 'X';
+      await component['openPendingBody']();
+      expect(bridge.request).not.toHaveBeenCalled();
+      expect(component['pendingBody']).toBe('X');
+    });
   });
 
   describe('full screen, escape and panel close', () => {
@@ -2038,6 +2301,14 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(cancel).not.toHaveBeenCalled();
       pillClose.next({ id: component['footerItemIndex'], closeDirtyForm: true });
       expect(cancel).toHaveBeenCalledWith(component['theForm'], component['theData'], component['accessLog'], true);
+    });
+
+    it('ignores an empty pill close event', () => {
+      create('doc1');
+      component['footerItemIndex'] = 3;
+      const cancel = instanceSpy('cancelForm').and.stub();
+      (component['openItemsService'].pillCloseEvent as unknown as Subject<unknown>).next(null);
+      expect(cancel).not.toHaveBeenCalled();
     });
   });
 
@@ -2572,6 +2843,55 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       applied.next({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: '' });
       expect(lastMessage()).toBe('DOC has NOT been changed to NEW.');
     });
+
+    it('opens with empty name, OID and details when the document and form have none', () => {
+      confirmDoc('Doc');
+      component['theData'] = { ...component['theData'], Name: undefined, OID: undefined };
+      const { FriendlyName, Tracer, Comments } = component['theForm'].controls;
+      [FriendlyName, Tracer, Comments].forEach((c) => c.setValue(null as never));
+      emitting('applied');
+      component.openDocumentDetails();
+      const state = lastInitialState();
+      expect([state['reportName'], state['reportOid']]).toEqual(['', 0]);
+      expect([state['friendlyName'], state['tracer'], state['comments']]).toEqual(['', '', '']);
+    });
+
+    it('a saved document without RTKR cannot rename even when editable', () => {
+      saveDocument();
+      component.canRename.set(false);
+      emitting('applied');
+      component.openDocumentDetails();
+      expect(lastInitialState()['canRename']).toBeFalse();
+    });
+
+    it('re-applies a Comments-only change after the rename reload', () => {
+      saveDocument();
+      spyOrReset(component, 'updateMyFooter').and.stub();
+      reportingService.renameDocumentDefinition.and.returnValue(of({ Renamed: true, Message: '' }));
+      editorService.load.and.returnValue(
+        of({
+          Document: { Report: { Name: 'NEW', ReportStyle: DocumentStyle.WordDocument, FriendlyName: '', Tracer: '', Comments: '' }, Functions: [] },
+          ConcurrencyToken: 'tok2',
+        } as never)
+      );
+      const applied = emitting('applied');
+      component.openDocumentDetails();
+      applied.next({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: 'NewComments' });
+      expect(component['theForm'].controls.Comments.value).toBe('NewComments');
+    });
+
+    it('treats null form details as empty when deciding nothing is pending', () => {
+      saveDocument();
+      spyOrReset(component, 'updateMyFooter').and.stub();
+      const { FriendlyName, Tracer, Comments } = component['theForm'].controls;
+      [FriendlyName, Tracer, Comments].forEach((c) => c.setValue(null as never));
+      component['theForm'].markAsPristine();
+      reportingService.renameDocumentDefinition.and.returnValue(of({ Renamed: true, Message: '' }));
+      const applied = emitting('applied');
+      component.openDocumentDetails();
+      applied.next({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: '' });
+      expect(editorService.load).toHaveBeenCalledWith('NEW');
+    });
   });
 
   describe('display fields', () => {
@@ -2653,6 +2973,34 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       await component.openDisplayFields();
       expect(lastInitialState()['readOnly']).toBeTrue();
     });
+
+    it('keeps the loaded display name when a session field shares its merge name', async () => {
+      confirmDoc();
+      addField('Last Name');
+      component['defaultFields'] = [{ FieldCode: wordFieldCode('Patient_Last_Name'), DisplayName: 'Surname' }] as never;
+      await component.openDisplayFields();
+      const candidates = lastInitialState()['candidates'] as { mergeName: string; displayName: string }[];
+      expect(candidates).toEqual([{ mergeName: 'Patient_Last_Name', displayName: 'Surname' }]);
+    });
+
+    it('drops field metadata with no field code', async () => {
+      confirmDoc();
+      component['defaultFields'] = [{}] as never;
+      component['keyFields'] = [{}] as never;
+      await component.openDisplayFields();
+      expect(lastMessage()).toBe('No fields are defined to the report.');
+    });
+
+    it('keeps a field when the live-body search fails', async () => {
+      confirmDoc();
+      component['defaultFields'] = [{ FieldCode: wordFieldCode('Last_Name'), DisplayName: 'Last Name' }] as never;
+      bridge.request.and.callFake((type: string) =>
+        type === 'rtd:findMergeFields' ? Promise.reject(new Error('down')) : Promise.resolve({ type: 'rtd:inserted', v: 1 })
+      );
+      await component.openDisplayFields();
+      const candidates = lastInitialState()['candidates'] as { mergeName: string }[];
+      expect(candidates.map((c) => c.mergeName)).toEqual(['Last_Name']);
+    });
   });
 
   describe('format date/time', () => {
@@ -2684,6 +3032,30 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       component.openFormatDateTime();
       applied.next(null);
       expect(component['defaultFields']).toEqual([]);
+    });
+
+    it('lists a date field added twice only once', () => {
+      confirmDoc();
+      addField('Admit Date', SqlDataType.Date);
+      addField('Admit Date', SqlDataType.Date);
+      emitting('applied');
+      component.openFormatDateTime();
+      expect((lastInitialState()['fields'] as unknown[]).length).toBe(1);
+    });
+
+    it('format date/time tolerates a dialog without an applied emitter', () => {
+      confirmDoc();
+      addField('Admit Date', SqlDataType.Date);
+      const before = component['defaultFields'];
+      component.openFormatDateTime();
+      expect(component['defaultFields']).toBe(before);
+    });
+
+    it('closing the no-fields message needs no callback', () => {
+      confirmDoc();
+      component.openFormatDateTime();
+      const ref = modalService.show.calls.mostRecent().returnValue as unknown as FakeRef;
+      expect(() => ref.onHidden.next()).not.toThrow();
     });
   });
 
@@ -2740,6 +3112,14 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       flushMicrotasks();
       expect(bridge.request.calls.allArgs().some((a) => a[0] === 'rtd:setPage') || toast.ErrorToast.calls.count() > 0).toBeTrue();
     }));
+
+    it('passes a null label when none is chosen and tolerates no applied emitter', fakeAsync(() => {
+      confirmDoc();
+      component['extras'] = { ...component['extras'], ChosenLabel: undefined };
+      settle(component.openLabelOptions());
+      expect(lastInitialState()['chosenLabel']).toBeNull();
+      expect(component['extras'].ChosenLabel).toBeUndefined();
+    }));
   });
 
   describe('envelope options', () => {
@@ -2784,6 +3164,15 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       applied.next({ envelopeSize: '#10', height: 4, width: 9 });
       flushMicrotasks();
       expect(bridge.request).not.toHaveBeenCalled();
+    }));
+
+    it('defaults the size, height and width when the extras carry none', fakeAsync(() => {
+      confirmDoc();
+      component['extras'] = { ...component['extras'], EnvelopeSize: undefined, EnvelopeHeight: undefined, EnvelopeWidth: undefined };
+      settle(component.openEnvelopeOptions());
+      expect(lastInitialState()['envelopeSize']).toBe('');
+      expect(lastInitialState()['height']).toBe(0);
+      expect(lastInitialState()['width']).toBe(0);
     }));
   });
 
@@ -3007,6 +3396,33 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
         expect(modalService.show).toHaveBeenCalledTimes(1);
       }));
     });
+
+    describe('saving a protected document', () => {
+      beforeEach(() => {
+        spyOn(component, 'afterSuccessfulSave');
+        bridge.request.and.callFake(async (type: string) =>
+          type === 'rtd:getBody' ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' } : { type: 'rtd:ok', v: 1 }
+        );
+        confirmDoc();
+        bridge.ready.set(true);
+        bridge.isProtected.set(true);
+      });
+
+      it('cancelling the save password aborts the save', fakeAsync(() => {
+        scripted(passwordStep(null));
+        settle(component.saveForm());
+        expect(initialStateOf(0)['title']).toBe('Password Entry');
+        expect(editorService.save).not.toHaveBeenCalled();
+      }));
+
+      it('stores the entered password on the saved definition', fakeAsync(() => {
+        scripted(passwordStep('pw'));
+        settle(component.saveForm());
+        const report = editorService.save.calls.mostRecent().args[0].Document.Report;
+        expect(report.IsProtected).toBeTrue();
+        expect(report.ProtectPassword).toBe('pw');
+      }));
+    });
   });
 
   describe('function links', () => {
@@ -3079,6 +3495,14 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       expect(component.functions()).toEqual([]);
     });
 
+    it('shows the server message and still links a resolved function, skipping a missing child table', () => {
+      reportingService.resolveDocumentFunction.and.returnValue(resolved({ Message: 'Linked with a warning.', ChildSource: null }));
+      component.onFunctionAdded({ functionName: 'Letter', termOid: 9 });
+      expect(lastMessage()).toBe('Linked with a warning.');
+      expect(component.functions().length).toBe(1);
+      expect((component['theData'].DataSources ?? []).map((d) => d.SQLTableName)).toEqual(['Patient']);
+    });
+
     describe('onFocusChosen', () => {
       const event = () => ({ fn: fn('Focus Letter'), focusOid: 4, focusName: 'Cardiology' });
 
@@ -3116,6 +3540,12 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
         component.onFocusChosen(event());
         expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to link the focus', 'Down');
         expect(component.functions()).toEqual([]);
+      });
+
+      it('resolves a nameless function with an empty name', () => {
+        reportingService.resolveDocumentFunction.and.returnValue(of(null as never));
+        component.onFocusChosen({ fn: {} as ReporTrackDocumentFunction, focusOid: 4, focusName: 'Cardiology' });
+        expect(reportingService.resolveDocumentFunction).toHaveBeenCalledWith('', 0, 'MY_DOC', 4, 'Cardiology');
       });
     });
   });
@@ -3723,6 +4153,23 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(openSpy).not.toHaveBeenCalled();
     }));
 
+    it('passes the signed-in user and session to the viewer', fakeAsync(() => {
+      prepare();
+      spyOrReset(component['authenticationService'], 'getUser').and.returnValue({ OID: 12, SessionID: 34 } as never);
+      void component.requestGenerate('View');
+      settle();
+      expect(viewerParams().get('userId')).toBe('12');
+      expect(viewerParams().get('sessionID')).toBe('34');
+    }));
+
+    it('names an unknown style a document in the no-field refusal', fakeAsync(() => {
+      prepare({ field: false });
+      component.documentStyle.set(99 as never);
+      void component.requestGenerate('View');
+      settle();
+      expect(lastMessage()).toBe('The document must contain at least one field.  Operation aborted.');
+    }));
+
     describe('episodes dialog', () => {
       const episodes = (): { emitter: Subject<DocumentEpisodesChoice>; ref: ReturnType<typeof modalRef> } => {
         const emitter = new Subject<DocumentEpisodesChoice>();
@@ -3799,6 +4246,24 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
         expect(modalService.show).not.toHaveBeenCalled();
         expect(openSpy).toHaveBeenCalledTimes(1);
       }));
+
+      it('titles the dialog with the friendly name', fakeAsync(() => {
+        component['theData'] = { ...component['theData'], FriendlyName: 'Welcome Letter' };
+        episodes();
+        void component.requestGenerate('View');
+        settle();
+        expect(lastInitialState()['title']).toBe('ReporTrack Document - Welcome Letter');
+      }));
+
+      it('a dialog without a confirmed emitter abandons the generate', fakeAsync(() => {
+        const ref = modalRef();
+        modalService.show.and.returnValue(ref as never);
+        void component.requestGenerate('View');
+        settle();
+        ref.onHidden.next();
+        settle();
+        expect(openSpy).not.toHaveBeenCalled();
+      }));
     });
 
     describe('run-time criteria dialog', () => {
@@ -3834,6 +4299,18 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
         const { ref } = runtime();
         void component.requestGenerate('View');
         settle();
+        ref.onHidden.next();
+        settle();
+        expect(openSpy).not.toHaveBeenCalled();
+      }));
+
+      it('names the prompt after the friendly name; no confirmed emitter abandons', fakeAsync(() => {
+        component['theData'] = { ...component['theData'], FriendlyName: 'Friendly' };
+        const ref = modalRef();
+        modalService.show.and.returnValue(ref as never);
+        void component.requestGenerate('View');
+        settle();
+        expect(lastInitialState()['name']).toBe('Friendly');
         ref.onHidden.next();
         settle();
         expect(openSpy).not.toHaveBeenCalled();
@@ -4010,6 +4487,17 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       component.printDefinition();
       expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to produce the definition', '');
     });
+
+    it('falls back to a default file name when the server sends none', () => {
+      confirmDoc();
+      spyOn(HTMLAnchorElement.prototype, 'click').and.stub();
+      spyOn(HTMLAnchorElement.prototype, 'dispatchEvent').and.returnValue(true);
+      modalService.show.calls.reset();
+      reportingService.getDocumentDefinitionPrint.and.returnValue(of({ Content: 'QQ==', FileName: '', Message: '' }));
+      component.printDefinition();
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(toast.ErrorToast).not.toHaveBeenCalled();
+    });
   });
 
   describe('schedule panel', () => {
@@ -4163,6 +4651,15 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(component['theForm'].controls['Tracer'].value).toBe('');
       expect(component['theForm'].controls['FriendlyName'].value).toBe('');
     }));
+
+    it('tolerates a Save As dialog that exposes no named emitter', fakeAsync(() => {
+      confirmDoc();
+      modalService.show.and.returnValue(modalRef() as never);
+      void component.saveAs();
+      settle();
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+      expect(editorService.save).not.toHaveBeenCalled();
+    }));
   });
 
   describe('onRemoveDataSource', () => {
@@ -4305,6 +4802,14 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       modalService.show.and.returnValue(modalRef() as never);
       expect(() => component.openLinks()).not.toThrow();
     });
+
+    it('opens with no links and preserve off when the document has none', () => {
+      component['theData'] = { ...component['theData'], LinkInfo: undefined, PreserveManualLinking: undefined };
+      emitting('applied');
+      component.openLinks();
+      expect(lastInitialState()['initialLinks']).toEqual([]);
+      expect(lastInitialState()['initialPreserve']).toBeFalse();
+    });
   });
 
   describe('record-selection handlers', () => {
@@ -4417,6 +4922,13 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(lastInitialState()['containerOid']).toBe(0);
     });
 
+    it('onEditCriterion defaults a data criterion with no container to the top level', () => {
+      setParams([dataParam(-1, 'A')]);
+      criterionRef();
+      component.onEditCriterion(params()[0]);
+      expect(lastInitialState()['containerOid']).toBe(0);
+    });
+
     it('onAddGroup appends a numbered group', () => {
       setParams([dataParam(-1, 'A')]);
       component.onAddGroup(0);
@@ -4519,6 +5031,13 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
         expect(component.libraryFormulas()).toEqual([]);
       });
 
+      it('treats a null collections reply as an empty list', () => {
+        reportingService.getAvailableFormulas.and.returnValue(of([{ OID: 1 }] as never));
+        reportingService.getColumnCollections.and.returnValue(of(null as never));
+        component.loadFormulaLibrary(true);
+        expect(component.libraryCollections()).toEqual([]);
+      });
+
       it('loads column collections for the document sources alongside the formulas', () => {
         reportingService.getAvailableFormulas.and.returnValue(of([{ OID: 1, DisplayName: 'Age' }] as never));
         reportingService.getColumnCollections.and.returnValue(of([{ CollectionOID: 2 }] as never));
@@ -4569,6 +5088,13 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
         builderRef();
         component.openFormulaBuilder(null);
         expect(lastInitialState()['reportSqlType']).toBe('');
+      });
+
+      it('flags a document with no sources to the builder', () => {
+        component['theData'] = { ...component['theData'], DataSources: [] };
+        builderRef();
+        component.openFormulaBuilder(null);
+        expect(lastInitialState()['reportHasSources']).toBeFalse();
       });
 
       it('a saved formula drops its cached sources and force-reloads the library', () => {
@@ -4749,6 +5275,41 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
         component.onDeleteCollection({ CollectionOID: 2, CollectionName: 'C_COL' });
         ref.onHidden.next();
         expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to delete the collection', 'boom');
+      });
+
+      it('onCreateCollection opens a blank dialog with an empty SQL type when the server returns none', () => {
+        reportingService.getReportSqlType.and.returnValue(of(null as never));
+        emitting<number>('saved');
+        component.onCreateCollection();
+        const state = lastInitialState();
+        expect([state['collection'], state['summary'], state['reportSqlType']]).toEqual([null, null, '']);
+      });
+
+      it('onEditCollection opens with no locked copy and an empty SQL type when both come back null', () => {
+        reportingService.getColumnCollectionForEdit.and.returnValue(of(null as never));
+        reportingService.getReportSqlType.and.returnValue(of(null as never));
+        const summary = { CollectionOID: 2 };
+        component.onEditCollection(summary);
+        const state = lastInitialState();
+        expect(state['collection']).toBeNull();
+        expect(state['summary']).toBe(summary);
+        expect(state['reportSqlType']).toBe('');
+      });
+
+      it('onEditCollection and onDeleteCollection are no-ops when read-only', () => {
+        component.readOnly.set(true);
+        component.onEditCollection({ CollectionOID: 2 });
+        component.onDeleteCollection({ CollectionOID: 2 });
+        expect(reportingService.getColumnCollectionForEdit).not.toHaveBeenCalled();
+        expect(modalService.show).not.toHaveBeenCalled();
+      });
+
+      it('onDeleteCollection names a nameless collection as empty when refused', () => {
+        reportingService.deleteColumnCollection.and.returnValue(of(false as never));
+        const ref = answer('OK');
+        component.onDeleteCollection({ CollectionOID: 2 });
+        ref.onHidden.next();
+        expect(lastMessage()).toBe(' could not be deleted.');
       });
     });
   });

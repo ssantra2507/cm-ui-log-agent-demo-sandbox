@@ -1185,7 +1185,7 @@ export class DocumentDefinitionEditorComponent
       DisplayFieldsModalComponent,
       Utilities.getModalOptions<DisplayFieldsModalComponent>(
         { documentName: this.theData?.Name ?? '', candidates, keyFields, readOnly: this.readOnly() },
-        'modal-lg dde-display-fields-dialog'
+        'modal-lg modal-dialog-centered dde-display-fields-dialog'
       )
     );
     ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((fields: WordField[]) => {
