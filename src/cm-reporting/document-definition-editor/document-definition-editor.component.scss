@@ -170,28 +170,25 @@
   max-width: 56rem;
   padding: 1.5rem;
 
-  // AB#1777942: Changed from 3-column to 2-column layout with button on its own row below
-  // Row 1: [Document name label] [Document type label]
-  // Row 2: [Input field] [Radio buttons]
-  // Row 3: [Helper text with character counter] (spans both columns)
-  // Row 4: [Confirm button] (positioned after the character counter)
-  // Note: In the HTML DOM, button comes before helper text, so we use grid-row to reorder visually
+  // AB#1777942: Fixed grid layout - button should be on same row as radios, not below helper text
+  // Row 1: [Document name label] [Document type label] [empty spacer]
+  // Row 2: [Input field] [Radio buttons] [Confirm button]
+  // Row 3: [Helper text with character counter] (spans all columns)
   .name-gate-row {
     display: grid;
-    grid-template-columns: 20rem minmax(max-content, auto);
+    grid-template-columns: 20rem minmax(max-content, auto) max-content;
     column-gap: 2rem;
     row-gap: 0.375rem;
     align-items: center;
 
-    // Confirm button - place on row 4 (after helper) even though it's 6th in DOM
+    // Confirm button - place on row 2, column 3 (same row as radios)
     .name-gate-confirm {
-      grid-column: 1 / -1;
-      grid-row: 4;
+      grid-column: 3;
+      grid-row: 2;
       justify-self: start;
-      margin-top: 0.5rem;
     }
 
-    // Helper text - explicitly place on row 3 to come before button
+    // Helper text - stays on row 3, spans all 3 columns
     .name-gate-helper {
       grid-column: 1 / -1;
       grid-row: 3;
@@ -203,7 +200,9 @@
   }
 
   .name-gate-label-spacer {
-    display: none; // AB#1777942: Hidden and removed from grid flow
+    // AB#1777942: Empty cell in row 1, column 3 to align the grid
+    grid-column: 3;
+    grid-row: 1;
   }
 
   .name-gate-helper {
