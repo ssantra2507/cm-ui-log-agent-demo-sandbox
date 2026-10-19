@@ -82,16 +82,17 @@
         </div>
       </div>
     } @else if (row && showValues) {
-      <div class="st-cb-values" formArrayName="Values">
+      <div class="st-cb-values" [class.st-cb-values-elapsed]="isElapsed" formArrayName="Values">
         @if (isElapsed) {
-          <div class="d-flex gap-2 small fw-bold" [attr.data-testid]="testIds.valueCaption + path + '-header'">
-            <span>Operator</span><span>Days</span><span>Hours</span>
+          <div class="st-cb-elapsed-head" [attr.data-testid]="testIds.valueCaption + path + '-header'">
+            <label class="st-cb-label">Operator</label><label class="st-cb-label">Days</label><label class="st-cb-label">Hours</label>
           </div>
         } @else {
           <label class="st-cb-label" [class.req_field]="valueRequired">Value</label>
         }
         @for (entry of values.controls; track entry; let i = $index) {
-          <div class="st-cb-value-row" [formGroupName]="i">
+          <!-- Elapsed: only the trailing draft row is edited; completed rows move to the table below -->
+          <div class="st-cb-value-row" [formGroupName]="i" [hidden]="isElapsed && !isDraftEntry(entry)">
 
             @if (isElapsed) {
               <div class="st-cb-elapsed">
@@ -173,7 +174,7 @@
               </div>
             }
 
-            @if (!readOnly && !isSingleValue) {
+            @if (!readOnly && !isSingleValue && !isElapsed) {
               <button
                 type="button"
                 class="st-cb-icon-btn"
@@ -200,9 +201,9 @@
               type="button"
               text="Add value"
               icon="si-plus-circle"
-              [attr.disabled]="canAddValue ? null : true"
+              [attr.disabled]="canAddElapsed ? null : true"
               [attr.data-testid]="testIds.addValueBtn + path"
-              (click)="addValue()"
+              (click)="addElapsed()"
             ></sympl-secondary-button>
           </div>
         }

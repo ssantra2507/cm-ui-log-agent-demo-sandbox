@@ -341,6 +341,7 @@
                   #builder
                   [conditions]="conditions()"
                   (conditionsChange)="onConditionsChange($event)"
+                  [(drafts)]="conditionDrafts"
                   [functionCode]="functionCode"
                   [readOnly]="isInquiryMode"
                   [showActions]="false"

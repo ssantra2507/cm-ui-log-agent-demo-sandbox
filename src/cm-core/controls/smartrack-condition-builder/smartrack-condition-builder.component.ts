@@ -27,7 +27,7 @@ import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 
 import { LOGIC_TREE_HOST } from '../logic-tree/logic-tree-host';
 import { LogicTreeComponent } from '../logic-tree/logic-tree.component';
 import { conditionCount, fromFlat,
- ST_AND, ST_OR, StLogicMode, StTreeData, toFlat } from './condition-adapter';
+ ST_AND, ST_OR, StElapsedDraft, StLogicMode, StTreeData, toFlat } from './condition-adapter';
 import { messageHtml, StConditionMessages } from './smartrack-condition-builder.messages';
 import { StConditionBuilderTestIds } from './smartrack-condition-builder.testids';
 import { SmartrackLogicTreeHost } from './smartrack-logic-tree-host';
@@ -57,6 +57,11 @@ const LEAVE_CUSTOM_CANCEL = 'cancel';
 export class SmartrackConditionBuilderComponent {
   /** The flat legacy rows. Written back on every edit. */
   readonly conditions = model<SmarTrackRulesQualifyingConditions[]>([]);
+  /**
+   * Elapsed values typed into a condition's draft row but not yet added (one slot per condition, in tree order). Not part of
+   * the saved rows: a host that restores a pill stores it beside `conditions` and hands it back.
+   */
+  readonly drafts = model<Array<StElapsedDraft | null>>([]);
   readonly functionCode = input.required<MidasFunctions>();
   readonly readOnly = input<boolean>(false);
   /** A blocked save on the host: reveal held-back errors. */
@@ -106,6 +111,7 @@ export class SmartrackConditionBuilderComponent {
   /** The array this component last wrote, so its own emission does not rebuild the form. */
   private lastEmitted: SmarTrackRulesQualifyingConditions[] | null = null;
   private lastEmittedJson = '';
+  private lastDraftsJson = '';
   private lastValid: boolean | null = null;
   private rootSubscription: Subscription | null = null;
 
@@ -296,6 +302,21 @@ export class SmartrackConditionBuilderComponent {
         this.repaintTree();
       })
     );
+    // Hand each condition its stored draft (the block takes it when it creates its draft row). A stored draft that no
+    // longer fits its condition is dropped, and `drafts` is brought in line with what was actually applied.
+    const storedDrafts = untracked(() => this.drafts()) ?? [];
+    const applied = this.host.allLeaves(root).map((leaf, i): StElapsedDraft | null => {
+      const draft = storedDrafts[i];
+      if (draft && draft.oid > 0 && draft.oid === (leaf.get('Row')?.value?.Variable?.OID ?? 0)) {
+        this.host.setPendingDraft(leaf, draft.entry);
+        return draft;
+      }
+      return null;
+    });
+    this.lastDraftsJson = JSON.stringify(applied);
+    if (this.lastDraftsJson !== JSON.stringify(storedDrafts)) {
+      this.drafts.set(applied);
+    }
     this.root.set(root);
     this.count.set(conditionCount(tree));
     this.lastEmittedJson = JSON.stringify(toFlat(tree));
@@ -326,6 +347,12 @@ export class SmartrackConditionBuilderComponent {
       // Below two conditions Custom has no meaning (D-22); fall back to the root operator.
       this.logicMode.set((root?.get('LogicalOperator')?.value || ST_AND) as StLogicMode);
       tree.mode = this.logicMode();
+    }
+    const drafts = this.host.readDrafts(root);
+    const draftsJson = JSON.stringify(drafts);
+    if (draftsJson !== this.lastDraftsJson) {
+      this.lastDraftsJson = draftsJson;
+      this.drafts.set(drafts);
     }
     const flat = toFlat(tree);
     const json = JSON.stringify(flat);

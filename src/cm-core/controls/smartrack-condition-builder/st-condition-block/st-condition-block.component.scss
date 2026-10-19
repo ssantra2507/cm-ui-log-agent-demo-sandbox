@@ -62,10 +62,20 @@
   max-width: 420px;
 }
 
-.st-cb-elapsed {
-  display: flex;
-  gap: 8px;
+// Elapsed entry: Operator / Days / Hours captions sit over their boxes, on the same baseline as the other labels
+.st-cb-values-elapsed {
+  flex: 0 1 380px;
 }
+
+.st-cb-elapsed-head,
+.st-cb-elapsed {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+
 
 .st-cb-row-error {
   flex-basis: 100%;

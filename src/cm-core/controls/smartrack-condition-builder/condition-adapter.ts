@@ -40,6 +40,13 @@ export interface StValueEntry {
   hours: string;
 }
 
+/** An elapsed entry typed into a condition's draft row but not yet added to its table; kept for a pill restore, never saved. */
+export interface StElapsedDraft {
+  /** The condition's field OID, so a stale draft is never applied to a different condition. */
+  oid: number;
+  entry: StValueEntry;
+}
+
 export interface StLeafData {
   kind: 'condition';
   /** The server's row (from `ConditionNew` or a load); carries `Variable`, `ConditionType`, `SetItems`, ... */

@@ -19,6 +19,13 @@ const dictRow = (): SmarTrackRulesQualifyingConditions => ({
   LogicalOperator: AND,
 });
 
+const elapsedRow = (): SmarTrackRulesQualifyingConditions => ({
+  Variable: { OID: 9, Name: 'Elapsed' },
+  ConditionType: SmarTrackVariableType.FreeText,
+  ElapsedCombo: true,
+  LogicalOperator: AND,
+});
+
 const checkboxRow = (): SmarTrackRulesQualifyingConditions => ({
   Variable: { OID: 4, Name: 'Flag' },
   ConditionType: SmarTrackVariableType.SetOfCodes,
@@ -179,6 +186,55 @@ describe('SmartrackLogicTreeHost', () => {
       required = true;
       node.updateValueAndValidity();
       expect(node.errors).toEqual({ checkboxValueRequired: StConditionMessages.checkboxValueRequired });
+    });
+  });
+
+  describe('elapsed draft rows', () => {
+    const draftOf = (node: FormGroup, days: string, hours = ''): FormGroup => {
+      const entry = host.newValueEntry(elapsedRow(), { ...emptyValueEntry(), days, hours });
+      host.markDraft(entry);
+      (node.get('Values') as FormArray).push(entry);
+      return entry;
+    };
+
+    it('leaves the draft row out of the rows read back', () => {
+      const node = condition(leaf(elapsedRow(), 'has', [{ days: '3', hours: '2' }]));
+      draftOf(node, '5');
+      const read = host.readTree(rootWith(node), 'And').items[0] as StLeafData;
+      expect(read.values.length).toBe(1);
+      expect(read.values[0].days).toBe('3');
+    });
+
+    it('reads a half-typed draft per condition, with the field it belongs to', () => {
+      const node = condition(leaf(elapsedRow()));
+      draftOf(node, '5', '1.5');
+      const drafts = host.readDrafts(rootWith(node));
+      expect(drafts.length).toBe(1);
+      expect(drafts[0].oid).toBe(9);
+      expect(drafts[0].entry.days).toBe('5');
+      expect(drafts[0].entry.hours).toBe('1.5');
+    });
+
+    it('reads null for an untouched draft and for a condition without one', () => {
+      const withBlank = condition(leaf(elapsedRow()));
+      draftOf(withBlank, '');
+      const without = condition(leaf(checkboxRow()));
+      expect(host.readDrafts(rootWith(withBlank, without))).toEqual([null, null]);
+    });
+
+    it('stops treating an entry as a draft once it is unmarked', () => {
+      const node = condition(leaf(elapsedRow()));
+      const entry = draftOf(node, '5');
+      host.unmarkDraft(entry);
+      expect(host.isDraft(entry)).toBeFalse();
+      expect((host.readTree(rootWith(node), 'And').items[0] as StLeafData).values.length).toBe(2);
+    });
+
+    it('hands a pending draft over once', () => {
+      const node = condition(leaf(elapsedRow()));
+      host.setPendingDraft(node, { ...emptyValueEntry(), days: '7' });
+      expect(host.takePendingDraft(node)?.days).toBe('7');
+      expect(host.takePendingDraft(node)).toBeUndefined();
     });
   });
 

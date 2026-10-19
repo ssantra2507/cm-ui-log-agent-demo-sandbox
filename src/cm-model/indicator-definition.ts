@@ -8,7 +8,7 @@ import {
   SmarTrackRulesQualifyingConditions,
   SmarTrackRuleType,
 } from 'projects/cm-midas-api';
-import { StSummary } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
+import { StElapsedDraft, StSummary } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { PillEntity } from './core';
 
 export interface IndicatorCreateType {
@@ -75,6 +75,8 @@ export interface IndicatorDefinitionStorageEntity extends PillEntity {
   baseRecord?: SmarTrackRules;
   formValue?: Record<string, unknown>;
   conditions?: SmarTrackRulesQualifyingConditions[];
+  /** Elapsed values typed into a condition's draft row but not yet added; they ride the pill, never the save payload. */
+  conditionDrafts?: Array<StElapsedDraft | null>;
   restrictions?: SmarTrackRulesIndicatorRestrictions[];
   lastName?: string;
   lastCode?: string;
