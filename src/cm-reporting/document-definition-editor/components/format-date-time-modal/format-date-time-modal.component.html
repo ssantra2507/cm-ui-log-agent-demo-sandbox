@@ -36,6 +36,9 @@
         [attr.data-testid]="testIds.formatString"
         (symplvalue)="onFormatString($event)"
       ></sympl-text-field>
+      @if (formatStringError()) {
+        <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.formatStringError">{{ formatStringError() }}</span>
+      }
     </div>
     <div class="col-md-6">
       <sympl-text-field label="Sample" [value]="sample()" [readOnly]="true" [attr.data-testid]="testIds.sample"></sympl-text-field>

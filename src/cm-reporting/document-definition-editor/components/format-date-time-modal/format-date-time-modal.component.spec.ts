@@ -190,6 +190,80 @@ describe('FormatDateTimeModalComponent (legacy DateTimeFormat.vb)', () => {
       expect(comp.formatString()).not.toBe('yyyy');
       expect(comp.rows()[0].changed).toBeFalse();
     });
+
+    describe('invalid characters ~ \\ ^ (SetInvalidCharacters, DateTimeFormat.designer.vb:310)', () => {
+      it('shows the error, keeps the typed text and does not apply it', () => {
+        component.onFormatString(evt('mm/ffi/ff~'));
+        expect(component.formatString()).toBe('mm/ffi/ff~');
+        expect(component.formatStringError()).toBe('Cannot contain ~');
+        expect(component.rows()[0].field.FieldFormatString).toBe('M/d/yyyy');
+        expect(component.rows()[0].changed).toBeFalse();
+        expect(component.sample()).toBe('');
+      });
+
+      it('lists every invalid character in the error', () => {
+        component.onFormatString(evt('M^d~y\\'));
+        expect(component.formatStringError()).toBe('Cannot contain ^, ~, or \\');
+      });
+
+      it('accepts other characters as legacy does', () => {
+        component.onFormatString(evt('mm/ffi/ff'));
+        expect(component.formatStringError()).toBe('');
+        expect(component.rows()[0].field.FieldFormatString).toBe('mm/ffi/ff');
+      });
+
+      it('clears once the invalid character is removed and applies the value', () => {
+        component.onFormatString(evt('yyyy~'));
+        component.onFormatString(evt('yyyy'));
+        expect(component.formatStringError()).toBe('');
+        expect(component.rows()[0].field.FieldFormatString).toBe('yyyy');
+        expect(component.sample()).not.toBe('');
+      });
+
+      it('clears when another field is selected, keeping the stored value', () => {
+        component.onFormatString(evt('yyyy~'));
+        component.onFieldSelected(evt('0'));
+        expect(component.formatStringError()).toBe('');
+        expect(component.formatString()).toBe('M/d/yyyy');
+      });
+
+      it('clears when a format row is clicked or double-clicked', () => {
+        component.onFormatString(evt('yyyy~'));
+        component.onFormatSelected(evt('1'));
+        expect(component.formatStringError()).toBe('');
+        component.onFormatString(evt('yyyy~'));
+        component.onFormatDoubleClick(evt('1'));
+        expect(component.formatStringError()).toBe('');
+      });
+    });
+
+    describe('re-selects the format row (FindFormatString, DateTimeFormat.vb:180-213)', () => {
+      it('selects the matching preset row', () => {
+        const idx = component.formats().findIndex((f) => f.format === 'MMMM d, yyyy');
+        component.onFormatString(evt('MMMM d, yyyy'));
+        expect(component.selectedFormat()).toBe(idx);
+      });
+
+      it('selects User Defined carrying an unknown format', () => {
+        component.onFormatString(evt('yyyy'));
+        const last = component.formats().length - 1;
+        expect(component.selectedFormat()).toBe(last);
+        expect(component.formats()[last]).toEqual({ sample: USER_DEFINED_FORMAT, format: 'yyyy' });
+      });
+
+      it('selects the first row for empty text without rewriting it', () => {
+        component.onFormatSelected(evt('2'));
+        component.onFormatString(evt(''));
+        expect(component.selectedFormat()).toBe(0);
+        expect(component.formatString()).toBe('');
+      });
+
+      it('does not move the selection for an invalid value', () => {
+        component.onFormatSelected(evt('2'));
+        component.onFormatString(evt('yyyy^'));
+        expect(component.selectedFormat()).toBe(2);
+      });
+    });
   });
 
   describe('ok', () => {
@@ -211,6 +285,15 @@ describe('FormatDateTimeModalComponent (legacy DateTimeFormat.vb)', () => {
       const applied = capture(component);
       component.ok();
       expect(applied[0].filter((wf) => wf.FieldCode === wordFieldCode('Admit_Date')).length).toBe(1);
+    });
+
+    it('stays open without emitting while the format string has an invalid character', () => {
+      const applied = capture(component);
+      modalRef.hide.calls.reset();
+      component.onFormatString(evt('yyyy~'));
+      component.ok();
+      expect(applied).toEqual([]);
+      expect(modalRef.hide).not.toHaveBeenCalled();
     });
 
     it('is a no-op when read-only', () => {
@@ -255,6 +338,16 @@ describe('FormatDateTimeModalComponent (legacy DateTimeFormat.vb)', () => {
     it('format string symplvalue applies the text', () => {
       byId(FormatDateTimeModalTestIds.formatString)?.dispatchEvent(new CustomEvent('symplvalue', { detail: 'MM' }));
       expect(component.rows()[0].field.FieldFormatString).toBe('MM');
+    });
+
+    it('renders the format string error only while invalid', () => {
+      expect(byId(FormatDateTimeModalTestIds.formatStringError)).toBeNull();
+      component.onFormatString(evt('MM~'));
+      fixture.detectChanges();
+      expect(byId(FormatDateTimeModalTestIds.formatStringError)?.textContent?.trim()).toBe('Cannot contain ~');
+      component.onFormatString(evt('MM'));
+      fixture.detectChanges();
+      expect(byId(FormatDateTimeModalTestIds.formatStringError)).toBeNull();
     });
 
     it('OK and Close buttons and the close icon fire their handlers', () => {
