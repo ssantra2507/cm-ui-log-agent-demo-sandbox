@@ -234,15 +234,6 @@ sympl-check-box {
   background-color: var(--alloy-alias-color-status-success-default); // Backup
 }
 
-.filter-type-count {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--alloy-alias-color-text-subtle);
-  flex-shrink: 0;
-  margin-left: auto;
-  line-height: 1;
-}
-
 // Search Error type checkboxes (only shown when Error message type is selected)
 .error-type-checkbox-row {
   display: flex;

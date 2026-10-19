@@ -319,4 +319,35 @@ describe('MessageQueueResultsComponent', () => {
       expect((table.query(By.css('tbody tr')).nativeElement as HTMLElement).classList).toContain('no-hover-row');
     });
   });
+
+  // Over-cap warning banner
+  describe('over-cap banner', () => {
+    const banner = (): HTMLElement =>
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="message-queue-cap-banner"]');
+
+    it('should show the refine-search warning when overCap is true', () => {
+      fixture.componentRef.setInput('overCap', true);
+      fixture.componentRef.setInput('numberFound', 1084);
+      fixture.detectChanges();
+
+      expect(banner().textContent.trim()).toBe(
+        'Your search returned more than 500 messages. Please refine your search to narrow the results.'
+      );
+    });
+
+    it('should not include the matched message count in the warning', () => {
+      fixture.componentRef.setInput('overCap', true);
+      fixture.componentRef.setInput('numberFound', 1084);
+      fixture.detectChanges();
+
+      expect(banner().textContent).not.toContain('1084');
+    });
+
+    it('should hide the warning when overCap is false', () => {
+      fixture.componentRef.setInput('overCap', false);
+      fixture.detectChanges();
+
+      expect(banner()).toBeNull();
+    });
+  });
 });

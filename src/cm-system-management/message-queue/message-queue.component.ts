@@ -62,7 +62,7 @@ export interface MessageQueueStorageEntity extends PillEntity {
   Mode: 'messages' | 'backupLogs';
   BackupLogs: MessageQueueBackupLog[];
   BackupFolder: string;
-  /** Sidebar count chips — restored so they don't flash blank while fetchMessageCounts() re-fetches. */
+  /** Counts from the last Refresh — restored so the count strip keeps its total on pill return. */
   MessageCounts: MessageQueueCountsState | null;
   /** Error-type/variable filters applied to the last Refresh — needed by the Error Detail modal
    *  (onMessageRowClick) if the user reopens a message from a restored result list. */
@@ -111,18 +111,20 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
   readonly refreshedSelection = signal<MessageQueueTypeSelection | null>(null);
 
   /**
-   * Count strip total — sum of the sidebar counts for the types checked at the last Refresh, or of
-   * all five before any Refresh. Null until the counts load.
+   * Count strip total — sum of the counts for the types checked at the last Refresh. Zero before
+   * the first Refresh; null after a Refresh until the counts load.
    */
   readonly totalMessageCount = computed(() => {
+    const selection = this.refreshedSelection();
+    if (!selection) {
+      return 0;
+    }
     const counts = this.messageCounts();
     if (!counts) {
       return null;
     }
-    const selection = this.refreshedSelection();
     const keys = Object.keys(counts) as Array<keyof MessageQueueTypeSelection>;
-    const checkedKeys = selection ? keys.filter((key) => selection[key]) : [];
-    return (checkedKeys.length ? checkedKeys : keys).reduce((sum, key) => sum + counts[key], 0);
+    return keys.filter((key) => selection[key]).reduce((sum, key) => sum + counts[key], 0);
   });
 
   /**
@@ -241,9 +243,6 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     });
 
     this.postEntryAccessLog();
-
-    // Fetch message counts for the filter sidebar display (prototype feature)
-    this.fetchMessageCounts();
   }
 
   /** OpenComponent.ngOnDestroy only unsubscribes — the pill's session-storage write is the derived

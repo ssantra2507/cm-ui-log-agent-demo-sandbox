@@ -15,9 +15,6 @@
         <input type="checkbox" formControlName="Error" class="filter-type-row-input" [attr.data-testid]="testIds.error" />
         <span class="filter-type-row-dot"></span>
         <span class="filter-type-row-label">Error</span>
-        @if (messageCounts()) {
-          <span class="filter-type-count">{{ messageCounts().error }}</span>
-        }
       </label>
       <label
         class="filter-type-row filter-type-row-high-priority"
@@ -27,9 +24,6 @@
         <input type="checkbox" formControlName="HighPriority" class="filter-type-row-input" [attr.data-testid]="testIds.highPriority" />
         <span class="filter-type-row-dot"></span>
         <span class="filter-type-row-label">High Priority</span>
-        @if (messageCounts()) {
-          <span class="filter-type-count">{{ messageCounts().highPriority }}</span>
-        }
       </label>
       <label
         class="filter-type-row filter-type-row-low-priority"
@@ -39,9 +33,6 @@
         <input type="checkbox" formControlName="LowPriority" class="filter-type-row-input" [attr.data-testid]="testIds.lowPriority" />
         <span class="filter-type-row-dot"></span>
         <span class="filter-type-row-label">Low Priority</span>
-        @if (messageCounts()) {
-          <span class="filter-type-count">{{ messageCounts().lowPriority }}</span>
-        }
       </label>
       <label
         class="filter-type-row filter-type-row-interface"
@@ -51,9 +42,6 @@
         <input type="checkbox" formControlName="Interface" class="filter-type-row-input" [attr.data-testid]="testIds.interface" />
         <span class="filter-type-row-dot"></span>
         <span class="filter-type-row-label">Interface</span>
-        @if (messageCounts()) {
-          <span class="filter-type-count">{{ messageCounts().interfaceType }}</span>
-        }
       </label>
       <label
         class="filter-type-row filter-type-row-backup"
@@ -63,9 +51,6 @@
         <input type="checkbox" formControlName="Backup" class="filter-type-row-input" [attr.data-testid]="testIds.backup" />
         <span class="filter-type-row-dot"></span>
         <span class="filter-type-row-label">Backup</span>
-        @if (messageCounts()) {
-          <span class="filter-type-count">{{ messageCounts().backup }}</span>
-        }
       </label>
     </div>
 

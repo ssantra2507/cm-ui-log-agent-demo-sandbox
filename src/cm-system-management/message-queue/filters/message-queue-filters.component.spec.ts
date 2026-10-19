@@ -125,4 +125,27 @@ describe('MessageQueueFiltersComponent', () => {
       expect(component.dateRangeError).toBe('Start Date may not be after End Date');
     });
   });
+
+  // Message type rows — per-type counts are no longer shown in the sidebar
+  describe('message type rows', () => {
+    beforeEach(() => {
+      ['LowPriority', 'Interface', 'Backup'].forEach((name) => form.addControl(name, new UntypedFormControl(false)));
+      fixture.detectChanges();
+    });
+
+    it('should render all five message type labels', () => {
+      const labels = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.filter-type-row-label')
+      ).map((el) => el.textContent.trim());
+      expect(labels).toEqual(['Error', 'High Priority', 'Low Priority', 'Interface', 'Backup']);
+    });
+
+    it('should not render a count next to any message type', () => {
+      expect((fixture.nativeElement as HTMLElement).querySelectorAll('.filter-type-count').length).toBe(0);
+    });
+
+    it('should not expose a messageCounts input', () => {
+      expect('messageCounts' in component).toBeFalse();
+    });
+  });
 });
