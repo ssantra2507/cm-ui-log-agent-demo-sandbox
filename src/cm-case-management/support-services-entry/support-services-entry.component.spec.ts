@@ -1291,15 +1291,16 @@ describe('SupportServicesEntryComponent', () => {
       expect(component['closeEvent']).toBe('SaveAddEntry');
     });
 
-    describe('series user field grid errors', () => {
+    describe('user field sub tab errors', () => {
       let genericToastSpy: jasmine.Spy;
       let saveDataSpy: jasmine.Spy;
+      let subTabValidationSpy: jasmine.Spy;
 
       beforeEach(() => {
         spyOn(component, 'updateModelFromForm' as any);
         spyOn(component as any, 'beforeSave');
         spyOn(component as any, 'processInvalidSave');
-        spyOn(component as any, 'subTabValidation');
+        subTabValidationSpy = spyOn(component as any, 'subTabValidation');
         spyOn(component as any, 'ErrorAccordionSettings');
         spyOn(component as any, 'chkAgencyFilterValidation').and.returnValue(Promise.resolve(true));
         saveDataSpy = spyOn(component as any, 'saveData');
@@ -1336,6 +1337,55 @@ describe('SupportServicesEntryComponent', () => {
         await expectAsync(component.saveForm()).toBeResolved();
 
         expect(genericToastSpy).not.toHaveBeenCalled();
+      });
+
+      it('should show toast when subTabValidation flags an invalid user field sub tab', async () => {
+        (component as any).seriesUserFields = { theModel: { invalidGrids: [] } };
+        component['multipleUserfields'] = { _results: [{ theForm: { status: 'INVALID' } }] } as any;
+        subTabValidationSpy.and.callFake(() => {
+          component.issubtabUserFieldTabInvalid = true;
+        });
+
+        await component.saveForm();
+
+        expect(saveDataSpy).not.toHaveBeenCalled();
+        expect(subTabValidationSpy).toHaveBeenCalledWith(jasmine.anything(), true);
+        expect(genericToastSpy).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+      });
+
+      it('should run subTabValidation before deciding to show the toast', async () => {
+        (component as any).seriesUserFields = { theModel: { invalidGrids: [] } };
+        component.theForm.get('DateEntered').setErrors({ required: true });
+        subTabValidationSpy.and.callFake(() => {
+          expect(genericToastSpy).not.toHaveBeenCalled();
+          component.issubtabUserFieldTabInvalid = true;
+        });
+
+        await component.saveForm();
+
+        expect(genericToastSpy).toHaveBeenCalledTimes(1);
+      });
+
+      it('should reset a stale issubtabUserFieldTabInvalid flag at the start of save', async () => {
+        component.issubtabUserFieldTabInvalid = true;
+        (component as any).seriesUserFields = { theModel: { invalidGrids: [] } };
+        component.theForm.get('DateEntered').setErrors({ required: true });
+
+        await component.saveForm();
+
+        expect(component.issubtabUserFieldTabInvalid).toBeFalse();
+        expect(genericToastSpy).not.toHaveBeenCalled();
+      });
+
+      it('should show toast only once when grids are invalid and a sub tab is flagged', async () => {
+        (component as any).seriesUserFields = { theModel: { invalidGrids: ['grid1'] } };
+        subTabValidationSpy.and.callFake(() => {
+          component.issubtabUserFieldTabInvalid = true;
+        });
+
+        await component.saveForm();
+
+        expect(genericToastSpy).toHaveBeenCalledTimes(1);
       });
     });
   });
