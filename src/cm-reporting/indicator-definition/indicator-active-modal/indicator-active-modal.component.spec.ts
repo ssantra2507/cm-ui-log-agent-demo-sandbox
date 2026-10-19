@@ -40,12 +40,13 @@ describe('IndicatorActiveModalComponent', () => {
     expect(el(IndicatorActiveModalTestIds.confirm).classList).not.toContain('iam-confirm--warning');
   });
 
-  it('shows the deactivate copy with the warning button', () => {
+  it('shows the deactivate copy with the same button styling as activate', () => {
     setup(false);
     expect(el(IndicatorActiveModalTestIds.title).textContent).toContain('Deactivate rule');
     expect(el(IndicatorActiveModalTestIds.message).textContent).toContain('excluded from scheduled background processing');
     expect((el(IndicatorActiveModalTestIds.confirm) as HTMLElement & { text: string }).text).toBe('Deactivate');
-    expect(el(IndicatorActiveModalTestIds.confirm).classList).toContain('iam-confirm--warning');
+    expect(el(IndicatorActiveModalTestIds.confirm).tagName.toLowerCase()).toBe('sympl-primary-button');
+    expect(el(IndicatorActiveModalTestIds.confirm).classList).not.toContain('iam-confirm--warning');
   });
 
   it('confirms and hides on the confirm button', () => {
