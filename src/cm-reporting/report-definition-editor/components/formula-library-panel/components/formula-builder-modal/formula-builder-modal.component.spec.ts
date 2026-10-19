@@ -3,12 +3,14 @@ import { of } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FormulaBuilderModalComponent } from './formula-builder-modal.component';
 
 describe('FormulaBuilderModalComponent (Phase 10, legacy FormulaBuilder)', () => {
   let modalRef: jasmine.SpyObj<BsModalRef>;
   let reporting: jasmine.SpyObj<ReportingService>;
   let modals: jasmine.SpyObj<BsModalService>;
+  let toast: jasmine.SpyObj<ToastNotificationService>;
 
   const create = (setup: Partial<FormulaBuilderModalComponent> = {}): FormulaBuilderModalComponent => {
     const fixture = TestBed.createComponent(FormulaBuilderModalComponent);
@@ -28,12 +30,14 @@ describe('FormulaBuilderModalComponent (Phase 10, legacy FormulaBuilder)', () =>
     reporting.releaseReporTrackLock.and.returnValue(of(true));
     modals = jasmine.createSpyObj('BsModalService', ['show']);
     modals.show.and.returnValue({ content: {}, onHidden: of(null) } as unknown as BsModalRef);
+    toast = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
     await TestBed.configureTestingModule({
       imports: [FormulaBuilderModalComponent],
       providers: [
         { provide: BsModalRef, useValue: modalRef },
         { provide: ReportingService, useValue: reporting },
         { provide: BsModalService, useValue: modals },
+        { provide: ToastNotificationService, useValue: toast },
       ],
     }).compileComponents();
   });
@@ -77,7 +81,7 @@ describe('FormulaBuilderModalComponent (Phase 10, legacy FormulaBuilder)', () =>
     component.addFunction('Today');
     component.save();
     expect(saved).toEqual([0]);
-    expect(component.errorMessage()).toBe('');
+    expect(toast.genericToast).not.toHaveBeenCalled();
     expect(modalRef.hide).toHaveBeenCalled();
   });
 
@@ -89,7 +93,7 @@ describe('FormulaBuilderModalComponent (Phase 10, legacy FormulaBuilder)', () =>
     component.addFunction('Today');
     component.save();
     expect(reporting.saveFormula).not.toHaveBeenCalled();
-    expect(component.errorMessage()).toBe('Cannot contain ^');
+    expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Formula', 'One or more problems found', 'error');
   });
 
   it('clears the Name error once the reserved character is removed', () => {
@@ -120,7 +124,35 @@ describe('FormulaBuilderModalComponent (Phase 10, legacy FormulaBuilder)', () =>
     component.addFunction('Today');
     component.save();
     expect(reporting.saveFormula).not.toHaveBeenCalled();
-    expect(component.errorMessage()).toBe('Cannot contain ^, ~, or \\');
+    expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Formula', 'One or more problems found', 'error');
+  });
+
+  /** Expression-level failures (not Name/Description) set `expressionError`, which drives both the red
+   *  border and the message shown under the expression area — the toast itself stays generic, same as
+   *  Encounter's "Cannot Save Form" / "One or more problems found". */
+  it('flags the expression area with its own message and keeps the toast generic', () => {
+    const component = create({ trees: [patient] });
+    component.onName(detail('Empty Expression'));
+    expect(component.expressionError()).toBe('');
+    component.save();
+    expect(reporting.saveFormula).not.toHaveBeenCalled();
+    expect(component.expressionError()).toBe('Formula is empty.');
+    expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Formula', 'One or more problems found', 'error');
+    component.addFunction('Today');
+    expect(component.expressionError()).toBe('');
+  });
+
+  /** The Save button is disabled while Name is empty, so this only matters when a component consumer calls
+   *  `save()` directly — but the required message should still land under Name, not just in a toast. */
+  it('flags an empty Name with its own message under the field', () => {
+    const component = create({ trees: [patient] });
+    expect(component.nameRequiredError()).toBe('');
+    component.save();
+    expect(reporting.saveFormula).not.toHaveBeenCalled();
+    expect(component.nameRequiredError()).toBe('Formula Name is empty.');
+    expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Formula', 'One or more problems found', 'error');
+    component.onName(detail('Now Named'));
+    expect(component.nameRequiredError()).toBe('');
   });
 
   it('refuses a duplicate name with the legacy message and keeps the dialog open', () => {

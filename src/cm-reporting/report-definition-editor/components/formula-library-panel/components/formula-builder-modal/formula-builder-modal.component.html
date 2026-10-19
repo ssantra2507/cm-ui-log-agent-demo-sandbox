@@ -7,7 +7,7 @@
   <div class="dialog-body">
     <div class="row g-3 pb-3">
       <div class="col-md-6">
-        <div [class.is-invalid]="!!nameError()">
+        <div [class.is-invalid]="!!nameError() || !!nameRequiredError()">
           <sympl-text-field
             label="Name"
             required
@@ -17,8 +17,8 @@
             (symplvalue)="onName($event)"
           ></sympl-text-field>
         </div>
-        @if (nameError()) {
-          <span class="text-invalid field-error">{{ nameError() }}</span>
+        @if (nameError() || nameRequiredError()) {
+          <span class="text-invalid field-error">{{ nameError() || nameRequiredError() }}</span>
         }
       </div>
       <div class="col-md-6">
@@ -110,7 +110,7 @@
     </div>
 
     <p class="group-title">{{ isCombined() ? 'Combined field' : 'Expression' }}</p>
-    <div class="expression-area" [attr.data-testid]="testIds.expression">
+    <div class="expression-area" [class.is-invalid]="!!expressionError()" [attr.data-testid]="testIds.expression">
       @for (token of chips(); track $index; let i = $index; let last = $last) {
         <span
           [class]="chipClass(token)"
@@ -167,8 +167,8 @@
         <span class="field-hint">{{ isCombined() ? 'Add fields and text to concatenate.' : 'Add fields, functions and operators to build the formula.' }}</span>
       }
     </div>
-    @if (errorMessage()) {
-      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    @if (expressionError()) {
+      <span class="text-invalid field-error">{{ expressionError() }}</span>
     }
   </div>
 
