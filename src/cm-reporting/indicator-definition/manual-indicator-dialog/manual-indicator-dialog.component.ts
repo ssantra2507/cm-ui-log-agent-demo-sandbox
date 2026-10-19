@@ -124,10 +124,6 @@ export class ManualIndicatorDialogComponent {
       .subscribe(() => this.cd.markForCheck());
   }
 
-  protected get notesLength(): number {
-    return `${this.form()?.get('Body.Notes')?.value ?? ''}`.length;
-  }
-
   protected onDisplayWhereChange(event: Event): void {
     const value = (event as CustomEvent<string>)?.detail as SmarTrackDisplayWhere;
     this.displayWhereChange.emit(value ?? SmarTrackDisplayWhere.After);

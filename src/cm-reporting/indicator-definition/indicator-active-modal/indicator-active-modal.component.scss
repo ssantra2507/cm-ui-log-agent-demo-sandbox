@@ -42,11 +42,4 @@
       font-size: 13px;
     }
   }
-
-  // Alloy has no warning button; the prototype's Deactivate is the primary CTA in the warning tone.
-  .iam-confirm--warning {
-    --alloy-comp-color-action-primarycta-background-default: var(--alloy-alias-color-status-warning-strong);
-    --alloy-comp-color-action-primarycta-background-hover: var(--alloy-alias-color-status-warning-strong);
-    --alloy-comp-color-action-primarycta-background-pressed: var(--alloy-alias-color-status-warning-strong);
-  }
 }
