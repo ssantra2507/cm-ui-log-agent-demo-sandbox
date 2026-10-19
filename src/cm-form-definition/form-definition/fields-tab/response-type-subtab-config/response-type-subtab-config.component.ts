@@ -65,6 +65,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private responseTypeTabs;
   private selectedTerm;
   private subSink = new SubSink();
+  /** Keyoti spell-check iframe documents already given a scrollbar-cursor listener. */
+  private hookedIframeDocs = new WeakSet<Document>();
 
   constructor(
     private formDefinitionService: FormDefinitionService,
@@ -85,6 +87,31 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     }
     const onScrollbar = event.offsetX >= target.clientWidth || event.offsetY >= target.clientHeight;
     target.classList.toggle('scrollbar-hover', onScrollbar);
+  }
+
+  /** Once focused, Keyoti spell-as-you-type swaps the textarea for an editable `<iframe>` whose mouse events never
+   * reach the host listener above, so hook the iframe's own document the first time the pointer enters it. */
+  @HostListener('mouseover', ['$event'])
+  onSpellCheckIframeMouseOver(event: MouseEvent): void {
+    const iframe = event.target as HTMLIFrameElement;
+    if (iframe?.tagName !== 'IFRAME' || !iframe.closest('#cm_dataEntryPrompt, #cm_criteriaInstructions')) {
+      return;
+    }
+    const doc = iframe.contentDocument;
+    if (!doc || this.hookedIframeDocs.has(doc)) {
+      return;
+    }
+    this.hookedIframeDocs.add(doc);
+    doc.addEventListener('mousemove', (e: MouseEvent) => {
+      // Only <html>/<body> own the iframe's scrollbar; inline text nodes report clientWidth 0.
+      const el = e.target as HTMLElement;
+      const isScrollOwner = el === doc.documentElement || el === doc.body;
+      const onScrollbar = isScrollOwner && (e.offsetX >= el.clientWidth || e.offsetY >= el.clientHeight);
+      doc.documentElement.style.cursor = onScrollbar ? 'default' : '';
+      if (doc.body) {
+        doc.body.style.cursor = onScrollbar ? 'default' : '';
+      }
+    });
   }
 
   ngOnInit(): void {
