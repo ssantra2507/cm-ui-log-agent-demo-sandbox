@@ -86,6 +86,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       {
         title: 'Focus restrictions dictionary',
         cancelbuttontext: 'Cancel',
+        selectedOID: this.focusRestriction?.OID,
       },
       modalClass += this.formDefinitionService?.enableEditInfo
         ? ' frestriction-header-expanded'

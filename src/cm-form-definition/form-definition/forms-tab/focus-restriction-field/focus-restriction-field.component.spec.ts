@@ -264,13 +264,18 @@ describe('FocusRestrictionFieldComponent', () => {
       expect(component['closeIcon']).toBe(false);
     });
 
-    it('should reset form value to null', () => {
+    it('should clear the form value and emit a null selection', () => {
       component.ngOnInit();
-      component['focusModal'].patchValue({ focusRestricationField: 'test value' });
+      component['focusModal'].patchValue({ focusRestricationField: 'test value' }, { emitEvent: false });
+      spyOn(component.SelectedData, 'emit');
+      spyOn(component, 'dictonaryLookServiceCall');
 
       component.close();
 
-      expect(component['focusModal'].get('focusRestricationField').value).toBeNull();
+      expect(component['focusModal'].get('focusRestricationField').value).toBe('');
+      expect(component.focusRestrictionValue).toBe('');
+      expect(component.SelectedData.emit).toHaveBeenCalledWith(null);
+      expect(component.dictonaryLookServiceCall).not.toHaveBeenCalled();
     });
   });
 

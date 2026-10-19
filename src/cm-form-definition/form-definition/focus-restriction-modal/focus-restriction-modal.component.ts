@@ -35,6 +35,8 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   public tableData: DictLookupResults['Results'][] = [];
   public noRecord: string;
   public selectedRowValue;
+  /** OID of the restriction already on the definition; its row is shown disabled, as `cm-dictionary` does. */
+  public selectedOID: number;
   public selectedField;
   public selectedDropValue = DictDisplayFields.Description;
   public beginValue: string = '';
@@ -140,6 +142,10 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
           this.noRecord = 'no-records';
         }
       });
+  }
+  /** Mirrors `DictLookupComponent.rowDisabled`: the current value can't be re-selected. OID may arrive as a string. */
+  public isRowDisabled(row): boolean {
+    return !!Number(this.selectedOID) && Number(row?.OID) === Number(this.selectedOID);
   }
   public onSelectRow(event) {
     this.selectedRowValue = event?.data;
