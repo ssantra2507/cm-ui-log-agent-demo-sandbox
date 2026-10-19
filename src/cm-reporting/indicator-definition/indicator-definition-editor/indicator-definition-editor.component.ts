@@ -52,7 +52,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
-import { fromFlat, summarizeTree } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
+import { fromFlat, StElapsedDraft, summarizeTree } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { SmartrackConditionBuilderComponent } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.component';
 import { messageHtml } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.messages';
 import {
@@ -287,6 +287,7 @@ export class IndicatorDefinitionEditorComponent
   protected readonly displayWhere = signal<SmarTrackDisplayWhere>(SmarTrackDisplayWhere.After);
   protected readonly defaultFunctionFilter = signal<DictFilter>(DictFilter.SmarTrackDefnAnyFunctions);
   protected readonly conditions = signal<SmarTrackRulesQualifyingConditions[]>([]);
+  protected readonly conditionDrafts = signal<Array<StElapsedDraft | null>>([]);
   /** Copy From is one-shot: legacy locks the lookup once a source has been copied (`:4567-4572`). */
   protected readonly copied = signal(false);
   protected readonly restrictions = signal<SmarTrackRulesIndicatorRestrictions[]>([]);
@@ -2341,6 +2342,7 @@ export class IndicatorDefinitionEditorComponent
       baseRecord: this.baseRecord,
       formValue: this.theForm?.getRawValue(),
       conditions: this.conditions(),
+      conditionDrafts: this.conditionDrafts(),
       restrictions: this.restrictions(),
       lastName: this.lastName,
       lastCode: this.lastCode,
@@ -2399,6 +2401,8 @@ export class IndicatorDefinitionEditorComponent
       this.bodyForm.patchValue(rest, { emitEvent: false });
       const days = body.DaysAtRiskVariable as DictTerm;
       this.refDateDaysOid = hasTerm(days) ? Number(days.OID) : 0;
+      // Drafts first: the builder reads them when the restored conditions rebuild its tree
+      this.conditionDrafts.set(stored.conditionDrafts ?? []);
       this.conditions.set(stored.conditions ?? []);
       this.restrictions.set(stored.restrictions ?? []);
       this.defaultFunctionFilter.set(

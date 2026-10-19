@@ -85,6 +85,7 @@ export class StConditionBlockComponent implements OnInit {
       ?.get('Field')
       ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((term: DictTerm) => this.onFieldChosen(term));
+    this.ensureElapsedDraft();
     this.refreshSelectedValues();
     this.dateDraft.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => this.onDateDrafted(v));
     this.node?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshSelectedValues());
@@ -176,7 +177,7 @@ export class StConditionBlockComponent implements OnInit {
 
   /** The table shows for every condition whose values are picked rather than typed row by row. */
   get usesValueTable(): boolean {
-    return this.usesPicker || this.usesDateList;
+    return this.usesPicker || this.usesDateList || (this.showValues && this.isElapsed);
   }
 
   /** The date being picked, before it joins the table. */
@@ -201,10 +202,47 @@ export class StConditionBlockComponent implements OnInit {
    */
   selectedValues: Array<{ index: number; text: string; term: DictTerm | null; sortKey: string | number }> = [];
 
+  /** The elapsed draft row: the one being typed into, beside Add value. Completed rows are the table. */
+  private get elapsedDraft(): FormGroup | null {
+    return (this.values?.controls ?? []).find((entry) => this.host.isDraft(entry)) ?? null;
+  }
+
+  isDraftEntry(entry: AbstractControl): boolean {
+    return this.host.isDraft(entry);
+  }
+
+  /**
+   * Gives an elapsed condition its draft row (a restored half-typed one if the pill held it). Run on load, field pick and mode
+   * change, never while typing.
+   */
+  private ensureElapsedDraft(): void {
+    if (!this.isElapsed || this.readOnly || !this.values || this.elapsedDraft) {
+      return;
+    }
+    const pending = this.host.takePendingDraft(this.node);
+    const last = this.values.length ? this.values.at(this.values.length - 1) : null;
+    if (last && this.isEmptyEntry(last)) {
+      if (pending) {
+        last.patchValue(pending, { emitEvent: false });
+      }
+      this.host.markDraft(last);
+      return;
+    }
+    const draft = this.host.newValueEntry(this.row, pending ? { ...emptyValueEntry(), ...pending } : undefined);
+    this.host.markDraft(draft);
+    this.values.push(draft);
+  }
+
   private refreshSelectedValues(): void {
     this.selectedValues = (this.values?.controls ?? [])
       .map((entry, index) => {
-        const raw = entry.getRawValue() as { text: string; term: DictTerm | null };
+        const raw = entry.getRawValue() as { text: string; term: DictTerm | null; attr: string; days: string; hours: string };
+        if (this.isElapsed) {
+          const days = `${raw.days ?? ''}`.trim();
+          const hours = `${raw.hours ?? ''}`.trim();
+          const text = this.host.isDraft(entry) || (!days && !hours) ? '' : [raw.attr ?? '', days ? `${days} Days` : '', hours ? `${hours} Hours` : ''].filter((p) => !!p).join(' ');
+          return { index, text, term: null, sortKey: index };
+        }
         const text = this.isDictionary ? `${raw.term?.Name ?? ''}` : `${raw.text ?? ''}`.trim();
         // Dates sort chronologically, not as `mm/dd/yyyy` strings
         const time = this.isDate ? Date.parse(text) : NaN;
@@ -313,18 +351,6 @@ export class StConditionBlockComponent implements OnInit {
     return !this.isElapsed && !this.isDictionary && !this.isSet && !this.isDate;
   }
 
-  /** CF-021: a new value row only after the last one is filled and valid. */
-  get canAddValue(): boolean {
-    if (this.readOnly || !this.showValues || this.isSingleValue) {
-      return false;
-    }
-    if (this.isSet && this.values.length >= this.setOptions.length) {
-      return false;
-    }
-    const last = this.values.length ? this.values.at(this.values.length - 1) : null;
-    return !last || (!this.isEmptyEntry(last) && !last.invalid && !last.pending);
-  }
-
   error(control: AbstractControl | null, label: string = ''): string | boolean {
     if (!control || control.valid || control.pending) {
       return '';
@@ -382,18 +408,33 @@ export class StConditionBlockComponent implements OnInit {
       this.values.clear();
     } else if (this.values.length === 0) {
       this.values.push(this.host.newValueEntry(this.row));
+      this.ensureElapsedDraft();
     }
     this.node.updateValueAndValidity();
     this.node.markAsDirty();
   }
 
-  addValue(): void {
-    if (!this.canAddValue) {
+  /** The trailing elapsed draft row, once it has Days or Hours and passes validation. */
+  get canAddElapsed(): boolean {
+    const draft = this.isElapsed && !this.readOnly ? this.elapsedDraft : null;
+    return !!draft && !this.isEmptyEntry(draft) && !draft.invalid && !draft.pending;
+  }
+
+  /** Elapsed: "Add value" moves the draft row into the table and starts a fresh draft. */
+  addElapsed(): void {
+    const draft = this.elapsedDraft;
+    draft?.get('attr')?.updateValueAndValidity();
+    draft?.markAllAsTouched();
+    if (!draft || !this.canAddElapsed) {
       return;
     }
-    this.values.push(this.host.newValueEntry(this.row));
+    this.host.unmarkDraft(draft);
+    const next = this.host.newValueEntry(this.row);
+    this.host.markDraft(next);
+    this.values.push(next);
     this.node.updateValueAndValidity();
     this.node.markAsDirty();
+    this.cd.markForCheck();
   }
 
   removeValue(index: number): void {
@@ -524,6 +565,7 @@ export class StConditionBlockComponent implements OnInit {
           } else {
             this.values.push(this.host.newValueEntry(seeded));
           }
+          this.ensureElapsedDraft();
           this.node.updateValueAndValidity();
           this.node.markAsDirty();
           this.resolveValueDictionary();

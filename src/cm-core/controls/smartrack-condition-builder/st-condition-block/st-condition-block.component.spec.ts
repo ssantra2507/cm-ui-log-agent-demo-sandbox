@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Directive, forwardRef, NO_ERRORS_SCHEMA } from '@angular/core';
+import { ChangeDetectorRef, Directive, forwardRef, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -39,6 +39,13 @@ const freeTextRow = (): SmarTrackRulesQualifyingConditions => ({
 const dateRow = (): SmarTrackRulesQualifyingConditions => ({
   Variable: { OID: 5, Name: 'Admit date' },
   ConditionType: SmarTrackVariableType.Date,
+  LogicalOperator: AND,
+});
+
+const elapsedRow = (): SmarTrackRulesQualifyingConditions => ({
+  Variable: { OID: 9, Name: 'Elapsed' },
+  ConditionType: SmarTrackVariableType.FreeText,
+  ElapsedCombo: true,
   LogicalOperator: AND,
 });
 
@@ -203,6 +210,114 @@ describe('StConditionBlockComponent', () => {
       component.submittedInvalid = true;
       fixture.detectChanges();
       expect(component.leafError).toBe('');
+    });
+  });
+
+  describe('elapsed values', () => {
+    const createElapsed = (values: Array<{ attr?: string; days?: string; hours?: string }> = []): void => {
+      fixture = TestBed.createComponent(StConditionBlockComponent);
+      component = fixture.componentInstance;
+      component.node = host.newCondition({
+        kind: 'condition',
+        row: elapsedRow(),
+        not: false,
+        mode: 'has',
+        values: values.map((v) => ({ ...emptyValueEntry(), ...v })),
+      });
+      component.path = '-0';
+      fixture.detectChanges();
+    };
+    const draft = () => component.values.controls.find((c) => component.isDraftEntry(c));
+    const type = (days: string, hours = '', attr = '='): void => {
+      draft().patchValue({ attr, days, hours });
+      // The view only refreshes when marked, as the cm-text input events mark it in the browser
+      fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+    };
+    const addButton = (): HTMLElement =>
+      fixture.nativeElement.querySelector(`[data-testid="${StConditionBlockTestIds.addValueBtn}-0"]`);
+
+    it('starts with one blank draft row, Add value disabled and no table', () => {
+      createElapsed();
+      expect(component.values.length).toBe(1);
+      expect(draft()).toBeTruthy();
+      expect(component.canAddElapsed).toBeFalse();
+      expect(addButton().getAttribute('disabled')).not.toBeNull();
+      expect(component.selectedValues.length).toBe(0);
+    });
+
+    it('does not add a typed value to the table until Add value is used', () => {
+      createElapsed();
+      type('4');
+      expect(component.values.length).toBe(1);
+      expect(component.selectedValues.length).toBe(0);
+      expect(component.canAddElapsed).toBeTrue();
+    });
+
+    it('moves the draft into the table on Add value and starts a fresh draft', () => {
+      createElapsed();
+      type('4', '2', '<');
+      component.addElapsed();
+      fixture.detectChanges();
+      expect(component.values.length).toBe(2);
+      expect(component.selectedValues.map((v) => v.text)).toEqual(['< 4 Days 2 Hours']);
+      expect(component.canAddElapsed).toBeFalse();
+      expect(draft().getRawValue().days).toBe('');
+    });
+
+    it('does not add an invalid draft', () => {
+      createElapsed();
+      type('abc');
+      expect(component.canAddElapsed).toBeFalse();
+      component.addElapsed();
+      expect(component.values.length).toBe(1);
+      type('4', '', 'x');
+      expect(component.canAddElapsed).toBeFalse();
+    });
+
+    it('shows loaded values in the table with a draft row after them', () => {
+      createElapsed([
+        { attr: '=', days: '3', hours: '2' },
+        { attr: '>', days: '1' },
+      ]);
+      expect(component.selectedValues.map((v) => v.text)).toEqual(['= 3 Days 2 Hours', '> 1 Days']);
+      expect(component.values.length).toBe(3);
+      expect(component.isDraftEntry(component.values.at(2))).toBeTrue();
+    });
+
+    it('restores a pending half-typed draft into the draft row', () => {
+      fixture = TestBed.createComponent(StConditionBlockComponent);
+      component = fixture.componentInstance;
+      component.node = host.newCondition({
+        kind: 'condition',
+        row: elapsedRow(),
+        not: false,
+        mode: 'has',
+        values: [{ ...emptyValueEntry(), days: '3' }],
+      });
+      host.setPendingDraft(component.node, { ...emptyValueEntry(), days: '8', hours: '1' });
+      component.path = '-0';
+      fixture.detectChanges();
+      expect(component.selectedValues.map((v) => v.text)).toEqual(['= 3 Days']);
+      expect(draft().getRawValue().days).toBe('8');
+      expect(draft().getRawValue().hours).toBe('1');
+    });
+
+    it('removes a table row without touching the draft', () => {
+      createElapsed([{ days: '3' }, { days: '5' }]);
+      type('7');
+      component.removeSelected(0);
+      expect(component.selectedValues.map((v) => v.text)).toEqual(['= 5 Days']);
+      expect(draft().getRawValue().days).toBe('7');
+    });
+
+    it('creates a draft again when Has value follows Is not entered', () => {
+      createElapsed([{ days: '3' }]);
+      component.onModeChange(new CustomEvent<string>('change', { detail: 'missing' }));
+      expect(component.values.length).toBe(0);
+      component.onModeChange(new CustomEvent<string>('change', { detail: 'has' }));
+      expect(component.values.length).toBe(1);
+      expect(draft()).toBeTruthy();
     });
   });
 });

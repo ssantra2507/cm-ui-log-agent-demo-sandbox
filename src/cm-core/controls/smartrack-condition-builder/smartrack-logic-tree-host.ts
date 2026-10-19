@@ -21,6 +21,7 @@ import {
   isLikeRow,
   nextGroupName,
   ST_AND,
+  StElapsedDraft,
   StGroupData,
   StItemData,
   StLeafData,
@@ -69,6 +70,46 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
   // -------------------------------------------------------------------------------------------
   // LogicTreeHost
   // -------------------------------------------------------------------------------------------
+
+  /** Elapsed "draft" rows: the blank-or-half-typed row beside Add value. Not a value yet, so never read into the saved rows. */
+  private readonly draftEntries = new WeakSet<AbstractControl>();
+  private readonly pendingDrafts = new WeakMap<AbstractControl, StValueEntry>();
+
+  isDraft(entry: AbstractControl): boolean {
+    return this.draftEntries.has(entry);
+  }
+
+  markDraft(entry: AbstractControl): void {
+    this.draftEntries.add(entry);
+  }
+
+  unmarkDraft(entry: AbstractControl): void {
+    this.draftEntries.delete(entry);
+  }
+
+  /** A draft restored with the pill, handed to the condition's block when it creates its draft row. */
+  setPendingDraft(leaf: AbstractControl, entry: StValueEntry): void {
+    this.pendingDrafts.set(leaf, entry);
+  }
+
+  takePendingDraft(leaf: AbstractControl): StValueEntry | undefined {
+    const entry = this.pendingDrafts.get(leaf);
+    this.pendingDrafts.delete(leaf);
+    return entry;
+  }
+
+  /** One slot per condition (in `allLeaves` order): its half-typed elapsed draft, or null. */
+  readDrafts(root: FormGroup): Array<StElapsedDraft | null> {
+    return this.allLeaves(root).map((leaf) => {
+      const draft = ((leaf.get('Values') as FormArray)?.controls ?? []).find((v) => this.draftEntries.has(v));
+      const oid = (leaf.get('Row')?.value as SmarTrackRulesQualifyingConditions | null)?.Variable?.OID ?? 0;
+      if (!draft || !(oid > 0)) {
+        return null;
+      }
+      const entry = { ...emptyValueEntry(), ...((draft as FormGroup).getRawValue() as StValueEntry) };
+      return `${entry.days ?? ''}`.trim() || `${entry.hours ?? ''}`.trim() ? { oid, entry } : null;
+    });
+  }
 
   newCondition(seed?: unknown): FormGroup {
     const leaf = this.leafFromSeed(seed);
@@ -306,7 +347,7 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
       return null;
     }
     const field = node.get('Field')?.value as DictTerm | null;
-    const values = ((node.get('Values') as FormArray)?.controls ?? []).map((v) => {
+    const values = ((node.get('Values') as FormArray)?.controls ?? []).filter((v) => !this.draftEntries.has(v)).map((v) => {
       const raw = (v as FormGroup).getRawValue() as StValueEntry;
       return { ...emptyValueEntry(), ...raw };
     });
