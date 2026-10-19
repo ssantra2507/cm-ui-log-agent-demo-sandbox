@@ -119,6 +119,10 @@
     padding: 0.5rem;
     border: 1px solid var(--alloy-alias-color-border-default);
     border-radius: 4px;
+
+    &.is-invalid {
+      border-color: var(--alloy-alias-color-status-critical-strong);
+    }
   }
 
   .formula-chip {
@@ -152,11 +156,6 @@
 
   .chip-join {
     @include typography-content('bodysm', --alloy-alias-color-text-subtle);
-  }
-
-  .dialog-error {
-    white-space: pre-line;
-    margin: 0.5rem 0 0;
   }
 
   .field-error {

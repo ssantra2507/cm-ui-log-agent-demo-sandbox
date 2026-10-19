@@ -27,6 +27,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { isTraversable } from '../../../../services/field-tree';
 import {
   buildAggregates,
@@ -102,7 +103,6 @@ export const FormulaBuilderModalTestIds = {
   expression: 'rde-formula-builder-expression',
   chip: 'rde-formula-builder-chip',
   chipRemove: 'rde-formula-builder-chip-remove',
-  error: 'rde-formula-builder-error',
   cancel: 'rde-formula-builder-cancel',
   save: 'rde-formula-builder-save',
 } as const;
@@ -138,6 +138,7 @@ export const FormulaBuilderModalTestIds = {
 export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
   private reportingService = inject(ReportingService);
   private modalService = inject(BsModalService);
+  private toastService = inject(ToastNotificationService);
   private destroyRef = inject(DestroyRef);
 
   readonly testIds = FormulaBuilderModalTestIds;
@@ -166,9 +167,14 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
   readonly items = signal<FormulaToken[]>([]);
   readonly pendingNumber = signal<string | null>(null);
   readonly pendingText = signal<string | null>(null);
-  readonly errorMessage = signal('');
   readonly saving = signal(false);
   readonly dirty = signal(false);
+  /** Save-time-only field messages — unlike `nameError`/`descriptionError` (live, from the Cache-char
+   *  check), these only exist because Save was clicked: an empty Name, or the built expression itself
+   *  (`validateFormula`/`validateCombined`). Shown under their field, same spot as the live errors;
+   *  cleared on the next edit so they do not linger once the user starts fixing the problem. */
+  readonly nameRequiredError = signal('');
+  readonly expressionError = signal('');
   readonly dragIndex = signal<number | null>(null);
   readonly dropIndex = signal<number | null>(null);
 
@@ -269,7 +275,8 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
 
   private touch(): void {
     this.dirty.set(true);
-    this.errorMessage.set('');
+    this.nameRequiredError.set('');
+    this.expressionError.set('');
   }
 
   // ---- adding chips
@@ -478,21 +485,14 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
       return;
     }
     const name = this.name().trim();
-    if (!name) {
-      this.errorMessage.set(FORMULA_NAME_EMPTY_MESSAGE);
-      return;
-    }
-    if (this.nameError()) {
-      this.errorMessage.set(this.nameError());
-      return;
-    }
-    if (this.descriptionError()) {
-      this.errorMessage.set(this.descriptionError());
-      return;
-    }
-    const error = this.isCombined() ? validateCombined(this.items()) : validateFormula(this.tokens(), this.reportHasSources);
-    if (error) {
-      this.errorMessage.set(error);
+    this.nameRequiredError.set(name ? '' : FORMULA_NAME_EMPTY_MESSAGE);
+    this.expressionError.set(
+      this.isCombined() ? validateCombined(this.items()) : validateFormula(this.tokens(), this.reportHasSources)
+    );
+    if (this.nameRequiredError() || this.nameError() || this.descriptionError() || this.expressionError()) {
+      // One summary toast, same as the Encounter module's "Cannot Save Form" — the specifics are the
+      // messages now showing under each invalid field, not the toast's job to repeat.
+      this.toastService.genericToast('Cannot Save Formula', 'One or more problems found', 'error');
       return;
     }
     const oid = this.loaded?.OID ?? 0;
@@ -511,9 +511,15 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.saving.set(false);
-          this.errorMessage.set('Unable to check the formula name. Try again.');
+          this.showErrorToast('Unable to check the formula name. Try again.');
         },
       });
+  }
+
+  /** An operational failure, not a field problem — there is no field to show it under, so it keeps its
+   *  own specific message rather than the generic "One or more problems found". */
+  private showErrorToast(message: string): void {
+    this.toastService.genericToast('Cannot Save Formula', message, 'error');
   }
 
   /** The payload legacy's `ConvertFormula` sends; an unchanged expression echoes its stored halves verbatim. */
@@ -568,7 +574,7 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.saving.set(false);
-          this.errorMessage.set('Unable to save formula');
+          this.showErrorToast('Unable to save formula');
         },
       });
   }
