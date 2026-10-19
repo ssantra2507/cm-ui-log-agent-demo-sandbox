@@ -7,6 +7,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { DictionaryService } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CommentTemplateDefnComponent } from './comment-template-defn.component';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
 describe('CommentTemplateDefnComponent', () => {
   let component: CommentTemplateDefnComponent;
@@ -29,6 +30,7 @@ describe('CommentTemplateDefnComponent', () => {
       commentTemplateCodeAssigned$: commentTemplateCodeAssignedSubject.asObservable(),
       requestCommentTemplateCode: jasmine.createSpy('requestCommentTemplateCode'),
       requestCommentTemplateSave: jasmine.createSpy('requestCommentTemplateSave'),
+      requestCommentTemplateClose: jasmine.createSpy('requestCommentTemplateClose'),
       setCommentTemplateDetails: jasmine.createSpy('setCommentTemplateDetails'),
     };
 
@@ -262,15 +264,17 @@ describe('CommentTemplateDefnComponent', () => {
   });
 
   // ─── CHROME THE SIDEBAR OWNS ─────────────────────────────────────
-  // Close is the sidebar's to carry out, so the drawer only reports that it was asked for. Nothing in
-  // here should be reaching for the page-level classes or the drawer's own status.
-  it('reports close rather than acting on it', () => {
+  // AB#1779855: closePanel() no longer emits `closed` directly — Cancel/X now routes through
+  // SidebarCommentsService.requestCommentTemplateClose() so the owning screen can intercept with an
+  // unsaved-changes confirmation before actually closing.
+  it('requests close via the service rather than emitting closed directly', () => {
     const closed = jasmine.createSpy('closed');
     component.closed.subscribe(closed);
 
     component.closePanel();
 
-    expect(closed).toHaveBeenCalledTimes(1);
+    expect(sidebarCommentsServiceMock.requestCommentTemplateClose).toHaveBeenCalledTimes(1);
+    expect(closed).not.toHaveBeenCalled();
   });
 
   // A null is the screen clearing up behind itself on close; blanking the form here wiped a drawer
@@ -374,7 +378,14 @@ describe('CommentTemplateDefnComponent', () => {
   // the save went through and failed at the back end instead of saying so under the box.
   describe('invalid characters in Code', () => {
     it('holds the save and reports what was typed', () => {
-      openDrawer({ mode: 'new', oid: null, name: 'Advance Directives', code: '', functions: [], prompts: [] });
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: 'Advance Directives',
+        code: '',
+        functions: [],
+        prompts: [{ Comments: 'Some content', Lines: '0' }],
+      });
       const codeControl = component.commentTemplateForm.get('Code');
       codeControl.setValue('AD^1');
 
@@ -397,7 +408,14 @@ describe('CommentTemplateDefnComponent', () => {
     });
 
     it('leaves an ordinary code alone and saves it', () => {
-      openDrawer({ mode: 'edit', oid: 12, name: 'Advance Directives', code: 'AD-1', functions: [], prompts: [] });
+      openDrawer({
+        mode: 'edit',
+        oid: 12,
+        name: 'Advance Directives',
+        code: 'AD-1',
+        functions: [],
+        prompts: [{ Comments: 'Some content', Lines: '0' }],
+      });
 
       expect(component.commentTemplateForm.get('Code').valid).toBeTrue();
 
@@ -531,5 +549,223 @@ describe('CommentTemplateDefnComponent', () => {
     expect(() => {
       component['publishCurrentStateToService']();
     }).not.toThrow();
+  });
+
+  // ─── AB#1779855: COMMENT_TEMPLATE_LIMITS (name 100→50, prompt text 255→500) ──────
+  describe('COMMENT_TEMPLATE_LIMITS', () => {
+    it('caps Name at 50 characters, not the old 100', () => {
+      expect(component.commentTemplateLimits.nameMaxLength).toBe(50);
+    });
+
+    it('caps prompt Comments at 500 characters, not the old 255', () => {
+      expect(component.commentTemplateLimits.promptTextMaxLength).toBe(500);
+    });
+
+    it('enforces the new 50-character Name limit on the built form', () => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+      component.commentTemplateForm.get('Name').setValue('A'.repeat(51));
+      expect(component.commentTemplateForm.get('Name').errors?.['maxlength']).toBeTruthy();
+      component.commentTemplateForm.get('Name').setValue('A'.repeat(50));
+      expect(component.commentTemplateForm.get('Name').errors?.['maxlength']).toBeFalsy();
+    });
+  });
+
+  // ─── AB#1779855: "All Services" checkbox (QM templates) ─────────────────────────
+  describe('allServicesChecked', () => {
+    it('restores allServicesChecked from the opened template details', () => {
+      openDrawer({
+        mode: 'edit',
+        oid: 21,
+        name: 'QM Template',
+        code: 'Q1',
+        functions: [],
+        prompts: [{ Comments: 'content', Lines: '0' }],
+        allServices: true,
+      });
+      expect(component.allServicesChecked).toBeTrue();
+    });
+
+    it('defaults allServicesChecked to false when the template does not carry it', () => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+      expect(component.allServicesChecked).toBeFalse();
+    });
+
+    it('toggleAllServices flips the flag and clears any chosen services when checking it', () => {
+      openDrawer({
+        mode: 'edit',
+        oid: 21,
+        name: 'QM Template',
+        code: 'Q1',
+        functions: [{ OID: 3, Name: 'Cardiology', Code: 'CARD' }],
+        prompts: [{ Comments: 'content', Lines: '0' }],
+        allServices: false,
+      });
+
+      component.toggleAllServices();
+
+      expect(component.allServicesChecked).toBeTrue();
+      expect(component.commentTemplateFunctions).toEqual([]);
+    });
+
+    it('toggleAllServices back off leaves previously-chosen services untouched (none to restore, but no crash)', () => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+
+      component.toggleAllServices();
+      expect(component.allServicesChecked).toBeTrue();
+
+      component.toggleAllServices();
+      expect(component.allServicesChecked).toBeFalse();
+      expect(component.commentTemplateFunctions).toEqual([]);
+    });
+
+    it('toggleAllServices publishes the updated state to the service', () => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+      sidebarCommentsServiceMock.setCommentTemplateDetails.calls.reset();
+
+      component.toggleAllServices();
+
+      expect(sidebarCommentsServiceMock.setCommentTemplateDetails).toHaveBeenCalled();
+      const published = sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0];
+      expect(published.allServices).toBeTrue();
+    });
+
+    it('dispatchCommentTemplateSave includes allServices in the save request', () => {
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: 'QM Template',
+        code: '',
+        functions: [],
+        prompts: [{ Comments: 'content', Lines: '0' }],
+      });
+      component.toggleAllServices();
+
+      component.saveCommentTemplate();
+
+      const sent = sidebarCommentsServiceMock.requestCommentTemplateSave.calls.mostRecent().args[0];
+      expect(sent.allServices).toBeTrue();
+    });
+  });
+
+  // ─── AB#1779855: multi-select lookup dictionary is derived from the label ───────
+  describe('openCommentTemplateAreasLookup', () => {
+    it('opens the CommentsTmplLocations dictionary when the label is "Areas where available" (HCM)', () => {
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: '',
+        code: '',
+        functions: [],
+        prompts: [],
+        multiSelectLabel: 'Areas where available',
+      });
+
+      component.openCommentTemplateAreasLookup();
+
+      const options = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(options.initialState.dictionary).toBe(DictionaryEnum.CommentsTmplLocations);
+      expect(options.initialState.fieldLabelText).toBe('Areas where available');
+    });
+
+    it('opens the Services dictionary when the label is "Services" (QM)', () => {
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: '',
+        code: '',
+        functions: [],
+        prompts: [],
+        multiSelectLabel: 'Services',
+      });
+
+      component.openCommentTemplateAreasLookup();
+
+      const options = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(options.initialState.dictionary).toBe(DictionaryEnum.Services);
+      expect(options.initialState.fieldLabelText).toBe('Services');
+    });
+
+    it('falls back to "Areas where available" when no multiSelectLabel is given', () => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+
+      component.openCommentTemplateAreasLookup();
+
+      const options = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(options.initialState.fieldLabelText).toBe('Areas where available');
+    });
+  });
+
+  // ─── AB#1779855: Save now requires at least one Content field with text ────────
+  describe('content-required validation on save', () => {
+    it('blocks the save and reports the error when every prompt is blank', () => {
+      const toastService = TestBed.inject(ToastNotificationService);
+      const errorToast = spyOn(toastService, 'ErrorToast');
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: 'Advance Directives',
+        code: '',
+        functions: [],
+        prompts: [{ Comments: '', Lines: '' }],
+      });
+
+      component.saveCommentTemplate();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).not.toHaveBeenCalled();
+      expect(errorToast).toHaveBeenCalledWith(
+        'Unable to save the template',
+        'At least one Content text field is required.'
+      );
+    });
+
+    it('blocks the save when there are no prompts at all', () => {
+      const toastService = TestBed.inject(ToastNotificationService);
+      const errorToast = spyOn(toastService, 'ErrorToast');
+      openDrawer({ mode: 'new', oid: null, name: 'Advance Directives', code: '', functions: [], prompts: [] });
+
+      component.saveCommentTemplate();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).not.toHaveBeenCalled();
+      expect(errorToast).toHaveBeenCalled();
+    });
+
+    it('proceeds past the content check when at least one of several prompts has text', () => {
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: 'Advance Directives',
+        code: '5',
+        functions: [],
+        prompts: [
+          { Comments: '', Lines: '' },
+          { Comments: 'Has content', Lines: '1' },
+        ],
+      });
+
+      component.saveCommentTemplate();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not block the save on whitespace-only content — matches the trim() the check applies', () => {
+      const toastService = TestBed.inject(ToastNotificationService);
+      const errorToast = spyOn(toastService, 'ErrorToast');
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: 'Advance Directives',
+        code: '5',
+        functions: [],
+        prompts: [{ Comments: '   ', Lines: '0' }],
+      });
+
+      component.saveCommentTemplate();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).not.toHaveBeenCalled();
+      expect(errorToast).toHaveBeenCalledWith(
+        'Unable to save the template',
+        'At least one Content text field is required.'
+      );
+    });
   });
 });

@@ -348,7 +348,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
 
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
-        dictionary: dictionary,
+        dictionary,
         lookuptitle: null,
         fieldLabelText: label,
         filter: 'CareManagement',

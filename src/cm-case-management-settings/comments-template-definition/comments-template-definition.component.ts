@@ -50,7 +50,6 @@ import {
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { PillEntity } from 'src/cm-model/core';
-import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 
@@ -276,7 +275,7 @@ export class CommentsTemplateDefinitionComponent
 
   ngOnInit(): void {
     // Read configuration from route data
-    this.config = this.route.snapshot.data['templateConfig'] as TemplateModuleConfig;
+    this.config = this.route.snapshot.data.templateConfig as TemplateModuleConfig;
     if (!this.config) {
       throw new Error('TemplateModuleConfig not found in route data. Check routing configuration.');
     }
