@@ -752,13 +752,15 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
         expect(reportingService.deleteFormula).not.toHaveBeenCalled();
       });
 
-      it('deletes on OK and reloads the library', () => {
+      it('deletes on OK and removes the row without reloading', () => {
         const load = spyOn(component, 'loadFormulaLibrary');
+        component.libraryFormulas.set([{ OID: 4, DisplayName: 'Age' }, { OID: 5, DisplayName: 'Sex' }]);
         const ref = answer('OK');
         component.onDeleteFormula({ OID: 4, DisplayName: 'Age' });
         ref.onHidden.next();
         expect(reportingService.deleteFormula).toHaveBeenCalledWith(4);
-        expect(load).toHaveBeenCalled();
+        expect(component.libraryFormulas().map((f) => f.OID)).toEqual([5]);
+        expect(load).not.toHaveBeenCalled();
       });
 
       it('reports a refused delete', () => {
@@ -786,13 +788,15 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
         expect(modalService.show).not.toHaveBeenCalled();
       });
 
-      it('onDeleteCollection deletes on OK and reloads', () => {
+      it('onDeleteCollection deletes on OK and removes the row without reloading', () => {
         const load = spyOn(component, 'loadFormulaLibrary');
+        component.libraryCollections.set([{ CollectionOID: 2, CollectionName: 'C_COL' }, { CollectionOID: 3, CollectionName: 'D_COL' }]);
         const ref = answer('OK');
         component.onDeleteCollection({ CollectionOID: 2, CollectionName: 'C_COL' });
         ref.onHidden.next();
         expect(reportingService.deleteColumnCollection).toHaveBeenCalledWith(2);
-        expect(load).toHaveBeenCalled();
+        expect(component.libraryCollections().map((c) => c.CollectionOID)).toEqual([3]);
+        expect(load).not.toHaveBeenCalled();
       });
 
       it('onDeleteCollection does nothing on Cancel', () => {

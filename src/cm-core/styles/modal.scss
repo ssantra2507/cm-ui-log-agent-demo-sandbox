@@ -502,6 +502,19 @@ cm-core-grid-comment {
   max-height: 80vh;
 }
 
+// Layout settings: content height capped at 80vh until user resizes (resize writes inline height), then body fills it.
+.rde-layout-settings-dialog .modal-content {
+  display: flex;
+  flex-direction: column;
+  min-height: unset;
+  max-height: 100vh;
+  overflow: hidden;
+
+  &:not([style*='height']) {
+    max-height: 80vh;
+  }
+}
+
 .specialInstructions-modal .modal-content {
   min-height: 390px;
   height: 390px;

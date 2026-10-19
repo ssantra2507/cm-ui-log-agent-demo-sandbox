@@ -122,10 +122,10 @@
   text-align: left;
 }
 
-// Design measures 13px/500 — between `bodysm` (12px) and `bodymd` (14px), and at a weight no body tier
-// carries. Mapped to the nearer tier with the weight set explicitly rather than hard-coding 13px.
+// Prototype name is 13px/500 (ReportDefinitionPage.tsx:3837); 13px as crosstab-sidebar.component.scss:217.
 .formula-name {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
+  font-size: 0.8125rem;
   font-weight: 500;
   min-width: 0;
   overflow: hidden;

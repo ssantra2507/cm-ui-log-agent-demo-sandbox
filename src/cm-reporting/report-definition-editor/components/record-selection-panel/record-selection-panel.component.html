@@ -129,20 +129,18 @@
               >{{ node.parameter.DisplayName }}</span
             >
             @if (!readOnly()) {
-              <sympl-tertiary-button
+              <!-- Row-action treatment as formula-library-panel.component.html:106-120. -->
+              <button
                 type="button"
-                size="xs"
-                class="action-delete"
-                tooltip="Remove group"
-                container="body"
-                triggers="mouseenter:mouseleave"
+                class="icon-action"
                 [attr.aria-label]="'Remove group ' + node.parameter.DisplayName"
                 [attr.data-testid]="testIds.ungroup + '-' + node.parameter.OID"
                 (click)="ungrouped.emit(node.parameter)"
               >
-                <!-- Slotted: the icon input is fixed at size "sm" (sympl-tertiary-button.js:50). -->
-                <sympl-icon name="si-trash" size="xs"></sympl-icon>
-              </sympl-tertiary-button>
+                <sympl-icon name="si-trash-2" color="critical" size="xs" aria-hidden="true">
+                  <sympl-tooltip text="Remove group"></sympl-tooltip>
+                </sympl-icon>
+              </button>
             }
           }
         </div>
@@ -216,10 +214,13 @@
         </div>
         @if (!readOnly()) {
           <span class="criterion-actions d-flex align-items-center">
-            <!-- Borderless icon actions, as report-document-list.component.html:78-129. -->
-            <!-- Slotted: the icon input is fixed at size "sm" (sympl-tertiary-button.js:50). -->
-            <sympl-tertiary-button type="button" size="xs" tooltip="Edit" container="body" triggers="mouseenter:mouseleave" [attr.aria-label]="'Edit ' + node.parameter.DisplayName" [attr.data-testid]="testIds.edit + '-' + node.parameter.OID" (click)="edit.emit(node.parameter)"><sympl-icon name="si-pencil" size="xs"></sympl-icon></sympl-tertiary-button>
-            <sympl-tertiary-button type="button" size="xs" class="action-delete" tooltip="Remove" container="body" triggers="mouseenter:mouseleave" [attr.aria-label]="'Remove ' + node.parameter.DisplayName" [attr.data-testid]="testIds.remove + '-' + node.parameter.OID" (click)="remove.emit(node.parameter)"><sympl-icon name="si-trash" size="xs"></sympl-icon></sympl-tertiary-button>
+            <!-- Row-action treatment as formula-library-panel.component.html:91-120. -->
+            <button type="button" class="icon-action" [attr.aria-label]="'Edit ' + node.parameter.DisplayName" [attr.data-testid]="testIds.edit + '-' + node.parameter.OID" (click)="edit.emit(node.parameter)">
+              <sympl-icon name="si-pencil" size="xs" aria-hidden="true"><sympl-tooltip text="Edit"></sympl-tooltip></sympl-icon>
+            </button>
+            <button type="button" class="icon-action" [attr.aria-label]="'Remove ' + node.parameter.DisplayName" [attr.data-testid]="testIds.remove + '-' + node.parameter.OID" (click)="remove.emit(node.parameter)">
+              <sympl-icon name="si-trash-2" color="critical" size="xs" aria-hidden="true"><sympl-tooltip text="Remove"></sympl-tooltip></sympl-icon>
+            </button>
           </span>
         }
       </div>

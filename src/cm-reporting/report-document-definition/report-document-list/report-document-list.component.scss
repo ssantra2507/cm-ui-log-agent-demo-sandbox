@@ -35,11 +35,10 @@ th.actions-col {
   color: var(--alloy-alias-color-text-primary-default);
 }
 
-// Delete is the destructive action of the four; tinted from the existing danger alias, no new token.
+// Delete tint matches the prototype trash icon (status-critical-strong).
 sympl-tertiary-button.action-delete {
-  --alloy-alias-color-graphic-brand: var(--alloy-alias-color-graphic-danger, #da1e28);
-
-  ::ng-deep button {
-    color: var(--alloy-alias-color-graphic-danger, #da1e28);
-  }
+  // Icon ::before paints with tertiarycta-text-* (sympl-tertiary-button.css:24).
+  --alloy-comp-color-action-tertiarycta-text-default: var(--alloy-alias-color-status-critical-strong, #9e2e08);
+  --alloy-comp-color-action-tertiarycta-text-hover: var(--alloy-alias-color-status-critical-strong, #9e2e08);
+  --alloy-comp-color-action-tertiarycta-text-pressed: var(--alloy-alias-color-status-critical-strong, #9e2e08);
 }

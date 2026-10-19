@@ -1289,7 +1289,9 @@ export class ReportDefinitionEditorComponent
                 ]);
                 return;
               }
-              this.loadFormulaLibrary(true); // Force refresh after mutation
+              // Drop the row locally; a full reload flashes "Loading formulas…".
+              this.libraryCollections.update((list) => list.filter((c) => c.CollectionOID !== collection.CollectionOID));
+              this.saveDataToSessionStorage();
             },
             error: (error: unknown) =>
               this.toastService.ErrorToast(
@@ -1401,7 +1403,9 @@ export class ReportDefinitionEditorComponent
                 return;
               }
               this.formulaSources.delete(formula.OID);
-              this.loadFormulaLibrary(true); // Force refresh after mutation
+              // Drop the row locally; a full reload flashes "Loading formulas…".
+              this.libraryFormulas.update((list) => list.filter((f) => f.OID !== formula.OID));
+              this.saveDataToSessionStorage();
             },
             error: () =>
               this.showEditorMessage(FORMULA_DELETE_FAILED_MESSAGE, [
