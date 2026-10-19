@@ -240,8 +240,11 @@ export class StConditionBlockComponent implements OnInit {
         if (this.isElapsed) {
           const days = `${raw.days ?? ''}`.trim();
           const hours = `${raw.hours ?? ''}`.trim();
-          const text = this.host.isDraft(entry) || (!days && !hours) ? '' : [raw.attr ?? '', days ? `${days} Days` : '', hours ? `${hours} Hours` : ''].filter((p) => !!p).join(' ');
-          return { index, text, term: null, sortKey: index };
+          const caption =
+            this.host.isDraft(entry) || (!days && !hours)
+              ? ''
+              : [raw.attr ?? '', days ? `${days} Days` : '', hours ? `${hours} Hours` : ''].filter((p) => !!p).join(' ');
+          return { index, text: caption, term: null, sortKey: index };
         }
         const text = this.isDictionary ? `${raw.term?.Name ?? ''}` : `${raw.text ?? ''}`.trim();
         // Dates sort chronologically, not as `mm/dd/yyyy` strings
