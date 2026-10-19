@@ -1,21 +1,21 @@
 @import 'src/cm-app/commonmixins.scss';
 
-// Constrain the modal to 80% viewport height, center it vertically, and let the body scroll when
-// content overflows. The .rde-layout-settings-dialog class is applied to the outer .modal-dialog
-// by ngx-bootstrap — using :host-context so the rule reaches that ancestor from inside this component.
+// Fill the resizable .modal-content (height set in cm-core/styles/modal.scss); only .dialog-body scrolls.
 :host-context(.rde-layout-settings-dialog) {
   display: flex;
   flex-direction: column;
-  max-height: 80vh;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
 }
 
 #rdeLayoutSettingsScreen {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 1rem;
   box-sizing: border-box;
-  max-height: 80vh;
   overflow: hidden;
 
   .popup-header .mainTitle {

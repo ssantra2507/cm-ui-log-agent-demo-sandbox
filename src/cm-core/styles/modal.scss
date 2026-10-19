@@ -223,9 +223,20 @@ modal-container .document-details {
   min-height: auto;
 }
 
-// Add data source / Data source links: content-sized; `min-height: auto` drops the 490px floor's dead space (as import/duplicate).
+// Report/Document Definition short dialogs: content-sized; `min-height: auto` drops the 490px floor's dead space (as import/duplicate).
 .rde-data-source-lookup-dialog .modal-content,
-.rde-links-dialog .modal-content {
+.rde-links-dialog .modal-content,
+.rde-runtime-criteria-dialog .modal-content,
+.rde-export-file-dialog .modal-content,
+.rde-preview-count-dialog .modal-content,
+.dde-document-episodes-dialog .modal-content,
+.dde-runtime-criteria-dialog .modal-content,
+.dde-format-date-time-dialog .modal-content,
+.dde-label-options-dialog .modal-content,
+.dde-label-information-dialog .modal-content,
+.dde-envelope-options-dialog .modal-content,
+.dde-user-prompts-dialog .modal-content,
+.dde-prompt-usage-dialog .modal-content {
   min-height: auto;
 }
 
@@ -500,6 +511,20 @@ cm-core-grid-comment {
   resize: none;
   min-height: unset;
   max-height: 80vh;
+}
+
+// Layout settings: content height capped at 80vh until user resizes (resize writes inline height), then body fills it.
+.rde-layout-settings-dialog .modal-content {
+  display: flex;
+  flex-direction: column;
+  min-height: unset;
+  max-height: 100vh;
+  overflow: hidden;
+
+  // Matches a bare `height` declaration only, not `min-height`/`max-height`/`line-height`.
+  &:not([style^='height']):not([style*=' height']):not([style*=';height']) {
+    max-height: 80vh;
+  }
 }
 
 .specialInstructions-modal .modal-content {

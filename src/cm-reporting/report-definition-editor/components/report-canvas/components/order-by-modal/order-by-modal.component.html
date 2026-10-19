@@ -25,7 +25,10 @@
                 <span class="d-flex gap-1">
                   <sympl-tertiary-button type="button" size="xs" aria-label="Move up" [attr.disabled]="i === 0 ? '' : null" [attr.data-testid]="testIds.up + '-' + i" (click)="move(i, -1)"><sympl-icon name="si-arrow-up" size="xs"></sympl-icon></sympl-tertiary-button>
                   <sympl-tertiary-button type="button" size="xs" aria-label="Move down" [attr.disabled]="last ? '' : null" [attr.data-testid]="testIds.down + '-' + i" (click)="move(i, 1)"><sympl-icon name="si-arrow-down" size="xs"></sympl-icon></sympl-tertiary-button>
-                  <sympl-tertiary-button type="button" size="xs" class="action-delete" [attr.aria-label]="'Remove ' + fieldName(section)" [attr.data-testid]="testIds.remove + '-' + i" (click)="remove(section)"><sympl-icon name="si-trash" size="xs"></sympl-icon></sympl-tertiary-button>
+                  <!-- Row-action treatment as record-selection-panel.component.html:221-223. -->
+                  <button type="button" class="icon-action" [attr.aria-label]="'Remove ' + fieldName(section)" [attr.data-testid]="testIds.remove + '-' + i" (click)="remove(section)">
+                    <sympl-icon name="si-trash-2" color="critical" size="xs" aria-hidden="true"><sympl-tooltip text="Remove"></sympl-tooltip></sympl-icon>
+                  </button>
                 </span>
               }
             </div>
