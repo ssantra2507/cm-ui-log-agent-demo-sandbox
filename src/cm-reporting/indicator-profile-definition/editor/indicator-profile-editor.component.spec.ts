@@ -131,6 +131,7 @@ describe('IndicatorProfileEditorComponent', () => {
     ctvValuesLookup: jasmine.createSpy('ctvValuesLookup').and.returnValue(of({ Dictionary: 1, LookupID: 'L1' })),
     listAvailableCrosstabVariables: jasmine.createSpy('listAvailableCrosstabVariables').and.returnValue(of([])),
     deletedIndicators: jasmine.createSpy('deletedIndicators').and.returnValue(of([])),
+    nameDuplicate: jasmine.createSpy('nameDuplicate').and.returnValue(of('')),
     notifyProfileChanged: jasmine.createSpy('notifyProfileChanged'),
     // `loadProfile`'s Duplicate branch calls this unconditionally (take-once semantics) to read the landing
     // row's name for `applyCopyFrom`'s "Copy of <source>" label, since `…Copy`'s own response has it blanked.
@@ -175,6 +176,7 @@ describe('IndicatorProfileEditorComponent', () => {
       profileServiceMock.ctvValuesLookup,
       profileServiceMock.listAvailableCrosstabVariables,
       profileServiceMock.deletedIndicators,
+      profileServiceMock.nameDuplicate,
       profileServiceMock.notifyProfileChanged,
       profileServiceMock.takeDuplicateSourceName,
     ].forEach((spy) => spy.calls.reset());
@@ -528,6 +530,34 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(profileServiceMock.listAvailableCrosstabVariables).toHaveBeenCalled();
     });
 
+    // CRLF newlines returned by the server add extra chars (cm-comment counts \r\n as 2 chars but
+    // textarea shows \n as 1). Strip \r on load.
+    it('should strip \\r characters from Comments when patching a loaded profile', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '7' : null));
+      profileServiceMock.get.and.returnValue(
+        of({ OID: 7, LockID: 1, LockMessage: '', Name: 'X', Comments: 'Line1\r\nLine2\r\nLine3' })
+      );
+      component.ngOnInit();
+      expect(component['theForm'].get('Comments')?.value).toBe('Line1\nLine2\nLine3');
+    });
+
+    // IRIS prepends chr(4) to secure-comment values on load; stripping it on patch ensures the
+    // character counter (cm-comment) and the maxlength validator agree on the length.
+    it('should strip the leading chr(4) from Comments when patching a loaded profile', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '7' : null));
+      // Prepend chr(4) to simulate IRIS secure-comment encoding.
+      const withChr4 = String.fromCharCode(4) + 'hello';
+      profileServiceMock.get.and.returnValue(
+        of({ OID: 7, LockID: 1, LockMessage: '', Name: 'X', Comments: withChr4 })
+      );
+      component.ngOnInit();
+      const value: string = component['theForm'].get('Comments')?.value ?? '';
+      // chr(4) must be stripped; use charCodeAt rather than .toBe so the JUnit reporter
+      // never tries to XML-encode the control character in a failure message.
+      expect(value.charCodeAt(0)).not.toBe(4);
+      expect(value).toBe('hello');
+    });
+
     // A failed load toasts an error.
     it('should toast an error when the load fails', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '7' : null));
@@ -631,6 +661,65 @@ describe('IndicatorProfileEditorComponent', () => {
       component['onCopyFromDraftChange'](emptyTerm());
       component['confirmHeader']();
       expect(profileServiceMock.copy).not.toHaveBeenCalled();
+    });
+
+  });
+
+  // ---------------------------------------------------------------------------
+  // onDescriptionBlur — duplicate name popup (warn only, never block)
+  // ---------------------------------------------------------------------------
+  describe('onDescriptionBlur duplicate check', () => {
+    beforeEach(() => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+    });
+
+    // A duplicate name opens the confirmYesNo popup (No is the default button, matching legacy).
+    it('should open a yes/no popup when nameDuplicate returns a code', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      spyOn<any>(component, 'confirmYesNo');
+      component['theForm'].get('Name')?.setValue('Taken Name');
+      component['onDescriptionBlur']();
+      expect(component['confirmYesNo']).toHaveBeenCalledWith(
+        'Duplicate name',
+        'A term already exists with this name.<br><br>Proceed?',
+        jasmine.any(Function),
+        false
+      );
+    });
+
+    // A unique name does not open any popup.
+    it('should not open a popup when nameDuplicate returns empty', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of(''));
+      spyOn<any>(component, 'confirmYesNo');
+      component['theForm'].get('Name')?.setValue('Unique Name');
+      component['onDescriptionBlur']();
+      expect(component['confirmYesNo']).not.toHaveBeenCalled();
+    });
+
+    // An API failure is silent — no popup, no crash.
+    it('should not open a popup when the duplicate check errors', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(throwError(() => new Error('network')));
+      spyOn<any>(component, 'confirmYesNo');
+      component['theForm'].get('Name')?.setValue('Some Name');
+      component['onDescriptionBlur']();
+      expect(component['confirmYesNo']).not.toHaveBeenCalled();
+    });
+
+    // An already-accepted duplicate name must not prompt again on a second blur.
+    it('should skip the duplicate check for a name the user already accepted', () => {
+      component['acceptedDuplicateName'] = 'Taken Name';
+      component['theForm'].get('Name')?.setValue('Taken Name');
+      component['onDescriptionBlur']();
+      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+    });
+
+    // An empty Name does nothing — no duplicate check, no Code reservation.
+    it('should do nothing when Name is blank on blur', () => {
+      component['theForm'].get('Name')?.setValue('');
+      component['onDescriptionBlur']();
+      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+      expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
     });
   });
 
@@ -1363,6 +1452,20 @@ describe('IndicatorProfileEditorComponent', () => {
         'error'
       );
       expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    // Comments over the maxlength must block save with a descriptive toast.
+    it('should block the save and toast when Comments exceeds the maximum length', () => {
+      component['addIndicatorRow']();
+      component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+      component['theForm'].get('Comments')?.setValue('x'.repeat(241));
+      component.saveForm();
+      expect(profileServiceMock.set).not.toHaveBeenCalled();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'Comments exceeds the maximum allowed length.',
+        'error'
+      );
     });
 
     // No auto-popup of Profile detail — processInvalidSave's own toast is the only surfaced feedback; the

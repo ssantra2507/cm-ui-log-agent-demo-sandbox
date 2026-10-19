@@ -16,7 +16,7 @@ const buildForm = (opts: { restrictionsInvalid?: boolean; commentsInvalid?: bool
 describe('SettingsPanelComponent', () => {
   let component: SettingsPanelComponent;
 
-  // No injected services on this component — a plain instance is enough to exercise its logic.
+  // No injected services — a plain instance is enough to exercise its logic.
   beforeEach(() => {
     component = new SettingsPanelComponent();
   });
@@ -120,4 +120,5 @@ describe('SettingsPanelComponent', () => {
       expect(component.apply.emit).toHaveBeenCalled();
     });
   });
+
 });
