@@ -114,6 +114,10 @@
     margin: 0;
     cursor: pointer;
 
+    &:has(input:disabled) {
+      cursor: default;
+    }
+
     input[type='radio'] {
       margin-top: 0.125rem;
       flex-shrink: 0;
