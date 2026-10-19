@@ -429,6 +429,8 @@ describe('CareManagementFunctions', () => {
       const rdep = cmFunctions.getFavoriteListDataForItem(MidasFunctions.RDEP);
       expect(rdep?.ClickAction).toBe('openDefaultRouteFunction');
       expect(rdep?.LookupOptions).toBeUndefined();
+      expect(rdep?.inDevelopmentStatus).toBeUndefined();
+      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.RDEP)).toBe('Production');
     });
 
     it('keeps " Entry" in the RDEP display name (exempt from the Entry/Inquiry strip)', () => {
