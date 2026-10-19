@@ -13,6 +13,7 @@
 .fixed-header-padding {
   padding-top: 48px;
 }
+
 .isHCM-active {
   height: calc(100% - 5.25rem) !important;
 }
@@ -142,25 +143,47 @@ body.no-fixed-header-padding {
     overflow: hidden !important;
   }
 }
+// SRF sidebar needs wider panel (40%) to show Function/Focus columns
+.sidebar-is-open.srf-sidebar-open {
+  .side-bar {
+    width: 40%;
+  }
+  .left-container {
+    width: 60%;
+  }
+}
+
+// SRF sidebar height: fill from top to just above the action footer
+// action-footer 2.375rem + pill-bar 2.375rem = 4.75rem sits below content
+.srf-sidebar-open.sidebar-section-visible .side-bar,
+.srf-sidebar-open .sidebar-section-visible .side-bar {
+  height: calc(100dvh - 6rem) !important;
+}
 .sidebar-section-visible {
   .side-bar {
     height: calc(100dvh - 8.4rem) !important;
-    .new-comment {
-      opacity: 0;
-    }
-    .error-section {
-      position: absolute;
-      height: 2px;
-      overflow: visible;
-      .text-invalid {
-        padding-top: 0 !important;
+    // Comments-specific: its own .new-comment/.error-section positioning trick (paired with the
+    // absolute-positioned .new-comment in sidebar.component.scss's .sidebar-comment-row rule) -
+    // scoped to :has(.comments-template-section) so it doesn't reach into any other section
+    // (e.g. the InterQual panel's own cm-comment) that happens to share this .side-bar column.
+    &:has(.comments-template-section) {
+      .new-comment {
+        opacity: 0;
+      }
+      .error-section {
+        position: absolute;
+        height: 2px;
+        overflow: visible;
+        .text-invalid {
+          padding-top: 0 !important;
+        }
       }
     }
   }
   .global-actions {
     width: 100vw;
   }
-  .error-section {
+  .side-bar:has(.comments-template-section) .error-section {
     .text-invalid {
       display: block;
     }
@@ -177,6 +200,132 @@ body.no-fixed-header-padding {
     )
     + .side-bar {
     height: calc(100dvh - 6.4rem) !important;
+  }
+}
+// The Reschedule Review drawer is a narrow single-column form, so it keeps the default 25% width
+// rather than the 35% the wider Reassigned Reviews / Assignment Rules drawers need.
+.sidebar-is-open {
+  .sidebar-section-visible:has(.reschedule-review-template-section),
+  .sidebar-section-visible:has(.reassigned-reviews-template-section),
+  .sidebar-section-visible:has(.assignment-rules-template-section),
+  .sidebar-section-visible:has(.facility-assignment-template-section) {
+    .left-container:has(cm-concurrent-review-staff-assignment) {
+      width: 65%;
+    }
+    .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+      width: 35%;
+    }
+  }
+}
+// The Work Assignment drawer is wider still: its rows carry a three-level indented value tree with the
+// per-level Add actions trailing on the same line, and at 35% those wrap under the value they belong to.
+.sidebar-is-open {
+  .sidebar-section-visible:has(.work-assignment-template-section) {
+    .left-container:has(cm-concurrent-review-staff-assignment) {
+      width: 60%;
+    }
+    .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+      width: 40%;
+    }
+  }
+}
+// Concurrent Review Staff Assignment pins its action footer to the viewport (see `.bottom-buttons` in
+// that component), so the bar does not shrink with the content column the way the widths above do, and
+// its right-aligned Cancel / Save / Save & close end up out under the sidebar - the Favourites panel,
+// most visibly. Mirroring the column widths here stops the bar where the content stops, which is where
+// the Certification footer sits. Only for the side-by-side layout: under 1025px the sidebar stacks
+// below the content and the bar is full width again.
+//
+// The Review Criteria Assignment and Work Assignment drawers (assignment-rules-template-section /
+// work-assignment-template-section, both on the Assignment Definition / Work Assignment tabs) narrow
+// `.left-container` further still (65% / 60% above), so the footer needs to mirror those narrower
+// widths too instead of snapping back to the full viewport - otherwise Cancel / Save / Save & close
+// drift past the Assignment Definition table's right edge exactly the way they did against the 25%
+// Favourites panel before the 75% rule above.
+@media (min-width: 1025px) {
+  .sidebar-is-open {
+    .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+      width: 75%;
+    }
+    .sidebar-section-visible:has(.reschedule-review-template-section) {
+      .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+        width: 100%;
+      }
+    }
+    .sidebar-section-visible:has(.assignment-rules-template-section) {
+      .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+        width: 100%;
+      }
+    }
+    .sidebar-section-visible:has(.facility-assignment-template-section) {
+      .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+        width: 100%;
+      }
+    }
+    .sidebar-section-visible:has(.work-assignment-template-section) {
+      .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+        width: 100%;
+      }
+    }
+  }
+}
+// Review Criteria Assignment pins its action bar to the viewport (see `.rca-action-bar` in that
+// component), the same way Concurrent Review Staff Assignment's `.bottom-buttons` does, so opening the
+// Favourites sidebar left the bar at full viewport width with the Cancel / Save / Save & close buttons
+// running out under the panel. Mirror the same content-column width so the bar stops where the content
+// stops, matching Concurrent Review Staff Assignment's behavior above.
+@media (min-width: 1025px) {
+  .sidebar-is-open {
+    .left-container:has(cm-review-criteria-assignment) .rca-action-bar {
+      width: 75%;
+    }
+  }
+}
+.sidebar-section-visible:has(.reassigned-reviews-template-section),
+.sidebar-section-visible:has(.reschedule-review-template-section) {
+  .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+    height: calc(100dvh - 5.4rem) !important;
+  }
+}
+// The Reschedule Review drawer is excluded here: it pins Cancel / Reschedule to the bottom of the
+// panel, so it needs the 5.4rem height above, which ends just over the screen's action footer.
+// At 2.4rem the panel runs past the footer and those buttons are cut off. It reaches the footer by
+// reclaiming the strip the sidebar shell reserves instead - see the `.sidenav-section` override in
+// sidebar.component.scss.
+.sidebar-section-visible:has(.reassigned-reviews-template-section) {
+  .left-container:has(cm-staff-worklist-reschedule-reviews) + .side-bar {
+    height: calc(100dvh - 2.4rem) !important;
+  }
+}
+.sidebar-section-visible:has(.assignment-rules-template-section) {
+  .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+    height: calc(100dvh - 6.1rem) !important;
+    overflow: hidden !important;
+  }
+}
+// The Work Assignment drawer runs down to the page's action footer, the same as the Assignment Rules
+// drawer beside it. Its drill-down list scrolls inside the panel, so the extra height goes to the list
+// rather than to empty space under the last card.
+.sidebar-section-visible:has(.work-assignment-template-section) {
+  .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+    height: calc(100dvh - 6.1rem) !important;
+    overflow: hidden !important;
+  }
+}
+// The Facility Assignment drawer follows the same pattern
+.sidebar-section-visible:has(.facility-assignment-template-section) {
+  .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+    height: calc(100dvh - 6.1rem) !important;
+    overflow: hidden !important;
+  }
+}
+// The Comments Template drawer runs down to the page's action footer, the same as the grid beside it.
+// Its form scrolls inside the panel, so the extra height goes to the fields rather than to empty
+// space under the pinned Cancel / Save row.
+.sidebar-section-visible:has(.comment-template-defn-section) {
+  .left-container:has(cm-comments-template-definition) + .side-bar {
+    height: calc(100dvh - 4.4rem) !important;
+    overflow: hidden !important;
   }
 }
 .sidebar-section-visible {
@@ -210,7 +359,7 @@ body.no-fixed-header-padding {
     position: fixed;
     height: calc(100% - 6.25rem);
     width: calc(100% - 6.25rem);
-    top: 0.625rem;
+    top: 2.25rem;
     left: 3.125rem;
     z-index: 999;
     .popout-overlay,
@@ -221,7 +370,7 @@ body.no-fixed-header-padding {
       position: absolute;
       height: calc(100% - 6.25rem);
       background: var(--bs-white);
-      top: 50%;
+      top: 55%;
       left: 50%;
       transform: translate(-50%, -50%);
       box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone);
@@ -252,6 +401,15 @@ body.no-fixed-header-padding {
       &.full-height-comments {
         max-height: calc(80dvh - 171px);
       }
+    }
+  }
+  // The Review Criteria Assignment drawer sets its own `.side-bar-wrapper { height: 100%; display:
+  // flex; ... }` for the docked view (see sidebar.component.scss), which otherwise wins on specificity
+  // over the modal sizing above and stretches the popped-out drawer to fill nearly the whole screen
+  // instead of the centered card every other drawer pops out as.
+  div.comments-template-section.assignment-rules-template-section {
+    .side-bar-wrapper {
+      height: calc(100% - 6.25rem) !important;
     }
   }
   .left-container,
@@ -299,19 +457,23 @@ body.no-fixed-header-padding {
           background: var(--alloy-alias-color-background-default);
         }
       }
-      .anchor {
-        position: static;
-        & + .error-section {
-          bottom: 10rem;
+      // Comments-specific (see the .sidebar-section-visible .side-bar comment above) - scoped to
+      // .comments-template-section so it doesn't reach another section's own cm-comment usage.
+      .comments-template-section {
+        .anchor {
+          position: static;
+          & + .error-section {
+            bottom: 10rem;
+          }
         }
-      }
-      div.new-comment {
-        bottom: 10.5rem;
-      }
-      .old-comment {
-        max-height: 70px;
-        &.full-height-comments {
-          max-height: calc(50dvh - 171px);
+        div.new-comment {
+          bottom: 10.5rem;
+        }
+        .old-comment {
+          max-height: 70px;
+          &.full-height-comments {
+            max-height: calc(50dvh - 171px);
+          }
         }
       }
       .sidenav-section,
@@ -364,7 +526,8 @@ body.no-fixed-header-padding {
     height: 55.6rem !important;
   }
   .sidebar-is-open {
-    .sidebar-section-visible {
+    // Comments-specific (see the .sidebar-section-visible .side-bar comment further up).
+    .sidebar-section-visible .comments-template-section {
       .anchor {
         position: static;
         & + .error-section {

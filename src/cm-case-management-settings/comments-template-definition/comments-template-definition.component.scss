@@ -1,0 +1,255 @@
+// ── Outer wrapper ────────────────────────────────────────────────────────────
+
+.ind-scrollbar {
+  display: flex;
+  flex-direction: column;
+  scrollbar-gutter: stable;
+  min-height: auto;
+  height: calc(100dvh - 5.5rem);
+}
+
+.ind-scrollbar > .container-fluid:first-of-type {
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-default);
+}
+
+.comments-temp-help > button {
+  padding-right: 0rem !important;
+}
+
+// ── Toolbar ──────────────────────────────────────────────────────────────────
+
+.ctd-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.ctd-search {
+  width: 20rem;
+  max-width: 100%;
+}
+
+// ── Grid ─────────────────────────────────────────────────────────────────────
+
+.ctd-header-row {
+  background: var(--alloy-comp-color-table-background-subtle);
+  border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+}
+
+.ctd-header-cell {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--alloy-comp-color-table-strong);
+  padding: 0.625rem 0.75rem;
+  white-space: nowrap;
+  text-align: left;
+  border-right: .063rem solid var(--alloy-comp-color-table-border-light);
+}
+
+.ctd-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  // `width: 100%` above spans the cell so `margin-left: auto` parks the arrow against the cell's
+  // trailing edge instead of sitting beside the label.
+  sympl-icon {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  &:hover {
+    color: var(--alloy-alias-color-text-primary-default);
+  }
+}
+
+.ctd-col-code {
+  width: 9rem;
+}
+
+.ctd-col-actions {
+  width: 12rem;
+}
+
+.ctd-row {
+  cursor: pointer;
+  background-color: white;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+}
+
+.ctd-row-selected {
+  background-color: var(--alloy-comp-color-table-background-light);
+}
+
+.ctd-cell {
+  font-size: 0.8125rem;
+  color: var(--alloy-comp-color-table-text-default);
+  padding: 0.625rem 0.75rem;
+  vertical-align: middle;
+}
+
+.ctd-cell-code {
+  font-family: var(--bs-font-monospace, monospace);
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.ctd-empty-cell {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+  background: white;
+}
+
+.ctd-muted {
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.border-view .grid-row-border:last-child {
+  border-bottom: none;
+}
+
+// ── Applicable-area pills ────────────────────────────────────────────────────
+
+.ctd-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.ctd-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  border-radius: 0.25rem;
+  background: white;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ctd-overflow {
+  position: relative;
+}
+
+.ctd-overflow-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.125rem 0.5rem;
+  border: 0.0625rem solid var(--alloy-alias-color-border-primary-default);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-background-primary-light);
+  color: var(--alloy-alias-color-text-primary-default);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ctd-overflow-callout {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  margin-top: 0.25rem;
+  z-index: 20;
+  min-width: 12.5rem;
+  padding: 0.5rem 0;
+  background: white;
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem;
+  box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 15%);
+}
+
+.ctd-overflow-item {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+// ── Row actions ──────────────────────────────────────────────────────────────
+
+.ctd-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ctd-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+
+    &:hover {
+      text-decoration: none;
+    }
+  }
+}
+
+// Alloy builds the glyph as an `<i class="sympl-icon sympl-icon--default">` that Stencil creates at
+// runtime, so emulated encapsulation never stamps it and a scoped rule would compile to
+// `.sympl-icon--default[_ngcontent-x]::before` and match nothing — ::ng-deep is the way through. The
+// glyph is a mask, so its colour is `background-color` on ::before; the button's `color` does not reach
+// it. Targeting `.sympl-icon` rather than `.sympl-icon--default` keeps this holding if the icon is ever
+// given a `color` attribute.
+.ctd-action-edit {
+  color: var(--alloy-alias-color-text-primary-default);
+
+  ::ng-deep .sympl-icon::before {
+    background-color: var(--alloy-alias-color-graphic-primary);
+  }
+}
+
+// Activate and Deactivate are the same button in either state, and both read as ordinary row actions
+// alongside Edit rather than as a destructive one - so no red, and no colour change on hover.
+.ctd-action-activation {
+  color: var(--alloy-alias-color-text-primary-default);
+
+  ::ng-deep .sympl-icon::before {
+    background-color: var(--alloy-alias-color-graphic-primary);
+  }
+}
+
+.page-container{
+  padding:1rem;
+  border:1px solid var(--alloy-comp-color-table-border-default);
+  background: #fff;
+  border-radius: 4px;
+}

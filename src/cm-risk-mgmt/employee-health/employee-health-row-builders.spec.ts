@@ -1,6 +1,12 @@
 import { FormBuilder, UntypedFormArray } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { buildEmployeeHealthRow, personInterviewedRequired, withRowId } from './employee-health-row-builders';
+import {
+  buildEmployeeHealthRow,
+  duplicateEmployeeHealthRow,
+  employeeHealthRowMenuItems,
+  personInterviewedRequired,
+  withRowId,
+} from './employee-health-row-builders';
 
 describe('employee-health-row-builders', () => {
   let fb: FormBuilder;
@@ -183,17 +189,31 @@ describe('employee-health-row-builders', () => {
         row.get('DateRiskEnds').setValue('00001');
         expect(row.get('DateRiskEnds').valid).toBeFalse();
       });
+
+      // The date-range rule is a GROUP-level validator, so it is lost if the row is ever rebuilt
+      // without its second fb.group() argument — a common casualty of moving a grid between tabs.
+      it('should flag an End Date that falls before the Start Date (group-level range rule)', () => {
+        const row = buildEmployeeHealthRow('Risks', fb, cv);
+        row.get('DateRiskStarts').setValue('06/15/2025');
+        row.get('DateRiskEnds').setValue('06/01/2025');
+        expect(row.invalid).toBeTrue();
+      });
+
+      it('should accept an End Date on or after the Start Date', () => {
+        const row = buildEmployeeHealthRow('Risks', fb, cv);
+        row.get('DateRiskStarts').setValue('06/01/2025');
+        row.get('DateRiskEnds').setValue('06/15/2025');
+        expect(row.valid).toBeTrue();
+      });
     });
 
     describe('StdDxTests', () => {
-      it('should create the 7 test fields, AnatomicSite/Comments detail fields, and a Files array', () => {
+      it('should create the 4 test fields, AnatomicSite/Comments detail fields, and a Files array', () => {
         const row = buildEmployeeHealthRow('StdDxTests', fb, cv);
         [
           'Test',
           'DateOfTest',
           'FinalResult',
-          'ResultDate',
-          'FollowUpAction',
           'FollowUpDate',
           'AnatomicSite',
           'Comments',
@@ -210,6 +230,41 @@ describe('employee-health-row-builders', () => {
         const row = buildEmployeeHealthRow('StdDxTests', fb, cv);
         row.get('Comments').setValue('bad~comment');
         expect(row.get('Comments').valid).toBeFalse();
+      });
+
+      // The tab-consolidation redesign cut this grid from 6 to 4 Figma-confirmed columns. ResultDate and
+      // FollowUpAction are dropped from the Angular model deliberately (the WebAPI DTO still carries them,
+      // so a save simply stops sending them). Asserted negatively because re-adding a control here would
+      // silently resurrect a column the design removed, and the positive shape spec above would still pass.
+      it('should NOT create the dropped ResultDate / FollowUpAction controls', () => {
+        const row = buildEmployeeHealthRow('StdDxTests', fb, cv);
+        expect(row.get('ResultDate')).toBeNull();
+        expect(row.get('FollowUpAction')).toBeNull();
+      });
+
+      // Guards the save payload shape: getRawValue() is what the save mapper reads, so the dropped fields
+      // must be absent from the emitted value, not merely disabled.
+      it('should emit exactly the 4 test columns plus the detail fields and Files in getRawValue', () => {
+        const row = buildEmployeeHealthRow('StdDxTests', fb, cv);
+        expect(Object.keys(row.getRawValue()).sort()).toEqual(
+          ['AnatomicSite', 'Comments', 'DateOfTest', 'Files', 'FinalResult', 'FollowUpDate', 'Test'].sort()
+        );
+      });
+
+      // FollowUpDate keeps its date-syntax validator after the column reduction (ResultDate carried one
+      // too and was removed — this confirms the surviving follow-up date still validates).
+      it('should flag an invalid FollowUpDate via the date-syntax validator', () => {
+        const row = buildEmployeeHealthRow('StdDxTests', fb, cv);
+        row.get('FollowUpDate').setValue('00001');
+        expect(row.get('FollowUpDate').valid).toBeFalse();
+      });
+
+      // Regression guard for the redesign's field drop: CommunicableExposures legitimately keeps both
+      // ResultDate and FollowUpAction, so a careless "remove these everywhere" edit would break it.
+      it('should leave CommunicableExposures ResultDate / FollowUpAction untouched', () => {
+        const row = buildEmployeeHealthRow('CommunicableExposures', fb, cv);
+        expect(row.get('ResultDate')).toBeTruthy();
+        expect(row.get('FollowUpAction')).toBeTruthy();
       });
     });
 
@@ -308,6 +363,21 @@ describe('employee-health-row-builders', () => {
         row.get('DateTo').setValue('00001');
         expect(row.get('DateTo').valid).toBeFalse();
       });
+
+      // Group-level range rule, same exposure as Risks above.
+      it('should flag a To Date that falls before the From Date (group-level range rule)', () => {
+        const row = buildEmployeeHealthRow('EnvironmentalExposures', fb, cv);
+        row.get('DateFrom').setValue('06/15/2025');
+        row.get('DateTo').setValue('06/01/2025');
+        expect(row.invalid).toBeTrue();
+      });
+
+      it('should accept a To Date on or after the From Date', () => {
+        const row = buildEmployeeHealthRow('EnvironmentalExposures', fb, cv);
+        row.get('DateFrom').setValue('06/01/2025');
+        row.get('DateTo').setValue('06/15/2025');
+        expect(row.valid).toBeTrue();
+      });
     });
 
     describe('Followup', () => {
@@ -373,6 +443,87 @@ describe('employee-health-row-builders', () => {
         row.get('TimeOfInterview').setValue('25:99');
         expect(row.get('TimeOfInterview').invalid).toBeTrue();
       });
+    });
+  });
+
+  // Every Employee Health grid's duplicateRow() routes through here, so these are the shared
+  // guarantees the per-tab duplicate specs rely on rather than each re-asserting them.
+  describe('duplicateEmployeeHealthRow', () => {
+    it('should copy every field value onto a new, independent group instance', () => {
+      const original = buildEmployeeHealthRow('Immunizations', fb, cv);
+      original.get('LotNo').setValue('LOT-42');
+      original.get('DateOfImmunization').setValue('06/01/2025');
+
+      const clone = duplicateEmployeeHealthRow(fb, original);
+
+      expect(clone).not.toBe(original);
+      expect(clone.get('LotNo').value).toEqual('LOT-42');
+      expect(clone.get('DateOfImmunization').value).toEqual('06/01/2025');
+    });
+
+    it('should not share control instances with the original (editing the clone leaves the source alone)', () => {
+      const original = buildEmployeeHealthRow('Immunizations', fb, cv);
+      original.get('LotNo').setValue('LOT-42');
+
+      const clone = duplicateEmployeeHealthRow(fb, original);
+      clone.get('LotNo').setValue('LOT-99');
+
+      expect(original.get('LotNo').value).toEqual('LOT-42');
+    });
+
+    it('should preserve field-level validators on the clone', () => {
+      const original = buildEmployeeHealthRow('Immunizations', fb, cv);
+
+      const clone = duplicateEmployeeHealthRow(fb, original);
+      clone.get('DateOfImmunization').setValue('00001');
+
+      expect(clone.get('DateOfImmunization').valid).toBeFalse();
+    });
+
+    // A duplicated Interviews row must still enforce the conditional Person Interviewed rule; the
+    // group validator lives on the row group, not on any single control.
+    it('should preserve the group-level validator on the clone', () => {
+      const original = buildEmployeeHealthRow('Interviews', fb, cv);
+      original.get('DateOfInterview').setValue('06/01/2025');
+
+      const clone = duplicateEmployeeHealthRow(fb, original);
+
+      expect(clone.errors).toEqual({ personInterviewedRequired: true });
+    });
+
+    // Deliberately NOT stamped here: `_rowId` is an expandable-grid concern, and this helper also
+    // serves the plain grids (Medications/Allergies/PastHistory/Visits/Risks/Followup/
+    // EnvironmentalExposures) whose rows never carry one. The expandable grid wraps its own clone in
+    // withRowId() (`eh-expandable-grid.component.ts` duplicateRow), which is where that is asserted.
+    it('should leave the clone unstamped, deferring _rowId to the expandable-grid caller', () => {
+      const original = buildEmployeeHealthRow('Injuries', fb, cv);
+
+      const clone = duplicateEmployeeHealthRow(fb, original);
+
+      expect((clone as unknown as { _rowId?: number })._rowId).toBeUndefined();
+    });
+
+    it('should clone the nested Files array rather than aliasing it', () => {
+      const original = buildEmployeeHealthRow('Injuries', fb, cv);
+      (original.get('Files') as UntypedFormArray).push(fb.control({ File: { OID: 7, Code: '', Name: 'a.pdf' } }));
+
+      const clone = duplicateEmployeeHealthRow(fb, original);
+      const clonedFiles = clone.get('Files') as UntypedFormArray;
+
+      expect(clonedFiles.length).toEqual(1);
+      expect(clonedFiles).not.toBe(original.get('Files') as UntypedFormArray);
+    });
+  });
+
+  // The row-action menu keys are the contract between the template's sympl-quick-menu and each tab's
+  // onRowMenuSelected switch — a renamed key silently turns the menu item into a no-op.
+  describe('employeeHealthRowMenuItems', () => {
+    it('should expose exactly the Duplicate and Delete row actions', () => {
+      expect(employeeHealthRowMenuItems.map((item) => item.key)).toEqual(['Duplicate', 'Delete']);
+    });
+
+    it('should give every row action visible text', () => {
+      employeeHealthRowMenuItems.forEach((item) => expect(item.text).toBeTruthy());
     });
   });
 });

@@ -1,0 +1,123 @@
+<div class="wav">
+  <div class="wav__head">
+    <div class="wav__title">{{ title }}</div>
+    <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
+  </div>
+
+  <!-- One numbered crumb per assignment level this wizard walks, the current one highlighted. -->
+  <div class="wav-steps">
+    @for (step of levels; track step.level; let index = $index) {
+      @if (index > 0) {
+        <sympl-icon class="wav-steps__separator" name="si-chevron-right" size="sm"></sympl-icon>
+      }
+      <span
+        class="wav-step"
+        [class.wav-step--current]="index === stepIndex"
+        [class.wav-step--done]="index < stepIndex"
+      >
+        <span class="wav-step__badge">{{ index + 1 }}</span>
+        {{ step.prompt }}
+      </span>
+    }
+  </div>
+
+  <!-- What the earlier steps settled on, so the chain being built stays in view. -->
+  @if (contextSteps.length) {
+    <div class="wav-context">
+      @for (item of contextSteps; track $index) {
+        <span class="wav-context__item">
+          <span class="wav-context__label">{{ item.prompt }} :</span>
+          <strong> {{ item.name }}</strong>
+        </span>
+      }
+    </div>
+  }
+
+  <div class="wav__body">
+    @if (!hasDictionary) {
+      <div class="wav-empty">
+        No dictionary is configured for {{ currentPrompt }}, so its values cannot be listed.
+      </div>
+    } @else {
+      <div class="wav-search">
+        <label class="wav-search__label" for="wavSearch">Search</label>
+        <input
+          id="wavSearch"
+          type="text"
+          class="form-control"
+          [placeholder]="'Search ' + currentPrompt + '...'"
+          [ngModel]="searchText"
+          (ngModelChange)="onSearchChange($event)"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+      </div>
+      <div class="wav-hint">Select a {{ currentPrompt }} from the list</div>
+
+      <div class="wav-list">
+        <div class="wav-list__head">
+          <span class="wav-list__title">{{ currentPrompt }}</span>
+          <button type="button" class="wav-sort" [attr.aria-label]="'Sort by ' + currentPrompt" (click)="toggleSort()">
+            <sympl-icon [name]="sortAscending === false ? 'si-chevron-down' : 'si-chevron-up'" size="sm"></sympl-icon>
+          </button>
+        </div>
+        <div class="wav-list__body">
+          @if (loading) {
+            <div class="wav-empty">Loading {{ currentPrompt }}&hellip;</div>
+          } @else if (failed) {
+            <div class="wav-empty">The {{ currentPrompt }} list could not be loaded. Please try again.</div>
+          } @else if (!displayRows.length) {
+            <div class="wav-empty">No {{ currentPrompt }} values are left to add.</div>
+          }
+          <!-- Tracked by position: a dictionary read can repeat an OID, and a repeat would break @for. -->
+          @for (row of displayRows; track $index) {
+            <button
+              type="button"
+              class="wav-row"
+              [class.wav-row--selected]="isSelected(row)"
+              (click)="selectRow(row)"
+            >
+              <span class="wav-row__name">{{ row.Name || row.Code }}</span>
+              @if (row.Code && row.Name) {
+                <span class="wav-row__code">{{ row.Code }}</span>
+              }
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (truncated) {
+        <div class="wav-note">
+          Showing {{ rows.length }} of {{ totalResults }} — narrow the search to reach the rest.
+        </div>
+      }
+    }
+  </div>
+
+  <div class="wav__foot">
+    <sympl-secondary-button
+      type="button"
+      [text]="stepIndex === 0 ? 'Cancel' : '← Back'"
+      (click)="back()"
+    ></sympl-secondary-button>
+    <div class="wav__foot-actions">
+      @if (!isLastStep) {
+        <sympl-primary-button
+          type="button"
+          text="Next →"
+          [disabled]="!currentSelection"
+          (click)="next()"
+        ></sympl-primary-button>
+      } @else {
+        <sympl-primary-button
+          type="button"
+          text="Add"
+          [disabled]="!currentSelection"
+          (click)="add()"
+        ></sympl-primary-button>
+      }
+    </div>
+  </div>
+</div>

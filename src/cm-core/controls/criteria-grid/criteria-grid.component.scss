@@ -1,0 +1,111 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.criteria-col-criteria,
+.criteria-col-provider,
+.criteria-col-response {
+  width: 33.33%;
+}
+
+/* PrimeNG's scrollable table sizes its columns from cell CONTENT (table-layout: auto), so a wide
+   response editor stretches the table past the wrapper and forces a horizontal scrollbar. Pinning
+   the layout to the widths above keeps every column — and the wrapper — at 100%. */
+:host ::ng-deep .p-datatable-wrapper {
+  overflow-x: hidden;
+}
+
+:host ::ng-deep .p-datatable-scrollable-table {
+  table-layout: fixed;
+}
+
+/* Boxed per row, not per cell: the design draws one outline around a criterion and no vertical rules
+   between its cells, which `border-collapse: collapse` gives from a border on the row. */
+.criteria-row,
+.criteria-empty-row {
+  border: 1px solid var(--alloy-comp-color-table-border-default, #c0c7cf);
+}
+
+.criteria-empty-row td {
+  height: 4.5rem;
+  vertical-align: middle;
+}
+
+/* Criterion text wraps rather than clipping — a truncated criterion is unanswerable. The full text is
+   also carried in the title attribute for the narrow-viewport case. */
+.criteria-label {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.criteria-help {
+  vertical-align: middle;
+}
+
+:host ::ng-deep .criteria-help .sympl-tertiary-button--sm:focus {
+  border-color: none !important;
+  border-style: none !important;
+}
+
+/* `min-height` on a td is only a soft floor — once the editor plus a validation message together
+   exceed it, the cell (and the row) grows anyway, which is the jump we were trying to kill. `height`
+   + `overflow: hidden` is a hard cap instead: every row of a given KIND gets ONE fixed height, sized
+   with headroom above its tallest real case (editor + message, or a wrapped two-line label), so the
+   cell can genuinely never grow or shrink no matter what toggles inside it. Equal top/bottom padding
+   and top alignment keep every column starting from the same offset. */
+.criteria-row td {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  height: 5.5rem;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+/* A datetime criterion can show two independent messages (date half + time half) stacked under its
+   editor, so its rows need extra reserved height. */
+.criteria-datetime-row td {
+  height: 7.5rem;
+}
+
+/* cm-comment's own fixed textarea height (5.5rem, set inside the comment response type) is already
+   taller than the base row height, so a comment row needs its own, taller cap to still fit a
+   validation message under it without growing when one appears. */
+.criteria-comment-row td {
+  height: 11rem;
+}
+
+/* sympl-dropdown (the 'yesno' / 'list' response editors) opens its options panel as a normal DOM
+   child rather than through a body-level overlay the way cm-dictionary/cm-date do (they take a
+   `container="body"` input; sympl-dropdown has no equivalent here) — so the row's own `overflow:
+   hidden` above was clipping the open panel. The panel is absolutely positioned, so it never affects
+   this cell's layout height regardless of overflow, meaning it's safe to let it escape: the fixed
+   `height` on `.criteria-row td` still caps the row on its own. */
+.criteria-dropdown-row td {
+  overflow: visible;
+  position: relative;
+  z-index: 1;
+}
+
+.criteria-dropdown-row td:focus-within {
+  z-index: 2;
+}
+
+/* The response cell scrolls its own list (see the multi response type) so the ROW can stay pinned. */
+.criteria-multi-row td {
+  height: 11.5rem;
+}
+
+/* Sticks directly to the editor above it, like every other validation message in this app — the row
+   doesn't need to reserve a separate spot for it because the per-kind fixed height above already
+   accounts for this line. Reached with ::ng-deep because each response type renders its own message:
+   the type owns the markup, the grid owns how a row makes room for it. */
+:host ::ng-deep .criteria-validation-message {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+/* Literal / Space / HTMLCode criteria are section headings inside the criteria list, not questions:
+   they carry no Response and no Provider, so they read as a divider rather than an empty row. */
+.criteria-literal-row td {
+  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+
+  background-color: var(--alloy-alias-color-background-subtle, #f4f6f8);
+}

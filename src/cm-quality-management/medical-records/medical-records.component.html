@@ -1,0 +1,226 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<form
+  [formGroup]="medicalRecordsForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="h-100"
+  [(appSelectFirstInvalid)]="selectInvalidField">
+  <div
+    class="d-flex flex-column pb-1 scrollbar"
+    [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'">
+    <div class="flex-grow-1 d-flex flex-column pb-4">
+      <!-- Top bar: title + tools. The shared shell (cm-form-header), not a per-module copy. The design
+           gives this form only Qualifying Criteria and Help, so the header's Document list and Comments
+           buttons are left off (both default to hidden). -->
+      <div class="alloybody ipad-container-padding padding-content medical-records-header">
+        <cm-form-header
+          [attr.data-testid]="testIds.cmFormHeader"
+          [title]="pageTitle"
+          [useTopBarHeight]="false"
+          [wrapTools]="true"
+          [showHelp]="true"
+          helpDocumentKey="MedRecQA_MedRecQA">
+          <div toolsMain class="d-flex align-items-center flex-wrap">
+            <cm-field-rules-icon></cm-field-rules-icon>
+
+            <!-- Legacy btnQualifyCriteria is enabled on exactly `QualifyingCriteria <> String.Empty`. -->
+            @if (hasQualifyingCriteria()) {
+              <sympl-tertiary-button
+                [attr.data-testid]="testIds.qualifyingCriteria"
+                icon="si-map"
+                text="Qualifying Criteria"
+                type="button"
+                class="mirror-sympl-tools-menu"
+                aria-label="Display Qualifying Criteria"
+                (click)="openQualifyingCriteria()"></sympl-tertiary-button>
+            }
+          </div>
+        </cm-form-header>
+      </div>
+
+      <!-- main form pane. Held back until the first load settles so the spinner — not a form with an
+           empty criteria list and no read-only decision applied yet — is what the user sees. -->
+      @if (moduleInitialized()) {
+      <!-- A nested `<form>`, not a `<div>`: `SelectFirstInvalidDirective` (bound above, on the outer
+           form) only searches under a `form` ancestor — same convention Certification's per-tab
+           `<form [formGroup]="theForm">` already relies on, so the shared directive stays untouched. -->
+      <form
+        #mainform
+        [formGroup]="medicalRecordsForm"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        class="container-fluid no-padding alloybody ipad-container-padding padding-content">
+        <div class="row g-0">
+          <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area card-border">
+            @if (focusName()) {
+              <div class="medical-records-card-title" [attr.data-testid]="testIds.cardTitle">{{ focusName() }}</div>
+            }
+
+            <p class="required asterisk-text pb-3">{{ asterisksMessage }}</p>
+
+            <div class="medical-records-content">
+              <div class="row g-3">
+                <div class="col-12 col-md-6 form-icon-wrapper validated-field">
+                  <label class="pb-1 pt-0 required" for="dicStructure">Structure</label>
+                  <cm-dictionary
+                    [attr.data-testid]="testIds.structure"
+                    id="dicStructure"
+                    formControlName="Structure"
+                    [dictionary]="structureDictionary"
+                    [filter]="structureFilter"
+                    [filterParameter]="structureFilterParameter"
+                    fieldLabelText="Structure"
+                    container="body"
+                    [readonly]="isInquiry() || !awaitingStructure()"
+                    (changed)="onStructureChosen()"
+                    [cmclass]="
+                      hasError(medicalRecordsForm.get('Structure')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                    "></cm-dictionary>
+                  @if (hasError(medicalRecordsForm.get('Structure'))) {
+                    <span class="text-invalid mb-2">{{ validationError(medicalRecordsForm.get('Structure')) }}</span>
+                  }
+                </div>
+
+                <div class="col-6 col-md-3 form-icon-wrapper validated-field">
+                  <label class="pb-1 pt-0 required" for="datDate">Date</label>
+                  <cm-date
+                    [attr.data-testid]="testIds.dateOfFocus"
+                    id="datDate"
+                    formControlName="DateOfFocus"
+                    [readonly]="isInquiry()"
+                    [disabled]="isInquiry()"
+                    [currentDateError]="validationError(medicalRecordsForm.get('DateOfFocus'))"
+                    [cmclass]="
+                      hasError(medicalRecordsForm.get('DateOfFocus')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                    "
+                    (changed)="onDateBlur()"
+                    ngDefaultControl></cm-date>
+                  @if (hasError(medicalRecordsForm.get('DateOfFocus'))) {
+                    <span class="text-invalid mb-2">{{ validationError(medicalRecordsForm.get('DateOfFocus')) }}</span>
+                  }
+                </div>
+
+                <!-- Focus ID is NOT mandatory in legacy (SetMandatory(..., False)) and MaxLength is 25. -->
+                <div class="col-6 col-md-3 form-icon-wrapper validated-field">
+                  <label class="pb-1 pt-0" for="txtFocusID">ID</label>
+                  <cm-text
+                    [attr.data-testid]="testIds.focusIdNumber"
+                    id="txtFocusID"
+                    name="FocusIDNumber"
+                    formControlName="FocusIDNumber"
+                    [readonly]="isInquiry()"
+                    [disabled]="isInquiry()"
+                    [maxlength]="focusIDMaxLength"
+                    [cmclass]="
+                      hasError(medicalRecordsForm.get('FocusIDNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                    "
+                    ngDefaultControl></cm-text>
+                  <!-- The duplicate message tells the user what to do about it and the rejected value
+                       stays in the box, so which ID collided is still visible (AC 2.7). -->
+                  @if (medicalRecordsForm.get('FocusIDNumber')?.errors?.duplicateFocusID) {
+                    <span class="text-invalid mb-2">{{
+                      medicalRecordsForm.get('FocusIDNumber').errors.duplicateFocusID
+                    }}</span>
+                  } @else if (hasError(medicalRecordsForm.get('FocusIDNumber'))) {
+                    <span class="text-invalid mb-2">{{
+                      validationError(medicalRecordsForm.get('FocusIDNumber'), 'ID')
+                    }}</span>
+                  }
+                </div>
+
+                <div class="col-12 col-md-6 form-icon-wrapper validated-field">
+                  <label class="pb-1 pt-0" for="dicService">Service</label>
+                  <cm-dictionary
+                    [attr.data-testid]="testIds.service"
+                    id="dicService"
+                    formControlName="Service"
+                    [dictionary]="serviceDictionary"
+                    [filter]="defaultDictFilter"
+                    fieldLabelText="Service"
+                    container="body"
+                    [readonly]="isInquiry()"
+                    [cmclass]="'form-icon-field'"></cm-dictionary>
+                </div>
+
+                <div class="col-12 col-md-6 form-icon-wrapper validated-field">
+                  <label class="pb-1 pt-0" for="dicLocation">Location</label>
+                  <cm-dictionary
+                    [attr.data-testid]="testIds.location"
+                    id="dicLocation"
+                    formControlName="Location"
+                    [dictionary]="locationDictionary"
+                    [filter]="defaultDictFilter"
+                    fieldLabelText="Location"
+                    container="body"
+                    [readonly]="isInquiry()"
+                    [cmclass]="'form-icon-field'"></cm-dictionary>
+                </div>
+              </div>
+
+              <!-- ===== criteria panel =====
+                   NOT deferred: the grid is what builds the `Fields` rows, their validators and their
+                   seeded values, so a save that happened before the grid materialised would file every
+                   criterion as blank and skip every mandatory criterion. The per-change-detection cost
+                   the old `@defer (on viewport)` was hiding is gone anyway — each row is precomputed
+                   once at load instead of re-deriving its kind and error control on every pass. -->
+              <cm-criteria-grid
+                [testId]="testIds.criteriaGrid"
+                [theForm]="medicalRecordsForm"
+                [rows]="criteriaFields()"
+                [isInquiry]="isInquiry()"
+                [submittedInvalid]="submittedInvalid"
+                [secureOverride]="secureOverride ?? false"
+                (responseBlur)="onResponseBlur($event)"
+                (instruction)="openCriterionInstruction($event)"></cm-criteria-grid>
+
+              <!-- ===== comments ===== -->
+              <label class="pb-1 pt-0" for="wpComments">Comments</label>
+              <cm-comment
+                [attr.data-testid]="testIds.comments"
+                id="wpComments"
+                formControlName="Comments"
+                [secure]="secureComments"
+                [override]="secureOverride ?? false"
+                commentsCSS="form-control"
+                [viewonly]="isInquiry()"
+                [inquire]="isInquiry()"
+                [commentRows]="4"
+                [maxlength]="commentsMaxLength"></cm-comment>
+            </div>
+          </div>
+        </div>
+      </form>
+      }
+    </div>
+  </div>
+
+  <!-- bottom action bar. Every button in the shared footer is `float-end`, so DOM order runs
+       right-to-left: [actionsEnd] is emitted last and therefore lands left of Cancel, which is where
+       the design puts Completed. -->
+  <cm-form-footer
+    [attr.data-testid]="testIds.cmFormFooter"
+    [mode]="isInquiry() ? 'inquiry' : 'edit'"
+    [disabled]="loaderService.isLoading | async"
+    (save)="saveForm($event === true)"
+    (cancelled)="cancelForm(medicalRecordsForm, theData, accessLog)">
+    <section actionsEnd class="completed-section float-end">
+      <div class="custom-control custom-switch completed-margin">
+        <sympl-toggle
+          [attr.data-testid]="testIds.completed"
+          name="chkCompleted"
+          class="mirror-sympl-toggle"
+          read-only="false"
+          [disabled]="isInquiry() || awaitingStructure()"
+          [value]="medicalRecordsForm.get('Completed')?.value"
+          text-on="Completed"
+          text-off="Completed"
+          (symplvalue)="onCompletedToggled($event)"></sympl-toggle>
+      </div>
+    </section>
+  </cm-form-footer>
+</form>

@@ -32,7 +32,7 @@
           <!-- r2: the read-only employee header is now rendered by the shared app-wide patheader
                ribbon (fed via patientService.setEmployee) — no in-form header child. -->
 
-          <div class="pt-4 alloy-tabs-auto-height">
+          <div class="pt-2 alloy-tabs-auto-height">
             <sympl-tabs
               has-separator="false"
               active-index="3"
@@ -41,7 +41,7 @@
               (selectedTabWithInfo)="onTabSelect($event)"
               [attr.data-testid]="testIds.cmAlloyTabs"
             >
-              <!-- Medical -->
+              <!-- Medical (gains History's PastHistory/Visits grids + Risks, moved in; loses Immunizations) -->
               <sympl-tab
                 [name]="TabHeaders.Medical"
                 disabled="false"
@@ -68,54 +68,63 @@
                 }
               </sympl-tab>
 
-              <!-- History -->
+              <!-- Immunizations & Testing (renamed in place from Risks/Tests: gains Immunizations
+                   moved in from Medical, loses Risks moved out to Medical; Std Diagnostic Tests stays) -->
               <sympl-tab
-                [name]="TabHeaders.History"
+                [name]="TabHeaders.ImmunizationsTesting"
                 disabled="false"
                 [selected]="selectedTabIndex === 2"
-                [icon]="isTabValid('History') ? '' : 'si-alert-triangle'"
-                [attr.data-testid]="testIds.symplTab2 + '-' + (TabHeaders.History)"
+                [icon]="isTabValid('ImmunizationsTesting') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab2 + '-' + (TabHeaders.ImmunizationsTesting)"
               >
+                @defer (when selectedTabIndex === 2) {
                 <div
                   class="container-fluid"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 >
-                  <cm-eh-history-tab
+                  <cm-eh-immunizations-testing-tab
                     [theForm]="employeeHealthForm"
+                    [functionCode]="functionCode"
                     [submittedInvalid]="submittedInvalid"
                     [isInquiry]="isInquiryMode"
-                    [attr.data-testid]="testIds.cmEhHistoryTab"
-                  ></cm-eh-history-tab>
+                    [secureComments]="secureStdDxTestComments"
+                    [secureImmunizationComments]="secureImmunizationComments"
+                    [secureOverride]="secureOverride"
+                    [tabIsSelected]="selectedTabIndex === 2"
+                    [attr.data-testid]="testIds.cmEhImmunizationsTestingTab"
+                  ></cm-eh-immunizations-testing-tab>
                 </div>
+                }
               </sympl-tab>
 
-              <!-- Risks/Tests -->
+              <!-- Exposures (moved up: Figma order is Medical, Immunizations & Testing, Exposures,
+                   Injuries, Follow-up & Interviews) -->
               <sympl-tab
-                [name]="TabHeaders.RisksTests"
+                [name]="TabHeaders.Exposures"
                 disabled="false"
                 [selected]="selectedTabIndex === 3"
-                [icon]="isTabValid('RisksTests') ? '' : 'si-alert-triangle'"
-                [attr.data-testid]="testIds.symplTab3 + '-' + (TabHeaders.RisksTests)"
+                [icon]="isTabValid('Exposures') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab3 + '-' + (TabHeaders.Exposures)"
               >
                 @defer (when selectedTabIndex === 3) {
                 <div
                   class="container-fluid"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 >
-                  <cm-eh-risks-tests-tab
+                  <cm-eh-exposures-tab
                     [theForm]="employeeHealthForm"
                     [submittedInvalid]="submittedInvalid"
                     [isInquiry]="isInquiryMode"
-                    [secureComments]="secureStdDxTestComments"
+                    [secureComments]="secureExposureComments"
                     [secureOverride]="secureOverride"
                     [tabIsSelected]="selectedTabIndex === 3"
-                    [attr.data-testid]="testIds.cmEhRisksTestsTab"
-                  ></cm-eh-risks-tests-tab>
+                    [attr.data-testid]="testIds.cmEhExposuresTab"
+                  ></cm-eh-exposures-tab>
                 </div>
                 }
               </sympl-tab>
 
-              <!-- Injuries (default-selected) -->
+              <!-- Injuries (default-selected; moved down per Figma order) -->
               <sympl-tab
                 [name]="TabHeaders.Injuries"
                 disabled="false"
@@ -139,39 +148,14 @@
                 </div>
               </sympl-tab>
 
-              <!-- Exposures -->
+              <!-- Follow-up & Interviews (combined tab bar entry — followup-tab and interviews-tab
+                   stay as 2 separate components, both rendered here stacked) -->
               <sympl-tab
-                [name]="TabHeaders.Exposures"
+                [name]="TabHeaders.FollowupInterviews"
                 disabled="false"
                 [selected]="selectedTabIndex === 5"
-                [icon]="isTabValid('Exposures') ? '' : 'si-alert-triangle'"
-                [attr.data-testid]="testIds.symplTab5 + '-' + (TabHeaders.Exposures)"
-              >
-                @defer (when selectedTabIndex === 5) {
-                <div
-                  class="container-fluid"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <cm-eh-exposures-tab
-                    [theForm]="employeeHealthForm"
-                    [submittedInvalid]="submittedInvalid"
-                    [isInquiry]="isInquiryMode"
-                    [secureComments]="secureExposureComments"
-                    [secureOverride]="secureOverride"
-                    [tabIsSelected]="selectedTabIndex === 5"
-                    [attr.data-testid]="testIds.cmEhExposuresTab"
-                  ></cm-eh-exposures-tab>
-                </div>
-                }
-              </sympl-tab>
-
-              <!-- Follow-up -->
-              <sympl-tab
-                [name]="TabHeaders.Followup"
-                disabled="false"
-                [selected]="selectedTabIndex === 6"
-                [icon]="isTabValid('Followup') ? '' : 'si-alert-triangle'"
-                [attr.data-testid]="testIds.symplTab6 + '-' + (TabHeaders.Followup)"
+                [icon]="isTabValid('FollowupInterviews') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab5 + '-' + (TabHeaders.FollowupInterviews)"
               >
                 <div
                   class="container-fluid"
@@ -183,40 +167,26 @@
                     [isInquiry]="isInquiryMode"
                     [attr.data-testid]="testIds.cmEhFollowupTab"
                   ></cm-eh-followup-tab>
-                </div>
-              </sympl-tab>
-
-              <!-- Interviews -->
-              <sympl-tab
-                [name]="TabHeaders.Interviews"
-                disabled="false"
-                [selected]="selectedTabIndex === 7"
-                [icon]="isTabValid('Interviews') ? '' : 'si-alert-triangle'"
-                [attr.data-testid]="testIds.symplTab7 + '-' + (TabHeaders.Interviews)"
-              >
-                <div
-                  class="container-fluid"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
                   <cm-eh-interviews-tab
                     [theForm]="employeeHealthForm"
                     [submittedInvalid]="submittedInvalid"
                     [isInquiry]="isInquiryMode"
                     [secureComments]="secureInterviewNotes"
                     [secureOverride]="secureOverride"
-                    [tabIsSelected]="selectedTabIndex === 7"
+                    [tabIsSelected]="selectedTabIndex === 5"
                     [attr.data-testid]="testIds.cmEhInterviewsTab"
                   ></cm-eh-interviews-tab>
                 </div>
               </sympl-tab>
 
-              <!-- User Fields -->
+              <!-- User Fields (dynamic, unaffected by the 5-tab consolidation — see row 12 of the
+                   refactor's movement map) -->
               <sympl-tab
                 [name]="TabHeaders.UserFields"
                 disabled="false"
-                [selected]="selectedTabIndex === 8"
+                [selected]="selectedTabIndex === 6"
                 [icon]="!isTabValid('UserFields') || isInvalidUF ? 'si-alert-triangle' : ''"
-                [attr.data-testid]="testIds.symplTab8 + '-' + (TabHeaders.UserFields)"
+                [attr.data-testid]="testIds.symplTab6 + '-' + (TabHeaders.UserFields)"
               >
                 <div
                   class="container-fluid userfields-tab-overflow"
@@ -227,7 +197,7 @@
                     [formRawData]="extScreenData"
                     [isInquiry]="isInquiryMode"
                     [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="selectedTabIndex === 8"
+                    [tabIsSelected]="selectedTabIndex === 6"
                     [attr.data-testid]="testIds.cmTabUserFields"
                   ></cm-tab-user-fields>
                   }
@@ -247,7 +217,7 @@
   <div class="row mx-0 pb-1">
     <div class="col d-sm-none d-xs-none d-md-flex"></div>
     <div
-      class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right pe-0"
+      class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right"
     >
       <div class="button-section lower-btn-section d-flex float-end">
         <sympl-tertiary-button

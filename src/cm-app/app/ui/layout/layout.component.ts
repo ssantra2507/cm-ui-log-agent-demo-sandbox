@@ -38,6 +38,12 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public crossTabEnabled: boolean = false;
 
+  public reassignedReviewsEnabled: boolean = false;
+
+  public assignmentRulesEnabled: boolean = false;
+
+  public workAssignmentEnabled: boolean = false;
+
   private scheduleEnabled: boolean = false;
 
   private messageBoardEnabled: boolean = false;
@@ -50,6 +56,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
   public encFacilityChangeEnabled: boolean = false;
 
   public displayJobsSessionPanelEnabled: boolean = false;
+  public interQualEnabled: boolean = false;
 
   private pendingFavouritesOpen: boolean = false;
 
@@ -161,6 +168,40 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       .subscribe();
 
     this.subSink.sink = this.sidebarCommentService
+      ?.getAssignmentRulesSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.assignmentRulesEnabled = status;
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getWorkAssignmentSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.workAssignmentEnabled = status;
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
       ?.getCrossTabSidebarStatus()
       ?.pipe(
         distinctUntilChanged(),
@@ -209,6 +250,36 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
             } else if (!this.sidebarPrevEnabled) {
               this.authenticationService.setSideBarState(false, false);
             }
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
+    // InterQual now renders inside the same shared app-sidebar `.side-bar` column Comments/
+    // Document use, so it needs their exact open/close shape - the previous version only ever
+    // closed the favourites bar on open, never actually opened `.side-bar` (getSideBarState()
+    // stayed false, so `.side-bar` stayed [hidden]), which is why the panel had nowhere correct
+    // to render before it was moved out of quality-management.component's own local layout.
+    this.subSink.sink = this.sidebarCommentService
+      ?.getInterQualSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.interQualEnabled = status;
+          if (!status) {
+            // When InterQual closes after a favourites toggler click, open the favourites bar -
+            // same handoff crossTab/schedule use above, so switching to Favorites while InterQual
+            // is open doesn't just collapse the whole sidebar with nothing to show.
+            if (this.pendingFavouritesOpen) {
+              this.pendingFavouritesOpen = false;
+              this.sidebarPrevEnabled = true;
+              this.authenticationService.setSideBarState(true, false);
+            } else if (!this.sidebarPrevEnabled) {
+              this.authenticationService.setSideBarState(false, false);
+            }
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
           }
           return status;
         })
@@ -422,12 +493,37 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.authenticationService.setSideBarState(true, false);
       }
       this.sidebarCommentService.setDocumentSidebarStatus(false);
+    } else if (this.reassignedReviewsEnabled) {
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      // this.sidebarCommentService.setReassignedReviewsSidebarStatus(false);
+    } else if (this.assignmentRulesEnabled) {
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.setAssignmentRulesSidebarStatus(false);
+    } else if (this.workAssignmentEnabled) {
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.setWorkAssignmentSidebarStatus(false);
     } else if (this.crossTabEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseCrossTabSidebar();
     } else if (this.scheduleEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseScheduleSidebar();
+    } else if (this.interQualEnabled) {
+      // Same handoff as crossTab/schedule above: request InterQual to close, then open favourites
+      // once it actually has (see the getInterQualSidebarStatus() subscription). header.component.ts's
+      // sidebarTogglerChange() already blocks getting here at all while InterQualComments is
+      // invalid, so this close is always safe to issue directly.
+      this.pendingFavouritesOpen = true;
+      this.sidebarCommentService.setInterQualSidebarStatus(false);
     } else if (this.messageBoardEnabled) {
       if (!this.sidebarPrevEnabled) {
         this.sidebarPrevEnabled = true;

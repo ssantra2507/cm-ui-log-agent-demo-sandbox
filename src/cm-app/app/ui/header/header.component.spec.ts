@@ -80,10 +80,13 @@ describe('HeaderComponent', () => {
     navigate: jasmine.createSpy('navigate'),
   };
 
+  const menuUpdatedSubject = new Subject<void>();
+
   const menuServiceMock = {
     securityFilterMenus: jasmine.createSpy('securityFilterMenus'),
     getMegaMenuItems: jasmine.createSpy('getMegaMenuItems').and.returnValue([]),
     getMegaMenuSMItems: jasmine.createSpy('getMegaMenuSMItems').and.returnValue([]),
+    menuUpdated$: menuUpdatedSubject.asObservable(),
   };
 
   const commonPropertiesMock = {
@@ -126,6 +129,11 @@ describe('HeaderComponent', () => {
     getDocumentSidebarStatus: jasmine.createSpy('getDocumentSidebarStatus').and.returnValue(documentSidebarSubject.asObservable()),
     setCommentSidebarStatus: jasmine.createSpy('setCommentSidebarStatus'),
     setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
+    isInterQualCommentInvalid: jasmine.createSpy('isInterQualCommentInvalid').and.returnValue(false),
+    setReassignedReviewsSidebarStatus: jasmine.createSpy('setReassignedReviewsSidebarStatus'),
+    setAssignmentRulesSidebarStatus: jasmine.createSpy('setAssignmentRulesSidebarStatus'),
+    setSysRuleFunctionsSidebarStatus: jasmine.createSpy('setSysRuleFunctionsSidebarStatus'),
+    setWorkAssignmentSidebarStatus: jasmine.createSpy('setWorkAssignmentSidebarStatus'),
   };
 
   const dashboardServiceMock = {
@@ -402,6 +410,15 @@ describe('HeaderComponent', () => {
   describe('sidebarTogglerChange', () => {
     beforeEach(() => {
       component.ngOnInit();
+      sidebarCommentServiceMock.isInterQualCommentInvalid.and.returnValue(false);
+    });
+
+    it('should do nothing when the InterQual sidebar has an invalid comment', () => {
+      sidebarCommentServiceMock.isInterQualCommentInvalid.and.returnValue(true);
+      spyOn(component.sidebarTogglerClicked, 'emit');
+      component.sidebarTogglerChange('Favorites');
+      expect(sidebarCommentServiceMock.setCommentSidebarStatus).not.toHaveBeenCalled();
+      expect(component.sidebarTogglerClicked.emit).not.toHaveBeenCalled();
     });
 
     it('should reset all sidebar statuses', () => {

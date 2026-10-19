@@ -1,0 +1,11 @@
+@use 'src/cm-risk-mgmt/employee-health/eh-section-card' as eh;
+
+/* Collapsible section-card wrapper (Figma tab-consolidation refactor) — mirrors medical-tab's
+ * "Injury / illness events" outer section, wrapping the "Injury" grid. Shared definition: eh-section-card.scss */
+.eh-section-card {
+  @include eh.eh-section-card;
+}
+
+.eh-section-header {
+  @include eh.eh-section-header;
+}

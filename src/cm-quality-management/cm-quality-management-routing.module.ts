@@ -93,6 +93,20 @@ const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
+  {
+    path: 'medical-records/:FunctionCode/:PatientOID/:EncounterOID/:FocusOID/:EpisodeOID/:LockID',
+    loadComponent: () => import('./medical-records/medical-records.component').then((m) => m.MedicalRecordsComponent),
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'medical-records/:FunctionCode/:PatientOID/:EncounterOID/:FocusOID/:EpisodeOID',
+    loadComponent: () => import('./medical-records/medical-records.component').then((m) => m.MedicalRecordsComponent),
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
   // Neonatal is Encounter-scoped, so its route carries no :EpisodeOID - the segment count has to
   // match CMFunctionsTree.Neonatal.GetRouteParams(), which emits
   // [DefaultRoute, functionCode, patientOID, encounterOID] exactly like Certification's.
