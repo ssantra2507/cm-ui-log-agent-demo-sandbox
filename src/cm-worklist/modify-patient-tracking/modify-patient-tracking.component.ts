@@ -129,6 +129,10 @@ export class ModifyPatientTrackingComponent
    *  does not apply — its absence here is the design, not an omission). */
   readonly rows = signal<ModifyPatientTrackingPatients[]>([]);
 
+  /** Highlights the first row once a rule's list loads. Cosmetic only — Remove is a per-row button,
+   *  not selection-based. Never re-targeted on add/remove. */
+  readonly selectedRow = signal<ModifyPatientTrackingPatients | null>(null);
+
   /** Set once a rule's list has actually loaded. Needed SEPARATELY from `LockID` because
    *  `theData.LockID === 0` is ALSO the before-any-rule-is-picked state — gating the lock
    *  announcement on `LockID` alone fires a spurious "record is locked" message on an empty screen
@@ -306,7 +310,7 @@ export class ModifyPatientTrackingComponent
         if (stored.isDirty && stored.DataLockID > 0) {
           this.resumeDirtySession(stored);
         } else {
-          this.loadRule(stored.SelectedRule);
+          this.loadRule(stored.SelectedRule, stored.SelectedPatientOID);
         }
       }
     }
@@ -327,6 +331,15 @@ export class ModifyPatientTrackingComponent
   private resumeDirtySession(stored: ModifyPatientTrackingStorageEntity): void {
     this.theData = { LockID: stored.DataLockID } as ModifyPatientTracking;
     this.rows.set(stored.Rows ?? []);
+    // Restore whichever row was highlighted before the pill switch, falling back to the first row
+    // only if that one is gone (e.g. removed while away) or never stored.
+    this.selectedRow.set(
+      (stored.SelectedPatientOID != null
+        ? this.rows().find((row) => row.PatientOID === stored.SelectedPatientOID)
+        : undefined) ??
+        this.rows()[0] ??
+        null
+    );
     this.ruleLoaded.set(true);
     this.loadedRule = stored.SelectedRule;
     this.inquiry.set(false);
@@ -397,6 +410,7 @@ export class ModifyPatientTrackingComponent
       Title: this.messages.pageTitle,
       SelectedRule: this.theForm?.get('Rule')?.value,
       Rows: this.rows(),
+      SelectedPatientOID: this.selectedRow()?.PatientOID,
     } as ModifyPatientTrackingStorageEntity;
   }
 
@@ -769,13 +783,26 @@ export class ModifyPatientTrackingComponent
     });
   }
 
-  private loadRule(rule: DictTerm): void {
+  private loadRule(rule: DictTerm, restoreSelectedOID?: number): void {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.subSink.sink = this.trackingService.load(rule.OID).subscribe({
       next: (data) => {
         this.spinner.hide();
         this.theData = data ?? ({ LockID: 0 } as ModifyPatientTracking);
-        this.rows.set(this.theData.Patients ?? []);
+        // Legacy sorts ascending by Name once, after all rows load (`PatTrackMod.vb:311-315`,
+        // `lvwPatients.Sorting = SortOrder.Ascending` on the primary/Name column) and never
+        // re-sorts afterward — newly added patients are appended, not re-sorted into place (see
+        // `stagePatient()` below). Replicate the initial pass here; the API itself returns rows
+        // in server/unsorted order.
+        this.rows.set([...(this.theData.Patients ?? [])].sort((a, b) => (a?.Name ?? '').localeCompare(b?.Name ?? '')));
+        // A pill-switch restore passes the row that was highlighted before switching away; every
+        // other caller (fresh pick, rule switch) has no prior selection to restore, so defaults to
+        // the first row.
+        this.selectedRow.set(
+          (restoreSelectedOID != null ? this.rows().find((row) => row.PatientOID === restoreSelectedOID) : undefined) ??
+            this.rows()[0] ??
+            null
+        );
         this.ruleLoaded.set(true);
         this.loadedRule = rule;
         this.discarded = false;
@@ -902,8 +929,17 @@ export class ModifyPatientTrackingComponent
     this.theData.LockID = 0;
   }
 
+  /** PrimeNG emits null/undefined on a deselect (re-clicking the already-selected row); ignore that
+   *  instead of clearing the highlight. */
+  onSelectionChange(row: ModifyPatientTrackingPatients | null | undefined): void {
+    if (row != null) {
+      this.selectedRow.set(row);
+    }
+  }
+
   private clearList(): void {
     this.rows.set([]);
+    this.selectedRow.set(null);
     this.ruleLoaded.set(false);
     this.theData = { LockID: 0 } as ModifyPatientTracking;
     this.loadedRule = null;

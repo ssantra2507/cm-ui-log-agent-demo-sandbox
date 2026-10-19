@@ -22,6 +22,7 @@
       ></cm-form-header>
 
       <div class="container-fluid no-padding alloybody form-background mpt-body">
+        <div class="row mpt-card-row">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border mpt-card">
           <div class="p-3 mpt-card-inner" [formGroup]="theForm">
             <!-- Filter row: Rule field left, `+ Add patient` right. One flex line, NOT a col-md-6
@@ -31,7 +32,7 @@
                 <!-- `form-icon-wrapper` supplies the positioning context for the control's
                      absolutely-positioned search/clear icon (CF-012). -->
                 <div class="form-icon-wrapper mpt-rule">
-                  <label for="Rule" class="ControlLabel">Rule</label>
+                  <label for="Rule" class="ControlLabel required">Rule</label>
                   <!-- `fieldLabelText` set explicitly (CF-011): without it the control's DOM walk
                        returns the FIRST label inside the nearest `.row`, which on this layout is
                        this cell's own label today but silently breaks the moment anything else is
@@ -109,13 +110,19 @@
                   [value]="rows()"
                   [scrollable]="true"
                   scrollHeight="flex"
+                  dataKey="PatientOID"
+                  selectionMode="single"
+                  [selection]="selectedRow()"
+                  (selectionChange)="onSelectionChange($event)"
                   [attr.data-testid]="testIds.patientsGrid"
                 >
                   <ng-template pTemplate="header">
                     <tr>
-                      <!-- D-10 resolved: legacy's grid header is Nonclickable (`PatTrackMod.vb:164`) and
-                           has no sort of any kind — removed the sortable headers entirely rather than
-                           fixing the lexical-vs-chronological sort (Q10); this now matches legacy. -->
+                      <!-- D-10 resolved: legacy's grid header is Nonclickable (`PatTrackMod.vb:164`) — no
+                           `pSortableColumn` here, matching legacy. Row order itself is NOT unsorted: it's
+                           sorted ascending by Name once on load (see `loadRule()` in the .ts), replicating
+                           legacy's one-time `lvwPatients.Sorting = SortOrder.Ascending` pass; the user just
+                           can't re-trigger it from the header, same as legacy. -->
                       <th style="width: 45%" [attr.data-testid]="testIds.colName">Patient Name</th>
                       <th style="width: 25%" [attr.data-testid]="testIds.colDob">Birth Date</th>
                       <!-- New column (D-2): legacy's visible third column is residual MListView width,
@@ -131,7 +138,7 @@
                   </ng-template>
 
                   <ng-template pTemplate="body" let-row>
-                    <tr>
+                    <tr [pSelectableRow]="row">
                       <!-- CF-022 — `text-ellipsis` WITHOUT a tooltip is a regression once the column is
                            narrower than the data, and patient names demonstrably overflow
                            (`QCSPatchTest,SPT20141103_105752_01` in the legacy screenshot). -->
@@ -192,6 +199,7 @@
             </div>
             }
           </div>
+        </div>
         </div>
       </div>
     </div>
