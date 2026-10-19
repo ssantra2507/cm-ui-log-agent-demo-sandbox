@@ -24,7 +24,7 @@ describe('MfaFlowService', () => {
 
   const mockAuthenticationService = { setUserToken: jasmine.createSpy('setUserToken') };
   const mockAuthService = { completeMfaLogin: jasmine.createSpy('completeMfaLogin') };
-  const mockElaService = { apiELAGenerateOtpPost: jasmine.createSpy('apiELAGenerateOtpPost') };
+  const mockElaService = { generateOtp: jasmine.createSpy('generateOtp') };
   const mockModalService = {
     show: jasmine.createSpy('show'),
     onHidden: null as any,
@@ -123,9 +123,9 @@ describe('MfaFlowService', () => {
     });
     mockAuthenticationService.setUserToken.calls.reset();
     mockAuthService.completeMfaLogin.calls.reset();
-    mockElaService.apiELAGenerateOtpPost.calls.reset();
+    mockElaService.generateOtp.calls.reset();
     // reset the return value too, so a test that doesn't set one never inherits another test's (or undefined)
-    mockElaService.apiELAGenerateOtpPost.and.returnValue(of({ mfaRequestId: 'req-default' }));
+    mockElaService.generateOtp.and.returnValue(of({ mfaRequestId: 'req-default' }));
 
     TestBed.configureTestingModule({
       providers: [
@@ -229,7 +229,7 @@ describe('MfaFlowService', () => {
       content.selectedMethod = 'sms';
       hidden$.next();
       last(EnterVerificationCodeComponent).content.resendCode.next();
-      expect(mockElaService.apiELAGenerateOtpPost).toHaveBeenCalledWith({
+      expect(mockElaService.generateOtp).toHaveBeenCalledWith({
         UserKey: '',
         MfaMethod: 'sms',
         ContactValue: '',
@@ -322,9 +322,9 @@ describe('MfaFlowService', () => {
     const resend = (): void => last(EnterVerificationCodeComponent).content.resendCode.next();
 
     it('should generate a new code and open the new verification code dialog', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(of({ mfaRequestId: 'req-2' }));
+      mockElaService.generateOtp.and.returnValue(of({ mfaRequestId: 'req-2' }));
       resend();
-      expect(mockElaService.apiELAGenerateOtpPost).toHaveBeenCalledWith({
+      expect(mockElaService.generateOtp).toHaveBeenCalledWith({
         UserKey: 'john@example.com',
         MfaMethod: 'email',
         ContactValue: 'john@example.com',
@@ -337,7 +337,7 @@ describe('MfaFlowService', () => {
     });
 
     it('should finish with null when no request id is returned', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(of({}));
+      mockElaService.generateOtp.and.returnValue(of({}));
       resend();
       expect(results).toEqual([null]);
       expect(completed).toBeTrue();
@@ -345,13 +345,13 @@ describe('MfaFlowService', () => {
     });
 
     it('should finish with null when the response is empty', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(of(null));
+      mockElaService.generateOtp.and.returnValue(of(null));
       resend();
       expect(results).toEqual([null]);
     });
 
     it('should finish with null when generating the code fails', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(throwError(() => new Error('fail')));
+      mockElaService.generateOtp.and.returnValue(throwError(() => new Error('fail')));
       resend();
       expect(results).toEqual([null]);
       expect(completed).toBeTrue();
@@ -359,7 +359,7 @@ describe('MfaFlowService', () => {
 
     describe('new verification code dialog', () => {
       beforeEach(() => {
-        mockElaService.apiELAGenerateOtpPost.and.returnValue(of({ mfaRequestId: 'req-2' }));
+        mockElaService.generateOtp.and.returnValue(of({ mfaRequestId: 'req-2' }));
         resend();
       });
 
@@ -393,7 +393,7 @@ describe('MfaFlowService', () => {
     });
 
     it('should tolerate a dialog without content', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(of({ mfaRequestId: 'req-2' }));
+      mockElaService.generateOtp.and.returnValue(of({ mfaRequestId: 'req-2' }));
       showMode = 'nullContent';
       expect(() => resend()).not.toThrow();
       expect(results).toEqual([]);
@@ -492,9 +492,9 @@ describe('MfaFlowService', () => {
 
       it('should resend to the registered email after a code was sent', () => {
         last(MfaRegistrationCompleteComponent).content.sendCodeRequested.next('req-9');
-        mockElaService.apiELAGenerateOtpPost.and.returnValue(of({ mfaRequestId: 'req-10' }));
+        mockElaService.generateOtp.and.returnValue(of({ mfaRequestId: 'req-10' }));
         last(EnterVerificationCodeComponent).content.resendCode.next();
-        expect(mockElaService.apiELAGenerateOtpPost).toHaveBeenCalledWith({
+        expect(mockElaService.generateOtp).toHaveBeenCalledWith({
           UserKey: 'jane@example.com',
           MfaMethod: 'email',
           ContactValue: 'jane@example.com',
@@ -508,34 +508,4 @@ describe('MfaFlowService', () => {
     });
   });
 
-  describe('completeMfaLogin', () => {
-    const callComplete = (): void => {
-      const result$ = new Subject<any>();
-      result$.subscribe({ next: (r) => results.push(r), complete: () => (completed = true) });
-      (service as any).completeMfaLogin(result$);
-    };
-
-    it('should store the token and emit the user on success', () => {
-      mockAuthService.completeMfaLogin.and.returnValue(of(authResult));
-      callComplete();
-      expect(mockAuthenticationService.setUserToken).toHaveBeenCalledWith(authResult);
-      expect(results).toEqual([authResult.User as any]);
-      expect(completed).toBeTrue();
-    });
-
-    it('should emit null when the response has no token', () => {
-      mockAuthService.completeMfaLogin.and.returnValue(of({}));
-      callComplete();
-      expect(mockAuthenticationService.setUserToken).not.toHaveBeenCalled();
-      expect(results).toEqual([null]);
-      expect(completed).toBeTrue();
-    });
-
-    it('should emit null when the call fails', () => {
-      mockAuthService.completeMfaLogin.and.returnValue(throwError(() => new Error('fail')));
-      callComplete();
-      expect(results).toEqual([null]);
-      expect(completed).toBeTrue();
-    });
-  });
 });

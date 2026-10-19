@@ -14,7 +14,7 @@ describe('MfaRegistrationComponent', () => {
     hide: jasmine.createSpy('hide'),
   };
   const mockElaService = {
-    apiELASetMFARegistrationStatusPost: jasmine.createSpy('apiELASetMFARegistrationStatusPost'),
+    setMFARegistrationStatus: jasmine.createSpy('setMFARegistrationStatus'),
   };
 
   beforeEach(async () => {
@@ -30,7 +30,7 @@ describe('MfaRegistrationComponent', () => {
     fixture = TestBed.createComponent(MfaRegistrationComponent);
     component = fixture.componentInstance;
 
-    mockElaService.apiELASetMFARegistrationStatusPost.calls.reset();
+    mockElaService.setMFARegistrationStatus.calls.reset();
   });
 
   it('should create', () => {
@@ -81,7 +81,7 @@ describe('MfaRegistrationComponent', () => {
   describe('onSave', () => {
     it('should not call the API when the form is invalid', () => {
       component.onSave();
-      expect(mockElaService.apiELASetMFARegistrationStatusPost).not.toHaveBeenCalled();
+      expect(mockElaService.setMFARegistrationStatus).not.toHaveBeenCalled();
       expect(component.emailForm.get('email').touched).toBeTrue();
     });
 
@@ -89,22 +89,22 @@ describe('MfaRegistrationComponent', () => {
       component.emailForm.patchValue({ email: 'a@b.com' });
       component.isSaving.set(true);
       component.onSave();
-      expect(mockElaService.apiELASetMFARegistrationStatusPost).not.toHaveBeenCalled();
+      expect(mockElaService.setMFARegistrationStatus).not.toHaveBeenCalled();
     });
 
     it('should save the registration status and emit the email on success', () => {
-      mockElaService.apiELASetMFARegistrationStatusPost.and.returnValue(of({}));
+      mockElaService.setMFARegistrationStatus.and.returnValue(of({}));
       spyOn(component.saved, 'emit');
       component.userID = 'user1';
       component.emailForm.patchValue({ email: 'a@b.com' });
       component.onSave();
-      expect(mockElaService.apiELASetMFARegistrationStatusPost).toHaveBeenCalledWith({ UserID: 'user1', Email: 'a@b.com' });
+      expect(mockElaService.setMFARegistrationStatus).toHaveBeenCalledWith({ UserID: 'user1', Email: 'a@b.com' });
       expect(component.isSaving()).toBeFalse();
       expect(component.saved.emit).toHaveBeenCalledWith('a@b.com');
     });
 
     it('should still emit the email when the API call fails', () => {
-      mockElaService.apiELASetMFARegistrationStatusPost.and.returnValue(throwError(() => new Error('fail')));
+      mockElaService.setMFARegistrationStatus.and.returnValue(throwError(() => new Error('fail')));
       spyOn(component.saved, 'emit');
       component.emailForm.patchValue({ email: 'a@b.com' });
       component.onSave();

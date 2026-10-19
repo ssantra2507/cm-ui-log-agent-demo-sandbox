@@ -22,6 +22,42 @@
   line-height: 20px;
 }
 
+// "Don't ask for a code again..." row. ::ng-deep reaches the label rendered inside Alloy's sympl-check-box.
+// bodymd token = Lato 14px / 400 / 20px line-height, colour text-default.
+.mfa-remember-device {
+  ::ng-deep .sympl-checkbox__label {
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+    font-feature-settings: 'liga' off;
+    font-style: normal;
+    // global `label { padding-top: 0.5rem }` (cm-core/styles/controls.scss) leaks into Alloy's light-DOM label
+    // and pushes the text below the box.
+    padding-top: 0 !important;
+  }
+
+  // Tooltip bubble text. bodysm token = Lato 12px / 400 / 20px line-height, colour text-default.
+  ::ng-deep .sympl-tooltip .sympl-callout {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    font-feature-settings: 'liga' off;
+    font-style: normal;
+    line-height: 20px;
+  }
+
+  // Centre the 16px box against the 20px label line.
+  ::ng-deep .sympl-checkbox {
+    align-items: center;
+  }
+
+  // Global `input[type='checkbox']` rule (position: relative, width 1.125rem, margin-right 0.5rem) beats Alloy's
+  // `.sympl-checkbox--hidden { position: absolute }`, so the hidden input takes ~26px in the flex row and
+  // shifts the visible box right. Restore Alloy's intended layout so the box lines up with the text above.
+  ::ng-deep .sympl-checkbox--hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin-right: 0 !important;
+  }
+}
+
 // Standard 356px dialog (modals). sign-in-cancelled overrides width/padding locally.
 .mfa-dialog {
   width: 100%;

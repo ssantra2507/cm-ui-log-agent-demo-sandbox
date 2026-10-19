@@ -91,7 +91,7 @@ export class SelectDeliveryMethodComponent extends CleanUpComponent implements O
     }
     this.isSending = true;
     this.subSink.sink = this.elaService
-      .apiELAGenerateOtpPost({
+      .generateOtp({
         UserKey: this.userKey,
         MfaMethod: this.selectedMethod,
         ContactValue: this.contactValues[this.selectedMethod] ?? '',

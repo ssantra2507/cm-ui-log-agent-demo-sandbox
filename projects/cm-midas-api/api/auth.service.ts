@@ -18,6 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { AuthResult } from '../model/authResult';
+import { CompleteMfaLoginRequest } from '../model/completeMfaLoginRequest';
 import { EmailHyperlinkNavigation } from '../model/emailHyperlinkNavigation';
 import { Interop } from '../model/interop';
 import { MidasAppMode } from '../model/midasAppMode';
@@ -1412,27 +1413,50 @@ export class AuthService {
         );
     }
 
-    public completeMfaLogin(challengeToken?: string, mfaRequestId?: string, observe?: 'body', reportProgress?: boolean): Observable<AuthResult>;
-    public completeMfaLogin(challengeToken?: string, mfaRequestId?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<AuthResult>>;
-    public completeMfaLogin(challengeToken?: string, mfaRequestId?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<AuthResult>>;
-    public completeMfaLogin(challengeToken?: string, mfaRequestId?: string, observe: any = 'body', reportProgress: boolean = false): Observable<any> {
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public completeMfaLogin(body?: CompleteMfaLoginRequest, observe?: 'body', reportProgress?: boolean): Observable<AuthResult>;
+    public completeMfaLogin(body?: CompleteMfaLoginRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<AuthResult>>;
+    public completeMfaLogin(body?: CompleteMfaLoginRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<AuthResult>>;
+    public completeMfaLogin(body?: CompleteMfaLoginRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
         let headers = this.defaultHeaders;
 
-        if (this.configuration.apiKeys && this.configuration.apiKeys['Authorization']) {
-            headers = headers.set('Authorization', this.configuration.apiKeys['Authorization']);
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
         }
 
-        const httpHeaderAccepts: string[] = ['text/plain', 'application/json', 'text/json'];
-        const httpHeaderAcceptSelected = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected !== undefined) {
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
             headers = headers.set('Accept', httpHeaderAcceptSelected);
         }
 
-        headers = headers.set('Content-Type', 'application/json');
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
 
-        const body = { challengeToken, mfaRequestId };
-
-        return this.httpClient.request<AuthResult>('post', `${this.basePath}/api/Auth/CompleteMfaLogin`,
+        return this.httpClient.request<AuthResult>('post',`${this.basePath}/api/Auth/CompleteMfaLogin`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
@@ -1442,4 +1466,5 @@ export class AuthService {
             }
         );
     }
+
 }

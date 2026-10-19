@@ -43,7 +43,7 @@ export class MfaRegistrationCompleteComponent {
     if (this.isSending()) return;
     this.isSending.set(true);
     this.elaService
-      .apiELAGenerateOtpPost({
+      .generateOtp({
         UserKey: this.userKey,
         MfaMethod: 'email',
         ContactValue: this.contactValue,

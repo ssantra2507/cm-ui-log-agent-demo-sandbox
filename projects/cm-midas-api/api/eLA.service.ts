@@ -64,10 +64,10 @@ export class ELAService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public apiELAGenerateOtpPost(body?: GenerateOtpRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public apiELAGenerateOtpPost(body?: GenerateOtpRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public apiELAGenerateOtpPost(body?: GenerateOtpRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public apiELAGenerateOtpPost(body?: GenerateOtpRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public generateOtp(body?: GenerateOtpRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public generateOtp(body?: GenerateOtpRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public generateOtp(body?: GenerateOtpRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public generateOtp(body?: GenerateOtpRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
         let headers = this.defaultHeaders;
@@ -115,10 +115,61 @@ export class ELAService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public apiELAValidateOtpPost(body?: ValidateOtpRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public apiELAValidateOtpPost(body?: ValidateOtpRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public apiELAValidateOtpPost(body?: ValidateOtpRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public apiELAValidateOtpPost(body?: ValidateOtpRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public setMFARegistrationStatus(body?: SetMFARegistrationRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public setMFARegistrationStatus(body?: SetMFARegistrationRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public setMFARegistrationStatus(body?: SetMFARegistrationRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public setMFARegistrationStatus(body?: SetMFARegistrationRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<any>('post',`${this.basePath}/api/ELA/SetMFARegistrationStatus`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public validateOtp(body?: ValidateOtpRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public validateOtp(body?: ValidateOtpRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public validateOtp(body?: ValidateOtpRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public validateOtp(body?: ValidateOtpRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
         let headers = this.defaultHeaders;
@@ -149,56 +200,6 @@ export class ELAService {
         }
 
         return this.httpClient.request<any>('post',`${this.basePath}/api/ELA/ValidateOtp`,
-            {
-                body: body,
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     *
-     *
-     * @param body
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public apiELASetMFARegistrationStatusPost(body?: SetMFARegistrationRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public apiELASetMFARegistrationStatusPost(body?: SetMFARegistrationRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public apiELASetMFARegistrationStatusPost(body?: SetMFARegistrationRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
-    public apiELASetMFARegistrationStatusPost(body?: SetMFARegistrationRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-        let headers = this.defaultHeaders;
-
-        // authentication (Bearer) required
-        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-        }
-
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-            'application/json-patch+json',
-            'application/json',
-            'text/json',
-            'application/_*+json'
-        ];
-        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
-        if (httpContentTypeSelected != undefined) {
-            headers = headers.set('Content-Type', httpContentTypeSelected);
-        }
-
-        return this.httpClient.request<any>('post',`${this.basePath}/api/ELA/SetMFARegistrationStatus`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,

@@ -15,7 +15,7 @@ describe('SelectDeliveryMethodComponent', () => {
     hide: jasmine.createSpy('hide'),
   };
   const mockElaService = {
-    apiELAGenerateOtpPost: jasmine.createSpy('apiELAGenerateOtpPost'),
+    generateOtp: jasmine.createSpy('generateOtp'),
   };
   const mockToastr = {
     error: jasmine.createSpy('error'),
@@ -36,7 +36,7 @@ describe('SelectDeliveryMethodComponent', () => {
     component = fixture.componentInstance;
 
     mockModalRef.hide.calls.reset();
-    mockElaService.apiELAGenerateOtpPost.calls.reset();
+    mockElaService.generateOtp.calls.reset();
     mockToastr.error.calls.reset();
   });
 
@@ -117,11 +117,11 @@ describe('SelectDeliveryMethodComponent', () => {
   describe('sendCode', () => {
     it('should not call GenerateOtp when no method is selected', () => {
       component.sendCode();
-      expect(mockElaService.apiELAGenerateOtpPost).not.toHaveBeenCalled();
+      expect(mockElaService.generateOtp).not.toHaveBeenCalled();
     });
 
     it('should set formSaved, formClosed, and hide the modal on success', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(of({ mfaRequestId: 'req-1' }));
+      mockElaService.generateOtp.and.returnValue(of({ mfaRequestId: 'req-1' }));
       component.selectedMethod = 'email';
       component.sendCode();
       expect(component.mfaRequestId).toBe('req-1');
@@ -131,20 +131,20 @@ describe('SelectDeliveryMethodComponent', () => {
     });
 
     it('should ignore a second click while a request is in flight', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(of({ mfaRequestId: 'req-1' }));
+      mockElaService.generateOtp.and.returnValue(of({ mfaRequestId: 'req-1' }));
       component.selectedMethod = 'email';
       component.isSending = true;
       component.sendCode();
-      expect(mockElaService.apiELAGenerateOtpPost).not.toHaveBeenCalled();
+      expect(mockElaService.generateOtp).not.toHaveBeenCalled();
     });
 
     it('should send the contact value for the selected method', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(of({ mfaRequestId: 'req-1' }));
+      mockElaService.generateOtp.and.returnValue(of({ mfaRequestId: 'req-1' }));
       component.userKey = 'a@b.com';
       component.contactValues = { email: 'a@b.com' };
       component.selectedMethod = 'email';
       component.sendCode();
-      expect(mockElaService.apiELAGenerateOtpPost).toHaveBeenCalledWith({
+      expect(mockElaService.generateOtp).toHaveBeenCalledWith({
         UserKey: 'a@b.com',
         MfaMethod: 'email',
         ContactValue: 'a@b.com',
@@ -152,15 +152,15 @@ describe('SelectDeliveryMethodComponent', () => {
     });
 
     it('should send an empty contact value when none is configured for the method', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(of({ mfaRequestId: 'req-1' }));
+      mockElaService.generateOtp.and.returnValue(of({ mfaRequestId: 'req-1' }));
       component.contactValues = {};
       component.selectedMethod = 'email';
       component.sendCode();
-      expect(mockElaService.apiELAGenerateOtpPost.calls.mostRecent().args[0].ContactValue).toBe('');
+      expect(mockElaService.generateOtp.calls.mostRecent().args[0].ContactValue).toBe('');
     });
 
     it('should show an error and allow retry when GenerateOtp fails', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(throwError(() => new Error('fail')));
+      mockElaService.generateOtp.and.returnValue(throwError(() => new Error('fail')));
       component.selectedMethod = 'email';
       component.sendCode();
       expect(mockToastr.error).toHaveBeenCalled();

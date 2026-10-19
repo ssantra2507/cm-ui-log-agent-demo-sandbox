@@ -43,15 +43,15 @@
         <span class="mfa-description">Maximum resend attempts reached. Please contact your admin.</span>
       }
     </div>
-    <div class="pt-2 d-flex align-items-center">
+    <div class="pt-2 d-flex align-items-center mfa-remember-device">
       <sympl-check-box
-        label="Don't ask for a code again on this device for 7 days."
+        [label]="`Don't ask for a code again on this device for ${rememberDeviceDays} days.`"
         formControlName="rememberDevice"
         ngDefaultControl
       ></sympl-check-box>
       <sympl-icon name="si-info-square" size="sm" class="ms-1"
         ><sympl-tooltip
-          text="You won't be asked for a verification code on this device for 7 days."
+          [text]="`We’ll remember this device so you won’t need to enter a code for ${rememberDeviceDays} days. If you sign in from a different device or browser, you may still be asked to enter a code.`"
         ></sympl-tooltip
       ></sympl-icon>
     </div>

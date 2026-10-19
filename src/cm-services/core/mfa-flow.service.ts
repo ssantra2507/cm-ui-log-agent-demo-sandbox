@@ -5,7 +5,6 @@ import { filter, take } from 'rxjs/operators';
 import { AuthResult, AuthService } from 'projects/cm-midas-api';
 import { ELAService } from 'projects/cm-midas-api';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
-import { MidasUser } from 'src/cm-model/public-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { SelectDeliveryMethodComponent } from 'src/cm-app/app/mfa/select-delivery-method/select-delivery-method.component';
 import { EnterVerificationCodeComponent } from 'src/cm-app/app/mfa/enter-verification-code/enter-verification-code.component';
@@ -155,7 +154,7 @@ export class MfaFlowService {
     result$: Subject<any>
   ): void {
     // Generate a fresh OTP before opening the resend confirmation screen.
-    this.elaService.apiELAGenerateOtpPost({
+    this.elaService.generateOtp({
       UserKey: this.contactValue,
       MfaMethod: this.deliveryMethod,
       ContactValue: this.contactValue,
@@ -311,7 +310,7 @@ export class MfaFlowService {
 
   /** Exchange the challenge token + validated OTP request ID for the full auth token. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private completeMfaLogin(result$: Subject<any>): void {
+  /*private completeMfaLogin(result$: Subject<any>): void {
     this.authService.completeMfaLogin(this.challengeToken, this.currentMfaRequestId)
       .pipe(take(1))
       .subscribe({
@@ -329,7 +328,7 @@ export class MfaFlowService {
           result$.complete();
         },
       });
-  }
+  }*/
 
   /** Hides a modal and calls `next` only after the hide animation completes. */
   private hideAndThen(ref: BsModalRef, next: () => void): void {

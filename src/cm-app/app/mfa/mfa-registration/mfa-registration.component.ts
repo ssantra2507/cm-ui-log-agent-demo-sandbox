@@ -57,7 +57,7 @@ export class MfaRegistrationComponent implements OnInit {
     const email = this.emailForm.value.email;
     this.isSaving.set(true);
     this.elaService
-      .apiELASetMFARegistrationStatusPost({ UserID: this.userID, Email: email })
+      .setMFARegistrationStatus({ UserID: this.userID, Email: email })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

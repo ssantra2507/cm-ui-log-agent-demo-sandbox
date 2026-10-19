@@ -17,7 +17,7 @@ describe('NewVerificationCodeComponent', () => {
     hide: jasmine.createSpy('hide'),
   };
   const mockElaService = {
-    apiELAValidateOtpPost: jasmine.createSpy('apiELAValidateOtpPost'),
+    validateOtp: jasmine.createSpy('validateOtp'),
   };
   const mockAuthService = {
     completeMfaLogin: jasmine.createSpy('completeMfaLogin'),
@@ -40,7 +40,7 @@ describe('NewVerificationCodeComponent', () => {
     resendTracking.reset();
 
     mockModalRef.hide.calls.reset();
-    mockElaService.apiELAValidateOtpPost.calls.reset();
+    mockElaService.validateOtp.calls.reset();
     mockAuthService.completeMfaLogin.calls.reset();
   });
 
@@ -155,13 +155,13 @@ describe('NewVerificationCodeComponent', () => {
       component.ngOnInit();
       component.submitCode();
       expect(component.formSaved).toBeNull();
-      expect(mockElaService.apiELAValidateOtpPost).not.toHaveBeenCalled();
+      expect(mockElaService.validateOtp).not.toHaveBeenCalled();
       expect(mockModalRef.hide).not.toHaveBeenCalled();
       discardPeriodicTasks();
     }));
 
     it('should flag an invalid code when OTP validation returns a non-200 status', () => {
-      mockElaService.apiELAValidateOtpPost.and.returnValue(of({ StatusCode: 400 }));
+      mockElaService.validateOtp.and.returnValue(of({ StatusCode: 400 }));
       validCode();
       component.submitCode();
       expect(component.invalidCode).toBeTrue();
@@ -170,7 +170,7 @@ describe('NewVerificationCodeComponent', () => {
     });
 
     it('should flag an invalid code when the OTP call errors', () => {
-      mockElaService.apiELAValidateOtpPost.and.returnValue(throwError(() => new Error('fail')));
+      mockElaService.validateOtp.and.returnValue(throwError(() => new Error('fail')));
       validCode();
       component.submitCode();
       expect(component.invalidCode).toBeTrue();
@@ -180,7 +180,7 @@ describe('NewVerificationCodeComponent', () => {
     [UserLoginStatus.OK, UserLoginStatus.ExpiredOKToLogin, UserLoginStatus.ExpiredMustChangePassword].forEach((status) => {
       it(`should save, hide and emit the auth result when the login status is ${status}`, () => {
         const authResult = { LoginStatusMFA: status } as AuthResult;
-        mockElaService.apiELAValidateOtpPost.and.returnValue(of({}));
+        mockElaService.validateOtp.and.returnValue(of({}));
         mockAuthService.completeMfaLogin.and.returnValue(of(authResult));
         resendTracking.increment();
         spyOn(component.loginComplete, 'emit');
@@ -188,8 +188,8 @@ describe('NewVerificationCodeComponent', () => {
         component.mfaRequestId = 'req-1';
         validCode();
         component.submitCode();
-        expect(mockElaService.apiELAValidateOtpPost).toHaveBeenCalledWith({ MfaRequestId: 'req-1', Otp: '123456' });
-        expect(mockAuthService.completeMfaLogin).toHaveBeenCalledWith('challenge', 'req-1');
+        expect(mockElaService.validateOtp).toHaveBeenCalledWith({ MfaRequestId: 'req-1', Otp: '123456' });
+        expect(mockAuthService.completeMfaLogin).toHaveBeenCalledWith({ ChallengeToken: 'challenge', MfaRequestId: 'req-1', RememberDevice: false });
         expect(component.formSaved).toBeTrue();
         expect(component.formClosed).toBeTrue();
         expect(mockModalRef.hide).toHaveBeenCalled();
@@ -198,8 +198,25 @@ describe('NewVerificationCodeComponent', () => {
       });
     });
 
+    [true, 'on'].forEach((checked) => {
+      it(`should pass rememberDevice=true to completeMfaLogin when the checkbox value is ${checked}`, () => {
+        mockElaService.validateOtp.and.returnValue(of({}));
+        mockAuthService.completeMfaLogin.and.returnValue(of({ LoginStatusMFA: UserLoginStatus.OK } as AuthResult));
+        component.challengeToken = 'challenge';
+        component.mfaRequestId = 'req-1';
+        component.codeForm.patchValue({ code: '123456', rememberDevice: checked });
+        component.submitCode();
+        expect(mockAuthService.completeMfaLogin).toHaveBeenCalledWith({ ChallengeToken: 'challenge', MfaRequestId: 'req-1', RememberDevice: true });
+      });
+    });
+
+    it('should normalise any other rememberDevice value to false in the submission', () => {
+      component.codeForm.patchValue({ code: '123456', rememberDevice: 'off' });
+      expect(component.submission).toEqual({ code: '123456', rememberDevice: false });
+    });
+
     it('should close and emit null for any other login status', () => {
-      mockElaService.apiELAValidateOtpPost.and.returnValue(of({}));
+      mockElaService.validateOtp.and.returnValue(of({}));
       mockAuthService.completeMfaLogin.and.returnValue(of(null));
       spyOn(component.loginComplete, 'emit');
       validCode();
@@ -211,7 +228,7 @@ describe('NewVerificationCodeComponent', () => {
     });
 
     it('should close and emit null when completeMfaLogin errors', () => {
-      mockElaService.apiELAValidateOtpPost.and.returnValue(of({}));
+      mockElaService.validateOtp.and.returnValue(of({}));
       mockAuthService.completeMfaLogin.and.returnValue(throwError(() => new Error('fail')));
       resendTracking.increment();
       spyOn(component.loginComplete, 'emit');

@@ -11,7 +11,7 @@ describe('MfaRegistrationCompleteComponent', () => {
   let fixture: ComponentFixture<MfaRegistrationCompleteComponent>;
 
   const mockElaService = {
-    apiELAGenerateOtpPost: jasmine.createSpy('apiELAGenerateOtpPost'),
+    generateOtp: jasmine.createSpy('generateOtp'),
   };
   const mockToastr = {
     error: jasmine.createSpy('error'),
@@ -30,7 +30,7 @@ describe('MfaRegistrationCompleteComponent', () => {
     fixture = TestBed.createComponent(MfaRegistrationCompleteComponent);
     component = fixture.componentInstance;
 
-    mockElaService.apiELAGenerateOtpPost.calls.reset();
+    mockElaService.generateOtp.calls.reset();
     mockToastr.error.calls.reset();
   });
 
@@ -50,16 +50,16 @@ describe('MfaRegistrationCompleteComponent', () => {
     it('should ignore the click while a request is in flight', () => {
       component.isSending.set(true);
       component.onSendCode();
-      expect(mockElaService.apiELAGenerateOtpPost).not.toHaveBeenCalled();
+      expect(mockElaService.generateOtp).not.toHaveBeenCalled();
     });
 
     it('should generate an OTP and emit the request id', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(of({ mfaRequestId: 'req-1' }));
+      mockElaService.generateOtp.and.returnValue(of({ mfaRequestId: 'req-1' }));
       spyOn(component.sendCodeRequested, 'emit');
       component.userKey = 'user1';
       component.contactValue = 'a@b.com';
       component.onSendCode();
-      expect(mockElaService.apiELAGenerateOtpPost).toHaveBeenCalledWith({
+      expect(mockElaService.generateOtp).toHaveBeenCalledWith({
         UserKey: 'user1',
         MfaMethod: 'email',
         ContactValue: 'a@b.com',
@@ -68,14 +68,14 @@ describe('MfaRegistrationCompleteComponent', () => {
     });
 
     it('should emit undefined when the response has no body', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(of(null));
+      mockElaService.generateOtp.and.returnValue(of(null));
       spyOn(component.sendCodeRequested, 'emit');
       component.onSendCode();
       expect(component.sendCodeRequested.emit).toHaveBeenCalledWith(undefined);
     });
 
     it('should show an error and allow retry when the API call fails', () => {
-      mockElaService.apiELAGenerateOtpPost.and.returnValue(throwError(() => new Error('fail')));
+      mockElaService.generateOtp.and.returnValue(throwError(() => new Error('fail')));
       spyOn(component.sendCodeRequested, 'emit');
       component.onSendCode();
       expect(component.isSending()).toBeFalse();

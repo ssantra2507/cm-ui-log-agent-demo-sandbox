@@ -5,7 +5,7 @@ import { interval, Subscription } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MfaResendTrackingService } from 'src/cm-app/app/mfa/mfa-resend-tracking.service';
-import { MFA_CODE_EXPIRY_SECONDS } from 'src/cm-app/app/mfa/mfa.constants';
+import { MFA_CODE_EXPIRY_SECONDS, MFA_REMEMBER_DEVICE_DAYS } from 'src/cm-app/app/mfa/mfa.constants';
 import { AuthResult, AuthService, ELAService, UserLoginStatus, ValidateOtpRequest } from 'projects/cm-midas-api';
 
 /** payload returned when the user submits a verification code */
@@ -49,6 +49,9 @@ export class NewVerificationCodeComponent extends CleanUpComponent implements On
   @Output() codeExpired = new EventEmitter<void>();
   /** emitted after CompleteMfaLogin responds — carries the AuthResult on success, null on error */
   @Output() loginComplete = new EventEmitter<AuthResult | null>();
+
+  /** days a device is remembered, shown in the checkbox label and tooltip */
+  public readonly rememberDeviceDays = MFA_REMEMBER_DEVICE_DAYS;
 
   /** reactive form backing the code input and "remember this device" checkbox */
   public codeForm = this.fb.group({
@@ -100,11 +103,17 @@ export class NewVerificationCodeComponent extends CleanUpComponent implements On
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   }
 
+  /** the checkbox can report "on" instead of true, so normalise it to a real boolean for the API */
+  private get isRememberDevice(): boolean {
+    const value: unknown = this.codeForm.value.rememberDevice;
+    return value === true || value === 'on';
+  }
+
   /** the code + "remember this device" value, for the caller to submit */
   public get submission(): VerificationCodeSubmission {
     return {
       code: this.codeForm.value.code,
-      rememberDevice: this.codeForm.value.rememberDevice,
+      rememberDevice: this.isRememberDevice,
     };
   }
 
@@ -127,12 +136,12 @@ export class NewVerificationCodeComponent extends CleanUpComponent implements On
       MfaRequestId: this.mfaRequestId,
       Otp: this.codeForm.value.code,
     };
-    this.elaService.apiELAValidateOtpPost(request).subscribe({
+    this.elaService.validateOtp(request).subscribe({
       next: (response) => {
         if (response?.StatusCode && response.StatusCode !== 200) {
           this.invalidCode = true;
         } else {
-          this.authService.completeMfaLogin(this.challengeToken, this.mfaRequestId).subscribe({
+          this.authService.completeMfaLogin({ ChallengeToken: this.challengeToken, MfaRequestId: this.mfaRequestId, RememberDevice: this.isRememberDevice }).subscribe({
             next: (authResult) => {
               const status = authResult?.LoginStatusMFA;
               if (status === UserLoginStatus.OK) {
