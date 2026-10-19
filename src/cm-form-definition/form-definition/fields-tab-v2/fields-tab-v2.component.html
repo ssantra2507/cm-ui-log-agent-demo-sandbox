@@ -368,7 +368,7 @@
   <div class="fields-tab-v2__empty" data-testid="fields-tab-v2-empty">
     @if (hasOnlyInactiveFields()) {
     <p class="fields-tab-v2__empty-text">
-      No active fields available.
+      {{ isMrsForm ? mrsNoActiveCriteriaText : 'No active fields available.' }}
     </p>
     } @else {
     <p class="fields-tab-v2__empty-text">

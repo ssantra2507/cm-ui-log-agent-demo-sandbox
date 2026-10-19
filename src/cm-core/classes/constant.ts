@@ -135,6 +135,7 @@ export class constantMedicalRecordsDefinition {
   static emptyCriteriaText =
     'No criteria added yet. You can copy criteria from an existing medical records definition or start a new fresh one.';
   static copyCriteriaLabel = 'Copy criteria from';
+  static noActiveCriteriaText = 'No active criteria available.';
 }
 export class constantSubTabs {
   static catagorical = 'CATAGORICAL';

@@ -686,6 +686,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** The MRS empty-state copy and its Copy-from label (Q4, D-16). */
   public readonly mrsEmptyCriteriaText = constantMedicalRecordsDefinition.emptyCriteriaText;
   public readonly mrsCopyCriteriaLabel = constantMedicalRecordsDefinition.copyCriteriaLabel;
+  public readonly mrsNoActiveCriteriaText = constantMedicalRecordsDefinition.noActiveCriteriaText;
 
   /**
    * One row `FormGroup`, built through the shared `populateFieldTable`. For `MRS` it also carries the
