@@ -86,3 +86,8 @@
 .ipd-confidentiality {
   margin-left: -1.5rem;
 }
+
+.ipd-comments-hint {
+  @include typography-content('bodysm', --alloy-alias-color-text-primary-default);
+  margin-bottom: 0.5rem;
+}
