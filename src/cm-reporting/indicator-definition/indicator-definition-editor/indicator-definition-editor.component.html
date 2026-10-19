@@ -528,60 +528,62 @@
       <span class="idd-rate-card-tag" [attr.data-testid]="testIds[key] + '-tag'">{{ label }}</span>
     </div>
     <div class="idd-rate-card-body">
-      @for (row of rows.controls; track row; let i = $index) {
-        <div class="idd-rate-row row align-items-center g-2" [formGroup]="$any(row)" [attr.data-testid]="testIds[key] + '-row-' + i">
-          <div class="col-auto">
-            <div class="idd-op" role="group" [attr.aria-label]="label + ' operator'">
-              @for (op of ['+', '-']; track op) {
-                <button
-                  type="button"
-                  class="idd-op-option"
-                  [class.idd-op-option--selected]="row.get('op')?.value === op"
-                  [disabled]="isInquiryMode || i === 0"
-                  [attr.data-testid]="testIds[key] + '-op-' + i + '-' + (op === '+' ? 'plus' : 'minus')"
-                  (click)="setGridOp(row, op)"
-                >
-                  {{ op === '+' ? '+' : '−' }}
-                </button>
-              }
+      <div class="idd-rate-rows" [attr.data-testid]="testIds[key] + '-rows'">
+        @for (row of rows.controls; track row; let i = $index) {
+          <div class="idd-rate-row row align-items-center g-2" [formGroup]="$any(row)" [attr.data-testid]="testIds[key] + '-row-' + i">
+            <div class="col-auto">
+              <div class="idd-op" role="group" [attr.aria-label]="label + ' operator'">
+                @for (op of ['+', '-']; track op) {
+                  <button
+                    type="button"
+                    class="idd-op-option"
+                    [class.idd-op-option--selected]="row.get('op')?.value === op"
+                    [disabled]="isInquiryMode || i === 0"
+                    [attr.data-testid]="testIds[key] + '-op-' + i + '-' + (op === '+' ? 'plus' : 'minus')"
+                    (click)="setGridOp(row, op)"
+                  >
+                    {{ op === '+' ? '+' : '−' }}
+                  </button>
+                }
+              </div>
             </div>
-          </div>
-          <div class="col">
-            <div class="idd-rate-term-field">
-              <div class="idd-rate-term-line">
-                <span class="idd-rate-term-name" [attr.data-testid]="testIds[key] + '-' + i">
-                  {{ row.get('term')?.value?.Name || '--' }}
-                </span>
+            <div class="col">
+              <div class="idd-rate-term-field">
+                <div class="idd-rate-term-line">
+                  <span class="idd-rate-term-name" [attr.data-testid]="testIds[key] + '-' + i">
+                    {{ row.get('term')?.value?.Name || '--' }}
+                  </span>
+                  <sympl-tertiary-button
+                    type="button"
+                    icon="si-info"
+                    class="idd-rate-info-btn"
+                    [attr.aria-label]="'View ' + label.toLowerCase() + ' details'"
+                    [attr.disabled]="termHasValue(row.get('term')?.value) ? null : true"
+                    [attr.data-testid]="testIds[key] + '-info-' + i"
+                    (click)="openRateIndicatorDetails(row.get('term')?.value)"
+                  ></sympl-tertiary-button>
+                </div>
+                @if (gridRowError(row, 'term', label); as err) {
+                  <div class="d-block hasTexError text-invalid mt-1" [attr.data-testid]="testIds[key] + '-term-error-' + i">{{ err }}</div>
+                }
+              </div>
+            </div>
+            <!-- All indicators can be removed; the numerator validator ensures at least one valid indicator
+                 exists before the form can be saved. -->
+            @if (!isInquiryMode) {
+              <div class="col-auto">
                 <sympl-tertiary-button
                   type="button"
-                  icon="si-info"
-                  class="idd-rate-info-btn"
-                  [attr.aria-label]="'View ' + label.toLowerCase() + ' details'"
-                  [attr.disabled]="termHasValue(row.get('term')?.value) ? null : true"
-                  [attr.data-testid]="testIds[key] + '-info-' + i"
-                  (click)="openRateIndicatorDetails(row.get('term')?.value)"
+                  icon="si-x"
+                  [attr.aria-label]="'Remove ' + label.toLowerCase() + ' row'"
+                  [attr.data-testid]="testIds[key] + '-remove-' + i"
+                  (click)="removeGridRow(rows, i)"
                 ></sympl-tertiary-button>
               </div>
-              @if (gridRowError(row, 'term', label); as err) {
-                <div class="d-block hasTexError text-invalid mt-1" [attr.data-testid]="testIds[key] + '-term-error-' + i">{{ err }}</div>
-              }
-            </div>
+            }
           </div>
-          <!-- All indicators can be removed; the numerator validator ensures at least one valid indicator
-               exists before the form can be saved. -->
-          @if (!isInquiryMode) {
-            <div class="col-auto">
-              <sympl-tertiary-button
-                type="button"
-                icon="si-x"
-                [attr.aria-label]="'Remove ' + label.toLowerCase() + ' row'"
-                [attr.data-testid]="testIds[key] + '-remove-' + i"
-                (click)="removeGridRow(rows, i)"
-              ></sympl-tertiary-button>
-            </div>
-          }
-        </div>
-      }
+        }
+      </div>
       @if (!isInquiryMode) {
         <div class="idd-rate-card-footer">
           @if (rows.length === 0) {
