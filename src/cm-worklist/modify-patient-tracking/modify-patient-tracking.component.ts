@@ -310,7 +310,7 @@ export class ModifyPatientTrackingComponent
         if (stored.isDirty && stored.DataLockID > 0) {
           this.resumeDirtySession(stored);
         } else {
-          this.loadRule(stored.SelectedRule);
+          this.loadRule(stored.SelectedRule, stored.SelectedPatientOID);
         }
       }
     }
@@ -331,7 +331,11 @@ export class ModifyPatientTrackingComponent
   private resumeDirtySession(stored: ModifyPatientTrackingStorageEntity): void {
     this.theData = { LockID: stored.DataLockID } as ModifyPatientTracking;
     this.rows.set(stored.Rows ?? []);
-    this.selectedRow.set(this.rows()[0] ?? null);
+    // Restore whichever row was highlighted before the pill switch, falling back to the first row
+    // only if that one is gone (e.g. removed while away).
+    this.selectedRow.set(
+      this.rows().find((row) => row.PatientOID === stored.SelectedPatientOID) ?? this.rows()[0] ?? null
+    );
     this.ruleLoaded.set(true);
     this.loadedRule = stored.SelectedRule;
     this.inquiry.set(false);
@@ -402,6 +406,7 @@ export class ModifyPatientTrackingComponent
       Title: this.messages.pageTitle,
       SelectedRule: this.theForm?.get('Rule')?.value,
       Rows: this.rows(),
+      SelectedPatientOID: this.selectedRow()?.PatientOID,
     } as ModifyPatientTrackingStorageEntity;
   }
 
@@ -774,7 +779,7 @@ export class ModifyPatientTrackingComponent
     });
   }
 
-  private loadRule(rule: DictTerm): void {
+  private loadRule(rule: DictTerm, restoreSelectedOID?: number): void {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.subSink.sink = this.trackingService.load(rule.OID).subscribe({
       next: (data) => {
@@ -786,7 +791,14 @@ export class ModifyPatientTrackingComponent
         // `stagePatient()` below). Replicate the initial pass here; the API itself returns rows
         // in server/unsorted order.
         this.rows.set([...(this.theData.Patients ?? [])].sort((a, b) => (a?.Name ?? '').localeCompare(b?.Name ?? '')));
-        this.selectedRow.set(this.rows()[0] ?? null);
+        // A pill-switch restore passes the row that was highlighted before switching away; every
+        // other caller (fresh pick, rule switch) has no prior selection to restore, so defaults to
+        // the first row.
+        this.selectedRow.set(
+          (restoreSelectedOID != null ? this.rows().find((row) => row.PatientOID === restoreSelectedOID) : undefined) ??
+            this.rows()[0] ??
+            null
+        );
         this.ruleLoaded.set(true);
         this.loadedRule = rule;
         this.discarded = false;
@@ -911,6 +923,14 @@ export class ModifyPatientTrackingComponent
       this.lockingService.removeLock(lockId);
     }
     this.theData.LockID = 0;
+  }
+
+  /** PrimeNG emits null/undefined on a deselect (re-clicking the already-selected row); ignore that
+   *  instead of clearing the highlight. */
+  onSelectionChange(row: ModifyPatientTrackingPatients | null | undefined): void {
+    if (row != null) {
+      this.selectedRow.set(row);
+    }
   }
 
   private clearList(): void {

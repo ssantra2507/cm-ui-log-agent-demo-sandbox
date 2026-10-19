@@ -20,6 +20,8 @@ export interface ModifyPatientTrackingStorageEntity extends PillEntity {
   SelectedRule?: DictTerm;
   /** The grid's rows at the moment of switching away — read back only on the dirty-restore path. */
   Rows?: ModifyPatientTrackingPatients[];
+  /** The highlighted row at the moment of switching away. */
+  SelectedPatientOID?: number;
 }
 
 /**

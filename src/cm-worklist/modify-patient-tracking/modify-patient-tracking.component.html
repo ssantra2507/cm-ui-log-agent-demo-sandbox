@@ -113,7 +113,7 @@
                   dataKey="PatientOID"
                   selectionMode="single"
                   [selection]="selectedRow()"
-                  (selectionChange)="selectedRow.set($event)"
+                  (selectionChange)="onSelectionChange($event)"
                   [attr.data-testid]="testIds.patientsGrid"
                 >
                   <ng-template pTemplate="header">
