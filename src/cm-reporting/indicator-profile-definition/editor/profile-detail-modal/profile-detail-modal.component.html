@@ -24,9 +24,17 @@
     </div>
 
     <div class="row pb-3">
-      <div class="col">
-        <label for="ipdCode" class="pb-1">Code</label>
-        <cm-text id="ipdCode" formControlName="Code" [readonly]="!codeEditable()"></cm-text>
+      <div class="col form-icon-wrapper">
+        <label for="ipdCode" class="pb-1 required">Code</label>
+        <cm-text
+          id="ipdCode"
+          formControlName="Code"
+          [readonly]="!codeEditable()"
+          [cmclass]="showError('Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-text>
+        @if (showError('Code')) {
+        <span class="text-invalid pt-1">{{ errorText('Code', 'Code') }}</span>
+        }
       </div>
       <div class="col form-icon-wrapper">
         <label for="ipdTitle" class="pb-1">Profile title</label>

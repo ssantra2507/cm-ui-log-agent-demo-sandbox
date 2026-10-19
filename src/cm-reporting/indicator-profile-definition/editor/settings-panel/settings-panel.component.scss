@@ -62,6 +62,14 @@
   .row.flex-grow-1 {
     flex-grow: 0 !important;
   }
+
+  textarea {
+    font-size: var(--alloy-alias-type-bodysm-size);
+
+    &::placeholder {
+      font-size: var(--alloy-alias-type-bodysm-size);
+    }
+  }
 }
 
 /*
@@ -88,6 +96,6 @@
 }
 
 .ipd-comments-hint {
-  @include typography-content('bodysm', --alloy-alias-color-text-primary-default);
-  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  padding-bottom: 0.5rem;
 }

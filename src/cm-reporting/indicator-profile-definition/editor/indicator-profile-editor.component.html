@@ -48,9 +48,12 @@
                 <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
                 <span class="ipd-inline-header__divider" aria-hidden="true"></span>
               </div>
-              <div class="ipd-inline-header__field">
-                <label for="ipdInlineCode">Code</label>
+              <div class="ipd-inline-header__field form-icon-wrapper">
+                <label for="ipdInlineCode" class="required">Code</label>
                 <cm-text id="ipdInlineCode" formControlName="Code" [readonly]="!codeEditable()"></cm-text>
+                @if (codeInvalid() && submittedInvalid) {
+                <span class="text-invalid d-block ipd-inline-header__error">Required</span>
+                }
               </div>
               <div class="d-flex flex-column ipd-inline-header__divider-wrap">
                 <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs

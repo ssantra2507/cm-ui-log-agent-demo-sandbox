@@ -268,6 +268,11 @@ export class IndicatorProfileEditorComponent
     return !!this.theForm?.get('Name')?.invalid;
   });
 
+  protected readonly codeInvalid = computed(() => {
+    this.formTick();
+    return !!this.theForm?.get('Code')?.invalid;
+  });
+
   /** Character counters for the inline (unconfirmed) header — matches the prototype's `0/80`/`0/60` display. */
   protected readonly nameLength = computed(() => {
     this.formTick();
@@ -360,7 +365,8 @@ export class IndicatorProfileEditorComponent
    * the base's `fb`/`customValidators`, which already exist then). Rules and their authority:
    * - `Name` (Description): required — legacy `SetMandatory(dicDesc, True)` (:81); 80 max — `MaintenanceBaseForm.vb:487`;
    *   IRIS-illegal characters — codebase standard (`D-30`).
-   * - `Code`: none — read-only and server-allocated (`D-20`).
+   * - `Code`: required; `D-30` IRIS characters. Server auto-assigns on Confirm for new records via
+   *   `ensureCodeReserved`; user may also type manually when `codeEditable()` is true.
    * - `ProfileTitle`: 60 max (:612); `Comments`: 240 max (:649); both + `D-30`.
    * - grids: see the row builders; array-level duplicates per legacy's shared handler (:1519-1527).
    */
@@ -368,7 +374,7 @@ export class IndicatorProfileEditorComponent
     const cv = this.customValidators;
     return this.fb.group({
       Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(50)]],
-      Code: [''],
+      Code: ['', [Validators.required, cv.noInvalidCacheCharacters()]],
       ProfileTitle: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(60)]],
       Comments: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(240)]],
       ShowConfidentialityStatement: [false],
@@ -1446,6 +1452,13 @@ export class IndicatorProfileEditorComponent
     this.copyFromDraft.set(null);
 
     this.ensureCodeReserved(() => {
+      if (this.theForm.get('Code')?.invalid) {
+        this.theForm.get('Code')?.markAsTouched();
+        this.submittedInvalid = true;
+        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+        this.cd?.detectChanges();
+        return;
+      }
       this.headerConfirmed.set(true);
       if (copyFrom?.OID) {
         this.confirmCopyFrom(copyFrom);
@@ -1468,9 +1481,13 @@ export class IndicatorProfileEditorComponent
    * Reserves this new/duplicated record's Code (`D-20`) exactly once, the first time it's actually needed —
    * either on Description blur or (if that never fired, e.g. a pasted value with no blur) on Confirm — never
    * eagerly on page load. `then` runs either way: a reservation failure is a convenience lost, not a gate.
+   *
+   * If the user has already typed a Code manually (clearing the reservation), that value is kept as-is and
+   * no new auto-assign is requested — preserving the user's edit.
    */
   private ensureCodeReserved(then?: () => void): void {
-    if (!this.isNewRecord || this.reservedCode) {
+    const currentCode = `${this.theForm?.get('Code')?.value ?? ''}`.trim();
+    if (!this.isNewRecord || this.reservedCode || currentCode) {
       then?.();
       return;
     }

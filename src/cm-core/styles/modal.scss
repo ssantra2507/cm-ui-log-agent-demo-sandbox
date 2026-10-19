@@ -584,6 +584,8 @@ cm-core-grid-comment {
     width: 32rem;
     min-width: 32rem;
     height: auto;
+    min-height: auto;
+    resize: none;
   }
 }
 
