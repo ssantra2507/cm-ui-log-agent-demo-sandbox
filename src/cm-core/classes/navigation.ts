@@ -413,24 +413,28 @@ export class Navigation {
       // criticalCareLockCheck resolves it from BOTH OIDs server-side (mirrors the MIDBB arm above; unlike
       // Blood Bank it needs the episode too, because CriticalCareGet is episode-keyed). On 'Locked' the
       // Cancel / Open-as-Read-Only modal fires before navigation, and 'oaro' re-navigates CE->CI.
-      // A new episode (episodeOID 0) resolves OID 0 server-side and reports 'Not Locked'.
-      this.lockingService.criticalCareLockCheck(this.encounterOID, this.episodeOID ?? 0).subscribe({
-        next: (lockStatus) => {
-          if (lockStatus.Result === 'Not Locked') {
+      // A new episode (episodeOID 0) resolves OID 0 server-side and reports 'Not Locked' WITHOUT looking at
+      // the User Fields Definition lock, so check that first (mirrors obstetricsLockCheckAndNavigate) —
+      // otherwise the refusal only surfaces after navigation, from the component's load-time gate.
+      this.userFieldsDefinitionLockCheck('MIDCC', this.encounterOID, FMDictNo, () => {
+        this.lockingService.criticalCareLockCheck(this.encounterOID, this.episodeOID ?? 0).subscribe({
+          next: (lockStatus) => {
+            if (lockStatus.Result === 'Not Locked') {
+              this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+              this.close();
+            } else if (lockStatus.Result === 'Locked') {
+              this.showRecordIsLockedMessage(lockStatus);
+            } else {
+              this.showFormIsLockedMessage(lockStatus);
+            }
+          },
+          // Lock-check call failed (network/server error) — fall through to navigation rather than leaving
+          // the modal stuck with no feedback, matching the MIDBB/MIDOB/MIDNEO fallback behavior.
+          error: () => {
             this.router.navigate(routeparams, { state: { navParams: this.navParams } });
             this.close();
-          } else if (lockStatus.Result === 'Locked') {
-            this.showRecordIsLockedMessage(lockStatus);
-          } else {
-            this.showFormIsLockedMessage(lockStatus);
-          }
-        },
-        // Lock-check call failed (network/server error) — fall through to navigation rather than leaving
-        // the modal stuck with no feedback, matching the MIDBB/MIDOB/MIDNEO fallback behavior.
-        error: () => {
-          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
-          this.close();
-        },
+          },
+        });
       });
     } else if (this.functioncode === MidasFunctions.MICE) {
       // Microbiology record-lock gate: the MICE lock is keyed on the micro result OID (episodeOID),

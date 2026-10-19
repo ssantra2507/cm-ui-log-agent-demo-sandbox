@@ -64,7 +64,12 @@
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-tableValue>
-          <tr [pSelectableRow]="tableValue" [ngClass]="!securityCheck ? 'securityCheck' : ''">
+          @let rowDisabled = isRowDisabled(tableValue);
+          <tr
+            [pSelectableRow]="tableValue"
+            [pSelectableRowDisabled]="rowDisabled"
+            [ngClass]="{ securityCheck: !securityCheck, 'focus-restriction-row-disabled': rowDisabled }"
+          >
             @if (tableValue.Code) {
             <td>{{ tableValue.Code }}</td>
             }

@@ -115,11 +115,13 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
     this.listDisable = false;
   }
 
+  /** Clear X: empties the field and the selection. `emitEvent: false` so it doesn't fire the lookup. */
   close() {
     this.closeIcon = false;
-    this.focusModal.patchValue({
-      focusRestricationField: null,
-    });
+    this.listDisable = false;
+    this.focusRestrictionValue = '';
+    this.focusModal.patchValue({ focusRestricationField: '' }, { emitEvent: false });
+    this.SelectedData.emit(null);
   }
 
   onClickFocusRestriction() {

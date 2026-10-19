@@ -1,0 +1,96 @@
+@if (theForm) {
+<div class="form-section text-wrap pt-2 over-flow-x-hidden rde-parameters-basic-info" [formGroup]="theForm">
+  <!-- Secure comments are NOT applicable (CF-006, with evidence): legacy assigns these boxes' .Text
+       directly and never routes them through the MGrid/LoadFunctions.vb reflection loader that derives a
+       secure-comment id ("not securable", RDEParameters.vb FormDataLoad). Hence explicit
+       [secure]="false" [override]="false" on every cm-comment. -->
+  <div class="rde-parameters-section rde-parameters-section--first">
+    <div class="rde-parameters-section-title">RDE sections</div>
+
+    <!-- Risk -->
+    <div class="rde-parameters-section-row">
+      <div>
+        <sympl-check-box
+          label="Risk"
+          formControlName="RDERiskScreen"
+          [disabled]="isInquiry"
+          [attr.data-testid]="testIds.riskCheckbox"
+        ></sympl-check-box>
+      </div>
+      <div class="rde-parameters-description">
+        <label for="rdepRiskDescription" class="pb-1">Section description</label>
+        <cm-comment
+          formControlName="RDERiskDescription"
+          [id]="'rdepRiskDescription'"
+          [secure]="false"
+          [override]="false"
+          [viewonly]="isInquiry"
+          [commentRows]="3"
+          [showCounter]="false"
+          [attr.data-testid]="testIds.riskDescription"
+        ></cm-comment>
+        @if (theForm.get('RDERiskDescription')?.hasError('maxlength')) {
+        <span class="d-block text-invalid pt-1">Cannot exceed {{ descriptionMaxLength }} characters.</span>
+        }
+      </div>
+    </div>
+
+    <!-- Patient Relations -->
+    <div class="rde-parameters-section-row">
+      <div>
+        <sympl-check-box
+          label="Patient Relations"
+          formControlName="RDEPatrelScreen"
+          [disabled]="isInquiry"
+          [attr.data-testid]="testIds.patrelCheckbox"
+        ></sympl-check-box>
+      </div>
+      <div class="rde-parameters-description">
+        <label for="rdepPatrelDescription" class="pb-1">Section description</label>
+        <cm-comment
+          formControlName="RDEPatrelDescription"
+          [id]="'rdepPatrelDescription'"
+          [secure]="false"
+          [override]="false"
+          [viewonly]="isInquiry"
+          [commentRows]="3"
+          [showCounter]="false"
+          [attr.data-testid]="testIds.patrelDescription"
+        ></cm-comment>
+        @if (theForm.get('RDEPatrelDescription')?.hasError('maxlength')) {
+        <span class="d-block text-invalid pt-1">Cannot exceed {{ descriptionMaxLength }} characters.</span>
+        }
+      </div>
+    </div>
+
+    <!-- Employee Health — the description is target-only (D-4). Persisted as RDE_Parameters.RDEEmployeeDescription
+         (IRIS Parameters.cls / mmRDE.MAC, MIDSYS "RDE EMPLOYEE SCREEN DESCRIPTION"). -->
+    <div class="rde-parameters-section-row">
+      <div>
+        <sympl-check-box
+          label="Employee Health"
+          formControlName="RDEEmployeeScreen"
+          [disabled]="isInquiry"
+          [attr.data-testid]="testIds.employeeCheckbox"
+        ></sympl-check-box>
+      </div>
+      <div class="rde-parameters-description">
+        <label for="rdepEmployeeHealthDescription" class="pb-1">Section description</label>
+        <cm-comment
+          formControlName="RDEEmployeeDescription"
+          [id]="'rdepEmployeeHealthDescription'"
+          [secure]="false"
+          [override]="false"
+          [viewonly]="isInquiry"
+          [commentRows]="3"
+          [showCounter]="false"
+          [attr.data-testid]="testIds.employeeDescription"
+        ></cm-comment>
+        @if (theForm.get('RDEEmployeeDescription')?.hasError('maxlength')) {
+        <span class="d-block text-invalid pt-1">Cannot exceed {{ descriptionMaxLength }} characters.</span>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+}

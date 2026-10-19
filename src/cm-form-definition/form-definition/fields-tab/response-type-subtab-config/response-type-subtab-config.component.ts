@@ -10,6 +10,7 @@ import {
   ElementRef,
   OnDestroy,
   ChangeDetectorRef,
+  HostListener,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -64,6 +65,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private responseTypeTabs;
   private selectedTerm;
   private subSink = new SubSink();
+  /** Keyoti spell-check iframe documents already given a scrollbar-cursor listener. */
+  private hookedIframeDocs = new WeakSet<Document>();
+  /** Removes every iframe-document listener on destroy. */
+  private iframeListenerAbort = new AbortController();
 
   constructor(
     private formDefinitionService: FormDefinitionService,
@@ -73,6 +78,43 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef
   ) {}
+
+  /** A ::-webkit-scrollbar-styled scrollbar takes the textarea's I-beam cursor and ignores `cursor` itself,
+   * so flag the textarea while the pointer is past its client box (i.e. over the scrollbar track/thumb). */
+  @HostListener('mousemove', ['$event'])
+  onTextareaMouseMove(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (!target?.matches('#cm_dataEntryPrompt textarea.form-control, #cm_criteriaInstructions textarea.form-control')) {
+      return;
+    }
+    const onScrollbar = event.offsetX >= target.clientWidth || event.offsetY >= target.clientHeight;
+    target.classList.toggle('scrollbar-hover', onScrollbar);
+  }
+
+  /** Once focused, Keyoti spell-as-you-type swaps the textarea for an editable `<iframe>` whose mouse events never
+   * reach the host listener above, so hook the iframe's own document the first time the pointer enters it. */
+  @HostListener('mouseover', ['$event'])
+  onSpellCheckIframeMouseOver(event: MouseEvent): void {
+    const iframe = event.target as HTMLIFrameElement;
+    if (iframe?.tagName !== 'IFRAME' || !iframe.closest('#cm_dataEntryPrompt, #cm_criteriaInstructions')) {
+      return;
+    }
+    const doc = iframe.contentDocument;
+    if (!doc || this.hookedIframeDocs.has(doc)) {
+      return;
+    }
+    this.hookedIframeDocs.add(doc);
+    doc.addEventListener('mousemove', (e: MouseEvent) => {
+      // Only <html>/<body> own the iframe's scrollbar; inline text nodes report clientWidth 0.
+      const el = e.target as HTMLElement;
+      const isScrollOwner = el === doc.documentElement || el === doc.body;
+      const onScrollbar = isScrollOwner && (e.offsetX >= el.clientWidth || e.offsetY >= el.clientHeight);
+      doc.documentElement.style.cursor = onScrollbar ? 'default' : '';
+      if (doc.body) {
+        doc.body.style.cursor = onScrollbar ? 'default' : '';
+      }
+    }, { signal: this.iframeListenerAbort.signal });
+  }
 
   ngOnInit(): void {
     // AB#1778938: a create from the combined RDE listing runs under `RDED` until the type is picked, and the
@@ -248,6 +290,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
+    this.iframeListenerAbort.abort();
   }
   selectMultple() {
     this.fieldTabService?.tabvalid?.next(true);

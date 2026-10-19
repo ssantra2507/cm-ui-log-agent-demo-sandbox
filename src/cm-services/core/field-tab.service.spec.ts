@@ -417,6 +417,90 @@ describe('FieldTabService', () => {
     });
   });
 
+  // ─── normalizeCommentLineEndings ──────────────────────────────────────────
+
+  /**
+   * The server returns the Prompt / Instructions / HTML texts with `\r\n`, but `cm-comment`'s textarea only
+   * ever reports `\n`. Left as-is, a 32500-character text with six line breaks loaded as 32506 — over the
+   * row's `maxLength(32500)` and the counter's limit — until the first keystroke dropped the CRs.
+   */
+  describe('normalizeCommentLineEndings', () => {
+    const FIELDS = ['DataEntryPrompt', 'CriteriaInstructions', 'HTMLCode'];
+
+    for (const field of FIELDS) {
+      it(`replaces CRLF and bare CR with LF on ${field}`, () => {
+        const row = service.populateFieldTable(null);
+        row.get(field)?.setValue('one\r\ntwo\rthree\nfour');
+
+        service.normalizeCommentLineEndings(row);
+
+        expect(row.get(field)?.value).toBe('one\ntwo\nthree\nfour');
+      });
+    }
+
+    it('brings a loaded text at the limit back inside maxLength', () => {
+      const row = service.populateFieldTable(null);
+      const text = Array.from({ length: 7 }, () => 'x'.repeat(4642)).join('\r\n');
+      row.get('DataEntryPrompt')?.setValue(text);
+      expect(text.length).toBe(32506);
+      expect(row.get('DataEntryPrompt')?.hasError('maxlength')).toBeTrue();
+
+      service.normalizeCommentLineEndings(row);
+
+      expect(row.get('DataEntryPrompt')?.value?.length).toBe(32500);
+      expect(row.get('DataEntryPrompt')?.valid).toBeTrue();
+    });
+
+    it('drops the line terminator the server appends to a text saved at the limit', () => {
+      const row = service.populateFieldTable(null);
+      row.get('DataEntryPrompt')?.setValue('x'.repeat(32500) + '\r\n');
+      expect(row.get('DataEntryPrompt')?.hasError('maxlength')).toBeTrue();
+
+      service.normalizeCommentLineEndings(row);
+
+      expect(row.get('DataEntryPrompt')?.value?.length).toBe(32500);
+      expect(row.get('DataEntryPrompt')?.valid).toBeTrue();
+    });
+
+    it('drops only that one trailing break, keeping a break the user typed at the end', () => {
+      const row = service.populateFieldTable(null);
+      row.get('CriteriaInstructions')?.setValue('typed\r\n\r\n');
+
+      service.normalizeCommentLineEndings(row);
+
+      expect(row.get('CriteriaInstructions')?.value).toBe('typed\n');
+    });
+
+    it('leaves a CR-free value untouched and emits nothing for it', () => {
+      const row = service.populateFieldTable(null);
+      row.get('CriteriaInstructions')?.setValue('already\nclean');
+      const seen: unknown[] = [];
+      row.get('CriteriaInstructions')?.valueChanges?.subscribe((value) => seen.push(value));
+
+      service.normalizeCommentLineEndings(row);
+
+      expect(seen).toEqual([]);
+      expect(row.get('CriteriaInstructions')?.value).toBe('already\nclean');
+    });
+
+    it('writes without emitting when the caller is filling a whole definition in', () => {
+      const row = service.populateFieldTable(null);
+      row.get('DataEntryPrompt')?.setValue('a\r\nb');
+      const seen: unknown[] = [];
+      row.get('DataEntryPrompt')?.valueChanges?.subscribe((value) => seen.push(value));
+
+      service.normalizeCommentLineEndings(row, { emitEvent: false });
+
+      expect(seen).toEqual([]);
+      expect(row.get('DataEntryPrompt')?.value).toBe('a\nb');
+    });
+
+    it('survives a row without the controls', () => {
+      expect(() => service.normalizeCommentLineEndings(new FormGroup({}))).not.toThrow();
+      expect(() => service.normalizeCommentLineEndings(null)).not.toThrow();
+    });
+  });
+
   // ─── getSubCriteria ───────────────────────────────────────────────────────
 
   describe('getSubCriteria', () => {

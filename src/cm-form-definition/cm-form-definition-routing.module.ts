@@ -40,6 +40,16 @@ const routes: Routes = [
     component: RdeDefinitionListComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
   },
+  // Remote Data Entry Parameters (`/formdefinition/rde-parameters/RDEP`) — a System-level settings page.
+  // Two segments with a literal first one, so neither the single-segment `:FunctionCode` routes (the ESD
+  // canMatch above, the Focus listing below) nor `rde/:FunctionCode` can shadow it.
+  {
+    path: 'rde-parameters/:FunctionCode',
+    loadComponent: () =>
+      import('./rde-parameters/rde-parameters.component').then((m) => m.RdeParametersComponent),
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    canDeactivate: [CanDeactivateGuard],
+  },
   // Listing page — must stay AFTER `entry/…` so the literal segment always wins.
   {
     path: ':FunctionCode',

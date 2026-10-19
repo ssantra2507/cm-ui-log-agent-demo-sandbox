@@ -772,6 +772,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
       row.patchValue(data);
       this.fieldTabService?.applyDefaultDictionary(row);
+      this.fieldTabService?.normalizeCommentLineEndings(row);
       const fieldId = this.rdeFieldIdFor(data);
       row.get('FieldID')?.setValue(fieldId);
       row.get('Active')?.setValue(true);
@@ -1207,6 +1208,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // in. It is filled in here instead, so the row loads with the same working default a newly typed row
     // gets and the save gate is never blocked by data the user never had a chance to fix.
     this.fieldTabService?.applyDefaultDictionary(row, { emitEvent: false });
+    this.fieldTabService?.normalizeCommentLineEndings(row, { emitEvent: false });
     this.applyActiveEnablement(row, deactivatedNames);
     this.applyMandatoryEnablement(row);
   }
@@ -2598,6 +2600,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         row.patchValue(data);
         // Same heal as `applyStoredValues`: the definition being copied from can be as old as any other.
         this.fieldTabService?.applyDefaultDictionary(row);
+        this.fieldTabService?.normalizeCommentLineEndings(row);
         const fieldId = this.nextFieldId();
         this.fieldsTab?.push(row);
         row.get('FieldID')?.setValue(fieldId);
