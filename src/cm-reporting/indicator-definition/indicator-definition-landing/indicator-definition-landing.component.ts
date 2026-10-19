@@ -36,6 +36,8 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import {
   INDICATOR_CREATE_TYPES,
+  INDICATOR_DELETE_CONFIRM_MSG,
+  INDICATOR_DELETE_RATE_CONFIRM_MSG,
   IndicatorDefinitionLandingStorageEntity,
   IndicatorListRow,
   ManualIndicatorDraft,
@@ -68,10 +70,6 @@ import {
 import { IndicatorDefinitionLandingTestIds } from './indicator-definition-landing.testids';
 
 const HELP_KEY = 'SmarTrackReporting_IndicatorRuleDefn';
-/** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
-const DELETE_CONFIRM_MSG = 'Delete this indicator and all of its summary data?';
-/** Not legacy: the server never asks to confirm a Rate delete, so the client does. */
-const DELETE_RATE_CONFIRM_MSG = 'Are you sure you want to delete this Rate indicator?';
 
 /** One read of the listing: a new lookup (search / size change / refresh), or a page of the current one. */
 interface ListRequest {
@@ -652,7 +650,7 @@ export class IndicatorDefinitionLandingComponent
             ]).pipe(map((): SmarTrackRulesSaveResponse | null => null));
           }
           if (rule?.TypeOfRule === SmarTrackRuleType.Rate) {
-            return this.message('Midas', DELETE_RATE_CONFIRM_MSG, [
+            return this.message('Midas', INDICATOR_DELETE_RATE_CONFIRM_MSG, [
               { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
               { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
             ]).pipe(
@@ -696,7 +694,7 @@ export class IndicatorDefinitionLandingComponent
         }
         if (result?.NeedsConfirmation) {
           // Yes/No with No as the default (legacy `MessageBoxDefaultButton.Button2`).
-          return this.message('Midas', result.ConfirmationMessage || DELETE_CONFIRM_MSG, [
+          return this.message('Midas', result.ConfirmationMessage || INDICATOR_DELETE_CONFIRM_MSG, [
             { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
             { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
           ]).pipe(switchMap((value) => (value === 'yes' ? this.deleteLoop(oid, true) : of<SmarTrackRulesSaveResponse | null>(null))));
