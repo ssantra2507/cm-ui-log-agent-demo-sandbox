@@ -2000,7 +2000,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.RDEP,
       DisplayName: 'Remote Data Entry Parameters',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Criteria Review Assignment',
