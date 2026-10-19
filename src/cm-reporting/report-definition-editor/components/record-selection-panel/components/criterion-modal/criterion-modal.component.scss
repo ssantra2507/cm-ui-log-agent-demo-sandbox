@@ -178,7 +178,7 @@
     position: relative;
 
     .prompt-required-error {
-      @include typography-content('bodysm', --alloy-alias-color-text-status-error);
+      @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
       display: block;
       margin-top: 0.25rem;
       margin-left: 0;
