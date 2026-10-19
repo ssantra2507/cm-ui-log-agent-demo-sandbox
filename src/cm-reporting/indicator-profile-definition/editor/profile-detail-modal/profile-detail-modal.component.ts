@@ -62,7 +62,7 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
 
   protected readonly form = new UntypedFormGroup({
     Name: new UntypedFormControl('', [Validators.required, this.cv.noInvalidCacheCharacters(), Validators.maxLength(50)]),
-    Code: new UntypedFormControl(''),
+    Code: new UntypedFormControl('', [Validators.required, this.cv.noInvalidCacheCharacters()]),
     ProfileTitle: new UntypedFormControl('', [this.cv.noInvalidCacheCharacters(), Validators.maxLength(60)]),
   });
 
@@ -91,9 +91,13 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
     return !this.isInquiry;
   }
 
-  /** Apply is disabled while Description is empty (the prototype's own rule, and legacy's mandatory field). */
+  /** Apply is disabled while Description or Code is empty. */
   protected canApply(): boolean {
-    return !this.isInquiry && `${this.form.get('Name')?.value ?? ''}`.trim() !== '';
+    return (
+      !this.isInquiry &&
+      `${this.form.get('Name')?.value ?? ''}`.trim() !== '' &&
+      `${this.form.get('Code')?.value ?? ''}`.trim() !== ''
+    );
   }
 
   protected onApply(): void {

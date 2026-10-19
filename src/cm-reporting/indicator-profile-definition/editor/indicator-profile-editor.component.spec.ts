@@ -577,6 +577,42 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['headerConfirmed']()).toBeTrue();
     });
 
+    // User edits Code after auto-assign: the manually-typed value must be preserved on Confirm (not overwritten
+    // by a second auto-assign call, which happened when reservedCode was cleared by the valueChanges listener).
+    it('should preserve a user-edited Code value on Confirm without requesting a new auto-assign', () => {
+      component['theForm'].get('Name')?.setValue('My New Profile');
+      component['reservedCode'] = 'PROF-100';
+      component['theForm'].get('Code')?.setValue('PROF-100-EDIT');
+      component['reservedCode'] = ''; // simulates what valueChanges listener does on edit
+      component['confirmHeader']();
+      // reserveCode must NOT be called — the form already has a Code value
+      expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
+      expect(component['headerConfirmed']()).toBeTrue();
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-100-EDIT');
+    });
+
+    // Code is required — if auto-assign returns an empty string (server failure edge-case), Confirm is blocked.
+    it('should block Confirm, mark Code touched, and toast when auto-assign returns an empty code', () => {
+      profileServiceMock.reserveCode.and.returnValue(of(''));
+      component['theForm'].get('Name')?.setValue('My New Profile');
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeFalse();
+      expect(component['theForm'].get('Code')?.touched).toBeTrue();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'One or more problems found',
+        'error'
+      );
+    });
+
+    // Code form control carries Validators.required — the raw control is invalid when empty.
+    it('should have Code as a required form control', () => {
+      component['theForm'].get('Code')?.setValue('');
+      expect(component['theForm'].get('Code')?.hasError('required')).toBeTrue();
+      component['theForm'].get('Code')?.setValue('PROF-01');
+      expect(component['theForm'].get('Code')?.hasError('required')).toBeFalse();
+    });
+
     // A Copy From picked in the inline header is applied only on Confirm, not on pick.
     it('should apply a picked Copy From on Confirm, after confirming', () => {
       component['theForm'].get('Name')?.setValue('My New Profile');
@@ -664,6 +700,26 @@ describe('IndicatorProfileEditorComponent', () => {
       profileServiceMock.cancelReservedCode.calls.reset();
       component['theForm'].get('Code')?.setValue('PROF-100');
       expect(profileServiceMock.cancelReservedCode).not.toHaveBeenCalled();
+    });
+
+    // Full journey: auto-assign on blur → user edits → Confirm keeps user value, no second reserve call.
+    it('should keep the user-edited Code through Confirm without requesting a second auto-assign', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      profileServiceMock.reserveCode.and.returnValue(of('PROF-100'));
+      component.ngOnInit();
+      // Step 1: Name blur triggers auto-assign
+      component['theForm'].get('Name')?.setValue('My New Profile');
+      component['onDescriptionBlur']();
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-100');
+      // Step 2: user appends to the auto-assigned code → reservation is cancelled
+      component['theForm'].get('Code')?.setValue('PROF-100-CUSTOM');
+      expect(component['reservedCode']).toBe('');
+      profileServiceMock.reserveCode.calls.reset();
+      // Step 3: Confirm must honour the user value, not overwrite it with a new reserve call
+      component['confirmHeader']();
+      expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-100-CUSTOM');
+      expect(component['headerConfirmed']()).toBeTrue();
     });
   });
 
@@ -1288,6 +1344,7 @@ describe('IndicatorProfileEditorComponent', () => {
       paramMapGet.and.returnValue(null);
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('A profile');
+      component['theForm'].get('Code')?.setValue('PROF-100');
     });
 
     it('should refuse to save when read-only', () => {
@@ -1354,6 +1411,7 @@ describe('IndicatorProfileEditorComponent', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('A profile');
+      component['theForm'].get('Code')?.setValue('PROF-100');
       component['addIndicatorRow']();
       component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
     });
@@ -1415,6 +1473,7 @@ describe('IndicatorProfileEditorComponent', () => {
       paramMapGet.and.returnValue(null);
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('  My Profile  ');
+      component['theForm'].get('Code')?.setValue('PROF-100');
     });
 
     it('should trim Name and only include crosstab/restriction rows with a real term', () => {

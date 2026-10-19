@@ -480,6 +480,44 @@ describe('IndicatorProfileDefinitionComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
+  // Template rendering — subtitle and Title column fallback
+  // ---------------------------------------------------------------------------
+  describe('template', () => {
+    // The landing page must display the subtitle below the page title (prototype requirement).
+    it('should render the page subtitle below the heading', () => {
+      profileServiceMock.loadAllProfiles.and.returnValue(of({ items: [], truncated: false }));
+      fixture.detectChanges();
+      const subtitle: HTMLElement = fixture.nativeElement.querySelector('.ipd-list__subtitle');
+      expect(subtitle).not.toBeNull();
+      expect(subtitle.textContent).toContain('Define and manage groups of indicators for reporting profiles.');
+    });
+
+    // A row whose Title field is blank must render a dash so the column is never silently empty.
+    it('should display a dash in the Title column for a row with an empty Title', () => {
+      profileServiceMock.loadAllProfiles.and.returnValue(
+        of({ items: [{ OID: 1, Code: 'C1', Name: 'Test Profile', Title: '', LastModified: '' }], truncated: false })
+      );
+      fixture.detectChanges();
+      const rows: NodeListOf<HTMLTableRowElement> = fixture.nativeElement.querySelectorAll('.ipd-list__row');
+      expect(rows.length).toBe(1);
+      // Columns: Name(0) Code(1) Title(2) LastModified(3) Actions(4)
+      const titleCell: HTMLTableCellElement = rows[0].querySelectorAll('td')[2];
+      expect(titleCell.textContent?.trim()).toBe('-');
+    });
+
+    // A row with a real Title must show the value, not a dash.
+    it('should display the Title value when the row carries one', () => {
+      profileServiceMock.loadAllProfiles.and.returnValue(
+        of({ items: [{ OID: 2, Code: 'C2', Name: 'Other', Title: 'My Title', LastModified: '' }], truncated: false })
+      );
+      fixture.detectChanges();
+      const titleCell: HTMLTableCellElement =
+        fixture.nativeElement.querySelectorAll('.ipd-list__row')[0].querySelectorAll('td')[2];
+      expect(titleCell.textContent?.trim()).toBe('My Title');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // Computed signals — filteredRows / rows / resultCount / pageCount / pagedRows / lastModifiedSortable
   // ---------------------------------------------------------------------------
   describe('computed signals', () => {

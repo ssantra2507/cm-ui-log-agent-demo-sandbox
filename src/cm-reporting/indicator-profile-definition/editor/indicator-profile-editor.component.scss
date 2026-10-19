@@ -114,9 +114,14 @@
   }
 
   &__empty {
-    padding: 1rem 0;
+    margin-top: 0.5rem;
+    margin-left: -2.25rem;
+    margin-right: -2.25rem;
+    padding: 0.75rem 2.25rem;
     font-style: italic;
     color: var(--alloy-alias-color-text-subtle, #5b6770);
+    border-top: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
   }
 }
 
@@ -210,14 +215,16 @@
 .ipd-context {
   gap: 0.5rem;
   margin-left: 1.5rem;
+  align-items: center;
+  align-self: center;
 
   &__label {
-    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
     text-transform: uppercase;
   }
 
   &__value {
-    @include typography-content('bodymd', --alloy-alias-color-text-default);
+    @include typography-content('bodymd', --alloy-alias-color-text-strong);
   }
 
   &__divider {
@@ -225,6 +232,7 @@
     height: 1rem;
     background: var(--alloy-alias-color-border-subtle);
     margin: 0 0.5rem;
+    align-self: center;
   }
 }
 
@@ -252,14 +260,28 @@
 
 .ipd-editor__footer {
   flex: 0 0 auto;
+
+  cm-form-footer {
+    --cm-form-footer-padding-right: 3.5rem;
+  }
 }
 
 /* The main content's "Crosstab variables" launcher (D-2) — `sympl-secondary-button`'s own [count] badge, no
-   inline grid (see the editor template). */
+   inline grid (see the editor template). When indicators are present, a top border separates from the grid.
+   When the empty placeholder is shown, the placeholder's own border-bottom provides that line instead. */
 .ipd-crosstab-launcher {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+}
+
+.ipd-grid-placeholder + .ipd-crosstab-launcher {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0.75rem;
 }
 
 /* The docked "Crosstab variables" picker — the existing add/remove grid, reused in the sidebar instead of inline. */

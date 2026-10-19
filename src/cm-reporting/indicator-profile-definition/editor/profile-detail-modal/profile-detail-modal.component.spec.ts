@@ -134,11 +134,37 @@ describe('ProfileDetailModalComponent', () => {
       expect(component['canApply']()).toBeFalse();
     });
 
-    // Not inquiry, Name has real content — Apply is allowed.
-    it('should return true when Name has content and not inquiry', () => {
+    // Code is now required — missing Code blocks Apply even when Name is filled.
+    it('should return false when Code is empty', () => {
       component.ngOnInit();
       component['form'].get('Name')?.setValue('A profile');
+      component['form'].get('Code')?.setValue('');
+      expect(component['canApply']()).toBeFalse();
+    });
+
+    // Not inquiry, both Name and Code have content — Apply is allowed.
+    it('should return true when Name and Code both have content and not inquiry', () => {
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('A profile');
+      component['form'].get('Code')?.setValue('PROF-01');
       expect(component['canApply']()).toBeTrue();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Code — required field
+  // ---------------------------------------------------------------------------
+  describe('Code required validation', () => {
+    it('should mark Code invalid when empty', () => {
+      component.ngOnInit();
+      component['form'].get('Code')?.setValue('');
+      expect(component['form'].get('Code')?.hasError('required')).toBeTrue();
+    });
+
+    it('should mark Code valid when a value is provided', () => {
+      component.ngOnInit();
+      component['form'].get('Code')?.setValue('PROF-01');
+      expect(component['form'].get('Code')?.hasError('required')).toBeFalse();
     });
   });
 
@@ -157,6 +183,7 @@ describe('ProfileDetailModalComponent', () => {
 
     // Name trims valid but another control is invalid (e.g. ProfileTitle over max length) — blocks Apply.
     it('should block Apply, and only then set submittedInvalid, when the form is invalid after trimming Name', () => {
+      component.code = 'PROF-01';
       component.ngOnInit();
       component['form'].get('Name')?.setValue('Valid name');
       component['form'].get('ProfileTitle')?.setValue('x'.repeat(61));
@@ -170,6 +197,7 @@ describe('ProfileDetailModalComponent', () => {
     // The name is unchanged from the modal's original `name` input — finish immediately, no duplicate check.
     it('should finish immediately without a duplicate check when the name is unchanged', () => {
       component.name = 'Existing Profile';
+      component.code = 'PROF-01';
       component.ngOnInit();
       component['onApply']();
       expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
@@ -179,6 +207,7 @@ describe('ProfileDetailModalComponent', () => {
 
     // The name matches a previously-accepted duplicate — finish immediately, no second check.
     it('should finish immediately when the name matches a previously-accepted duplicate', () => {
+      component.code = 'PROF-01';
       component.ngOnInit();
       component['form'].get('Name')?.setValue('Dup Name');
       component['acceptDuplicate'](); // accepts "Dup Name" and sets acceptedDuplicateName
@@ -193,6 +222,7 @@ describe('ProfileDetailModalComponent', () => {
     it('should finish when the duplicate check finds no duplicate', () => {
       profileServiceMock.nameDuplicate.and.returnValue(of(''));
       component.name = 'Old name';
+      component.code = 'PROF-01';
       component.ngOnInit();
       component['form'].get('Name')?.setValue('Brand New Name');
       component['onApply']();
@@ -206,6 +236,7 @@ describe('ProfileDetailModalComponent', () => {
     it('should set duplicateWarning and not finish when the duplicate check finds a match', () => {
       profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
       component.name = 'Old name';
+      component.code = 'PROF-01';
       component.ngOnInit();
       component['form'].get('Name')?.setValue('Taken Name');
       component['onApply']();
@@ -218,6 +249,7 @@ describe('ProfileDetailModalComponent', () => {
     it('should finish anyway when the duplicate check errors', () => {
       profileServiceMock.nameDuplicate.and.returnValue(throwError(() => new Error('network')));
       component.name = 'Old name';
+      component.code = 'PROF-01';
       component.ngOnInit();
       component['form'].get('Name')?.setValue('Another Name');
       component['onApply']();
