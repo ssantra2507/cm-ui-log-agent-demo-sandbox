@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
 import { FormBuilder, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
@@ -74,4 +74,28 @@ export class ExposuresTabComponent extends MidasTabPushComponent<EmployeeHealthE
   /** Row builder for the Communicable Exposures expandable grid. */
   public communicableExposureRowBuilder = (): UntypedFormGroup =>
     buildEmployeeHealthRow('CommunicableExposures', this.fb, this.customValidators);
+
+  // ---------------------------------------------------------------------------
+  // Environmental Exposures — Files column (plain grid; net-new per the Figma
+  // tab-consolidation refactor — the row's Files FormArray already exists and is already hydrated
+  // by the parent, only the grid's Files affordance was missing).
+  // ---------------------------------------------------------------------------
+
+  private envExposureAttachModalRef: BsModalRef;
+
+  /** Row-scoped file count for the Environmental Exposures "Files" column, mirrors
+   *  `EhExpandableGridComponent.countRowFiles`. */
+  public countEnvExposureFiles(index: number): number {
+    const row = this.getArray('EnvironmentalExposures')?.at(index) as UntypedFormGroup;
+    return row ? this.CountFiles(row) : 0;
+  }
+
+  /** Opens the attach-files modal for a specific Environmental Exposure row (each row owns its own
+   *  Files FormArray), mirrors `EhExpandableGridComponent.attachRowFiles`. */
+  public attachEnvExposureFiles(index: number): void {
+    const row = this.getArray('EnvironmentalExposures')?.at(index) as UntypedFormGroup;
+    if (row) {
+      this.AttachFile(row, this.envExposureAttachModalRef, this.isInquiry, 'Environmental Exposure');
+    }
+  }
 }

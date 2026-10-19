@@ -695,15 +695,18 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** showRecordLockedOnLoadMessage - prompts the user after a load that came back locked, offering
-   * Cancel (leave the form) or Open as Read-Only (stay on the already-disabled form).
+   * Cancel (leave the form) or Open as Read-Only (stay on the form in read-only state).
    *
    * Gated on LockMessage, not LockID: mmLock.MAC returns LockID 0 for several non-contention cases
    * (inquiry loads, and when no UserOID resolves from the session, where it deliberately places no
    * lock), and only sets LockMessage on an actual failure to lock. A new record that cannot be
    * entered gets Cancel only, matching legacy's refusal to open a read-only blank form.
    * @param formdata the loaded form data carrying LockID/LockMessage
+   * @param onReadOnly optional callback invoked when the user confirms "Open as Read-Only";
+   *   when provided the caller is responsible for disabling the form inside this callback,
+   *   so the form stays editable until the user makes their choice
    */
-  protected showRecordLockedOnLoadMessage(formdata: T): void {
+  protected showRecordLockedOnLoadMessage(formdata: T, onReadOnly?: () => void): void {
     const lockMessage = formdata?.LockMessage;
     if (!lockMessage || this.functionCode === MidasFunctions.PMHI) {
       // Read-only for a reason other than lock contention - nothing to report.
@@ -729,8 +732,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     const lockedSubscription = this.openMessage('Record is Locked', message, MessageIcon.warning, buttons)?.subscribe(
       () => {
         lockedSubscription?.unsubscribe();
-        // 'oaro' keeps the user on the form, which setInquiryMode has already disabled.
-        if (this.messageRef?.content?.value !== 'oaro') {
+        if (this.messageRef?.content?.value === 'oaro') {
+          // User chose to open as read-only: apply read-only state now (via callback when provided,
+          // or assume the caller already applied it for legacy callers that omit the callback).
+          onReadOnly?.();
+        } else {
           this.leavePage(this.theData, this.accessLog);
         }
       }
@@ -1289,6 +1295,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           // AccessLogs for Risk/Non Patient get an empty action
           accessLog.Action = null;
         }
+        break;
+      case MidasFunctions.MRE:
+      case MidasFunctions.MRI:
+        accessLog.GenericID = theData?.FocusIDNumber;
+        accessLog.FocusName = theData?.FocusName;
         break;
       case MidasFunctions.RIND:
       case MidasFunctions.MIND:

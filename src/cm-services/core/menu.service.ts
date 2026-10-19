@@ -4,13 +4,14 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { MegaMenuItem, MenuItem } from 'primeng/api';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
+import { forkJoin, Subject } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { EmployeeLookupComponent } from 'src/cm-core/modal/employeelookup/employeelookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
-import { AuthService, FunctionListItem } from 'projects/cm-midas-api';
+import { AuthService, FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -19,7 +20,7 @@ import { MidasUser } from 'src/cm-model/public-api';
 import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
 import { ModuleConflictService } from 'src/cm-services/app/module-conflict.service';
 import { MessageComponent, MessageIcon, MessageButtonType, MessageAction } from 'src/cm-core/modal/message/message.component';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { CoreService } from './core.service';
 import { SessionStorageService } from './session-storage.service';
 import { ToastNotificationService } from './toast-notification.service';
 
@@ -46,6 +47,10 @@ export class MenuService {
   signonurl: string;
   disableMenu: boolean;
 
+  /** Emits whenever the mega menu arrays change after they were first built (e.g. once the
+   * InterQual/MCG site parameters come back), so the header can rebuild its rendered menu items. */
+  public readonly menuUpdated$ = new Subject<void>();
+
   /** Constructor for MenuService Class
    * @param authenticationService AuthenticationService
    * @param modalService Modal Service for the Patient Lookup
@@ -63,7 +68,8 @@ export class MenuService {
     private authService: AuthService,
     private sessionStorage: SessionStorageService,
     private smartReportService: SmartReportService,
-    private moduleConflictService: ModuleConflictService
+    private moduleConflictService: ModuleConflictService,
+    private coreService: CoreService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -204,6 +210,9 @@ export class MenuService {
     // Once they're loaded, apply user specific security
     this.traverseCMFunctionForAccess(this.megaMenuArray);
     this.traverseCMFunctionForAccess(this.megaMenuSMArray);
+    // Review Criteria Assignment only makes sense when at least one review criteria source
+    // (InterQual or MCG) is enabled at the site level - hide it from System Management otherwise.
+    this.filterReviewCriteriaAssignmentByReviewCriteriaParams();
     for (const menu of this.megaMenuArray) {
       if (menu.FunctionCode === 'QAE') {
         for (const subMenu of menu.SubMenus) {
@@ -241,18 +250,24 @@ export class MenuService {
           true
         )
       ) {
-        // If no primary access, check AlternateFunctionCodes (if defined).
+        // If no primary access, check AlternateFunctionCodes and accessFunctionCodes (if defined).
         // This allows a menu item to remain visible when the user has access
-        // to any one of the alternate codes, even without access to the primary FunctionCode.
-        const hasAlternateAccess = jsonArray[i].AlternateFunctionCodes?.some((altCode) =>
-          this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-            altCode,
-            true,
-            false,
-            false,
-            true
-          )
+        // to any one of those codes, even without access to the primary FunctionCode.
+        // AlternateFunctionCodes also swaps the navigation target (openDefaultRouteFunction),
+        // and is treated as a module-level function (dev/environment support is checked).
+        const hasAlternateFunctionAccess = jsonArray[i].AlternateFunctionCodes?.some((altCode) =>
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity(altCode, true, false, false, true)
         );
+
+        // accessFunctionCodes is visibility-only (navigation stays on the primary FunctionCode).
+        // Do NOT apply the module-level support check (moduleFunction = false) so visibility
+        // matches how the target page gates each sub-module/tab internally. Otherwise a
+        // dev-gated sub-module code (e.g. URP) would hide the menu even when its tab is usable.
+        const hasAccessCodeAccess = jsonArray[i].accessFunctionCodes?.some((accessCode) =>
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity(accessCode, true, false, false, false)
+        );
+
+        const hasAlternateAccess = hasAlternateFunctionAccess || hasAccessCodeAccess;
 
         // And sub-menu is empty altogether...
         if (!hasAlternateAccess && !jsonArray[i].SubMenus) {
@@ -262,6 +277,32 @@ export class MenuService {
         }
       }
   }
+  }
+
+  /**
+   * Hides "Review Criteria Assignment" from the Case Management Settings mega menu group when both
+   * the InterQual and MCG review criteria site parameters are turned off ('N') - there is nothing to
+   * assign either way, so the menu item would just open a screen with no usable criteria columns.
+   * For web applications: uses InterqualMRS and ignores INTERQUAL? site parameter
+   * Runs after security filtering, since the site parameters are unrelated to function security and
+   * are fetched (and cached) asynchronously via CoreService rather than being present on the user.
+   */
+  private filterReviewCriteriaAssignmentByReviewCriteriaParams(): void {
+    forkJoin([
+      this.coreService.getSiteParameter('INTERQUALMRS?'),
+      this.coreService.getSiteParameter('MCG GUIDELINES?'),
+    ]).subscribe(([interQualMrsParam, mcgParam]) => {
+      if (interQualMrsParam === 'N' && mcgParam === 'N') {
+        for (const menu of this.megaMenuSMArray ?? []) {
+          if (menu.FunctionCode === MidasFunctions.CSA && menu.SubMenus) {
+            menu.SubMenus = menu.SubMenus.filter(
+              (sub) => !(sub.FunctionCode === MidasFunctions.CSA && sub.DisplayName === 'Review Criteria Assignment')
+            );
+          }
+        }
+        this.menuUpdated$.next();
+      }
+    });
   }
 
   /**
