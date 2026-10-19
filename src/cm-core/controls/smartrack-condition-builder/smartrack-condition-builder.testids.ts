@@ -5,6 +5,8 @@ export const StConditionBuilderTestIds = {
   addConditionBtn: 'st-condition-builder-add-condition-btn',
   addGroupBtn: 'st-condition-builder-add-group-btn',
   emptyState: 'st-condition-builder-empty-state',
+  tree: 'st-condition-builder-tree',
+  condition: 'st-condition-builder-condition',
   conditionsError: 'st-condition-builder-conditions-error',
 } as const;
 
@@ -25,5 +27,7 @@ export const StConditionBlockTestIds = {
   elapsedHours: 'st-condition-block-elapsed-hours',
   removeValueBtn: 'st-condition-block-remove-value-btn',
   addValueBtn: 'st-condition-block-add-value-btn',
+  valuePlaceholder: 'st-condition-block-value-placeholder',
+  valuesTable: 'st-condition-block-values-table',
   error: 'st-condition-block-error',
 } as const;
