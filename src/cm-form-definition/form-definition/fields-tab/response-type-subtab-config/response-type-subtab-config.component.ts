@@ -67,6 +67,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private subSink = new SubSink();
   /** Keyoti spell-check iframe documents already given a scrollbar-cursor listener. */
   private hookedIframeDocs = new WeakSet<Document>();
+  /** Removes every iframe-document listener on destroy. */
+  private iframeListenerAbort = new AbortController();
 
   constructor(
     private formDefinitionService: FormDefinitionService,
@@ -111,7 +113,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       if (doc.body) {
         doc.body.style.cursor = onScrollbar ? 'default' : '';
       }
-    });
+    }, { signal: this.iframeListenerAbort.signal });
   }
 
   ngOnInit(): void {
@@ -288,6 +290,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
+    this.iframeListenerAbort.abort();
   }
   selectMultple() {
     this.fieldTabService?.tabvalid?.next(true);
