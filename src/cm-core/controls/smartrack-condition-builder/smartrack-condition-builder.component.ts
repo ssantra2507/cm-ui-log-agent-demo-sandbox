@@ -15,6 +15,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -117,6 +118,14 @@ export class SmartrackConditionBuilderComponent {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.rootSubscription?.unsubscribe());
     this.host.valueRequired = this.valueRequired;
+    // A duplicated / loaded condition's value check settles silently; re-run the root so its status
+    // subscribers (completeness, Add condition / Add grouping, validity, `settled()`) see the result.
+    this.host.valueChecked.pipe(takeUntilDestroyed()).subscribe(() => {
+      const root = this.root();
+      if (root && !root.pending) {
+        root.updateValueAndValidity();
+      }
+    });
     effect(() => {
       this.valueRequired();
       untracked(() => this.revalidateLeaves());
@@ -230,9 +239,12 @@ export class SmartrackConditionBuilderComponent {
     this.emit(true);
   }
 
-  /** Same gate as Add condition: a new grouping waits until every existing condition is complete. */
+  /**
+   * Legacy `btnAndOr` (Edit Logic, the only way to group) enables from two conditions (`IndicatorRuleDefn.vb`,
+   * D-22), and, as Add condition, waits until every existing condition is complete.
+   */
   canAddGroup(): boolean {
-    return !this.readOnly() && this.canAddCondition();
+    return !this.readOnly() && this.count() >= this.logicMinConditions() && this.canAddCondition();
   }
 
   addGroup(): void {

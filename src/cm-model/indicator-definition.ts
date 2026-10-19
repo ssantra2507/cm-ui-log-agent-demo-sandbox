@@ -36,6 +36,12 @@ export const INDICATOR_NOTES_MAX = 32500;
 /** The short message every required Indicator Definition field shows. */
 export const INDICATOR_REQUIRED_MSG = 'Required';
 
+/** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
+export const INDICATOR_DELETE_CONFIRM_MSG = 'Delete this indicator and all of its summary data?';
+
+/** Not legacy: the server never asks to confirm a Rate delete, so the client does. */
+export const INDICATOR_DELETE_RATE_CONFIRM_MSG = 'Are you sure you want to delete this Rate indicator?';
+
 /** Validation messages the Manual Entry modal resolves for its dialog; blank means no error shown. */
 export interface ManualIndicatorErrors {
   name?: string;

@@ -1,6 +1,6 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
 import { FormArray, FormGroup } from '@angular/forms';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import {
   ConditionLogicalOperator,
   SmarTrackRulesQualifyingConditions,
@@ -236,5 +236,39 @@ describe('SmartrackLogicTreeHost', () => {
       expect(host.takePendingDraft(node)?.days).toBe('7');
       expect(host.takePendingDraft(node)).toBeUndefined();
     });
+  });
+
+  describe('server value check', () => {
+    const freeTextRow = (): SmarTrackRulesQualifyingConditions => ({
+      ...dictRow(),
+      ConditionType: SmarTrackVariableType.FreeText,
+    });
+    let checked: number;
+
+    beforeEach(() => {
+      checked = 0;
+      host.valueChecked.subscribe(() => checked++);
+    });
+
+    it('signals valueChecked once per completed check, not for one cancelled by a new keystroke', fakeAsync(() => {
+      const text = valueAt(condition(leaf(freeTextRow()))).get('text');
+      text.setValue('a');
+      tick(100);
+      text.setValue('ab');
+      tick(300);
+      flushMicrotasks();
+      expect(checked).toBe(1);
+      expect(text.errors).toBeNull();
+    }));
+
+    it('signals valueChecked when the check fails', fakeAsync(() => {
+      spyOn(TestBed.inject(SMARTRACK_CONDITION_SOURCE), 'validateValue').and.returnValue(throwError(() => new Error()));
+      const text = valueAt(condition(leaf(freeTextRow()))).get('text');
+      text.setValue('a');
+      tick(300);
+      flushMicrotasks();
+      expect(checked).toBe(1);
+      expect(text.errors).toEqual({ customPattern: StConditionMessages.valueCheckFailed });
+    }));
   });
 });

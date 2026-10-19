@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Directive, EventEmitter, forwardRef, inject, NO_ERRORS_SCHEMA, Output } from '@angular/core';
+import { Component, Directive, EventEmitter, forwardRef, inject, Input, NO_ERRORS_SCHEMA, Output } from '@angular/core';
 import { ComponentFixture, fakeAsync, flushMicrotasks, TestBed } from '@angular/core/testing';
 import {
   ControlValueAccessor,
@@ -29,6 +29,28 @@ import { ManualIndicatorDialogTestIds } from './manual-indicator-dialog.testids'
 })
 class StubTextDirective implements ControlValueAccessor {
   writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+}
+
+/** Stands in for `cm-comment`: a value accessor recording the inputs the side panel's Notes also sets. */
+@Directive({
+  selector: 'cm-comment',
+  standalone: true,
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubCommentDirective), multi: true }],
+})
+class StubCommentDirective implements ControlValueAccessor {
+  @Input() secure: boolean;
+  @Input() override: boolean;
+  @Input() commentsCSS: string;
+  @Input() viewonly: boolean;
+  @Input() inquire: boolean;
+  @Input() commentRows: number;
+  @Input() maxlength: number;
+  value: unknown;
+  writeValue(value: unknown): void {
+    this.value = value;
+  }
   registerOnChange(): void {}
   registerOnTouched(): void {}
 }
@@ -98,7 +120,7 @@ describe('ManualIndicatorDialogComponent', () => {
     })
       .overrideComponent(ManualIndicatorDialogComponent, {
         set: {
-          imports: [CommonModule, ReactiveFormsModule, StubTextDirective, StubDictionaryDirective],
+          imports: [CommonModule, ReactiveFormsModule, StubTextDirective, StubCommentDirective, StubDictionaryDirective],
           schemas: [NO_ERRORS_SCHEMA],
         },
       })
@@ -202,31 +224,6 @@ describe('ManualIndicatorDialogComponent', () => {
 
       next.get('Header.Name').setValue('new');
       expect(spy).toHaveBeenCalled();
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // GETTERS
-  // ---------------------------------------------------------------------------
-
-  describe('notesLength', () => {
-    it('should be 0 for empty notes', () => {
-      expect(component['notesLength']).toBe(0);
-    });
-
-    it('should count the notes characters', () => {
-      form.get('Body.Notes').setValue('abc');
-      expect(component['notesLength']).toBe(3);
-    });
-
-    it('should be 0 when the notes value is null', () => {
-      form.get('Body.Notes').setValue(null);
-      expect(component['notesLength']).toBe(0);
-    });
-
-    it('should be 0 when the form has no Notes control', () => {
-      fixture.componentRef.setInput('form', new FormGroup({}) as UntypedFormGroup);
-      expect(component['notesLength']).toBe(0);
     });
   });
 
@@ -688,7 +685,6 @@ describe('ManualIndicatorDialogComponent', () => {
           code: 'Code is required',
           title: 'Title error',
           displaySymbol: 'Symbol error',
-          notes: 'Notes error',
         });
         fixture.detectChanges();
         expect(messages()).toEqual([
@@ -696,13 +692,17 @@ describe('ManualIndicatorDialogComponent', () => {
           'Code is required',
           'Title error',
           'Symbol error',
-          'Notes error',
         ]);
         expect(el(ManualIndicatorDialogTestIds.nameError).textContent.trim()).toBe('Indicator name is required');
         expect(el(ManualIndicatorDialogTestIds.codeError).textContent.trim()).toBe('Code is required');
         expect(el(ManualIndicatorDialogTestIds.titleError).textContent.trim()).toBe('Title error');
         expect(el(ManualIndicatorDialogTestIds.displaySymbolError).textContent.trim()).toBe('Symbol error');
-        expect(el(ManualIndicatorDialogTestIds.notesError).textContent.trim()).toBe('Notes error');
+      });
+
+      it('should leave the notes error to cm-comment, as the side panel does', () => {
+        fixture.componentRef.setInput('errors', { notes: 'Notes error' });
+        fixture.detectChanges();
+        expect(messages()).toEqual([]);
       });
 
       it('should render only the messages that are set', () => {
@@ -712,22 +712,37 @@ describe('ManualIndicatorDialogComponent', () => {
       });
     });
 
-    describe('notes counter', () => {
-      it('should show the current length against the limit', () => {
+    describe('notes', () => {
+      const notes = (): StubCommentDirective =>
+        fixture.debugElement
+          .query(By.css(`[data-testid="${ManualIndicatorDialogTestIds.notes}"]`))
+          .injector.get(StubCommentDirective);
+
+      it('should render cm-comment configured as the side panel Notes', () => {
+        fixture.detectChanges();
+        const comment = notes();
+        expect(el(ManualIndicatorDialogTestIds.notes).tagName.toLowerCase()).toBe('cm-comment');
+        expect(el(ManualIndicatorDialogTestIds.notes).id).toBe('manualIndicatorNotes');
+        expect(comment.secure).toBeFalse();
+        expect(comment.override).toBeFalse();
+        expect(comment.commentsCSS).toBe('form-control');
+        expect(comment.commentRows).toBe(4);
+        expect(comment.maxlength).toBe(INDICATOR_NOTES_MAX);
+        expect(comment.viewonly).toBeFalse();
+        expect(comment.inquire).toBeFalse();
+      });
+
+      it('should be view-only when the dialog is read-only', () => {
+        fixture.componentRef.setInput('readOnly', true);
+        fixture.detectChanges();
+        expect(notes().viewonly).toBeTrue();
+        expect(notes().inquire).toBeTrue();
+      });
+
+      it('should bind to the Body.Notes control', () => {
         form.get('Body.Notes').setValue('hello');
         fixture.detectChanges();
-        expect(el(ManualIndicatorDialogTestIds.notesCount).textContent.trim()).toBe(`5/${INDICATOR_NOTES_MAX}`);
-      });
-
-      it('should not flag the counter below the limit', () => {
-        fixture.detectChanges();
-        expect(el(ManualIndicatorDialogTestIds.notesCount).classList).not.toContain('manual-indicator-count--max');
-      });
-
-      it('should flag the counter at the limit', () => {
-        form.get('Body.Notes').setValue('x'.repeat(INDICATOR_NOTES_MAX));
-        fixture.detectChanges();
-        expect(el(ManualIndicatorDialogTestIds.notesCount).classList).toContain('manual-indicator-count--max');
+        expect(notes().value).toBe('hello');
       });
     });
   });

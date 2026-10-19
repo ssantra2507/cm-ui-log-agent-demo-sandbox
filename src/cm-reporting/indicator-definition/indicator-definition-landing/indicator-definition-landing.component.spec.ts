@@ -1046,6 +1046,36 @@ describe('IndicatorDefinitionLandingComponent', () => {
       expect(lockingService.removeLock).toHaveBeenCalledWith(9);
     });
 
+    it('should confirm a Rate before deleting and delete on Yes', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(of({ LockID: 9, TypeOfRule: SmarTrackRuleType.Rate }));
+      answers = ['yes'];
+      del();
+      const options = modalService.show.calls.mostRecent().args[1];
+      expect(options.initialState.title).toBe('Midas');
+      expect(options.initialState.message).toBe('Are you sure you want to delete this Rate indicator?');
+      expect(options.initialState.responseButtons.map((b: { value: string }) => b.value)).toEqual(['yes', 'no']);
+      expect(indicatorService.indicatorDefnDelete).toHaveBeenCalledOnceWith(5, false);
+      expect(toastService.genericToast).toHaveBeenCalledWith('Indicator deleted', '', 'success');
+      expect(lockingService.removeLock).toHaveBeenCalledWith(9);
+    });
+
+    it('should not delete a Rate on No and still release the lock', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(of({ LockID: 9, TypeOfRule: SmarTrackRuleType.Rate }));
+      answers = ['no'];
+      del();
+      expect(indicatorService.indicatorDefnDelete).not.toHaveBeenCalled();
+      expect(indicatorAccessLog.close).not.toHaveBeenCalled();
+      expect(lockingService.removeLock).toHaveBeenCalledWith(9);
+      expect(component['deleting']).toBeFalse();
+    });
+
+    it('should not ask the client-side confirm for a non-Rate', () => {
+      indicatorService.indicatorDefnGet.and.returnValue(of({ LockID: 9, TypeOfRule: SmarTrackRuleType.Count }));
+      del();
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(indicatorService.indicatorDefnDelete).toHaveBeenCalledWith(5, false);
+    });
+
     it('should toast when the delete fails and allow another', () => {
       indicatorService.indicatorDefnDelete.and.returnValue(throwError(() => new Error('x')));
       del();

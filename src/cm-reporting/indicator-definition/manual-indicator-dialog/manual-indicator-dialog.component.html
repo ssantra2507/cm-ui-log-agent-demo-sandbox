@@ -182,29 +182,21 @@
           }
         </div>
 
-        <!-- Notes -->
+        <!-- Notes: same cm-comment as the side panel's Notes, which brings its own counter and invalid-character error -->
         <div>
-          <span class="heading-xsmall d-block mb-2">Notes</span>
-          <textarea
-            class="manual-indicator-notes"
+          <label class="heading-xsmall d-block mb-2 pb-0 pt-0" for="manualIndicatorNotes">Notes</label>
+          <cm-comment
+            id="manualIndicatorNotes"
             formControlName="Notes"
-            rows="4"
+            [secure]="false"
+            [override]="false"
+            commentsCSS="form-control"
+            [viewonly]="readOnly()"
+            [inquire]="readOnly()"
+            [commentRows]="4"
             [maxlength]="notesMax"
-            [readonly]="readOnly()"
-            placeholder="Add any relevant notes…"
-            aria-label="Notes"
             [attr.data-testid]="testIds.notes"
-          ></textarea>
-          <div
-            class="manual-indicator-count text-end"
-            [class.manual-indicator-count--max]="notesLength >= notesMax"
-            [attr.data-testid]="testIds.notesCount"
-          >
-            {{ notesLength }}/{{ notesMax }}
-          </div>
-          @if (errors().notes; as err) {
-            <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.notesError">{{ err }}</div>
-          }
+          ></cm-comment>
         </div>
       </ng-container>
     </div>

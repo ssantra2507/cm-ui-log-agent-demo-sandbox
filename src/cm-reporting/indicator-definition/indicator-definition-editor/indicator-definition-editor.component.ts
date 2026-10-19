@@ -66,6 +66,8 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import {
   INDICATOR_CREATE_TYPES,
+  INDICATOR_DELETE_CONFIRM_MSG,
+  INDICATOR_DELETE_RATE_CONFIRM_MSG,
   INDICATOR_REQUIRED_MSG,
   IndicatorDefinitionSidebarAction,
   IndicatorDefinitionSidebarDetails,
@@ -119,8 +121,8 @@ const MSG = {
   conditionErrors: 'Correct the highlighted condition errors.',
   processNow: (type: string) =>
     `A "${type}" indicator has been defined or modified.\n\nProcess this indicator now?`,
-  /** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
-  deleteConfirm: 'Delete this indicator and all of its summary data?',
+  deleteConfirm: INDICATOR_DELETE_CONFIRM_MSG,
+  deleteRateConfirm: INDICATOR_DELETE_RATE_CONFIRM_MSG,
   monitorRequired: INDICATOR_REQUIRED_MSG,
   saveBlockedTitle: 'Cannot Save Form',
   saveBlocked: 'One or more problems found',
@@ -1049,11 +1051,21 @@ export class IndicatorDefinitionEditorComponent
     if (!control || control.valid) {
       return '';
     }
-    const show = control.touched || this.headerSubmitted || this.submittedInvalid;
-    if (!show) {
+    // Confirm is the header's own submit (and Save auto-confirms), so it counts as a Save attempt here.
+    if (!this.showsError(control, this.headerSubmitted || this.submittedInvalid)) {
       return '';
     }
     return control.hasError('required') ? INDICATOR_REQUIRED_MSG : `${Utilities.validationError(control, label, true) || ''}`;
+  }
+
+  /**
+   * A lone `required` error waits for a Save attempt — it never shows while the user is still entering
+   * or editing the field (a plain focus-then-blur touches it). Any other error (format, duplicate, …)
+   * still shows as soon as the control is touched.
+   */
+  private showsError(control: AbstractControl, submitted: boolean): boolean {
+    const requiredOnly = control.hasError('required') && Object.keys(control.errors ?? {}).length === 1;
+    return requiredOnly ? submitted : control.touched || submitted;
   }
 
   /** BL-3: Indicator Restrictions is available once Name is valid. */
@@ -1428,7 +1440,7 @@ export class IndicatorDefinitionEditorComponent
     if (!control || control.valid || control.disabled) {
       return '';
     }
-    return control.touched || this.submittedInvalid
+    return this.showsError(control, this.submittedInvalid)
       ? `${Utilities.validationError(control, label, true) || ''}`
       : '';
   }
@@ -1465,7 +1477,7 @@ export class IndicatorDefinitionEditorComponent
     if (!control || control.valid || control.disabled) {
       return '';
     }
-    if (!(control.touched || this.submittedInvalid)) {
+    if (!this.showsError(control, this.submittedInvalid)) {
       return '';
     }
     if (SHORT_REQUIRED_BODY.includes(name) && control.hasError('required')) {
@@ -2188,7 +2200,15 @@ export class IndicatorDefinitionEditorComponent
     if (!this.canDelete) {
       return;
     }
-    this.deleteIndicator(false);
+    if (this.ruleType() !== SmarTrackRuleType.Rate) {
+      this.deleteIndicator(false);
+      return;
+    }
+    this.subSink.sink = this.askYesNo(MSG.deleteRateConfirm).subscribe((yes) => {
+      if (yes) {
+        this.deleteIndicator(false);
+      }
+    });
   }
 
   /**
