@@ -70,6 +70,8 @@ import { IndicatorDefinitionLandingTestIds } from './indicator-definition-landin
 const HELP_KEY = 'SmarTrackReporting_IndicatorRuleDefn';
 /** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
 const DELETE_CONFIRM_MSG = 'Delete this indicator and all of its summary data?';
+/** Not legacy: the server never asks to confirm a Rate delete, so the client does. */
+const DELETE_RATE_CONFIRM_MSG = 'Are you sure you want to delete this Rate indicator?';
 
 /** One read of the listing: a new lookup (search / size change / refresh), or a page of the current one. */
 interface ListRequest {
@@ -648,6 +650,16 @@ export class IndicatorDefinitionLandingComponent
             return this.message('Record is Locked', `${rule.LockMessage}`, [
               { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.primary, action: MessageAction.close },
             ]).pipe(map((): SmarTrackRulesSaveResponse | null => null));
+          }
+          if (rule?.TypeOfRule === SmarTrackRuleType.Rate) {
+            return this.message('Midas', DELETE_RATE_CONFIRM_MSG, [
+              { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+              { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
+            ]).pipe(
+              switchMap((value) =>
+                value === 'yes' ? this.deleteLoop(row.OID, false) : of<SmarTrackRulesSaveResponse | null>(null)
+              )
+            );
           }
           return this.deleteLoop(row.OID, false);
         }),
