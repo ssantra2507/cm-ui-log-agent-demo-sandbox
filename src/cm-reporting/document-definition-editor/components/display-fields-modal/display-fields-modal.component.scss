@@ -6,9 +6,22 @@
   padding: 1rem;
   box-sizing: border-box;
 
+  .popup-header {
+    position: relative;
+
+    // Out of flow so the title centers across the full dialog width, not just the space left of the icon.
+    sympl-icon {
+      position: absolute;
+      right: 0;
+    }
+  }
+
   .popup-header .mainTitle {
     @include typography-content('headingsm', --alloy-alias-color-text-strong);
+    flex: 1;
     margin: 0;
+    padding: 0 2rem;
+    text-align: center;
   }
 
   .dialog-body {
