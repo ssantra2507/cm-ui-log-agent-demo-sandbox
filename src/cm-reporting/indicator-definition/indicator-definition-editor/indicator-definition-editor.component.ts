@@ -66,6 +66,8 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import {
   INDICATOR_CREATE_TYPES,
+  INDICATOR_DELETE_CONFIRM_MSG,
+  INDICATOR_DELETE_RATE_CONFIRM_MSG,
   INDICATOR_REQUIRED_MSG,
   IndicatorDefinitionSidebarAction,
   IndicatorDefinitionSidebarDetails,
@@ -119,8 +121,8 @@ const MSG = {
   conditionErrors: 'Correct the highlighted condition errors.',
   processNow: (type: string) =>
     `A "${type}" indicator has been defined or modified.\n\nProcess this indicator now?`,
-  /** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
-  deleteConfirm: 'Delete this indicator and all of its summary data?',
+  deleteConfirm: INDICATOR_DELETE_CONFIRM_MSG,
+  deleteRateConfirm: INDICATOR_DELETE_RATE_CONFIRM_MSG,
   monitorRequired: INDICATOR_REQUIRED_MSG,
   saveBlockedTitle: 'Cannot Save Form',
   saveBlocked: 'One or more problems found',
@@ -2197,7 +2199,15 @@ export class IndicatorDefinitionEditorComponent
     if (!this.canDelete) {
       return;
     }
-    this.deleteIndicator(false);
+    if (this.ruleType() !== SmarTrackRuleType.Rate) {
+      this.deleteIndicator(false);
+      return;
+    }
+    this.subSink.sink = this.askYesNo(MSG.deleteRateConfirm).subscribe((yes) => {
+      if (yes) {
+        this.deleteIndicator(false);
+      }
+    });
   }
 
   /**

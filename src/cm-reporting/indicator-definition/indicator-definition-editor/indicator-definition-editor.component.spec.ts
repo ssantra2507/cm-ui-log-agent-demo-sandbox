@@ -2542,6 +2542,25 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(routerMock.navigate).toHaveBeenCalled();
     });
 
+    it('confirms a Rate on the client before deleting, and deletes on Yes', () => {
+      c().ruleType.set(SmarTrackRuleType.Rate);
+      indicatorService.indicatorDefnDelete.and.returnValue(of(null));
+      c().onDelete();
+      expect(pending[0].message).toBe('Are you sure you want to delete this Rate indicator?');
+      expect(indicatorService.indicatorDefnDelete).not.toHaveBeenCalled();
+      answer('yes');
+      expect(indicatorService.indicatorDefnDelete).toHaveBeenCalledOnceWith(42, false);
+      expect(routerMock.navigate).toHaveBeenCalledWith(['reporting/indicator-definition/STDF']);
+    });
+
+    it('keeps a Rate when the user says No', () => {
+      c().ruleType.set(SmarTrackRuleType.Rate);
+      c().onDelete();
+      answer('no');
+      expect(indicatorService.indicatorDefnDelete).not.toHaveBeenCalled();
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
     it('reports a failed delete', () => {
       indicatorService.indicatorDefnDelete.and.returnValue(throwError(() => new Error('x')));
       c().onDelete();
