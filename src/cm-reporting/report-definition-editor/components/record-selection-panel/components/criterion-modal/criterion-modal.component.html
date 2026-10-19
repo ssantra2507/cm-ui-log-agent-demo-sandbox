@@ -152,6 +152,24 @@
             @if (termsError()) {
               <span class="text-invalid field-error">{{ termsError() }}</span>
             }
+          } @else if (isRange() && usesDateControl()) {
+            <!-- cm-date as report-selection-criteria (cm-formly-date); legacy DateField per value. -->
+            <div class="row g-2">
+              <div class="col-md-6 form-icon-wrapper">
+                <label class="pb-1 field-label required" for="rdeCriterionValue1">Value 1</label>
+                <cm-date id="rdeCriterionValue1" [ngModel]="value1()" [disabled]="readOnly" [cmclass]="valueError('value1') ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.value1" (ngModelChange)="onDate('value1', $event)"></cm-date>
+                @if (valueError('value1')) {
+                  <span class="text-invalid pt-1 field-error">{{ valueError('value1') }}</span>
+                }
+              </div>
+              <div class="col-md-6 form-icon-wrapper">
+                <label class="pb-1 field-label required" for="rdeCriterionValue2">Value 2</label>
+                <cm-date id="rdeCriterionValue2" [ngModel]="value2()" [disabled]="readOnly" [cmclass]="valueError('value2') ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.value2" (ngModelChange)="onDate('value2', $event)"></cm-date>
+                @if (valueError('value2')) {
+                  <span class="text-invalid pt-1 field-error">{{ valueError('value2') }}</span>
+                }
+              </div>
+            </div>
           } @else if (isRange()) {
             <div class="row g-2">
               <div class="col-md-6 form-icon-wrapper">
@@ -170,7 +188,11 @@
           } @else if (isList()) {
             @for (value of listValues(); track $index; let i = $index) {
               <div class="d-flex align-items-end gap-2 pb-2 form-icon-wrapper">
-                <sympl-text-field class="flex-grow-1" placeholder="Enter value…" [attr.aria-label]="'Value ' + (i + 1)" [value]="value" [disabled]="readOnly" [attr.data-testid]="testIds.listValue + '-' + i" (symplvalue)="onListText(i, $event)" (symplBlur)="onListBlur(i)"></sympl-text-field>
+                @if (usesDateControl()) {
+                  <cm-date class="flex-grow-1" [attr.aria-label]="'Value ' + (i + 1)" [ngModel]="value" [disabled]="readOnly" [cmclass]="valueError('list', i) ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.listValue + '-' + i" (ngModelChange)="onListDate(i, $event)"></cm-date>
+                } @else {
+                  <sympl-text-field class="flex-grow-1" placeholder="Enter value…" [attr.aria-label]="'Value ' + (i + 1)" [value]="value" [disabled]="readOnly" [attr.data-testid]="testIds.listValue + '-' + i" (symplvalue)="onListText(i, $event)" (symplBlur)="onListBlur(i)"></sympl-text-field>
+                }
                 @if (!readOnly) {
                   <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Remove value ' + (i + 1)" (click)="removeListValue(i)"></sympl-icon-button>
                 }
@@ -182,6 +204,13 @@
             @if (!readOnly) {
               <sympl-tertiary-button icon="si-plus" text="Add value" size="sm" [attr.data-testid]="testIds.addListValue" (click)="addListValue()"></sympl-tertiary-button>
             }
+          } @else if (usesDateControl()) {
+            <div class="form-icon-wrapper">
+              <cm-date aria-label="Value" [ngModel]="value1()" [disabled]="readOnly" [cmclass]="valueError('value1') ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.value1" (ngModelChange)="onDate('value1', $event)"></cm-date>
+              @if (valueError('value1')) {
+                <span class="text-invalid pt-1 field-error">{{ valueError('value1') }}</span>
+              }
+            </div>
           } @else {
             <div class="form-icon-wrapper">
               <sympl-text-field placeholder="Enter value… (e.g. t-90)" aria-label="Value" [value]="value1()" [disabled]="readOnly" [attr.data-testid]="testIds.value1" (symplvalue)="onText('value1', $event)" (symplBlur)="onValueBlur('value1')"></sympl-text-field>
@@ -189,9 +218,6 @@
                 <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{ valueError('value1') }}</span>
               }
             </div>
-          }
-          @if (effectiveMode() === 'now' && isDateField()) {
-            <p class="field-hint">Dates accept T (today), T-90 or T+7.</p>
           }
         </div>
       }

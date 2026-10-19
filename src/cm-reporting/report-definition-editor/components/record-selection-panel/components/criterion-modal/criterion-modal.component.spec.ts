@@ -1,13 +1,32 @@
+import { Component, forwardRef, Input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { of, Subject, throwError } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { VALUE_REQUIRED_MESSAGE } from '../../../../services/criteria-tree';
 import { fieldKey } from '../../../../services/field-tree';
 import { ParameterType } from '../../../../services/record-selection-data';
 import { CriterionModalComponent, CriterionModalResult } from './criterion-modal.component';
+
+/** Stand-in for CmCoreModule's cm-date, as indicator-criterion-modal.component.spec.ts:18-30. */
+@Component({
+  selector: 'cm-date',
+  template: '',
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubDateComponent), multi: true }],
+})
+class StubDateComponent implements ControlValueAccessor {
+  @Input() cmclass: string;
+  @Input() disabled: boolean;
+  writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+  setDisabledState(): void {}
+}
 
 describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
   let fixture: ComponentFixture<CriterionModalComponent>;
@@ -52,7 +71,12 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
         { provide: BsModalService, useValue: modalService },
         { provide: ReportingService, useValue: reporting },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(CriterionModalComponent, {
+        remove: { imports: [CmCoreModule] },
+        add: { imports: [StubDateComponent] },
+      })
+      .compileComponents();
     component = create();
   });
 
@@ -502,6 +526,144 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
       it('a formula criterion with a date result type resolves date shortcuts too', () => {
         component.onFormulaPicked({ OID: 5, DisplayName: 'Admit', ResultDataType: 'Moment' });
         expect(component.isDateField()).toBeTrue();
+      });
+    });
+
+    describe('date control (legacy DateField, SelectionCriteria.vb:635-659)', () => {
+      const dateValues = (): string[] =>
+        fixture.debugElement.queryAll(By.css('cm-date')).map((d) => d.attributes['data-testid']);
+
+      beforeEach(() => {
+        pick(dateField);
+        component.onMode('now');
+      });
+
+      it('uses the date box for a non-lookup date field, except Like', () => {
+        expect(component.usesDateControl()).toBeTrue();
+        op('IsLike');
+        expect(component.usesDateControl()).toBeFalse();
+        op('IsNotLike');
+        expect(component.usesDateControl()).toBeFalse();
+        op('Between');
+        expect(component.usesDateControl()).toBeTrue();
+      });
+
+      it('keeps text for a non-date field, a date dictionary lookup, and uses the date box for a date formula', () => {
+        pick(lastName);
+        expect(component.usesDateControl()).toBeFalse();
+        pick({ ...dictField, SQLDataType: 'Date' });
+        expect(component.usesDateControl()).toBeFalse();
+        component.onFormulaPicked({ OID: 5, DisplayName: 'Admit', ResultDataType: 'Date' });
+        expect(component.usesDateControl()).toBeTrue();
+      });
+
+      it('renders cm-date for single, range and list values', () => {
+        fixture.detectChanges();
+        expect(dateValues()).toEqual(['rde-criterion-value-1']);
+        op('Between');
+        fixture.detectChanges();
+        expect(dateValues()).toEqual(['rde-criterion-value-1', 'rde-criterion-value-2']);
+        op('InList');
+        component.addListValue();
+        fixture.detectChanges();
+        expect(dateValues()).toEqual(['rde-criterion-list-value-0', 'rde-criterion-list-value-1']);
+        op('IsLike');
+        fixture.detectChanges();
+        expect(dateValues()).toEqual([]);
+      });
+
+      it('no longer shows the date shortcut hint', () => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).not.toContain('Dates accept');
+      });
+
+      it('onDate and onListDate store the picked date, blank for null', () => {
+        component.onDate('value1', '10/01/2026');
+        component.onDate('value2', null);
+        expect(component.value1()).toBe('10/01/2026');
+        expect(component.value2()).toBe('');
+        op('InList');
+        component.addListValue();
+        component.onListDate(1, '10/02/2026');
+        component.onListDate(0, null);
+        expect(component.listValues()).toEqual(['', '10/02/2026']);
+      });
+
+      it('rejects a date before 1/1/1800 and from 2700 on, under the field', () => {
+        component.submitted.set(true);
+        component.onDate('value1', '10/14/1700');
+        expect(component.valueError('value1')).toBe('Invalid date');
+        expect(component.validationError()).toBe('Invalid date');
+        component.onDate('value1', '01/01/2700');
+        expect(component.valueError('value1')).toBe('Must be before 2700');
+        component.onDate('value1', '12/31/2699');
+        expect(component.valueError('value1')).toBe('');
+        expect(component.validationError()).toBe('');
+      });
+
+      it('a bad date blocks save with the error on the field, not the dialog line', () => {
+        component.onDate('value1', '10/14/1700');
+        const saved = collect();
+        component.save();
+        expect(saved.length).toBe(0);
+        expect(component.errorMessage()).toBe('');
+        expect(component.valueError('value1')).toBe('Invalid date');
+      });
+
+      it('a Between with Start after End flags both values and blocks save', () => {
+        op('Between');
+        component.onDate('value1', '10/08/2026');
+        component.onDate('value2', '10/01/2026');
+        const saved = collect();
+        component.save();
+        expect(saved.length).toBe(0);
+        expect(component.valueError('value1')).toBe('Start cannot be after End');
+        expect(component.valueError('value2')).toBe('End cannot be before Start');
+        expect(component.validationError()).toBe('Start cannot be after End');
+      });
+
+      it('a Between in order, or with an out-of-bounds end, reports no ordering error', () => {
+        op('Between');
+        component.submitted.set(true);
+        component.onDate('value1', '10/01/2026');
+        component.onDate('value2', '10/08/2026');
+        expect(component.valueError('value1')).toBe('');
+        expect(component.valueError('value2')).toBe('');
+        component.onDate('value2', '01/01/2700');
+        expect(component.valueError('value1')).toBe('');
+        expect(component.valueError('value2')).toBe('Must be before 2700');
+        expect(component.validationError()).toBe('Must be before 2700');
+      });
+
+      it('a Between posts the two dates low then high', () => {
+        op('Between');
+        component.onDate('value1', '10/01/2026');
+        component.onDate('value2', '10/08/2026');
+        const saved = collect();
+        component.save();
+        expect(saved[0].parameter.PredicateValues).toEqual([
+          { OID: 0, Name: '10/01/2026' },
+          { OID: 0, Name: '10/08/2026' },
+        ]);
+      });
+
+      it('checks each list row against the date bounds only', () => {
+        op('InList');
+        component.submitted.set(true);
+        component.onListDate(0, '10/08/2026');
+        component.addListValue();
+        component.onListDate(1, '10/01/1700');
+        expect(component.valueError('list', 0)).toBe('');
+        expect(component.valueError('list', 1)).toBe('Invalid date');
+        expect(component.validationError()).toBe('Invalid date');
+      });
+
+      it('applies no date bounds to a non-date field', () => {
+        pick(lastName);
+        component.submitted.set(true);
+        component.onText('value1', detail('10/14/1700'));
+        expect(component.valueError('value1')).toBe('');
+        expect(component.validationError()).toBe('');
       });
     });
 

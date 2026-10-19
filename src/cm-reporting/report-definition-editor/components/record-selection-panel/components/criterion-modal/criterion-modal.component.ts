@@ -11,6 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -21,6 +22,7 @@ import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackData
 import { ReporTrackDataSourceField } from 'projects/cm-midas-api/model/reporTrackDataSourceField';
 import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
@@ -81,6 +83,9 @@ export const CriterionModalTestIds = {
 
 /** Characters Cache rejects (`CMValidators.noInvalidCacheCharacters`, `validators.ts:861-891`) — D-7. */
 const INVALID_CACHE_CHARACTERS = /[~^\\]/;
+/** Date bounds — user-report-processing.component.ts:2406-2407. */
+const MIN_DATE = new Date(1800, 0, 1);
+const MAX_DATE = new Date(2700, 0, 1);
 
 /**
  * "Define Selection Criterion" — legacy `SQLReporting/SelectionCriteria.vb`. Legacy paths are relative to
@@ -111,7 +116,7 @@ const INVALID_CACHE_CHARACTERS = /[~^\\]/;
 @Component({
   selector: 'cm-app-rde-criterion-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, SourceFieldPickerComponent],
+  imports: [CommonModule, FormsModule, CmCoreModule, SourceFieldPickerComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './criterion-modal.component.html',
   styleUrl: './criterion-modal.component.scss',
@@ -228,6 +233,10 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     [SqlDataType.Date, SqlDataType.DateTime, SqlDataType.Moment].includes(
       this.isFormula() ? sqlDataTypeFromName(this.formulaResultType()) : fieldSqlDataType(this.lastField()?.SQLDataType ?? '')
     )
+  );
+  /** Date box for a non-lookup date value except Like (`SelectionCriteria.vb:635-659`, `:771-779`). */
+  readonly usesDateControl = computed(
+    () => this.isDateField() && this.lookupType() === 'None' && !['IsLike', 'IsNotLike'].includes(this.operator())
   );
   /**
    * The criterion's `ReporTrack_SQLDataType` name, derived as legacy's read-only `ReportParameter.DataType`
@@ -485,6 +494,14 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     }
   }
 
+  onDate(target: 'value1' | 'value2', value: string): void {
+    this[target].set(value ?? '');
+  }
+
+  onListDate(index: number, value: string): void {
+    this.listValues.update((list) => list.map((v, i) => (i === index ? (value ?? '') : v)));
+  }
+
   onListText(index: number, event: Event): void {
     const detail = (event as CustomEvent<string>).detail;
     this.listValues.update((list) => list.map((v, i) => (i === index ? (typeof detail === 'string' ? detail : v) : v)));
@@ -568,7 +585,40 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
       return VALUE_REQUIRED_MESSAGE;
     }
     const bad = texts.find((v) => INVALID_CACHE_CHARACTERS.test(v));
-    return bad ? `Cannot contain ${bad.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
+    if (bad) {
+      return `Cannot contain ${bad.match(INVALID_CACHE_CHARACTERS)[0]}`;
+    }
+    if (this.isRange()) {
+      return this.dateError('value1') || this.dateError('value2');
+    }
+    return this.isList() ? (this.listValues().map((_, i) => this.dateError('list', i)).find((e) => !!e) ?? '') : this.dateError('value1');
+  }
+
+  /** Date bounds as user-report-processing.component.ts:2406-2546 (legacy `validate.vb:883-904`, `:970-990`). */
+  private dateError(target: 'value1' | 'value2' | 'list', index = 0): string {
+    if (!this.usesDateControl()) {
+      return '';
+    }
+    const text = this.resolveValue((target === 'list' ? this.listValues()[index] : this[target]()) ?? '');
+    const date = text ? new Date(text) : null;
+    if (!date) {
+      return '';
+    }
+    if (isNaN(date.getTime()) || date < MIN_DATE) {
+      return 'Invalid date';
+    }
+    if (date >= MAX_DATE) {
+      return 'Must be before 2700';
+    }
+    if (target === 'list' || !this.isRange()) {
+      return '';
+    }
+    const start = new Date(this.resolveValue(this.value1()));
+    const end = new Date(this.resolveValue(this.value2()));
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start <= end || start < MIN_DATE || end >= MAX_DATE) {
+      return '';
+    }
+    return target === 'value1' ? 'Start cannot be after End' : 'End cannot be before Start';
   }
 
   /** Value is entered in this dialog (Fixed value, an operator that takes one, a field that allows it). */
@@ -587,13 +637,13 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
       if (index === 0 && !list.some((v) => v.trim())) {
         return 'Required';
       }
-      return item.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${item.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
+      return item.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${item.match(INVALID_CACHE_CHARACTERS)[0]}` : this.dateError('list', index);
     }
     const text = this[target]();
     if (!text.trim()) {
       return 'Required';
     }
-    return text.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${text.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
+    return text.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${text.match(INVALID_CACHE_CHARACTERS)[0]}` : this.dateError(target);
   }
 
   /** Dictionary-term value error, under the chosen-values list. */
