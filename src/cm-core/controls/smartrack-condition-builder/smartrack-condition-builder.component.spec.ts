@@ -548,6 +548,39 @@ describe('SmartrackConditionBuilderComponent', () => {
       expect(duplicateDisabled()).toBeFalse();
     });
 
+    it('re-enables Add condition and Add group once a duplicated condition has been checked', async () => {
+      await create(
+        [
+          {
+            Variable: { OID: 3, Name: 'Notes' },
+            ConditionType: SmarTrackVariableType.FreeText,
+            LogicalOperator: AND,
+            ConditionValues: [{ Value: { OID: 0, Name: '=abc' } }],
+          },
+        ],
+        { alwaysCustom: true }
+      );
+      // Waits on the debounced server value check itself rather than a fixed delay
+      await component.settled();
+      await settle();
+      expect(component.canAddCondition()).toBeTrue();
+
+      const tree = fixture.debugElement.query(By.directive(LogicTreeComponent)).componentInstance as LogicTreeComponent;
+      tree.duplicateAt(component.root(), 0);
+      expect(rootConditions().length).toBe(2);
+      expect(component.canAddCondition()).toBeFalse();
+
+      expect(component.root().pending).toBeTrue();
+      await component.settled();
+      await settle();
+      const button = (id: string): HTMLElement => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+      expect(component.root().pending).toBeFalse();
+      expect(component.canAddCondition()).toBeTrue();
+      expect(component.canAddGroup()).toBeTrue();
+      expect(button(component.testIds.addConditionBtn).hasAttribute('disabled')).toBeFalse();
+      expect(button(component.testIds.addGroupBtn).hasAttribute('disabled')).toBeFalse();
+    });
+
     it('will not add while read-only, incomplete or without a tree', async () => {
       await create([dictRow(1, 'Unit')], { readOnly: true });
       component.addCondition();
@@ -561,8 +594,24 @@ describe('SmartrackConditionBuilderComponent', () => {
       expect(() => component.addCondition()).not.toThrow();
     });
 
+    it('enables Add group only from two conditions, as legacy Edit Logic', async () => {
+      await create([dictRow(1, 'Unit')], { alwaysCustom: true });
+      const button = (id: string): HTMLElement => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+      expect(component.canAddCondition()).toBeTrue();
+      expect(component.canAddGroup()).toBeFalse();
+      expect(button(component.testIds.addGroupBtn).hasAttribute('disabled')).toBeTrue();
+      component.addGroup();
+      expect(host.allGroups(component.root()).length).toBe(0);
+
+      rootConditions().push(host.newCondition((rootConditions().at(0) as FormGroup).getRawValue()));
+      component.onTreeChanged();
+      await settle();
+      expect(component.canAddGroup()).toBeTrue();
+      expect(button(component.testIds.addGroupBtn).hasAttribute('disabled')).toBeFalse();
+    });
+
     it('adds a group seeded with a condition and switches to Custom', async () => {
-      await create([dictRow(1, 'Unit')]);
+      await create([dictRow(1, 'Unit'), dictRow(2, 'Age')]);
       component.addGroup();
       const [added] = host.allGroups(component.root());
       expect(component.isCustom()).toBeTrue();
@@ -571,7 +620,7 @@ describe('SmartrackConditionBuilderComponent', () => {
     });
 
     it('waits for the seeded condition to be complete before adding another group', async () => {
-      await create([dictRow(1, 'Unit')]);
+      await create([dictRow(1, 'Unit'), dictRow(2, 'Age')]);
       component.addGroup();
       const [added] = host.allGroups(component.root());
       expect(component.canAddGroup()).toBeFalse();
@@ -585,7 +634,7 @@ describe('SmartrackConditionBuilderComponent', () => {
     });
 
     it('falls back to And for a root with no operator', async () => {
-      await create([dictRow(1, 'Unit')]);
+      await create([dictRow(1, 'Unit'), dictRow(2, 'Age')]);
       component.root().get('LogicalOperator').setValue('');
       component.addGroup();
       expect(host.allGroups(component.root())[0].get('LogicalOperator').value).toBe('And');

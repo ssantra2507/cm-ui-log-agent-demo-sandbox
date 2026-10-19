@@ -1050,11 +1050,21 @@ export class IndicatorDefinitionEditorComponent
     if (!control || control.valid) {
       return '';
     }
-    const show = control.touched || this.headerSubmitted || this.submittedInvalid;
-    if (!show) {
+    // Confirm is the header's own submit (and Save auto-confirms), so it counts as a Save attempt here.
+    if (!this.showsError(control, this.headerSubmitted || this.submittedInvalid)) {
       return '';
     }
     return control.hasError('required') ? INDICATOR_REQUIRED_MSG : `${Utilities.validationError(control, label, true) || ''}`;
+  }
+
+  /**
+   * A lone `required` error waits for a Save attempt — it never shows while the user is still entering
+   * or editing the field (a plain focus-then-blur touches it). Any other error (format, duplicate, …)
+   * still shows as soon as the control is touched.
+   */
+  private showsError(control: AbstractControl, submitted: boolean): boolean {
+    const requiredOnly = control.hasError('required') && Object.keys(control.errors ?? {}).length === 1;
+    return requiredOnly ? submitted : control.touched || submitted;
   }
 
   /** BL-3: Indicator Restrictions is available once Name is valid. */
@@ -1429,7 +1439,7 @@ export class IndicatorDefinitionEditorComponent
     if (!control || control.valid || control.disabled) {
       return '';
     }
-    return control.touched || this.submittedInvalid
+    return this.showsError(control, this.submittedInvalid)
       ? `${Utilities.validationError(control, label, true) || ''}`
       : '';
   }
@@ -1466,7 +1476,7 @@ export class IndicatorDefinitionEditorComponent
     if (!control || control.valid || control.disabled) {
       return '';
     }
-    if (!(control.touched || this.submittedInvalid)) {
+    if (!this.showsError(control, this.submittedInvalid)) {
       return '';
     }
     if (SHORT_REQUIRED_BODY.includes(name) && control.hasError('required')) {

@@ -350,6 +350,13 @@ cm-indicator-definition-editor {
     padding: 0.75rem 1rem;
   }
 
+  // Long numerator/denominator lists scroll inside the card; the "Add indicator" footer stays visible.
+  .idd-rate-rows {
+    max-height: 18rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
   .idd-rate-card-footer {
     padding-top: 0.75rem;
   }
