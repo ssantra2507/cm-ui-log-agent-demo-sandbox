@@ -23,6 +23,8 @@ import { FormDefinitionService } from './form-definition.service';
 
 /** Legacy `UserFormDefinition` locks this RDE DB field's name (L-F7). */
 const RDE_EVENT_DATE_FIELD = 'Event Date';
+/** Row fields edited through `cm-comment` (Prompt / Instructions / HTML tabs). */
+const COMMENT_TEXT_FIELDS = ['DataEntryPrompt', 'CriteriaInstructions', 'HTMLCode'];
 @Injectable({
   providedIn: 'root',
 })
@@ -347,6 +349,35 @@ export class FieldTabService {
       termsToUse?.setValue('All', options);
     }
     return true;
+  }
+
+  /**
+   * Store the row's `cm-comment` texts (Prompt / Instructions / HTML) with bare `\n` line breaks.
+   *
+   * The server hands these back with `\r\n`, but a textarea's `.value` only ever reports `\n` — so a loaded
+   * value counted one character per line break more than the user can see: `cm-comment`'s counter read
+   * e.g. `32506/32500` and the row's `maxLength(32500)` failed until the first keystroke wrote the
+   * CR-free text back. Normalising on hydration makes the row, the counter and the textarea agree from
+   * the start, and is the same `\n`-only text an edited field already saves.
+   *
+   * The server also appends one line terminator to the stored text: a 32500-character prompt saved from
+   * here (no trailing break — the textarea caps at 32500) comes back as 32500 + `\r\n` and still loaded at
+   * `32501/32500`. Exactly one trailing break is dropped, so a break the user typed at the end survives.
+   *
+   * `emitEvent: false` is for the hydration callers, as with `applyDefaultDictionary`.
+   */
+  public normalizeCommentLineEndings(row, options: { emitEvent?: boolean } = {}): void {
+    COMMENT_TEXT_FIELDS.forEach((name) => {
+      const control = row?.get(name);
+      const value = control?.value;
+      if (typeof value !== 'string') {
+        return;
+      }
+      const normalized = value.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+      if (normalized !== value) {
+        control.setValue(normalized, options);
+      }
+    });
   }
 
   getCategoricalGroup(subItem): FormGroup {

@@ -1,53 +1,10 @@
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
 
-.focus-definition {
-  display: flex;
-  align-items: center;
-
-  input {
-    width: 100%;
-    background: transparent;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    -ms-appearance: none;
-    -o-appearance: none;
-    appearance: none;
-    position: relative;
-    bottom: 0.125rem;
-    padding-left: 0.313rem;
-  }
-  input:focus {
-    outline: 0;
-  }
-
-  .si-search:before {
-    height: 1rem !important;
-    width: 1rem !important;
-  }
-  .si-x:before {
-    height: 1rem !important;
-    width: 1rem !important;
-    background-color: $table-dropdown-item-color;
-  }
-  .focus-def-close {
-    width: 0rem;
-    top: 0.063rem;
-    right: 0.2rem;
-    cursor: pointer;
-  }
-  .focus-def-search {
-    color: var(--alloy-alias-color-background-strong);
-    position: relative;
-    border: none;
-    background-color: transparent;
-    padding: 0.375rem !important;
-    cursor: pointer;
-    bottom: 0.125rem !important;
-  }
-  &:before {
-    width: 1rem !important;
-  }
+// Icon layout (clear X + search) comes from the shared `.form-icon-wrapper` / `.form-icon` rules in
+// `cm-core/styles/controls.scss`, matching `cm-dictionary`.
+.form-icon-wrapper.focus-definition {
+  position: relative;
 }
 
 .drop-width {
