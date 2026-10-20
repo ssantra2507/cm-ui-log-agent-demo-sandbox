@@ -200,7 +200,12 @@
 // ⚙ Field options menu at the navigator's density — the pattern of the canvas's page-band Add field menu
 // (`report-canvas.component.scss`). sympl-contextual-menu renders unencapsulated, so its items take bodysm by re-pointing
 // the bodymd token they read, and its group headers (a hard-coded 1rem) match the "Search all fields" label.
+// Fixed, not Alloy's `absolute`: Floating UI then places it in viewport coordinates and flips against the viewport,
+// instead of against the page's nested scroll containers and fixed layout shell, which opened the menu away from its
+// settings button. Should an ancestor ever gain a transform / filter / contain (a fixed element's containing block),
+// Floating UI positions relative to that ancestor instead (`getOffsetParent` → `getContainingBlock`), so it still anchors.
 :host ::ng-deep sympl-contextual-menu.field-options-menu {
+  position: fixed;
   --alloy-alias-type-bodymd-size: var(--alloy-alias-type-bodysm-size);
 
   .sympl-contextual-menu__item__button {
