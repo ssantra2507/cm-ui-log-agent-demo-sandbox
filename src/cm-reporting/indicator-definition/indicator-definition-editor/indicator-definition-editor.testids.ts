@@ -56,8 +56,7 @@ export const IndicatorDefinitionEditorTestIds = {
    */
   numerator: 'indicator-definition-numerator',
   denominator: 'indicator-definition-denominator',
-  numeratorError: 'indicator-definition-numerator-error',
-  target: 'indicator-definition-target',
+  numeratorError: 'indicator-definition-numerator-error',  target: 'indicator-definition-target',
   targetError: 'indicator-definition-target-error',
   per: 'indicator-definition-per',
   perError: 'indicator-definition-per-error',
