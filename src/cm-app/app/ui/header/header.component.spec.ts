@@ -130,6 +130,8 @@ describe('HeaderComponent', () => {
     setCommentSidebarStatus: jasmine.createSpy('setCommentSidebarStatus'),
     setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
     isInterQualCommentInvalid: jasmine.createSpy('isInterQualCommentInvalid').and.returnValue(false),
+    isIndicatorDefinitionSettingsBlocked: jasmine.createSpy('isIndicatorDefinitionSettingsBlocked').and.returnValue(false),
+    requestIndicatorDefinitionAction: jasmine.createSpy('requestIndicatorDefinitionAction'),
     setReassignedReviewsSidebarStatus: jasmine.createSpy('setReassignedReviewsSidebarStatus'),
     setAssignmentRulesSidebarStatus: jasmine.createSpy('setAssignmentRulesSidebarStatus'),
     setSysRuleFunctionsSidebarStatus: jasmine.createSpy('setSysRuleFunctionsSidebarStatus'),
@@ -403,6 +405,16 @@ describe('HeaderComponent', () => {
       component.sidebarTogglerChange('Favorites');
       expect(sidebarCommentServiceMock.setCommentSidebarStatus).not.toHaveBeenCalled();
       expect(component.sidebarTogglerClicked.emit).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing, and re-surface the error, when Indicator Definition Settings has an error showing', () => {
+      sidebarCommentServiceMock.isIndicatorDefinitionSettingsBlocked.and.returnValue(true);
+      spyOn(component.sidebarTogglerClicked, 'emit');
+      component.sidebarTogglerChange('Favorites');
+      expect(sidebarCommentServiceMock.requestIndicatorDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
+      expect(sidebarCommentServiceMock.setCommentSidebarStatus).not.toHaveBeenCalled();
+      expect(component.sidebarTogglerClicked.emit).not.toHaveBeenCalled();
+      sidebarCommentServiceMock.isIndicatorDefinitionSettingsBlocked.and.returnValue(false);
     });
 
     it('should reset all sidebar statuses', () => {

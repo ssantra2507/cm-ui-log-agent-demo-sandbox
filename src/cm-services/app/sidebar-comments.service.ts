@@ -343,7 +343,9 @@ export class SidebarCommentsService {
 
   readonly #showIndicatorDefinitionSidebar = new BehaviorSubject<boolean>(false);
 
-  readonly #indicatorDefinitionDetails = new BehaviorSubject<IndicatorDefinitionSidebarDetails | null>(null);
+  #indicatorDefinitionCloseBlocked = false;
+
+  readonly #indicatorDefinitionDetails =new BehaviorSubject<IndicatorDefinitionSidebarDetails | null>(null);
 
   readonly #indicatorDefinitionAction = new Subject<IndicatorDefinitionSidebarAction>();
   readonly indicatorDefinitionAction$ = this.#indicatorDefinitionAction.asObservable();
@@ -689,6 +691,17 @@ export class SidebarCommentsService {
 
   getIndicatorDefinitionDetails(): Observable<IndicatorDefinitionSidebarDetails | null> {
     return this.#indicatorDefinitionDetails.asObservable();
+  }
+
+  /** True while the Indicator Definition Settings panel is open with an error showing. Lets callers outside the
+   * editor (the header's Favorites/Notifications toggler) refuse to swap the panel away, the same way the
+   * panel's own close is refused. */
+  isIndicatorDefinitionSettingsBlocked(): boolean {
+    return this.#showIndicatorDefinitionSidebar.value && this.#indicatorDefinitionCloseBlocked;
+  }
+
+  setIndicatorDefinitionCloseBlocked(blocked: boolean): void {
+    this.#indicatorDefinitionCloseBlocked = blocked;
   }
 
   setIndicatorDefinitionDetails(details: IndicatorDefinitionSidebarDetails | null): void {
