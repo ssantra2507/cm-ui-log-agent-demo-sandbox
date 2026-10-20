@@ -286,6 +286,16 @@ export class FieldNavigatorComponent {
   readonly optionsOpen = signal(false);
   /** Pixels, sized per open (`optionsMaxHeightFor`) so the menu never slides up under the fixed app header. Alloy appends `px`. */
   readonly optionsMaxHeight = signal(OPTIONS_MENU_MAX_PX);
+  /**
+   * The open menu's ⚙, as a 0/1-item list for the template's `@for … track`: each open gets a fresh menu element, removed
+   * on close. Alloy re-creates its Floating UI positioning on every render and can leave earlier instances running; on a
+   * reused element they keep writing `top` for previously clicked ⚙s (about once a second while those are scrolled out
+   * of view), so the menu jumped up and down (AB#1783065). A leftover now only writes to a detached element.
+   */
+  readonly openOptionsTarget = computed(() => {
+    const target = this.optionsTarget();
+    return this.optionsOpen() && target ? [target] : [];
+  });
   private readonly optionsContext = signal<{
     source: ReporTrackDataSource;
     sourcePath: ReporTrackDataSource[];

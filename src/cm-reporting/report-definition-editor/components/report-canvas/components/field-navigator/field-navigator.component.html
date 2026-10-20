@@ -164,8 +164,9 @@
     </div>
   </div>
 
-  <!-- The ⚙ field options: legacy's Fields-list right-click menu, its submenus as heading groups. -->
-  @if (optionsTarget(); as target) {
+  <!-- The ⚙ field options: legacy's Fields-list right-click menu, its submenus as heading groups. One element per open
+       (`openOptionsTarget`), so no earlier menu's positioning can move this one. -->
+  @for (target of openOptionsTarget(); track target) {
     <sympl-contextual-menu
       class="field-options-menu"
       aria-label="Field options"
