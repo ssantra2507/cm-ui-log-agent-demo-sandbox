@@ -415,6 +415,49 @@ describe('FieldTabService', () => {
       expect(seen).toEqual([]);
       expect(row.get('MidicDictionary')?.value?.OID).toBe(236);
     });
+
+    describe('Medical Records Definition (MRS)', () => {
+      beforeEach(() => {
+        service.functionCode = MidasFunctions.MRS;
+      });
+
+      it('fills the default dictionary on an empty MRS row', () => {
+        const row = rowFor('SELECT MULTIPLE');
+
+        expect(service.applyDefaultDictionary(row)).toBeTrue();
+        expect(row.get('MidicDictionary')?.value).toEqual({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' });
+      });
+
+      it('does NOT set DictTermsToUse to All — MRS has no Terms picker', () => {
+        const row = rowFor('SELECT MULTIPLE');
+
+        service.applyDefaultDictionary(row);
+
+        expect(row.get('DictTermsToUse')?.value).toBeNull();
+      });
+
+      it('leaves an existing DictTermsToUse value untouched', () => {
+        const row = rowFor('SELECT SINGLE', '', 'Selected');
+
+        service.applyDefaultDictionary(row);
+
+        expect(row.get('DictTermsToUse')?.value).toBe('Selected');
+      });
+    });
+
+    describe('non-MRS function codes (FD/RDE*/ESD) — unchanged behavior', () => {
+      beforeEach(() => {
+        service.functionCode = MidasFunctions.FD;
+      });
+
+      it('still sets DictTermsToUse to All on an empty row', () => {
+        const row = rowFor('SELECT MULTIPLE');
+
+        service.applyDefaultDictionary(row);
+
+        expect(row.get('DictTermsToUse')?.value).toBe('All');
+      });
+    });
   });
 
   // ─── normalizeCommentLineEndings ──────────────────────────────────────────
@@ -625,6 +668,43 @@ describe('FieldTabService', () => {
 
       it('should not require SubCriteria when DictTermsToUse is not Selected', () => {
         expect(host('All', 'SubCriteria', {}).hasError('required')).toBeFalse();
+      });
+
+      describe('Medical Records Definition (MRS) — Subcriteria is optional', () => {
+        beforeEach(() => {
+          service.functionCode = MidasFunctions.MRS;
+        });
+
+        it('does NOT require SubCriteria even when DictTermsToUse is Selected', () => {
+          const array = host('Selected', 'SubCriteria', { SubCriteria: [{}] });
+          expect(array.hasError('required')).toBeFalse();
+        });
+
+        it('does NOT require SubCriteriaBeginWith even when DictTermsToUse is BeginEnd', () => {
+          const array = host('BeginEnd', 'SubCriteriaBeginWith', {});
+          expect(array.hasError('required')).toBeFalse();
+        });
+
+        it('does NOT require SubCriteriaEndWith even when DictTermsToUse is BeginEnd', () => {
+          const array = host('BeginEnd', 'SubCriteriaEndWith', {});
+          expect(array.hasError('required')).toBeFalse();
+        });
+      });
+
+      describe('non-MRS (FD/RDE*/ESD) — unchanged required logic', () => {
+        beforeEach(() => {
+          service.functionCode = MidasFunctions.FD;
+        });
+
+        it('still requires SubCriteria when DictTermsToUse is Selected', () => {
+          const array = host('Selected', 'SubCriteria', { SubCriteria: [{}] });
+          expect(array.hasError('required')).toBeTrue();
+        });
+
+        it('still requires SubCriteriaBeginWith when DictTermsToUse is BeginEnd', () => {
+          const array = host('BeginEnd', 'SubCriteriaBeginWith', {});
+          expect(array.hasError('required')).toBeTrue();
+        });
       });
     });
   });

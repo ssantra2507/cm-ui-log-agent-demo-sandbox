@@ -246,6 +246,51 @@ describe('ResponseTypeSubtabConfigComponent', () => {
         expect(formDefinitionService.getResponseTypeSubtabConfig).toHaveBeenCalledWith(MidasFunctions.RDEDP, true);
       });
     });
+
+    describe('isMrs flag', () => {
+      const setRouteCode = (code: string) => {
+        (TestBed.inject(ActivatedRoute).snapshot as { paramMap: ParamMap }).paramMap = convertToParamMap({
+          FunctionCode: code,
+        });
+      };
+
+      it('should set isMrs to true when functionCode is MRS', () => {
+        setRouteCode(MidasFunctions.MRS);
+        component.defGridRowData = new FormGroup({});
+        spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+        spyOn<any>(component, 'checkMandatoryField');
+
+        component.ngOnInit();
+
+        expect(component.isMrs).toBeTrue();
+        expect(component['isRDE']).toBeFalse();
+      });
+
+      it('should set isMrs to false when functionCode is FD', () => {
+        setRouteCode(MidasFunctions.FD);
+        fieldTabService.formType = 'QM';
+        component.defGridRowData = new FormGroup({});
+        spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+        spyOn<any>(component, 'checkMandatoryField');
+
+        component.ngOnInit();
+
+        expect(component.isMrs).toBeFalse();
+      });
+
+      it('should set isMrs to false when functionCode is RDEDR', () => {
+        setRouteCode(MidasFunctions.RDEDR);
+        component.defGridRowData = new FormGroup({});
+        spyOn(rdeService, 'getRDEFormTypeMandatoryFields').and.returnValue([]);
+        spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+        spyOn<any>(component, 'checkMandatoryField');
+
+        component.ngOnInit();
+
+        expect(component.isMrs).toBeFalse();
+        expect(component['isRDE']).toBeTrue();
+      });
+    });
   });
 
   describe('updateResponseTab', () => {
@@ -840,6 +885,126 @@ describe('ResponseTypeSubtabConfigComponent', () => {
 
       expect(fieldTabService.tabvalid.next).toHaveBeenCalledWith(true);
       expect(component.tabSelect).toHaveBeenCalled();
+    });
+
+    describe('Medical Records Definition (MRS) — no Subcriteria warning', () => {
+      beforeEach(() => {
+        component.isMrs = true;
+      });
+
+      it('should NOT show modal for empty Subcriteria with Selected term', () => {
+        const mockFormGroup = new FormGroup({
+          DictTermsToUse: new FormControl('Selected'),
+          Criteria: new FormControl('TestCriteria'),
+          SubCriteria: new FormArray([
+            new FormGroup({
+              SubCriteria: new FormControl({}),
+            }),
+          ]),
+        });
+        component.defGridRowData = mockFormGroup;
+        component['selectedTerm'] = true;
+
+        const showSpy = spyOn(modalService, 'show');
+        spyOn(component, 'tabSelect');
+        spyOn(fieldTabService.tabvalid, 'next');
+
+        component.selectMultple();
+
+        expect(showSpy).not.toHaveBeenCalled();
+        expect(component.tabSelect).toHaveBeenCalled();
+        expect(fieldTabService.tabvalid.next).toHaveBeenCalledWith(false);
+      });
+
+      it('should NOT show modal for empty Subcriteria with BeginEnd term', () => {
+        const mockFormGroup = new FormGroup({
+          DictTermsToUse: new FormControl('BeginEnd'),
+          Criteria: new FormControl('TestCriteria'),
+          SubCriteriaBeginWith: new FormArray([
+            new FormGroup({
+              SubCriteriaBeginWith: new FormControl({}),
+            }),
+          ]),
+          SubCriteriaEndWith: new FormArray([
+            new FormGroup({
+              SubCriteriaEndWith: new FormControl({}),
+            }),
+          ]),
+        });
+        component.defGridRowData = mockFormGroup;
+        component['selectedTerm'] = true;
+
+        const showSpy = spyOn(modalService, 'show');
+        spyOn(component, 'tabSelect');
+        spyOn(fieldTabService.tabvalid, 'next');
+
+        component.selectMultple();
+
+        expect(showSpy).not.toHaveBeenCalled();
+        expect(component.tabSelect).toHaveBeenCalled();
+        expect(fieldTabService.tabvalid.next).toHaveBeenCalledWith(false);
+      });
+    });
+
+    describe('non-MRS (FD) — unchanged Subcriteria warning', () => {
+      beforeEach(() => {
+        component.isMrs = false;
+      });
+
+      it('should still show modal for empty Subcriteria with Selected term', () => {
+        const mockFormGroup = new FormGroup({
+          DictTermsToUse: new FormControl('Selected'),
+          Criteria: new FormControl('TestCriteria'),
+          Mandatory: new FormControl(false),
+          ResponseValidation: new FormGroup({
+            Name: new FormControl('TEXT'),
+          }),
+          SubCriteria: new FormArray([
+            new FormGroup({
+              SubCriteria: new FormControl({}),
+            }),
+          ]),
+          subTabKey: new FormControl(''),
+        });
+        component.defGridRowData = mockFormGroup;
+        component['selectedTerm'] = true;
+
+        spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({
+          initialState: {},
+          ignoreBackdropClick: false,
+        } as any);
+        const showSpy = spyOn(modalService, 'show').and.returnValue({ hide: jasmine.createSpy('hide') } as any);
+
+        component.selectMultple();
+
+        expect(showSpy).toHaveBeenCalled();
+      });
+
+      it('should still show modal for empty Subcriteria with BeginEnd term', () => {
+        const mockFormGroup = new FormGroup({
+          DictTermsToUse: new FormControl('BeginEnd'),
+          Criteria: new FormControl('TestCriteria'),
+          SubCriteriaBeginWith: new FormArray([
+            new FormGroup({
+              SubCriteriaBeginWith: new FormControl({}),
+            }),
+          ]),
+          SubCriteriaEndWith: new FormArray([
+            new FormGroup({
+              SubCriteriaEndWith: new FormControl({}),
+            }),
+          ]),
+        });
+        component.defGridRowData = mockFormGroup;
+        component['selectedTerm'] = true;
+
+        spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({} as any);
+        const showSpy = spyOn(modalService, 'show').and.returnValue({} as any);
+
+        component.selectMultple();
+
+        expect(showSpy).toHaveBeenCalled();
+      });
     });
   });
 

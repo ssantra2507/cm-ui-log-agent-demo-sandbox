@@ -293,7 +293,7 @@
           [detachFromBody]="true"
           [readonly]="isInquiryMode() || isRowLocked(cell.data)"
           [attr.data-testid]="'fields-tab-v2-providertype-' + cell.rowIndex"
-          (changed)="markRowEdited(cell.data)"
+          (changed)="onProviderTypeChanged(cell.data)"
           (cleared)="markRowEdited(cell.data)"
         ></cm-dictionary>
         } @else {

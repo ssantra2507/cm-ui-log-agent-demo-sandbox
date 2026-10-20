@@ -237,6 +237,116 @@ describe('ResponseSelectMultipleComponent', () => {
       expect(mockFormGroup.get('DictTermsToUse').value).toBe('Selected');
       expect(component.previousValue).toBe('Selected');
     });
+
+    describe('Medical Records Definition (MRS) — no clearing per Terms mode', () => {
+      beforeEach(() => {
+        component.isMrs = true;
+      });
+
+      it('should NOT clear Subcriteria when DictTermsToUse is All', () => {
+        const mockFormGroup = new FormGroup({
+          DictTermsToUse: new FormControl('All'),
+          SubCriteriaBeginWith: new FormArray([
+            new FormGroup({
+              SubCriteriaBeginWith: new FormControl({ Name: 'BeginTerm', OID: 1, Code: '' }),
+            }),
+          ]),
+          SubCriteriaEndWith: new FormArray([
+            new FormGroup({
+              SubCriteriaEndWith: new FormControl({ Name: 'EndTerm', OID: 2, Code: '' }),
+            }),
+          ]),
+          SubCriteria: new FormArray([
+            new FormGroup({
+              SubCriteria: new FormControl({ Name: 'SubTerm', OID: 3, Code: '' }),
+            }),
+          ]),
+          MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
+        });
+
+        component.definitionGridData = mockFormGroup;
+        spyOn(fieldTabService.selectTerm, 'next');
+        spyOn(component, 'procedureChanged');
+
+        component.ngOnInit();
+
+        // Subcriteria arrays are NOT cleared
+        expect(mockFormGroup.get('SubCriteriaBeginWith').value[0].SubCriteriaBeginWith.Name).toBe('BeginTerm');
+        expect(mockFormGroup.get('SubCriteriaEndWith').value[0].SubCriteriaEndWith.Name).toBe('EndTerm');
+        expect(mockFormGroup.get('SubCriteria').value[0].SubCriteria.Name).toBe('SubTerm');
+      });
+
+      it('should NOT clear BeginEnd arrays when DictTermsToUse is Selected', () => {
+        const mockFormGroup = new FormGroup({
+          DictTermsToUse: new FormControl('Selected'),
+          SubCriteriaBeginWith: new FormArray([
+            new FormGroup({
+              SubCriteriaBeginWith: new FormControl({ Name: 'BeginTerm', OID: 1, Code: '' }),
+            }),
+          ]),
+          SubCriteriaEndWith: new FormArray([
+            new FormGroup({
+              SubCriteriaEndWith: new FormControl({ Name: 'EndTerm', OID: 2, Code: '' }),
+            }),
+          ]),
+          SubCriteria: new FormArray([
+            new FormGroup({
+              SubCriteria: new FormControl({ Name: 'SubTerm', OID: 3, Code: '' }),
+            }),
+          ]),
+          MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
+        });
+
+        component.definitionGridData = mockFormGroup;
+        spyOn(fieldTabService.selectTerm, 'next');
+        spyOn(component, 'procedureChanged');
+
+        component.ngOnInit();
+
+        // BeginWith and EndWith arrays are NOT cleared
+        expect(mockFormGroup.get('SubCriteriaBeginWith').value[0].SubCriteriaBeginWith.Name).toBe('BeginTerm');
+        expect(mockFormGroup.get('SubCriteriaEndWith').value[0].SubCriteriaEndWith.Name).toBe('EndTerm');
+      });
+    });
+
+    describe('non-MRS (FD) — unchanged clearing logic', () => {
+      beforeEach(() => {
+        component.isMrs = false;
+      });
+
+      it('should still clear Subcriteria arrays when DictTermsToUse is All', () => {
+        const mockFormGroup = new FormGroup({
+          DictTermsToUse: new FormControl('All'),
+          SubCriteriaBeginWith: new FormArray([
+            new FormGroup({
+              SubCriteriaBeginWith: new FormControl({ Name: 'BeginTerm', OID: 1, Code: '' }),
+            }),
+          ]),
+          SubCriteriaEndWith: new FormArray([
+            new FormGroup({
+              SubCriteriaEndWith: new FormControl({ Name: 'EndTerm', OID: 2, Code: '' }),
+            }),
+          ]),
+          SubCriteria: new FormArray([
+            new FormGroup({
+              SubCriteria: new FormControl({ Name: 'SubTerm', OID: 3, Code: '' }),
+            }),
+          ]),
+          MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
+        });
+
+        component.definitionGridData = mockFormGroup;
+        spyOn(fieldTabService.selectTerm, 'next');
+        spyOn(component, 'procedureChanged');
+
+        component.ngOnInit();
+
+        // Subcriteria arrays ARE cleared
+        expect(mockFormGroup.get('SubCriteriaBeginWith').value[0].SubCriteriaBeginWith as unknown).toEqual({});
+        expect(mockFormGroup.get('SubCriteriaEndWith').value[0].SubCriteriaEndWith as unknown).toEqual({});
+        expect(mockFormGroup.get('SubCriteria').value[0].SubCriteria as unknown).toEqual({});
+      });
+    });
   });
 
   describe('selectTerms', () => {
@@ -688,6 +798,94 @@ describe('ResponseSelectMultipleComponent', () => {
       const control = new FormControl('test');
       const result = component.validationError(control);
       expect(result).toBeDefined();
+    });
+  });
+
+  describe('isDictionaryReadonly', () => {
+    it('should return true when LocationToStore is set', () => {
+      component.definitionGridData = new FormGroup({
+        LocationToStore: new FormControl('36;2'),
+        Saved: new FormControl(false),
+      });
+      component.isMrs = false;
+
+      expect(component.isDictionaryReadonly).toBeTrue();
+    });
+
+    it('should return false when LocationToStore is empty', () => {
+      component.definitionGridData = new FormGroup({
+        LocationToStore: new FormControl(''),
+        Saved: new FormControl(false),
+      });
+      component.isMrs = false;
+
+      expect(component.isDictionaryReadonly).toBeFalse();
+    });
+
+    describe('Medical Records Definition (MRS)', () => {
+      beforeEach(() => {
+        component.isMrs = true;
+      });
+
+      it('should return true when Saved is true', () => {
+        component.definitionGridData = new FormGroup({
+          LocationToStore: new FormControl(''),
+          Saved: new FormControl(true),
+        });
+
+        expect(component.isDictionaryReadonly).toBeTrue();
+      });
+
+      it('should return false when Saved is false', () => {
+        component.definitionGridData = new FormGroup({
+          LocationToStore: new FormControl(''),
+          Saved: new FormControl(false),
+        });
+
+        expect(component.isDictionaryReadonly).toBeFalse();
+      });
+
+      it('should return false when Saved is null/empty (copied row)', () => {
+        component.definitionGridData = new FormGroup({
+          LocationToStore: new FormControl(''),
+          Saved: new FormControl(null),
+        });
+
+        expect(component.isDictionaryReadonly).toBeFalse();
+      });
+
+      it('should return true when both LocationToStore and Saved are set', () => {
+        component.definitionGridData = new FormGroup({
+          LocationToStore: new FormControl('36;2'),
+          Saved: new FormControl(true),
+        });
+
+        expect(component.isDictionaryReadonly).toBeTrue();
+      });
+    });
+
+    describe('non-MRS (FD) — Saved alone does not lock', () => {
+      beforeEach(() => {
+        component.isMrs = false;
+      });
+
+      it('should return false when only Saved is true without LocationToStore', () => {
+        component.definitionGridData = new FormGroup({
+          LocationToStore: new FormControl(''),
+          Saved: new FormControl(true),
+        });
+
+        expect(component.isDictionaryReadonly).toBeFalse();
+      });
+
+      it('should return true when LocationToStore is set even if Saved is false', () => {
+        component.definitionGridData = new FormGroup({
+          LocationToStore: new FormControl('36;2'),
+          Saved: new FormControl(false),
+        });
+
+        expect(component.isDictionaryReadonly).toBeTrue();
+      });
     });
   });
 
