@@ -764,10 +764,17 @@ export class ReportDefinitionEditorComponent
     this.sourceTrees.set(new Map());
     this.loadSourceTrees();
 
-    // Clear formula library cache so it reloads for this report's data sources
-    this.formulaLibraryCacheKey = '';
-    this.libraryFormulas.set([]);
-    this.libraryCollections.set([]);
+    // A Save that stays open reacquires THIS SAME report's lock (`reacquire`) — nothing about its formulas or
+    // collections changed just by saving, so the already-loaded library is left alone (same as the Document
+    // editor, which never touches it on save). `loadFormulaLibrary`'s own cache key (sources + kind) already
+    // refetches on its own next time it runs if sources genuinely changed. A different report opening into
+    // this instance (`!reacquire`, e.g. another pill) must not show over the previous report's stale list —
+    // only that path forces the clear.
+    if (!reacquire) {
+      this.formulaLibraryCacheKey = '';
+      this.libraryFormulas.set([]);
+      this.libraryCollections.set([]);
+    }
     if (report.Message) {
       // `WellBabyCheck^mmReporTrack` messages (e.g. a data source that no longer exists) — shown verbatim.
       this.toastService.genericToast(report.Message, '', 'warning');

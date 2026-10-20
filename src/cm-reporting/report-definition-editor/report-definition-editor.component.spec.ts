@@ -689,6 +689,41 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to load formulas', '');
     });
 
+    /** Save (staying open) reloads the definition with `reacquire: true` to retake the lock Save released —
+     *  but nothing about the formulas or collections changed just by saving. A prior fix force-refetched the
+     *  library on reacquire so an open panel would not go blank; this is tighter — reacquiring the SAME
+     *  report's lock must not touch the library at all, loaded or not, same as the Document editor's save
+     *  (which never calls back into its formula library). */
+    it('leaves an already-loaded library untouched across a reacquire reload (Save staying open)', () => {
+      reportingService.getAvailableFormulas.and.returnValue(of([{ OID: 1, DisplayName: 'Age' }]));
+      reportingService.getColumnCollections.and.returnValue(of([]));
+      component.togglePanel('formulas');
+      expect(component.libraryFormulas().length).toBe(1);
+
+      reportingService.getAvailableFormulas.calls.reset();
+      editorService.load.and.returnValue(
+        of({ Name: 'My Report', ReportStyle: 0, LockID: 5, DataSources: [patientDs] } as never)
+      );
+      component['loadDefinition']('My Report', true);
+
+      expect(reportingService.getAvailableFormulas).not.toHaveBeenCalled();
+      expect(component.libraryFormulas().length).toBe(1);
+    });
+
+    it('still clears a stale library when a genuinely different report loads (not a reacquire)', () => {
+      reportingService.getAvailableFormulas.and.returnValue(of([{ OID: 1, DisplayName: 'Age' }]));
+      reportingService.getColumnCollections.and.returnValue(of([]));
+      component.loadFormulaLibrary();
+      expect(component.libraryFormulas().length).toBe(1);
+
+      editorService.load.and.returnValue(
+        of({ Name: 'Other Report', ReportStyle: 0, LockID: 5, DataSources: [patientDs] } as never)
+      );
+      component['loadDefinition']('Other Report', false);
+
+      expect(component.libraryFormulas()).toEqual([]);
+    });
+
     it('follows the active band: Details = detail, any other band = group, refetching only while visible', () => {
       const load = spyOn(component, 'loadFormulaLibrary');
       component.onActiveSectionChanged('Details');
