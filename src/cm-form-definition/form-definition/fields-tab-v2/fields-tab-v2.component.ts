@@ -2962,6 +2962,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
       row.get('Active')?.setValue(checked);
     }
+    // The row's own toggle raises the save-time reporting-templates warning, not just a cascade onto
+    // members (`cascadeActiveValue` no-ops for a plain field). Legacy `UserFormDefinition.vb:19274-19277`
+    // sets `mbWarnAboutADHOC` on any Active change; only a saved definition warns (`If Not mbAddNew`).
+    if (this.formOID > 0) {
+      this.formDefinitionService.fieldActiveStatusChanged = true;
+    }
     this.markRowEdited(row);
     this.selectDeselectActiveItem(row);
   }
