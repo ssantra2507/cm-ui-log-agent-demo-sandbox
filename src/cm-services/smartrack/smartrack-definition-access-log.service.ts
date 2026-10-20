@@ -5,7 +5,7 @@ import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService, CoreService, OpenitemsService } from 'src/cm-services/public-api';
 
-export interface IndicatorAccessSession {
+export interface SmarTrackDefinitionAccessSession {
   functionCode: MidasFunctions;
   id: number;
   closed: boolean;
@@ -13,18 +13,19 @@ export interface IndicatorAccessSession {
 }
 
 interface PillAccessSession {
-  session: IndicatorAccessSession;
+  session: SmarTrackDefinitionAccessSession;
   live: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
-export class IndicatorAccessLogService {
+export class SmarTrackDefinitionAccessLogService {
   private readonly accessLogService = inject(AccessLogService);
   private readonly coreService = inject(CoreService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly openItemsService = inject(OpenitemsService);
   private readonly pills = new Map<number, PillAccessSession>();
-  private handedOff: IndicatorAccessSession | null = null;
+  /** A session handed from a landing to the editor pill it opens, one per function code (STDF / STDW). */
+  private readonly handedOff = new Map<MidasFunctions, SmarTrackDefinitionAccessSession>();
 
   constructor() {
     this.openItemsService.pillCloseEvent.subscribe((event) => {
@@ -35,7 +36,7 @@ export class IndicatorAccessLogService {
     });
   }
 
-  open(functionCode: MidasFunctions): IndicatorAccessSession {
+  open(functionCode: MidasFunctions): SmarTrackDefinitionAccessSession {
     const session = this.resume(functionCode, 0);
     if (!this.isLoggedIn()) {
       return session;
@@ -59,7 +60,7 @@ export class IndicatorAccessLogService {
     return session;
   }
 
-  restore(pillId: number, functionCode: MidasFunctions, storedId: number): IndicatorAccessSession | null {
+  restore(pillId: number, functionCode: MidasFunctions, storedId: number): SmarTrackDefinitionAccessSession | null {
     const pill = this.pills.get(pillId);
     if (pill && !pill.session.closed) {
       return pill.session;
@@ -67,7 +68,7 @@ export class IndicatorAccessLogService {
     return storedId > 0 ? this.resume(functionCode, storedId) : null;
   }
 
-  close(session: IndicatorAccessSession | null, dataSaved: boolean): void {
+  close(session: SmarTrackDefinitionAccessSession | null, dataSaved: boolean): void {
     if (!session || session.closed) {
       return;
     }
@@ -77,7 +78,7 @@ export class IndicatorAccessLogService {
     this.postExit(session);
   }
 
-  attach(pillId: number, session: IndicatorAccessSession | null): void {
+  attach(pillId: number, session: SmarTrackDefinitionAccessSession | null): void {
     if (session && !session.closed) {
       this.pills.set(pillId, { session, live: true });
     } else {
@@ -92,22 +93,26 @@ export class IndicatorAccessLogService {
     }
   }
 
-  handOff(session: IndicatorAccessSession | null): void {
+  /** Hands a session to the next page of the same function code (landing → editor pill). */
+  handOff(session: SmarTrackDefinitionAccessSession | null): void {
     this.forget(session);
-    this.handedOff = session;
+    if (session) {
+      this.handedOff.set(session.functionCode, session);
+    }
   }
 
-  takeHandOff(): IndicatorAccessSession | null {
-    const session = this.handedOff;
-    this.handedOff = null;
+  /** Takes the session handed off for `functionCode`, once; null when there is none or it was closed meanwhile. */
+  takeHandOff(functionCode: MidasFunctions): SmarTrackDefinitionAccessSession | null {
+    const session = this.handedOff.get(functionCode) ?? null;
+    this.handedOff.delete(functionCode);
     return session && !session.closed ? session : null;
   }
 
-  private resume(functionCode: MidasFunctions, id: number): IndicatorAccessSession {
+  private resume(functionCode: MidasFunctions, id: number): SmarTrackDefinitionAccessSession {
     return { functionCode, id, closed: false, dataSaved: false };
   }
 
-  private forget(session: IndicatorAccessSession | null): void {
+  private forget(session: SmarTrackDefinitionAccessSession | null): void {
     this.pills.forEach((pill, pillId) => {
       if (pill.session === session) {
         this.pills.delete(pillId);
@@ -115,7 +120,7 @@ export class IndicatorAccessLogService {
     });
   }
 
-  private postExit(session: IndicatorAccessSession): void {
+  private postExit(session: SmarTrackDefinitionAccessSession): void {
     if (!(session.id > 0) || !this.isLoggedIn()) {
       return;
     }

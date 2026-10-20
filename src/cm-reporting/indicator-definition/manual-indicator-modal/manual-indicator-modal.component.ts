@@ -49,7 +49,11 @@ import {
   ManualIndicatorDraft,
   ManualIndicatorErrors,
 } from 'src/cm-model/indicator-definition';
-import { IndicatorHeaderChecks, patternValidator } from '../indicator-header-checks';
+import {
+  INDICATOR_HEADER_MSG,
+  patternValidator,
+  SmarTrackDefinitionHeaderChecks,
+} from 'src/cm-core/classes/smartrack-definition-header-checks';
 import { ManualIndicatorDialogComponent } from '../manual-indicator-dialog/manual-indicator-dialog.component';
 import { ManualIndicatorModalTestIds } from './manual-indicator-modal.testids';
 
@@ -59,7 +63,7 @@ const DELETE_CONFIRM_MSG = 'Delete this indicator and all of its summary data?';
 /**
  * Indicator Definition (STDF) — Manual Entry, as a modal over the landing pill (no pill of its own).
  *
- * Owns the Manual Indicator's form, header checks ({@link IndicatorHeaderChecks}), restrictions and the
+ * Owns the Manual Indicator's form, header checks ({@link SmarTrackDefinitionHeaderChecks}), restrictions and the
  * `SmarTrackDefnSet` save handshake; {@link ManualIndicatorDialogComponent} draws it. The host renders this
  * while the modal is open and removes it on {@link closed}.
  *
@@ -132,10 +136,13 @@ export class ManualIndicatorModalComponent implements OnInit {
   /** 15.10b: the loaded record; the save payload is spread over it so members the modal does not render survive. */
   private baseRecord: SmarTrackRules | null = null;
 
-  protected readonly checks = new IndicatorHeaderChecks({
+  protected readonly checks = new SmarTrackDefinitionHeaderChecks({
     header: () => this.headerForm,
     oid: () => this.recordOid(),
-    indicatorService: this.indicatorService,
+    checkName: (name, oid) => this.indicatorService.indicatorDefnNameCheck(name, oid),
+    checkCode: (code, oid) => this.indicatorService.indicatorDefnCodeCheck(code, oid),
+    checkTitle: (title, oid) => this.indicatorService.indicatorDefnTitleCheck(title, oid),
+    messages: INDICATOR_HEADER_MSG,
     dictionaryService: inject(DictionaryService),
     askYesNo: (message) => this.askYesNo(message),
     changed: () => this.cd.markForCheck(),

@@ -17,12 +17,12 @@ import {
   IndicatorSettingsSidebarDetails,
 } from 'src/cm-model/indicator-definition';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { IndicatorDefinitionSidebarComponent } from './indicator-definition-sidebar.component';
+import { SmarTrackDefinitionSidebarComponent } from './smartrack-definition-sidebar.component';
 import { TruncationCheckDirective } from 'src/cm-core/directives/truncation-check.directive';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 
 @Directive({
-  selector: 'cm-dictionary[formControlName], cm-text[formControlName], cm-comment[formControlName]',
+  selector: 'cm-dictionary[formControlName], cm-text[formControlName], cm-comment[formControlName], sympl-check-box[formControlName]',
   standalone: true,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubValueAccessorDirective), multi: true }],
 })
@@ -38,9 +38,9 @@ class StubValueAccessorDirective implements ControlValueAccessor {
   registerOnTouched(): void {}
 }
 
-describe('IndicatorDefinitionSidebarComponent', () => {
-  let fixture: ComponentFixture<IndicatorDefinitionSidebarComponent>;
-  let component: IndicatorDefinitionSidebarComponent;
+describe('SmarTrackDefinitionSidebarComponent', () => {
+  let fixture: ComponentFixture<SmarTrackDefinitionSidebarComponent>;
+  let component: SmarTrackDefinitionSidebarComponent;
   let details$: BehaviorSubject<IndicatorDefinitionSidebarDetails | null>;
   let sidebarService: jasmine.SpyObj<SidebarCommentsService>;
 
@@ -109,16 +109,16 @@ describe('IndicatorDefinitionSidebarComponent', () => {
   beforeEach(async () => {
     details$ = new BehaviorSubject<IndicatorDefinitionSidebarDetails | null>(null);
     sidebarService = jasmine.createSpyObj<SidebarCommentsService>('SidebarCommentsService', [
-      'getIndicatorDefinitionDetails',
-      'requestIndicatorDefinitionAction',
+      'getSmarTrackDefinitionDetails',
+      'requestSmarTrackDefinitionAction',
     ]);
-    sidebarService.getIndicatorDefinitionDetails.and.returnValue(details$.asObservable());
+    sidebarService.getSmarTrackDefinitionDetails.and.returnValue(details$.asObservable());
 
     await TestBed.configureTestingModule({
-      imports: [IndicatorDefinitionSidebarComponent],
+      imports: [SmarTrackDefinitionSidebarComponent],
       providers: [{ provide: SidebarCommentsService, useValue: sidebarService }],
     })
-      .overrideComponent(IndicatorDefinitionSidebarComponent, {
+      .overrideComponent(SmarTrackDefinitionSidebarComponent, {
         set: {
           imports: [
             CommonModule,
@@ -132,16 +132,16 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       })
       .compileComponents();
 
-    fixture = TestBed.createComponent(IndicatorDefinitionSidebarComponent);
+    fixture = TestBed.createComponent(SmarTrackDefinitionSidebarComponent);
     component = fixture.componentInstance;
     render();
   });
 
   it('renders nothing until details arrive', () => {
-    expect(component.details).toBeNull();
-    expect(component.settings).toBeNull();
-    expect(component.sections).toEqual([]);
-    expect(component.dividedAfter).toBe(-1);
+    expect(component.details()).toBeNull();
+    expect(component.settings()).toBeNull();
+    expect(component.sections()).toEqual([]);
+    expect(component.dividedAfter()).toBe(-1);
     expect(query('indicator-definition-sidebar')).toBeNull();
   });
 
@@ -150,9 +150,9 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     details$.next(details);
     render();
 
-    expect(component.settings).toBe((details as any).settings);
-    expect(component.sections).toEqual([]);
-    expect(component.dividedAfter).toBe(-1);
+    expect(component.settings()).toBe((details as any).settings);
+    expect(component.sections()).toEqual([]);
+    expect(component.dividedAfter()).toBe(-1);
     expect(query('indicator-definition-sidebar-title')?.textContent?.trim()).toBe('Settings');
     expect(query('indicator-definition-settings')).not.toBeNull();
     expect(query('indicator-definition-restriction-multiselect')).not.toBeNull();
@@ -247,9 +247,9 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     details$.next(summaryDetails);
     render();
 
-    expect(component.settings).toBeNull();
-    expect(component.sections).toBe((summaryDetails as any).sections);
-    expect(component.dividedAfter).toBe(0);
+    expect(component.settings()).toBeNull();
+    expect(component.sections()).toBe((summaryDetails as any).sections);
+    expect(component.dividedAfter()).toBe(0);
     expect(query('indicator-definition-summary').textContent).toContain('Line 1');
     expect(query('indicator-definition-summary').textContent).toContain('No denominator');
     expect(fixture.nativeElement.querySelector('.idsb-divided')).not.toBeNull();
@@ -283,8 +283,8 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       render();
 
       const first = query('indicator-definition-rule-summary-item-0');
-      expect(component.rule).not.toBeNull();
-      expect(component.sections).toEqual([]);
+      expect(component.rule()).not.toBeNull();
+      expect(component.sections()).toEqual([]);
       expect(first.querySelector('.idsb-chip--field').textContent.trim()).toBe('Encounter: Event type');
       expect(first.querySelector('.idsb-chip--verb').textContent.trim()).toBe('has a value of');
       expect(first.querySelectorAll('.idsb-chip-or').length).toBe(1);
@@ -402,7 +402,7 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       query('indicator-definition-rule-summary-item-0').dispatchEvent(enter);
 
       expect(enter.defaultPrevented).toBeTrue();
-      expect(sidebarService.requestIndicatorDefinitionAction.calls.allArgs()).toEqual([
+      expect(sidebarService.requestSmarTrackDefinitionAction.calls.allArgs()).toEqual([
         [{ type: 'navigate', index: 1 }],
         [{ type: 'navigate', index: 0 }],
       ]);
@@ -415,7 +415,7 @@ describe('IndicatorDefinitionSidebarComponent', () => {
 
     query('indicator-definition-sidebar-close').click();
 
-    expect(sidebarService.requestIndicatorDefinitionAction.calls.allArgs()).toEqual([[{ type: 'close' }]]);
+    expect(sidebarService.requestSmarTrackDefinitionAction.calls.allArgs()).toEqual([[{ type: 'close' }]]);
     expect(query('indicator-definition-settings-apply')).toBeNull();
     expect(query('indicator-definition-settings-cancel')).toBeNull();
     expect(fixture.nativeElement.querySelector('.idsb-footer')).toBeNull();
@@ -565,10 +565,58 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     });
   });
 
+  it('routes a worklist-settings view to its own branch, not the Indicator ones', () => {
+    const form = new FormGroup({
+      AccessFunction: new FormControl(null),
+      ReferenceDate: new FormControl(null),
+      FollowupDays: new FormControl(''),
+      FollowupAttribute: new FormControl(''),
+      SampleRate: new FormControl('100'),
+      AllowRemove: new FormControl(true),
+      AppearMoreThanOnce: new FormControl(false),
+      AutoComplete: new FormControl(false),
+      Instructions: new FormControl(''),
+      Notes: new FormControl(''),
+    });
+    const settings = {
+      form,
+      functionCode: 'STDW',
+      readOnly: false,
+      showErrors: false,
+      revealTick: 0,
+      showAccessFunction: true,
+      accessFunctionRequired: true,
+      defaultFunctionFilter: 'SmarTrackDefnDefaultFunctions',
+      showReferenceDate: true,
+      showFollowup: true,
+      followupAttributeOptions: [],
+      followupAttribute: '',
+      removeDisabled: false,
+      dupsDisabled: false,
+      showAutoComplete: true,
+      showInstructions: true,
+      secureInstructions: true,
+      secureOverride: false,
+      notesMaxLength: 32500,
+      instructionsMaxLength: 32500,
+    };
+    details$.next({ view: 'worklist-settings', title: 'Settings', settings } as any);
+    render();
+    expect(component.worklistSettings()?.form).toBe(form);
+    expect(component.settings()).toBeNull();
+    expect(component.rule()).toBeNull();
+    expect(component.sections()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('[data-testid="indicator-definition-summary"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="indicator-definition-settings"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="worklist-rule-settings"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="worklist-rule-instructions"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="worklist-rule-notes"]')).not.toBeNull();
+  });
+
   it('stops listening on destroy', () => {
     fixture.destroy();
     details$.next(summaryDetails);
 
-    expect(component.details).toBeNull();
+    expect(component.details()).toBeNull();
   });
 });

@@ -1,0 +1,167 @@
+import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
+import {
+  Dictionary,
+  DictDisplayFields,
+  DictFilter,
+  DictLookupParameters,
+  DictLookupResults,
+  DictTerm,
+  SmarTrackRules,
+} from 'projects/cm-midas-api';
+import {
+  buildSmarTrackFilterParameter,
+  buildSmarTrackSearch,
+  mapSmarTrackListRows,
+  SMARTRACK_ALL_STATUSES_KEY,
+  SMARTRACK_ALL_TYPES_KEY,
+  SMARTRACK_STATUS_FILTER_OPTIONS,
+  smarTrackStatusSeverity,
+  stashSessionValue,
+  takeSessionValue,
+} from 'src/cm-core/classes/smartrack-definition-listing';
+import { ListingColumn } from 'src/cm-core/layout/listing-page/listing-page.types';
+import {
+  WorklistRuleCopyHandoff,
+  WorklistRuleListFilters,
+  WorklistRuleListRow,
+  WorklistRulePreLoad,
+} from 'src/cm-model/worklist-rule-definition';
+
+/**
+ * Worklist / Rule Definition (STDW) listing — the pure pieces of the landing: the lookup parameters, the response →
+ * row mapping, the columns and the hand-offs to the editor. The Worklist configuration of the shared SmarTrack
+ * definition listing helpers (`src/cm-core/classes/smartrack-definition-listing.ts`), which Indicator Definition
+ * also uses.
+ *
+ * **Contract (ADO US 1776379, deployed and verified on CMDEV1 / Q97MDHIDBCM32):** the list reads the generic
+ * `POST api/Core/dictionarylookup` — the same call the Indicator Definition listing makes — with
+ * `{ DictNum: SmarTrackRules_136, Filter: WorklistDefnList, DisplayFields: WorklistDefnList,
+ * FilterParameter: "TypeCode^Status", Input, PageSize, MaxToReturn }`. Paging rides the lookup's `WorkID` cursor
+ * (`dictionary/page`), as Indicator Definition pages. It replaces legacy's "Rule to Edit:" lookup
+ * (`WorklistRuleDefn.vb` L298-300; D-24).
+ */
+
+/**
+ * The rules dictionary. The US image calls it "SmarTrackActions (dict 236)" — that did not work on CMDEV1; FileMan
+ * file 236 is the `SmarTrackRules_136` `Dictionary` enum member (`_236` is `CMESponsors_236`), as Indicator
+ * Definition found by test.
+ */
+export const WORKLIST_RULE_LIST_DICT: Dictionary = Dictionary.SmarTrackRules136;
+
+export const WORKLIST_RULE_LIST_PAGE_SIZES = [10, 25, 50, 100];
+export const WORKLIST_RULE_LIST_DEFAULT_PAGE_SIZE = 25;
+
+/** Set above the expected count: the server default of 300 truncates silently (US 1776379). */
+export const WORKLIST_RULE_LIST_MAX_TO_RETURN = 1000;
+
+export const ALL_TYPES_KEY = SMARTRACK_ALL_TYPES_KEY;
+export const ALL_STATUSES_KEY = SMARTRACK_ALL_STATUSES_KEY;
+export const WORKLIST_RULE_STATUS_FILTER_OPTIONS = SMARTRACK_STATUS_FILTER_OPTIONS;
+
+/** The Type filter's radio buttons, hard-coded per US 1776379 ("W = Worklist, F = Focus, P = Patient Tracking"). */
+export const WORKLIST_RULE_TYPE_FILTER_OPTIONS: ISymplRadioGroupOption[] = [
+  { key: ALL_TYPES_KEY, text: 'All types' },
+  { key: 'W', text: 'Worklist' },
+  { key: 'F', text: 'Focus' },
+  { key: 'P', text: 'Patient Tracking' },
+];
+
+export const NO_WORKLIST_RULE_FILTERS: WorklistRuleListFilters = { type: '', status: '' };
+
+/**
+ * The `DictLookupParameters` the landing sends. **No `FunctionCode`**: for Indicator Definition it made the server
+ * answer with the default Code/Description columns instead of the custom set. `Input` is the search text as a
+ * contains term on Name + Code (`?` for all).
+ */
+export const worklistRuleListParameters = (
+  term: string,
+  pageSize: number,
+  filters: WorklistRuleListFilters = NO_WORKLIST_RULE_FILTERS,
+  maxToReturn: number = WORKLIST_RULE_LIST_MAX_TO_RETURN
+): DictLookupParameters => ({
+  Filter: DictFilter.WorklistDefnList,
+  FilterParameter: buildSmarTrackFilterParameter(filters),
+  DisplayFields: DictDisplayFields.WorklistDefnList,
+  Input: buildSmarTrackSearch(term),
+  PageSize: pageSize,
+  MaxToReturn: maxToReturn,
+});
+
+/** `ColumnHeaders` name → row field. Mapped by name, never by position. */
+const HEADER_FIELDS: Readonly<Record<string, keyof WorklistRuleListRow>> = {
+  Name: 'Name',
+  Code: 'Code',
+  Type: 'Type',
+  Monitoring: 'Monitoring',
+  Status: 'Status',
+  'Last Modified': 'LastModified',
+};
+
+const emptyRow = (): WorklistRuleListRow => ({
+  OID: 0,
+  Name: '',
+  Code: '',
+  Type: '',
+  Monitoring: '',
+  Status: '',
+  LastModified: '',
+});
+
+/** Maps a lookup page to rows; `fallbackHeaders` are the first page's, for a page response that omits them. */
+export const toWorklistRuleRows = (
+  response: DictLookupResults | null | undefined,
+  fallbackHeaders: readonly string[] = []
+): WorklistRuleListRow[] =>
+  mapSmarTrackListRows<WorklistRuleListRow>(response, HEADER_FIELDS, emptyRow, fallbackHeaders, 'Worklist / Rule Definition listing');
+
+const dash = (value: unknown): string => `${value ?? ''}`.trim() || '—';
+
+/** The landing columns: Name, Code, Type, Monitoring, Status, Last Modified (US 1776379 response). */
+export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
+  { field: 'Name', header: 'Name', type: 'link', dataType: 'string' },
+  { field: 'Code', header: 'Code', type: 'text', width: '10%', dataType: 'string' },
+  { field: 'Type', header: 'Type', type: 'text', width: '13%', dataType: 'string' },
+  {
+    field: 'Monitoring',
+    header: 'Monitoring',
+    type: 'text',
+    width: '11%',
+    sortable: false,
+    // Registrant / Encounter / Module / Multiples, or blank (IRIS lists Indicator / Elapsed Time rules blank).
+    value: (row: unknown) => dash((row as WorklistRuleListRow)?.Monitoring),
+  },
+  {
+    field: 'Status',
+    header: 'Status',
+    type: 'status-tag',
+    width: '9%',
+    sortable: false,
+    tagSeverity: (value: unknown) => smarTrackStatusSeverity(value),
+    emptyText: '—',
+  },
+  { field: 'LastModified', header: 'Last Modified', type: 'date', width: '12%', dataType: 'date' },
+];
+
+/** Whether the row's server-supplied Status column indicates an active rule. */
+export const isActiveWorklistRuleRow = (row: WorklistRuleListRow | null | undefined): boolean =>
+  `${row?.Status ?? ''}`.trim().toLowerCase() === 'active';
+
+// ---------------------------------------------------------------------------
+// Hand-offs (landing → editor pill). Session storage, not a query param: the query string is stripped on
+// pill restore, and the editor reads each one once on init.
+// ---------------------------------------------------------------------------
+
+const COPY_KEY_PREFIX = 'WorklistRuleDefinitionCopy|';
+const PRE_LOAD_KEY_PREFIX = 'WorklistRuleDefinitionPreLoad|';
+
+export const stashWorklistRuleCopy = (nonce: number, source: SmarTrackRules, from: DictTerm | null = null): void =>
+  stashSessionValue(COPY_KEY_PREFIX, nonce, { source: source ?? {}, from } as WorklistRuleCopyHandoff);
+
+export const takeWorklistRuleCopy = (nonce: number): WorklistRuleCopyHandoff | null =>
+  nonce ? takeSessionValue<WorklistRuleCopyHandoff>(COPY_KEY_PREFIX, nonce) : null;
+
+export const stashWorklistRulePreLoad = (oid: number, data: WorklistRulePreLoad): void =>
+  stashSessionValue(PRE_LOAD_KEY_PREFIX, oid, data);
+
+export const takeWorklistRulePreLoad = (oid: number): WorklistRulePreLoad | null =>
+  oid > 0 ? takeSessionValue<WorklistRulePreLoad>(PRE_LOAD_KEY_PREFIX, oid) : null;

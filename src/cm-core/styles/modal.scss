@@ -185,7 +185,7 @@ modal-container .document-details {
 }
 
 .indicator-details-dialog,
-.indicator-active-dialog {
+.smartrack-active-dialog {
   max-width: min(480px, 95vw);
 
   .modal-content {
@@ -199,7 +199,7 @@ modal-container .document-details {
 }
 
 /* Activate/Deactivate confirm: the prototype's 440px card with a uniform 4px radius. */
-.indicator-active-dialog {
+.smartrack-active-dialog {
   max-width: min(440px, 95vw);
 
   .modal-content {

@@ -12,7 +12,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AuthenticationService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
-import { IndicatorAccessLogService } from '../indicator-access-log.service';
+import { SmarTrackDefinitionAccessLogService } from 'src/cm-services/smartrack/smartrack-definition-access-log.service';
 import { IndicatorDefinitionLandingComponent } from './indicator-definition-landing.component';
 import { IndicatorDefinitionLandingTestIds } from './indicator-definition-landing.testids';
 import { INDICATOR_LIST_DEFAULT_PAGE_SIZE, INDICATOR_LIST_DICT } from './indicator-definition-listing';
@@ -195,7 +195,7 @@ describe('IndicatorDefinitionLandingComponent', () => {
         { provide: DictionaryService, useValue: dictionaryService },
         { provide: IndicatorDefinitionService, useValue: indicatorService },
         { provide: LockingService, useValue: lockingService },
-        { provide: IndicatorAccessLogService, useValue: indicatorAccessLog },
+        { provide: SmarTrackDefinitionAccessLogService, useValue: indicatorAccessLog },
         { provide: ToastNotificationService, useValue: toastService },
         { provide: HelpService, useValue: helpService },
       ],

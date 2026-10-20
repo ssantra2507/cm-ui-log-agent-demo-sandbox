@@ -1,15 +1,20 @@
 import { FormControl, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { Observable, of, Subject, throwError } from 'rxjs';
 
-import { Dictionary, IndicatorDefinitionService } from 'projects/cm-midas-api';
+import { Dictionary } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
-import { HEADER_MSG, IndicatorHeaderChecks, IndicatorHeaderDeps, patternValidator } from './indicator-header-checks';
+import {
+  INDICATOR_HEADER_MSG as HEADER_MSG,
+  patternValidator,
+  SmarTrackDefinitionHeaderChecks,
+  SmarTrackHeaderDeps,
+} from './smartrack-definition-header-checks';
 
-describe('IndicatorHeaderChecks', () => {
+describe('SmarTrackDefinitionHeaderChecks', () => {
   let header: UntypedFormGroup | null;
   let oid: number;
-  let checks: IndicatorHeaderChecks;
+  let checks: SmarTrackDefinitionHeaderChecks;
   let changed: jasmine.Spy;
   let askYesNo: jasmine.Spy;
   let indicatorService: {
@@ -27,19 +32,23 @@ describe('IndicatorHeaderChecks', () => {
     return value;
   };
 
-  const create = (withChanged = true): void => {
-    const deps: IndicatorHeaderDeps = {
+  const create = (withChanged = true, extra: Partial<SmarTrackHeaderDeps> = {}, options = {}): void => {
+    const deps: SmarTrackHeaderDeps = {
       header: () => header,
       oid: () => oid,
-      indicatorService: indicatorService as unknown as IndicatorDefinitionService,
+      checkName: (n, o) => indicatorService.indicatorDefnNameCheck(n, o),
+      checkCode: (c, o) => indicatorService.indicatorDefnCodeCheck(c, o),
+      checkTitle: (t, o) => indicatorService.indicatorDefnTitleCheck(t, o),
+      messages: HEADER_MSG,
       dictionaryService: dictionaryService as unknown as DictionaryService,
       askYesNo,
+      ...extra,
     };
     if (withChanged) {
       deps.changed = changed;
     }
-    checks = new IndicatorHeaderChecks(deps);
-    header = checks.buildHeader(new UntypedFormBuilder(), new CMValidators());
+    checks = new SmarTrackDefinitionHeaderChecks(deps);
+    header = checks.buildHeader(new UntypedFormBuilder(), new CMValidators(), options);
   };
 
   beforeEach(() => {
@@ -573,10 +582,61 @@ describe('IndicatorHeaderChecks', () => {
       expect(checks.snapshot().lastName).toBe('');
     });
 
+    it('carries a name block only when one is set', () => {
+      checks.restore({ ...state, nameServerError: 'blocked' });
+      expect(checks.snapshot().nameServerError).toBe('blocked');
+      checks.restore(state);
+      expect('nameServerError' in checks.snapshot()).toBeFalse();
+    });
+
     it('drops a non-string pending code', () => {
       checks.restore({ pendingAutoCode: 7 as unknown as string });
       expect(checks.pendingAutoCode).toBe('');
       expect(checks.lastCode).toBe('');
+    });
+  });
+
+  describe('nameDuplicateBlocks (D-6)', () => {
+    beforeEach(() => create(true, { nameDuplicateBlocks: true }));
+
+    it('blocks a duplicate name inline without prompting or reverting', () => {
+      indicatorService.indicatorDefnNameCheck.and.returnValue(of('Existing'));
+      ctrl('Name').setValue('Falls');
+      expect(result(checks.checkName())).toBeFalse();
+      expect(askYesNo).not.toHaveBeenCalled();
+      expect(ctrl('Name').value).toBe('Falls');
+      expect(checks.nameServerError).toBe(HEADER_MSG.nameDuplicateBlock);
+      expect(ctrl('Name').errors).toEqual({ customPattern: HEADER_MSG.nameDuplicateBlock });
+      expect(ctrl('Name').touched).toBeTrue();
+      expect(checks.lastName).toBe('');
+    });
+
+    it('clears the block when the name changes and the new one is free', () => {
+      indicatorService.indicatorDefnNameCheck.and.returnValue(of('Existing'));
+      ctrl('Name').setValue('Falls');
+      result(checks.checkName());
+      indicatorService.indicatorDefnNameCheck.and.returnValue(of(''));
+      ctrl('Name').setValue('Falls 2');
+      expect(result(checks.checkName())).toBeTrue();
+      expect(checks.nameServerError).toBe('');
+      expect(ctrl('Name').valid).toBeTrue();
+    });
+  });
+
+  describe('titleRequired option', () => {
+    it('makes Title mandatory only while the predicate holds', () => {
+      let required = true;
+      create(true, {}, { titleRequired: () => required });
+      expect(ctrl('Title').hasError('required')).toBeTrue();
+      required = false;
+      ctrl('Title').updateValueAndValidity();
+      expect(ctrl('Title').hasError('required')).toBeFalse();
+    });
+
+    it('honours custom length limits', () => {
+      create(true, {}, { nameMax: 5 });
+      ctrl('Name').setValue('abcdef');
+      expect(ctrl('Name').hasError('maxlength')).toBeTrue();
     });
   });
 });

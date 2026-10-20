@@ -93,10 +93,10 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
-import { IndicatorActiveModalComponent } from '../indicator-active-modal/indicator-active-modal.component';
+import { SmarTrackActiveModalComponent } from 'src/cm-core/modal/smartrack-active-modal/smartrack-active-modal.component';
+import { SmarTrackDefinitionAccessLogService, SmarTrackDefinitionAccessSession } from 'src/cm-services/smartrack/smartrack-definition-access-log.service';
 import { IndicatorDetailsModalComponent } from '../indicator-details-modal/indicator-details-modal.component';
 import { IndicatorRateInfoModalComponent } from '../indicator-rate-info-modal/indicator-rate-info-modal.component';
-import { IndicatorAccessLogService, IndicatorAccessSession } from '../indicator-access-log.service';
 import { takeIndicatorCopySource, takeIndicatorPreLoad } from '../indicator-definition-landing/indicator-definition-listing';
 import { IndicatorDefinitionEditorTestIds } from './indicator-definition-editor.testids';
 
@@ -352,8 +352,8 @@ export class IndicatorDefinitionEditorComponent
   private titleServerError = '';
   /** Suppresses the user-change side effects while the form is patched programmatically. */
   private patching = false;
-  private readonly indicatorAccessLog = inject(IndicatorAccessLogService);
-  private accessSession: IndicatorAccessSession | null = null;
+  private readonly indicatorAccessLog = inject(SmarTrackDefinitionAccessLogService);
+  private accessSession: SmarTrackDefinitionAccessSession | null = null;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -594,7 +594,7 @@ export class IndicatorDefinitionEditorComponent
       void this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
       return;
     }
-    this.subSink.sink = this.sidebarCommentService.indicatorDefinitionAction$.subscribe((action) =>
+    this.subSink.sink = this.sidebarCommentService.smartrackDefinitionAction$.subscribe((action) =>
       this.onSidebarAction(action)
     );
     this.subSink.sink = this.theForm.valueChanges.subscribe(() => this.refreshSidebar());
@@ -602,7 +602,7 @@ export class IndicatorDefinitionEditorComponent
     const restored = this.initializePageTracking();
     this.accessSession = restored
       ? this.indicatorAccessLog.restore(this.footerItemIndex, this.functionCode, this.AccessLogID)
-      : (this.indicatorAccessLog.takeHandOff() ?? this.indicatorAccessLog.open(this.functionCode));
+      : (this.indicatorAccessLog.takeHandOff(this.functionCode) ?? this.indicatorAccessLog.open(this.functionCode));
     this.indicatorAccessLog.attach(this.footerItemIndex, this.accessSession);
     if (restored) {
       if (this.isInquiryMode) {
@@ -1644,10 +1644,10 @@ export class IndicatorDefinitionEditorComponent
     }
     const activate = !this.isActive;
     const modalRef = this.modalService.show(
-      IndicatorActiveModalComponent,
-      Utilities.getModalOptions<IndicatorActiveModalComponent>(
+      SmarTrackActiveModalComponent,
+      Utilities.getModalOptions<SmarTrackActiveModalComponent>(
         { activate },
-        'modal-dialog-centered indicator-active-dialog'
+        'modal-dialog-centered smartrack-active-dialog'
       )
     );
     this.subSink.sink = modalRef.onHidden.pipe(take(1)).subscribe(() => {
@@ -1799,7 +1799,7 @@ export class IndicatorDefinitionEditorComponent
     }
     this.sidebarShown = true;
     this.refreshSidebar();
-    this.sidebarCommentService.setIndicatorDefinitionSidebarStatus(true);
+    this.sidebarCommentService.setSmarTrackDefinitionSidebarStatus(true);
   }
 
   private hideSidebar(): void {
@@ -1807,15 +1807,15 @@ export class IndicatorDefinitionEditorComponent
       return;
     }
     this.sidebarShown = false;
-    this.sidebarCommentService.setIndicatorDefinitionDetails(null);
-    this.sidebarCommentService.setIndicatorDefinitionSidebarStatus(false);
+    this.sidebarCommentService.setSmarTrackDefinitionDetails(null);
+    this.sidebarCommentService.setSmarTrackDefinitionSidebarStatus(false);
   }
 
   private refreshSidebar(): void {
     if (!this.sidebarShown) {
       return;
     }
-    this.sidebarCommentService.setIndicatorDefinitionDetails(
+    this.sidebarCommentService.setSmarTrackDefinitionDetails(
       this.settingsOpen() ? this.settingsDetails() : this.summaryDetails()
     );
   }

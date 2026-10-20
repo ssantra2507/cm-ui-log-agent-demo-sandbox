@@ -60,4 +60,6 @@ export * from './standardReport.service';
 import { StandardReportService } from './standardReport.service';
 export * from './worklist.service';
 import { WorklistService } from './worklist.service';
-export const APIS = [AuthService, BEEIntegrationService, CCMService, CoreService, DashboardService, DocumentListService, DocumentViewerService, EmployeeService, EncounterService, FocusService, HCMService, HelpService, HomeService, NeonatalService, IndicatorDefinitionService, IndicatorProfileService, InfectionService, InfectionControlService, IntegrationService, InterQualIntegrationService, MCGIntegrationService, PatientService, QMService, RDEService, RapidSpellAPIService, RegistrationService, ReporTrackService, RiskService, ScheduleReportingService, StandardReportService, WorklistService];
+export * from './worklistRuleDefinition.service';
+import { WorklistRuleDefinitionService } from './worklistRuleDefinition.service';
+export const APIS = [AuthService, BEEIntegrationService, CCMService, CoreService, DashboardService, DocumentListService, DocumentViewerService, EmployeeService, EncounterService, FocusService, HCMService, HelpService, HomeService, NeonatalService, IndicatorDefinitionService, IndicatorProfileService, InfectionService, InfectionControlService, IntegrationService, InterQualIntegrationService, MCGIntegrationService, PatientService, QMService, RDEService, RapidSpellAPIService, RegistrationService, ReporTrackService, RiskService, ScheduleReportingService, StandardReportService, WorklistService, WorklistRuleDefinitionService];

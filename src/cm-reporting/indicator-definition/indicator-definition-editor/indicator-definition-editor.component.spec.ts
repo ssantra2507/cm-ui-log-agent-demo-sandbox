@@ -42,8 +42,8 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
-import { IndicatorAccessLogService } from '../indicator-access-log.service';
-import { IndicatorActiveModalComponent } from '../indicator-active-modal/indicator-active-modal.component';
+import { SmarTrackDefinitionAccessLogService } from 'src/cm-services/smartrack/smartrack-definition-access-log.service';
+import { SmarTrackActiveModalComponent } from 'src/cm-core/modal/smartrack-active-modal/smartrack-active-modal.component';
 import { IndicatorDetailsModalComponent } from '../indicator-details-modal/indicator-details-modal.component';
 import { IndicatorRateInfoModalComponent } from '../indicator-rate-info-modal/indicator-rate-info-modal.component';
 import { IndicatorDefinitionEditorComponent } from './indicator-definition-editor.component';
@@ -225,9 +225,9 @@ describe('IndicatorDefinitionEditorComponent', () => {
       getUser: () => ({ OID: 1 }),
     };
     sidebarService = {
-      indicatorDefinitionAction$: sidebarAction$.asObservable(),
-      setIndicatorDefinitionDetails: jasmine.createSpy('setIndicatorDefinitionDetails'),
-      setIndicatorDefinitionSidebarStatus: jasmine.createSpy('setIndicatorDefinitionSidebarStatus'),
+      smartrackDefinitionAction$: sidebarAction$.asObservable(),
+      setSmarTrackDefinitionDetails: jasmine.createSpy('setSmarTrackDefinitionDetails'),
+      setSmarTrackDefinitionSidebarStatus: jasmine.createSpy('setSmarTrackDefinitionSidebarStatus'),
     };
 
     await TestBed.configureTestingModule({
@@ -249,7 +249,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
           useValue: { listOfDocument: signal(false), countOfDocument: signal(0), getFunctionDefn: () => of({}) },
         },
         { provide: AccessLogService, useValue: accessLogService },
-        { provide: IndicatorAccessLogService, useValue: indicatorAccessLog },
+        { provide: SmarTrackDefinitionAccessLogService, useValue: indicatorAccessLog },
         { provide: FieldRulesService, useValue: { showRules$: new BehaviorSubject(false) } },
         { provide: LoaderService, useValue: { isLoading: new BehaviorSubject(false) } },
         { provide: RulesService, useValue: { getInterQualValue: () => EMPTY } },
@@ -588,9 +588,9 @@ describe('IndicatorDefinitionEditorComponent', () => {
     it('refreshes the sidebar on form value changes and routes sidebar actions', () => {
       confirmNew();
       c().openSettings();
-      sidebarService.setIndicatorDefinitionDetails.calls.reset();
+      sidebarService.setSmarTrackDefinitionDetails.calls.reset();
       h('Title').setValue('x');
-      expect(sidebarService.setIndicatorDefinitionDetails).toHaveBeenCalled();
+      expect(sidebarService.setSmarTrackDefinitionDetails).toHaveBeenCalled();
       sidebarAction$.next({ type: 'close' });
       expect(c().settingsOpen()).toBeFalse();
     });
@@ -671,7 +671,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
         expect(component.submittedInvalid).toBeTrue();
         expect(component.invalidTabAndFields).toBe(invalid);
         expect(component.theForm.disabled).toBeTrue();
-        expect(sidebarService.setIndicatorDefinitionSidebarStatus).toHaveBeenCalledWith(true);
+        expect(sidebarService.setSmarTrackDefinitionSidebarStatus).toHaveBeenCalledWith(true);
         expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
       });
 
@@ -838,7 +838,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
       confirmNew();
       c().openSettings();
       component.ngOnDestroy();
-      expect(sidebarService.setIndicatorDefinitionSidebarStatus).toHaveBeenCalledWith(false);
+      expect(sidebarService.setSmarTrackDefinitionSidebarStatus).toHaveBeenCalledWith(false);
     });
 
     it('cleanupPage releases the code and the given lock', () => {
@@ -1901,7 +1901,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
       const ref = modalRef({ confirmed: true });
       c().toggleActive();
       const [type, options] = modalService.show.calls.mostRecent().args;
-      expect(type).toBe(IndicatorActiveModalComponent);
+      expect(type).toBe(SmarTrackActiveModalComponent);
       expect(options.initialState).toEqual({ activate: false });
       ref.onHidden.next();
       expect(b('Active').value).toBeFalse();
@@ -1935,8 +1935,8 @@ describe('IndicatorDefinitionEditorComponent', () => {
       c().openSettings();
       expect(c().settingsOpen()).toBeTrue();
       expect(authenticationService.setSideBarState).not.toHaveBeenCalled();
-      expect(sidebarService.setIndicatorDefinitionSidebarStatus).toHaveBeenCalledTimes(1);
-      const details = sidebarService.setIndicatorDefinitionDetails.calls.mostRecent().args[0];
+      expect(sidebarService.setSmarTrackDefinitionSidebarStatus).toHaveBeenCalledTimes(1);
+      const details = sidebarService.setSmarTrackDefinitionDetails.calls.mostRecent().args[0];
       expect(details.view).toBe('settings');
       expect(details.settings.referenceDateRequired).toBeTrue();
     });
@@ -1948,7 +1948,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(authenticationService.setSideBarState).toHaveBeenCalledWith(true, false);
       c().toggleSettings();
       expect(c().settingsOpen()).toBeFalse();
-      expect(sidebarService.setIndicatorDefinitionDetails).toHaveBeenCalledWith(null);
+      expect(sidebarService.setSmarTrackDefinitionDetails).toHaveBeenCalledWith(null);
     });
 
     it('toggleSummary opens, switches from settings and closes', () => {
@@ -1961,7 +1961,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
       c().toggleSummary();
       expect(c().settingsOpen()).toBeFalse();
       expect(c().summaryOpen()).toBeTrue();
-      expect(sidebarService.setIndicatorDefinitionDetails.calls.mostRecent().args[0].view).toBe('rule');
+      expect(sidebarService.setSmarTrackDefinitionDetails.calls.mostRecent().args[0].view).toBe('rule');
     });
 
     it('settingsDetails reflects DAR and restrictions', () => {
@@ -2021,7 +2021,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
     it('hideSidebar does nothing when not shown', () => {
       init();
       c().hideSidebar();
-      expect(sidebarService.setIndicatorDefinitionSidebarStatus).not.toHaveBeenCalled();
+      expect(sidebarService.setSmarTrackDefinitionSidebarStatus).not.toHaveBeenCalled();
     });
 
     it('settingsInvalid reflects enabled invalid settings controls', () => {

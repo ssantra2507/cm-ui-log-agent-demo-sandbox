@@ -1,7 +1,7 @@
-@if (details) {
+@if (details(); as d) {
   <div class="indicator-definition-sidebar" data-testid="indicator-definition-sidebar">
     <div class="idsb-heading">
-      <span class="idsb-title" data-testid="indicator-definition-sidebar-title">{{ details.title }}</span>
+      <span class="idsb-title" data-testid="indicator-definition-sidebar-title">{{ d.title }}</span>
       <sympl-tertiary-button
         type="button"
         icon="si-x"
@@ -11,7 +11,7 @@
       ></sympl-tertiary-button>
     </div>
 
-    @if (settings; as s) {
+    @if (settings(); as s) {
       <form
         class="idsb-body"
         [formGroup]="s.form"
@@ -181,7 +181,7 @@
           </div>
         }
       </form>
-    } @else if (rule; as r) {
+    } @else if (rule(); as r) {
       <div class="idsb-body idsb-rule" data-testid="indicator-definition-rule-summary">
         @if (r.summary.items.length) {
           <p class="idsb-rule-hint">Click any condition to navigate to it in the editor.</p>
@@ -246,10 +246,183 @@
           </p>
         }
       </div>
+    } @else if (worklistSettings(); as w) {
+      <!-- Worklist / Rule Definition (STDW) Settings: live edit against the editor's Settings group, no Apply / Cancel
+           (D-38); the close icon closes. Sections per the engg-task Settings table (D-10 to D-13, D-15, D-25). -->
+      <form
+        class="idsb-body"
+        [formGroup]="w.form"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        [(appSelectFirstInvalid)]="selectInvalidField"
+        data-testid="worklist-rule-settings"
+      >
+        @if (w.showAccessFunction) {
+          <div class="idsb-section">
+            <label class="idsb-section-heading" [class.required]="w.accessFunctionRequired" for="wrdAccessFunction">
+              Access function
+            </label>
+            <p class="idsb-help">
+              Defines which module a worklist item navigates to when clicked (e.g. selecting Risk takes users to the
+              Risk area).
+            </p>
+            <div class="form-icon-wrapper">
+              <cm-dictionary
+                id="wrdAccessFunction"
+                formControlName="AccessFunction"
+                dictionary="SysMgrFunctions"
+                [filter]="w.defaultFunctionFilter"
+                [functionCode]="w.functionCode"
+                [readonly]="w.readOnly"
+                fieldLabelText="Access function"
+                lookuptitle="Access function"
+                [cmclass]="hasError('AccessFunction') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                data-testid="worklist-rule-access-function"
+              ></cm-dictionary>
+            </div>
+            @if (fieldError('AccessFunction', 'Access function'); as err) {
+              <div class="d-block hasTexError text-invalid" data-testid="worklist-rule-access-function-error">{{ err }}</div>
+            }
+          </div>
+          <sympl-separator type="horizontal"></sympl-separator>
+        }
+
+        <div class="idsb-section">
+          <span class="idsb-section-heading">Reference &amp; sampling</span>
+          @if (w.showReferenceDate) {
+            <label class="idsb-label" for="wrdReferenceDate">Reference date</label>
+            <div class="form-icon-wrapper mb-3">
+              <cm-dictionary
+                id="wrdReferenceDate"
+                formControlName="ReferenceDate"
+                dictionary="SmarTrackDateVariables"
+                filter="SmarTrackDefnIndicatorDictionaries"
+                filterParameter="2045"
+                [functionCode]="w.functionCode"
+                [readonly]="w.readOnly"
+                fieldLabelText="Reference date"
+                [removeCode]="true"
+                lookuptitle="Reference date"
+                [cmclass]="hasError('ReferenceDate') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                data-testid="worklist-rule-reference-date"
+              ></cm-dictionary>
+            </div>
+            @if (fieldError('ReferenceDate', 'Reference date'); as err) {
+              <div class="d-block hasTexError text-invalid mb-2" data-testid="worklist-rule-reference-date-error">{{ err }}</div>
+            }
+          }
+          @if (w.showFollowup) {
+            <label class="idsb-label" for="wrdFollowupDays">Follow-up days</label>
+            <div class="idsb-display mb-3">
+              <cm-text
+                id="wrdFollowupDays"
+                formControlName="FollowupDays"
+                [maxlength]="3"
+                [readonly]="w.readOnly"
+                [cmclass]="hasError('FollowupDays') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                data-testid="worklist-rule-followup-days"
+              ></cm-text>
+              <sympl-radio-group
+                inline="true"
+                [options]="w.followupAttributeOptions"
+                [value]="w.followupAttribute"
+                [attr.disabled]="w.readOnly ? true : null"
+                data-testid="worklist-rule-followup-attribute"
+                (symplvalue)="onFollowupAttributeChange($event)"
+              ></sympl-radio-group>
+            </div>
+            @if (fieldError('FollowupDays', 'Follow-up days'); as err) {
+              <div class="d-block hasTexError text-invalid mb-2" data-testid="worklist-rule-followup-days-error">{{ err }}</div>
+            }
+            @if (fieldError('FollowupAttribute', 'Before / After'); as err) {
+              <div class="d-block hasTexError text-invalid mb-2" data-testid="worklist-rule-followup-attribute-error">{{ err }}</div>
+            }
+          }
+          <label class="idsb-label required" for="wrdSampleRate">Sample rate %</label>
+          <cm-text
+            id="wrdSampleRate"
+            formControlName="SampleRate"
+            [maxlength]="5"
+            [readonly]="w.readOnly"
+            [cmclass]="hasError('SampleRate') ? 'form-icon-field-invalid' : 'form-icon-field'"
+            data-testid="worklist-rule-sample-rate"
+          ></cm-text>
+          @if (fieldError('SampleRate', 'Sample rate %'); as err) {
+            <div class="d-block hasTexError text-invalid" data-testid="worklist-rule-sample-rate-error">{{ err }}</div>
+          }
+        </div>
+        <sympl-separator type="horizontal"></sympl-separator>
+
+        @if (w.showAccessFunction) {
+          <div class="idsb-section">
+            <span class="idsb-section-heading">Behavior</span>
+            <sympl-check-box
+              class="d-block mb-2"
+              label="Remove worklist entries that no longer qualify"
+              formControlName="AllowRemove"
+              data-testid="worklist-rule-allow-remove"
+            ></sympl-check-box>
+            <sympl-check-box
+              class="d-block mb-2"
+              label="Create one entry per qualifying occurrence"
+              formControlName="AppearMoreThanOnce"
+              data-testid="worklist-rule-appear-more-than-once"
+            ></sympl-check-box>
+            @if (w.showAutoComplete) {
+              <sympl-check-box
+                class="d-block"
+                label="Automatically mark entries as complete after follow-up days"
+                formControlName="AutoComplete"
+                data-testid="worklist-rule-auto-complete"
+              ></sympl-check-box>
+            }
+          </div>
+          <sympl-separator type="horizontal"></sympl-separator>
+        }
+
+        @if (w.showInstructions) {
+          <div class="idsb-section">
+            <label class="idsb-section-heading pb-0 pt-0" for="wrdInstructions">Instructions</label>
+            <!-- CF-006: the SMARTRACKRULES.INSTRUCTIONS secure-comment flag + ESCM override; CF-014: viewonly / inquire. -->
+            <cm-comment
+              id="wrdInstructions"
+              formControlName="Instructions"
+              [secure]="w.secureInstructions"
+              [override]="w.secureOverride"
+              commentsCSS="form-control"
+              [viewonly]="w.readOnly"
+              [inquire]="w.readOnly"
+              [commentRows]="4"
+              [maxlength]="w.instructionsMaxLength"
+              data-testid="worklist-rule-instructions"
+            ></cm-comment>
+          </div>
+          <sympl-separator type="horizontal"></sympl-separator>
+        }
+
+        <div class="idsb-section">
+          <label class="idsb-section-heading pb-0 pt-0" for="wrdNotes">Notes</label>
+          <!-- D-15 / T-4: not secured, exactly as the Indicator Definition Settings Notes. -->
+          <cm-comment
+            id="wrdNotes"
+            formControlName="Notes"
+            [secure]="false"
+            [override]="false"
+            commentsCSS="form-control"
+            [viewonly]="w.readOnly"
+            [inquire]="w.readOnly"
+            [commentRows]="4"
+            [maxlength]="w.notesMaxLength"
+            data-testid="worklist-rule-notes"
+          ></cm-comment>
+        </div>
+      </form>
     } @else {
       <div class="idsb-body" data-testid="indicator-definition-summary">
-        @for (section of sections; track $index; let i = $index) {
-          @if (i > 0 && i > dividedAfter + 1 && dividedAfter >= 0) {
+        @for (section of sections(); track $index; let i = $index) {
+          @if (i > 0 && i > dividedAfter() + 1 && dividedAfter() >= 0) {
             <sympl-separator type="horizontal" class="idsb-separator"></sympl-separator>
           }
           <div class="idsb-section">
@@ -262,7 +435,7 @@
               <p class="idsb-help">{{ section.emptyText }}</p>
             }
           </div>
-          @if (i === dividedAfter) {
+          @if (i === dividedAfter()) {
             <div class="idsb-divided" aria-hidden="true">
               <span class="idsb-divided-line"></span>
               <span class="idsb-divided-symbol">÷</span>

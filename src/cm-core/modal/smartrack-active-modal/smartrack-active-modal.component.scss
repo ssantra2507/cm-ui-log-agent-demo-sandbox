@@ -1,6 +1,6 @@
 // Spacing matches the prototype: 24px sides, 16px header/footer rows, 20px body rows, 12px between buttons.
 // Set here rather than via the template's Bootstrap utilities, which are a step off for the body and gap.
-.indicator-active-modal {
+.smartrack-active-modal {
   .iam-header {
     padding: 16px 24px !important;
     border-bottom: 1px solid var(--alloy-alias-color-border-subtle);

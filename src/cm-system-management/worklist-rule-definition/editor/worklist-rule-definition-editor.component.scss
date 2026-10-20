@@ -1,0 +1,166 @@
+// Worklist / Rule Definition editor — the reference editor's shell (`indicator-definition-editor.component.scss`,
+// `.idd-*`) under `.wrd-*` names, Emulated encapsulation (the tabs style themselves). Alloy tokens only.
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  > .worklist-rule-definition-editor {
+    flex: 1 1 auto;
+    height: auto;
+  }
+}
+
+.worklist-rule-definition-editor {
+  display: flex;
+  min-height: 0;
+}
+
+.wrd-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.wrd-content {
+  // Clears the `position: fixed` cm-form-footer band, as the reference editor's `.idd-content`.
+  padding: 1.5rem 3.5rem 5.5rem;
+}
+
+.wrd-header {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem 0.5rem;
+  position: relative;
+
+  &--confirmed {
+    padding: 1rem 1.25rem;
+  }
+}
+
+.wrd-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.wrd-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.wrd-heading-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.wrd-heading-separator {
+  color: var(--alloy-alias-color-border-default);
+}
+
+.wrd-heading-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.wrd-heading-value {
+  font-size: 0.875rem;
+  color: var(--alloy-alias-color-text-default);
+}
+
+.wrd-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 4.5rem;
+
+  &--name {
+    flex: 0 1 16rem;
+  }
+
+  &--code {
+    flex: 0 1 9rem;
+  }
+
+  &--title {
+    flex: 1 1 16rem;
+    max-width: 22rem;
+  }
+}
+
+.wrd-label {
+  padding-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-default);
+
+  &.required {
+    padding-left: 0.625rem;
+  }
+}
+
+.wrd-divider {
+  align-self: stretch;
+  width: 0.063rem;
+  margin: 1.25rem 0 1.5rem;
+  background-color: var(--alloy-alias-color-border-subtle);
+}
+
+.wrd-type {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong);
+  white-space: nowrap;
+}
+
+.wrd-confirm {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.wrd-tools {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.wrd-tool-divider {
+  width: 0.063rem;
+  height: 1.25rem;
+  background-color: var(--alloy-alias-color-border-subtle);
+}
+
+.wrd-tool--critical:not([disabled]) {
+  color: var(--alloy-alias-color-status-critical-default);
+}
+
+.wrd-tool--invalid {
+  color: var(--alloy-alias-color-status-critical-strong);
+}
+
+.wrd-tool--active {
+  background-color: var(--alloy-alias-color-background-primary-light);
+  border-radius: 0.25rem;
+}
+
+.wrd-warning {
+  margin-bottom: 1rem;
+}
+
+.wrd-body {
+  padding: 0;
+}
+
+// The tabs fill the card (CF-031 SCSS note: Alloy tabs handle their own invalid styling).
+sympl-tabs {
+  display: block;
+}

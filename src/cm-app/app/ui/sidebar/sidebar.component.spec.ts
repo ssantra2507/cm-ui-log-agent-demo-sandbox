@@ -191,8 +191,8 @@ describe('SidebarComponent', () => {
     requestFacilityAssignmentUpdate: jasmine.createSpy('requestFacilityAssignmentUpdate'),
     setFacilityAssignmentDraft: jasmine.createSpy('setFacilityAssignmentDraft'),
     facilityAssignmentValidate$: facilityAssignmentValidateSubject.asObservable(),
-    getIndicatorDefinitionSidebarStatus: jasmine.createSpy('getIndicatorDefinitionSidebarStatus').and.returnValue(indicatorDefinitionSidebarStatusSubject.asObservable()),
-    requestIndicatorDefinitionAction: jasmine.createSpy('requestIndicatorDefinitionAction'),
+    getSmarTrackDefinitionSidebarStatus: jasmine.createSpy('getSmarTrackDefinitionSidebarStatus').and.returnValue(indicatorDefinitionSidebarStatusSubject.asObservable()),
+    requestSmarTrackDefinitionAction: jasmine.createSpy('requestSmarTrackDefinitionAction'),
     doclistComments: doclistCommentsSubject,
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
@@ -1933,13 +1933,13 @@ describe('SidebarComponent', () => {
 
       it('closes the sys rule functions and indicator drawers from the sidebar close', () => {
         component.showSysRuleFunctions = true;
-        component.showIndicatorDefinition = true;
+        component.showSmarTrackDefinition = true;
 
         component.closeSideBar();
 
         expect(sidebarCommentsServiceMock.setSysRuleFunctionsSidebarStatus).toHaveBeenCalledWith(false);
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
-        expect(sidebarCommentsServiceMock.requestIndicatorDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
+        expect(sidebarCommentsServiceMock.requestSmarTrackDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
       });
 
       it('clears the comment box when the details carry no comment', () => {
@@ -3236,14 +3236,14 @@ describe('SidebarComponent', () => {
     describe('Indicator definition', () => {
       it('toggles the drawer and leaves the sidebar open/close decision to the layout', () => {
         const toggleVisibility = spyOn(component as any, 'toggleSidebarVisibility');
-        component.registerSidebarIndicatorDefinition();
+        component.registerSidebarSmarTrackDefinition();
 
         indicatorDefinitionSidebarStatusSubject.next(true);
-        expect(component.showIndicatorDefinition).toBeTrue();
+        expect(component.showSmarTrackDefinition).toBeTrue();
         expect(toggleVisibility).toHaveBeenCalledWith(true);
 
         indicatorDefinitionSidebarStatusSubject.next(false);
-        expect(component.showIndicatorDefinition).toBeFalse();
+        expect(component.showSmarTrackDefinition).toBeFalse();
         expect(toggleVisibility).toHaveBeenCalledWith(false);
         expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
       });

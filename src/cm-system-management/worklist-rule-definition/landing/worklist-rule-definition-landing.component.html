@@ -1,0 +1,116 @@
+@if (loadError()) {
+  <sympl-message-bar
+    lang="en"
+    icon-style="standard"
+    message-bar-type="error"
+    overlay="false"
+    life=""
+    persistent="true"
+    [attr.message]="loadError()"
+    [attr.data-testid]="testIds.listError"
+  ></sympl-message-bar>
+}
+
+<!-- common-layout §8 Exception B: a list-driven screen — cm-listing-page is the shell; Delete is per row. -->
+<cm-listing-page
+  [pageTitle]="title"
+  [resultCount]="resultCount()"
+  [subtitle]="subtitle()"
+  [columns]="columns"
+  [rows]="rows()"
+  rowKey="OID"
+  [search]="search()"
+  [rowMenu]="rowMenu"
+  rowActionMode="icons"
+  [rowDblClickActivate]="true"
+  [paging]="paging()"
+  [loading]="loading()"
+  [sort]="sort()"
+  (searchChange)="onSearch($event)"
+  (sortChange)="onSort($event)"
+  (pageChange)="onPage($event)"
+  (rowActivate)="onRowActivate($event)"
+  (rowMenuInvoke)="onRowMenu($event)"
+  [attr.data-testid]="testIds.landing"
+>
+  <sympl-tertiary-button
+    titleActions
+    icon="si-help-circle"
+    text="Help"
+    [attr.data-testid]="testIds.helpBtn"
+    (click)="onHelp()"
+  ></sympl-tertiary-button>
+
+  <div filters class="d-flex align-items-end gap-3">
+    <!-- Type radios + Status dropdown. Choices are a draft; Done applies them (one re-query), Clear all resets the draft. -->
+    <div class="filters">
+      <sympl-secondary-button
+        type="button"
+        [text]="filtersText()"
+        icon="si-sliders-horizontal"
+        aria-haspopup="true"
+        [attr.data-testid]="testIds.filtersBtn"
+        (click)="toggleFilters()"
+      ></sympl-secondary-button>
+      @if (filtersOpen()) {
+        <div class="filters-popover" role="dialog" aria-label="Filters" [attr.data-testid]="testIds.filtersPopover">
+          <div class="filters-section">
+            <sympl-radio-group
+              label="Type"
+              inline="false"
+              class="filter-type-group"
+              [options]="typeOptions"
+              [value]="draftType() || allTypesKey"
+              [attr.data-testid]="testIds.filterType"
+              (symplvalue)="onTypeFilter($event)"
+            ></sympl-radio-group>
+            <sympl-dropdown
+              class="d-block mt-4"
+              label="Status"
+              [options]="statusOptions"
+              [value]="draftStatus() || allStatusesKey"
+              [attr.data-testid]="testIds.filterStatus"
+              (symplvalue)="onStatusFilter($event)"
+            ></sympl-dropdown>
+          </div>
+          <div class="filters-footer d-flex align-items-center justify-content-between p-3">
+            <sympl-tertiary-button
+              text="Clear all"
+              [attr.data-testid]="testIds.filtersClearBtn"
+              (click)="clearFilters()"
+            ></sympl-tertiary-button>
+            <sympl-primary-button
+              type="button"
+              text="Done"
+              [attr.data-testid]="testIds.filtersDoneBtn"
+              (click)="applyFilters()"
+            ></sympl-primary-button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <ng-container toolbarActions>
+    <sympl-primary-button
+      #createBtn
+      type="button"
+      text="Create"
+      icon="si-chevron-down"
+      [iconPosition]="'right'"
+      aria-haspopup="true"
+      [attr.data-testid]="testIds.createBtn"
+      (click)="menuOpen.set(!menuOpen())"
+    ></sympl-primary-button>
+    <sympl-contextual-menu
+      aria-label="Create rule"
+      [attr.data-testid]="testIds.createMenu"
+      [items]="createItems"
+      directional-hint="bottom-end"
+      [target]="createBtn"
+      [visible]="menuOpen()"
+      (menuClose)="menuOpen.set(false)"
+      (selected)="menuOpen.set(false); onCreate($event)"
+    ></sympl-contextual-menu>
+  </ng-container>
+</cm-listing-page>

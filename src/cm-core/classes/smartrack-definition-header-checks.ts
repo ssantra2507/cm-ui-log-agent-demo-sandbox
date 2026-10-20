@@ -9,20 +9,12 @@ import {
 import { Observable, of, Subscription } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 
-import { Dictionary, IndicatorDefinitionService } from 'projects/cm-midas-api';
+import { Dictionary } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { IndicatorHeaderState } from 'src/cm-model/indicator-definition';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 
-/** Legacy header messages, verbatim (D-8). */
-export const HEADER_MSG = {
-  nameDuplicate: 'A term already exists with this name.\n\nProceed?',
-  codeDuplicate: (holder: string) => `This code is already assigned to ${holder}.`,
-  codeReserved: 'Codes of form "...:nnn..." are reserved for system rules. Use another pattern for your code.',
-  titleDuplicate: 'This indicator title already exists. Duplicate indicator titles are not allowed.',
-};
-
-const RESERVED_CODE = /^[A-Z0-9]*[:]\d{3}(.*)?$/;
+/** Legacy reserved system-rule code shape (`txtCode_Validating`): `...:nnn...`. */
+export const RESERVED_CODE = /^[A-Z0-9]*[:]\d{3}(.*)?$/;
 
 /** `customPattern` is the error key `Utilities.validationError` renders verbatim. */
 export const patternValidator =
@@ -32,61 +24,121 @@ export const patternValidator =
     return value === '' || pattern.test(value) ? null : { customPattern: message };
   };
 
-export interface IndicatorHeaderDeps {
-  /** The `Header` group (Name / Code / Title) built by {@link IndicatorHeaderChecks.buildHeader}. */
+/** The header messages a SmarTrack definition screen shows. Each rule kind supplies its own wording. */
+export interface SmarTrackHeaderMessages {
+  /** Soft duplicate Yes/No prompt (legacy `dicDesc_Validating`). */
+  nameDuplicate: string;
+  /** Inline text for a duplicate Name when the screen blocks it (D-6). */
+  nameDuplicateBlock: string;
+  codeDuplicate: (holder: string) => string;
+  codeReserved: string;
+  titleDuplicate: string;
+}
+
+/** Indicator Definition (STDF) header messages, verbatim legacy (D-8). */
+export const INDICATOR_HEADER_MSG: SmarTrackHeaderMessages = {
+  nameDuplicate: 'A term already exists with this name.\n\nProceed?',
+  nameDuplicateBlock: 'A term already exists with this name.',
+  codeDuplicate: (holder: string) => `This code is already assigned to ${holder}.`,
+  codeReserved: 'Codes of form "...:nnn..." are reserved for system rules. Use another pattern for your code.',
+  titleDuplicate: 'This indicator title already exists. Duplicate indicator titles are not allowed.',
+};
+
+/** Length limits and the conditional Title requirement of a screen's header. */
+export interface SmarTrackHeaderOptions {
+  nameMax?: number;
+  codeMax?: number;
+  titleMax?: number;
+  /** Title is mandatory only while this returns true (Worklist rules). Default: never. */
+  titleRequired?: () => boolean;
+}
+
+/** What a header-check host stores to resume the checks where they left off (pill restore, draft). */
+export interface SmarTrackHeaderState {
+  pendingAutoCode?: string;
+  lastName?: string;
+  lastCode?: string;
+  lastTitle?: string;
+  codeServerError?: string;
+  titleServerError?: string;
+  nameServerError?: string;
+}
+
+export interface SmarTrackHeaderDeps {
+  /** The `Header` group (Name / Code / Title) built by {@link SmarTrackDefinitionHeaderChecks.buildHeader}. */
   header: () => UntypedFormGroup;
   /** The record's OID; 0 for a new one. Sent with the duplicate checks so a record never clashes with itself. */
   oid: () => number;
-  indicatorService: IndicatorDefinitionService;
+  /** Name duplicate check: '' when free, otherwise the duplicate's text. */
+  checkName: (name: string, oid: number) => Observable<string>;
+  /** Code duplicate check: '' when free, otherwise the holder's text. */
+  checkCode: (code: string, oid: number) => Observable<string>;
+  /** Title duplicate check: true when another record already uses the title. */
+  checkTitle: (title: string, oid: number) => Observable<boolean>;
   dictionaryService: DictionaryService;
   askYesNo: (message: string) => Observable<boolean>;
+  messages: SmarTrackHeaderMessages;
+  /** D-6: a duplicate Name is a hard block (inline error, no prompt) instead of the legacy soft Yes/No. Default false. */
+  nameDuplicateBlocks?: boolean;
   /** Called after a programmatic header change (the auto-assigned code) so the host can repaint. */
   changed?: () => void;
 }
 
 /**
- * Indicator Definition (STDF) — the Manual Entry modal's header leave-checks (BL-2) and code lifecycle
- * (BL-1). The same rules as the Count / Sum / Rate / Days At Risk editor's own checks
- * (`IndicatorDefinitionEditorComponent`), kept separate so Manual Entry does not change that editor.
+ * SmarTrack definition header leave-checks (BL-2) and code lifecycle (BL-1), shared by Indicator Definition
+ * (STDF, Manual Entry modal) and Worklist / Rule Definition (STDW). The server calls are injected so each
+ * screen keeps its own function-code-gated controller (CF-002).
  *
- * - **Name**: soft duplicate — Yes/No, No reverts (legacy `dicDesc_Validating`).
+ * - **Name**: soft duplicate — Yes/No, No reverts (legacy `dicDesc_Validating`); or a hard block when
+ *   `nameDuplicateBlocks` is set.
  * - **Code**: reserved pattern + duplicate are hard blocks; replacing the auto code cancels it.
- * - **Title**: duplicate is a hard block; blank is allowed.
+ * - **Title**: duplicate is a hard block; blank is allowed unless `titleRequired`.
  *
  * The `last*` values are what a check last accepted (legacy `msDescText` & co.) — a revert target and a
  * re-check guard. The allocated code must be released on every abandon exit ({@link releaseAutoCode}) and
  * committed once saved ({@link commitAutoCode}); the host calls {@link dispose} on teardown.
  */
-export class IndicatorHeaderChecks implements IndicatorHeaderState {
+export class SmarTrackDefinitionHeaderChecks implements SmarTrackHeaderState {
   pendingAutoCode = '';
   lastName = '';
   lastCode = '';
   lastTitle = '';
   codeServerError = '';
   titleServerError = '';
+  nameServerError = '';
 
   private readonly subscriptions = new Subscription();
 
-  constructor(private readonly deps: IndicatorHeaderDeps) {}
+  constructor(private readonly deps: SmarTrackHeaderDeps) {}
 
   /** The `Header` group. Its server-error validators read this instance. */
-  buildHeader(fb: UntypedFormBuilder, cv: CMValidators): UntypedFormGroup {
+  buildHeader(fb: UntypedFormBuilder, cv: CMValidators, options: SmarTrackHeaderOptions = {}): UntypedFormGroup {
+    const titleRequired = options.titleRequired ?? ((): boolean => false);
     return fb.group({
-      Name: ['', [Validators.required, Validators.maxLength(65), cv.noInvalidCacheCharacters()]],
+      Name: [
+        '',
+        [
+          Validators.required,
+          Validators.maxLength(options.nameMax ?? 65),
+          cv.noInvalidCacheCharacters(),
+          () => (this.nameServerError ? { customPattern: this.nameServerError } : null),
+        ],
+      ],
       Code: [
         '',
         [
           Validators.required,
-          Validators.maxLength(15),
+          Validators.maxLength(options.codeMax ?? 15),
           cv.noInvalidCacheCharacters(),
-          patternValidator(/^(?![A-Z0-9]*[:]\d{3}).*$/, HEADER_MSG.codeReserved),
+          patternValidator(/^(?![A-Z0-9]*[:]\d{3}).*$/, this.deps.messages.codeReserved),
           () => (this.codeServerError ? { customPattern: this.codeServerError } : null),
         ],
       ],
       Title: [
         '',
         [
-          Validators.maxLength(60),
+          (control: AbstractControl) => (titleRequired() ? Validators.required(control) : null),
+          Validators.maxLength(options.titleMax ?? 60),
           cv.noInvalidCacheCharacters(),
           () => (this.titleServerError ? { customPattern: this.titleServerError } : null),
         ],
@@ -176,16 +228,35 @@ export class IndicatorHeaderChecks implements IndicatorHeaderState {
     if (name !== `${control?.value ?? ''}`) {
       control.setValue(name);
     }
+    if (this.nameServerError) {
+      // A changed name drops the previous block before it is re-checked.
+      this.nameServerError = '';
+      control.updateValueAndValidity();
+    }
     if (!name || control.invalid) {
       return of(false);
     }
     if (name === this.lastName) {
       return of(true);
     }
-    return this.deps.indicatorService.indicatorDefnNameCheck(name, this.deps.oid()).pipe(
+    return this.deps.checkName(name, this.deps.oid()).pipe(
       catchError(() => of('')),
-      switchMap((duplicate) => (`${duplicate ?? ''}` ? this.deps.askYesNo(HEADER_MSG.nameDuplicate) : of(true))),
-      map((accepted) => {
+      switchMap((duplicate) => {
+        if (!`${duplicate ?? ''}`) {
+          return of(true);
+        }
+        if (this.deps.nameDuplicateBlocks) {
+          this.nameServerError = this.deps.messages.nameDuplicateBlock;
+          control.updateValueAndValidity();
+          control.markAsTouched();
+          return of(null);
+        }
+        return this.deps.askYesNo(this.deps.messages.nameDuplicate);
+      }),
+      map((accepted: boolean | null) => {
+        if (accepted === null) {
+          return false;
+        }
         if (accepted) {
           this.lastName = name;
           if (!`${this.control('Code')?.value ?? ''}`.trim() && !this.pendingAutoCode) {
@@ -217,10 +288,10 @@ export class IndicatorHeaderChecks implements IndicatorHeaderState {
       this.lastCode = code;
       return of(false);
     }
-    return this.deps.indicatorService.indicatorDefnCodeCheck(code, this.deps.oid()).pipe(
+    return this.deps.checkCode(code, this.deps.oid()).pipe(
       catchError(() => of('')),
       map((holder) => {
-        this.codeServerError = `${holder ?? ''}` ? HEADER_MSG.codeDuplicate(`${holder}`) : '';
+        this.codeServerError = `${holder ?? ''}` ? this.deps.messages.codeDuplicate(`${holder}`) : '';
         this.lastCode = code;
         control.updateValueAndValidity();
         control.markAsTouched();
@@ -244,10 +315,10 @@ export class IndicatorHeaderChecks implements IndicatorHeaderState {
       this.lastTitle = title;
       return of(control.valid);
     }
-    return this.deps.indicatorService.indicatorDefnTitleCheck(title, this.deps.oid()).pipe(
+    return this.deps.checkTitle(title, this.deps.oid()).pipe(
       catchError(() => of(false)),
       map((duplicate) => {
-        this.titleServerError = duplicate === true ? HEADER_MSG.titleDuplicate : '';
+        this.titleServerError = duplicate === true ? this.deps.messages.titleDuplicate : '';
         this.lastTitle = title;
         control.updateValueAndValidity();
         control.markAsTouched();
@@ -268,7 +339,7 @@ export class IndicatorHeaderChecks implements IndicatorHeaderState {
   // Persistence
   // ---------------------------------------------------------------------------
 
-  snapshot(): IndicatorHeaderState {
+  snapshot(): SmarTrackHeaderState {
     return {
       pendingAutoCode: this.pendingAutoCode,
       lastName: this.lastName,
@@ -276,15 +347,18 @@ export class IndicatorHeaderChecks implements IndicatorHeaderState {
       lastTitle: this.lastTitle,
       codeServerError: this.codeServerError,
       titleServerError: this.titleServerError,
+      // Only a blocking screen (D-6) ever sets it; omitted otherwise so a soft-prompt host stores what it always did.
+      ...(this.nameServerError ? { nameServerError: this.nameServerError } : {}),
     };
   }
 
-  restore(state: IndicatorHeaderState | null | undefined): void {
+  restore(state: SmarTrackHeaderState | null | undefined): void {
     this.pendingAutoCode = typeof state?.pendingAutoCode === 'string' ? state.pendingAutoCode : '';
     this.lastName = state?.lastName ?? '';
     this.lastCode = state?.lastCode ?? '';
     this.lastTitle = state?.lastTitle ?? '';
     this.codeServerError = state?.codeServerError ?? '';
     this.titleServerError = state?.titleServerError ?? '';
+    this.nameServerError = state?.nameServerError ?? '';
   }
 }

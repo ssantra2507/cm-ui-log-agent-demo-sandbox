@@ -5,10 +5,10 @@ import { of, Subject } from 'rxjs';
 import { AccessLog, FunctionDefn, MidasFunctions } from 'projects/cm-midas-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService, CoreService, OpenitemsService } from 'src/cm-services/public-api';
-import { IndicatorAccessLogService } from './indicator-access-log.service';
+import { SmarTrackDefinitionAccessLogService } from './smartrack-definition-access-log.service';
 
-describe('IndicatorAccessLogService', () => {
-  let service: IndicatorAccessLogService;
+describe('SmarTrackDefinitionAccessLogService', () => {
+  let service: SmarTrackDefinitionAccessLogService;
   let accessLogService: { addAuditLog: jasmine.Spy };
   let coreService: { getFunctionDefn: jasmine.Spy };
   let authenticationService: { isUserLoggedIn: jasmine.Spy; loggedIn: boolean };
@@ -43,7 +43,7 @@ describe('IndicatorAccessLogService', () => {
         },
       ],
     });
-    service = TestBed.inject(IndicatorAccessLogService);
+    service = TestBed.inject(SmarTrackDefinitionAccessLogService);
   });
 
   it('should post a blank-action, non-patient entry row on open', () => {
@@ -114,15 +114,25 @@ describe('IndicatorAccessLogService', () => {
   it('should hand a session over exactly once', () => {
     const session = service.open(MidasFunctions.STDF);
     service.handOff(session);
-    expect(service.takeHandOff()).toBe(session);
-    expect(service.takeHandOff()).toBeNull();
+    expect(service.takeHandOff(MidasFunctions.STDF)).toBe(session);
+    expect(service.takeHandOff(MidasFunctions.STDF)).toBeNull();
+  });
+
+  it('should hand a session over only to the same function code', () => {
+    const indicator = service.open(MidasFunctions.STDF);
+    const worklist = service.open(MidasFunctions.STDW);
+    service.handOff(indicator);
+    service.handOff(worklist);
+    expect(service.takeHandOff(MidasFunctions.STDW)).toBe(worklist);
+    expect(service.takeHandOff(MidasFunctions.STDW)).toBeNull();
+    expect(service.takeHandOff(MidasFunctions.STDF)).toBe(indicator);
   });
 
   it('should not hand over a session that was closed in the meantime', () => {
     const session = service.open(MidasFunctions.STDF);
     service.handOff(session);
     service.close(session, false);
-    expect(service.takeHandOff()).toBeNull();
+    expect(service.takeHandOff(MidasFunctions.STDF)).toBeNull();
   });
 
   describe('restore', () => {
@@ -178,17 +188,17 @@ describe('IndicatorAccessLogService', () => {
       service.detach(7);
       pillCloseEvent.emit({ id: 7, closeDirtyForm: true });
       expect(posted().length).toBe(1);
-      expect(service.takeHandOff()).toBe(session);
+      expect(service.takeHandOff(MidasFunctions.STDF)).toBe(session);
     });
   });
 
   it('should produce the legacy rows for create, save, reopen and cancel', () => {
     const first = service.open(MidasFunctions.STDF);
     service.handOff(first);
-    service.close(service.takeHandOff(), true);
+    service.close(service.takeHandOff(MidasFunctions.STDF), true);
     const second = service.open(MidasFunctions.STDF);
     service.handOff(second);
-    service.close(service.takeHandOff(), false);
+    service.close(service.takeHandOff(MidasFunctions.STDF), false);
     service.open(MidasFunctions.STDF);
 
     expect(posted().map((log) => [log.EntryLog, log.OID, log.DataSaved])).toEqual([
