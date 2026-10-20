@@ -1951,12 +1951,23 @@ describe('RulesTabComponent', () => {
 
     // Verifies the invalid rule locks Add rule and Duplicate row everywhere, and Delete on every other row.
     it('should disable Add rule and Duplicate row, and Delete on other rules, while a rule is invalid', () => {
-      expect(component.rowActionLock()).toEqual({ anyInvalid: true, selectedBlocked: true });
+      expect(component.rowActionLock()).toEqual({ anyInvalid: true, selectedBlocked: true, blockedIndices: new Set([1]) });
 
       component.rowMenuItemsFor(validRow);
       expect(svc.getRowMenuItems).toHaveBeenCalledWith(true, true);
       component.rowMenuItemsFor(invalidRow);
       expect(svc.getRowMenuItems).toHaveBeenCalledWith(true, false);
+    });
+
+    // Verifies one render pass builds the response-type map once and every row's drag check reuses the lock.
+    it('should build the response-type map once per pass for every row drag check', () => {
+      svc.buildResponseTypeMap.calls.reset();
+
+      const lock = component.rowActionLock();
+      expect(component.isDragLockedByInvalidRule(0, lock)).toBeTrue();
+      expect(component.isDragLockedByInvalidRule(1, lock)).toBeFalse();
+
+      expect(svc.buildResponseTypeMap).toHaveBeenCalledTimes(1);
     });
 
     // Verifies the menus re-enable once the invalid rule is fixed (the cache signature carries the lock).
@@ -1965,7 +1976,7 @@ describe('RulesTabComponent', () => {
       invalidRow.get('Name')!.setValue('Fixed');
       invalidRow.get('Name')!.setErrors(null);
 
-      expect(component.rowActionLock()).toEqual({ anyInvalid: false, selectedBlocked: false });
+      expect(component.rowActionLock()).toEqual({ anyInvalid: false, selectedBlocked: false, blockedIndices: new Set<number>() });
       component.rowMenuItemsFor(validRow);
       expect(svc.getRowMenuItems).toHaveBeenCalledTimes(2);
       expect(svc.getRowMenuItems.calls.mostRecent().args).toEqual([false, false]);

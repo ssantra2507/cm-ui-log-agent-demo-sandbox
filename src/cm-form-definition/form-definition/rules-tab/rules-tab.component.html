@@ -127,7 +127,7 @@
             <div *dxTemplate="let cell of 'dragCell'" class="rules-tab__cell rules-tab__drag rules-tab__cell-main">
               <!-- While a rule is invalid only the invalid rules keep their grip (matching the Fields tab). -->
               @let dragIndex = indexOf(cell.data);
-              @if (!parentDisabled && !isRowReadOnly(dragIndex) && !isDragLockedByInvalidRule(dragIndex, actionLock.anyInvalid)) {
+              @if (!parentDisabled && !isRowReadOnly(dragIndex) && !isDragLockedByInvalidRule(dragIndex, actionLock)) {
               <i class="si-grip-vertical rules-tab__drag-handle" aria-hidden="true"></i>
               }
             </div>
