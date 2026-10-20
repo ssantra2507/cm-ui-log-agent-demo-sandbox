@@ -512,6 +512,13 @@ export class RulesTabComponent
     return !!this.rulesTabService.getRowChangeBlockMessage(row, responseTypes) || !!row?.invalid;
   }
 
+  /** Whether the rule at `index` may not be dragged because a *different* rule is invalid — matching the
+   * Fields tab's `isLockedByInvalidRow`: the invalid rules themselves stay draggable, every other grip is
+   * hidden. `anyInvalid` lets the template pass its once-per-pass `rowActionLock` instead of rescanning. */
+  public isDragLockedByInvalidRule(index: number, anyInvalid: boolean = this.firstInvalidRuleIndex() >= 0): boolean {
+    return anyInvalid && index >= 0 && !this.isRuleBlocked(index);
+  }
+
   /** Whether the user may leave the blocked selected rule for the rule at `other` because the two share a
    * (non-blank) name **and** that duplicate name is the selected rule's *only* problem. A duplicate name is
    * an error on both rows, so either may be renamed to fix it — the blocked-row guards (`onRowClick`,
@@ -860,7 +867,7 @@ export class RulesTabComponent
     const moved =
       visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined;
     const from = this.indexOf(moved);
-    if (from >= 0 && this.isRowReadOnly(from)) {
+    if (from >= 0 && (this.isRowReadOnly(from) || this.isDragLockedByInvalidRule(from))) {
       event.cancel = true;
     }
   };

@@ -1129,6 +1129,34 @@ describe('RulesTabComponent', () => {
       expect(event.cancel).toBeTrue();
     });
 
+    it('should cancel a valid rule while another rule is invalid', () => {
+      const valid = makeRuleGroup({ Name: 'Valid' });
+      const invalid = makeRuleGroup({ Name: 'Invalid' });
+      component.theForm = makeForm([valid, invalid]);
+      component.isInquiry = false;
+      svc.isRuleReadOnly.and.returnValue(false);
+      svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) => (row === invalid ? 'Incomplete' : null));
+      component['grid'] = { instance: { getVisibleRows: () => [{ rowType: 'data', data: valid }] } } as any;
+
+      const event = { fromIndex: 0, cancel: false };
+      component.onDragStart(event);
+      expect(event.cancel).toBeTrue();
+    });
+
+    it('should not cancel the invalid rule itself', () => {
+      const valid = makeRuleGroup({ Name: 'Valid' });
+      const invalid = makeRuleGroup({ Name: 'Invalid' });
+      component.theForm = makeForm([valid, invalid]);
+      component.isInquiry = false;
+      svc.isRuleReadOnly.and.returnValue(false);
+      svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) => (row === invalid ? 'Incomplete' : null));
+      component['grid'] = { instance: { getVisibleRows: () => [{ rowType: 'data', data: invalid }] } } as any;
+
+      const event = { fromIndex: 0, cancel: false };
+      component.onDragStart(event);
+      expect(event.cancel).toBeFalse();
+    });
+
     it('should not cancel when row is not read-only', () => {
       const row = makeRuleGroup();
       component.theForm = makeForm([row]);
