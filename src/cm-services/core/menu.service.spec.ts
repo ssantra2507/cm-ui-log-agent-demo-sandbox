@@ -478,6 +478,33 @@ describe('MenuService', () => {
 
       expect(result).toBeTrue();
     });
+
+    // Medical Records Definition (engg-task 11.12) — shares the listing-pill shape with FD/ESD.
+    it('should return false when MRS listing pill exists and is activated', () => {
+      const selectedItem = { FunctionCode: MidasFunctions.MRS };
+      const mockRouter = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+      mockOpenitemsService.selectItem = jasmine.createSpy('selectItem');
+      mockOpenitemsService.getItemList.and.returnValue([
+        { id: 456, componentKey: 'MRS|', route: '/formdefinition/mrs', isHidden: false },
+      ]);
+
+      const result = service.checkFooterTabsItem(selectedItem);
+
+      expect(result).toBeFalse();
+      expect(mockOpenitemsService.selectItem).toHaveBeenCalledWith(456);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/formdefinition/mrs']);
+    });
+
+    it('should return true when MRS function code but no listing pill exists (only editor pills)', () => {
+      const selectedItem = { FunctionCode: MidasFunctions.MRS };
+      mockOpenitemsService.getItemList.and.returnValue([
+        { componentKey: 'MRS|0|0|789|0', isHidden: false },
+      ]);
+
+      const result = service.checkFooterTabsItem(selectedItem);
+
+      expect(result).toBeTrue();
+    });
   });
 
   // ─── buildMenuItem (private — tested directly) ────────────────────────────

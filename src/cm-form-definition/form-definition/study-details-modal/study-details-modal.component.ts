@@ -77,6 +77,13 @@ export class StudyDetailsModalComponent implements OnInit {
   public typeOptions: Array<{ type: string }> = [];
   /** Name cap: 35 for a definition, 41 for a User Field screen. */
   public nameMaxLength = 35;
+  /**
+   * Whether the Type field is shown. Absent: `true`. Medical Records Definition (engg-task 11.12) passes
+   * `false` — every `MRS` definition is `Encounter`, so the modal asks for the name only.
+   */
+  public showType = true;
+  /** Overrides the duplicate-name suffix after `<NAME> ` (Medical Records Definition wording, D-17). */
+  public duplicateNameMessage = '';
 
   /** Emitted on Save, after this modal has closed itself. */
   @Output() public confirmed = new EventEmitter<StudyDetailsResult>();
@@ -133,7 +140,7 @@ export class StudyDetailsModalComponent implements OnInit {
 
   /** Type is a choice only while the definition is new **and** the function code offers types. */
   public get isTypeEditable(): boolean {
-    return this.isNewDefinition && (this.isFocusDefinition || this.isRDEListing);
+    return this.showType && this.isNewDefinition && (this.isFocusDefinition || this.isRDEListing);
   }
 
   /**
@@ -363,9 +370,10 @@ export class StudyDetailsModalComponent implements OnInit {
         this.isDuplicateName = !!response?.IsDuplicate;
         this.duplicateMessage = this.isDuplicateName
           ? `${candidate} ${
-              this.isFocusDefinition
+              this.duplicateNameMessage ||
+              (this.isFocusDefinition
                 ? constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
-                : constantRDE?.DuplicateMessage
+                : constantRDE?.DuplicateMessage)
             }`
           : '';
         this.replayQueuedSave();

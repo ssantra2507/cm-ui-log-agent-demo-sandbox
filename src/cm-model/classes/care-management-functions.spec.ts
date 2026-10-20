@@ -468,4 +468,46 @@ describe('CareManagementFunctions', () => {
       expect(route.join('/')).toBe('/formdefinition/rde-parameters/RDEP');
     });
   });
+
+  describe('Medical Records Definition function entry (engg-task 11.12)', () => {
+    it('registers MRS as an edit function with no inquiry code', () => {
+      expect(cmFunctions.editFunctions).toContain(MidasFunctions.MRS);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.MRS)).toBe('' as MidasFunctions);
+      expect(CMFunctionsTree.MedicalRecordsDefinition.IDView).toBeUndefined();
+    });
+
+    it('resolves the module function from the MRS code', () => {
+      expect(cmFunctions.getFunctionFromFunctionCode(MidasFunctions.MRS)).toBe(CMFunctionsTree.MedicalRecordsDefinition);
+    });
+
+    it('is an Episode-level function with the shared MIDPFC lock', () => {
+      expect(CMFunctionsTree.MedicalRecordsDefinition.FeatureLevel).toBe(FeatureLevel.Episode);
+      expect(CMFunctionsTree.MedicalRecordsDefinition.GlobalReference).toEqual(['MIDPFC']);
+    });
+
+    it('defaults to the /formdefinition base route', () => {
+      expect(CMFunctionsTree.MedicalRecordsDefinition.DefaultRoute).toBe('/formdefinition');
+      expect(CMFunctionsTree.MedicalRecordsDefinition.IDEdit).toBe(MidasFunctions.MRS);
+    });
+
+    it('collapses to one listing pill (MRS|) when formOID is 0', () => {
+      expect(CMFunctionsTree.MedicalRecordsDefinition.GetPillKey(MidasFunctions.MRS, 111, 222, 333, 0)).toBe('MRS|');
+    });
+
+    it('keys the entry pill by patient, encounter, form and episode when a formOID is present', () => {
+      expect(CMFunctionsTree.MedicalRecordsDefinition.GetPillKey(MidasFunctions.MRS, 111, 222, 333, 444)).toBe(
+        'MRS|111|222|444|333'
+      );
+    });
+
+    it('routes to the /mrs listing route when formOID is 0', () => {
+      const route = CMFunctionsTree.MedicalRecordsDefinition.GetRouteParams('/formdefinition', MidasFunctions.MRS, 111, 222, 333, 0);
+      expect(route).toEqual(['/formdefinition/mrs', MidasFunctions.MRS]);
+    });
+
+    it('routes to the /entry child route when a formOID is present', () => {
+      const route = CMFunctionsTree.MedicalRecordsDefinition.GetRouteParams('/formdefinition', MidasFunctions.MRS, 111, 222, 333, 444);
+      expect(route).toEqual(['/formdefinition/entry', MidasFunctions.MRS, 111, 222, 444, 333]);
+    });
+  });
 });

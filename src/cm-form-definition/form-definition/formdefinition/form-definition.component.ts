@@ -38,6 +38,7 @@ import {
   placeHolderText,
   quickMenu,
   constantFocusDefinition,
+  constantMedicalRecordsDefinition,
   defTypeArray,
   deleteFMsg,
   fieldsTabComponentText,
@@ -62,6 +63,8 @@ import {
   GetFocusFormDefinition,
   GetUFFormDefinition,
   GetRDEFormDefinition,
+  GetMRSFormDefinition,
+  MRSFormDefinitionTabs,
   validationMessage,
 } from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -210,6 +213,34 @@ export class FormDefinitionComponent
   public isEsd: boolean = false;
   public isRDE: boolean = false;
   public isFD: boolean = false;
+  /**
+   * Medical Records Definition (`MRS`, engg-task 11.12) — the fourth definition type on the Focus Study
+   * shell. Set in `getDefinitionName` (the first thing `ngOnInit` resolves), like `isRDE`, because the
+   * new-definition defaults it forces (`enforceMrsDefinitionFlags`) must land before any restore or load.
+   */
+  public isMrs: boolean = false;
+  /**
+   * `MRS` only (Q3, D-9): the Settings `Display inactive items` toggle is a **UI-only** grid filter. It is
+   * bound to the Criteria grid in place of `displayDeactivatedItems`, never written to that control, never
+   * dirties the form and never reaches the save payload — which sends back the value the definition was
+   * loaded with. Survives a pill switch through the pill state only.
+   */
+  public showInactiveItems: boolean = false;
+  /**
+   * Whether the header identity row renders any tag after the name. Mirrors the `@if` conditions on those
+   * tags so the name's trailing `|` divider only shows when something follows it — an MRS definition with
+   * `Display inactive items` off has no tags at all.
+   */
+  get hasIdentityTags(): boolean {
+    return (
+      (this.functionCode !== 'ESD' && !this.isMrs && !!this.deftype) ||
+      !!this.draft ||
+      this.isEsd ||
+      (!!this.authentication && this.functionCode !== 'ESD') ||
+      !!(this.isMrs ? this.showInactiveItems : this.displayDeactivatedItems) ||
+      !!this.preview
+    );
+  }
   /**
    * The redesigned Focus Study shell — full-width Fields grid, Preview in a modal, no legacy side
    * preview panel. Focus Definition (`FD`) and User Fields Definition (`ESD`) both use it; the RDE
@@ -450,9 +481,24 @@ export class FormDefinitionComponent
     return !FormDefinitionComponent.TABS_WITHOUT_ROWS.includes(this.activeIndex);
   }
 
+  /** The Fields tab's label: `Criteria` for Medical Records Definition (U7), `Fields` everywhere else. */
+  public get fieldsTabLabel(): string {
+    return this.isMrs ? FormDefinitionComponent.MRS_FIELDS_TAB_LABEL : 'Fields';
+  }
+
+  /** `MRS`'s label for the Fields tab. The tab *key* stays `Fields` — see `tabKeyForName`. */
+  private static readonly MRS_FIELDS_TAB_LABEL = 'Criteria';
+
+  /** A `sympl-tab` name → the tab key `activeIndex` holds (only the MRS `Criteria` label differs). */
+  private tabKeyForName(name: string): string {
+    return this.isMrs && name === FormDefinitionComponent.MRS_FIELDS_TAB_LABEL ? 'Fields' : name;
+  }
+
   tabSelect(event) {
     if (event?.detail) {
-      this.activeIndex = event?.detail?.name;
+      // `sympl-tab` has no label separate from its `name`, so the MRS Fields tab is *named* `Criteria`;
+      // map it back onto the `Fields` key that pill restore, `showAddRow` and every `activeIndex` test read.
+      this.activeIndex = this.tabKeyForName(event?.detail?.name);
       // The Rules tab's DevExtreme grid measures 0px while its panel is hidden and caches that, so its
       // body/empty-state renders blank until a resize. Now that the panel is the active (visible) one,
       // tell the tab to remeasure. See `RulesTabComponent.repaintGrid`.
@@ -515,6 +561,11 @@ export class FormDefinitionComponent
       this.setDefaultFormsTabValues();
     }
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
+    if (this.isMrs) {
+      // CF-006: the Qualifying Criteria tab is `FOCUSCRITERIADEFN.QUALIFYINGCRITERIA` — the same securable
+      // field id the RDE Description tab resolves — so the MRS tab binds `[secure]`/`[override]` too.
+      this.getSecureComments();
+    }
     if (this.isRDE) {
       this.isEdit = true;
       this.getSecureComments();
@@ -642,6 +693,27 @@ export class FormDefinitionComponent
   }
 
   /**
+   * A new Medical Records Definition's work-copy (engg-task 11.12 flow: Create → Details →
+   * `GetUserFormDefnNew` with origin `MedicalRecordsQM`). Legacy opens a new definition the same way
+   * (`FocusDefnNew(name, origin)`); the WorkID it returns is the one the Fields-tab pickers key on, exactly
+   * as `initNewFocusDefnCondDict` seats it for FD. Nothing Rules-related is staged — `MRS` has no Rules tab.
+   */
+  private initNewMrsDefinition(): void {
+    this.rulesTabService.resetState();
+    this.subSink.sink = this.focusService
+      .getUserFormDefnNew(this.name ?? '', FocusDefnCriteriaOrigin.MedicalRecordsQM, 0)
+      .subscribe(
+        (response: FocusCriteriaDefn) => {
+          this.fieldTabService.workId = response?.WorkID;
+          this.newDefnType = response?.Type;
+        },
+        () => {
+          /* No work-copy degrades only the work-copy-keyed pickers; do not block the new definition. */
+        }
+      );
+  }
+
+  /**
    * (Re)stages the Rules-tab condition-field domain from the definition **as it is now** — legacy
    * `CreateConditionObj` → `Server.UserFormDefnBuildCondDict`, which runs on every Criteria→Rules tab
    * switch. It is staged only here, never on page load (AB#1767922): only the Rules tab's `Field name`
@@ -659,7 +731,7 @@ export class FormDefinitionComponent
       return;
     }
     const definition: FocusCriteriaDefn = {
-      ...this.formDefinitionService.saveFocusDefinition(this.theData, this.theForm, []),
+      ...this.formDefinitionService.saveFocusDefinition(this.theData, this.theForm, [], false, this.functionCode),
       WorkID: workId,
     };
     if (!this.rdeCondDictOrigin()) {
@@ -761,7 +833,8 @@ export class FormDefinitionComponent
       this.isEsd = true;
       this.maxcount = 41;
     }
-    this.usesFocusShell = this.isFD || this.isEsd;
+    // Medical Records Definition rides the same full-width Focus Study shell (no side preview panel, U8).
+    this.usesFocusShell = this.isFD || this.isEsd || this.isMrs;
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
       this.isFormCommentInlineError = data;
       this.cdRef.detectChanges();
@@ -1216,11 +1289,14 @@ export class FormDefinitionComponent
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
     // The fourth argument is legacy's `mbPreview`: this save is a `Save and Preview` when a Preview is
     // queued behind it (`Focus/UserFormDefinition.vb:6979`).
+    // The function code is what lets an `MRS` save carry origin `MedicalRecordsQM` / type `Encounter`
+    // (engg-task 11.12); every other code builds the payload exactly as before.
     this.theData = this.formDefinitionService?.saveFocusDefinition(
       this.theData,
       this.theForm,
       this.getRulesPayload(),
-      this.pendingPreviewAfterSave
+      this.pendingPreviewAfterSave,
+      this.functionCode
     );
     this.showSpinner();
     if (this.saveAnCancelStatus === true) {
@@ -1326,15 +1402,19 @@ export class FormDefinitionComponent
     // resolved against this domain. Re-fetching here (loadData runs on initial open AND after Save & continue)
     // is what keeps such a condition's field name and value on screen through a save.
     this.rulesTabService.clearSupplementalFields();
-    this.subSink.sink = this.formDefinitionService.getUserFormDefnCondDBFields(response).subscribe(
-      (dbFields) => this.rulesTabService.setCondComparisonFields(dbFields),
-      () => {
-        /* No comparison fields degrades to the criteria-only picker; do not block loading the definition. */
-      }
-    );
+    // Medical Records Definition has no Rules tab (U7), so neither Rules-tab domain is fetched for it —
+    // both endpoints serve only that tab, and neither is in the `MRS` permission set (engg-task 11.12).
+    if (!this.isMrs) {
+      this.subSink.sink = this.formDefinitionService.getUserFormDefnCondDBFields(response).subscribe(
+        (dbFields) => this.rulesTabService.setCondComparisonFields(dbFields),
+        () => {
+          /* No comparison fields degrades to the criteria-only picker; do not block loading the definition. */
+        }
+      );
+    }
     // R-1 (Task 11.11, legacy L-R1 `:11740-11767`): the Focus app vars are never loaded for RDE.
     // `clearSupplementalFields` above already emptied them. FD / ESD are unchanged.
-    if (!this.isRDE) {
+    if (!this.isRDE && !this.isMrs) {
       this.subSink.sink = this.formDefinitionService.getUserFormDefnActionAppVars(response).subscribe(
         (appVars) => this.rulesTabService.setActionAppVarFields(appVars),
         () => {
@@ -1385,6 +1465,12 @@ export class FormDefinitionComponent
     this.theForm.get('draft').setValue(response.Draft);
     this.authentication = response.AuthenticationRequired;
     this.theForm.get('authentication').setValue(response.AuthenticationRequired);
+    if (this.isMrs) {
+      // The Form tab is not rendered for MRS (U7), so nothing else would seat its group: hydrate it from
+      // the response, so a save sends back what the definition already stores rather than the defaults.
+      this.theForm.get('formTab')?.patchValue(this.formsTabData ?? {}, { emitEvent: false });
+      this.enforceMrsDefinitionFlags();
+    }
     /*
      * `preview` ("Display rules in preview") is deliberately NOT read back from the response.
      *
@@ -1562,6 +1648,8 @@ export class FormDefinitionComponent
             this.DuplicateErrorMessage =
               this.functionCode === MidasFunctions.FD
                 ? this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
+                : this.isMrs
+                ? this.theForm?.value?.name + ' ' + constantMedicalRecordsDefinition.duplicateEntryMsg
                 : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
           } else {
             this.isDuplicateName = false;
@@ -1673,6 +1761,14 @@ export class FormDefinitionComponent
     ) {
       this.newFocusDefnCondDictSeeded = true;
       this.initNewFocusDefnCondDict(rdeOrigin ?? FocusDefnCriteriaOrigin.Focus);
+    } else if (
+      !this.newFocusDefnCondDictSeeded &&
+      this.isNewFormSlot &&
+      this.isMrs &&
+      this.theForm?.getRawValue()?.name
+    ) {
+      this.newFocusDefnCondDictSeeded = true;
+      this.initNewMrsDefinition();
     }
 
     this.setBreadCrumbValues();
@@ -1734,7 +1830,9 @@ export class FormDefinitionComponent
    * (`opencomponent.ts:172`), so it can never blank the line again once a name has been set.
    */
   private syncPillDescription(): void {
-    const type = ((this.theForm?.getRawValue()?.focusDefnType as string) || this.deftype || '').trim();
+    // Medical Records Definition: line 2 is `<name>` alone (round 4) — every MRS definition is `Encounter`,
+    // which the screen never shows, so appending it would only echo a type the user cannot change.
+    const type = this.isMrs ? '' : ((this.theForm?.getRawValue()?.focusDefnType as string) || this.deftype || '').trim();
     const description = [this.displayName.trim(), type].filter(Boolean).join(' - ');
     this.openItemsService?.setItemDescription(this.footerItemIndex, description);
   }
@@ -1836,6 +1934,11 @@ export class FormDefinitionComponent
             ? this.grantedRdeTypeOptions()
             : ((this.fdList ?? []) as unknown as Array<{ type: string }>),
         nameMaxLength: this.isEsd ? 41 : 35,
+        // Medical Records Definition (D-14): name only — every MRS definition is Encounter — with its own
+        // duplicate-name wording (D-17). Absent for every other code, which keeps the modal as before.
+        ...(this.isMrs
+          ? { showType: false, duplicateNameMessage: constantMedicalRecordsDefinition.duplicateEntryMsg }
+          : {}),
       },
       'study-details-modal modal-dialog-centered'
     );
@@ -2366,6 +2469,17 @@ export class FormDefinitionComponent
     event: Event
   ): void {
     const value = !!(event as CustomEvent<boolean>)?.detail;
+    if (this.isMrs && control === 'displayDeactivatedItems') {
+      // Medical Records Definition (Q3, D-9): a UI-only grid filter. The form control, the dirty flag and
+      // the save payload are untouched — and, being a view option, it stays live in read-only mode too.
+      if (value !== this.showInactiveItems) {
+        this.showInactiveItems = value;
+        this.cdRef.detectChanges();
+      } else {
+        this.syncToggleElement(event.target, this.showInactiveItems);
+      }
+      return;
+    }
     // Compare against the field the template renders (`[attr.value]="draft"`), not `getRawValue()`. The
     // two are written in lockstep — `setHeaderSectionConfig` copies control to field — but the guard
     // has to be judging the state the *user* was shown, or a rejection reverts to something else.
@@ -2448,6 +2562,7 @@ export class FormDefinitionComponent
         // The condition dictionary is staged on entering Rules, so this pill may never have staged one:
         // hold the picker until it is (`stageCondDictIfOnRules` / `tabSelect`), never a dangling WorkID.
         this.rulesTabService.setCondDictWorkId(0);
+        this.showInactiveItems = !!storedData?.showInactiveItems;
         this.fieldsTabData = storedData?.Criteria ?? [];
         // Re-seat the Rules tab: this restore path skips `loadData`, so without this the tab's `theModel`
         // (`rulesTabData`) stays undefined and it reopens empty even though the Fields tab repopulates.
@@ -2641,6 +2756,7 @@ export class FormDefinitionComponent
 
               this.draft = storedData?.draft;
               this.theForm?.get('draft')?.setValue(this.draft);
+              this.showInactiveItems = !!storedData?.showInactiveItems;
 
               this.name = storedData?.formName;
               this.theForm.get('name').setValue(this.name);
@@ -2652,6 +2768,8 @@ export class FormDefinitionComponent
               this.deftype = storedData?.defType;
               this.fieldTabService.formType = this.deftype;
               this.theForm.get('focusDefnType').setValue(this.deftype);
+              // MRS: the restore just copied the stored flags back onto the form; re-assert the MR defaults.
+              this.enforceMrsDefinitionFlags();
               // After both name and type are restored — the pill's line 2 carries the two together.
               // Its own description also survives in session, so this is a re-assert, not a fix.
               this.syncPillDescription();
@@ -2739,6 +2857,9 @@ export class FormDefinitionComponent
       this.deftype = storedData?.defType;
       this.theForm.get('focusDefnType').setValue(this.deftype);
       this.theForm?.get('OID')?.setValue(this.serverFormOID);
+      this.showInactiveItems = !!storedData?.showInactiveItems;
+      // MRS: the restore just copied the stored flags back onto the form; re-assert the MR defaults.
+      this.enforceMrsDefinitionFlags();
 
       this.formDefinitionService.formNameRef = storedData?.existingName;
       this.openItemsService.newPageStatus = storedData?.newFormStatus;
@@ -2840,7 +2961,8 @@ export class FormDefinitionComponent
 
   /** 3.8 save side: strip the `$C(4)` secure-comment marker from both RDE comments before the payload is built. */
   private cleanUpSecureCommentBeforeSave(): void {
-    if (!this.isRDE) {
+    // MRS: its Qualifying Criteria tab is the same securable `FOCUSCRITERIADEFN.QUALIFYINGCRITERIA` (CF-006).
+    if (!this.isRDE && !this.isMrs) {
       return;
     }
     const qualifying = this.theForm?.get('qualifyingTab')?.get('qualifyingCriteria');
@@ -3117,11 +3239,51 @@ export class FormDefinitionComponent
         this.setEntryInquiryCodes(MidasFunctions.FD, null);
         break;
       }
+      // Medical Records Definition (engg-task 11.12). No inquiry code (legacy has none): read-only rides
+      // `isInquiryMode`/`readOnly`, as for `FD`. Pill line 1 is the screen name for an unsaved and a saved
+      // definition alike (round 4) — never Figma's `New Definition`.
+      case MidasFunctions.MRS: {
+        this.isMrs = true;
+        definitionName = constantMedicalRecordsDefinition.title;
+        this.formTitle = constantMedicalRecordsDefinition.title;
+        this.setEntryInquiryCodes(MidasFunctions.MRS, null);
+        this.enforceMrsDefinitionFlags();
+        break;
+      }
       default: {
         definitionName = '';
       }
     }
     return definitionName;
+  }
+
+  /**
+   * Medical Records Definition (engg-task 11.12, D-5, CF-018): legacy MR has no Draft, Authentication or
+   * Preview, and its type is always `Encounter` (`FocusDefinition.vb:2390-2391`). Forces the controls
+   * **and** the template-bound fields, so the Draft-gated save steps (`validateGrid`, `validateElaps`), the
+   * header chips and the payload all agree. Re-applied after every load/restore, because those paths copy
+   * the stored flags back onto the form.
+   *
+   * Also heals a hidden Form-tab value a legacy-saved record could carry outside the 1-999 range: the Form
+   * tab is not rendered for MRS, so an invalid `PromptColumnWidth` would block Save on a field the user
+   * cannot reach (CF-027, reverse direction). 120 is the legacy default the FD editor already seeds.
+   */
+  private enforceMrsDefinitionFlags(): void {
+    if (!this.isMrs || !this.theForm) {
+      return;
+    }
+    this.draft = false;
+    this.authentication = false;
+    this.preview = false;
+    this.deftype = 'Encounter';
+    this.theForm.get('draft')?.setValue(false, { emitEvent: false });
+    this.theForm.get('authentication')?.setValue(false, { emitEvent: false });
+    this.theForm.get('preview')?.setValue(false, { emitEvent: false });
+    this.theForm.get('focusDefnType')?.setValue('Encounter', { emitEvent: false });
+    const promptWidth = this.theForm.get('formTab')?.get('PromptColumnWidth');
+    if (promptWidth?.invalid) {
+      promptWidth.setValue(120, { emitEvent: false });
+    }
   }
 
   /** Raises this screen's overlay. */
@@ -3220,6 +3382,7 @@ export class FormDefinitionComponent
       readOnly: this.isInquiryMode,
       rdeRequiredPreloaded: this.rdeRequiredPreloaded,
       rdeFieldIdByLfn: this.rdeFieldIdByLfn,
+      showInactiveItems: this.showInactiveItems,
     };
   }
 
@@ -3231,6 +3394,8 @@ export class FormDefinitionComponent
         ? GetUFFormDefinition().ByField
         : this.isRDE
         ? GetRDEFormDefinition().ByField
+        : this.isMrs
+        ? GetMRSFormDefinition().ByField
         : null;
     return { ByField: tabsRef };
   }
@@ -3390,6 +3555,9 @@ export class FormDefinitionComponent
       case MidasFunctions.FD:
         SelectedForm = FocusFormDefinitionTabs;
         break;
+      case MidasFunctions.MRS:
+        SelectedForm = MRSFormDefinitionTabs;
+        break;
       default:
         SelectedForm = null;
     }
@@ -3506,6 +3674,17 @@ export class FormDefinitionComponent
       if (['90', '91'].includes(String(Number(this.theData?.StandardFileNumber)))) {
         message += '<br/><br/>' + deleteFMsg.ufTemplateMsg;
       }
+    } else if (this.isMrs) {
+      // Medical Records Definition (Q6, D-17): legacy's two prompts (`FocusDefinition.vb:2832-2845`) as one
+      // OK/Cancel dialog — "<name> will be deleted.", plus the case count when the definition holds entry data.
+      const name = this.displayName.trim();
+      message =
+        caseCount > 0
+          ? name +
+            constantMedicalRecordsDefinition.deleteCasesMid +
+            caseCount +
+            constantMedicalRecordsDefinition.deleteCasesEnd
+          : name + constantMedicalRecordsDefinition.deleteConfirmEnd;
     } else if (caseCount === 1) {
       message =
         deleteFMsg?.caseStMsg + caseCount + ' case ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
@@ -3562,6 +3741,13 @@ export class FormDefinitionComponent
         // so they keep their existing (silent) behaviour rather than inherit a wrong noun.
         if (this.functionCode === MidasFunctions.FD) {
           this.toastService?.genericToast(`Focus study ${this.name} deleted`, '', 'success');
+        } else if (this.isMrs) {
+          // D-17 noun; the display name, so the `@` deactivation marker is not shown as text.
+          this.toastService?.genericToast(
+            constantMedicalRecordsDefinition.deletedToast(this.displayName.trim()),
+            '',
+            'success'
+          );
         } else if (this.isRDE) {
           // D-26: "<Type> RDE <name> deleted." — Type is the listing's `Type` column label (D-13).
           const origin = this.rdeOriginForCode(this.functionCode);
@@ -3778,6 +3964,7 @@ export class FormDefinitionComponent
       readOnly: this.isInquiryMode,
       rdeRequiredPreloaded: this.rdeRequiredPreloaded,
       rdeFieldIdByLfn: this.rdeFieldIdByLfn,
+      showInactiveItems: this.showInactiveItems,
     };
   }
 
