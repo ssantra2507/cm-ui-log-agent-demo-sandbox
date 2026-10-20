@@ -103,6 +103,9 @@
     </div>
   </div>
 
+  <!-- Host-owned applied-filter chips row (e.g. Indicator Definition's "Active filters:"). Additive: projects nothing by default. -->
+  <ng-content select="[activeFilters]"></ng-content>
+
   @if (resultCount()) {
   <div class="listing-result-count" data-testid="listing-result-count">{{ resultCount() }}</div>
   }
