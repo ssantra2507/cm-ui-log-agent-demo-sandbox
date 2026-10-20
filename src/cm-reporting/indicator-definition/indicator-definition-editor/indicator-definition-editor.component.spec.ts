@@ -228,6 +228,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
       indicatorDefinitionAction$: sidebarAction$.asObservable(),
       setIndicatorDefinitionDetails: jasmine.createSpy('setIndicatorDefinitionDetails'),
       setIndicatorDefinitionSidebarStatus: jasmine.createSpy('setIndicatorDefinitionSidebarStatus'),
+      setIndicatorDefinitionCloseBlocked: jasmine.createSpy('setIndicatorDefinitionCloseBlocked'),
     };
 
     await TestBed.configureTestingModule({
@@ -1962,6 +1963,64 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(c().settingsOpen()).toBeFalse();
       expect(c().summaryOpen()).toBeTrue();
       expect(sidebarService.setIndicatorDefinitionDetails.calls.mostRecent().args[0].view).toBe('rule');
+    });
+
+    describe('closing Settings while it has errors', () => {
+      beforeEach(() => {
+        confirmNew('Count');
+        c().openSettings();
+        expect(c().settingsInvalid).toBeTrue();
+      });
+
+      it('closes when the errors are not yet showing', () => {
+        c().closeSettingsPanel();
+        expect(c().settingsOpen()).toBeFalse();
+      });
+
+      it('stays open and reveals the first invalid field once errors are showing', () => {
+        component.submittedInvalid = true;
+        const tick = c().settingsRevealTick;
+        c().closeSettingsPanel();
+        expect(c().settingsOpen()).toBeTrue();
+        expect(c().settingsRevealTick).toBe(tick + 1);
+        expect(sidebarService.setIndicatorDefinitionDetails).not.toHaveBeenCalledWith(null);
+      });
+
+      it('stays open for a format error such as a backslash in Notes, even before any save', () => {
+        b('Notes').setValue('\\');
+        expect(component.submittedInvalid).toBeFalse();
+        c().closeSettingsPanel();
+        expect(c().settingsOpen()).toBeTrue();
+      });
+
+      it('tells the service when an error is showing, so Favorites/Notifications are blocked too', () => {
+        expect(sidebarService.setIndicatorDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+        b('Notes').setValue('\\');
+        expect(sidebarService.setIndicatorDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeTrue();
+        b('Notes').setValue('ok');
+        expect(sidebarService.setIndicatorDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+        b('Notes').setValue('\\');
+        c().hideSidebar();
+        expect(sidebarService.setIndicatorDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+      });
+
+      it('blocks the toggle, the sidebar close action and the switch to Summary', () => {
+        component.submittedInvalid = true;
+        c().toggleSettings();
+        expect(c().settingsOpen()).toBeTrue();
+        sidebarAction$.next({ type: 'close' });
+        expect(c().settingsOpen()).toBeTrue();
+        c().toggleSummary();
+        expect(c().settingsOpen()).toBeTrue();
+        expect(c().summaryOpen()).toBeFalse();
+      });
+
+      it('closes once the settings are valid again', () => {
+        component.submittedInvalid = true;
+        b('ReferenceDateVar').setValue(term(1));
+        c().closeSettingsPanel();
+        expect(c().settingsOpen()).toBeFalse();
+      });
     });
 
     it('settingsDetails reflects DAR and restrictions', () => {

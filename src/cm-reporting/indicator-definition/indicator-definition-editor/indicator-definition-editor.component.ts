@@ -1690,11 +1690,37 @@ export class IndicatorDefinitionEditorComponent
   }
 
   protected closeSettingsPanel(): void {
+    if (this.settingsCloseBlocked()) {
+      return;
+    }
     this.hideSettings();
+  }
+
+  /**
+   * Settings can't be dismissed while its own errors are showing (same rule the panel uses to render them:
+   * format errors always, required errors only after a failed save); pull focus to the first one instead.
+   */
+  private settingsCloseBlocked(): boolean {
+    if (!this.settingsShowingError()) {
+      return false;
+    }
+    this.settingsRevealTick++;
+    this.refreshSidebar();
+    return true;
+  }
+
+  private settingsShowingError(): boolean {
+    return SETTINGS_CONTROLS.some((name) => {
+      const control = this.body(name);
+      return !!control && control.enabled && !!Utilities.hasError(control, this.submittedInvalid);
+    });
   }
 
   protected toggleSummary(): void {
     if (this.settingsOpen()) {
+      if (this.settingsCloseBlocked()) {
+        return;
+      }
       this.settingsOpen.set(false);
       this.settingsRevealTick = 0;
       this.summaryOpen.set(true);
@@ -1807,6 +1833,7 @@ export class IndicatorDefinitionEditorComponent
       return;
     }
     this.sidebarShown = false;
+    this.sidebarCommentService.setIndicatorDefinitionCloseBlocked(false);
     this.sidebarCommentService.setIndicatorDefinitionDetails(null);
     this.sidebarCommentService.setIndicatorDefinitionSidebarStatus(false);
   }
@@ -1815,6 +1842,7 @@ export class IndicatorDefinitionEditorComponent
     if (!this.sidebarShown) {
       return;
     }
+    this.sidebarCommentService.setIndicatorDefinitionCloseBlocked(this.settingsOpen() && this.settingsShowingError());
     this.sidebarCommentService.setIndicatorDefinitionDetails(
       this.settingsOpen() ? this.settingsDetails() : this.summaryDetails()
     );
