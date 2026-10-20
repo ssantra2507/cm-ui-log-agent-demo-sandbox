@@ -6505,6 +6505,47 @@ describe('FieldsTabV2Component', () => {
       });
     });
 
+    describe('onProviderTypeChanged (cm-dictionary writeValue echo)', () => {
+      const providerTypeRow = (): { parent: FormGroup; row: FormGroup } => {
+        const row = new FormGroup({
+          Edited: new FormControl(false),
+          ProviderType: new FormControl({ OID: 5, Name: 'Admitting Physician', Code: 'AP' }),
+        });
+        return { parent: new FormGroup({ fieldsTab: new FormArray([row]) }), row };
+      };
+
+      it('ignores the (changed) a fresh cm-dictionary emits while rendering a saved Provider Type', () => {
+        const { parent, row } = providerTypeRow();
+        component.onProviderTypeChanged(row);
+        expect(row.get('Edited')?.value).toBeFalse();
+        expect(row.dirty).toBeFalse();
+        expect(parent.dirty).toBeFalse();
+      });
+
+      it('marks the row edited when the user picked a Provider Type (control dirtied by the CVA)', () => {
+        const { parent, row } = providerTypeRow();
+        row.get('ProviderType')?.markAsDirty();
+        component.onProviderTypeChanged(row);
+        expect(row.get('Edited')?.value).toBeTrue();
+        expect(parent.dirty).toBeTrue();
+      });
+
+      it('stays a no-op while row events are suppressed', () => {
+        const { row } = providerTypeRow();
+        row.get('ProviderType')?.markAsDirty();
+        component['suppressRowEvents']++;
+        component.onProviderTypeChanged(row);
+        component['suppressRowEvents']--;
+        expect(row.get('Edited')?.value).toBeFalse();
+      });
+
+      it('tolerates a row without a ProviderType control', () => {
+        const row = new FormGroup({ Edited: new FormControl(false) });
+        expect(() => component.onProviderTypeChanged(row)).not.toThrow();
+        expect(row.get('Edited')?.value).toBeFalse();
+      });
+    });
+
     describe('refuseReservedMrsName', () => {
       let mrsComponent: FieldsTabV2Component;
 

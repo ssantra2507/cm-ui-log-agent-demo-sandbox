@@ -2961,6 +2961,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
+   * Provider Type changed. `cm-dictionary` emits `(changed)` from `writeValue` too — a fresh instance
+   * starts at `null`, so rendering a row whose criterion already has a Provider Type emits it — which
+   * re-dirtied the definition on every load and right after Save & continue's row rebuild. A user pick
+   * goes through the ControlValueAccessor `onChange`, which dirties the control; the initial write does
+   * not, so the control's own `dirty` tells the two apart.
+   */
+  public onProviderTypeChanged(row: FormGroup): void {
+    if (row?.get('ProviderType')?.dirty) {
+      this.markRowEdited(row);
+    }
+  }
+
+  /**
    * Response type changed. `sympl-dropdown` is not a `ControlValueAccessor` — it is bound with `[value]`
    * / `(symplvalue)` like every other `sympl-dropdown` in the app (see `comment.component.html`,
    * `standard-report-tab.component.html`) — so the new `DisplayValue` is written onto `Name` here rather
