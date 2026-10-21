@@ -368,7 +368,7 @@ export class IndicatorProfileEditorComponent
     const cv = this.customValidators;
     return this.fb.group({
       Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(50)]],
-      Code: [''],
+      Code: ['', [Validators.maxLength(15)]],
       ProfileTitle: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(60)]],
       Comments: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(240)]],
       ShowConfidentialityStatement: [false],
@@ -1665,11 +1665,6 @@ export class IndicatorProfileEditorComponent
     if (!this.indicators.controls.some((row) => this.rowHasContent(row))) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('noIndicators');
-      this.toastService.genericToast(
-        'Cannot Save Form',
-        'A response is required in the indicator field. At least one indicator must be entered.',
-        'error'
-      );
       return;
     }
 

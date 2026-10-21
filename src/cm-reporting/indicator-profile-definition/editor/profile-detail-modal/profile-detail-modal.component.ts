@@ -62,7 +62,7 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
 
   protected readonly form = new UntypedFormGroup({
     Name: new UntypedFormControl('', [Validators.required, this.cv.noInvalidCacheCharacters(), Validators.maxLength(50)]),
-    Code: new UntypedFormControl(''),
+    Code: new UntypedFormControl('', [Validators.maxLength(15)]),
     ProfileTitle: new UntypedFormControl('', [this.cv.noInvalidCacheCharacters(), Validators.maxLength(60)]),
   });
 

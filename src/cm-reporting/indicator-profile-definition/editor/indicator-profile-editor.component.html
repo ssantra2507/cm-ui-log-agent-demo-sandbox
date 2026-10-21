@@ -46,7 +46,7 @@
               </div>
               <div class="ipd-inline-header__field">
                 <label for="ipdInlineCode">Code</label>
-                <cm-text id="ipdInlineCode" formControlName="Code" [readonly]="!codeEditable()"></cm-text>
+                <cm-text id="ipdInlineCode" formControlName="Code" [maxlength]="15" [readonly]="!codeEditable()"></cm-text>
               </div>
               <div class="d-flex flex-column ipd-inline-header__divider-wrap">
                 <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs

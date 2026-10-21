@@ -26,7 +26,7 @@
     <div class="row pb-3">
       <div class="col">
         <label for="ipdCode" class="pb-1">Code</label>
-        <cm-text id="ipdCode" formControlName="Code" [readonly]="!codeEditable()"></cm-text>
+        <cm-text id="ipdCode" formControlName="Code" [maxlength]="15" [readonly]="!codeEditable()"></cm-text>
       </div>
       <div class="col form-icon-wrapper">
         <label for="ipdTitle" class="pb-1">Profile title</label>

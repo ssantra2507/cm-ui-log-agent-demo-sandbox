@@ -1296,15 +1296,12 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(profileServiceMock.deletedIndicators).not.toHaveBeenCalled();
     });
 
-    // Toast only, not a popup — the inline grid message (indicatorArrayError) already carries the detail.
-    it('should block the save with no indicators at all', () => {
+    // No toast — the inline grid message (indicatorArrayError) already carries the detail.
+    it('should block the save with no indicators at all without showing a toast', () => {
+      toastServiceMock.genericToast.calls.reset();
       component.saveForm();
       expect(component['indicatorArrayError']()).toBe('noIndicators');
-      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
-        'Cannot Save Form',
-        'A response is required in the indicator field. At least one indicator must be entered.',
-        'error'
-      );
+      expect(toastServiceMock.genericToast).not.toHaveBeenCalled();
       expect(modalServiceMock.show).not.toHaveBeenCalled();
     });
 
