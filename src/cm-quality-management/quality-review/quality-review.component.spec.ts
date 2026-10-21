@@ -1859,7 +1859,6 @@ describe('QualityReviewComponent', () => {
         { DictNum: DictionaryEnum.Services, LookupList: [] },
         { DictNum: DictionaryEnum.QMDisposition, LookupList: [] },
         { DictNum: DictionaryEnum.QualityMgmtReviews, LookupList: [] },
-        { DictNum: DictionaryEnum.QMReviewTemplates, LookupList: [] },
         { DictNum: DictionaryEnum.QMStdOfCare, LookupList: [] },
         { DictNum: DictionaryEnum.QMMajorIssue, LookupList: [] },
       ];
@@ -1874,7 +1873,6 @@ describe('QualityReviewComponent', () => {
       expect(component.serviceCommitte).toBeDefined();
       expect(component.qmDisposition).toBeDefined();
       expect(component.qmReviewer).toBeDefined();
-      expect(component.qmReviewTemplate).toBeDefined();
       expect(component.qmStdOfCare).toBeDefined();
       expect(component.qmMajorIssue).toBeDefined();
 
