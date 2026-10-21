@@ -7,27 +7,28 @@ export interface EmployeeHealthEvent extends ApiEmployeeHealth {
 }
 
 /** EmployeeHealthTabs enum for validation checking and tab navigation.
- * Comments is a side panel (not a tab); order matches the spec-review 8-tab layout. */
+ * Comments is a side panel (not a tab). Order matches the 5-static-tab (+ dynamic UserFields) layout
+ * from the Figma tab-consolidation refactor (History merges into Medical; Immunizations moves
+ * Medical -> the renamed ImmunizationsTesting tab and Risks moves the opposite direction; Followup +
+ * Interviews merge into one combined tab). */
 export enum EmployeeHealthTabs {
   Medical,
-  History,
-  RisksTests,
-  Injuries,
+  ImmunizationsTesting,
   Exposures,
-  Followup,
-  Interviews,
+  Injuries,
+  FollowupInterviews,
   UserFields,
 }
 
-/** String enum for the tab-headings used to find tab indices. */
+/** String enum for the tab-headings used to find tab indices. Member NAMES must stay in lockstep with
+ * `EmployeeHealthTabs` above (both are used as string keys into `invalidTabAndFields`, per
+ * ModuleComponent.addInvalidTab's numeric-enum reverse-lookup) — only the VALUES are the display text. */
 export enum EmployeeHealthTabHeaders {
   Medical = 'Medical',
-  History = 'History',
-  RisksTests = 'Risks/Tests',
-  Injuries = 'Injuries',
+  ImmunizationsTesting = 'Preventive Health',
   Exposures = 'Exposures',
-  Followup = 'Follow-up',
-  Interviews = 'Interviews',
+  Injuries = 'Injuries',
+  FollowupInterviews = 'Follow-up & Interviews',
   UserFields = 'User Fields',
 }
 
@@ -39,27 +40,25 @@ export function GetEmployeeHealthTabReference(): { ByField; ByTab? } {
     ByField: {
       Medications: EmployeeHealthTabs.Medical,
       Allergies: EmployeeHealthTabs.Medical,
-      Immunizations: EmployeeHealthTabs.Medical,
-      PastHistory: EmployeeHealthTabs.History,
-      Visits: EmployeeHealthTabs.History,
-      Risks: EmployeeHealthTabs.RisksTests,
-      StdDxTests: EmployeeHealthTabs.RisksTests,
+      PastHistory: EmployeeHealthTabs.Medical,
+      Visits: EmployeeHealthTabs.Medical,
+      Risks: EmployeeHealthTabs.Medical,
+      Immunizations: EmployeeHealthTabs.ImmunizationsTesting,
+      StdDxTests: EmployeeHealthTabs.ImmunizationsTesting,
       Injuries: EmployeeHealthTabs.Injuries,
       CommunicableExposures: EmployeeHealthTabs.Exposures,
       EnvironmentalExposures: EmployeeHealthTabs.Exposures,
-      Followup: EmployeeHealthTabs.Followup,
-      Interviews: EmployeeHealthTabs.Interviews,
+      Followup: EmployeeHealthTabs.FollowupInterviews,
+      Interviews: EmployeeHealthTabs.FollowupInterviews,
       // Episode-level comments are surfaced on the Medical tab.
       EmployeeHealthComments: EmployeeHealthTabs.Medical,
     },
     ByTab: {
-      Medical: ['Medications', 'Allergies', 'Immunizations', 'EmployeeHealthComments'],
-      History: ['PastHistory', 'Visits'],
-      'Risks/Tests': ['Risks', 'StdDxTests'],
+      Medical: ['Medications', 'Allergies', 'PastHistory', 'Visits', 'Risks', 'EmployeeHealthComments'],
+      'Preventive Health': ['Immunizations', 'StdDxTests'],
       Injuries: ['Injuries'],
       Exposures: ['CommunicableExposures', 'EnvironmentalExposures'],
-      'Follow-up': ['Followup'],
-      Interviews: ['Interviews'],
+      'Follow-up & Interviews': ['Followup', 'Interviews'],
     },
   };
 }

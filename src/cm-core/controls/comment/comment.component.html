@@ -1,4 +1,4 @@
-<ng-template #secureCommentTemplate>
+  <ng-template #secureCommentTemplate>
   <div class="w-100 d-flex justify-content-center">Secure Comment.</div>
   Comments will not be editable once the form is saved
 </ng-template>
@@ -183,7 +183,9 @@
           </div>
         </div>
         <div class="error-section">
-          @if (commentForm?.get('NewComment')?.hasError('invalidCacheCharacters')) {
+          @if (externalErrorMessage) {
+          <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{ externalErrorMessage }}</span>
+          } @else if (commentForm?.get('NewComment')?.hasError('invalidCacheCharacters')) {
           <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{
             ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
           }}</span>

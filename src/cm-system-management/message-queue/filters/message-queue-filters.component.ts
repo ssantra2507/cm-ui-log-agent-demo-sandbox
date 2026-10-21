@@ -45,7 +45,6 @@ export class MessageQueueFiltersComponent {
   readonly canAddVariableRow = input(true);
   readonly isLoading = input(false);
   readonly submittedInvalid = input(false);
-  readonly messageCounts = input<{ error: number; highPriority: number; lowPriority: number; interfaceType: number; backup: number; }>();
 
   readonly refresh = output<void>();
   readonly addVariable = output<void>();

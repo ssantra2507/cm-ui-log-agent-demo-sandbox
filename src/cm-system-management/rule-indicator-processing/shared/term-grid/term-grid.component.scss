@@ -35,6 +35,23 @@
     max-width: 0;
   }
 
+  /*
+   * User feedback: PrimeNG's own table base styles (`cm-core/styles/primeng.scss`) set `vertical-align:
+   * middle` on every `td`. A date cell with an inline error below its input (`cellError()`/`orderError()`
+   * in the template) is taller than its Start/End sibling that has none — middle-aligning then centers
+   * the SHORTER cell's single-line content within that taller row, visibly pushing its input down out of
+   * line with the sibling's, which sits near the top of its own two-line (input + error) content. Every
+   * data cell in this grid (`__date-col`, `__months-col`, and the term/action columns alongside them)
+   * needs to top-align instead, so an input never shifts depending on whether a *different* cell in the
+   * same row happens to be showing an error.
+   */
+  &__date-col,
+  &__months-col,
+  &__action-col,
+  &__term-col {
+    vertical-align: top;
+  }
+
   .text-ellipsis {
     overflow: hidden;
     white-space: nowrap;

@@ -264,6 +264,24 @@ describe('ProcessTabComponent (T8)', () => {
       expect(component.gridArray('Worklists', 0).length).toBe(1);
     });
 
+    it('shows an info popup naming the option when Process is clicked with no rows anywhere in the section', () => {
+      create();
+      component.onProcess();
+      expect(api.process).not.toHaveBeenCalled();
+      expect(dialogs.some((d) => d.message === 'Add Worklists to the grid before continuing.')).toBeTrue();
+    });
+
+    it('toasts "Cannot Save Form" (not a modal) for a non-mandatory failure, e.g. a start-after-end row', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/30/2026', end: '09/01/2026', monthsBack: '' }));
+      component.onProcess();
+      expect(api.process).not.toHaveBeenCalled();
+      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+      const endControl = component.gridArray('Worklists', 0).at(0).controls.end;
+      expect(endControl.touched).toBeTrue();
+    });
+
     it('marks a missing Start Month required inline, with no popup, and sends nothing', () => {
       create();
       component.selectOption('IndicatorBased');

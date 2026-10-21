@@ -55,6 +55,7 @@ import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
 import { SelectfocusComponent } from '../selectfocus/selectfocus.component';
+import { SelectMedicalRecordsComponent } from '../select-medical-records/select-medical-records.component';
 export interface PatientSecurityResult {
   hasEntryAccess: boolean;
   hasInquiryAccess: boolean;
@@ -1248,6 +1249,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     if (this.authservice.allowLookupForSecuredEntry(this.cmFunction.FunctionCode)) {
                       // Redirect user to Episode Lookup
                       const lookupFunctionCode = this.inquiryFunctionCode;
+                      // Medical Records (MRE/MRI) requires FocusOID (Focus Definition OID) for navigation.
+                      // Other modules don't use formOID, so default to 0.
+                      const formOID = (lookupFunctionCode === MidasFunctions.MRE || lookupFunctionCode === MidasFunctions.MRI)
+                        ? (finalResponse.FocusOID ?? 0)
+                        : 0;
                       nv.navigate(
                         lookupFunctionCode,
                         this.patientOID,
@@ -1256,7 +1262,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                         this.nonpatientName,
                         this.messageRef,
                         this.modalRef,
-                        this.navParams
+                        this.navParams,
+                        formOID
                       );
                       this.searchStatusMessage = 'Opening module form.';
                     } else {
@@ -1269,6 +1276,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     if (!this.hasEntryAccess && this.hasInquiryAccess && (inquiryResponse ?? true)) {
                       funcsCode = this.inquiryFunctionCode;
                     }
+                    const targetFunctionCode = funcsCode ?? finalResponse?.FunctionCode;
+                    // Medical Records (MRE/MRI) requires FocusOID (Focus Definition OID) for navigation.
+                    // Other modules don't use formOID, so default to 0.
+                    const formOID = (targetFunctionCode === MidasFunctions.MRE || targetFunctionCode === MidasFunctions.MRI)
+                      ? (finalResponse.FocusOID ?? 0)
+                      : 0;
                     nv.navigate(
                       funcsCode ?? finalResponse?.FunctionCode,
                       this.patientOID,
@@ -1277,7 +1290,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                       this.nonpatientName,
                       this.messageRef,
                       this.modalRef,
-                      this.navParams
+                      this.navParams,
+                      formOID
                     );
                     this.searchStatusMessage = 'Opening module form.';
                   }
@@ -1929,6 +1943,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * setCurrentPatient method, or has no Current Encounter
    */
   get isNoEncountersMessageShown(): boolean {
+    // AB#1771065: Hide the "No Encounters" message when encounters are blocked by privacy profile
+    if (this.shouldBlockEncountersForPatientLevel()) {
+      return true;
+    }
+
     // special handling for when lookup is launched from worklist entry
     if (_toLower(location.hash).indexOf('worklist') > 0 && this.enteringPatientOID && this.currentPatient) {
       return this.hasCurrentEncounters;
@@ -2049,6 +2068,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.selectedEncounter = null;
     if (encounters.length === 0) {
       encounters = this.selectedPatient.Encounters;
+    }
+
+    // AB#1771065: Block encounters for patient-level functions when privacy profile requires it
+    // Matches legacy PatientLookup.vb behavior where encounters are hidden when:
+    // MidasObj.CurrentFunction.Level = FunctionLevel.Patient AND BlockEncDispPatLevelFunc = true
+    if (this.shouldBlockEncountersForPatientLevel()) {
+      this.resetCurrentEncounters();
+      return;
     }
 
     if (encounters) {
@@ -2403,6 +2430,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       };
     } else {
       encounterOID = this.selectedEncounter?.OID ? this.selectedEncounter?.OID : 0;
+      // Medical Records uses the Encounter-level focus lookup — the server returns the episodes list
+      // only when Level is supplied; without it the response has metadata but no Episodes array.
+      if (this.cmFunction.FunctionCode === MidasFunctions.MRE || this.cmFunction.FunctionCode === MidasFunctions.MRI) {
+        addlParams = { Level: FunctionLevel.Encounter };
+      }
     }
 
     // Bug #1668651: Check patient security first (similar to recent patient flow)
@@ -2520,6 +2552,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               if (this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
                 if (response.Episodes?.length > 0) {
                   this.openEpisodeSelection(response);
+                } else if (this.cmFunction.LookupOptions?.AllowNoEpisode) {
+                  // The caller only needs the encounter, not an episode, so report it back rather than
+                  // blocking on a patient/encounter with no episodes yet.
+                  this.close();
+                  this.opening = false;
+                  this.patientservice.patientLookupDetails.next({
+                    ...this.selectedPatient,
+                    SelectedEncounter: this.selectedEncounter,
+                    SelectedEpisodeOID: 0,
+                  });
                 } else {
                   this.toastService.genericToast('No episode available for this patient/encounter', '', 'warning');
                   this.opening = false;
@@ -2546,6 +2588,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                           ? episodes[1]?.OID ?? 0
                           : episodes[0].OID;
                         this.openModuleForm(encounterOID, this.selectedPatient.OID, episodeOID, '');
+                        break;
+                      case MidasFunctions.MRE:
+                      case MidasFunctions.MRI:
+                        this.openSelectMedicalRecords(encounterOID, this.selectedPatient.OID, response);
                         break;
                       default:
                         this.openEpisodeSelection(response);
@@ -2799,6 +2845,77 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }, 300);
     this.close();
     this.opening = false;
+  }
+
+  /**
+   * openSelectMedicalRecords opens the Select Medical Record or Add modal.
+   *
+   * Unlike the generic `openEpisodeSelection`, this path passes `episode.FocusOID` (the focus
+   * DEFINITION OID) as `formOID` to Navigation so the MRE route carries the correct Structure OID
+   * and the pill key is stable across sessions.
+   *
+   * @param encounterOID - encounter OID for the selected patient
+   * @param patientOID - patient OID
+   * @param episodeResult - pre-fetched episode list from episodeLookup
+   */
+  openSelectMedicalRecords(encounterOID: number, patientOID: number, episodeResult: EpisodeLUResults): void {
+    const isInquiryMode =
+      this.cmFunction.FunctionCode === MidasFunctions.MRI || (this.cmFunction.LookupOptions?.ReadOnly ?? false);
+
+    const modalOptions = Utilities.getModalOptions<SelectMedicalRecordsComponent>(
+      {
+        episoderesult: episodeResult,
+        encounter: this.selectedEncounter,
+        patient: this.selectedPatient,
+        isInquiryMode,
+      },
+      'select-medical-records-modal'
+    );
+
+    const recordsModal = this.modalService.show(SelectMedicalRecordsComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+
+      if (!recordsModal.content.formResult) {
+        this.opening = false;
+        return;
+      }
+
+      const functionCode = this.cmFunction.LookupOptions?.ReadOnly
+        ? this.inquiryFunctionCode
+        : (recordsModal.content.episoderesult.FunctionCode ?? this.cmFunction.FunctionCode);
+
+      const nv = new Navigation(
+        this.toastr,
+        this.toastService,
+        this.router,
+        this.authservice,
+        this.modalService,
+        this.openitemsService,
+        this.lockingService,
+        this.encounterService
+      );
+
+      if (recordsModal.content.formResult === 'NEW') {
+        // New record: both episodeOID and formOID are 0 → component enters awaitingStructure state.
+        nv.navigate(functionCode, patientOID, encounterOID, 0, '0', this.messageRef, this.modalRef, this.navParams, 0);
+      } else {
+        const episode = recordsModal.content.formResult as EpisodeLUResultsEpisode;
+        // Pass FocusOID as formOID so the route and pill key carry the correct Structure OID.
+        nv.navigate(
+          functionCode,
+          patientOID,
+          encounterOID,
+          episode.OID,
+          '0',
+          this.messageRef,
+          this.modalRef,
+          this.navParams,
+          episode.FocusOID ?? 0
+        );
+      }
+    });
   }
 
   /**
@@ -3220,6 +3337,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * @return string - the label.
    */
   getLabel(): string {
+    // Medical Records uses "Med Rec ID" instead of "Event number"
+    if (this.cmFunction?.FunctionCode === MidasFunctions.MRE || this.cmFunction?.FunctionCode === MidasFunctions.MRI) {
+      return 'Med Rec ID';
+    }
     return this.cmFunction.LookupOptions?.EventLabel ?? 'Event number';
   }
 
@@ -3230,5 +3351,32 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   isPatientLevel(): boolean {
     return this.cmFunction.LookupOptions?.FormLevel === 'Patient' || this.formLevel === 'Patient';
+  }
+
+  /**
+   * Determines if encounters should be blocked based on privacy profile.
+   * Encounters are blocked ONLY when:
+   * 1. User's privacy profile has BlockEncDispPatLevelFunc set to true, AND
+   * 2. The current function is Patient-level (not Encounter-level)
+   *
+   * This matches legacy behavior in PatientLookup.vb line 2048, which checks:
+   * MidasObj.CurrentFunction.Level = ServerClasses.FunctionLevel.Patient
+   *
+   * @returns true if encounters should be hidden
+   */
+  shouldBlockEncountersForPatientLevel(): boolean {
+    if (!this.blockEncDisForPat) {
+      return false;
+    }
+
+    // Check the function's actual Level from the database (matches legacy MidasObj.CurrentFunction.Level)
+    // The functionDefn.Level is loaded from the API and represents the function's true level
+    if (this.functionDefn?.Level === FunctionLevel.Patient) {
+      return true;
+    }
+
+    // Fallback to UI formLevel check if functionDefn is not yet loaded or doesn't have Level set
+    // This handles edge cases during initialization
+    return this.isPatientLevel();
   }
 }

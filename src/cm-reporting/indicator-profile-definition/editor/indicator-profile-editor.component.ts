@@ -268,6 +268,14 @@ export class IndicatorProfileEditorComponent
     return !!this.theForm?.get('Name')?.invalid;
   });
 
+  protected readonly codeInvalid = computed(() => {
+    this.formTick();
+    return !!this.theForm?.get('Code')?.invalid;
+  });
+
+  /** Name the duplicate warning was already accepted for — don't re-prompt for the same name. */
+  private acceptedDuplicateName = '';
+
   /** Character counters for the inline (unconfirmed) header — matches the prototype's `0/80`/`0/60` display. */
   protected readonly nameLength = computed(() => {
     this.formTick();
@@ -360,7 +368,8 @@ export class IndicatorProfileEditorComponent
    * the base's `fb`/`customValidators`, which already exist then). Rules and their authority:
    * - `Name` (Description): required — legacy `SetMandatory(dicDesc, True)` (:81); 80 max — `MaintenanceBaseForm.vb:487`;
    *   IRIS-illegal characters — codebase standard (`D-30`).
-   * - `Code`: none — read-only and server-allocated (`D-20`).
+   * - `Code`: required; `D-30` IRIS characters. Server auto-assigns on Confirm for new records via
+   *   `ensureCodeReserved`; user may also type manually when `codeEditable()` is true.
    * - `ProfileTitle`: 60 max (:612); `Comments`: 240 max (:649); both + `D-30`.
    * - grids: see the row builders; array-level duplicates per legacy's shared handler (:1519-1527).
    */
@@ -368,7 +377,7 @@ export class IndicatorProfileEditorComponent
     const cv = this.customValidators;
     return this.fb.group({
       Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(50)]],
-      Code: ['', [Validators.maxLength(15)]],
+      Code: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(15)]],
       ProfileTitle: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(60)]],
       Comments: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(240)]],
       ShowConfidentialityStatement: [false],
@@ -495,7 +504,12 @@ export class IndicatorProfileEditorComponent
         Name: profile?.Name ?? '',
         Code: profile?.Code ?? '',
         ProfileTitle: profile?.ProfileTitle ?? '',
-        Comments: profile?.Comments ?? '',
+        // Strip \r (Windows CRLF → LF so maxlength counts match what the user sees) and the
+        // leading chr(4) IRIS prepends for secure comments — same operation as prepCommentForSave
+        // on the save path, applied here on load so the counter and validator agree on length.
+        Comments: ((s: string) => s.charCodeAt(0) === 4 ? s.substring(1) : s)(
+          (profile?.Comments ?? '').replace(/\r/g, '')
+        ),
         ShowConfidentialityStatement: profile?.ShowConfidentialityStatement === true,
       },
       { emitEvent: false }
@@ -1446,6 +1460,13 @@ export class IndicatorProfileEditorComponent
     this.copyFromDraft.set(null);
 
     this.ensureCodeReserved(() => {
+      if (this.theForm.get('Code')?.invalid) {
+        this.theForm.get('Code')?.markAsTouched();
+        this.submittedInvalid = true;
+        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+        this.cd?.detectChanges();
+        return;
+      }
       this.headerConfirmed.set(true);
       if (copyFrom?.OID) {
         this.confirmCopyFrom(copyFrom);
@@ -1459,18 +1480,44 @@ export class IndicatorProfileEditorComponent
    * and left (blur) is enough, matching legacy's own "Code assigned as soon as Description is entered" feel.
    */
   protected onDescriptionBlur(): void {
-    if (`${this.theForm.get('Name')?.value ?? ''}`.trim()) {
-      this.ensureCodeReserved();
+    const name = `${this.theForm.get('Name')?.value ?? ''}`.trim();
+    if (!name) {
+      return;
     }
+    this.ensureCodeReserved();
+    // Skip the duplicate check if the user already accepted this name.
+    if (name === this.acceptedDuplicateName) {
+      return;
+    }
+    // Warn (never block) if the typed name already exists — matches legacy's own `NameCheckDuplicate`
+    // (`Utilities.vb:875-896`): popup with default No and a Yes-to-proceed path.
+    this.subSink.sink = this.profileService.nameDuplicate(name, this.profileOID).subscribe({
+      next: (code) => {
+        if (!code) {
+          return;
+        }
+        this.confirmYesNo(
+          'Duplicate name',
+          'A term already exists with this name.<br><br>Proceed?',
+          () => { this.acceptedDuplicateName = name; },
+          false  // No is the default (primary) button — matches legacy's Button2 default
+        );
+      },
+      error: () => undefined,
+    });
   }
 
   /**
    * Reserves this new/duplicated record's Code (`D-20`) exactly once, the first time it's actually needed —
    * either on Description blur or (if that never fired, e.g. a pasted value with no blur) on Confirm — never
    * eagerly on page load. `then` runs either way: a reservation failure is a convenience lost, not a gate.
+   *
+   * If the user has already typed a Code manually (clearing the reservation), that value is kept as-is and
+   * no new auto-assign is requested — preserving the user's edit.
    */
   private ensureCodeReserved(then?: () => void): void {
-    if (!this.isNewRecord || this.reservedCode) {
+    const currentCode = `${this.theForm?.get('Code')?.value ?? ''}`.trim();
+    if (!this.isNewRecord || this.reservedCode || currentCode) {
       then?.();
       return;
     }
@@ -1665,6 +1712,18 @@ export class IndicatorProfileEditorComponent
     if (!this.indicators.controls.some((row) => this.rowHasContent(row))) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('noIndicators');
+      return;
+    }
+
+    // Comments over the character limit must block the save with a clear message — the settings
+    // panel may be closed, so processInvalidSave's generic toast would leave no visible field error.
+    if (this.theForm.get('Comments')?.invalid) {
+      this.submittedInvalid = true;
+      this.toastService.genericToast(
+        'Cannot Save Form',
+        'Comments exceeds the maximum allowed length.',
+        'error'
+      );
       return;
     }
 

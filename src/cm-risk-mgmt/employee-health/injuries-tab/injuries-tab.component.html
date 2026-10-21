@@ -1,31 +1,43 @@
-<!-- Injuries (expandable-row grid) -->
-<cm-eh-expandable-grid
-  [theForm]="theForm"
-  arrayName="Injuries"
-  [isInquiry]="isInquiry"
-  titleValue="Injuries"
-  entityLabel="injury"
-  addButtonText="Add injury"
-  emptyMessage="No injuries have been added."
-  [columnCount]="3"
-  fileTitle="Injury"
-  [hasDuplicate]="true"
-  [tabIsSelected]="tabIsSelected"
-  [rowBuilder]="injuryRowBuilder"
-  [headerTemplate]="injHeader"
-  [summaryTemplate]="injSummary"
-  [detailTemplate]="injDetail"
-  (blockedRowErrorsChange)="blockedRowErrors = $event"
-  [attr.data-testid]="testIds.injuries"
-></cm-eh-expandable-grid>
+<!-- Section: Injury / illness events (outer section-card, matches medical-tab's two-tier
+     section/grid structure per Figma — the outer section name/title layer was missing here). -->
+<div class="eh-section-card">
+  <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('injuryIllnessEvents')">
+    <sympl-icon [name]="sectionExpanded.injuryIllnessEvents ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('injuryIllnessEvents')" [attr.data-testid]="testIds.injuryIllnessEventsChevron"></sympl-icon>
+    <header class="heading-small">Injury / illness events</header>
+  </div>
+  @if (sectionExpanded.injuryIllnessEvents) {
+  <!-- Injuries (expandable-row grid) -->
+  <cm-eh-expandable-grid
+    [theForm]="theForm"
+    arrayName="Injuries"
+    [isInquiry]="isInquiry"
+    titleValue="Injury"
+    entityLabel="injury"
+    addButtonText="Add injury"
+    emptyMessage="No injury information have been added."
+    [collapsible]="false"
+    [columnCount]="4"
+    fileTitle="Injury"
+    [hasDuplicate]="true"
+    [tabIsSelected]="tabIsSelected"
+    [rowBuilder]="injuryRowBuilder"
+    [headerTemplate]="injHeader"
+    [summaryTemplate]="injSummary"
+    [detailTemplate]="injDetail"
+    (blockedRowErrorsChange)="blockedRowErrors = $event"
+    [attr.data-testid]="testIds.injuries"
+  ></cm-eh-expandable-grid>
+  }
+</div>
 
 <ng-template #injHeader>
-  <th>Event</th><th>Event Date</th>
+  <th>Event/type</th><th>Event Date</th><th>Event no.</th>
 </ng-template>
 
 <ng-template #injSummary let-row let-i="i" let-expand="expand">
   <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('Event')?.value?.Name || row?.get('Event')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('Event')?.value?.Name || '—' }}</td>
   <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('EventDate')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('EventDate')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('EventNo')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave" [attr.data-testid]="testIds.eventNoSummary + '-' + i">{{ row?.get('EventNo')?.value || '—' }}</td>
 </ng-template>
 
 <ng-template #injDetail let-row>
@@ -33,33 +45,33 @@
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
       <!-- Former collapsed-row columns — now editable here so they are not orphaned (r2 D3). -->
       <div class="row">
-        <div class="form-group col-md-4"><label>Event</label><cm-dictionary dictionary="EmplEventOccurrence" formControlName="Event" fieldLabelText="Event" [readonly]="isInquiry" [attr.data-testid]="testIds.event"></cm-dictionary></div>
+        <div class="form-group col-md-4"><label>Event type</label><cm-dictionary dictionary="EmplEventOccurrence" formControlName="Event" fieldLabelText="Event type" [readonly]="isInquiry" [attr.data-testid]="testIds.event"></cm-dictionary></div>
         <div class="form-group col-md-4 form-icon-wrapper">
-          <label>Event Date</label>
+          <label>Date</label>
           <cm-date
             formControlName="EventDate"
             [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('EventDate'), 'Event Date')"
+            [currentDateError]="validationError(row?.get('EventDate'), 'Date')"
             [cmclass]="hasError(row?.get('EventDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             (changed)="onInjuryEventDateChanged(row)"
             [attr.data-testid]="testIds.eventDate"
           ></cm-date>
           @if (hasError(row?.get('EventDate'))) {
-          <span class="text-invalid">{{ validationError(row?.get('EventDate'), 'Event Date') }}</span>
+          <span class="text-invalid">{{ validationError(row?.get('EventDate'), 'Date') }}</span>
           }
         </div>
+        <div class="form-group col-md-4"><label>Event no.</label><cm-text formControlName="EventNo" [readonly]="true" [attr.data-testid]="testIds.eventNo"></cm-text></div>
       </div>
       <div class="row">
-        <div class="form-group col-md-4"><label>Anatomic Site</label><cm-dictionary dictionary="WorkAnatomicSite" formControlName="AnatomicSite" fieldLabelText="Anatomic Site" [readonly]="isInquiry" [attr.data-testid]="testIds.anatomicSite"></cm-dictionary></div>
-        <div class="form-group col-md-4"><label>Event Location</label><cm-dictionary dictionary="Locations" formControlName="EventLocation" fieldLabelText="Event Location" [readonly]="isInquiry" [attr.data-testid]="testIds.eventLocation"></cm-dictionary></div>
-        <div class="form-group col-md-4"><label>Event #</label><cm-text formControlName="EventNo" [readonly]="true" [attr.data-testid]="testIds.eventNo"></cm-text></div>
+        <div class="form-group col-md-6"><label>Anatomic Site</label><cm-dictionary dictionary="WorkAnatomicSite" formControlName="AnatomicSite" fieldLabelText="Anatomic Site" [readonly]="isInquiry" [attr.data-testid]="testIds.anatomicSite"></cm-dictionary></div>
+        <div class="form-group col-md-6"><label>Event Location</label><cm-dictionary dictionary="Locations" formControlName="EventLocation" fieldLabelText="Event Location" [readonly]="isInquiry" [attr.data-testid]="testIds.eventLocation"></cm-dictionary></div>
       </div>
       <!-- Tri-state YES/NO/UNKNOWN fields use cm-staticdropdown, not a raw <select>: a reactive-forms
            control ignores [attr.disabled] entirely, so the old markup stayed editable in read-only
            mode. cm-staticdropdown is NOT a CVA — bind [value] one-way and write back through
            setTriState (AB#1707171). -->
       <div class="row">
-        <div class="form-group col-md-3"><label>Witness to event</label>
+        <div class="form-group col-md-4"><label>Witness to event</label>
           <cm-staticdropdown
             [optionList]="triStateOptionList"
             [value]="row?.get('WitnesstoEvent')?.value"
@@ -68,7 +80,7 @@
             [attr.data-testid]="testIds.cmStaticdropdown"
           ></cm-staticdropdown>
         </div>
-        <div class="form-group col-md-3"><label>Manager Notified</label>
+        <div class="form-group col-md-4"><label>Manager Notified</label>
           <cm-staticdropdown
             [optionList]="triStateOptionList"
             [value]="row?.get('ManagerNotified')?.value"
@@ -77,8 +89,10 @@
             [attr.data-testid]="testIds.cmStaticdropdown2"
           ></cm-staticdropdown>
         </div>
-        <div class="form-group col-md-3"><label>Manager name</label><cm-dictionary dictionary="Employees" formControlName="ManagerName" fieldLabelText="Manager name" [readonly]="isInquiry" [attr.data-testid]="testIds.managerName"></cm-dictionary></div>
-        <div class="form-group col-md-3"><label>Needed to leave work</label>
+        <div class="form-group col-md-4"><label>Manager name</label><cm-dictionary dictionary="Employees" formControlName="ManagerName" fieldLabelText="Manager name" [readonly]="isInquiry" [attr.data-testid]="testIds.managerName"></cm-dictionary></div>
+      </div>
+      <div class="row">
+        <div class="form-group col-md-4"><label>Needed to leave work</label>
           <cm-staticdropdown
             [optionList]="triStateOptionList"
             [value]="row?.get('NeededToLeaveWork')?.value"
@@ -87,9 +101,7 @@
             [attr.data-testid]="testIds.cmStaticdropdown3"
           ></cm-staticdropdown>
         </div>
-      </div>
-      <div class="row">
-        <div class="form-group col-md-3"><label>Medical treatment necessary</label>
+        <div class="form-group col-md-4"><label>Medical treatment necessary</label>
           <cm-staticdropdown
             [optionList]="triStateOptionList"
             [value]="row?.get('MedicalTreatmentNecessary')?.value"

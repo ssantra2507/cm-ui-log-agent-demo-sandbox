@@ -446,6 +446,16 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       expectPair(AccessLogAction.Create, MidasFunctions.STPW, 2);
     });
 
+    it('Stop Job: posts a fresh Modify pair under the page\'s own launch function code, success and failure alike', () => {
+      create(MidasFunctions.STPW);
+      accessLog.addAuditLog.calls.reset();
+      component.onJobStopped();
+      expectPair(AccessLogAction.Modify, MidasFunctions.STPW, 0);
+      component.onJobStopFailed();
+      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(4);
+      expectPair(AccessLogAction.Modify, MidasFunctions.STPW, 2);
+    });
+
     it('two Process actions never share an OID with each other or with the page-open entry log', () => {
       create();
       accessLog.addAuditLog.calls.reset();

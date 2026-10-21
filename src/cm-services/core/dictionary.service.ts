@@ -41,6 +41,8 @@ export class DictionaryService {
   /** Contains all functions available from Care Management Functions  */
   protected careManagementFunctions = new CareManagementFunctions();
 
+  private readonly http = inject(HttpClient);
+
   /** Constructor for Dictionary Service
    * @param apiCoreService is the core service
    * @param authenticationService is the authentication service
@@ -101,6 +103,32 @@ export class DictionaryService {
     }
 
     return this.apiCoreService.dictionaryLookup(body);
+  }
+
+  /**
+   * Names the dictionary a MIDAS fileman number stands for — 342 answers `ProviderGroups_242`. The
+   * pairing is only known server-side (`DictionaryValueToEnum` off the cache factory), and a number
+   * cannot be turned into a name here: 131 is `Payer_31`, not `PhysicianQMNumAssign_131`.
+   *
+   * Written by hand rather than generated, because the route is newer than the swagger this client was
+   * built from. When the spec is regenerated this gives way to the generated `CoreService` method.
+   *
+   * @param filemanNum fileman number as the calling form reports it, e.g. `Assign1DictNumber`
+   * @returns the `Dictionary` the number stands for, or null when the server names none
+   */
+  public getFilemanDictionaryEnum(filemanNum: number): Observable<Dictionary | null> {
+    const url = `${this.authenticationService.Config.ApiUrl}/api/Core/dictionary/filemanenum/${filemanNum}`;
+    // The route answers with the bare enum name, so it is read as text rather than parsed as JSON.
+    return this.http.get(url, { responseType: 'text' }).pipe(map((name: string) => this.asDictionary(name)));
+  }
+
+  /** Reads the route's answer as a `Dictionary`, allowing for the quotes a JSON string would carry. */
+  private asDictionary(name: string): Dictionary | null {
+    const named = (name ?? '').trim().replace(/^"|"$/g, '');
+    if (!named || named === 'None' || named === 'NotDefinedInEnum') {
+      return null;
+    }
+    return named as Dictionary;
   }
 
   private static dictionaryCache = new Map<Dictionary, MultipleDictLookupResults>();
@@ -225,7 +253,6 @@ export class DictionaryService {
    */
 
   private environmentService = inject(EnvironmentService);
-  private http = inject(HttpClient);
 
   private get baseUrl(): string {
     return this.environmentService?.Config?.ApiUrl ?? '';
@@ -511,6 +538,15 @@ export class DictionaryService {
     return data?.filter((item) => {
       // Check if function is supported
       if (this.authenticationService.isFunctionSupported(item[code])) {
+        // AB#1780622: Security Definition's password-policy settings don't apply once the site
+        // authenticates via SSO — drop "Security Parameters" (SD) from every surface this method
+        // feeds (saved Favorites, the Add Favorite picker, and every cm-dictionary/dictlookup search),
+        // without narrowing `isFunctionSupported` itself, which also backs the whole System Security
+        // screen's SD-OR-SCM-OR-CS menu gate (`hasFunctionOrWorklistFunctionSecurity`) — doing it there
+        // would wrongly hide the whole screen from a user who only holds SCM/CS.
+        if (item[code] === MidasFunctions.SD && this.authenticationService.isSiteSSO()) {
+          return false;
+        }
         // If this method was invoked from a Dictionary Lookup, do not update Focus items
         if (code === 'Code' && this.favoriteService.isFocusFunction(item[code])) {
           return true;
@@ -627,7 +663,12 @@ export class DictionaryService {
               if (item[code] === MidasFunctions.STP && data.find((i) => i !== item && i[code] === MidasFunctions.STPW)) {
                 return false;
               }
-              item[label] = 'Rule & Indicator Processing';
+              // User feedback: the Edit Favorites search list's label spells out both legacy functions
+              // this merged entry stands in for, so a user searching by either old name still recognizes
+              // the result. The search itself is unaffected — it still runs server-side against Cache's
+              // own (unchanged) FunctionList caption; this only renames what's displayed once a row has
+              // already matched.
+              item[label] = 'Rule & Indicator Processing (Worklist/Rule Processing, Indicator Processing)';
               item[code] = MidasFunctions.STPW;
             }
             // Worklist / Rule Definition (task 14.4, CF-037). The legacy caption is "Worklist/Rule

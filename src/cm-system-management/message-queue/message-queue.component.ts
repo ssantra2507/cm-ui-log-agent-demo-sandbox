@@ -62,7 +62,7 @@ export interface MessageQueueStorageEntity extends PillEntity {
   Mode: 'messages' | 'backupLogs';
   BackupLogs: MessageQueueBackupLog[];
   BackupFolder: string;
-  /** Sidebar count chips — restored so they don't flash blank while fetchMessageCounts() re-fetches. */
+  /** Counts from the last Refresh — restored so the count strip keeps its total on pill return. */
   MessageCounts: MessageQueueCountsState | null;
   /** Error-type/variable filters applied to the last Refresh — needed by the Error Detail modal
    *  (onMessageRowClick) if the user reopens a message from a restored result list. */
@@ -106,26 +106,35 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
   readonly messageCounts = signal<MessageQueueCountsState | null>(null);
   readonly currentVariablesFilter = signal<string[]>([]);
 
-  readonly overCap = computed(() => this.numberFound() > MESSAGE_CAP);
-
   /** Message types checked at the last Refresh — the count strip total only moves on Refresh, not on
    *  every checkbox click. Null until the first Refresh. */
   readonly refreshedSelection = signal<MessageQueueTypeSelection | null>(null);
 
   /**
-   * Count strip total — sum of the sidebar counts for the types checked at the last Refresh, or of
-   * all five before any Refresh. Null until the counts load.
+   * Count strip total — sum of the counts for the types checked at the last Refresh. Zero before
+   * the first Refresh; null after a Refresh until the counts load.
    */
   readonly totalMessageCount = computed(() => {
+    const selection = this.refreshedSelection();
+    if (!selection) {
+      return 0;
+    }
     const counts = this.messageCounts();
     if (!counts) {
       return null;
     }
-    const selection = this.refreshedSelection();
     const keys = Object.keys(counts) as Array<keyof MessageQueueTypeSelection>;
-    const checkedKeys = selection ? keys.filter((key) => selection[key]) : [];
-    return (checkedKeys.length ? checkedKeys : keys).reduce((sum, key) => sum + counts[key], 0);
+    return keys.filter((key) => selection[key]).reduce((sum, key) => sum + counts[key], 0);
   });
+
+  /**
+   * Count shown in the over-cap warning — the same total as the count strip, so the two never
+   * disagree. Server `NumberFound` also counts the date divider rows, so it is only the fallback
+   * until the counts load.
+   */
+  readonly matchedMessageCount = computed(() => this.totalMessageCount() ?? this.numberFound());
+
+  readonly overCap = computed(() => this.matchedMessageCount() > MESSAGE_CAP);
 
   /**
    * Legacy gate: btnDisplay.Enabled = False until any message type is checked (:508, :754).
@@ -234,9 +243,6 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     });
 
     this.postEntryAccessLog();
-
-    // Fetch message counts for the filter sidebar display (prototype feature)
-    this.fetchMessageCounts();
   }
 
   /** OpenComponent.ngOnDestroy only unsubscribes — the pill's session-storage write is the derived
@@ -402,6 +408,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
           this.hasQueried.set(true);
           this.results.set(result?.Messages ?? []);
           this.numberFound.set(result?.NumberFound ?? 0);
+          this.selectResultTypesIfBackupUnfiltered(selection, requestPayload.ContainsText);
           this.toastService.genericToast('Message queue refreshed.', '', 'success');
 
           // Update counts using the exact same request payload
@@ -415,6 +422,34 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
           this.toastService.ErrorToast('Unable to refresh the message queue', 'An error occurred while loading messages.');
         },
       });
+  }
+
+  /**
+   * Backup shares queue 'H' with High Priority and is only distinguished by the "BACKUP" text filter.
+   * Once the user removes that text, the grid returns plain messages, so keep Backup checked and also
+   * check every type present in the grid (emitEvent false — onBackupChanged must not touch the text)
+   * to keep the sidebar selection and count strip in line with what the grid shows.
+   */
+  private selectResultTypesIfBackupUnfiltered(selection: MessageQueueTypeSelection, containsText: string): void {
+    if (!selection.backup || (containsText ?? '').toUpperCase().includes('BACKUP') || !this.results()?.length) {
+      return;
+    }
+    const controlByQueue: Record<string, string> = {
+      E: 'Error',
+      Error: 'Error',
+      H: 'HighPriority',
+      'High Priority': 'HighPriority',
+      L: 'LowPriority',
+      'Low Priority': 'LowPriority',
+      I: 'Interface',
+      Interface: 'Interface',
+    };
+    new Set(this.results().map((message) => controlByQueue[message?.Queue ?? ''])).forEach((controlName) => {
+      if (controlName) {
+        this.theForm.get(controlName).setValue(true, { emitEvent: false });
+      }
+    });
+    this.refreshedSelection.set(this.typeSelectionFromForm());
   }
 
   // -----------------------------------------------------------------------------------------------

@@ -732,6 +732,17 @@ export class RuleIndicatorProcessingComponent
     this.logAction(AccessLogAction.Create, this.functionCode);
   }
 
+  /** User feedback — CURRENT JOBS row Stop, confirmed: Modify under the page's own launch function code
+   * (Start/Stop acts on the whole shared job queue, not one section — same as Start Job). */
+  onJobStopped(): void {
+    this.logAction(AccessLogAction.Modify, this.functionCode);
+    this.afterAction();
+  }
+
+  onJobStopFailed(): void {
+    this.logAction(AccessLogAction.Modify, this.functionCode);
+  }
+
   onQueueLoaded(): void {
     this.queueStale.set(false);
   }

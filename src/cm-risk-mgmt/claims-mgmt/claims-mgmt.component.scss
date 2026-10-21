@@ -24,3 +24,8 @@
   border-radius: 0.375rem;
   padding: 0.5rem 0.75rem;
 }
+
+// No ::ng-deep: ViewEncapsulation.None already makes this global, and ::ng-deep would ship as invalid CSS here.
+.grid-empty {
+  text-align: center;
+}

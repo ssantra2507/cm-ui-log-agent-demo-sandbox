@@ -62,6 +62,14 @@
   .row.flex-grow-1 {
     flex-grow: 0 !important;
   }
+
+  textarea {
+    font-size: var(--alloy-alias-type-bodysm-size);
+
+    &::placeholder {
+      font-size: var(--alloy-alias-type-bodysm-size);
+    }
+  }
 }
 
 /*
@@ -85,4 +93,9 @@
  */
 .ipd-confidentiality {
   margin-left: -1.5rem;
+}
+
+.ipd-comments-hint {
+  font-size: 0.8rem;
+  padding-bottom: 0.5rem;
 }

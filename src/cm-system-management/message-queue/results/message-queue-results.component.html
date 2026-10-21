@@ -1,8 +1,7 @@
 <div class="message-queue-results" [attr.data-testid]="'message-queue-results'">
   @if (overCap()) {
     <div class="alert alert-warning" [attr.data-testid]="'message-queue-cap-banner'">
-      {{ numberFound() }} messages met your criteria but display is limited to a maximum of 500 messages. We
-      suggest that you refine your search.
+      Your search returned more than 500 messages. Please refine your search to narrow the results.
     </div>
   }
 

@@ -140,13 +140,22 @@ describe('SystemSecurityComponent', () => {
 
     authenticationService = jasmine.createSpyObj(
       'AuthenticationService',
-      ['isUserLoggedIn', 'getUser', 'hasFunctionOrWorklistFunctionSecurity', 'getSubLevelSecurityLevelForFunction'],
+      [
+        'isUserLoggedIn',
+        'getUser',
+        'hasFunctionOrWorklistFunctionSecurity',
+        'getSubLevelSecurityLevelForFunction',
+        'isSiteSSO',
+      ],
       { loggedIn: true, loggingOut: false, cmFunctions: { getEditFromView: () => '' } }
     );
     authenticationService.isUserLoggedIn.and.returnValue(true);
     authenticationService.getUser.and.returnValue({ AuthFunctions: [], Preferences: {} } as any);
     authenticationService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(0);
+    // AB#1780622: Security Definition is visible by default in these specs (SSO off); the SSO-specific
+    // hide behavior gets its own describe block below.
+    authenticationService.isSiteSSO.and.returnValue(false);
 
     coreService = jasmine.createSpyObj('CoreService', ['getSecureComment'], {
       countOfDocument: signal(false),
@@ -487,6 +496,57 @@ describe('SystemSecurityComponent', () => {
       component.ngOnInit();
 
       expect(component.hasNoAccessibleTab).toBeTrue();
+    });
+
+    // AB#1780622: Security Definition sets the local-Midas-password policy, meaningless once the site
+    // authenticates via SSO — so it is pulled site-wide regardless of which function codes the current
+    // user otherwise holds.
+    describe('SSO site auth mode (AB#1780622)', () => {
+      it('excludes Security Definition when the site is SSO, even though the user holds SD', () => {
+        authenticationService.isSiteSSO.and.returnValue(true);
+        create();
+        component.ngOnInit();
+
+        expect(component.accessibleTabs.map((tab) => tab.id)).toEqual([
+          SystemSecurityTabId.SecureComments,
+          SystemSecurityTabId.ConfidentialityStatement,
+        ]);
+        expect(group(SystemSecurityTabId.SecurityDefinition)).toBeFalsy();
+      });
+
+      it('still shows Secure Comment Maintenance and Confidentiality Statement under SSO — only Security Definition is SSO-specific', () => {
+        authenticationService.isSiteSSO.and.returnValue(true);
+        create();
+        component.ngOnInit();
+
+        expect(group(SystemSecurityTabId.SecureComments)).toBeTruthy();
+        expect(group(SystemSecurityTabId.ConfidentialityStatement)).toBeTruthy();
+        expect(component.hasNoAccessibleTab).toBeFalse();
+      });
+
+      it('falls back to the next accessible tab as the default when SSO excludes what would otherwise be the first tab', () => {
+        authenticationService.isSiteSSO.and.returnValue(true);
+        create();
+        component.ngOnInit();
+
+        expect(component.activeTabId()).toBe(SystemSecurityTabId.SecureComments);
+      });
+
+      it('reports no accessible tab when SSO excludes SD and the user holds only SD', () => {
+        authenticationService.getSubLevelSecurityLevelForFunction.and.callFake((code: any) => (code === 'SD' ? 0 : -1));
+        authenticationService.isSiteSSO.and.returnValue(true);
+        create();
+        component.ngOnInit();
+
+        expect(component.hasNoAccessibleTab).toBeTrue();
+      });
+
+      it('includes Security Definition when the site is not SSO (default)', () => {
+        create();
+        component.ngOnInit();
+
+        expect(component.accessibleTabs.map((tab) => tab.id)).toContain(SystemSecurityTabId.SecurityDefinition);
+      });
     });
   });
 

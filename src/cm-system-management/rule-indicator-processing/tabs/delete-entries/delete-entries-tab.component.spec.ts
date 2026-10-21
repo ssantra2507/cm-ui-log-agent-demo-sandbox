@@ -109,6 +109,14 @@ describe('DeleteEntriesTabComponent (T10)', () => {
     }
   });
 
+  it('shows an info popup naming the option when Delete is clicked with no rows in the grid', () => {
+    create();
+    expect(component.rowCount()).toBe(0);
+    component.onDelete();
+    expect(dialogs.some((d) => d.includes('Add Worklists to the grid before continuing.'))).toBeTrue();
+    expect(api.deleteItems).not.toHaveBeenCalled();
+  });
+
   it('sends nothing when the confirm is cancelled (CF-008)', () => {
     create(withRows('Worklists', [1]));
     dialogValue = null;
@@ -117,13 +125,13 @@ describe('DeleteEntriesTabComponent (T10)', () => {
     expect(component.rowCount()).toBe(1);
   });
 
-  it('shows the server message (BR-14) when there is one, otherwise the count toast', () => {
+  it('shows the server message (BR-14) as a toast when there is one, otherwise the count toast', () => {
     create(withRows('Worklists', [1]));
     api.deleteItems.and.returnValue(of('12 entries were deleted.'));
     let succeeded = 0;
     component.deleteSucceeded.subscribe(() => succeeded++);
     component.onDelete();
-    expect(dialogs.some((d) => d.includes('12 entries were deleted.'))).toBeTrue();
+    expect(toast.genericToast).toHaveBeenCalledWith('Delete Entries', '12 entries were deleted.', 'success');
     expect(component.rowCount()).toBe(0);
     expect(succeeded).toBe(1);
 

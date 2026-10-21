@@ -131,6 +131,7 @@ describe('IndicatorProfileEditorComponent', () => {
     ctvValuesLookup: jasmine.createSpy('ctvValuesLookup').and.returnValue(of({ Dictionary: 1, LookupID: 'L1' })),
     listAvailableCrosstabVariables: jasmine.createSpy('listAvailableCrosstabVariables').and.returnValue(of([])),
     deletedIndicators: jasmine.createSpy('deletedIndicators').and.returnValue(of([])),
+    nameDuplicate: jasmine.createSpy('nameDuplicate').and.returnValue(of('')),
     notifyProfileChanged: jasmine.createSpy('notifyProfileChanged'),
     // `loadProfile`'s Duplicate branch calls this unconditionally (take-once semantics) to read the landing
     // row's name for `applyCopyFrom`'s "Copy of <source>" label, since `…Copy`'s own response has it blanked.
@@ -175,6 +176,7 @@ describe('IndicatorProfileEditorComponent', () => {
       profileServiceMock.ctvValuesLookup,
       profileServiceMock.listAvailableCrosstabVariables,
       profileServiceMock.deletedIndicators,
+      profileServiceMock.nameDuplicate,
       profileServiceMock.notifyProfileChanged,
       profileServiceMock.takeDuplicateSourceName,
     ].forEach((spy) => spy.calls.reset());
@@ -528,6 +530,34 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(profileServiceMock.listAvailableCrosstabVariables).toHaveBeenCalled();
     });
 
+    // CRLF newlines returned by the server add extra chars (cm-comment counts \r\n as 2 chars but
+    // textarea shows \n as 1). Strip \r on load.
+    it('should strip \\r characters from Comments when patching a loaded profile', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '7' : null));
+      profileServiceMock.get.and.returnValue(
+        of({ OID: 7, LockID: 1, LockMessage: '', Name: 'X', Comments: 'Line1\r\nLine2\r\nLine3' })
+      );
+      component.ngOnInit();
+      expect(component['theForm'].get('Comments')?.value).toBe('Line1\nLine2\nLine3');
+    });
+
+    // IRIS prepends chr(4) to secure-comment values on load; stripping it on patch ensures the
+    // character counter (cm-comment) and the maxlength validator agree on the length.
+    it('should strip the leading chr(4) from Comments when patching a loaded profile', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '7' : null));
+      // Prepend chr(4) to simulate IRIS secure-comment encoding.
+      const withChr4 = String.fromCharCode(4) + 'hello';
+      profileServiceMock.get.and.returnValue(
+        of({ OID: 7, LockID: 1, LockMessage: '', Name: 'X', Comments: withChr4 })
+      );
+      component.ngOnInit();
+      const value: string = component['theForm'].get('Comments')?.value ?? '';
+      // chr(4) must be stripped; use charCodeAt rather than .toBe so the JUnit reporter
+      // never tries to XML-encode the control character in a failure message.
+      expect(value.charCodeAt(0)).not.toBe(4);
+      expect(value).toBe('hello');
+    });
+
     // A failed load toasts an error.
     it('should toast an error when the load fails', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '7' : null));
@@ -577,6 +607,42 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['headerConfirmed']()).toBeTrue();
     });
 
+    // User edits Code after auto-assign: the manually-typed value must be preserved on Confirm (not overwritten
+    // by a second auto-assign call, which happened when reservedCode was cleared by the valueChanges listener).
+    it('should preserve a user-edited Code value on Confirm without requesting a new auto-assign', () => {
+      component['theForm'].get('Name')?.setValue('My New Profile');
+      component['reservedCode'] = 'PROF-100';
+      component['theForm'].get('Code')?.setValue('PROF-100-EDIT');
+      component['reservedCode'] = ''; // simulates what valueChanges listener does on edit
+      component['confirmHeader']();
+      // reserveCode must NOT be called — the form already has a Code value
+      expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
+      expect(component['headerConfirmed']()).toBeTrue();
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-100-EDIT');
+    });
+
+    // Code is required — if auto-assign returns an empty string (server failure edge-case), Confirm is blocked.
+    it('should block Confirm, mark Code touched, and toast when auto-assign returns an empty code', () => {
+      profileServiceMock.reserveCode.and.returnValue(of(''));
+      component['theForm'].get('Name')?.setValue('My New Profile');
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeFalse();
+      expect(component['theForm'].get('Code')?.touched).toBeTrue();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'One or more problems found',
+        'error'
+      );
+    });
+
+    // Code form control carries Validators.required — the raw control is invalid when empty.
+    it('should have Code as a required form control', () => {
+      component['theForm'].get('Code')?.setValue('');
+      expect(component['theForm'].get('Code')?.hasError('required')).toBeTrue();
+      component['theForm'].get('Code')?.setValue('PROF-01');
+      expect(component['theForm'].get('Code')?.hasError('required')).toBeFalse();
+    });
+
     // A Copy From picked in the inline header is applied only on Confirm, not on pick.
     it('should apply a picked Copy From on Confirm, after confirming', () => {
       component['theForm'].get('Name')?.setValue('My New Profile');
@@ -595,6 +661,65 @@ describe('IndicatorProfileEditorComponent', () => {
       component['onCopyFromDraftChange'](emptyTerm());
       component['confirmHeader']();
       expect(profileServiceMock.copy).not.toHaveBeenCalled();
+    });
+
+  });
+
+  // ---------------------------------------------------------------------------
+  // onDescriptionBlur — duplicate name popup (warn only, never block)
+  // ---------------------------------------------------------------------------
+  describe('onDescriptionBlur duplicate check', () => {
+    beforeEach(() => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+    });
+
+    // A duplicate name opens the confirmYesNo popup (No is the default button, matching legacy).
+    it('should open a yes/no popup when nameDuplicate returns a code', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      spyOn<any>(component, 'confirmYesNo');
+      component['theForm'].get('Name')?.setValue('Taken Name');
+      component['onDescriptionBlur']();
+      expect(component['confirmYesNo']).toHaveBeenCalledWith(
+        'Duplicate name',
+        'A term already exists with this name.<br><br>Proceed?',
+        jasmine.any(Function),
+        false
+      );
+    });
+
+    // A unique name does not open any popup.
+    it('should not open a popup when nameDuplicate returns empty', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of(''));
+      spyOn<any>(component, 'confirmYesNo');
+      component['theForm'].get('Name')?.setValue('Unique Name');
+      component['onDescriptionBlur']();
+      expect(component['confirmYesNo']).not.toHaveBeenCalled();
+    });
+
+    // An API failure is silent — no popup, no crash.
+    it('should not open a popup when the duplicate check errors', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(throwError(() => new Error('network')));
+      spyOn<any>(component, 'confirmYesNo');
+      component['theForm'].get('Name')?.setValue('Some Name');
+      component['onDescriptionBlur']();
+      expect(component['confirmYesNo']).not.toHaveBeenCalled();
+    });
+
+    // An already-accepted duplicate name must not prompt again on a second blur.
+    it('should skip the duplicate check for a name the user already accepted', () => {
+      component['acceptedDuplicateName'] = 'Taken Name';
+      component['theForm'].get('Name')?.setValue('Taken Name');
+      component['onDescriptionBlur']();
+      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+    });
+
+    // An empty Name does nothing — no duplicate check, no Code reservation.
+    it('should do nothing when Name is blank on blur', () => {
+      component['theForm'].get('Name')?.setValue('');
+      component['onDescriptionBlur']();
+      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+      expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
     });
   });
 
@@ -664,6 +789,26 @@ describe('IndicatorProfileEditorComponent', () => {
       profileServiceMock.cancelReservedCode.calls.reset();
       component['theForm'].get('Code')?.setValue('PROF-100');
       expect(profileServiceMock.cancelReservedCode).not.toHaveBeenCalled();
+    });
+
+    // Full journey: auto-assign on blur → user edits → Confirm keeps user value, no second reserve call.
+    it('should keep the user-edited Code through Confirm without requesting a second auto-assign', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      profileServiceMock.reserveCode.and.returnValue(of('PROF-100'));
+      component.ngOnInit();
+      // Step 1: Name blur triggers auto-assign
+      component['theForm'].get('Name')?.setValue('My New Profile');
+      component['onDescriptionBlur']();
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-100');
+      // Step 2: user appends to the auto-assigned code → reservation is cancelled
+      component['theForm'].get('Code')?.setValue('PROF-100-CUSTOM');
+      expect(component['reservedCode']).toBe('');
+      profileServiceMock.reserveCode.calls.reset();
+      // Step 3: Confirm must honour the user value, not overwrite it with a new reserve call
+      component['confirmHeader']();
+      expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-100-CUSTOM');
+      expect(component['headerConfirmed']()).toBeTrue();
     });
   });
 
@@ -1288,6 +1433,7 @@ describe('IndicatorProfileEditorComponent', () => {
       paramMapGet.and.returnValue(null);
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('A profile');
+      component['theForm'].get('Code')?.setValue('PROF-100');
     });
 
     it('should refuse to save when read-only', () => {
@@ -1303,6 +1449,20 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['indicatorArrayError']()).toBe('noIndicators');
       expect(toastServiceMock.genericToast).not.toHaveBeenCalled();
       expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    // Comments over the maxlength must block save with a descriptive toast.
+    it('should block the save and toast when Comments exceeds the maximum length', () => {
+      component['addIndicatorRow']();
+      component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+      component['theForm'].get('Comments')?.setValue('x'.repeat(241));
+      component.saveForm();
+      expect(profileServiceMock.set).not.toHaveBeenCalled();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'Comments exceeds the maximum allowed length.',
+        'error'
+      );
     });
 
     // No auto-popup of Profile detail — processInvalidSave's own toast is the only surfaced feedback; the
@@ -1351,6 +1511,7 @@ describe('IndicatorProfileEditorComponent', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('A profile');
+      component['theForm'].get('Code')?.setValue('PROF-100');
       component['addIndicatorRow']();
       component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
     });
@@ -1412,6 +1573,7 @@ describe('IndicatorProfileEditorComponent', () => {
       paramMapGet.and.returnValue(null);
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('  My Profile  ');
+      component['theForm'].get('Code')?.setValue('PROF-100');
     });
 
     it('should trim Name and only include crosstab/restriction rows with a real term', () => {

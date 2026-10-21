@@ -1,0 +1,159 @@
+<div class="position-relative ctd-wrapper ind-scrollbar">
+  <div class="container-fluid py-3 pb-1 pt-0">
+    <div class="container-fluid no-padding alloybody form-background pb-3">
+      <div class="d-flex flex-column pt-4 pb-1">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="form-header page-title">{{ title }}</div>
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            aria-label="Open Help Document"
+            class="mirror-sympl-tools-menu comments-temp-help"
+            (click)="loadHelpDocument()"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+      <div class="page-container">
+        <!-- Toolbar -->
+      <div class="ctd-toolbar">
+        <div class="ctd-search">
+          <sympl-search-box
+            autofocus="false"
+            disabled="false"
+            max-results="null"
+            pre-filter=""
+            placeholder="Search templates..."
+            [value]="search()"
+            (symplvalue)="onSearchChange($event?.detail)"
+          ></sympl-search-box>
+        </div>
+        <sympl-primary-button
+          type="button"
+          icon="si-plus"
+          text="Add Template"
+          class="text-nowrap"
+          (click)="openNewPanel()"
+        ></sympl-primary-button>
+      </div>
+
+      <!-- Grid -->
+      <div class="grid-table">
+        <table class="w-100 border-view">
+          <colgroup>
+            <col />
+            <col class="ctd-col-code" />
+            <col />
+            <col class="ctd-col-actions" />
+          </colgroup>
+          <thead>
+            <tr class="ctd-header-row">
+              <th
+                class="ctd-header-cell"
+                [attr.aria-sort]="totalCount() ? (sortAscending() ? 'ascending' : 'descending') : null"
+              >
+                <!-- With no rows there is nothing to sort, so the header is plain text rather than a
+                     button offering an arrow that would do nothing. -->
+                @if (totalCount()) {
+                  <button
+                    type="button"
+                    class="ctd-sort-button"
+                    [attr.aria-label]="'Sort by template name, currently ' + (sortAscending() ? 'ascending' : 'descending')"
+                    (click)="toggleSort()"
+                  >
+                    Template Name
+                    <sympl-icon [name]="sortAscending() ? 'si-arrow-up' : 'si-arrow-down'" size="sm"></sympl-icon>
+                  </button>
+                } @else {
+                  Template Name
+                }
+              </th>
+              <th class="ctd-header-cell">Code</th>
+              <th class="ctd-header-cell">Areas where available</th>
+              <th class="ctd-header-cell">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (totalCount() === 0) {
+              <tr class="grid-row-border">
+                <td colspan="4" class="ctd-empty-cell">
+                  {{ search() ? 'No templates match your search.' : 'No templates have been created yet.' }}
+                </td>
+              </tr>
+            }
+            @for (row of pagedTemplates(); track row.OID) {
+              <tr
+                class="grid-row-border align-middle ctd-row"
+                [class.ctd-row-selected]="panelOpen() && editingOID() === row.OID"
+                id="TemplateGrid{{ row.OID }}"
+                (click)="openEditPanel(row)"
+              >
+                <td class="ctd-cell">{{ displayName(row) }}</td>
+                <td class="ctd-cell ctd-cell-code">{{ row.Code }}</td>
+                <td class="ctd-cell">
+                  @if (row.Functions.length === 0) {
+                    <span class="ctd-muted">&mdash;</span>
+                  } @else {
+                    <div class="ctd-pills">
+                      @for (area of visibleAreas(row); track area.OID) {
+                        <span class="ctd-pill">{{ area.Name }}</span>
+                      }
+                      @if (overflowAreas(row).length) {
+                        <div class="ctd-overflow">
+                          <button type="button" class="ctd-overflow-button" (click)="toggleOverflow(row, $event)">
+                            +{{ overflowAreas(row).length }} more
+                            <sympl-icon name="si-chevron-down" size="sm"></sympl-icon>
+                          </button>
+                          @if (overflowOID() === row.OID) {
+                            <div class="ctd-overflow-callout">
+                              @for (area of overflowAreas(row); track area.OID) {
+                                <div class="ctd-overflow-item">{{ area.Name }}</div>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </td>
+                <td class="ctd-cell">
+                  <div class="ctd-actions">
+                    <button
+                      type="button"
+                      class="ctd-action ctd-action-edit"
+                      (click)="$event.stopPropagation(); openEditPanel(row)"
+                    >
+                      <sympl-icon name="si-edit-2" size="sm"></sympl-icon>
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="ctd-action ctd-action-activation"
+                      (click)="confirmActivationChange(row, $event)"
+                      [disabled]="isRowLocked(row)"
+                    >
+                      <sympl-icon [name]="row.Deactivated ? 'si-refresh-cw' : 'si-slash'" size="sm"></sympl-icon>
+                      {{ activationLabel(row) }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (totalCount() > pageSize) {
+          <sympl-paginator
+            class="pt-2"
+            [current]="currentPage()"
+            [pageSize]="pageSize"
+            [total]="totalCount()"
+            [showSizeChanger]="false"
+            (paginate)="onPageChange($event)"
+          ></sympl-paginator>
+        }
+      </div>
+      </div>
+    </div>
+  </div>
+
+</div>

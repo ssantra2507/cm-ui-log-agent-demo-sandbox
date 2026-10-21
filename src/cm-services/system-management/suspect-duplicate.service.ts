@@ -94,17 +94,22 @@ export class SuspectDuplicateDataService {
    * previous one.
    */
   /**
-   * `facilityOIDs` with 2+ distinct positive entries routes to the multi-facility endpoint, which walks
-   * and merges each facility's queue server-side (see `SuspectDuplicateAggregateQueueStore` on the
-   * WebAPI). 0 or 1 entries behaves exactly as the single-facility call always has — same endpoint, same
-   * response shape, no behaviour change for the common case.
+   * The WebAPI takes a `POST` body now (`GetSuspectDuplicateQueueRequest { FacilityOIDs: number[] }`),
+   * not a route or query parameter — one endpoint handles every case the two separate endpoints used to
+   * split between: an empty list for no filter, one id for a single facility, 2+ ids for a multi-facility
+   * pick, all walked and merged server-side by the same dispatch logic
+   * `GetSuspectDuplicateQueueQueryHandler.HandleAsync` already branched on by distinct-positive-entry
+   * count. The now-retired multi-facility endpoint (`POST .../queue`, `getSuspectDuplicateQueueMulti`) is
+   * gone — this is the only call left.
+   *
+   * This method's own `number[]` signature is unchanged on purpose: every caller (the facility-filter
+   * component) still thinks in terms of "which facility OIDs are selected," and only this one line needs
+   * to know the wire shape changed. Sending the array directly means there is no string to build or
+   * parse on either side, so there is nothing left to URL-encode either.
    */
   getQueue(facilityOIDs: number[]): Observable<SuspectDuplicate> {
     const distinct = Array.from(new Set((facilityOIDs ?? []).filter((oid) => oid > 0)));
-    if (distinct.length > 1) {
-      return this.suspectDuplicate.getSuspectDuplicateQueueMulti({ FacilityOIDs: distinct });
-    }
-    return this.suspectDuplicate.getSuspectDuplicateQueue(distinct.length === 1 ? distinct[0] : 0);
+    return this.suspectDuplicate.getSuspectDuplicateQueue({ FacilityOIDs: distinct });
   }
 
   /**

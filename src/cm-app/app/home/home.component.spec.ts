@@ -857,6 +857,38 @@ describe('HomeComponent', () => {
         component['processAccessGUID']('episode-noinquiry-guid');
         expect(coreServiceMock.getEpisodes).toHaveBeenCalled();
       });
+
+      it('should bypass getEpisodes and launch directly for MRE', () => {
+        authServiceMock.getHyperLinkFromEmailAccessToken.and.returnValue(of({
+          FunctionCode: MidasFunctions.MRE,
+          PatientOID: 100,
+          EncounterOID: 200,
+          EpisodeOID: 300,
+          FocusOID: 42,
+        }));
+
+        const launchSpy = spyOn<any>(component, 'launchFeature');
+        component['processAccessGUID']('medrec-guid');
+
+        expect(coreServiceMock.getEpisodes).not.toHaveBeenCalled();
+        expect((launchSpy.calls.mostRecent().args[0] as any).focusOID).toBe(42);
+      });
+
+      it('should bypass getEpisodes and launch directly for MRI', () => {
+        authServiceMock.getHyperLinkFromEmailAccessToken.and.returnValue(of({
+          FunctionCode: MidasFunctions.MRI,
+          PatientOID: 100,
+          EncounterOID: 200,
+          EpisodeOID: 300,
+          FocusOID: 42,
+        }));
+
+        const launchSpy = spyOn<any>(component, 'launchFeature');
+        component['processAccessGUID']('medrec-inquiry-guid');
+
+        expect(coreServiceMock.getEpisodes).not.toHaveBeenCalled();
+        expect(launchSpy).toHaveBeenCalled();
+      });
     });
 
     // --- System FeatureLevel, and codes with no entry at all: the default branch ---

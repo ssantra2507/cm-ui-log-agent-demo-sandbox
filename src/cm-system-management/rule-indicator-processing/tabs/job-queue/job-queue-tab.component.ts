@@ -39,6 +39,7 @@ import {
   buildRailGroups,
   confirmActionTitle,
   confirmModifyMessage,
+  MODIFY_NOTHING_EDITED_MESSAGE,
   QUEUE_GRIDS,
   QUEUE_OPTION_LABELS,
   ripDefaultScheduleHint,
@@ -57,7 +58,7 @@ import { openIndicatorDetails, openRipDialog, openRuleDetails, showRipMessage } 
 import { RipTermGridComponent } from '../../shared/term-grid/term-grid.component';
 import { arrayHasVisibleError, buildTermArray, rowsFromArray, TermRowArray } from '../../shared/term-grid/term-row-form';
 import { processingErrorText } from '../../shared/term-lookup';
-import { addLookedUpTerms, surfaceSelectionFailure, touchAllRows } from '../tab-actions';
+import { addLookedUpTerms, RIP_CHECK_TITLE, surfaceSelectionFailure, touchAllRows } from '../tab-actions';
 
 /**
  * Tab 2 — **Modify Job Queue** (legacy `tpModify`, `IndicatorProc.vb:1124-1125`).
@@ -395,9 +396,16 @@ export class JobQueueTabComponent implements OnInit {
    * merge (`toModifyPayload`) → `POST process` (MODIFY). On success the drafts are cleared and the queue
    * is re-read, so the grids show the server's processing order (BR-2). A cancelled confirm sends nothing
    * (CF-008).
+   *
+   * User feedback: clicking Modify with nothing edited used to no-op silently — now shows an info popup
+   * instead, mirroring the Process tab's own empty-grid message.
    */
   onModify(): void {
-    if (this.isReadOnly() || this.busy() || !this.hasEdits()) {
+    if (this.isReadOnly() || this.busy()) {
+      return;
+    }
+    if (!this.hasEdits()) {
+      showRipMessage(this.modalService, RIP_CHECK_TITLE, MODIFY_NOTHING_EDITED_MESSAGE, MessageIcon.info).subscribe();
       return;
     }
     const ordered = [this.selectedOption(), ...this.editedOptions().filter((o) => o !== this.selectedOption())].filter((o) =>
@@ -550,7 +558,7 @@ export class JobQueueTabComponent implements OnInit {
     }
     touchAllRows(QUEUE_GRIDS[option].map((_, index) => this.gridArray(option, index)));
     surfaceSelectionFailure({
-      modalService: this.modalService,
+      toastService: this.toastService,
       host: this.host.nativeElement,
       array: this.gridArray(option, result.gridIndex),
       result,

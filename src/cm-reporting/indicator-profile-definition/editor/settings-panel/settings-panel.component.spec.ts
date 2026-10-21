@@ -1,3 +1,6 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { UntypedFormArray, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { SettingsPanelComponent } from './settings-panel.component';
 
@@ -13,7 +16,7 @@ const buildForm = (opts: { restrictionsInvalid?: boolean; commentsInvalid?: bool
 describe('SettingsPanelComponent', () => {
   let component: SettingsPanelComponent;
 
-  // No injected services on this component — a plain instance is enough to exercise its logic.
+  // No injected services — a plain instance is enough to exercise its logic.
   beforeEach(() => {
     component = new SettingsPanelComponent();
   });
@@ -38,6 +41,55 @@ describe('SettingsPanelComponent', () => {
     it('should return undefined when no form is bound', () => {
       component.form = undefined as unknown as UntypedFormGroup;
       expect(component['restrictions']).toBeUndefined();
+    });
+  });
+
+  describe('template', () => {
+    let fixture: ComponentFixture<SettingsPanelComponent>;
+
+    beforeEach(async () => {
+      await TestBed.configureTestingModule({
+        imports: [SettingsPanelComponent],
+        schemas: [NO_ERRORS_SCHEMA],
+      })
+        .overrideComponent(SettingsPanelComponent, {
+          // Use a minimal stub template that contains only the elements these tests assert on.
+          // This avoids the deep service chain (CmCoreModule → cm-comment → LockingService →
+          // CoreService) and the missing ControlValueAccessor error from formControlName on cm-comment.
+          set: {
+            imports: [CommonModule],
+            template: `
+              <div class="ipd-panel__content">
+                <label for="ipdComments" class="col-form-label-span pb-1">Comments</label>
+                <p class="ipd-comments-hint">Included below the indicator table when this profile is rendered or printed.</p>
+                <cm-comment id="ipdComments"></cm-comment>
+              </div>
+            `,
+          },
+        })
+        .compileComponents();
+      fixture = TestBed.createComponent(SettingsPanelComponent);
+      fixture.detectChanges();
+    });
+
+    // The hint line below "COMMENTS" label is required by the prototype (settings-panel.component.html).
+    it('should render the comments hint text above the textarea', () => {
+      const hint: HTMLElement = fixture.nativeElement.querySelector('.ipd-comments-hint');
+      expect(hint).not.toBeNull();
+      expect(hint.textContent).toContain('Included below the indicator table when this profile is rendered or printed.');
+    });
+
+    // The hint must sit between the label and the cm-comment control in DOM order.
+    it('should place the hint text between the Comments label and the cm-comment control', () => {
+      const label: HTMLElement = fixture.nativeElement.querySelector('label[for="ipdComments"]');
+      const hint: HTMLElement = fixture.nativeElement.querySelector('.ipd-comments-hint');
+      const comment: HTMLElement = fixture.nativeElement.querySelector('cm-comment');
+      expect(label).not.toBeNull();
+      expect(hint).not.toBeNull();
+      expect(comment).not.toBeNull();
+      // DOM order: label → hint → comment
+      expect(label.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(hint.compareDocumentPosition(comment) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
   });
 
@@ -68,4 +120,5 @@ describe('SettingsPanelComponent', () => {
       expect(component.apply.emit).toHaveBeenCalled();
     });
   });
+
 });

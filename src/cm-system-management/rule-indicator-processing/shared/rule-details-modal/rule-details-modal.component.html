@@ -25,7 +25,7 @@
     } @else if (failed()) {
       <div class="text-invalid py-3" data-testid="rule-details-error">The rule details could not be loaded.</div>
     } @else {
-      <sympl-tabs has-separator="false" has-extended-separator="false" (selectedTabWithInfo)="onTabSelect($event)">
+      <sympl-tabs has-separator="true" has-extended-separator="false" (selectedTabWithInfo)="onTabSelect($event)">
         <sympl-tab name="General" [selected]="activeTab() === 'General'">
           <div class="rule-details__grid pt-3">
             <div>

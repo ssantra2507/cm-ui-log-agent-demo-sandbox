@@ -8,9 +8,9 @@
   position: fixed, never a z-index (CF-038). The wrapper stays mounted at width 0 so it can animate; only the
   panel inside it is switched. The footer sits outside the scrolling area, a direct child of the page.
 -->
-<div class="ipd-editor-page position-relative">
+<div class="ipd-editor-page">
   <div class="ipd-editor-layout">
-    <div class="ipd-editor-content" [class.with-sidebar]="anyPanelOpen()">
+    <div class="ipd-editor-content position-relative" [class.with-sidebar]="anyPanelOpen()">
       <div class="d-flex flex-column pt-4 ipd-editor-scroll">
         <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
           @if (!headerConfirmed()) {
@@ -31,12 +31,17 @@
                   formControlName="Name"
                   [maxlength]="50"
                   placeholder="Profile name"
+                  [cmclass]="nameInvalid() && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'"
                   (onblur)="onDescriptionBlur()"
                 ></cm-text>
-                <span class="ipd-inline-header__counter">{{ nameLength() }}/50</span>
-                @if (nameInvalid() && submittedInvalid) {
-                <span class="text-invalid d-block ipd-inline-header__error">Required</span>
-                }
+                <div class="d-flex justify-content-between align-items-baseline ipd-inline-header__counter-row">
+                  @if (nameInvalid() && submittedInvalid) {
+                  <span class="text-invalid ipd-inline-header__error">Required</span>
+                  } @else {
+                  <span></span>
+                  }
+                  <span class="ipd-inline-header__counter">{{ nameLength() }}/50</span>
+                </div>
               </div>
               <div class="d-flex flex-column ipd-inline-header__divider-wrap">
                 <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
@@ -44,9 +49,18 @@
                 <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
                 <span class="ipd-inline-header__divider" aria-hidden="true"></span>
               </div>
-              <div class="ipd-inline-header__field">
-                <label for="ipdInlineCode">Code</label>
-                <cm-text id="ipdInlineCode" formControlName="Code" [maxlength]="15" [readonly]="!codeEditable()"></cm-text>
+              <div class="ipd-inline-header__field form-icon-wrapper">
+                <label for="ipdInlineCode" class="required">Code</label>
+                <cm-text
+                  id="ipdInlineCode"
+                  formControlName="Code"
+                  [maxlength]="15"
+                  [readonly]="!codeEditable()"
+                  [cmclass]="codeInvalid() && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-text>
+                @if (codeInvalid() && submittedInvalid) {
+                <span class="text-invalid d-block ipd-inline-header__error">Required</span>
+                }
               </div>
               <div class="d-flex flex-column ipd-inline-header__divider-wrap">
                 <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
@@ -104,12 +118,14 @@
                 class="mirror-sympl-tools-menu"
                 (click)="openProfileDetail()"
               ></sympl-tertiary-button>
+              <span class="ipd-tool-sep" aria-hidden="true"></span>
               <sympl-tertiary-button
                 icon="si-help-circle"
                 text="Help"
                 class="mirror-sympl-tools-menu"
                 (click)="openHelp()"
               ></sympl-tertiary-button>
+              <span class="ipd-tool-sep" aria-hidden="true"></span>
               <sympl-tertiary-button
                 icon="si-settings"
                 text="Settings"
@@ -129,7 +145,7 @@
           <div class="ipd-header-card">
             <cm-form-header [title]="headerTitle()" [showHelp]="false" [wrapTools]="true" [useTopBarHeight]="false">
               <!-- Read-only context strip: Code + Profile title (legacy's right-hand header fields). -->
-              <div titleAfter class="ipd-context d-flex align-items-center">
+              <div titleAfter class="ipd-context d-flex">
                 <span class="ipd-context__label">Code</span>
                 <span class="ipd-context__value">{{ headerCode() || 'Assigned on save' }}</span>
                 <span class="ipd-context__divider" aria-hidden="true"></span>
@@ -137,42 +153,44 @@
                 <span class="ipd-context__value">{{ headerProfileTitle() || 'Not set' }}</span>
               </div>
 
-              <sympl-tertiary-button
-                toolsEnd
-                icon="si-pencil"
-                text="Indicator profile detail"
-                class="mirror-sympl-tools-menu"
-                (click)="openProfileDetail()"
-              ></sympl-tertiary-button>
-              <sympl-tertiary-button
-                toolsEnd
-                icon="si-help-circle"
-                text="Help"
-                class="mirror-sympl-tools-menu"
-                (click)="openHelp()"
-              ></sympl-tertiary-button>
-              @if (enteredViaOpen) {
-              <!-- Delete only for a profile reached by Open (editing an existing record) — never for
-                   Create or Duplicate, even after that record's first Save (showDeleteButton()). Disabled
-                   (not hidden) only while read-only, so the tool strip's layout stays stable across a
-                   lock-driven read-only toggle. -->
-              <sympl-tertiary-button
-                toolsEnd
-                icon="si-trash-2"
-                text="Delete"
-                class="mirror-sympl-tools-menu"
-                [disabled]="!showDeleteButton()"
-                (click)="deleteProfile()"
-              ></sympl-tertiary-button>
-              }
-              <sympl-tertiary-button
-                toolsEnd
-                icon="si-settings"
-                text="Settings"
-                class="mirror-sympl-tools-menu"
-                aria-label="Open profile settings"
-                (click)="toggleSettings()"
-              ></sympl-tertiary-button>
+              <!-- Single toolsEnd wrapper so separators live inside the editor's own DOM and are always styled correctly. -->
+              <div toolsEnd class="d-flex align-items-center ipd-tools-group">
+                <sympl-tertiary-button
+                  icon="si-pencil"
+                  text="Indicator profile detail"
+                  class="mirror-sympl-tools-menu"
+                  (click)="openProfileDetail()"
+                ></sympl-tertiary-button>
+                <span class="ipd-tool-sep" aria-hidden="true"></span>
+                <sympl-tertiary-button
+                  icon="si-help-circle"
+                  text="Help"
+                  class="mirror-sympl-tools-menu"
+                  (click)="openHelp()"
+                ></sympl-tertiary-button>
+                @if (enteredViaOpen) {
+                <!-- Delete only for a profile reached by Open (editing an existing record) — never for
+                     Create or Duplicate, even after that record's first Save (showDeleteButton()). Disabled
+                     (not hidden) only while read-only, so the tool strip's layout stays stable across a
+                     lock-driven read-only toggle. -->
+                <span class="ipd-tool-sep" aria-hidden="true"></span>
+                <sympl-tertiary-button
+                  icon="si-trash-2"
+                  text="Delete"
+                  class="mirror-sympl-tools-menu"
+                  [disabled]="!showDeleteButton()"
+                  (click)="deleteProfile()"
+                ></sympl-tertiary-button>
+                }
+                <span class="ipd-tool-sep" aria-hidden="true"></span>
+                <sympl-tertiary-button
+                  icon="si-settings"
+                  text="Settings"
+                  class="mirror-sympl-tools-menu"
+                  aria-label="Open profile settings"
+                  (click)="toggleSettings()"
+                ></sympl-tertiary-button>
+              </div>
             </cm-form-header>
           </div>
           }
@@ -260,7 +278,7 @@
                 card as Indicators, divided by the border below, matching the prototype's two-box layout
                 (header card, then one Indicators+Crosstab card) rather than three stacked grid sections.
               -->
-              <div class="ipd-crosstab-launcher mt-3 pt-3 border-top">
+              <div class="ipd-crosstab-launcher">
                 <sympl-secondary-button
                   size="sm"
                   icon="si-grid"
@@ -273,6 +291,15 @@
           </div>
           }
         </div>
+      </div>
+
+      <div class="ipd-editor__footer">
+        <cm-form-footer
+          [mode]="readOnly() ? 'inquiry' : 'edit'"
+          [disabled]="saveInFlight()"
+          (save)="onSave($event)"
+          (cancelled)="onCancel()"
+        ></cm-form-footer>
       </div>
     </div>
 
@@ -330,14 +357,5 @@
       }
       }
     </div>
-  </div>
-
-  <div class="ipd-editor__footer">
-    <cm-form-footer
-      [mode]="readOnly() ? 'inquiry' : 'edit'"
-      [disabled]="saveInFlight()"
-      (save)="onSave($event)"
-      (cancelled)="onCancel()"
-    ></cm-form-footer>
   </div>
 </div>

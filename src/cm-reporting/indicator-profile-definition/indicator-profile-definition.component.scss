@@ -86,6 +86,13 @@ button.search-trigger {
 }
 
 .ipd-list {
+  &__subtitle {
+    color: var(--alloy-alias-color-text-subtle, #5b6770);
+    font-size: 0.875rem;
+    margin-top: -0.25rem;
+    margin-bottom: 0.75rem;
+  }
+
   &__toolbar {
     flex: 0 0 auto;
     gap: 0.75rem;

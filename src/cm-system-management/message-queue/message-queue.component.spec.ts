@@ -187,11 +187,7 @@ describe('MessageQueueComponent', () => {
       expect(component.currentVariablesFilter()).toEqual(['abc', 'DATABASE']);
     });
 
-    it('should restore MessageCounts synchronously so the chips do not flash blank while the end-of-ngOnInit fetchMessageCounts() re-fetch is still in flight', () => {
-      // Uses a Subject (not of(...)) for getMessageQueueCounts here so the unconditional
-      // fetchMessageCounts() call at the end of ngOnInit does not resolve synchronously and
-      // overwrite the restored value before this assertion runs.
-      messageQueueServiceMock.getMessageQueueCounts.and.returnValue(new Subject());
+    it('should restore MessageCounts without re-fetching them on init', () => {
       openItemsServiceMock.getItemIndexByProp.and.returnValue(3);
       sessionStorageMock.getItemAsValue.and.returnValue({
         FormValue: {},
@@ -208,6 +204,7 @@ describe('MessageQueueComponent', () => {
       fixture.detectChanges();
 
       expect(component.messageCounts()).toEqual({ error: 9, highPriority: 8, lowPriority: 7, interfaceType: 6, backup: 5 });
+      expect(messageQueueServiceMock.getMessageQueueCounts).not.toHaveBeenCalled();
     });
 
     it('should restore backup-log mode when stored data has no results but has backup logs', () => {
@@ -374,23 +371,28 @@ describe('MessageQueueComponent', () => {
   describe('totalMessageCount', () => {
     const counts = { error: 3, highPriority: 40, lowPriority: 32, interfaceType: 175, backup: 0 };
 
-    it('should return null before the counts load', () => {
+    it('should be 0 on initial page load', () => {
       fixture.detectChanges();
+      expect(component.totalMessageCount()).toBe(0);
+    });
+
+    it('should stay 0 before Refresh even when counts are present', () => {
+      fixture.detectChanges();
+      component.messageCounts.set(counts);
+      expect(component.totalMessageCount()).toBe(0);
+    });
+
+    it('should stay 0 when types are checked until Refresh', () => {
+      fixture.detectChanges();
+      component.theForm.get('HighPriority').setValue(true);
+      expect(component.totalMessageCount()).toBe(0);
+    });
+
+    it('should return null after Refresh until the counts load', () => {
+      fixture.detectChanges();
+      component.refreshedSelection.set({ error: true, highPriority: false, lowPriority: false, interfaceType: false, backup: false });
       component.messageCounts.set(null);
       expect(component.totalMessageCount()).toBeNull();
-    });
-
-    it('should sum all five types when no type is checked', () => {
-      fixture.detectChanges();
-      component.messageCounts.set(counts);
-      expect(component.totalMessageCount()).toBe(250);
-    });
-
-    it('should not change when types are checked until Refresh', () => {
-      fixture.detectChanges();
-      component.messageCounts.set(counts);
-      component.theForm.get('HighPriority').setValue(true);
-      expect(component.totalMessageCount()).toBe(250);
     });
 
     it('should sum only the types checked at the last Refresh', () => {
@@ -444,6 +446,20 @@ describe('MessageQueueComponent', () => {
   describe('refresh', () => {
     beforeEach(() => fixture.detectChanges());
 
+    it('should show a count of 0 before Refresh and update it from the counts after Refresh', () => {
+      expect(component.totalMessageCount()).toBe(0);
+      expect(component.overCap()).toBeFalse();
+
+      component.theForm.get('Error').setValue(true);
+      component.theForm.get('LowPriority').setValue(true);
+      expect(component.totalMessageCount()).toBe(0);
+
+      component.refresh();
+
+      expect(messageQueueServiceMock.getMessageQueueCounts).toHaveBeenCalledTimes(1);
+      expect(component.totalMessageCount()).toBe(4);
+    });
+
     it('should not query and should mark the form touched when no type is checked', () => {
       component.refresh();
       expect(messageQueueServiceMock.getMessageQueueMessages).not.toHaveBeenCalled();
@@ -493,6 +509,123 @@ describe('MessageQueueComponent', () => {
 
       const call = messageQueueServiceMock.getMessageQueueMessages.calls.mostRecent().args[0];
       expect(call.Variables).toEqual([]);
+    });
+
+    it('should keep Backup checked and select High Priority when BACKUP text was removed and High messages came back', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
+        of({
+          Messages: [{ Code: '1', Message: 'm', Queue: 'High Priority', Date: '1/1/2026', Time: '10:00' }],
+          NumberFound: 1,
+          NumberReturned: 1,
+        })
+      );
+      component.theForm.get('Backup').setValue(true);
+      component.theForm.get('ContainsText').setValue('');
+
+      component.refresh();
+
+      expect(component.theForm.get('Backup').value).toBeTrue();
+      expect(component.theForm.get('HighPriority').value).toBeTrue();
+      expect(component.refreshedSelection()?.highPriority).toBeTrue();
+      expect(component.refreshedSelection()?.backup).toBeTrue();
+    });
+
+    it('should select every message type present in the grid when BACKUP text was removed', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
+        of({
+          Messages: [
+            { Code: '1', Message: 'a', Queue: 'E', Date: '1/1/2026', Time: '10:00' },
+            { Code: '2', Message: 'b', Queue: 'H', Date: '1/1/2026', Time: '10:01' },
+            { Code: '3', Message: 'c', Queue: 'Low Priority', Date: '1/1/2026', Time: '10:02' },
+            { Code: '4', Message: 'd', Queue: 'Interface', Date: '1/1/2026', Time: '10:03' },
+          ],
+          NumberFound: 4,
+          NumberReturned: 4,
+        })
+      );
+      component.theForm.get('Backup').setValue(true);
+      component.theForm.get('ContainsText').setValue('');
+
+      component.refresh();
+
+      expect(component.theForm.get('Backup').value).toBeTrue();
+      expect(component.theForm.get('Error').value).toBeTrue();
+      expect(component.theForm.get('HighPriority').value).toBeTrue();
+      expect(component.theForm.get('LowPriority').value).toBeTrue();
+      expect(component.theForm.get('Interface').value).toBeTrue();
+      expect(component.refreshedSelection()).toEqual({
+        error: true,
+        highPriority: true,
+        lowPriority: true,
+        interfaceType: true,
+        backup: true,
+      });
+    });
+
+    it('should only select the types present in the grid and ignore rows without a known queue', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
+        of({
+          Messages: [
+            { Code: '1', Message: 'a', Queue: 'I', Date: '1/1/2026', Time: '10:00' },
+            { Code: '', Message: '', Queue: '', Date: '1/1/2026', Time: '' },
+          ],
+          NumberFound: 2,
+          NumberReturned: 2,
+        })
+      );
+      component.theForm.get('Backup').setValue(true);
+      component.theForm.get('ContainsText').setValue('');
+
+      component.refresh();
+
+      expect(component.theForm.get('Backup').value).toBeTrue();
+      expect(component.theForm.get('Interface').value).toBeTrue();
+      expect(component.theForm.get('Error').value).toBeFalse();
+      expect(component.theForm.get('HighPriority').value).toBeFalse();
+      expect(component.theForm.get('LowPriority').value).toBeFalse();
+    });
+
+    it('should not change the selection when BACKUP text was removed but no messages came back', () => {
+      component.theForm.get('Backup').setValue(true);
+      component.theForm.get('ContainsText').setValue('');
+
+      component.refresh();
+
+      expect(component.theForm.get('Backup').value).toBeTrue();
+      expect(component.theForm.get('HighPriority').value).toBeFalse();
+    });
+
+    it('should not clear the Contains text when selecting types from the grid', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
+        of({
+          Messages: [{ Code: '1', Message: 'm', Queue: 'H', Date: '1/1/2026', Time: '10:00' }],
+          NumberFound: 1,
+          NumberReturned: 1,
+        })
+      );
+      component.theForm.get('Backup').setValue(true);
+      component.theForm.get('ContainsText').setValue('disk');
+
+      component.refresh();
+
+      expect(component.theForm.get('ContainsText').value).toBe('disk');
+      expect(component.theForm.get('HighPriority').value).toBeTrue();
+    });
+
+    it('should keep Backup checked while the BACKUP text filter is still applied', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
+        of({
+          Messages: [{ Code: '1', Message: 'BACKUP m', Queue: 'High Priority', Date: '1/1/2026', Time: '10:00' }],
+          NumberFound: 1,
+          NumberReturned: 1,
+        })
+      );
+      component.theForm.get('Backup').setValue(true);
+
+      component.refresh();
+
+      expect(component.theForm.get('Backup').value).toBeTrue();
+      expect(component.theForm.get('HighPriority').value).toBeFalse();
     });
 
     it('should clear results and stop loading on error', () => {
@@ -724,7 +857,19 @@ describe('MessageQueueComponent', () => {
     });
 
     it('should flag overCap when more than 500 messages are found', () => {
+      component.refreshedSelection.set({ error: true, highPriority: false, lowPriority: false, interfaceType: false, backup: false });
+      component.messageCounts.set(null);
       component.numberFound.set(501);
+      expect(component.overCap()).toBeTrue();
+    });
+
+    it('should use the count strip total for the over-cap warning once counts load', () => {
+      component.numberFound.set(540);
+      component.messageCounts.set({ error: 0, highPriority: 0, lowPriority: 538, interfaceType: 0, backup: 0 });
+      component.refreshedSelection.set({ error: true, highPriority: false, lowPriority: true, interfaceType: false, backup: false });
+
+      expect(component.matchedMessageCount()).toBe(538);
+      expect(component.matchedMessageCount()).toBe(component.totalMessageCount());
       expect(component.overCap()).toBeTrue();
     });
   });
@@ -743,14 +888,22 @@ describe('MessageQueueComponent', () => {
   describe('fetchMessageCounts', () => {
     beforeEach(() => spyOn(console, 'log'));
 
-    it('should map the counts into the messageCounts signal on init', () => {
+    it('should not fetch counts on initial page load', () => {
       fixture.detectChanges();
+      expect(messageQueueServiceMock.getMessageQueueCounts).not.toHaveBeenCalled();
+      expect(component.messageCounts()).toBeNull();
+    });
+
+    it('should map the counts into the messageCounts signal', () => {
+      fixture.detectChanges();
+      component['fetchMessageCounts']();
       expect(component.messageCounts()).toEqual({ error: 1, highPriority: 2, lowPriority: 3, interfaceType: 4, backup: 5 });
     });
 
     it('should default missing counts to 0', () => {
       messageQueueServiceMock.getMessageQueueCounts.and.returnValue(of({}));
       fixture.detectChanges();
+      component['fetchMessageCounts']();
       expect(component.messageCounts()).toEqual({ error: 0, highPriority: 0, lowPriority: 0, interfaceType: 0, backup: 0 });
     });
 
@@ -758,11 +911,14 @@ describe('MessageQueueComponent', () => {
       spyOn(console, 'error');
       messageQueueServiceMock.getMessageQueueCounts.and.returnValue(throwError(() => new Error('boom')));
       fixture.detectChanges();
+      component.messageCounts.set({ error: 1, highPriority: 2, lowPriority: 3, interfaceType: 4, backup: 5 });
+      component['fetchMessageCounts']();
       expect(component.messageCounts()).toBeNull();
     });
 
-    it('should build a default request from the form on init', () => {
+    it('should build a default request from the form when no request is passed', () => {
       fixture.detectChanges();
+      component['fetchMessageCounts']();
       const request = messageQueueServiceMock.getMessageQueueCounts.calls.first().args[0];
       expect(request.Queues).toBe('E,H,L,I');
       expect(request.Contains).toBeTrue();

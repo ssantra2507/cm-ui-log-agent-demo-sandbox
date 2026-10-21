@@ -75,7 +75,6 @@
     overflow: visible;
     height: auto !important;
     min-height: 0;
-    padding-bottom: 2rem;
   }
 
   // Output these selectors at root level, not nested
@@ -131,11 +130,6 @@
  * Apply this class directly to your <sympl-tabs> element in the template.
  */
 .alloy-tabs-auto-height {
-  ::ng-deep .sympl-tabs__header {
-    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
-    display: inline-flex;
-  }
-
   // Ensure tab panels can grow with content
   ::ng-deep .sympl-tabs__panels {
     height: auto !important;
@@ -160,4 +154,12 @@
     background: var(--alloy-alias-color-background-default);
     border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
   }
+}
+
+// Fallback: the scoped `.alloy-tabs-auto-height ::ng-deep .sympl-tabs__header` rule above
+// doesn't reliably reach the Alloy-rendered header for every consumer, so this bare rule
+// carries the actual border-bottom + shrink-to-content fix.
+.sympl-tabs__header {
+  border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle) !important;
+  display: inline-flex !important;
 }
