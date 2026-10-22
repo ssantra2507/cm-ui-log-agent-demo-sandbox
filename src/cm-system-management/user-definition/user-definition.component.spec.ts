@@ -382,7 +382,9 @@ describe('UserDefinitionComponent (shell)', () => {
 
     // a load failure announces rather than silently leaving an empty form
     it('should announce a failed load', () => {
-      userDefinitionService.getUser.and.throwError('boom');
+      userDefinitionService.getUser.and.returnValue(throwError(() => new Error('boom')));
+      create();
+      expect(toast.genericToast).toHaveBeenCalledWith('User could not be loaded', jasmine.any(String), 'error');
     });
   });
 
@@ -682,6 +684,15 @@ describe('UserDefinitionComponent (shell)', () => {
       component['saveInFlight'].set(true);
       component.saveForm(false);
       expect(userDefinitionService.saveUser).not.toHaveBeenCalled();
+    });
+
+    // a whitespace-only UserID resolves the async uniqueness validator synchronously (the trimmed-blank
+    // short-circuit returns of(null) with no server round trip), so theForm never goes PENDING and
+    // completeSave runs synchronously instead of waiting on statusChanges.
+    it('should save synchronously when no control is left PENDING after beforeSave', () => {
+      component['headerForm'].get('UserID').setValue(' ');
+      component.saveForm(false);
+      expect(userDefinitionService.saveUser).toHaveBeenCalledTimes(1);
     });
 
     // onSave(null) is a no-op guard (e.g. a cancelled confirm)
@@ -1693,6 +1704,470 @@ describe('UserDefinitionComponent (shell)', () => {
 
       expect(component['selectedRoleOIDs']()).toEqual([1]);
       expect(userDefinitionService.getLookup).toHaveBeenCalled();
+    });
+  });
+
+  describe('isActiveTabLoading', () => {
+    beforeEach(() => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+    });
+
+    // the User tab is always covered by the full-page spinner, never its own tab spinner
+    it('should always report false for the User tab', () => {
+      component['activeTabId'].set(UserDefinitionTabId.User);
+      expect(component['isActiveTabLoading']()).toBeFalse();
+    });
+
+    it('should reflect systemTabDataLoaded for the System tab', () => {
+      component['activeTabId'].set(UserDefinitionTabId.System);
+      (component as any)['systemTabDataLoaded'].set(false);
+      expect(component['isActiveTabLoading']()).toBeTrue();
+      (component as any)['systemTabDataLoaded'].set(true);
+      expect(component['isActiveTabLoading']()).toBeFalse();
+    });
+
+    it('should reflect facilitiesTabDataLoaded for the Facilities tab', () => {
+      component['activeTabId'].set(UserDefinitionTabId.Facilities);
+      (component as any)['facilitiesTabDataLoaded'].set(false);
+      expect(component['isActiveTabLoading']()).toBeTrue();
+    });
+
+    it('should reflect payersTabDataLoaded for the Payers tab', () => {
+      component['activeTabId'].set(UserDefinitionTabId.Payers);
+      (component as any)['payersTabDataLoaded'].set(false);
+      expect(component['isActiveTabLoading']()).toBeTrue();
+    });
+
+    it('should reflect indicatorsTabDataLoaded for the Indicators tab', () => {
+      component['activeTabId'].set(UserDefinitionTabId.Indicators);
+      (component as any)['indicatorsTabDataLoaded'].set(false);
+      expect(component['isActiveTabLoading']()).toBeTrue();
+    });
+
+    it('should reflect worklistTabDataLoaded for the Worklist tab', () => {
+      component['activeTabId'].set(UserDefinitionTabId.Worklist);
+      (component as any)['worklistTabDataLoaded'].set(false);
+      expect(component['isActiveTabLoading']()).toBeTrue();
+    });
+
+    it('should reflect emailGroupsTabDataLoaded for the Email Groups tab', () => {
+      component['activeTabId'].set(UserDefinitionTabId.EmailGroups);
+      (component as any)['emailGroupsTabDataLoaded'].set(false);
+      expect(component['isActiveTabLoading']()).toBeTrue();
+    });
+
+    // an unrecognized tab id falls through to the default, never-loading case
+    it('should default to false for an unrecognized tab id', () => {
+      component['activeTabId'].set('Nope' as UserDefinitionTabId);
+      expect(component['isActiveTabLoading']()).toBeFalse();
+    });
+  });
+
+  describe('activeTabDescriptor', () => {
+    it('should resolve the descriptor matching the active tab id', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+      component['activeTabId'].set(UserDefinitionTabId.System);
+      expect(component['activeTabDescriptor']()?.id).toBe(UserDefinitionTabId.System);
+    });
+  });
+
+  describe('ngAfterViewInit — setActiveTab', () => {
+    it('should call setActiveTab when a selectedTab was restored', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+      component.selectedTab = 'System';
+      spyOn(component as any, 'setActiveTab');
+      component.ngAfterViewInit();
+      expect((component as any).setActiveTab).toHaveBeenCalled();
+    });
+
+    it('should not call setActiveTab when there is no restored selectedTab', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+      component.selectedTab = '';
+      spyOn(component as any, 'setActiveTab');
+      component.ngAfterViewInit();
+      expect((component as any).setActiveTab).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('pillCloseEvent (wired in initializePageTracking)', () => {
+    it('should cancel the form when the pill close event matches this footer item', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+      spyOn(component, 'cancelForm');
+      pillCloseEvent.next({ id: component['footerItemIndex'], closeDirtyForm: true });
+      expect(component.cancelForm).toHaveBeenCalledWith(component['theForm'], component.theData, component['accessLog'], true);
+    });
+
+    it('should ignore a pill close event for a different footer item', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+      spyOn(component, 'cancelForm');
+      pillCloseEvent.next({ id: component['footerItemIndex'] + 1 });
+      expect(component.cancelForm).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('loadReferenceData — dashboards / buildDashboardLookup', () => {
+    beforeEach(() => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+    });
+
+    // the cached app-startup dashboard list is mapped into lookup items
+    it('should map the cached dashboard list into lookup items', () => {
+      Object.defineProperty(dashboardService, 'dashboards', { value: [{ ID: 60, Name: 'Ops Dashboard' }], configurable: true });
+      create();
+      expect((component as any).dashboards()).toEqual([{ OID: 60, Code: 'Ops Dashboard', Name: 'Ops Dashboard' }]);
+    });
+
+    // DashboardBuildLU is fire-and-forget; a failure there must not block the form load
+    it('should not throw when buildDashboardLookup errors', () => {
+      dashboardService.buildDashboardLookup.and.returnValue(throwError(() => new Error('boom')));
+      expect(() => create()).not.toThrow();
+      expect((component as any)['referenceDataLoaded']()).toBeTrue();
+    });
+  });
+
+  describe('prefetchRemainingTabs — hasPasswordSecurityOnly error', () => {
+    // wrapped in its own catchError, so a failure here still resolves the System tab's forkJoin member
+    it('should resolve hasPasswordSecurityOnly to false when the lookup errors', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      userDefinitionService.hasPasswordSecurityOnly.and.returnValue(throwError(() => new Error('boom')));
+      create();
+      expect((component as any).hasPasswordSecurityOnly()).toBeFalse();
+      expect((component as any)['systemTabDataLoaded']()).toBeTrue();
+    });
+  });
+
+  describe('patchForm — remaining per-tab OID collections', () => {
+    it('should patch every remaining OID collection from the loaded record', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      userDefinitionService.getUser.and.returnValue(
+        of(
+          loadedUser({
+            Roles: [{ Role: { OID: 1, Name: 'Admin', Code: '' } }],
+            Dashboards: [{ Dashboard: { OID: 60, Name: 'Ops' } }],
+            EntryFacilities: [{ EntryFacilities: { OID: 10, Name: '', Code: '' } }],
+            InquiryFacilities: [{ InquiryFacilities: { OID: 11, Name: '', Code: '' } }],
+            ReportingFacilities: [{ ReportingFacilities: { OID: 12, Name: '', Code: '' } }],
+            EntryPayers: [{ EntryPayers: { OID: 20, Name: '', Code: '' } }],
+            InquiryPayers: [{ InquiryPayers: { OID: 21, Name: '', Code: '' } }],
+            IndicatorRestrictions: [{ IndicatorRestrictions: { OID: 30, Name: '', Code: '' } }],
+            FocusRestrictions: [{ FocusRestrictions: { OID: 31, Name: '', Code: '' } }],
+            WorklistReviewerRestrictions: [{ WorklistReviewerRestrictions: { OID: 40, Name: '', Code: '' } }],
+            PasswordGroups: [{ PasswordGroups: { OID: 50, Name: '', Code: '' } }],
+          })
+        )
+      );
+      create();
+
+      expect(component['tabForm'](UserDefinitionTabId.User).get('RoleOIDs')?.value).toEqual([1]);
+      expect(component['tabForm'](UserDefinitionTabId.Facilities).get('InquiryOIDs')?.value).toEqual([11]);
+      expect(component['tabForm'](UserDefinitionTabId.Facilities).get('ReportingOIDs')?.value).toEqual([12]);
+      expect(component['tabForm'](UserDefinitionTabId.Payers).get('EntryOIDs')?.value).toEqual([20]);
+      expect(component['tabForm'](UserDefinitionTabId.Payers).get('InquiryOIDs')?.value).toEqual([21]);
+      expect(component['tabForm'](UserDefinitionTabId.Indicators).get('IndicatorOIDs')?.value).toEqual([30]);
+      expect(component['tabForm'](UserDefinitionTabId.Indicators).get('FocusOIDs')?.value).toEqual([31]);
+      expect(component['tabForm'](UserDefinitionTabId.Worklist).get('ReviewerOIDs')?.value).toEqual([40]);
+      expect(component['tabForm'](UserDefinitionTabId.EmailGroups).get('EmailGroupOIDs')?.value).toEqual([50]);
+      expect(component['tabForm'](UserDefinitionTabId.User).get('DashboardOIDs')?.value).toEqual([60]);
+    });
+
+    it('should patch UserOIDs from RoleUsers under Role context', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.ROLEDF, UserOID: '10' };
+      userDefinitionService.getUser.and.returnValue(
+        of(loadedUser({ Context: 'R', RoleUsers: [{ User: { OID: 5, Name: 'Jo', Code: '' } }] }))
+      );
+      create();
+      expect(component['tabForm'](UserDefinitionTabId.User).get('UserOIDs')?.value).toEqual([5]);
+    });
+  });
+
+  describe('sortCheckboxListsBySelection — remaining collections', () => {
+    beforeEach(() => {
+      routeParamMap = { FunctionCode: MidasFunctions.ROLEDF, UserOID: '10' };
+      create();
+    });
+
+    it('should move the selected users (Role context) to the front of the list', () => {
+      (component as any).users.set([
+        { OID: 1, Name: 'A', Code: '' },
+        { OID: 2, Name: 'B', Code: '' },
+      ]);
+      component['sortCheckboxListsBySelection'](loadedUser({ RoleUsers: [{ User: { OID: 2, Name: 'B', Code: '' } }] }));
+      expect((component as any).users().map((u: UserDefinitionLookupItem) => u.OID)).toEqual([2, 1]);
+    });
+
+    it('should move the selected indicators to the front of the list', () => {
+      (component as any).indicators.set([
+        { OID: 1, Name: 'A', Code: '' },
+        { OID: 2, Name: 'B', Code: '' },
+      ]);
+      component['sortCheckboxListsBySelection'](
+        loadedUser({ IndicatorRestrictions: [{ IndicatorRestrictions: { OID: 2, Name: 'B', Code: '' } }] })
+      );
+      expect((component as any).indicators().map((i: UserDefinitionLookupItem) => i.OID)).toEqual([2, 1]);
+    });
+
+    it('should move the selected focus studies to the front of the list', () => {
+      (component as any).focusStudies.set([
+        { OID: 1, Name: 'A', Code: '' },
+        { OID: 2, Name: 'B', Code: '' },
+      ]);
+      component['sortCheckboxListsBySelection'](
+        loadedUser({ FocusRestrictions: [{ FocusRestrictions: { OID: 2, Name: 'B', Code: '' } }] })
+      );
+      expect((component as any).focusStudies().map((f: UserDefinitionLookupItem) => f.OID)).toEqual([2, 1]);
+    });
+
+    it('should move the selected worklist reviewers to the front of the list', () => {
+      (component as any).reviewers.set([
+        { OID: 1, Name: 'A', Code: '' },
+        { OID: 2, Name: 'B', Code: '' },
+      ]);
+      component['sortCheckboxListsBySelection'](
+        loadedUser({ WorklistReviewerRestrictions: [{ WorklistReviewerRestrictions: { OID: 2, Name: 'B', Code: '' } }] })
+      );
+      expect((component as any).reviewers().map((r: UserDefinitionLookupItem) => r.OID)).toEqual([2, 1]);
+    });
+
+    it('should move the selected email groups to the front of the list', () => {
+      (component as any).emailGroups.set([
+        { OID: 1, Name: 'A', Code: '' },
+        { OID: 2, Name: 'B', Code: '' },
+      ]);
+      component['sortCheckboxListsBySelection'](
+        loadedUser({ PasswordGroups: [{ PasswordGroups: { OID: 2, Name: 'B', Code: '' } }] })
+      );
+      expect((component as any).emailGroups().map((e: UserDefinitionLookupItem) => e.OID)).toEqual([2, 1]);
+    });
+  });
+
+  describe('loadMidasAuthType — error path', () => {
+    it('should fall back to no SSO/network auth when the lookup errors', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      auth.getAuthType.and.returnValue(throwError(() => new Error('boom')));
+      expect(() => create()).not.toThrow();
+      expect(component['isSSOEnabled']()).toBeFalse();
+      expect(component['isNetworkAuthEnabled']()).toBeFalse();
+    });
+  });
+
+  describe('createUserIdUniqueValidator — edge branches', () => {
+    beforeEach(() => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+    });
+
+    it('should not call the server for a whitespace-only User ID', () => {
+      // a value of " " passes the sync `required` validator (non-empty string), so the async validator
+      // itself is reached — unlike "", which `required` already flags, short-circuiting async validation.
+      component['headerForm'].get('UserID').setValue(' ');
+      expect(userDefinitionService.checkUserIdExists).not.toHaveBeenCalled();
+    });
+
+    it('should not call the server while initial data is still loading', () => {
+      component['loaded'] = false;
+      component['headerForm'].get('UserID').setValue('NEWONE');
+      expect(userDefinitionService.checkUserIdExists).not.toHaveBeenCalled();
+    });
+
+    it('should not block the form when the uniqueness check errors', fakeAsync(() => {
+      userDefinitionService.checkUserIdExists.and.returnValue(throwError(() => new Error('boom')));
+      component['headerForm'].get('UserID').setValue('NEWONE');
+      tick(400);
+      expect(component['headerForm'].get('UserID').hasError('userIdTaken')).toBeFalse();
+    }));
+  });
+
+  describe('onNameBlur — checkNameExists error', () => {
+    it('should warn via toast when the duplicate-name check errors', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+      component['headerForm'].get('Name').setValue('Smith,John');
+      component['headerForm'].get('Name').markAsDirty();
+      userDefinitionService.checkNameExists.and.returnValue(throwError(() => new Error('boom')));
+      component['onNameBlur']();
+      expect(toast.genericToast).toHaveBeenCalledWith('Unable to check for a duplicate name', jasmine.any(String), 'warning');
+    });
+  });
+
+  describe('validationError / nameValidationError / passwordValidationError fallbacks', () => {
+    beforeEach(() => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+    });
+
+    it('should fall back to the base validationError for an error this override does not special-case', () => {
+      const field = component['headerForm'].get('Name');
+      field.setErrors({ whitespace: true });
+      expect(component.validationError(field)).toBe('Please enter valid data');
+    });
+
+    it('should fall back to the shared validationError for a non-required Name error', () => {
+      const field = component['headerForm'].get('Name');
+      field.setErrors({ invalidName: true });
+      expect(component['nameValidationError']()).toBe('Enter in LastName,FirstName format');
+    });
+
+    it('should fall back to the shared validationError for a Password error other than lengthRange', () => {
+      const field = component['headerForm'].get('Password');
+      field.setErrors({ whitespace: true });
+      expect(component['passwordValidationError']()).toBe('Please enter valid data');
+    });
+  });
+
+  describe('onHelp', () => {
+    it('should look up dynamic field help for this form', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+      const helpService = TestBed.inject(HelpService) as jasmine.SpyObj<HelpService>;
+      component['onHelp']();
+      expect(helpService.getFieldHelp).toHaveBeenCalledWith('User Definition', 'UserDefinition', 'CareMgmt');
+    });
+  });
+
+  describe('onSave', () => {
+    beforeEach(() => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+    });
+
+    it('should delegate to saveForm when saveAndClose is a boolean', () => {
+      spyOn(component, 'saveForm');
+      component['onSave'](false);
+      expect(component.saveForm).toHaveBeenCalledWith(false);
+
+      component['onSave'](true);
+      expect(component.saveForm).toHaveBeenCalledWith(true);
+    });
+  });
+
+  describe('completeSave — invalid form', () => {
+    it('should process the invalid save and focus the first invalid field instead of persisting', fakeAsync(() => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+      component['headerForm'].get('Name').setValue('');
+      spyOn(component as any, 'processInvalidSave');
+
+      component.saveForm(false);
+      tick(400);
+
+      expect((component as any).processInvalidSave).toHaveBeenCalled();
+      expect(component['focusInvalidField']).toBeTrue();
+      expect(component['saveInFlight']()).toBeFalse();
+      expect(userDefinitionService.saveUser).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('afterSave — postAccessLogUpdate fallback', () => {
+    it('should post the access log update for a Create whose entry log never landed', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+      component['isNewRecord'] = true;
+      (component as any).AccessLogID = 0;
+      // addAuditLog never resolving keeps AccessLogID at 0 through logAccessOnSave's own accessLogAdd call.
+      accessLog.addAuditLog.and.returnValue(new Subject());
+      spyOn(component as any, 'postAccessLogUpdate');
+
+      // Calling completeSave directly (bypassing saveForm's async-validator debounce, already covered by
+      // the "persist" describe block above) isolates this branch from the UserID uniqueness check timing.
+      component['completeSave'](false);
+
+      expect((component as any).postAccessLogUpdate).toHaveBeenCalledWith(AccessLogAction.Create, 10);
+    });
+  });
+
+  describe('buildSystemSecurity — tree selection matched against loaded securities', () => {
+    it('should return the loaded security merged with the current SubLevelSecurity when the OID is found', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      userDefinitionService.getSecurities.and.returnValue(
+        of({
+          SystemSecurities: [
+            { Security: { OID: 20, Name: 'Registration', Code: 'REG' }, SecurityCode: '', IndependentNode: '', SubLevelSecurity: '' },
+          ],
+        } as never)
+      );
+      create();
+      const result = component['buildSystemSecurity']({ SystemManager: false, SecurityOIDs: [20] });
+      expect(result).toEqual([
+        { Security: { OID: 20, Name: 'Registration', Code: 'REG' }, SecurityCode: '', IndependentNode: '', SubLevelSecurity: '' },
+      ]);
+    });
+  });
+
+  describe('buildPayload — remaining per-tab OID collections', () => {
+    it('should map every remaining selected OID list through its lookup', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      userDefinitionService.getLookup.and.returnValue(of([{ OID: 99, Name: 'Item', Code: 'IT' }]));
+      create();
+
+      component['tabForm'](UserDefinitionTabId.Facilities).patchValue({ InquiryOIDs: [99], ReportingOIDs: [99] });
+      component['tabForm'](UserDefinitionTabId.Payers).patchValue({ EntryOIDs: [99], InquiryOIDs: [99] });
+      component['tabForm'](UserDefinitionTabId.Indicators).patchValue({ IndicatorOIDs: [99], FocusOIDs: [99] });
+      component['tabForm'](UserDefinitionTabId.Worklist).patchValue({ ReviewerOIDs: [99] });
+      component['tabForm'](UserDefinitionTabId.EmailGroups).patchValue({ EmailGroupOIDs: [99] });
+
+      const payload = component['buildPayload']();
+
+      expect(payload.InquiryFacilities).toEqual([{ InquiryFacilities: { OID: 99, Name: 'Item', Code: 'IT' } }]);
+      expect(payload.ReportingFacilities).toEqual([{ ReportingFacilities: { OID: 99, Name: 'Item', Code: 'IT' } }]);
+      expect(payload.EntryPayers).toEqual([{ EntryPayers: { OID: 99, Name: 'Item', Code: 'IT' } }]);
+      expect(payload.InquiryPayers).toEqual([{ InquiryPayers: { OID: 99, Name: 'Item', Code: 'IT' } }]);
+      expect(payload.IndicatorRestrictions).toEqual([{ IndicatorRestrictions: { OID: 99, Name: 'Item', Code: 'IT' } }]);
+      expect(payload.FocusRestrictions).toEqual([{ FocusRestrictions: { OID: 99, Name: 'Item', Code: 'IT' } }]);
+      expect(payload.WorklistReviewerRestrictions).toEqual([{ WorklistReviewerRestrictions: { OID: 99, Name: 'Item', Code: 'IT' } }]);
+      expect(payload.PasswordGroups).toEqual([{ PasswordGroups: { OID: 99, Name: 'Item', Code: 'IT' } }]);
+    });
+  });
+
+  describe('onDeactivate — error and failure branches', () => {
+    beforeEach(() => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+    });
+
+    it('should deactivate anyway and warn via toast when the reminder-note count check errors', () => {
+      userDefinitionService.getReminderNoteCount.and.returnValue(throwError(() => new Error('boom')));
+      component['onDeactivate']();
+      expect(toast.genericToast).toHaveBeenCalledWith('Reminder notes could not be checked', jasmine.any(String), 'warning');
+      expect(userDefinitionService.deactivateUser).toHaveBeenCalledWith({ User: jasmine.any(Object), DeleteReminderNotes: false });
+    });
+
+    it('should not delete reminder notes when the confirm prompt is declined', () => {
+      userDefinitionService.getReminderNoteCount.and.returnValue(of(3));
+      answers.push('no');
+      component['onDeactivate']();
+      (modalService.onHide as Subject<void>).next();
+      expect(userDefinitionService.deactivateUser).toHaveBeenCalledWith({ User: jasmine.any(Object), DeleteReminderNotes: false });
+    });
+
+    it('should show a toast when the server reports the deactivate was not saved', () => {
+      userDefinitionService.getReminderNoteCount.and.returnValue(of(0));
+      userDefinitionService.deactivateUser.and.returnValue(of({ Saved: false } as never));
+      component['onDeactivate']();
+      expect(toast.genericToast).toHaveBeenCalledWith('User could not be deactivated', jasmine.any(String), 'error');
+    });
+
+    it('should show a toast when the deactivate request errors', () => {
+      userDefinitionService.getReminderNoteCount.and.returnValue(of(0));
+      userDefinitionService.deactivateUser.and.returnValue(throwError(() => new Error('boom')));
+      component['onDeactivate']();
+      expect(toast.genericToast).toHaveBeenCalledWith('User could not be deactivated', jasmine.any(String), 'error');
+    });
+
+    it('should post the access log update when a Create deactivates before its entry log ever landed', () => {
+      component['isNewRecord'] = true;
+      (component as any).AccessLogID = 0;
+      accessLog.addAuditLog.and.returnValue(new Subject());
+      spyOn(component as any, 'postAccessLogUpdate');
+      userDefinitionService.getReminderNoteCount.and.returnValue(of(0));
+      userDefinitionService.deactivateUser.and.returnValue(of({ Saved: true, UserOID: 10 } as never));
+      component['onDeactivate']();
+      expect((component as any).postAccessLogUpdate).toHaveBeenCalledWith(AccessLogAction.Create, 10);
     });
   });
 });

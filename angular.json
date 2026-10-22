@@ -230,6 +230,8 @@
               "../cm-services/app/module-conflict.service.spec.ts",
               "../cm-services/core/role-maintenance.service.spec.ts",
               "../cm-system-management/role-maintenance/**/*.spec.ts",
+              "../cm-system-management/role-definition/**/*.spec.ts",
+              "../cm-system-management/user-definition/**/*.spec.ts",
               "../cm-system-management/files-interfaces/**/*.spec.ts",
               "../cm-system-management/display-jobs/**/*.spec.ts",
               "../cm-services/system-management/display-jobs.service.spec.ts",
