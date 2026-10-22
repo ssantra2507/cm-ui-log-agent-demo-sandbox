@@ -87,18 +87,28 @@ describe('MessageQueueResultsComponent', () => {
     });
   });
 
-  // displayedCount — sidebar counts total, falling back to the returned row count
+  // displayedCount — grid row count, pinned to 500 once the search is over the cap
   describe('displayedCount', () => {
-    it('should fall back to numberReturned when totalCount is null', () => {
+    it('should show the grid row count when not over the cap', () => {
       fixture.componentRef.setInput('results', [{ Code: '1', Message: 'a', Queue: 'E', Date: '1/1/2026', Time: '10:00' }]);
-      fixture.componentRef.setInput('totalCount', null);
+      fixture.componentRef.setInput('overCap', false);
       expect(component.displayedCount()).toBe(1);
     });
 
-    it('should use totalCount when provided', () => {
+    it('should exclude date divider rows from the count', () => {
+      fixture.componentRef.setInput('results', [
+        { Code: '', Message: '---- 1/1/2026 ----', Queue: '', Date: '1/1/2026', Time: '' },
+        { Code: '1', Message: 'a', Queue: 'E', Date: '1/1/2026', Time: '10:00' },
+        { Code: '2', Message: 'b', Queue: '', Date: '1/1/2026', Time: '10:01' },
+      ]);
+      fixture.componentRef.setInput('overCap', false);
+      expect(component.displayedCount()).toBe(2);
+    });
+
+    it('should show 500 when over the cap', () => {
       fixture.componentRef.setInput('results', [{ Code: '1', Message: 'a', Queue: 'E', Date: '1/1/2026', Time: '10:00' }]);
-      fixture.componentRef.setInput('totalCount', 42);
-      expect(component.displayedCount()).toBe(42);
+      fixture.componentRef.setInput('overCap', true);
+      expect(component.displayedCount()).toBe(500);
     });
   });
 
