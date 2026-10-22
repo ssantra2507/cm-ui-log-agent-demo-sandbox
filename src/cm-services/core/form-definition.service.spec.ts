@@ -17,7 +17,8 @@ import {
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from './authentication.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { FormDefinitionService } from './form-definition.service';
+import { FinalDataCheckError, FormDefinitionService } from './form-definition.service';
+import { FormArray, FormControl, FormGroup } from '@angular/forms';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -59,8 +60,8 @@ describe('FormDefinitionService', () => {
 
     rdeServiceSpy  = jasmine.createSpyObj('RDEService',  ['userFormDefnCheckName', 'getFormOptions', 'saveParameters', 'getUserFormDefnLayoutDefaults']);
     focusServiceSpy = jasmine.createSpyObj('FocusService', ['getUserFormDefinition', 'setUserFormDefinition', 'getSaveddata', 'buildUserFormDefnCondDict', 'getUserFormDefnCondDBFields', 'getUserFormDefnActionAppVars', 'getUserFormDefnConditionNew']);
-    coreServiceSpy  = jasmine.createSpyObj('CoreService',  ['dictionaryLookup']);
-    authServiceSpy  = jasmine.createSpyObj('AuthenticationService', ['getUser']);
+    coreServiceSpy  = jasmine.createSpyObj('CoreService',  ['dictionaryLookup', 'saveErrorEntry']);
+    authServiceSpy  = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getSessionId']);
     modalServiceSpy = {
       show:   jasmine.createSpy('show').and.returnValue(mockModalRef),
       onHide: modalHideSubject.asObservable(),
@@ -397,6 +398,152 @@ describe('FormDefinitionService', () => {
     });
     it('should treat undefined FieldID as 0 (uses ?? 0)', () => {
       expect(service.ReturnMax([{ FieldID: undefined }, { FieldID: 5 }])).toBe(6);
+    });
+  });
+
+  // ─── nextOptionId ──────────────────────────────────────────────────────────
+
+  describe('nextOptionId', () => {
+    it('returns the highest integer id + 1 as a string', () => {
+      expect(service.nextOptionId([{ Identifier: '2' }, { Identifier: '7' }, { Identifier: '3' }], 'Identifier')).toBe('8');
+    });
+    it('returns "1" for an empty or missing grid', () => {
+      expect(service.nextOptionId([], 'RadioButtonID')).toBe('1');
+      expect(service.nextOptionId(null, 'RadioButtonID')).toBe('1');
+    });
+    it('ignores blank and non-integer ids', () => {
+      expect(service.nextOptionId([{ RadioButtonID: '' }, { RadioButtonID: 'x' }, { RadioButtonID: ' 4 ' }], 'RadioButtonID')).toBe('5');
+    });
+  });
+
+  // ─── assignMissingOptionIds ────────────────────────────────────────────────
+
+  describe('assignMissingOptionIds', () => {
+    const criteriaRow = (categorical: string[], radio: string[]) =>
+      new FormGroup({
+        CategoricalFields: new FormArray(categorical.map((id) => new FormGroup({ Identifier: new FormControl(id) }))),
+        RadioGroups: new FormArray(radio.map((id) => new FormGroup({ RadioButtonID: new FormControl(id) }))),
+      });
+
+    it('values each blank id with the next one in its own grid and keeps existing ids', () => {
+      const fieldsTab = new FormArray([criteriaRow(['3', '', ''], ['', '1']), criteriaRow([''], [])]);
+      service.assignMissingOptionIds(fieldsTab);
+      const value = fieldsTab.getRawValue() as any[];
+      expect(value[0].CategoricalFields.map((o) => o.Identifier)).toEqual(['3', '4', '5']);
+      expect(value[0].RadioGroups.map((o) => o.RadioButtonID)).toEqual(['2', '1']);
+      expect(value[1].CategoricalFields[0].Identifier).toBe('1');
+    });
+
+    it('does not mark the form dirty or emit value changes', () => {
+      const fieldsTab = new FormArray([criteriaRow([''], [])]);
+      const changes = jasmine.createSpy('valueChanges');
+      fieldsTab.valueChanges.subscribe(changes);
+      service.assignMissingOptionIds(fieldsTab);
+      expect(changes).not.toHaveBeenCalled();
+      expect(fieldsTab.dirty).toBe(false);
+    });
+
+    it('tolerates a missing fields tab and rows without option grids', () => {
+      expect(() => service.assignMissingOptionIds(null)).not.toThrow();
+      expect(() => service.assignMissingOptionIds(new FormArray([new FormGroup({})]))).not.toThrow();
+    });
+  });
+
+  // ─── finalDataCheck ────────────────────────────────────────────────────────
+
+  describe('finalDataCheck', () => {
+    const definition = (row: object) => ({ Criteria: [{ Criteria: 'SHP_Cat', ...row }] }) as any;
+
+    it('passes a definition with integer ids', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            FieldID: 12,
+            ResponseValidation: { Name: 'Categorical' },
+            CategoricalFields: [{ CodedValue: '1', Identifier: '1' }],
+          })
+        )
+      ).not.toThrow();
+    });
+
+    it('passes an empty definition and a blank Field ID, as legacy skips an unvalued Field ID cell', () => {
+      expect(() => service.finalDataCheck({} as any)).not.toThrow();
+      expect(() => service.finalDataCheck(definition({ FieldID: '' }))).not.toThrow();
+    });
+
+    it('throws on a Field ID that is not an integer', () => {
+      expect(() => service.finalDataCheck(definition({ FieldID: 'abc' }))).toThrowError(
+        FinalDataCheckError,
+        'Field "SHP_Cat" has an invalid Field ID "abc".'
+      );
+    });
+
+    it('throws on a blank CATEGORICAL Identifier of a coded option', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '2', Identifier: '' }] })
+        )
+      ).toThrowError(FinalDataCheckError, 'Categorical field "SHP_Cat", coded value "2", has an invalid Identifier "".');
+    });
+
+    it('skips a CATEGORICAL option without a Coded Value, as legacy does', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '', Identifier: '' }] })
+        )
+      ).not.toThrow();
+    });
+
+    it('throws on a blank RADIO GROUP button id', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            Criteria: 'radio21',
+            ResponseValidation: { Name: 'Radio Group' },
+            RadioGroups: [{ RadioButtonLabel: 'Yes', RadioButtonID: '' }],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "radio21", button "Yes", has an invalid Radio Button ID "".');
+    });
+
+    it('ignores option grids on rows of other response types', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({ ResponseValidation: { Name: 'TEXT' }, RadioGroups: [{ RadioButtonID: '' }] })
+        )
+      ).not.toThrow();
+    });
+  });
+
+  // ─── logSaveError ──────────────────────────────────────────────────────────
+
+  describe('logSaveError', () => {
+    it('posts the error to the server ErrorLog and returns the Error Log #', () => {
+      authServiceSpy.getSessionId.and.returnValue(416531);
+      coreServiceSpy.saveErrorEntry.and.returnValue(of(65737) as any);
+      let errorLogNo: number;
+      service
+        .logSaveError(new FinalDataCheckError('bad id'), MidasFunctions.ESD)
+        .subscribe((n) => (errorLogNo = n));
+      expect(errorLogNo).toBe(65737);
+      const entry = coreServiceSpy.saveErrorEntry.calls.mostRecent().args[0];
+      expect(entry).toEqual(
+        jasmine.objectContaining({
+          UserOID: 1,
+          SessionID: 416531,
+          FuncCode: MidasFunctions.ESD,
+          ContextInfo: 'Runtime Error',
+          Message: 'bad id',
+          Source: 'FinalDataCheckError',
+          ProductInfo: 'CMANGULAR',
+        })
+      );
+    });
+
+    it('logs a thrown value that is not an Error by its text', () => {
+      coreServiceSpy.saveErrorEntry.and.returnValue(of(1) as any);
+      service.logSaveError('boom', MidasFunctions.FD).subscribe();
+      expect(coreServiceSpy.saveErrorEntry.calls.mostRecent().args[0].Message).toBe('boom');
     });
   });
 
