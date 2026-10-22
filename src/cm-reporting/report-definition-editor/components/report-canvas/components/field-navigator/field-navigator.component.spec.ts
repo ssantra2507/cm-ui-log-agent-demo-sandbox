@@ -87,6 +87,37 @@ describe('FieldNavigatorComponent ("+ Add field" drawer, §6 Phase 6/7)', () => 
     expect(component.searching()).toBeFalse();
   });
 
+  /** "Search all fields…" only ever searched the source tree (`searchFields`) — a formula's own name (e.g.
+   *  "prishu1", visible under the Formulas category) never matched, even though it IS a field you can add. */
+  describe('formulas in "Search all fields"', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('formulas', [
+        { OID: 1, DisplayName: 'prishu1' },
+        { OID: 2, DisplayName: 'CSQL:Prishu2' },
+        { OID: 3, DisplayName: 'Age' },
+      ]);
+    });
+
+    it('matches a formula by name, case-insensitively, alongside any matching fields', () => {
+      component.onSearch(new CustomEvent('x', { detail: 'prishu' }));
+      expect(component.matchedFormulas().map((f) => f.DisplayName)).toEqual(['prishu1', 'CSQL:Prishu2']);
+    });
+
+    it('addFormula on a search-matched formula emits "formula", same as picking it from the Formulas category', () => {
+      component.onSearch(new CustomEvent('x', { detail: 'Age' }));
+      const picks: AddFieldChoice[] = [];
+      component.chosen.subscribe((c) => picks.push(c));
+      component.addFormula(component.matchedFormulas()[0]);
+      expect(picks).toEqual([{ kind: 'formula', formula: { OID: 3, DisplayName: 'Age' } }]);
+    });
+
+    it('is empty when the term matches no field and no formula', () => {
+      component.onSearch(new CustomEvent('x', { detail: 'zzz-no-match' }));
+      expect(component.matchedFormulas()).toEqual([]);
+      expect(component.results()).toEqual([]);
+    });
+  });
+
   it('pickField on a non-traversable field emits "field" immediately, with the right hop data', () => {
     // lastName is already placed in this band (beforeEach), so it is disabled — pick an unplaced field.
     const firstName = { SQLSchema: 'CSQL', SQLTable: 'Patient', SQLField: 'FirstName', DisplayName: 'First Name' };

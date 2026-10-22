@@ -1110,6 +1110,49 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     });
   });
 
+  describe('formula library sidebar + (onAddFormulaToCanvas / onAddCollectionToCanvas)', () => {
+    it('onAddFormulaToCanvas inserts the formula merge field, same as the Fields panel', async () => {
+      confirmDoc();
+      await component.onAddFormulaToCanvas({ OID: 7, DisplayName: 'Age' } as never);
+      expect(bridge.request).toHaveBeenCalledWith('rtd:insertMergeField', { name: 'Age', rejectInHeaderFooter: false });
+      expect(component['theData'].ReportItems.some((i) => i.DisplayName === 'Age')).toBeTrue();
+    });
+
+    it('onAddFormulaToCanvas is a no-op while read-only', async () => {
+      confirmDoc();
+      component.readOnly.set(true);
+      await component.onAddFormulaToCanvas({ OID: 7, DisplayName: 'Age' } as never);
+      expect(bridge.request).not.toHaveBeenCalled();
+    });
+
+    it('onAddCollectionToCanvas resolves the matching field in the loaded source tree and inserts it', async () => {
+      confirmDoc();
+      const collectionField = { SQLSchema: 'CSQL', SQLTable: 'Patient', SQLField: 'AK_END_DATE_COL', DisplayName: 'AK_END_DATE_COL' };
+      component.sourceTrees.set(new Map([['CSQL.Patient', { ...patientDs, Fields: [collectionField] }]]));
+      await component.onAddCollectionToCanvas({ CollectionName: 'ak_end_date_col' } as never);
+      // A `_COL` name carries no root prefix (`mergeItemDisplayName`, `ReporTrack.vb:4326-4346`).
+      expect(bridge.request).toHaveBeenCalledWith('rtd:insertMergeField', { name: 'AK_END_DATE_COL', rejectInHeaderFooter: false });
+    });
+
+    it('onAddCollectionToCanvas toasts when the collection has no matching field in the current source tree', async () => {
+      confirmDoc();
+      component.sourceTrees.set(new Map());
+      await component.onAddCollectionToCanvas({ CollectionName: 'MISSING_COL' } as never);
+      expect(bridge.request).not.toHaveBeenCalled();
+      expect(toast.ErrorToast).toHaveBeenCalledWith(
+        'Unable to add collection',
+        "MISSING_COL was not found in this document's data sources."
+      );
+    });
+
+    it('onAddCollectionToCanvas is a no-op while read-only', async () => {
+      confirmDoc();
+      component.readOnly.set(true);
+      await component.onAddCollectionToCanvas({ CollectionName: 'MISSING_COL' } as never);
+      expect(toast.ErrorToast).not.toHaveBeenCalled();
+    });
+  });
+
   describe('save gating', () => {
     let afterSave: jasmine.Spy;
 

@@ -3,23 +3,18 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
-  DestroyRef,
   effect,
   ElementRef,
-  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, of, Subscription, take } from 'rxjs';
 import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
 import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReporTrackReportItem } from 'projects/cm-midas-api/model/reporTrackReportItem';
-import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
   bandIsTabular,
@@ -43,7 +38,6 @@ import {
   tabularColumns,
   updateItem,
 } from '../../services/canvas-rules';
-import { schemaTableOf } from '../../services/data-source-rules';
 import {
   argbToHex,
   CSS_PX_PER_INCH,
@@ -174,15 +168,16 @@ const DRAG_THRESHOLD_PX = 5;
   },
 })
 export class ReportCanvasComponent {
-  private reportingService = inject(ReportingService);
-  private destroyRef = inject(DestroyRef);
-
   readonly report = input<ReporTrackReport>({});
   readonly trees = input<ReporTrackDataSource[]>([]);
   readonly readOnly = input<boolean>(false);
   readonly tempOid = input<() => number>(() => 0);
-  /** Formulas the host has loaded (the library) — the hover text's "Formula Code" line reads them. */
+  /** Formulas the host has loaded (the library) — the hover text's "Formula Code" line reads them, and
+   *  the "+ Add field" drawer's Formulas node lists them — same source as the Formula Library sidebar panel,
+   *  so adding/editing/deleting a formula there is reflected here immediately, with no separate fetch. */
   readonly formulas = input<ReporTrackFormula[]>([]);
+  /** Whether the host is (re)loading `formulas` — surfaced in the "+ Add field" drawer's Formulas node. */
+  readonly formulasLoading = input<boolean>(false);
 
   readonly changed = output<CanvasChange>();
   readonly orderByRequested = output<void>();
@@ -209,9 +204,6 @@ export class ReportCanvasComponent {
   // ---- Add field: a dropdown on Page Header / Footer, the field navigator drawer on every other band
   readonly pageMenuOpen = signal(false);
   readonly pickerOpen = signal(false);
-  readonly pickerFormulas = signal<ReporTrackFormula[]>([]);
-  readonly pickerFormulasLoading = signal(false);
-  private formulaLoad?: Subscription;
 
   private readonly bandRef = viewChild<ElementRef<HTMLElement>>('band');
 
@@ -321,15 +313,7 @@ export class ReportCanvasComponent {
 
   /** Public method called by parent to set drawer state on pill restore - avoids signal race conditions */
   setAddFieldOpen(open: boolean): void {
-    if (open === this.pickerOpen()) {
-      return;
-    }
     this.pickerOpen.set(open);
-    if (open) {
-      this.loadPickerFormulas();
-    } else {
-      this.formulaLoad?.unsubscribe();
-    }
   }
 
   // ---- Navigation
@@ -357,12 +341,10 @@ export class ReportCanvasComponent {
       this.activeSectionChanged.emit(section.name);
     }
     // The open drawer follows the band (formulas and placed fields are per band); a page band has no drawer.
-    if (changed && this.pickerOpen()) {
-      if (this.isPageBand()) {
-        this.closeAddField();
-      } else {
-        this.loadPickerFormulas();
-      }
+    // The Formulas list itself needs no reload here: it comes from the `formulas` input, which the host
+    // keeps scoped to the active band's kind (Detail/Group) via `activeSectionChanged` above.
+    if (changed && this.pickerOpen() && this.isPageBand()) {
+      this.closeAddField();
     }
   }
 
@@ -983,7 +965,7 @@ export class ReportCanvasComponent {
 
   private readonly formulaCodes = computed(() => {
     const map = new Map<number, string>();
-    [...(this.pickerFormulas() ?? []), ...(this.formulas() ?? [])].forEach((f) => {
+    (this.formulas() ?? []).forEach((f) => {
       if (f?.OID) {
         map.set(f.OID, f.DisplayableFormulaCode ?? '');
       }
@@ -1060,37 +1042,11 @@ export class ReportCanvasComponent {
     }
     this.pickerOpen.set(true);
     this.addFieldOpenChanged.emit(true);
-    this.loadPickerFormulas();
   }
 
   closeAddField(): void {
     this.pickerOpen.set(false);
     this.addFieldOpenChanged.emit(false);
-    this.formulaLoad?.unsubscribe();
-  }
-
-  /** Details takes detail formulas, the other bands group formulas (`ReporTrack.vb:8727-8731`) — reloaded per band. */
-  private loadPickerFormulas(): void {
-    const section = this.activeSection();
-    this.formulaLoad?.unsubscribe();
-    this.pickerFormulas.set([]);
-    const sources = (this.report()?.DataSources ?? []).map(schemaTableOf);
-    if (!section || !sources.length) {
-      this.pickerFormulasLoading.set(false);
-      return;
-    }
-    this.pickerFormulasLoading.set(true);
-    this.formulaLoad = this.reportingService
-      .getAvailableFormulas(sources, section.name === SectionName.Details)
-      .pipe(
-        catchError(() => of([])),
-        take(1),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe((formulas) => {
-        this.pickerFormulas.set(formulas ?? []);
-        this.pickerFormulasLoading.set(false);
-      });
   }
 
   onPageMenuSelected(event: Event): void {

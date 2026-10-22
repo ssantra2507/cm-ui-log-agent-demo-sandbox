@@ -88,6 +88,19 @@
                   }}</span>
                   @if (!readOnly()) {
                     @if (formula) {
+                      <!-- Add to layout — legacy's double-click (`lstFormula_DoubleClick`), placing the formula on
+                           the canvas's active band the same way "+ Add field" does. -->
+                      <button
+                        type="button"
+                        class="icon-action"
+                        [attr.aria-label]="'Add ' + item.name + ' to layout'"
+                        [attr.data-testid]="testIds.use + '-' + i"
+                        (click)="addFormula.emit(formula)"
+                      >
+                        <sympl-icon name="si-plus" size="sm" aria-hidden="true">
+                          <sympl-tooltip text="Add to layout"></sympl-tooltip>
+                        </sympl-icon>
+                      </button>
                       <button
                         type="button"
                         class="icon-action"
@@ -119,6 +132,19 @@
                         </sympl-icon>
                       </button>
                     } @else if (collection) {
+                      <!-- Add to layout — same action as a formula row's `+`, placing the collection's `_COL`
+                           field on the canvas's active band. -->
+                      <button
+                        type="button"
+                        class="icon-action"
+                        [attr.aria-label]="'Add ' + item.name + ' to layout'"
+                        [attr.data-testid]="testIds.useCollection + '-' + i"
+                        (click)="addCollection.emit(collection)"
+                      >
+                        <sympl-icon name="si-plus" size="sm" aria-hidden="true">
+                          <sympl-tooltip text="Add to layout"></sympl-tooltip>
+                        </sympl-icon>
+                      </button>
                       <button
                         type="button"
                         class="icon-action"
