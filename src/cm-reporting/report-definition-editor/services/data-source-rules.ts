@@ -126,6 +126,24 @@ export const formulaOidsReferenced = (report: ReporTrackReport): number[] => {
 };
 
 /**
+ * The column collection names (upper-cased, `_COL` suffix included) already placed in this definition —
+ * the Formula Library's "used by this report/document" gate for a collection row, same idea as
+ * `formulaOidsReferenced` for a formula. A collection has no OID of its own on the placed item (unlike a
+ * formula's `FormulaOID`), so it is matched by name instead: every placed item carries `HasCollection: true`
+ * (`canvas-rules.ts` `placeField`, `document-items.ts`'s equivalent) and its own `DisplayName` is the
+ * collection's name.
+ */
+export const collectionNamesReferenced = (report: ReporTrackReport): string[] => {
+  const names = new Set<string>();
+  (report?.ReportItems ?? []).forEach((item) => {
+    if (item?.HasCollection && item.DisplayName) {
+      names.add(item.DisplayName.toUpperCase());
+    }
+  });
+  return [...names];
+};
+
+/**
  * Why a source cannot be removed, or `''` when it can. Two legacy checks, in legacy's order (`btnRemove_Click`,
  * `ReporTrack.vb:5383-5467`):
  *  1. a child of it is still listed → "Remove the following table(s) first:" + the children's names;

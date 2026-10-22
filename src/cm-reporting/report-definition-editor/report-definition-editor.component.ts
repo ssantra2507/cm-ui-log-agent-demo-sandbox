@@ -93,6 +93,7 @@ import {
 } from './components/data-source-links-modal/data-source-links-modal.component';
 import {
   addDataSource,
+  collectionNamesReferenced,
   FormulaSourceMap,
   formulaOidsReferenced,
   removalBlocker,
@@ -347,6 +348,8 @@ export class ReportDefinitionEditorComponent
   readonly libraryLoading = signal(false);
   /** Formula OIDs this definition references (cards and criteria) — the library's delete gate. */
   readonly usedFormulaOids = computed<ReadonlySet<number>>(() => new Set(formulaOidsReferenced(this.canvasReport())));
+  /** Collection names this definition references — the same delete gate for a collection row. */
+  readonly usedCollectionNames = computed<ReadonlySet<string>>(() => new Set(collectionNamesReferenced(this.canvasReport())));
 
   // ---- Permissions (target code, never the source's — CF-026)
   readonly canOpenFileStructureExplorer = signal(false);

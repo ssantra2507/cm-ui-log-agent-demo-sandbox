@@ -2,6 +2,7 @@ import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackData
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import {
   addDataSource,
+  collectionNamesReferenced,
   isInnerJoin,
   isRootSource,
   removalBlocker,
@@ -125,5 +126,27 @@ describe('data-source-rules (Phase 3, legacy client rules)', () => {
   it('lists only whole-number files at the tree root', () => {
     expect(isRootSource(risk)).toBeTrue();
     expect(isRootSource(risk.ChildDataSources[0])).toBeFalse();
+  });
+
+  /** The Formula Library's "used by this report" gate for a collection row (`formula-library-panel`'s
+   *  `deletableCollection`) — same idea as `formulaOidsReferenced`, but a collection is matched by its
+   *  placed item's `DisplayName` (upper-cased) rather than a numeric OID. */
+  describe('collectionNamesReferenced', () => {
+    it('lists the upper-cased DisplayName of every item with HasCollection, deduplicated', () => {
+      const report = {
+        ReportItems: [
+          { HasCollection: true, DisplayName: 'diag_code_name_col' },
+          { HasCollection: true, DisplayName: 'DIAG_CODE_NAME_COL' },
+          { HasCollection: false, DisplayName: 'Not a collection' },
+          { HasCollection: true, DisplayName: '' },
+        ],
+      } as unknown as ReporTrackReport;
+      expect(collectionNamesReferenced(report)).toEqual(['DIAG_CODE_NAME_COL']);
+    });
+
+    it('is empty for a report with no items, or none that are collections', () => {
+      expect(collectionNamesReferenced({} as ReporTrackReport)).toEqual([]);
+      expect(collectionNamesReferenced({ ReportItems: [{ DisplayName: 'Age' }] } as unknown as ReporTrackReport)).toEqual([]);
+    });
   });
 });

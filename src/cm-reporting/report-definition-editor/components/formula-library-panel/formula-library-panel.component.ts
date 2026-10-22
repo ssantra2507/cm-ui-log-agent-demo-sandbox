@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
 import { ReportingService, SqlccCollSummary } from 'src/cm-services/reporting/reporting.service';
+import { canDeleteCollection } from '../../services/collection-rules';
 import { canDeleteFormula, resultTypeLabel, sortFormulas } from '../../services/formula-rules';
 
 /** Which formulas the library lists — legacy `GroupFormulaMode` (Details band → detail, any other band → group). */
@@ -70,6 +71,8 @@ export class FormulaLibraryPanelComponent {
   readonly collections = input<SqlccCollSummary[]>([]);
   /** Formula OIDs this definition references (cards and criteria). */
   readonly usedOids = input<ReadonlySet<number>>(new Set());
+  /** Collection names (upper-cased) already placed in this definition — same "used here" gate as `usedOids`. */
+  readonly usedCollectionNames = input<ReadonlySet<string>>(new Set());
 
   readonly create = output<void>();
   readonly createCollection = output<void>();
@@ -223,5 +226,10 @@ export class FormulaLibraryPanelComponent {
 
   deletable(formula: ReporTrackFormula): boolean {
     return canDeleteFormula(formula, this.usedOids().has(formula.OID ?? 0));
+  }
+
+  deletableCollection(collection: SqlccCollSummary): boolean {
+    const name = (collection?.CollectionName ?? '').toUpperCase();
+    return canDeleteCollection(collection, this.usedCollectionNames().has(name));
   }
 }
