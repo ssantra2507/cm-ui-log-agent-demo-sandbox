@@ -23,11 +23,13 @@ describe('FormulaLibraryPanelComponent (§6 Phase 10, legacy FormulaLibrary.vb)'
   const create = (
     formulas: ReporTrackFormula[] = [],
     collections: SqlccCollSummary[] = [],
-    usedOids: ReadonlySet<number> = new Set()
+    usedOids: ReadonlySet<number> = new Set(),
+    usedCollectionNames: ReadonlySet<string> = new Set()
   ): FormulaLibraryPanelComponent => {
     fixture.componentRef.setInput('formulas', formulas);
     fixture.componentRef.setInput('collections', collections);
     fixture.componentRef.setInput('usedOids', usedOids);
+    fixture.componentRef.setInput('usedCollectionNames', usedCollectionNames);
     fixture.detectChanges();
     return fixture.componentInstance;
   };
@@ -112,6 +114,15 @@ describe('FormulaLibraryPanelComponent (§6 Phase 10, legacy FormulaLibrary.vb)'
     expect(component.deletable(formula(1))).toBeFalse();
     expect(component.deletable(formula(2, { FormulaUsedBy: 'Report A' }))).toBeFalse();
     expect(component.deletable(formula(3))).toBeTrue();
+  });
+
+  /** Same gate, now on a collection row — matched by name (upper-cased), not an OID, since a placed
+   *  collection item carries no numeric id of the collection's own. */
+  it('deletableCollection is false when the collection is used by the current report or by any saved report', () => {
+    component = create([], [collection(1, { CollectionName: 'FOO_COL' })], new Set(), new Set(['FOO_COL']));
+    expect(component.deletableCollection(collection(1, { CollectionName: 'FOO_COL' }))).toBeFalse();
+    expect(component.deletableCollection(collection(2, { CollectionName: 'BAR_COL', CollectionUsedBy: 'Report A' }))).toBeFalse();
+    expect(component.deletableCollection(collection(3, { CollectionName: 'BAZ_COL' }))).toBeTrue();
   });
 
   describe('branch coverage (missing values)', () => {

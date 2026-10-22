@@ -111,6 +111,7 @@ import {
 import { OrderByModalComponent } from '../report-definition-editor/components/report-canvas/components/order-by-modal/order-by-modal.component';
 import {
   addDataSource,
+  collectionNamesReferenced,
   FormulaSourceMap,
   formulaOidsReferenced,
   removalBlocker,
@@ -353,6 +354,7 @@ export class DocumentDefinitionEditorComponent
   readonly libraryCollections = signal<SqlccCollSummary[]>([]);
   readonly libraryLoading = signal(false);
   readonly usedFormulaOids = signal<ReadonlySet<number>>(new Set());
+  readonly usedCollectionNames = signal<ReadonlySet<string>>(new Set());
   readonly functionLookupsPrimed = signal(false);
   readonly functionLinksSubmitted = signal(false);
   readonly lockedSources = computed<ReadonlySet<string>>(
@@ -903,6 +905,7 @@ export class DocumentDefinitionEditorComponent
     this.parameters.set([...(report?.Parameters ?? [])]);
     this.prompts.set(promptsOf(report ?? {}));
     this.usedFormulaOids.set(new Set(formulaOidsReferenced(report ?? {})));
+    this.usedCollectionNames.set(new Set(collectionNamesReferenced(report ?? {})));
     const style = this.documentStyle();
     if (style === DocumentStyle.WordLabels && this.extras.ChosenLabel) {
       this.layoutIndicator.set(labelIndicator(this.extras.ChosenLabel));

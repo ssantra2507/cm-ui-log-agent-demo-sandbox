@@ -1,5 +1,6 @@
 import {
   SqlccCollection,
+  SqlccCollSummary,
   SqlccColumn,
   SqlccField,
   SqlccLookupTerm,
@@ -47,6 +48,15 @@ export const collectionSaveFailedMessage = (name: string, error: string): string
 export const collectionDeleteMessage = (name: string): string => {
   return `${name} will be deleted.  Rebuilding the SQL Table may take a few minutes.`;
 }
+
+/**
+ * Same gate a formula's delete already has (`canDeleteFormula`, `formula-rules.ts`) — legacy's own
+ * collection delete branch has none (`FormulaLibrary.vb:1327-1348`, any in-use refusal comes from the
+ * server), but disabling the row here keeps the two kinds consistent instead of only catching this one
+ * after the fact.
+ */
+export const canDeleteCollection = (collection: SqlccCollSummary, usedByCurrentReport: boolean): boolean =>
+  !usedByCurrentReport && !(collection?.CollectionUsedBy ?? '').trim();
 
 /**
  * The characters legacy substitutes in a collection name (`dicCollectionName_BeforeLookup`,

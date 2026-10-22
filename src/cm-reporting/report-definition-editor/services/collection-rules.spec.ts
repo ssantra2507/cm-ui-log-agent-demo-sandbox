@@ -1,6 +1,7 @@
-import { SqlccLookupTerm } from 'src/cm-services/reporting/reporting.service';
+import { SqlccCollSummary, SqlccLookupTerm } from 'src/cm-services/reporting/reporting.service';
 import {
   buildCollectionPayload,
+  canDeleteCollection,
   COLLECTION_NAME_INVALID_MESSAGE,
   COLLECTION_NAME_REQUIRED_MESSAGE,
   COLLECTION_PARENT_REQUIRED_MESSAGE,
@@ -185,6 +186,26 @@ describe('collection-rules (ColumnCollections.vb, pure functions)', () => {
       const payload = buildCollectionPayload({ ...base, oid: undefined as unknown as number, lockId: undefined as unknown as number });
       expect(payload.OID).toBe(0);
       expect(payload.LockID).toBe(0);
+    });
+  });
+
+  /** Same gate as `canDeleteFormula` (`formula-rules.spec.ts`) — a formula's delete already disables while
+   *  it is used by the current report OR by any other saved report; a collection now gets the same. */
+  describe('canDeleteCollection', () => {
+    it('is deletable when used neither here nor by another report', () => {
+      expect(canDeleteCollection({ CollectionName: 'FOO_COL' } as SqlccCollSummary, false)).toBeTrue();
+    });
+
+    it('is not deletable while placed in the current report', () => {
+      expect(canDeleteCollection({ CollectionName: 'FOO_COL' } as SqlccCollSummary, true)).toBeFalse();
+    });
+
+    it('is not deletable while another saved report uses it', () => {
+      expect(canDeleteCollection({ CollectionName: 'FOO_COL', CollectionUsedBy: 'Other Report' } as SqlccCollSummary, false)).toBeFalse();
+    });
+
+    it('treats a blank CollectionUsedBy as not used', () => {
+      expect(canDeleteCollection({ CollectionName: 'FOO_COL', CollectionUsedBy: '   ' } as SqlccCollSummary, false)).toBeTrue();
     });
   });
 });
