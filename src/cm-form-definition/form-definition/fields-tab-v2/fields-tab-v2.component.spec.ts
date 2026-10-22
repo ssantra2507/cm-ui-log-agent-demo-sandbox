@@ -51,6 +51,7 @@ describe('FieldsTabV2Component', () => {
   let addtopRow: Subject<void>;
   let addbottomRow: Subject<void>;
   let addaboveSelectedRow: Subject<void>;
+  let addbelowSelectedRow: Subject<void>;
   let tabvalid: BehaviorSubject<boolean>;
   /**
    * `CommonPropertiesService.inlineError` — how `cm-comment` reports the errors it is *showing* on every
@@ -132,6 +133,7 @@ describe('FieldsTabV2Component', () => {
     addtopRow = new Subject<void>();
     addbottomRow = new Subject<void>();
     addaboveSelectedRow = new Subject<void>();
+    addbelowSelectedRow = new Subject<void>();
     tabvalid = new BehaviorSubject<boolean>(false);
     inlineError = new BehaviorSubject<boolean>(false);
 
@@ -230,6 +232,7 @@ describe('FieldsTabV2Component', () => {
             addtopRow$: addtopRow.asObservable(),
             addbottomRow$: addbottomRow.asObservable(),
             addaboveSelectedRow$: addaboveSelectedRow.asObservable(),
+            addbelowSelectedRow$: addbelowSelectedRow.asObservable(),
             // Reads the definition chosen in the "Copy fields from" lookup; tests that care override it.
             getRdeUserFormData: () => of({ Criteria: [] }),
             // R-6's rule-usage message; tests that care spy on it.
@@ -3068,6 +3071,23 @@ describe('FieldsTabV2Component', () => {
       addaboveSelectedRow.next();
       expect(component.fieldsTab.at(0).get('Criteria')?.value).toBe('');
     });
+
+    it('inserts below the selected row for "add below selected"', () => {
+      component.onSelectionChanged({ selectedRowsData: [component.fieldsTab.at(0) as FormGroup] });
+      addbelowSelectedRow.next();
+      expect(component.fieldsTab.length).toBe(3);
+      expect(component.fieldsTab.at(0).get('Criteria')?.value).toBe('A');
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('');
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('B');
+      expect(component.selectedIndex).toBe(1);
+    });
+
+    it('appends when "add below selected" fires with no selection', () => {
+      component.selectedIndex = -1;
+      addbelowSelectedRow.next();
+      expect(component.fieldsTab.length).toBe(3);
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('');
+    });
   });
 
   describe('field rename', () => {
@@ -3962,8 +3982,8 @@ describe('FieldsTabV2Component', () => {
       expect(component['indexToSelect']).toBe(1);
     });
 
-    // `loadData` writes `{ Criteria }` alone, and a fresh load of a definition selects nothing.
-    it('selects nothing when the stored record carries no caret', () => {
+    // `loadData` writes `{ Criteria }` alone, and a fresh load of a definition selects the first row.
+    it('queues the first row when the stored record carries no caret', () => {
       const dataRequest = {
         onsuccess: null as never,
         onerror: null as never,
@@ -3981,8 +4001,8 @@ describe('FieldsTabV2Component', () => {
       (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
       (dataRequest.onsuccess as () => void)();
 
-      expect(component['indexToSelect']).toBe(-1);
-      expect(component.selectedIndex).toBe(-1);
+      // No grid instance here, so the restore stays queued for `ngAfterViewInit` (see the test above).
+      expect(component['indexToSelect']).toBe(0);
     });
 
     it('shows the empty state when the store exists but holds no fields', () => {
@@ -4000,6 +4020,8 @@ describe('FieldsTabV2Component', () => {
       (dataRequest.onsuccess as () => void)();
 
       expect(component.hasNoFields()).toBeTrue();
+      // No first row to default to, so nothing is queued for a row added later to inherit.
+      expect(component['indexToSelect']).toBe(-1);
       expect(database.close).toHaveBeenCalled();
     });
 

@@ -562,14 +562,15 @@ describe('FormDefinitionComponent', () => {
     expect(component.isFD).toBeTruthy();
   });
 
-  it('offers only add to top / add to bottom, whatever disableAddabove says', () => {
+  it('offers add to top / add to bottom / add below selected, whatever disableAddabove says', () => {
     component.functionCode = MidasFunctions.FD;
     component.disabledAddabove = true;
     spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
     expect(component.items).toEqual([
-      { text: 'Add to top', key: 'AddTop', disabled: false },
-      { text: 'Add to bottom', key: 'AddBottom', disabled: false },
+      { text: 'Add to top', icon: 'pi si-arrow-up', key: 'AddTop', disabled: false },
+      { text: 'Add to bottom', icon: 'pi si-arrow-down', key: 'AddBottom', disabled: false },
+      { text: 'Add below selected', icon: 'pi si-arrow-down-right', key: 'AddBelow', disabled: true },
     ]);
   });
 
@@ -580,12 +581,12 @@ describe('FormDefinitionComponent', () => {
 
     expect(component.isEsd).toBeTruthy();
   });
-  it('offers only add to top / add to bottom for ESD too', () => {
+  it('offers the same three positions for ESD too', () => {
     component.functionCode = MidasFunctions.ESD;
     component.disabledAddabove = true;
     spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
-    expect(component.items.map((item) => item.key)).toEqual(['AddTop', 'AddBottom']);
+    expect(component.items.map((item) => item.key)).toEqual(['AddTop', 'AddBottom', 'AddBelow']);
   });
 
   it('should update disabledAddabove when disableAddaboveESD$ emits', () => {
@@ -699,12 +700,12 @@ describe('FormDefinitionComponent', () => {
     component.ngAfterViewInit();
     expect(component.isEsd).toBeFalsy();
   });
-  it('offers only add to top / add to bottom for RDEDR too', () => {
+  it('offers add to top / add to bottom / add below selected for RDEDR too', () => {
     component.functionCode = MidasFunctions.RDEDR;
     component.disabledAddabove = true;
     spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
-    expect(component.items.map((item) => item.key)).toEqual(['AddTop', 'AddBottom']);
+    expect(component.items.map((item) => item.key)).toEqual(['AddTop', 'AddBottom', 'AddBelow']);
   });
   //ToggleFormClass
   const mockElementRef = jasmine.createSpyObj('ElementRef', ['nativeElement']);
@@ -814,16 +815,34 @@ describe('FormDefinitionComponent', () => {
   it('should set menu items correctly - true', () => {
     formDefinitionService.disableAddabove = true;
     component['getMenuList']();
-    expect(component.items.length).toBe(2);
-    expect(component.items[0]).toEqual({ text: 'Add to top', key: 'AddTop', disabled: false });
-    expect(component.items[1]).toEqual({ text: 'Add to bottom', key: 'AddBottom', disabled: false });
+    expect(component.items.length).toBe(3);
+    expect(component.items[0]).toEqual({ text: 'Add to top', icon: 'pi si-arrow-up', key: 'AddTop', disabled: false });
+    expect(component.items[1]).toEqual({ text: 'Add to bottom', icon: 'pi si-arrow-down', key: 'AddBottom', disabled: false });
   });
   it('should set menu items correctly - false', () => {
     formDefinitionService.disableAddabove = false;
     component['getMenuList']();
-    expect(component.items.length).toBe(2);
-    expect(component.items[0]).toEqual({ text: 'Add to top', key: 'AddTop', disabled: false });
-    expect(component.items[1]).toEqual({ text: 'Add to bottom', key: 'AddBottom', disabled: false });
+    expect(component.items.length).toBe(3);
+    expect(component.items[0]).toEqual({ text: 'Add to top', icon: 'pi si-arrow-up', key: 'AddTop', disabled: false });
+    expect(component.items[1]).toEqual({ text: 'Add to bottom', icon: 'pi si-arrow-down', key: 'AddBottom', disabled: false });
+  });
+
+  it('disables add below selected while the fields grid has no selection', () => {
+    component.fieldsTabComponent = { selectedIndex: -1 } as any;
+    component['getMenuList']();
+    expect(component.items[2]).toEqual({ text: 'Add below selected', icon: 'pi si-arrow-down-right', key: 'AddBelow', disabled: true });
+  });
+
+  it('enables add below selected once a fields row is selected', () => {
+    component.fieldsTabComponent = { selectedIndex: 1 } as any;
+    component['getMenuList']();
+    expect(component.items[2]).toEqual({ text: 'Add below selected', icon: 'pi si-arrow-down-right', key: 'AddBelow', disabled: false });
+  });
+
+  it('should trigger the addbelowselectedRow method when menuItemKey is "AddBelow"', () => {
+    const spy = spyOn(component.formDefinitionService, 'triggerAddbelowselectedRow');
+    component.onbuttonMenuClick('AddBelow');
+    expect(spy).toHaveBeenCalled();
   });
 
   it('never offers add above selected, in either disableAddabove state', () => {
