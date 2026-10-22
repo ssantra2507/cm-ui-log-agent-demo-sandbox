@@ -2,7 +2,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -10,7 +10,10 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuleIndicatorProcessingApiService } from 'src/cm-services/system-management/rule-indicator-processing-api.service';
 import { RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
+import { PROCESS_GRIDS } from '../../models/rule-indicator-processing.constants';
 import { emptyProcessState, ProcessState, RipGroup } from '../../models/rule-indicator-processing-tab';
+import { IndicatorDetailsModalComponent } from '../../shared/indicator-details-modal/indicator-details-modal.component';
+import { RuleDetailsModalComponent } from '../../shared/rule-details-modal/rule-details-modal.component';
 import { buildTermRow } from '../../shared/term-grid/term-row-form';
 import { ProcessTabComponent } from './process-tab.component';
 
@@ -194,11 +197,12 @@ describe('ProcessTabComponent (T8)', () => {
       expect(dialogs.some((d) => d.message.includes('already in the list'))).toBeTrue();
     });
 
-    it('blocks Add while a row is invalid (CF-021) without opening the lookup, and shows the inline Required error instead of a popup (user feedback)', () => {
+    it('still opens the lookup while a row is invalid (CF-021), and shows the inline Required error, not a popup (user feedback)', () => {
       create();
       component.gridArray('Worklists', 0).push(buildTermRow(TestBed.inject(CMValidators), 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
+      lookupResult = [];
       component.onAdd(0);
-      expect(modalService.show).not.toHaveBeenCalledWith(DictlookupSelectValueComponent, jasmine.anything());
+      expect(modalService.show).toHaveBeenCalledWith(DictlookupSelectValueComponent, jasmine.anything());
       expect(dialogs.length).toBe(0);
       const row = component.gridArray('Worklists', 0).at(0);
       expect(row.controls.start.touched).toBeTrue();
@@ -463,6 +467,285 @@ describe('ProcessTabComponent (T8)', () => {
       restored.rowsByOption.Worklists = [{ term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }];
       create({ restored, readOnly: ['WorklistRules'] });
       expect(component.gridArray('Worklists', 0).at(0).disabled).toBeTrue();
+    });
+
+    it('ignores onRemove while read-only', () => {
+      const restored = emptyProcessState('Worklists');
+      restored.rowsByOption.Worklists = [{ term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }];
+      create({ restored, readOnly: ['WorklistRules'] });
+      component.onRemove(0, 0);
+      expect(component.gridArray('Worklists', 0).length).toBe(1);
+    });
+
+    it('ignores onRunModeChange while read-only', () => {
+      create({ readOnly: ['WorklistRules'] });
+      component.onRunModeChange('NOW');
+      expect(component.runMode()).toBe('LATER');
+    });
+  });
+
+  describe('onRemove', () => {
+    it('removes the row at the given index of the current option', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(2), start: '10/01/2026', end: '10/31/2026', monthsBack: '' }));
+      component.onRemove(0, 0);
+      expect(component.gridArray('Worklists', 0).length).toBe(1);
+      expect(component.gridArray('Worklists', 0).at(0).controls.term.value).toEqual(term(2));
+    });
+  });
+
+  describe('onDetails (view details)', () => {
+    it('opens the rule-details modal for a rule-kind grid', () => {
+      create();
+      component.onDetails(PROCESS_GRIDS.Worklists[0], term(1));
+      expect(modalService.show).toHaveBeenCalledWith(RuleDetailsModalComponent, jasmine.anything());
+    });
+
+    it('opens the indicator-details modal for an indicator-kind grid', () => {
+      create();
+      component.onDetails(PROCESS_GRIDS.IndicatorSummaries[0], term(4));
+      expect(modalService.show).toHaveBeenCalledWith(IndicatorDetailsModalComponent, jasmine.anything());
+    });
+
+    it('opens nothing for a grid with no details (Profiles, D-19)', () => {
+      create();
+      component.onDetails(PROCESS_GRIDS.IndicatorSummaries[1], term(5));
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+  });
+
+  it('onCancel emits cancelled', () => {
+    create();
+    let cancelled = 0;
+    component.cancelled.subscribe(() => cancelled++);
+    component.onCancel();
+    expect(cancelled).toBe(1);
+  });
+
+  describe('hasDrafts', () => {
+    it('is false with every grid empty, true once any option holds a row', () => {
+      create();
+      expect(component.hasDrafts()).toBeFalse();
+      component.gridArray('Worklists', 0).push(buildTermRow(TestBed.inject(CMValidators), 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
+      expect(component.hasDrafts()).toBeTrue();
+    });
+  });
+
+  describe('discardDrafts (Unsaved-Changes Discard Changes)', () => {
+    it('clears every option of both groups, with no API call, and emits the cleared state', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      component.selectOption('IndicatorSummaries', true);
+      component.gridArray('IndicatorSummaries', 0).push(buildTermRow(cv, 'month', { term: term(4), start: '01/2026', end: '02/2026', monthsBack: '' }));
+      component.gridArray('IndicatorSummaries', 1).push(buildTermRow(cv, 'month', { term: term(5), start: '01/2026', end: '02/2026', monthsBack: '' }));
+      component.discardDrafts();
+      expect(component.gridArray('Worklists', 0).length).toBe(0);
+      expect(component.gridArray('IndicatorSummaries', 0).length).toBe(0);
+      expect(component.gridArray('IndicatorSummaries', 1).length).toBe(0);
+      expect(api.process).not.toHaveBeenCalled();
+      expect(lastState().rowsByOption.Worklists).toEqual([]);
+      expect(lastState().indicatorRows).toEqual([]);
+      expect(lastState().profileRows).toEqual([]);
+    });
+  });
+
+  describe('submitPending (Unsaved-Changes Save Changes helper)', () => {
+    it('calls onProcess directly when the on-screen option already holds rows', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      component.submitPending();
+      expect(dialogs[0]?.title).toBe('Confirm Worklist Rules Process');
+    });
+
+    it('switches to the first option with rows, then processes, when the on-screen option is empty', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Focus', 0).push(buildTermRow(cv, 'date', { term: term(2), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      component.submitPending();
+      expect(component.selectedOption()).toBe('Focus');
+      expect(dialogs[0]?.message).toBe('Submit the entries from Focus Entries for processing?');
+    });
+
+    it('does nothing when no option anywhere holds rows', () => {
+      create();
+      component.submitPending();
+      expect(api.process).not.toHaveBeenCalled();
+      expect(dialogs.length).toBe(0);
+    });
+  });
+
+  describe('result message popup (onProcess shows it, submitDirect suppresses it)', () => {
+    it('onProcess shows the server message as an info popup after a successful Process', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      api.process.and.returnValue(of('3 rules were queued.'));
+      component.onProcess();
+      expect(dialogs.some((d) => d.message === '3 rules were queued.')).toBeTrue();
+    });
+
+    it('submitDirect suppresses the server-message popup even when the server returns one', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      api.process.and.returnValue(of('3 rules were queued.'));
+      component.submitDirect();
+      expect(dialogs.some((d) => d.message === '3 rules were queued.')).toBeFalse();
+      expect(toast.genericToast).toHaveBeenCalledWith('Process Success!', 'The process request has been submitted.', 'success');
+    });
+  });
+
+  describe('submitDirect (shell Unsaved-Changes "Save Changes")', () => {
+    it('emits settled with no API call when read-only', () => {
+      create({ readOnly: ['WorklistRules'] });
+      let settled = 0;
+      component.settled.subscribe(() => settled++);
+      component.submitDirect();
+      expect(settled).toBe(1);
+      expect(api.process).not.toHaveBeenCalled();
+    });
+
+    it('emits settled with no API call when the active section holds no rows', () => {
+      create();
+      let settled = 0;
+      component.settled.subscribe(() => settled++);
+      component.submitDirect();
+      expect(settled).toBe(1);
+      expect(api.process).not.toHaveBeenCalled();
+    });
+
+    it('surfaces the first invalid option inline, flags the warning icon, and emits settled with no API call', () => {
+      create();
+      component.gridArray('Worklists', 0).push(buildTermRow(TestBed.inject(CMValidators), 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
+      let settled = 0;
+      component.settled.subscribe(() => settled++);
+      component.submitDirect();
+      expect(settled).toBe(1);
+      expect(api.process).not.toHaveBeenCalled();
+      expect(component.hasValidationError()).toBeTrue();
+      expect(dialogs.length).toBe(0);
+    });
+
+    it('posts the section, clears it, toasts success and emits settled, with no confirm dialog', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      let settled = 0;
+      component.settled.subscribe(() => settled++);
+      component.submitDirect();
+      expect(dialogs.length).toBe(0);
+      expect(api.process).toHaveBeenCalledTimes(1);
+      expect(component.gridArray('Worklists', 0).length).toBe(0);
+      expect(toast.genericToast).toHaveBeenCalledWith('Process Success!', 'The process request has been submitted.', 'success');
+      expect(settled).toBe(1);
+    });
+  });
+
+  describe('API failure (processFailed, toast)', () => {
+    it('onProcess toasts Unable to process and emits processFailed, keeping the rows', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      api.process.and.returnValue(throwError(() => new Error('boom')));
+      let failed: RipGroup | null = null;
+      component.processFailed.subscribe((g) => (failed = g));
+      component.onProcess();
+      expect(toast.genericToast).toHaveBeenCalledWith('Unable to process', 'The process request could not be submitted.', 'error');
+      expect(failed).toBe('WorklistRules');
+      expect(component.gridArray('Worklists', 0).length).toBe(1);
+    });
+
+    it('submitDirect toasts Unable to process, emits processFailed and still settles', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      api.process.and.returnValue(throwError(() => new Error('boom')));
+      let settled = 0;
+      component.settled.subscribe(() => settled++);
+      component.submitDirect();
+      expect(toast.genericToast).toHaveBeenCalledWith('Unable to process', 'The process request could not be submitted.', 'error');
+      expect(settled).toBe(1);
+    });
+
+    it("confirmLeaveSection's own Process choice toasts Unable to process and emits processFailed, never running onLeave", () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      api.process.and.returnValue(throwError(() => new Error('boom')));
+      let failed: RipGroup | null = null;
+      component.processFailed.subscribe((g) => (failed = g));
+      dialogValue = 'process';
+      const onLeave = jasmine.createSpy('onLeave');
+      expect(component.confirmLeaveSection(onLeave)).toBeFalse();
+      expect(toast.genericToast).toHaveBeenCalledWith('Unable to process', 'The process request could not be submitted.', 'error');
+      expect(failed).toBe('WorklistRules');
+      expect(onLeave).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('tab warning icon gating (errorsRevealed, user feedback: two rounds)', () => {
+    it('stays false while a row is merely typed into and left invalid, with no Process attempt', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
+      component.gridArray('Worklists', 0).at(0).controls.start.setValue('09/01/2026');
+      expect(component.hasValidationError()).toBeFalse();
+    });
+
+    it('stays false after a same-group rail switch gate surfaces the same inline error (Worklists ↔ Focus Entries)', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
+      expect(component.selectOption('Focus')).toBeFalse();
+      expect(component.gridArray('Worklists', 0).at(0).controls.start.hasError('required')).toBeTrue();
+      expect(component.hasValidationError()).toBeFalse();
+    });
+
+    it('stays false after a cross-group confirmLeaveSection gate surfaces the same inline error (WORKLIST RULES ↔ INDICATORS)', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
+      expect(component.selectOption('IndicatorSummaries')).toBeFalse();
+      expect(component.hasValidationError()).toBeFalse();
+    });
+
+    it('becomes true once Process is actually clicked against an invalid row', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
+      component.onProcess();
+      expect(component.hasValidationError()).toBeTrue();
+    });
+
+    it('becomes true once submitDirect (Unsaved-Changes Save Changes) hits the same invalid row', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
+      component.submitDirect();
+      expect(component.hasValidationError()).toBeTrue();
+    });
+
+    it('becomes true once the shell reveals errors on Cancel, even with no prior Process attempt', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
+      expect(component.hasValidationError()).toBeFalse();
+      component.revealErrors();
+      expect(component.hasValidationError()).toBeTrue();
+    });
+
+    it('drops back to false once the offending row is fixed, even though errorsRevealed stays set', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
+      component.onProcess();
+      expect(component.hasValidationError()).toBeTrue();
+      component.gridArray('Worklists', 0).at(0).patchValue({ start: '09/01/2026', end: '09/30/2026' });
+      expect(component.hasValidationError()).toBeFalse();
     });
   });
 });

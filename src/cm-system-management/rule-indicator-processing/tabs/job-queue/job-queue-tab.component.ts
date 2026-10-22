@@ -140,6 +140,16 @@ export class JobQueueTabComponent implements OnInit {
   readonly busy = signal(false);
   private readonly initialized = signal(false);
   private readonly revision = signal(0);
+  /** Set only by `onModify()`/`submitDirect()`'s own validation-failure branch, or the shell's
+   * Cancel-driven `revealErrors()` — gates `hasValidationError()` so the tab's warning icon reflects only
+   * an actual save attempt, never incidental form state (user feedback, two rounds): simply typing into a
+   * grid cell must not raise it (entering a Start Date was enough before), and neither must switching rail
+   * options — same group (Worklists ↔ Focus Entries, …) or across groups (`confirmLeaveSection()`,
+   * WORKLIST RULES ↔ INDICATORS) — even though both already surface the same inline cell error via
+   * `surfaceFailure()`/`touchOptions()`. Deliberately **not** set inside `surfaceFailure()` itself, since
+   * that helper is shared by both the rail-switch gates (must stay silent) and the two save paths (must
+   * flag it) — only the latter two set this first. */
+  private readonly errorsRevealed = signal(false);
 
   private readonly arrays = new Map<string, TermRowArray>();
   private readonly arraySubscriptions = new Map<string, Subscription>();
@@ -159,10 +169,11 @@ export class JobQueueTabComponent implements OnInit {
     return this.grids().map((_, index) => this.gridArray(this.selectedOption(), index));
   });
   /** Drives the shell's tab warning icon (`hasTabWarning()`): true while any grid row of any option — not
-   * just the one on screen — is currently showing its own inline error. */
+   * just the one on screen — is currently showing its own inline error, and only once Modify has actually
+   * been attempted (or the shell's Cancel) — see `errorsRevealed`. */
   readonly hasValidationError = computed(() => {
     this.revision();
-    return [...this.arrays.values()].some(arrayHasVisibleError);
+    return this.errorsRevealed() && [...this.arrays.values()].some(arrayHasVisibleError);
   });
   /** BR-8/BR-9 hint — hidden while the site parameter is unread or unreadable (no guessed number). */
   readonly defaultScheduleHint = computed(() => {
@@ -414,6 +425,7 @@ export class JobQueueTabComponent implements OnInit {
     for (const option of ordered) {
       const result = this.validateOption(option);
       if (!result.ok) {
+        this.errorsRevealed.set(true);
         if (option !== this.selectedOption()) {
           this.selectOption(option, true);
         }
@@ -463,6 +475,7 @@ export class JobQueueTabComponent implements OnInit {
     for (const option of ordered) {
       const result = this.validateOption(option);
       if (!result.ok) {
+        this.errorsRevealed.set(true);
         if (option !== this.selectedOption()) {
           this.selectOption(option, true);
         }
@@ -509,6 +522,7 @@ export class JobQueueTabComponent implements OnInit {
    * Cancel had already swept every option once). Scoping to `editedOptions().filter(optionHasDrafts)` is
    * exactly `confirmLeaveSection()`'s own gate — this never touches anything that gate wouldn't. */
   revealErrors(): void {
+    this.errorsRevealed.set(true);
     for (const option of this.editedOptions().filter((candidate) => this.optionHasDrafts(candidate))) {
       touchAllRows(QUEUE_GRIDS[option].map((_, index) => this.gridArray(option, index)));
     }
