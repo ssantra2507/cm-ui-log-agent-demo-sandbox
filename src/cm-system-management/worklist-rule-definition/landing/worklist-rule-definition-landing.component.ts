@@ -10,6 +10,7 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -20,7 +21,7 @@ import {
   SmarTrackRulesSaveResponse,
 } from 'projects/cm-midas-api';
 import { Observable, of, Subject } from 'rxjs';
-import { catchError, finalize, map, switchMap } from 'rxjs/operators';
+import { catchError, debounceTime, finalize, map, switchMap } from 'rxjs/operators';
 import { ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { askSmarTrackMessage, buildSmarTrackSearch } from 'src/cm-core/classes/smartrack-definition-listing';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -36,6 +37,7 @@ import { MessageAction, MessageButtonType } from 'src/cm-core/modal/message/mess
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import {
+  WorklistRuleAssignee,
   WorklistRuleDefinitionLandingStorageEntity,
   WorklistRuleListFilters,
   WorklistRuleListRow,
@@ -62,6 +64,10 @@ import {
 import {
   ALL_STATUSES_KEY,
   ALL_TYPES_KEY,
+  assigneeRulesText,
+  toWorklistAssignees,
+  WORKLIST_ASSIGNEE_DICT,
+  worklistAssigneeParameters,
   stashWorklistRuleCopy,
   stashWorklistRulePreLoad,
   WORKLIST_RULE_LIST_DEFAULT_PAGE_SIZE,
@@ -78,6 +84,9 @@ import { WorklistRuleDefinitionLandingTestIds } from './worklist-rule-definition
 
 /** The editor's route; `GetRouteParams` builds the landing's from `CMFunctionsTree.WorklistRuleDefinition`. */
 const EDITOR_ROUTE = '/worklist-rule-definition';
+
+/** An applied filter that has its own "Active filters:" chip. */
+type ActiveFilterId = 'type' | 'status' | 'assignee';
 
 /** One read of the listing: a new lookup (search / filter / size change / refresh), or a page of the current one. */
 interface ListRequest {
@@ -133,6 +142,20 @@ export class WorklistRuleDefinitionLandingComponent
   protected readonly draftStatus = signal('');
   protected functionCode: MidasFunctions = MidasFunctions.STDW;
 
+  // ---- "Search by assignee" (outside the Filters popover, as the prototype) ----
+  /** The assignee the list was queried with; `null` = every assignee. */
+  protected readonly filterAssignee = signal<WorklistRuleAssignee | null>(null);
+  /** The assignee box's text — what the user typed, or the picked assignee's name. */
+  protected readonly assigneeText = signal('');
+  protected readonly assigneeOpen = signal(false);
+  protected readonly assigneeLoading = signal(false);
+  private readonly assignees = signal<WorklistRuleAssignee[]>([]);
+  /** The list's rows: the name on the left, "N rules" on the right. Each row carries its entry, so a pick never depends on the list still being the one rendered. */
+  protected readonly assigneeOptions = computed(() =>
+    this.assignees().map((assignee) => ({ assignee, rulesText: assigneeRulesText(assignee.Rules) }))
+  );
+  private readonly assigneeSearch$ = new Subject<string>();
+
   // ---- listing state ----
   protected readonly rows = signal<WorklistRuleListRow[]>([]);
   protected readonly total = signal(0);
@@ -152,6 +175,7 @@ export class WorklistRuleDefinitionLandingComponent
   private readonly filters = computed<WorklistRuleListFilters>(() => ({
     type: this.filterType(),
     status: this.filterStatus(),
+    assigneeOid: this.filterAssignee()?.OID ?? 0,
   }));
 
   protected readonly columns = WORKLIST_RULE_LIST_COLUMNS;
@@ -177,15 +201,31 @@ export class WorklistRuleDefinitionLandingComponent
 
   /** Shown only for a narrowed list (a search term or a filter), never for the full list. */
   protected readonly resultCount = computed(() => {
-    const narrowed = !!this.searchTerm().trim() || !!this.filterType() || !!this.filterStatus();
+    const narrowed =
+      !!this.searchTerm().trim() || !!this.filterType() || !!this.filterStatus() || !!this.filterAssignee();
     if (!narrowed || (this.loading() && !this.rows().length)) {
       return '';
     }
     return `${this.total()} ${this.total() === 1 ? 'result' : 'results'}`;
   });
 
+  /** The "Active filters:" chips — Assignee, Type and Status, in that order; each dismisses on its own. */
+  protected readonly activeFilterChips = computed<{ id: ActiveFilterId; text: string }[]>(() => {
+    const chips: { id: ActiveFilterId; text: string }[] = [];
+    if (this.filterAssignee()) {
+      chips.push({ id: 'assignee', text: `Assignee: ${this.filterAssignee()?.Name}` });
+    }
+    const type = this.typeOptions.find((o) => o.key === this.filterType());
+    if (this.filterType() && type) {
+      chips.push({ id: 'type', text: `Type: ${type.text}` });
+    }
+    if (this.filterStatus()) {
+      chips.push({ id: 'status', text: `Status: ${this.filterStatus()}` });
+    }
+    return chips;
+  });
+
   protected readonly filterCount = computed(() => (this.filterType() ? 1 : 0) + (this.filterStatus() ? 1 : 0));
-  protected readonly filtersText = computed(() => (this.filterCount() ? `Filters (${this.filterCount()})` : 'Filters'));
 
   protected readonly rowMenu: ListingRowMenuItem[] = [
     { id: 'open', text: 'Open', icon: 'si-folder-open' },
@@ -194,7 +234,9 @@ export class WorklistRuleDefinitionLandingComponent
   ];
 
   private readonly route = inject(ActivatedRoute);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** The Filters button + popover and the assignee box + list: a click outside either closes it. */
+  private readonly filtersBox = viewChild<ElementRef<HTMLElement>>('filtersBox');
+  private readonly assigneeBox = viewChild<ElementRef<HTMLElement>>('assigneeBox');
   private readonly destroyRef = inject(DestroyRef);
   private readonly patientService = inject(PatientService);
   private readonly authenticationService = inject(AuthenticationService);
@@ -222,6 +264,7 @@ export class WorklistRuleDefinitionLandingComponent
   ) {
     super(openItemsService, modalService, router, fieldRulesService);
     this.wireListStream();
+    this.wireAssigneeStream();
   }
 
   ngOnInit(): void {
@@ -251,6 +294,8 @@ export class WorklistRuleDefinitionLandingComponent
     this.searchSeed.set(term);
     this.filterType.set((stored?.filterType ?? '') as WorklistRuleTypeCode);
     this.filterStatus.set(stored?.filterStatus ?? '');
+    this.filterAssignee.set(stored?.filterAssignee?.OID ? stored.filterAssignee : null);
+    this.assigneeText.set(this.filterAssignee()?.Name ?? '');
     this.pageSize.set(stored?.pageSize || WORKLIST_RULE_LIST_DEFAULT_PAGE_SIZE);
     this.sort.set(stored?.sort ?? null);
     this.loadList(stored?.page || 1);
@@ -282,6 +327,7 @@ export class WorklistRuleDefinitionLandingComponent
       search: this.searchTerm(),
       filterType: this.filterType(),
       filterStatus: this.filterStatus(),
+      filterAssignee: this.filterAssignee(),
       page: this.currentPage(),
       pageSize: this.pageSize(),
       sort: this.sort(),
@@ -375,6 +421,120 @@ export class WorklistRuleDefinitionLandingComponent
     this.loadList(1);
   }
 
+  // ---------------------------------------------------------------------------
+  // Search by assignee
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Typing re-queries `WorklistAssignees` (server-side, `Name` index); a superseded request is dropped by `switchMap`.
+   * A failed lookup leaves an empty list rather than an error: the grid's own filters still work.
+   */
+  private wireAssigneeStream(): void {
+    this.assigneeSearch$
+      .pipe(
+        debounceTime(300),
+        switchMap((term) => {
+          this.assigneeLoading.set(true);
+          return this.dictionaryService
+            .getDictionary(WORKLIST_ASSIGNEE_DICT, worklistAssigneeParameters(term), false)
+            .pipe(
+              map((response) => toWorklistAssignees(response)),
+              catchError(() => of([] as WorklistRuleAssignee[])),
+              finalize(() => this.assigneeLoading.set(false))
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((assignees) => this.assignees.set(assignees));
+  }
+
+  /** Focusing the box lists every assignee (the prototype opens the list on focus), unless one is already picked. */
+  protected onAssigneeFocus(): void {
+    this.assigneeOpen.set(true);
+    // A picked name is not a search term: show the whole list again, not just the match it narrowed to.
+    this.assigneeSearch$.next(this.filterAssignee() ? '' : this.assigneeText().trim());
+  }
+
+  protected onAssigneeInput(event: Event): void {
+    const text = `${(event as CustomEvent<string>)?.detail ?? ''}`;
+    if (text === this.assigneeText()) {
+      return;
+    }
+    this.assigneeText.set(text);
+    this.assigneeOpen.set(true);
+    if (this.filterAssignee() && text.trim() !== this.filterAssignee()?.Name) {
+      // Editing away from the picked name drops the filter, and the grid follows (one request: the filter is
+      // already null for the next keystroke) so the grid never shows rows for a filter that is no longer applied.
+      this.clearAssignee(true);
+    }
+    this.assigneeSearch$.next(text.trim());
+  }
+
+  /** The box's clear (x): every assignee again. */
+  protected onAssigneeClear(): void {
+    this.assigneeText.set('');
+    this.assigneeSearch$.next('');
+    this.clearAssignee(true);
+  }
+
+  protected onAssigneeSelect(picked: WorklistRuleAssignee): void {
+    this.assigneeOpen.set(false);
+    this.assigneeText.set(picked.Name);
+    if (this.filterAssignee()?.OID === picked.OID) {
+      return;
+    }
+    this.filterAssignee.set(picked);
+    this.loadList(1);
+  }
+
+  /** Escape closes the list and puts the applied assignee's name (or nothing) back in the box. */
+  protected onAssigneeEscape(): void {
+    this.closeAssigneeList();
+  }
+
+  private closeAssigneeList(): void {
+    this.assigneeOpen.set(false);
+    // Abandoned typing with no pick: put the applied assignee's name (or nothing) back in the box.
+    this.assigneeText.set(this.filterAssignee()?.Name ?? '');
+  }
+
+  /** A chip's x: drops that one filter and re-queries from page 1. */
+  protected removeFilter(id: ActiveFilterId): void {
+    switch (id) {
+      case 'type':
+        this.filterType.set('');
+        break;
+      case 'status':
+        this.filterStatus.set('');
+        break;
+      case 'assignee':
+        this.assigneeText.set('');
+        this.filterAssignee.set(null);
+        break;
+    }
+    this.loadList(1);
+  }
+
+  /** "Clear all": every applied filter (and the assignee box) at once, one re-query. */
+  protected clearAllFilters(): void {
+    this.filterType.set('');
+    this.filterStatus.set('');
+    this.filterAssignee.set(null);
+    this.assigneeText.set('');
+    this.loadList(1);
+  }
+
+  /** Drops the applied assignee; `reload` re-queries the grid from page 1. */
+  private clearAssignee(reload: boolean): void {
+    if (!this.filterAssignee()) {
+      return;
+    }
+    this.filterAssignee.set(null);
+    if (reload) {
+      this.loadList(1);
+    }
+  }
+
   protected toggleFilters(): void {
     if (this.filtersOpen()) {
       this.filtersOpen.set(false);
@@ -420,12 +580,15 @@ export class WorklistRuleDefinitionLandingComponent
 
   /** Closes the Filters popover on a click anywhere outside it. */
   protected onDocumentClick(event: MouseEvent): void {
-    if (!this.filtersOpen()) {
+    const target = event.target as Node | null;
+    if (!target) {
       return;
     }
-    const target = event.target as Node | null;
-    if (target && !this.host.nativeElement.querySelector('.filters')?.contains(target)) {
+    if (this.filtersOpen() && !this.filtersBox()?.nativeElement.contains(target)) {
       this.filtersOpen.set(false);
+    }
+    if (this.assigneeOpen() && !this.assigneeBox()?.nativeElement.contains(target)) {
+      this.closeAssigneeList();
     }
   }
 

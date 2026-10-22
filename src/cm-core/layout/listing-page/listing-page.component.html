@@ -103,6 +103,9 @@
     </div>
   </div>
 
+  <!-- Host-owned "Active filters:" chip row, between the toolbar and the result count. Additive: nothing projected, nothing rendered. -->
+  <ng-content select="[activeFilters]"></ng-content>
+
   @if (resultCount()) {
   <div class="listing-result-count" data-testid="listing-result-count">{{ resultCount() }}</div>
   }
