@@ -674,7 +674,7 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
     });
 
-    // A duplicate name opens the confirmYesNo popup (No is the default button, matching legacy).
+    // A duplicate name opens the confirmYesNo popup (No=secondary left, Yes=primary right).
     it('should open a yes/no popup when nameDuplicate returns a code', () => {
       profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
       spyOn<any>(component, 'confirmYesNo');
@@ -683,8 +683,7 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['confirmYesNo']).toHaveBeenCalledWith(
         'Duplicate name',
         'A term already exists with this name.<br><br>Proceed?',
-        jasmine.any(Function),
-        false
+        jasmine.any(Function)
       );
     });
 

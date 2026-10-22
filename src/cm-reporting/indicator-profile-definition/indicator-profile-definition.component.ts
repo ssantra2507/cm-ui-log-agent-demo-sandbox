@@ -333,8 +333,8 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
           message: `${row.Name} will be deleted.`,
           icon: MessageIcon.warning,
           responseButtons: [
-            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.primary, action: MessageAction.close },
-            { text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
           ],
         },
         'message-dialog'

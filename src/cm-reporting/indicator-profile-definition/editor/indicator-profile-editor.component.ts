@@ -379,7 +379,13 @@ export class IndicatorProfileEditorComponent
       Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(50)]],
       Code: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(15)]],
       ProfileTitle: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(60)]],
-      Comments: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(240)]],
+      // Custom maxlength validator strips the leading chr(4) that cm-comment prepends for secure
+      // comments before counting, preventing false "over limit" errors on reopen.
+      Comments: ['', [cv.noInvalidCacheCharacters(), (ctrl: AbstractControl) => {
+        const raw = `${ctrl.value ?? ''}`;
+        const len = (raw.charCodeAt(0) === 4 ? raw.substring(1) : raw).length;
+        return len > 240 ? { maxlength: { requiredLength: 240, actualLength: len } } : null;
+      }]],
       ShowConfidentialityStatement: [false],
       Indicator: this.fb.array([]),
       CrosstabVariables: this.fb.array([], [noDuplicateTerms('CrosstabVariable')]),
@@ -1499,8 +1505,7 @@ export class IndicatorProfileEditorComponent
         this.confirmYesNo(
           'Duplicate name',
           'A term already exists with this name.<br><br>Proceed?',
-          () => { this.acceptedDuplicateName = name; },
-          false  // No is the default (primary) button — matches legacy's Button2 default
+          () => { this.acceptedDuplicateName = name; }
         );
       },
       error: () => undefined,
@@ -1717,7 +1722,9 @@ export class IndicatorProfileEditorComponent
 
     // Comments over the character limit must block the save with a clear message — the settings
     // panel may be closed, so processInvalidSave's generic toast would leave no visible field error.
-    if (this.theForm.get('Comments')?.invalid) {
+    // Only fire this specific toast for the maxlength error; other errors (e.g. invalidCacheCharacters)
+    // fall through to processInvalidSave's own "One or more problems found" toast.
+    if (this.theForm.get('Comments')?.hasError('maxlength')) {
       this.submittedInvalid = true;
       this.toastService.genericToast(
         'Cannot Save Form',
@@ -1756,8 +1763,7 @@ export class IndicatorProfileEditorComponent
         () => {
           emptyCrosstabRows.forEach((row) => this.crosstabs.removeAt(this.crosstabs.controls.indexOf(row)));
           proceed();
-        },
-        false
+        }
       );
       return;
     }
@@ -2018,8 +2024,8 @@ export class IndicatorProfileEditorComponent
       `${name} will be deleted.`,
       MessageIcon.warning,
       [
-        { text: 'Cancel', value: 'cancel', buttonType: MessageButtonType.primary, action: MessageAction.close },
-        { text: 'OK', value: 'ok', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+        { text: 'Cancel', value: 'cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'OK', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.save },
       ],
       (value) => {
         if (value === 'ok') {
@@ -2101,8 +2107,8 @@ export class IndicatorProfileEditorComponent
     );
   }
 
-  /** A Yes/No confirm. `yesIsDefault` false renders No as the primary (default) button, as legacy's Button2. */
-  private confirmYesNo(title: string, message: string, onYes: () => void, yesIsDefault: boolean = true): void {
+  /** A Yes/No confirm. Left=No (secondary), Right=Yes (primary) per the modal button standard. */
+  private confirmYesNo(title: string, message: string, onYes: () => void): void {
     this.showUserMessage(
       title,
       message,
@@ -2111,13 +2117,13 @@ export class IndicatorProfileEditorComponent
         {
           text: 'No',
           value: 'no',
-          buttonType: yesIsDefault ? MessageButtonType.secondary : MessageButtonType.primary,
+          buttonType: MessageButtonType.secondary,
           action: MessageAction.close,
         },
         {
           text: 'Yes',
           value: 'yes',
-          buttonType: yesIsDefault ? MessageButtonType.primary : MessageButtonType.secondary,
+          buttonType: MessageButtonType.primary,
           action: MessageAction.save,
         },
       ],
