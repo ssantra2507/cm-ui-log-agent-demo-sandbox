@@ -168,8 +168,11 @@
         @if (isRowActive(cell.data)) {
         <!-- cm-staticdropdown (Alloy sympl-dropdown) instead of dx-select-box, matching the Rules tab's
              Apply Rule cell. Not a ControlValueAccessor: bound with [value]/(dropdownValueChanged) and the
-             pick is written onto ResponseValidation.Name by onResponseTypeChange. -->
+             pick is written onto ResponseValidation.Name by onResponseTypeChange.
+             `nospell`: RapidSpell's as-you-type checker takes over the searchable filter input and hides it
+             behind an iframe, swallowing the keystrokes the filter reads — same fix as the Study Details Type. -->
         <cm-staticdropdown
+          nospell="true"
           [Id]="'fieldsV2Response' + cell.rowIndex"
           class="fields-tab-v2__select"
           [optionList]="responseTypeItemsFor(cell.data)"
@@ -239,8 +242,10 @@
       <div class="fields-tab-v2__cell-main">
         @if (isRowActive(cell.data)) {
         <!-- cm-staticdropdown (Alloy sympl-dropdown) instead of dx-select-box, matching the Rules tab.
-             show-clear is on so a member can be un-set; onMemberOfChange writes the pick onto MemberOf.Name. -->
+             show-clear is on so a member can be un-set; onMemberOfChange writes the pick onto MemberOf.Name.
+             `nospell` keeps RapidSpell off the searchable filter input, as on Response Type. -->
         <cm-staticdropdown
+          nospell="true"
           [Id]="'fieldsV2Member' + cell.rowIndex"
           class="fields-tab-v2__select"
           [optionList]="memberOfItemsFor(cell.data)"
