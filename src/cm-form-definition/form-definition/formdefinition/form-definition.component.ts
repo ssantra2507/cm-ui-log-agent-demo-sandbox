@@ -1065,7 +1065,10 @@ export class FormDefinitionComponent
   private validateAnyActiveStatusChange() {
     if (this.formDefinitionService?.fieldActiveStatusChanged) {
       this.subSink.sink = this.formDefinitionService
-        ?.userResponseModal(validationMessage?.Active_Checkbox_Warning, false)
+        ?.userResponseModal(
+          this.isMrs ? validationMessage?.Active_Checkbox_Warning_MRS : validationMessage?.Active_Checkbox_Warning,
+          false
+        )
         .subscribe(() => {
           this.validateFormRename();
         });
