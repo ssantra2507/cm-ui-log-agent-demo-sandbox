@@ -121,7 +121,7 @@ const POST_SAVE_CACHE_RETRY = { count: 1, delay: 1500 };
 
 /** The message modal renders its text as HTML; a field or definition name must not be read as markup. */
 const escapeHtml = (text: string): string =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 @Component({
   standalone: false,
@@ -1310,32 +1310,40 @@ export class FormDefinitionComponent
 
   /**
    * Legacy `MidasErrors.ProcessError` for a client-side failure while preparing the save (the `Catch` in
-   * `FinalDataCheck`, `Focus/UserFormDefinition.vb:9916`): writes it to the server `ErrorLog`, then shows the
-   * blocking "An error has occurred" message with the Error Log # the log call returned. The global
-   * `ErrorHandler` shows nothing for a non-HTTP error, so it is handled here and not rethrown. The message
-   * still shows when the log call fails, only without a log number.
+   * `FinalDataCheck`, `Focus/UserFormDefinition.vb:9916`): shows the blocking "An error has occurred" message
+   * and writes the error to the server `ErrorLog`. The global `ErrorHandler` shows nothing for a non-HTTP
+   * error, so it is handled here and not rethrown.
+   *
+   * The message opens straight away rather than after the log call, and the log call is deliberately NOT
+   * added to `subSink`: a destroy before the response would otherwise cancel the request and the message
+   * with it, leaving the user no feedback and no `ErrorLog` entry. It is a single HTTP request that
+   * completes on its own, so there is nothing to clean up. The Error Log # is added to the open message
+   * when it arrives; a failed log call leaves the message without one.
    */
   private reportSaveError(error: unknown): void {
-    console.error(error);
-    const showMessage = (errorLogNo?: number) => {
-      const message = error instanceof Error ? error.message : String(error);
+    const errorText = error instanceof Error ? error.message : String(error);
+    const buildMessage = (errorLogNo?: number): string => {
       const details = [
         `Function: ${escapeHtml(this.displayName.trim())} (${escapeHtml(this.functionCode ?? '')})`,
         errorLogNo ? `Error Log #: ${errorLogNo}` : '',
-        `Error: ${escapeHtml(message)}`,
+        `Error: ${escapeHtml(errorText)}`,
       ]
         .filter(Boolean)
         .join('<br>');
-      this.openMessage(
-        'An error has occurred.',
-        `Contact your Midas system manager.<br><br>${details}`,
-        MessageIcon.error,
-        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-      );
+      return `Contact your Midas system manager.<br><br>${details}`;
     };
-    this.subSink.sink = this.formDefinitionService.logSaveError(error, this.functionCode).subscribe({
-      next: (errorLogNo) => showMessage(errorLogNo),
-      error: () => showMessage(),
+    this.openMessage('An error has occurred.', buildMessage(), MessageIcon.error, [
+      { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]);
+    // Held locally: `messageRef` is reassigned by the next `openMessage`, which must not receive this number.
+    const modal = this.messageRef;
+    this.formDefinitionService.logSaveError(error, this.functionCode).subscribe({
+      next: (errorLogNo) => {
+        if (errorLogNo && modal?.content) {
+          modal.content.message = buildMessage(errorLogNo);
+        }
+      },
+      error: (logError) => console.error(logError),
     });
   }
 
