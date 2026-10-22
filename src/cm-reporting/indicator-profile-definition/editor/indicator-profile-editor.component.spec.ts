@@ -674,7 +674,7 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
     });
 
-    // A duplicate name opens the confirmYesNo popup (No is the default button, matching legacy).
+    // A duplicate name opens the confirmYesNo popup (No=secondary left, Yes=primary right).
     it('should open a yes/no popup when nameDuplicate returns a code', () => {
       profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
       spyOn<any>(component, 'confirmYesNo');
@@ -683,8 +683,7 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['confirmYesNo']).toHaveBeenCalledWith(
         'Duplicate name',
         'A term already exists with this name.<br><br>Proceed?',
-        jasmine.any(Function),
-        false
+        jasmine.any(Function)
       );
     });
 
@@ -1442,15 +1441,12 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(profileServiceMock.deletedIndicators).not.toHaveBeenCalled();
     });
 
-    // Toast only, not a popup — the inline grid message (indicatorArrayError) already carries the detail.
-    it('should block the save with no indicators at all', () => {
+    // No toast — the inline grid message (indicatorArrayError) already carries the detail.
+    it('should block the save with no indicators at all without showing a toast', () => {
+      toastServiceMock.genericToast.calls.reset();
       component.saveForm();
       expect(component['indicatorArrayError']()).toBe('noIndicators');
-      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
-        'Cannot Save Form',
-        'A response is required in the indicator field. At least one indicator must be entered.',
-        'error'
-      );
+      expect(toastServiceMock.genericToast).not.toHaveBeenCalled();
       expect(modalServiceMock.show).not.toHaveBeenCalled();
     });
 
