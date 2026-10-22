@@ -2514,4 +2514,102 @@ describe('CMValidators', () => {
       expect(validator(fa)).toBeNull();
     });
   });
+
+  describe('encounterTypesValidator', () => {
+    it('should return null when value is blank (auto-fill happens elsewhere, not an error)', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null when value is whitespace only', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('   ');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null when value is null', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl(null);
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null for a single valid code', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null for multiple valid codes separated by commas', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I,O,E');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null for valid codes with surrounding whitespace', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl(' I , O , E ');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should be case-insensitive when matching against the valid codes', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('i,o,e');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return an error when an entered code is not in the valid list', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes).toBeDefined();
+    });
+
+    it('should return an error when one of several entered codes is invalid', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I,X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes).toBeDefined();
+    });
+
+    it('should return an error for a trailing comma producing an empty token', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I,');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes).toBeDefined();
+    });
+
+    it('should build a message listing all valid codes with "or" before the last one', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes.message).toBe('Enter I, O, E, S, or P separated by commas.');
+    });
+
+    it('should build a single-code message when only one valid code is configured', () => {
+      const validator = cmv.encounterTypesValidator('I');
+      const ctrl = new UntypedFormControl('X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes.message).toBe('Enter I separated by commas.');
+    });
+
+    it('should restrict to a report-specific valid set different from the default I,O,E,S,P', () => {
+      const validator = cmv.encounterTypesValidator('I,O');
+      const validCtrl = new UntypedFormControl('I,O');
+      const invalidCtrl = new UntypedFormControl('E');
+      expect(validator(validCtrl)).toBeNull();
+      expect(validator(invalidCtrl)?.encounterTypes).toBeDefined();
+    });
+
+    it('should handle an empty validCsv by invalidating any non-blank entry', () => {
+      const validator = cmv.encounterTypesValidator('');
+      const ctrl = new UntypedFormControl('I');
+      expect(validator(ctrl)?.encounterTypes).toBeDefined();
+    });
+
+    it('should return null when control is null or undefined', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      expect(validator(null as unknown as AbstractControl)).toBeNull();
+    });
+  });
 });

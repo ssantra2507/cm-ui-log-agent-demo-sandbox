@@ -723,6 +723,47 @@ describe('ReportService (reporting)', () => {
       });
     });
 
+    it('should map ValidationCode from raw field into validationCode', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 11,
+            FieldType: 'TextSingle',
+            Label: 'Encounter Types to Include (I,O,E,S,P):',
+            Mandatory: false,
+            NewLine: true,
+            ValidationCode: 'Enc Types',
+            Values: [{ OID: 0, Name: 'I,O,E,S,P', Code: '' }],
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].validationCode).toBe('Enc Types');
+        expect(fields[0].defaultValue).toBe('I,O,E,S,P');
+      });
+    });
+
+    it('should set validationCode to undefined when ValidationCode is absent', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 12,
+            FieldType: 'TextSingle',
+            Label: 'Notes:',
+            Mandatory: false,
+            NewLine: true,
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].validationCode).toBeUndefined();
+      });
+    });
+
     it('should return empty array when Fields is absent', () => {
       reporTrackSpy.getStandardReport.and.returnValue(ret({} as StdReport));
 

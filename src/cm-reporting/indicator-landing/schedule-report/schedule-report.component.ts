@@ -29,9 +29,11 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { StdReport } from 'projects/cm-midas-api/model/stdReport';
+import { BaseField } from 'projects/cm-midas-api/model/baseField';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { UserReportDefnUserQuestions } from 'projects/cm-midas-api/model/userReportDefnUserQuestions';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { SchedReport } from 'projects/cm-midas-api/model/schedReport';
 import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
@@ -137,6 +139,8 @@ export class ScheduleReportComponent {
   public hasDocumentSelectionCriteria = input<boolean>(false);
   public groupItemDefinitions = input<GroupItemDefinition[]>([]);
   public selectionSnapshot = input<SelectionCriteriaSnapshot | null>(null);
+  public crystalParams = input<SchedReportParams | null>(null);
+  public crystalQuestions = input<UserReportDefnUserQuestions[]>([]);
   public editData = input<SidebarReportDetail | null>(null);
   public editMode = input<RecurrenceScopeMode>('this-occurrence');
   public recurrenceData = input<RecurrencePatternDefn | null>(null);
@@ -144,6 +148,7 @@ export class ScheduleReportComponent {
   public editSelectedOids = input<string[]>([]);
   public closeSidebarEvent = output<void>();
   public scheduled = output<number>();
+  public criteriaCaptured = output<SelectionCriteriaSnapshot>();
 
   public selectionCriteriaRef = viewChild(ReportSelectionCriteriaComponent);
 
@@ -152,10 +157,13 @@ export class ScheduleReportComponent {
     () => this.scheduleType() === 'user-report' || this.scheduleType() === 'standard-report'
   );
   public isMaintenanceEdit = computed(() => this.scheduleType() === 'maintenance');
+  /** Crystal from either host — a standard report's ReportType arrives space-padded from M. */
+  public isCrystalReport = computed(() => this.reportType().trim() === 'Crystal');
   public editModeLabel = computed(() =>
     this.editMode() === 'this-occurrence' ? 'Editing this occurrence only' : 'Editing all future occurrences'
   );
   public hasSelectionCriteria = computed(() => {
+    if (this.crystalQuestions().length) return true;
     const promptParams = this.reportParameters().some((p) => p.PromptForValues);
     if (promptParams) return true;
     const type = this.reportType();
@@ -170,10 +178,43 @@ export class ScheduleReportComponent {
     }
     return false;
   });
+  // StdReport has no Parameters/Operator model — date range is the first adjacent
+  // DateField/DateField pair in Fields, labeled from the preceding Literal if present.
+  private stdDateFieldPair = computed<{ fromField: BaseField; toField: BaseField; label: string } | null>(() => {
+    if (this.scheduleType() !== 'standard-report') return null;
+    const fields = this.stdReportDefinition()?.Fields ?? [];
+    for (let i = 0; i < fields.length - 1; i++) {
+      const a = fields[i];
+      const b = fields[i + 1];
+      if (a.FieldType === 'DateField' && b.FieldType === 'DateField') {
+        const literalBefore = i > 0 && fields[i - 1].FieldType === 'Literal' ? fields[i - 1].Label?.trim() : '';
+        return { fromField: a, toField: b, label: literalBefore || 'Date Range' };
+      }
+    }
+    return null;
+  });
   // All "Between"/"NotBetween" date-range parameters for this report. Single reports expose
   // them on the top-level definition; groups have a null definition, so the params live on
-  // each group item. Gather from both so date logic works for every report type.
+  // each group item. Standard reports synthesize one entry from stdDateFieldPair so the
+  // rest of the date-settings UI/logic (keyed by paramKey) works unchanged.
   public dateRangeParameters = computed<ReporTrackReportParameter[]>(() => {
+    const stdPair = this.stdDateFieldPair();
+    if (stdPair) {
+      return [
+        {
+          OID: stdPair.fromField.FieldID ?? 0,
+          DisplayName: stdPair.label,
+          DataType: 'Date',
+          Operator: 'Between',
+          DatesRelative: false,
+          Monthly: false,
+          PredicateValues: [
+            { OID: 0, Name: stdPair.fromField.Values?.[0]?.Name ?? '', Code: '' },
+            { OID: 0, Name: stdPair.toField.Values?.[0]?.Name ?? '', Code: '' },
+          ],
+        },
+      ];
+    }
     const excludedOperators = new Set(['IsEntered', 'IsNotEntered', 'IsLike', 'IsNotLike']);
     const isDateParam = (p: ReporTrackReportParameter) =>
       p.DataType === 'Date' && !!p.Operator && !excludedOperators.has(p.Operator);
@@ -277,7 +318,10 @@ export class ScheduleReportComponent {
         // report type instead, otherwise the redirect never fires and the view stays stuck
         // on the initial 'general' (Date settings) screen.
         const dataReady =
-          !!this.reportDefinition() || !!this.stdReportDefinition() || this.reportType() === 'ReporTrack Group';
+          !!this.reportDefinition() ||
+          !!this.stdReportDefinition() ||
+          this.crystalQuestions().length > 0 ||
+          this.reportType() === 'ReporTrack Group';
         if (!this.entryRedirectDone && dataReady) {
           this.entryRedirectDone = true;
           if (this.hasSelectionCriteria()) this.currentView.set('criteria');
@@ -287,26 +331,34 @@ export class ScheduleReportComponent {
     });
     effect(() => {
       const data = this.editData();
+      const serverOffset = this.serverUtcOffsetNum(); // tracked — re-patch once offset resolves
       if (data && this.isMaintenanceEdit()) {
-        untracked(() => this.patchFromEditData(data));
+        untracked(() => {
+          if (this.restoredState()) return;
+          const isNewEdit = data !== this._lastPatchedData;
+          const offsetJustResolved = !this._patchedWithOffset && serverOffset !== null;
+          if (!isNewEdit && !offsetJustResolved) return;
+          this._lastPatchedData = data;
+          this._patchedWithOffset = serverOffset !== null;
+          this.patchFromEditData(data, serverOffset);
+        });
+      } else {
+        this._lastPatchedData = null;
+        this._patchedWithOffset = false;
       }
     });
   }
 
-  private patchFromEditData(data: SidebarReportDetail): void {
+  private patchFromEditData(data: SidebarReportDetail, serverOffset: number | null = null): void {
     this.isRestoringState = true;
     const recurrence = this.recurrenceData();
 
-    // Start date/time: prefer RecurrencePatternDefn (authoritative for edit), fall back to sidebar data
-    if (recurrence?.StartDate) {
-      this.startDateCtrl.setValue(recurrence.StartDate);
-      if (recurrence.StartTime) {
-        this.startTimeCtrl.setValue(recurrence.StartTime);
-      }
-    } else if (data.scheduledStart) {
-      const d = new Date(data.scheduledStart);
-      this.startDateCtrl.setValue(d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }));
-      this.startTimeCtrl.setValue(d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }));
+    if (data.scheduledStart) {
+      const d =
+        this.scheduledReportService.convertServerTimeToLocal(data.scheduledStart, serverOffset) ??
+        new Date(data.scheduledStart);
+      this.startDateCtrl.setValue(this.formatShortDate(d));
+      this.startTimeCtrl.setValue(this.formatShortTime(d));
     }
 
     const occurrences = recurrence?.EndAfterOccurences ?? 0;
@@ -333,6 +385,18 @@ export class ScheduleReportComponent {
         }))
       );
       this.recipientsHaveBeenSet.set(true);
+
+      // Resolve hasEmail for each recipient from the API (same as onRecipientSelected)
+      recipientList.forEach((r) => {
+        const oid = r.Recipient?.OID;
+        if (!oid) return;
+        this.scheduleReportingService
+          .userDefnCheckMailID(oid)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((hasEmail: boolean) => {
+            this.recipients.update((current) => current.map((rec) => (rec.id === oid ? { ...rec, hasEmail } : rec)));
+          });
+      });
     }
 
     this.isRestoringState = false;
@@ -411,6 +475,75 @@ export class ScheduleReportComponent {
     this.recurrenceDefaultsSeeded = true;
   }
 
+  // Mirrors patchRecurrenceFromData in reverse — returns true if any recurrence
+  // pattern or range field differs from the originally loaded recurrenceData() input.
+  private hasRecurrenceChanged(): boolean {
+    const r = this.recurrenceData();
+    if (!r) return false;
+
+    const pattern = r.RecurrencePattern;
+    const expectedTab =
+      pattern === 'Daily' ? 'daily' :
+      pattern === 'Weekly' ? 'weekly' :
+      (pattern === 'Monthly' || pattern === 'MontNth') ? 'monthly' :
+      (pattern === 'Yearly' || pattern === 'YearNth') ? 'yearly' : null;
+
+    if (!expectedTab || expectedTab !== this.recurrenceTab()) return true;
+
+    if (pattern === 'Daily') {
+      const dailyType = r.DailyWeekDay ? 'weekday' : r.DailyWeekend ? 'weekend' : 'every';
+      const c = this.daily();
+      if (c.type !== dailyType || c.every !== (r.IntervalTime ?? 1)) return true;
+
+    } else if (pattern === 'Weekly') {
+      const mask = r.SelectedWeekDays ?? 0;
+      const expected = this.weekDays.filter((_, i) => Math.floor(mask / Math.pow(2, i)) % 2 === 1);
+      const expectedSorted = JSON.stringify([...(expected.length > 0 ? expected : ['Monday'])].sort());
+      const c = this.weekly();
+      if (c.every !== (r.IntervalTime ?? 1)) return true;
+      if (JSON.stringify([...c.days].sort()) !== expectedSorted) return true;
+
+    } else if (pattern === 'Monthly' || pattern === 'MontNth') {
+      const c = this.monthly();
+      if (pattern === 'MontNth') {
+        const wdIdx = r.DayOfWeek ? Math.round(Math.log2(r.DayOfWeek)) : 1;
+        if (c.type !== 'weekday' ||
+            c.every !== (r.IntervalTime ?? 1) ||
+            c.week !== (this.monthlyWeekOptions[(r.Occurence ?? 1) - 1] ?? 'First') ||
+            c.weekDay !== (this.weekDays[wdIdx] ?? 'Monday')) return true;
+      } else {
+        if (c.type !== 'day' ||
+            c.day !== (r.DayOfMonth ?? 1) ||
+            c.every !== (r.IntervalTime ?? 1)) return true;
+      }
+
+    } else if (pattern === 'Yearly' || pattern === 'YearNth') {
+      const c = this.yearly();
+      if (pattern === 'YearNth') {
+        const wdIdx = r.DayOfWeek ? Math.round(Math.log2(r.DayOfWeek)) : 1;
+        const mIdx = (r.MonthOfYear ?? 1) - 1;
+        if (c.type !== 'weekday' ||
+            c.week !== (this.monthlyWeekOptions[(r.Occurence ?? 1) - 1] ?? 'First') ||
+            c.weekDay !== (this.weekDays[wdIdx] ?? 'Monday') ||
+            c.weekMonth !== (this.monthNames[mIdx] ?? 'January')) return true;
+      } else {
+        const mIdx = (r.MonthOfYear ?? 1) - 1;
+        if (c.type !== 'month' ||
+            c.month !== (this.monthNames[mIdx] ?? 'January') ||
+            c.day !== (r.DayOfMonth ?? 1)) return true;
+      }
+    }
+
+    const end = this.recurrenceEnd();
+    if (r.EndDate && r.RecurrenceEndMode === 'E') {
+      if (end.type !== 'by' || this.endByDateCtrl.value !== r.EndDate) return true;
+    } else {
+      if (end.type !== 'after' || end.afterCount !== (r.EndAfterOccurences || 1)) return true;
+    }
+
+    return false;
+  }
+
   public onMaintenanceSave(): void {
     this.settingsSubmitted.set(true);
     this.startDateCtrl.markAsTouched();
@@ -438,32 +571,56 @@ export class ScheduleReportComponent {
     }
   }
 
-  // Flow 1: no recurrence toggle — update date/time and recipients via SchedReportMaint MOption:1
+  // Flow 1: no recurrence toggle — one SchedReportMaint call per recipient with its own OID and MailAlert
   private onMaintenanceSaveWithoutRecurrence(data: SidebarReportDetail): void {
     const selectedOids = this.editSelectedOids();
+    const validRecipients = this.validRecipients();
+    const originalRecipients = this.editRecipientList();
+
+    const existingRecipients = validRecipients.filter((r) =>
+      originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
+    const newRecipients = validRecipients.filter((r) =>
+      !originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
+    const isAllNewScenario = existingRecipients.length === 0;
+
     const occurrences = this.buildMaintSchedReports(data, selectedOids);
-    const payload: SchedReportMaintRequest = {
-      MOption: 1,
-      SchobjList: occurrences.map((o) => ({ SchedReport: [o] })),
-    };
+    const mOption = this.editMode() === 'all-future' ? 6 : 1;
+
+    const calls = occurrences.map((o, i) => {
+      // Scenario 2 (all-new): tilde-join all new recipients
+      // Scenario 1: tilde-join own sendEmail + new recipients' sendEmail
+      const mailAlert = isAllNewScenario
+        ? validRecipients.map((r) => (r.sendEmail ? 'True' : 'False')).join('~')
+        : [existingRecipients[i], ...newRecipients].map((r) => (r?.sendEmail ? 'True' : 'False')).join('~');
+      const payload: Record<string, unknown> = {
+        MOption: mOption,
+        SchobjList: [{ SchedReport: [o] }],
+        MailAlert: mailAlert,
+        ...(mOption === 6 ? { ListOfDates: { Strings: [] } } : {}),
+      };
+      return this.scheduleReportingService.schedReportMaint(payload as unknown as SchedReportMaintRequest);
+    });
 
     this.isSaving.set(true);
-    this.scheduleReportingService
-      .schedReportMaint(payload)
+    forkJoin(calls)
       .pipe(
         // Bug fix: reset isSaving even when takeUntilDestroyed silently completes on destroy
         finalize(() => this.isSaving.set(false)),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: (response) => {
-          const hasError = response?.Items?.some((item) => !!item.Result?.MessageError);
+        next: (responses) => {
+          const hasError = responses.some((r) => r?.Items?.some((item) => !!item.Result?.MessageError));
           if (hasError) {
             this.toastService.genericToast('Save failed', 'Unable to save changes. Please try again.', 'error');
             return;
           }
-          const warnings = response?.Items?.map((item) => item.Result?.MessageWarning).filter(Boolean);
-          if (warnings?.length) {
+          const warnings = responses.flatMap(
+            (r) => r?.Items?.map((item) => item.Result?.MessageWarning).filter(Boolean) ?? []
+          );
+          if (warnings.length) {
             this.toastService.genericToast('Save completed with warnings', warnings.join(' '), 'warning');
           }
           this.toastService.genericToast(this.scheduleMessages.maintenance.success, '', 'success');
@@ -476,8 +633,13 @@ export class ScheduleReportComponent {
       });
   }
 
-  // Flow 2: recurrence is toggled on — fetch original params, then call ReportRecurrenceSet
+  // Flow 2: recurrence is toggled on — if values unchanged redirect to Flow 1, else call ReportRecurrenceSet
   private onMaintenanceSaveWithRecurrence(data: SidebarReportDetail): void {
+    if (!this.hasRecurrenceChanged()) {
+      this.onMaintenanceSaveWithoutRecurrence(data);
+      return;
+    }
+
     const effectiveDate = this.serverDate() || this.startDateCtrl.value;
     const effectiveTime = this.serverTime() || this.startTimeCtrl.value;
     const recurrencePayload = this.buildRecurrencePayload(effectiveDate, effectiveTime);
@@ -532,36 +694,67 @@ export class ScheduleReportComponent {
     const effectiveTime = this.serverTime() || this.startTimeCtrl.value;
     const scheduledStart = this.formatMaintStart(effectiveDate, effectiveTime);
     const recurrenceOID = Number(data.recurrencePatternOID) || 0;
-
+    const primaryOid = selectedOids[0] ?? data.oid;
     const validRecipients = this.validRecipients();
-    const recipientOIDs = validRecipients.map((r) => r.id);
-    const mailAlert = validRecipients.map((r) => (r.sendEmail ? 'True' : 'False')).join('~');
+    const recipientOIDs = validRecipients.map((r) => r.id).join('~');
+    const originalRecipients = this.editRecipientList();
 
-    const base: Omit<SchedReport, 'OID'> = {
+    const existingRecipients = validRecipients.filter((r) =>
+      originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
+
+    const newRecipients = validRecipients.filter((r) =>
+      !originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
+    const newRecipientOIDs = newRecipients.map((r) => r.id);
+
+    const baseFields = {
       Compress: data.compress,
       LockID: data.lockID,
+      ProcessingStarted: ',',
       RecurrencePatternOID: recurrenceOID,
       ReportName: data.reportName,
+      ReportObjectPath: '',
       ReportType: data.reportType,
       ReportStyle: data.reportStyle,
+      ResultDataFile: data.resultDataFile || '',
       ScheduledStart: scheduledStart,
       UserReportName: data.userReportName || data.reportName,
       ReportGroupComplete: data.reportGroupComplete,
       ReportGroupIdentifier: data.reportGroupIdentifier,
       IsSchedReportInFuture: data.isSchedReportInFuture,
-      Recipient: {
-        OID: recipientOIDs[recipientOIDs.length - 1] ?? 0,
-        Name: recipientOIDs.join('~'),
-      },
-      RecipientList: validRecipients.map((r) => ({
-        Recipient: { OID: r.id, Name: r.name },
-        MailAlert: r.sendEmail,
-      })),
-      Message: mailAlert,
     };
 
-    const oidsToUpdate = selectedOids.length > 0 ? selectedOids : [data.oid];
-    return oidsToUpdate.map((oid) => ({ ...base, OID: oid }));
+    // Scenario 2: all existing recipients removed, only new ones remain — single call
+    if (existingRecipients.length === 0) {
+      const originalMailAlert = originalRecipients[0]?.MailAlert ?? false;
+      return [{
+        ...baseFields,
+        OID: primaryOid,
+        Recipient: {
+          OID: validRecipients[0]?.id ?? 0,
+          Name: recipientOIDs,
+        },
+        MailAlert: (originalMailAlert ? 'True' : 'False') as unknown as boolean,
+      }];
+    }
+
+    // Scenario 1: at least one original recipient remains — one call per existing recipient
+    // Recipient.Name = own OID + newly added OIDs only (not other existing recipients)
+    return existingRecipients.map((recipient) => {
+      const existingIndex = originalRecipients.findIndex((r) => r.Recipient?.OID === recipient.id);
+      const schedReportOid = existingIndex >= 0 ? (selectedOids[existingIndex] ?? primaryOid) : primaryOid;
+      const nameOIDs = [recipient.id, ...newRecipientOIDs].join('~');
+      return {
+        ...baseFields,
+        OID: schedReportOid,
+        Recipient: {
+          OID: recipient.id,
+          Name: nameOIDs,
+        },
+        MailAlert: (recipient.sendEmail ? 'True' : 'False') as unknown as boolean,
+      };
+    });
   }
 
   private formatMaintStart(date: string, time: string): string {
@@ -570,15 +763,15 @@ export class ScheduleReportComponent {
     if (!d) return '';
     const h = t?.h ?? 0;
     const m = t?.m ?? 0;
-    const month = d.getMonth() + 1;
-    const day = d.getDate();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
     const year = d.getFullYear();
-    const h12 = h % 12 || 12;
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    return `${month}/${day}/${year},${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+    return `${month}/${day}/${year} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
   }
 
   private isRestoringState = false;
+  private _lastPatchedData: SidebarReportDetail | null = null;
+  private _patchedWithOffset = false;
 
   public reportNameCtrl = new FormControl<string>('', {
     nonNullable: true,
@@ -792,6 +985,7 @@ export class ScheduleReportComponent {
   private serverUtcOffset = toSignal(this.scheduleReportingService.serverTimeGet().pipe(catchError(() => of(null))), {
     initialValue: null,
   });
+  private serverUtcOffsetNum = toSignal(this.scheduledReportService.getServerUtcOffset(), { initialValue: null });
   private clientUtcOffset = -new Date().getTimezoneOffset() / 60;
 
   private serverDateTime = computed(() => {
@@ -1283,6 +1477,9 @@ export class ScheduleReportComponent {
     this.criteriaSubmitted.set(true);
     if (!this.selectionCriteriaRef()?.isValid()) return;
     this.captureEnteredDateRange();
+    // Crystal: the host rebuilds crystalParams from these answers before we save.
+    const snapshot = this.cachedCriteriaSnapshot();
+    if (this.isCrystalReport() && snapshot) this.criteriaCaptured.emit(snapshot);
     this.currentView.set('settings');
   }
 
@@ -1399,6 +1596,36 @@ export class ScheduleReportComponent {
       // them by the bare paramKey via setDateSetting.
       this.dateRangeParameters().forEach((p) => applyToParam(p, this.paramKey(p)));
     }
+  }
+
+  /** Std-report counterpart of applyDateSettingsToParameters: writes Last-N-days/Fixed-dates
+   * onto stdDateFieldPair's From/To Values before StdReportStart. Fixed dates (default) leaves
+   * the fields as entered on the criteria form. */
+  private applyDateSettingsToStdFields(stdDef: StdReport | null): StdReport | null {
+    if (!stdDef) return null;
+    const pair = this.stdDateFieldPair();
+    if (!pair) return stdDef;
+
+    const key = this.paramKey({ OID: pair.fromField.FieldID });
+    if ((this.dateSettingsMap()[key] ?? 'keep') !== 'auto') return stdDef;
+
+    const days = this.getLastDaysValue(key);
+    if (days == null) return stdDef;
+
+    const today = new Date();
+    const start = new Date(today);
+    start.setDate(start.getDate() - days);
+
+    const fields = (stdDef.Fields ?? []).map((field) => {
+      if (field.FieldID === pair.fromField.FieldID) {
+        return { ...field, Values: [{ OID: 0, Name: this.formatShortDate(start), Code: '' }] };
+      }
+      if (field.FieldID === pair.toField.FieldID) {
+        return { ...field, Values: [{ OID: 0, Name: this.formatShortDate(today), Code: '' }] };
+      }
+      return field;
+    });
+    return { ...stdDef, Fields: fields };
   }
 
   private cloneParameter(param: ReporTrackReportParameter): ReporTrackReportParameter {
@@ -1732,6 +1959,14 @@ export class ScheduleReportComponent {
       }
       return;
     }
+    if (this.isCrystalReport() && !this.crystalParams()) {
+      this.toastService.genericToast(
+        'Schedule failed',
+        'Report parameters are unavailable. Reopen the report and try again.',
+        'error'
+      );
+      return;
+    }
 
     const recipients = this.validRecipients();
 
@@ -1780,7 +2015,7 @@ export class ScheduleReportComponent {
         switchMap((recurrenceOID) => {
           // Step 2 for user-reports: Call reporTrackReportStart and WAIT for completion
           // before closing sidebar. This prevents cancellation due to component destruction.
-          if (this.isUserReport()) {
+          if (this.isUserReport() && !this.isCrystalReport()) {
             return this.reporTrackReportStartAndWait(recurrenceOID).pipe(
               map(() => recurrenceOID) // Return recurrenceOID after completion
             );
@@ -1857,6 +2092,12 @@ export class ScheduleReportComponent {
       if (this.scheduleType() === 'standard-report') {
         base.reportName = this.stdReportDefinition()?.Name || this.initialReportName() || reportName;
         base.userReportName = this.initialReportName() || base.reportName;
+        const stdCrystalParams = this.crystalParams();
+        if (this.isCrystalReport() && stdCrystalParams) {
+          base.reportType = 'Crystal';
+          base.params = [stdCrystalParams];
+          return base;
+        }
         base.reportType = 'M';
         return base;
       }
@@ -1870,7 +2111,11 @@ export class ScheduleReportComponent {
         : this.reportDefinition()?.Name || this.initialReportName() || reportName;
       base.reportName = underlyingName;
       base.userReportName = this.initialReportName() || underlyingName;
-      base.reportType = 'ReporTrack';
+      base.reportType = this.isCrystalReport() ? 'Crystal' : 'ReporTrack';
+      const crystalParams = this.crystalParams();
+      if (this.isCrystalReport() && crystalParams) {
+        base.params = [crystalParams];
+      }
       if (isGroup) {
         base.reportGroup = true;
         base.groupReportNames = this.groupItemDefinitions().map((g) => g.reportName);
@@ -2187,7 +2432,7 @@ export class ScheduleReportComponent {
     }
 
     // STANDARD REPORT (Mumps/Text): Use StdReportStart API with StdReport payload
-    const stdDef = this.stdReportDefinition();
+    const stdDef = this.applyDateSettingsToStdFields(this.stdReportDefinition());
     if (stdDef) {
       return this.scheduleReportingService
         .stdReportStart({ ...stdDef, Scheduled: '1', OutputDevice: undefined }, recurrenceOID)

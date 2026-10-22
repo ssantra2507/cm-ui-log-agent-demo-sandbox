@@ -5,9 +5,13 @@
   </header>
 
   <div class="document-body ms-3 mt-1 me-3">
-    <p class="description">
+    <p class="description" [class.mb-0]="!!modalData?.descriptionNote">
       {{ modalData?.description ?? 'Select the recipient(s) whose report instances you want to delete. This action cannot be undone.' }}
     </p>
+
+    @if (modalData?.descriptionNote) {
+      <p class="description-note">{{ modalData.descriptionNote }}</p>
+    }
 
     @if (modalData?.reportDate) {
       <p class="report-info">

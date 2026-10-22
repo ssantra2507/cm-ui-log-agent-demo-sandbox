@@ -1,0 +1,157 @@
+name: cm-cd-angular
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        description: "Deployment environment"
+        default: DEV1130
+        required: true
+        options:
+          - DEV1130
+
+      package_version:
+        type: string
+        description: "Package version to deploy (leave empty for latest)"
+        required: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, cm-midas-cicd]
+
+    env:
+      ADO_ORG: https://dev.azure.com/symplr
+      ADO_PROJECT: Clinical
+      FEED: midas-cm-cicd
+
+    steps:
+      - name: Set deployment variables
+        shell: powershell
+        run: |
+          $branch = "${{ github.ref_name }}" -replace '/', '-'
+          $packageName = "cmangular-$branch"
+
+          $env_input = "${{ github.event.inputs.environment }}"
+          switch ($env_input) {
+            "DEV1130" { $server = "D97MDHIDBCM06.MIDASNET.LOCAL"; $area = "DEV1130" }
+            default   { Write-Error "Unknown environment: $env_input"; exit 1 }
+          }
+
+          echo "PACKAGE_NAME=$packageName"           >> $env:GITHUB_ENV
+          echo "DEPLOY_SERVER=$server"               >> $env:GITHUB_ENV
+          echo "DEPLOY_AREA=$area"                   >> $env:GITHUB_ENV
+          echo "APP_POOL=${area}CMAngular"            >> $env:GITHUB_ENV
+          echo "IIS_SITE=Default Web Site/MidasWeb/$server/$area/CMAngular" >> $env:GITHUB_ENV
+          Write-Host "Package: $packageName | Server: $server | Area: $area"
+
+      - name: Resolve package version
+        shell: powershell
+        env:
+          AZURE_DEVOPS_EXT_PAT: ${{ secrets.SHARED_ORG_ADO_WRITE_PACKAGE_TOKEN }}
+        run: |
+          $version = "${{ github.event.inputs.package_version }}"
+          if (-not $version) {
+            Write-Host "No version specified, fetching latest..."
+            $result = az artifacts universal list `
+              --organization "$env:ADO_ORG" `
+              --project "$env:ADO_PROJECT" `
+              --scope project `
+              --feed "$env:FEED" `
+              --name "$env:PACKAGE_NAME" | ConvertFrom-Json
+            $version = ($result | Sort-Object {
+              $parts = $_.version.Split('.')
+              [int]$parts[0] * 1000000 + [int]$parts[1] * 1000 + [int]$parts[2]
+            } -Descending | Select-Object -First 1).version
+            Write-Host "Latest version: $version"
+          }
+          echo "PACKAGE_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Download artifact from ADO Artifacts
+        shell: powershell
+        env:
+          AZURE_DEVOPS_EXT_PAT: ${{ secrets.SHARED_ORG_ADO_WRITE_PACKAGE_TOKEN }}
+        run: |
+          $downloadPath = "artifact-download"
+          if (Test-Path $downloadPath) { Remove-Item $downloadPath -Recurse -Force }
+          New-Item -ItemType Directory -Path $downloadPath -Force | Out-Null
+
+          az artifacts universal download `
+            --organization "$env:ADO_ORG" `
+            --project "$env:ADO_PROJECT" `
+            --scope project `
+            --feed "$env:FEED" `
+            --name "$env:PACKAGE_NAME" `
+            --version "$env:PACKAGE_VERSION" `
+            --path "$downloadPath"
+
+          Write-Host "Downloaded: $env:PACKAGE_NAME v$env:PACKAGE_VERSION"
+          Write-Host "File count: $((Get-ChildItem $downloadPath -Recurse -File).Count)"
+
+      - name: Stage files for deployment
+        shell: powershell
+        run: |
+          $sourcePath = "${{ github.workspace }}\artifact-download\CMAngular"
+          $stagePath  = "D:\Builds\GHActions\${{ github.run_id }}\CMAngular"
+
+          if (Test-Path $stagePath) { Remove-Item $stagePath -Recurse -Force }
+          New-Item -ItemType Directory -Path $stagePath -Force | Out-Null
+
+          Copy-Item "$sourcePath\*" $stagePath -Recurse -Force
+          Write-Host "Staged $((Get-ChildItem $stagePath -Recurse -File).Count) files to $stagePath"
+
+      - name: Deploy via WinRM (MSDeploy)
+        shell: powershell
+        env:
+          WINRM_USERNAME: ${{ secrets.WINRM_USERNAME }}
+          WINRM_PASSWORD: ${{ secrets.WINRM_PASSWORD }}
+        run: |
+          $server    = "$env:DEPLOY_SERVER"
+          $iisSite   = "$env:IIS_SITE"
+          $sourceUNC = "\\D97MDHBLDSRV01.midasnet.local\d`$\Builds\GHActions\${{ github.run_id }}\CMAngular"
+
+          $password    = ConvertTo-SecureString $env:WINRM_PASSWORD -AsPlainText -Force
+          $credential  = New-Object PSCredential($env:WINRM_USERNAME, $password)
+          $sessionOpts = New-PSSessionOption -SkipCACheck -SkipCNCheck -SkipRevocationCheck
+
+          Write-Host "Connecting to $server via WinRM..."
+          $session = New-PSSession -ComputerName $server -Credential $credential -SessionOption $sessionOpts
+
+          try {
+            Invoke-Command -Session $session -ScriptBlock {
+              param($site, $src)
+
+              $msdeploy = "C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+              if (-not (Test-Path $msdeploy)) {
+                throw "msdeploy.exe not found at: $msdeploy"
+              }
+
+              Write-Host "Running msdeploy sync: $src => $site"
+              & $msdeploy `
+                -verb:sync `
+                "-source:iisApp=$src" `
+                "-dest:iisApp=$site" `
+                "-skip:objectName=filePath,absolutePath=.*\\distribution\.production\.js" `
+                -retryAttempts:3 `
+                -retryInterval:3000
+
+              if ($LASTEXITCODE -ne 0) {
+                throw "msdeploy failed with exit code $LASTEXITCODE"
+              }
+              Write-Host "msdeploy sync completed successfully"
+
+            } -ArgumentList $iisSite, $sourceUNC
+          }
+          finally {
+            Remove-PSSession $session
+          }
+
+      - name: Cleanup staging files
+        if: always()
+        shell: powershell
+        run: |
+          $stagePath = "D:\Builds\GHActions\${{ github.run_id }}"
+          if (Test-Path $stagePath) {
+            Remove-Item $stagePath -Recurse -Force
+            Write-Host "Staging cleanup complete"
+          }
