@@ -144,6 +144,16 @@ export class ProcessTabComponent implements OnInit {
   readonly busy = signal(false);
   /** Bumped whenever a grid array changes, so row-count computeds re-evaluate under OnPush. */
   private readonly revision = signal(0);
+  /** Set only by `onProcess()`/`submitDirect()`'s own validation-failure branch, or the shell's
+   * Cancel-driven `revealErrors()` — gates `hasValidationError()` so the tab's warning icon reflects only
+   * an actual save attempt, never incidental form state (user feedback, two rounds): simply typing into a
+   * grid cell must not raise it (entering a Start Date was enough before), and neither must switching rail
+   * options — same group (Worklists ↔ Focus Entries, …) or across groups (`confirmLeaveSection()`,
+   * WORKLIST RULES ↔ INDICATORS) — even though both already surface the same inline cell error via
+   * `surfaceFailure()`/`touchSection()`. Deliberately **not** set inside `surfaceFailure()` itself, since
+   * that helper is shared by both the rail-switch gates (must stay silent) and the two save paths (must
+   * flag it) — only the latter two set this first. */
+  private readonly errorsRevealed = signal(false);
 
   /** One `FormArray` per option × grid, created once with the restored rows (CF-016). */
   private readonly arrays = new Map<string, TermRowArray>();
@@ -160,10 +170,11 @@ export class ProcessTabComponent implements OnInit {
     return this.grids().some((_, index) => (this.gridArray(this.selectedOption(), index)?.length ?? 0) > 0);
   });
   /** Drives the shell's tab warning icon (`hasTabWarning()`): true while any grid row of any option — not
-   * just the one on screen — is currently showing its own inline error. */
+   * just the one on screen — is currently showing its own inline error, and only once Process has actually
+   * been attempted (or the shell's Cancel) — see `errorsRevealed`. */
   readonly hasValidationError = computed(() => {
     this.revision();
-    return [...this.arrays.values()].some(arrayHasVisibleError);
+    return this.errorsRevealed() && [...this.arrays.values()].some(arrayHasVisibleError);
   });
 
   ngOnInit(): void {
@@ -397,6 +408,7 @@ export class ProcessTabComponent implements OnInit {
     }
     const failure = this.validateSection(group);
     if (failure) {
+      this.errorsRevealed.set(true);
       this.touchSection(group);
       if (failure.option !== this.selectedOption()) {
         this.selectedOption.set(failure.option);
@@ -449,6 +461,7 @@ export class ProcessTabComponent implements OnInit {
     }
     const failure = this.validateSection(group);
     if (failure) {
+      this.errorsRevealed.set(true);
       this.touchSection(group);
       if (failure.option !== this.selectedOption()) {
         this.selectedOption.set(failure.option);
@@ -486,6 +499,7 @@ export class ProcessTabComponent implements OnInit {
    * dealing with. Used when the shell's Cancel gate found more than one tab affected and is showing the
    * warning icon + navigating instead of a per-tab confirm dialog (`closeShell()`). */
   revealErrors(): void {
+    this.errorsRevealed.set(true);
     for (const option of PROCESS_OPTIONS) {
       touchAllRows(PROCESS_GRIDS[option].map((_, index) => this.gridArray(option, index)));
     }

@@ -2,8 +2,9 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -12,7 +13,10 @@ import {
   SmarTrackProcessing,
 } from 'src/cm-services/system-management/rule-indicator-processing-api.service';
 import { RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
+import { QUEUE_GRIDS } from '../../models/rule-indicator-processing.constants';
 import { emptyJobQueueState, JobQueueState } from '../../models/rule-indicator-processing-tab';
+import { IndicatorDetailsModalComponent } from '../../shared/indicator-details-modal/indicator-details-modal.component';
+import { RuleDetailsModalComponent } from '../../shared/rule-details-modal/rule-details-modal.component';
 import { buildTermRow } from '../../shared/term-grid/term-row-form';
 import { JobQueueTabComponent } from './job-queue-tab.component';
 
@@ -26,6 +30,10 @@ describe('JobQueueTabComponent (T9)', () => {
   let dialogs: string[];
   let dialogValue: string | null;
   let queue: SmarTrackProcessing;
+  let lookupResult: { OID: number; Code: string; Name: string }[];
+  let lookupClosedByX: boolean;
+
+  const term = (oid: number) => ({ OID: oid, Code: `C${oid}`, Name: `Term ${oid}` });
 
   const server = (): SmarTrackProcessing => ({
     Worklists: [
@@ -48,14 +56,22 @@ describe('JobQueueTabComponent (T9)', () => {
     api = jasmine.createSpyObj('RuleIndicatorProcessingApiService', ['loadRules', 'process', 'checkReferenceDate', 'checkSystemIndicator']);
     api.loadRules.and.callFake(() => of(queue));
     api.process.and.returnValue(of(''));
+    api.checkReferenceDate.and.returnValue(of(''));
+    api.checkSystemIndicator.and.returnValue(of(false));
     dialogs = [];
     dialogValue = 'ok';
+    lookupResult = [];
+    lookupClosedByX = false;
     modalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount'], { onHidden: of(undefined) });
     modalService.show.and.callFake(((component: unknown, options: { initialState?: Record<string, unknown> }) => {
       if (component === MessageComponent) {
         dialogs.push(`${options?.initialState?.message}`);
+        return { content: { formsaved: dialogValue !== null, value: dialogValue }, onHidden: of(undefined) };
       }
-      return { content: { formsaved: dialogValue !== null, value: dialogValue }, onHidden: of(undefined) };
+      if (component === DictlookupSelectValueComponent) {
+        return { content: { isClosedByXButton: lookupClosedByX, selectedData: lookupResult }, onHidden: of(undefined) };
+      }
+      return { content: {}, onHidden: of(undefined) };
     }) as never);
     toast = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
 
@@ -74,12 +90,12 @@ describe('JobQueueTabComponent (T9)', () => {
     TestBed.overrideComponent(JobQueueTabComponent, { set: { template: '', imports: [] } });
   });
 
-  const create = (opts: { restored?: JobQueueState | null; active?: boolean } = {}) => {
+  const create = (opts: { restored?: JobQueueState | null; active?: boolean; readOnly?: ('WorklistRules' | 'Indicators')[] } = {}) => {
     fixture = TestBed.createComponent(JobQueueTabComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('restoredState', opts.restored ?? null);
     fixture.componentRef.setInput('visibleGroups', ['WorklistRules', 'Indicators']);
-    fixture.componentRef.setInput('readOnlyGroups', []);
+    fixture.componentRef.setInput('readOnlyGroups', opts.readOnly ?? []);
     fixture.componentRef.setInput('active', opts.active ?? false);
     emitted = [];
     component.stateChange.subscribe((s) => emitted.push(s));
@@ -324,5 +340,312 @@ describe('JobQueueTabComponent (T9)', () => {
     fixture.componentRef.setInput('readOnlyGroups', ['Indicators']);
     fixture.detectChanges();
     expect(component.editedOptions()).toEqual([]);
+  });
+
+  describe('onAdd (dictionary lookup)', () => {
+    it('does not open the lookup while read-only', () => {
+      create({ active: true, readOnly: ['WorklistRules'] });
+      component.onAdd(0);
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('does not open the lookup before the queue has loaded', () => {
+      create({ active: false });
+      component.onAdd(0);
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('opens the lookup and appends the picked term once the queue is loaded', () => {
+      create({ active: true });
+      lookupResult = [term(99)];
+      component.onAdd(0);
+      expect(names('Worklists')).toContain('Term 99');
+    });
+
+    it('passes an empty local dataset for Indicator-based Rules (never queued, user feedback)', () => {
+      create({ active: true });
+      component.selectOption('IndicatorBased');
+      component.onAdd(0);
+      const options = modalService.show.calls.mostRecent().args[1] as { initialState?: { localDataSearch?: boolean } };
+      expect(options.initialState?.localDataSearch).toBeTrue();
+    });
+
+    it('warns (BR-10) when re-adding an indicator still flagged by the last-loaded queue snapshot, with no extra loadRules call', () => {
+      create({ active: true });
+      component.selectOption('RunTonight');
+      component.onRemove(0, 0); // removes the existing 'I' (OID 4) row, marking RunTonight edited
+      lookupResult = [{ OID: 4, Code: 'C4', Name: 'I' }];
+      const callsBefore = api.loadRules.calls.count();
+      component.onAdd(0);
+      expect(api.loadRules.calls.count()).toBe(callsBefore);
+      expect(dialogs.some((d) => d.includes('is already queued to run tonight for all records'))).toBeTrue();
+      expect(names('RunTonight')).toEqual(['I']);
+    });
+  });
+
+  describe('onRemove', () => {
+    it('does nothing while read-only', () => {
+      create({ active: true, readOnly: ['WorklistRules'] });
+      component.onRemove(0, 0);
+      expect(names('Worklists')).toEqual(['B', 'A']);
+    });
+
+    it('removes the row at the given index of the current option', () => {
+      create({ active: true });
+      component.onRemove(0, 0);
+      expect(names('Worklists')).toEqual(['A']);
+    });
+  });
+
+  describe('onDetails (view details)', () => {
+    it('opens the rule-details modal for a rule-kind grid', () => {
+      create();
+      component.onDetails(QUEUE_GRIDS.Worklists[0], term(1));
+      expect(modalService.show).toHaveBeenCalledWith(RuleDetailsModalComponent, jasmine.anything());
+    });
+
+    it('opens the indicator-details modal for an indicator-kind grid', () => {
+      create();
+      component.onDetails(QUEUE_GRIDS.RunTonight[0], term(4));
+      expect(modalService.show).toHaveBeenCalledWith(IndicatorDetailsModalComponent, jasmine.anything());
+    });
+
+    it('opens nothing for a grid with no details (Profiles, D-19)', () => {
+      create();
+      component.onDetails(QUEUE_GRIDS.RunTonight[1], term(5));
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+  });
+
+  it('onCancel emits cancelled', () => {
+    create();
+    let cancelled = 0;
+    component.cancelled.subscribe(() => cancelled++);
+    component.onCancel();
+    expect(cancelled).toBe(1);
+  });
+
+  it("isWorklistOption/isIndicatorOption reflect the selected option's group", () => {
+    create({ active: true });
+    expect(component.isWorklistOption()).toBeTrue();
+    expect(component.isIndicatorOption()).toBeFalse();
+    component.selectOption('RunTonight');
+    expect(component.isWorklistOption()).toBeFalse();
+    expect(component.isIndicatorOption()).toBeTrue();
+  });
+
+  it('focusOption repositions without the gate, bypassing an invalid current option', () => {
+    create({ active: true });
+    component.selectOption('Focus');
+    component.gridArray('Focus', 0).at(0).patchValue({ end: '' });
+    expect(component.selectOption('RunTonight')).toBeFalse();
+    component.focusOption('RunTonight');
+    expect(component.selectedOption()).toBe('RunTonight');
+  });
+
+  it('submitPending delegates to onModify', () => {
+    create({ active: true });
+    component.selectOption('Focus');
+    component.gridArray('Focus', 0).at(0).patchValue({ end: '04/15/2026' });
+    component.submitPending();
+    expect(dialogs[0]).toBe('Submit the entries from Focus Entries for modifying?');
+  });
+
+  it('onModify shows the server message as an info popup after a successful Modify', () => {
+    create({ active: true });
+    component.selectOption('Focus');
+    component.gridArray('Focus', 0).at(0).patchValue({ end: '04/15/2026' });
+    api.process.and.returnValue(of('Some server message.'));
+    dialogValue = 'modify';
+    component.onModify();
+    expect(dialogs.some((d) => d === 'Some server message.')).toBeTrue();
+  });
+
+  describe('defaultScheduleHint (BR-8/BR-9)', () => {
+    it('is empty until the site parameter is read, then renders the months', () => {
+      create();
+      expect(component.defaultScheduleHint()).toBe('');
+      TestBed.inject(RuleIndicatorProcessingService).monthsToRefreshWeekly.set('3');
+      expect(component.defaultScheduleHint()).toContain('prior 3 months');
+    });
+  });
+
+  describe('revealErrors (shell Cancel gate)', () => {
+    it('flags the warning-icon gate and touches only edited options that still hold a row (sticky editedOptions)', () => {
+      create({ active: true });
+      component.onRemove(0, 1); // removes 'A'
+      component.onRemove(0, 0); // removes 'B' — Worklists edited, now empty
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '' }); // Focus edited, invalid
+      expect(component.hasValidationError()).toBeFalse();
+      component.revealErrors();
+      expect(component.hasValidationError()).toBeTrue();
+      expect(component.gridArray('Focus', 0).at(0).controls.end.touched).toBeTrue();
+    });
+  });
+
+  describe('discardDrafts (Unsaved-Changes Discard Changes)', () => {
+    it('reverts every edited option back to the last-loaded queue, with no API call, and clears editedOptions', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '04/15/2026' });
+      expect(component.editedOptions()).toEqual(['Focus']);
+      component.discardDrafts();
+      expect(component.editedOptions()).toEqual([]);
+      expect(names('Focus', 0)).toEqual(['F']);
+      expect(component.gridArray('Focus', 0).at(0).controls.end.value).toBe('03/31/2026');
+      expect(api.process).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('submitDirect (shell Unsaved-Changes "Save Changes")', () => {
+    it('emits settled with no API call when read-only', () => {
+      create({ active: true, readOnly: ['WorklistRules'] });
+      let settled = 0;
+      component.settled.subscribe(() => settled++);
+      component.submitDirect();
+      expect(settled).toBe(1);
+      expect(api.process).not.toHaveBeenCalled();
+    });
+
+    it('emits settled with no API call when nothing has been edited', () => {
+      create({ active: true });
+      let settled = 0;
+      component.settled.subscribe(() => settled++);
+      component.submitDirect();
+      expect(settled).toBe(1);
+      expect(api.process).not.toHaveBeenCalled();
+    });
+
+    it('surfaces the first invalid edited option inline, flags the warning icon, and emits settled with no API call', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '' });
+      let settled = 0;
+      component.settled.subscribe(() => settled++);
+      component.submitDirect();
+      expect(settled).toBe(1);
+      expect(api.process).not.toHaveBeenCalled();
+      expect(component.hasValidationError()).toBeTrue();
+    });
+
+    it('posts every edited option, suppressing the result popup, toasts success, refreshes the queue and settles', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '04/15/2026' });
+      api.process.and.returnValue(of('Some server message.'));
+      let settled = 0;
+      component.settled.subscribe(() => settled++);
+      const loadsBefore = api.loadRules.calls.count();
+      component.submitDirect();
+      expect(dialogs.some((d) => d === 'Some server message.')).toBeFalse();
+      expect(toast.genericToast).toHaveBeenCalledWith('Modify Success!', 'The job queue has been modified.', 'success');
+      expect(component.editedOptions()).toEqual([]);
+      expect(api.loadRules.calls.count()).toBeGreaterThan(loadsBefore);
+      expect(settled).toBe(1);
+    });
+  });
+
+  describe('API failure (modifyFailed, toast)', () => {
+    it('onModify toasts Unable to modify and emits modifyFailed, keeping the edit', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '04/15/2026' });
+      api.process.and.returnValue(throwError(() => new Error('boom')));
+      let failed: string | null = null;
+      component.modifyFailed.subscribe((g) => (failed = g));
+      dialogValue = 'modify';
+      component.onModify();
+      expect(toast.genericToast).toHaveBeenCalledWith('Unable to modify', 'The job queue could not be modified.', 'error');
+      expect(failed).toBe('WorklistRules');
+      expect(component.editedOptions()).toEqual(['Focus']);
+    });
+
+    it('submitDirect toasts Unable to modify, emits modifyFailed and still settles', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '04/15/2026' });
+      api.process.and.returnValue(throwError(() => new Error('boom')));
+      let settled = 0;
+      component.settled.subscribe(() => settled++);
+      component.submitDirect();
+      expect(toast.genericToast).toHaveBeenCalledWith('Unable to modify', 'The job queue could not be modified.', 'error');
+      expect(settled).toBe(1);
+    });
+
+    it("confirmLeaveSection's own Modify choice toasts Unable to modify and emits modifyFailed, never running onLeave", () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '04/15/2026' });
+      api.process.and.returnValue(throwError(() => new Error('boom')));
+      let failed: string | null = null;
+      component.modifyFailed.subscribe((g) => (failed = g));
+      dialogValue = 'modify';
+      const onLeave = jasmine.createSpy('onLeave');
+      expect(component.confirmLeaveSection(onLeave)).toBeFalse();
+      expect(toast.genericToast).toHaveBeenCalledWith('Unable to modify', 'The job queue could not be modified.', 'error');
+      expect(failed).toBe('WorklistRules');
+      expect(onLeave).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('tab warning icon gating (errorsRevealed, user feedback: two rounds)', () => {
+    it('stays false while a cell is merely typed into and left invalid, with no Modify attempt', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).controls.end.setValue('');
+      expect(component.hasValidationError()).toBeFalse();
+    });
+
+    it('stays false after a same-group rail switch gate surfaces the same inline error (Focus Entries ↔ Patient Tracking)', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '' });
+      expect(component.selectOption('PatientTracking')).toBeFalse();
+      expect(component.hasValidationError()).toBeFalse();
+    });
+
+    it('stays false after a cross-group confirmLeaveSection gate surfaces the same inline error (WORKLIST RULES ↔ INDICATORS)', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '' });
+      expect(component.selectOption('RunTonight')).toBeFalse();
+      expect(component.hasValidationError()).toBeFalse();
+    });
+
+    it('becomes true once Modify is actually clicked against the invalid edit', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '' });
+      component.onModify();
+      expect(component.hasValidationError()).toBeTrue();
+    });
+
+    it('becomes true once submitDirect (Unsaved-Changes Save Changes) hits the same invalid edit', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '' });
+      component.submitDirect();
+      expect(component.hasValidationError()).toBeTrue();
+    });
+
+    it('becomes true once the shell reveals errors on Cancel, even with no prior Modify attempt', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '' });
+      expect(component.hasValidationError()).toBeFalse();
+      component.revealErrors();
+      expect(component.hasValidationError()).toBeTrue();
+    });
+
+    it('drops back to false once the edit is fixed, even though errorsRevealed stays set', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '' });
+      component.onModify();
+      expect(component.hasValidationError()).toBeTrue();
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '04/15/2026' });
+      expect(component.hasValidationError()).toBeFalse();
+    });
   });
 });

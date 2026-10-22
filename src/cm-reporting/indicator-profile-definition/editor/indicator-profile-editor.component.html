@@ -54,6 +54,7 @@
                 <cm-text
                   id="ipdInlineCode"
                   formControlName="Code"
+                  [maxlength]="15"
                   [readonly]="!codeEditable()"
                   [cmclass]="codeInvalid() && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'"
                 ></cm-text>

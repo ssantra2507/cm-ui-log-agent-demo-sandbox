@@ -386,11 +386,12 @@
     <div
       class="TableList"
       [ngClass]="{
-        maxContentHeight: !focusDefn,
-        maxContentHeightFocusDef: focusDefn,
-        maxContentHeightdataSearch: !focusDefn && isContainsNameSearch(),
-        maxContentFocusDefdataSearch: focusDefn && isContainsNameSearch(),
-        maxContentHeightdataSearchIPADAIR: !isRecentShown && isContainsNameSearch() && !focusDefn
+        maxContentHeight: !focusDefn && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightFocusDef: focusDefn && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightdataSearch: !focusDefn && isContainsNameSearch() && !shouldBlockEncountersForPatientLevel(),
+        maxContentFocusDefdataSearch: focusDefn && isContainsNameSearch() && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightdataSearchIPADAIR: !isRecentShown && isContainsNameSearch() && !focusDefn && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightEncountersBlocked: shouldBlockEncountersForPatientLevel()
       }"
     >
       <!-- recent patient list table -->
@@ -536,7 +537,7 @@
           <ng-template pTemplate="body" let-patient let-columns>
             <tr [pSelectableRow]="patient">
               <td [ngClass]="'d-flex align-items-center'">
-                <span class="dot" [hidden]="patient.HasEncounter === 0 || this.blockEncDisForPat"></span>
+                <span class="dot" [hidden]="patient.HasEncounter === 0 || shouldBlockEncountersForPatientLevel()"></span>
                 <span
                   [ngClass]="patient.Name === '<Blocked>' ? 'private' : ''"
                   [tooltip]="patient.Name === '<Blocked>' ? 'Private' : ''"
@@ -601,12 +602,12 @@
       </div>
       <!-- Encounter list for selected patient -->
       <div class="patientEncounterList">
-        @if (!this.blockEncDisForPat) {
+        @if (!shouldBlockEncountersForPatientLevel()) {
         <div
           class="encounterCountOfPatient"
-          [hidden]="isRecentShown || !hasCurrentEncounters || this.blockEncDisForPat"
+          [hidden]="isRecentShown || !hasCurrentEncounters || shouldBlockEncountersForPatientLevel()"
         >
-          <p class="EncLabel" [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
+          <p class="EncLabel" [hidden]="!hasCurrentEncounters || shouldBlockEncountersForPatientLevel()">
             {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
             {{ selectedPatient?.Name.replace(',', ', ') }}
           </p>
@@ -624,7 +625,7 @@
         }
         <div class="encountertableList" [hidden]="isRecentShown">
           @if(!firstPatientEncounter) {
-          <p class="encountermsg happy-text" [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat">
+          <p class="encountermsg happy-text" [hidden]="!results.Patients || selectedPatient || shouldBlockEncountersForPatientLevel()">
             Select a Patient to View Encounter Data
           </p>
           }

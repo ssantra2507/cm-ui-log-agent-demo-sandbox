@@ -182,10 +182,11 @@ describe('tab-actions (T12)', () => {
       expect(modalService.show).not.toHaveBeenCalled();
     });
 
-    it('blocks the lookup and dirties every row inline when the array is already invalid, without opening a dialog', () => {
+    it('still opens the lookup and dirties every row inline when the array is already invalid', () => {
       const array = buildTermArray(cv, 'date', [{ term: term(1), start: '', end: '04/01/2026', monthsBack: '' }]);
+      lookupResult = [];
       addLookedUpTerms(ctxFor(array));
-      expect(modalService.show).not.toHaveBeenCalled();
+      expect(modalService.show).toHaveBeenCalled();
       const row = array.at(0);
       expect(row.controls.start.touched).toBeTrue();
       expect(row.controls.start.dirty).toBeTrue();
