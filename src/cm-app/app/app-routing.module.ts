@@ -179,6 +179,11 @@ export const routes: Routes = [
     component: ReportCompileViewerComponent,
   },
   {
+    path: 'crystal-viewer',
+    loadComponent: () =>
+      import('src/cm-reporting/crystal/crystal-viewer.component').then((m) => m.CrystalViewerComponent),
+  },
+  {
     path: 'sched-report-download',
     component: SchedReportDownloadComponent,
   },

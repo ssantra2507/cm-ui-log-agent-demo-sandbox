@@ -12,6 +12,7 @@ import {
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import {
+  DictDisplayFields,
   DictFilter,
   DictLookupParameters,
   DictLookupResults,
@@ -71,6 +72,15 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
 
   @Input() fetch; /** Fetch all data rather then search column code/description */
   @Input() IndexExactMatch;
+
+  /**
+   * requestDisplayFields sets DictLookupParameters.DisplayFields on the lookup request itself
+   * (distinct from displayFields above, which only composes the display label). getDictionary
+   * otherwise hardcodes DisplayFields=DefaultValue. Needed for the provider lookup, where
+   * DisplayFields=ProviderLookup makes the OID come back as the ProvOID.
+   */
+  @Input() public requestDisplayFields: DictDisplayFields = null;
+
   /** getStyledText function to be local so that template can use it */
   protected getStyledText = getStyledText;
 
@@ -530,6 +540,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   private getDictionaryParameters(term: string, searchBy: string = 'Description'): DictLookupParameters {
     const inputs = term ? { Input: '[' + term.trim() } : {};
     const filter = this.filter ? { Filter: this.filter, FilterParameter: this.filterParameter } : {};
+    const displayFields = this.requestDisplayFields ? { DisplayFields: this.requestDisplayFields } : {};
     const functionCode = this.functionCode ? { FunctionCode: this.functionCode } : {};
     const searchIndices = this.searchIndices ? { SearchIndices: this.searchIndices } : {};
     const sortColumnDirection = this.sortColumnDirection ? { SortColumnDirection: this.sortColumnDirection } : {};
@@ -537,6 +548,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     return {
       ...inputs,
       ...filter,
+      ...displayFields,
       ...functionCode,
       ...searchIndices,
       ...sortColumnDirection,

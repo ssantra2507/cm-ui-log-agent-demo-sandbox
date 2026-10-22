@@ -84,13 +84,15 @@
     <div class="col-lg-6 mb-2">
       <div class="multiline-frame multi-height multi-margin dict-container">
         <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">* </span>Indicator</label>
-        <cm-dictionary
-          dictionary="IndicatorProfiles"
-          formControlName="indicator"
-          [readonly]="isIndicatorReadonly()"
-          [functionCode]="functionCode"
-          fieldLabelText="Indicator"
-        ></cm-dictionary>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            dictionary="IndicatorProfiles"
+            formControlName="indicator"
+            [readonly]="isIndicatorReadonly()"
+            [functionCode]="functionCode"
+            fieldLabelText="Indicator"
+          ></cm-dictionary>
+        </div>
       </div>
       @if (reportForm.get('indicator')?.invalid && submittedForm()) {
         <div class="text-invalid pt-2 ps-0 prompt-required-error">
