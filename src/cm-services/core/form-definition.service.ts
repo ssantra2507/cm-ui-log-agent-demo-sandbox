@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { FormArray } from '@angular/forms';
 import { SelectItem } from 'primeng/api';
 import {
   RDEService,
@@ -17,6 +18,7 @@ import {
   FocusDefnCriteriaOrigin,
   UserFormDefnRuleCondition,
   UserFormDefnLayoutDefaults,
+  ModelError,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject, firstValueFrom, forkJoin } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -38,6 +40,27 @@ import {
 } from 'src/cm-model/form-definition';
 import { SubSink } from 'subsink';
 import { AuthenticationService } from './authentication.service';
+
+/** The id property of a CATEGORICAL / RADIO GROUP option row. */
+export type OptionIdKey = 'Identifier' | 'RadioButtonID';
+/** Each option grid on a criteria row and the id property its rows carry. */
+const OPTION_ID_KEYS: ReadonlyArray<[string, OptionIdKey]> = [
+  ['CategoricalFields', 'Identifier'],
+  ['RadioGroups', 'RadioButtonID'],
+];
+/** What legacy's `CType(String, Integer)` accepts for an id the client allocated. */
+const INTEGER_PATTERN = /^\d+$/;
+
+/**
+ * A definition failed the pre-save data check (legacy `FinalDataCheck`). Raised on the client before any
+ * request is made, so nothing about it reaches the server unless the caller logs it.
+ */
+export class FinalDataCheckError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'FinalDataCheckError';
+  }
+}
 
 /** Payload for definition update notifications across pills */
 export interface DefinitionUpdatedPayload {
@@ -445,6 +468,119 @@ export class FormDefinitionService {
   public ReturnMax(fieldsData) {
     const maxFieldID: number = fieldsData?.reduce((max, obj) => Math.max(max, obj?.FieldID ?? 0), 0);
     return maxFieldID + 1;
+  }
+
+  /**
+   * The next CATEGORICAL `Identifier` / RADIO GROUP `RadioButtonID` for one field's option grid — the
+   * highest integer id already in the grid + 1, as legacy `GetNextCategoricalID` / `GetNextRadioButtonID`
+   * allocate it client-side (`Focus/UserFormDefinition.vb:17704`, `:17732`). Cache stores the id verbatim
+   * (`mmUserFormDefn2.MAC:835`, `:893`) and never allocates one, so a row without it persists blank.
+   * @param options the grid's option rows
+   * @param idKey the id property on those rows
+   */
+  public nextOptionId(options: Array<Record<string, unknown>>, idKey: OptionIdKey): string {
+    const maxId = (options ?? []).reduce((max, option) => {
+      const id = String(option?.[idKey] ?? '').trim();
+      return INTEGER_PATTERN.test(id) ? Math.max(max, Number(id)) : max;
+    }, 0);
+    return String(maxId + 1);
+  }
+
+  /**
+   * Gives every CATEGORICAL / RADIO GROUP option that has no id one before the save is built — legacy values
+   * the hidden id column the moment a row is entered, so it never reaches `FinalDataCheck` blank. Definitions
+   * saved from here before the editors allocated ids carry blank ones in `^MIDFD`; without this they could
+   * never be saved again, because the id is not on screen for the user to correct.
+   * @param fieldsTab the Fields tab's criteria rows
+   */
+  public assignMissingOptionIds(fieldsTab: FormArray): void {
+    for (const row of fieldsTab?.controls ?? []) {
+      for (const [arrayKey, idKey] of OPTION_ID_KEYS) {
+        const options = row.get(arrayKey) as FormArray;
+        for (const option of options?.controls ?? []) {
+          const id = option.get(idKey);
+          if (id && String(id.value ?? '').trim() === '') {
+            id.setValue(this.nextOptionId(options.getRawValue(), idKey), { emitEvent: false });
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * The integer conversions legacy `FinalDataCheck` makes on the definition before `UserFormDefnSet`
+   * (`Focus/UserFormDefinition.vb:9496-9500`, `:9548-9570`). There a value that is not an integer throws
+   * `Conversion from string "" to type 'Integer' is not valid` and the save stops; JavaScript's `Number('')`
+   * is `0` and throws nothing, so the same value would otherwise go to the server unchecked.
+   * @param definition the save payload `saveFocusDefinition` built
+   * @throws FinalDataCheckError on the first value that is not an integer
+   */
+  public finalDataCheck(definition: FocusCriteriaDefn): void {
+    for (const row of definition?.Criteria ?? []) {
+      const fieldName = row?.Criteria ?? '';
+      const fieldID = String(row?.FieldID ?? '').trim();
+      // Legacy converts the Field ID only when the cell is valued (`:9496`).
+      if (fieldID !== '' && !INTEGER_PATTERN.test(fieldID)) {
+        throw new FinalDataCheckError(`Field "${fieldName}" has an invalid Field ID "${fieldID}".`);
+      }
+      switch (row?.ResponseValidation?.Name?.toUpperCase()) {
+        case 'CATEGORICAL':
+          for (const option of row.CategoricalFields ?? []) {
+            // Legacy converts the Identifier only for an option with a Coded Value (`:9550`).
+            if (String(option?.CodedValue ?? '') !== '' && !INTEGER_PATTERN.test(String(option?.Identifier ?? '').trim())) {
+              throw new FinalDataCheckError(
+                `Categorical field "${fieldName}", coded value "${option.CodedValue}", has an invalid Identifier "${option?.Identifier ?? ''}".`
+              );
+            }
+          }
+          break;
+        case 'RADIO GROUP':
+          for (const option of row.RadioGroups ?? []) {
+            if (!INTEGER_PATTERN.test(String(option?.RadioButtonID ?? '').trim())) {
+              throw new FinalDataCheckError(
+                `Radio group field "${fieldName}", button "${option?.RadioButtonLabel ?? ''}", has an invalid Radio Button ID "${option?.RadioButtonID ?? ''}".`
+              );
+            }
+          }
+          break;
+      }
+    }
+  }
+
+  /**
+   * Writes a failure from preparing a definition save to the server `ErrorLog` — the call legacy
+   * `MidasErrors.ProcessError` makes from the `Catch` in `FinalDataCheck` (`Focus/UserFormDefinition.vb:9916`).
+   * @param error what was thrown
+   * @param functionCode the definition's function code (FD / ESD / RDE…), legacy's `FuncCode`
+   * @returns the Error Log # the server allocated
+   */
+  public logSaveError(error: unknown, functionCode: MidasFunctions): Observable<number> {
+    const err = error instanceof Error ? error : new Error(String(error));
+    const entry: ModelError = {
+      DateTime: new Date().toISOString(),
+      UserOID: this.authenticationService.getUser()?.OID || 0,
+      SessionID: this.authenticationService.getSessionId() || 0,
+      ErrorID: 0,
+      PatientOID: 0,
+      EncounterOID: 0,
+      EpisodeOID: 0,
+      FuncCode: functionCode,
+      WorkstationInfo: `${window.location.hostname}, ${navigator.platform}`,
+      ContextInfo: 'Runtime Error',
+      OtherInfo: 'FormDefinitionService.finalDataCheck',
+      Message: err.message || 'NA',
+      InnerException: 'NA',
+      Source: err.name || 'NA',
+      Queued: false,
+      StackTrace: err.stack || 'NA',
+      AuthenticationSource: this.authenticationService.getUser()?.Name || 'NA',
+      APIUrlInfo: 'NA',
+      BrowserInfo: navigator.userAgent,
+      DeviceInfo: `${navigator.platform}, ${window.screen.width}x${window.screen.height}`,
+      StatusCode: 0,
+      ProductInfo: 'CMANGULAR',
+    };
+    return this.coreservice.saveErrorEntry(entry);
   }
 
   /**

@@ -54,6 +54,8 @@ import {
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
 import { BehaviorSubject, Observable, Operator, Subject, async, of, throwError } from 'rxjs';
+import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { FinalDataCheckError } from 'src/cm-services/core/form-definition.service';
 import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -7027,6 +7029,200 @@ describe('FormDefinitionComponent', () => {
           expect(toast).not.toHaveBeenCalled();
         });
       });
+    });
+  });
+
+  // ====== reportSaveError ======
+  describe('reportSaveError', () => {
+    let logResult: Subject<number>;
+    let openMessage: jasmine.Spy;
+    let modal: { content: { message: string }; hide: () => void };
+
+    beforeEach(() => {
+      logResult = new Subject<number>();
+      spyOn(formDefinitionService, 'logSaveError').and.returnValue(logResult.asObservable());
+      spyOn(console, 'error');
+      openMessage = spyOn(component, 'openMessage').and.callFake((_title, message) => {
+        modal = { content: { message }, hide: () => undefined };
+        component.messageRef = modal as any;
+        return of(undefined) as any;
+      });
+    });
+
+    it('opens the error message before the log call answers', () => {
+      component['reportSaveError'](new Error('bad id'));
+      expect(openMessage).toHaveBeenCalledTimes(1);
+      expect(openMessage.calls.mostRecent().args[0]).toBe('An error has occurred.');
+      expect(modal.content.message).toContain('Error: bad id');
+      expect(modal.content.message).not.toContain('Error Log #');
+      expect(formDefinitionService.logSaveError).toHaveBeenCalled();
+    });
+
+    it('adds the Error Log # to the open message when the log call returns', () => {
+      component['reportSaveError'](new Error('bad id'));
+      logResult.next(65737);
+      expect(modal.content.message).toContain('Error Log #: 65737');
+    });
+
+    it('is not cancelled by the component teardown', () => {
+      component['reportSaveError'](new Error('bad id'));
+      component['subSink'].unsubscribe();
+      logResult.next(65737);
+      expect(modal.content.message).toContain('Error Log #: 65737');
+    });
+
+    it('keeps the message without a log number when the log call fails', () => {
+      component['reportSaveError'](new Error('bad id'));
+      logResult.error(new Error('log down'));
+      expect(modal.content.message).toContain('Error: bad id');
+      expect(modal.content.message).not.toContain('Error Log #');
+    });
+
+    it('does not write the number into a message opened after it', () => {
+      component['reportSaveError'](new Error('bad id'));
+      const first = modal;
+      component.openMessage('Other', 'other text', MessageIcon.info);
+      logResult.next(65737);
+      expect(first.content.message).toContain('Error Log #: 65737');
+      expect(modal.content.message).toBe('other text');
+    });
+
+    it('escapes markup in the error text', () => {
+      component['reportSaveError'](new Error('<img src=x>'));
+      expect(modal.content.message).toContain('&lt;img src=x&gt;');
+    });
+
+    it('reports a thrown value that is not an Error by its text', () => {
+      component['reportSaveError']('boom');
+      expect(modal.content.message).toContain('Error: boom');
+    });
+
+    it('names the definition and its function code', () => {
+      component.functionCode = MidasFunctions.ESD;
+      spyOnProperty(component, 'displayName', 'get').and.returnValue(' <b>UF</b> ');
+      component['reportSaveError'](new Error('bad id'));
+      expect(modal.content.message).toContain('Function: &lt;b&gt;UF&lt;/b&gt; (ESD)');
+    });
+
+    it('shows an empty function code when none is set', () => {
+      component.functionCode = undefined;
+      component['reportSaveError'](new Error('bad id'));
+      expect(modal.content.message).toMatch(/Function: .* \(\)/);
+    });
+
+    it('passes the function code to the log call', () => {
+      component.functionCode = MidasFunctions.FD;
+      const error = new Error('bad id');
+      component['reportSaveError'](error);
+      expect(formDefinitionService.logSaveError).toHaveBeenCalledWith(error, MidasFunctions.FD);
+    });
+
+    it('leaves the message alone when the log call returns no number', () => {
+      component['reportSaveError'](new Error('bad id'));
+      const before = modal.content.message;
+      logResult.next(0);
+      expect(modal.content.message).toBe(before);
+    });
+
+    it('does not fail when no modal reference was kept', () => {
+      openMessage.and.callFake(() => {
+        component.messageRef = undefined;
+        return of(undefined) as any;
+      });
+      component['reportSaveError'](new Error('bad id'));
+      expect(() => logResult.next(65737)).not.toThrow();
+    });
+
+    it('writes only a failed log call to the console', () => {
+      const logError = new Error('log down');
+      component['reportSaveError'](new Error('bad id'));
+      expect(console.error).not.toHaveBeenCalled();
+      logResult.error(logError);
+      expect(console.error).toHaveBeenCalledOnceWith(logError);
+    });
+  });
+
+  // ====== performSave — pre-save data check ======
+  describe('performSave data check', () => {
+    let saveData: FocusCriteriaDefn;
+
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'show');
+      spyOn(component['spinner'], 'hide');
+      component.theData = { OID: 1, Name: 'Loaded', Draft: false, LockID: 0, LockMessage: '', StandardFileNumber: '0' };
+      component.rulesTabData = [];
+      component.formOID = 1;
+      component['saveAnCancelStatus'] = false;
+      saveData = { ...component.theData, Name: 'Built' } as FocusCriteriaDefn;
+      spyOn(formDefinitionService, 'assignMissingOptionIds');
+      spyOn(formDefinitionService, 'saveFocusDefinition').and.returnValue(saveData);
+      spyOn(formDefinitionService, 'finalDataCheck');
+      spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
+      spyOn(formDefinitionService, 'GetSaveddata').and.returnValue(of({ OID: 1 } as FocusCriteriaDefn));
+      spyOn(component as any, 'saveAndContinueMessage');
+      spyOn(component as any, 'logSaveAccess');
+      spyOn(component as any, 'reportSaveError');
+    });
+
+    it('fills missing option ids on the Fields tab before building the payload', () => {
+      const order: string[] = [];
+      (formDefinitionService.assignMissingOptionIds as jasmine.Spy).and.callFake(() => order.push('assign'));
+      (formDefinitionService.saveFocusDefinition as jasmine.Spy).and.callFake(() => {
+        order.push('build');
+        return saveData;
+      });
+      component['performSave']();
+      expect(formDefinitionService.assignMissingOptionIds).toHaveBeenCalledWith(component.theForm.get('fieldsTab') as FormArray);
+      expect(order).toEqual(['assign', 'build']);
+    });
+
+    it('checks the built payload and sends it when the check passes', () => {
+      component['performSave']();
+      expect(formDefinitionService.finalDataCheck).toHaveBeenCalledWith(saveData);
+      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalledWith(saveData);
+      expect(component.theData).toBe(saveData);
+      expect(component['reportSaveError']).not.toHaveBeenCalled();
+    });
+
+    it('sends the checked payload on Save & continue too', () => {
+      component['saveAnCancelStatus'] = true;
+      component['performSave']();
+      expect(formDefinitionService.GetSaveddata).toHaveBeenCalledWith(saveData);
+    });
+
+    it('stops the save and reports a failed data check', () => {
+      const error = new FinalDataCheckError('Radio group field "radio21", button "Yes", has an invalid Radio Button ID "".');
+      (formDefinitionService.finalDataCheck as jasmine.Spy).and.throwError(error);
+      component['pendingPreviewAfterSave'] = true;
+
+      component['performSave']();
+
+      expect(component['reportSaveError']).toHaveBeenCalledWith(error);
+      expect(formDefinitionService.setRdeUserFormData).not.toHaveBeenCalled();
+      expect(formDefinitionService.GetSaveddata).not.toHaveBeenCalled();
+      expect(component['logSaveAccess']).not.toHaveBeenCalled();
+      expect(component['spinner'].show).not.toHaveBeenCalled();
+      expect(component['pendingPreviewAfterSave']).toBeFalse();
+      expect(component.theData.Name).toBe('Loaded');
+    });
+
+    it('stops the save when building the payload throws', () => {
+      const error = new TypeError('boom');
+      (formDefinitionService.saveFocusDefinition as jasmine.Spy).and.throwError(error);
+      component['performSave']();
+      expect(component['reportSaveError']).toHaveBeenCalledWith(error);
+      expect(formDefinitionService.finalDataCheck).not.toHaveBeenCalled();
+      expect(formDefinitionService.setRdeUserFormData).not.toHaveBeenCalled();
+    });
+
+    it('stops the save when filling option ids throws', () => {
+      const error = new Error('no grid');
+      (formDefinitionService.assignMissingOptionIds as jasmine.Spy).and.throwError(error);
+      component['performSave']();
+      expect(component['reportSaveError']).toHaveBeenCalledWith(error);
+      expect(formDefinitionService.saveFocusDefinition).not.toHaveBeenCalled();
+      expect(formDefinitionService.setRdeUserFormData).not.toHaveBeenCalled();
     });
   });
 });
