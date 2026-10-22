@@ -1079,21 +1079,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     viewFunction: MidasFunctions
   ): boolean {
     let returnTabStatus: boolean = null;
-    // Check worklist securities if user launched from worklist
-    if (midasUser.WorklistFunctionsObj && this.cameFromWorklist) {
-      if (midasUser.WorklistFunctionsObj.hasOwnProperty(editFunction)) {
-        returnTabStatus = false;
-      } else if (midasUser.WorklistFunctionsObj.hasOwnProperty(viewFunction)) {
-        returnTabStatus = true;
-      }
-    }
-    // Check entry/inquiry securities, if not already set via worklist priority access
-    if (returnTabStatus === null) {
-      if (midasUser.AuthFunctionsObj.hasOwnProperty(editFunction)) {
-        returnTabStatus = false;
-      } else if (midasUser.AuthFunctionsObj.hasOwnProperty(viewFunction)) {
-        returnTabStatus = true;
-      }
+    // Matches .Net HasAppropriateSecurity: when launched from the worklist, the user's access is the union of
+    // worklist and entry/inquiry securities, so entry access from either source wins over inquiry access.
+    const checkWorklist = !!midasUser.WorklistFunctionsObj && this.cameFromWorklist;
+    const hasSecurity = (functionCode: MidasFunctions): boolean =>
+      midasUser.AuthFunctionsObj.hasOwnProperty(functionCode) ||
+      (checkWorklist && midasUser.WorklistFunctionsObj.hasOwnProperty(functionCode));
+    if (hasSecurity(editFunction)) {
+      returnTabStatus = false;
+    } else if (hasSecurity(viewFunction)) {
+      returnTabStatus = true;
     }
     // If user has no access set to read-only and hide tab altogether if a non-required tab.
     if (returnTabStatus === null) {
