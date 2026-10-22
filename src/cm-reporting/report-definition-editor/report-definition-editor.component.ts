@@ -548,12 +548,20 @@ export class ReportDefinitionEditorComponent
     routeName: string
   ): void {
     if (stored?.report) {
-      // Verify that stored data matches current route to prevent pill state bleed
+      // Verify that stored data matches current route to prevent pill state bleed — but ONLY when the
+      // route actually names a saved report. `routeName` is forced to '' for every "New Report" draft
+      // (`isNewReportDraft` above collapses it, even though `initializePill`/`getStoredData` already
+      // matched THIS specific draft via its own unique `routeParam` UUID) — it never gains a real name
+      // until Save (`updateIdentity`). So a draft whose name WAS confirmed locally (`storedName` non-empty)
+      // against a route that never carries one (`routeName` empty) used to fail this check and fall
+      // through to a fresh load, discarding the confirmed draft's canvas state on every pill switch back
+      // to it. `!routeName` alone is safe here: the draft's own uniqueness was already settled upstream by
+      // its UUID-keyed pill lookup, not by this name comparison.
       const storedName = stored.report.Name || '';
       const currentRouteName = routeName.toUpperCase();
       const storedRouteName = storedName.toUpperCase();
 
-      if (storedRouteName === currentRouteName || (!routeName && !storedName)) {
+      if (!routeName || storedRouteName === currentRouteName) {
         // Launch path 6 — restore from the pill, REUSING the held lock id. A re-fetch here would take a second
         // lock on a record this session already holds.
         this.restoreFromStorage(stored);
@@ -729,6 +737,7 @@ export class ReportDefinitionEditorComponent
             return;
           }
           this.theData = ensureItemIdentity(report, this.tempOidFactory);
+          this.resyncTempOid(this.theData);
           this.applyLoadedDefinition(reacquire);
         },
         error: (error: unknown) => {
@@ -846,6 +855,7 @@ export class ReportDefinitionEditorComponent
     this.secureComments = !!stored.secureComments;
     this.secureOverride = !!stored.secureOverride;
     this.theData = ensureItemIdentity(stored.report, this.tempOidFactory);
+    this.resyncTempOid(this.theData);
     this.includeModules = stored.includeModules ?? true;
     this.includeDictionaries = !!stored.includeDictionaries;
     this.criteriaEdited = !!stored.criteriaEdited;
@@ -1590,6 +1600,30 @@ export class ReportDefinitionEditorComponent
   nextTempOid(): number {
     this.tempOid -= 1;
     return this.tempOid;
+  }
+
+  /**
+   * Re-seeds the temp-OID counter below every identifier already present in `report` — load / restore's
+   * missing half of `ensureItemIdentity`. `tempOid` is a plain instance field, never part of
+   * `getDataToStore()` (it is purely a this-session minting counter, not persisted state); a pill that still
+   * carries unsaved items (negative OIDs minted before the pill was switched away from) restores those OIDs
+   * verbatim via `ensureItemIdentity` (it only fills in an OID that is 0 — never re-seeds the counter from
+   * what is already there). On a component instance whose `tempOid` is still at its initial 0 (a fresh
+   * instance, or simply one that minted nothing yet this session), the very next `nextTempOid()` call then
+   * mints an OID that COLLIDES with one already in `ReportItems` — two items end up sharing one OID, and
+   * `tabularColumns`'/`itemsIn`'s identity lookups (plain `Array.find`/`filter` by OID) silently resolve to
+   * whichever of the two comes first in the array, pairing a label with a stale, unrelated item's data
+   * (`ReportDefinitionEditorPillState` doc comment, `theData` assignment sites below).
+   */
+  private resyncTempOid(report: ReporTrackReport): void {
+    const ids: number[] = [0];
+    (report?.ReportItems ?? []).forEach((item) => {
+      ids.push(item?.OID ?? 0, item?.AssociatedReportItemOID ?? 0, item?.ContainerReportItemOID ?? 0);
+    });
+    (report?.Parameters ?? []).forEach((param) => {
+      ids.push(param?.OID ?? 0, param?.ContainerParameterOID ?? 0);
+    });
+    this.tempOid = Math.min(this.tempOid, ...ids);
   }
 
   // ---------------------------------------------------------------------------------------------------------------
