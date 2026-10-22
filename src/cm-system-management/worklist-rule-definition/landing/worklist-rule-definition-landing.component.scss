@@ -15,6 +15,85 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
+// "Search by assignee" typeahead — own wrapper and popover only, no Alloy internals styled.
+.assignee-search {
+  position: relative;
+  min-width: 275px;
+}
+
+.assignee-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 1000;
+  width: 100%;
+  background: var(--alloy-alias-color-background-light);
+  border: 1px solid var(--alloy-alias-color-border-default);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+// Prototype list: one row per assignee — name left (truncated), rule count right.
+.assignee-list {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.assignee-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--alloy-alias-color-text-default);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover,
+  &:focus-visible,
+  &.selected {
+    background: var(--alloy-alias-color-background-primary-light);
+  }
+}
+
+.assignee-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assignee-rules {
+  flex-shrink: 0;
+  color: var(--alloy-alias-color-text-subtle);
+  font-size: 11px;
+}
+
+// "Active filters:" row (the chips themselves are Alloy's).
+.active-filters {
+  margin-bottom: 16px;
+}
+
+.active-filters-label {
+  color: var(--alloy-alias-color-text-subtle);
+  font-size: 13px;
+}
+
+// A filter is applied: the assignee box and the Filters button take the primary tint (prototype). Done by setting the
+// design-system custom properties these two components already read — on our own elements, no Alloy internals targeted.
+.filter-active {
+  --alloy-alias-color-background-light: var(--alloy-alias-color-background-primary-subtle);
+  --alloy-alias-color-border-default: var(--alloy-alias-color-border-primary-default);
+  --alloy-alias-color-text-default: var(--alloy-alias-color-text-primary-default);
+  --alloy-comp-color-action-secondarycta-background-default: var(--alloy-alias-color-background-primary-subtle);
+  --alloy-comp-color-action-secondarycta-border-default: var(--alloy-alias-color-border-primary-default);
+  --alloy-comp-color-action-secondarycta-text-default: var(--alloy-alias-color-text-primary-default);
+}
+
 .filters-section {
   padding: 16px;
 }

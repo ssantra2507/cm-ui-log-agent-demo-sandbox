@@ -1,11 +1,15 @@
 import { DictLookupResults, WorklistRuleDefinitionService } from 'projects/cm-midas-api';
 import {
+  assigneeRulesText,
+  buildWorklistRuleFilterParameter,
   isActiveWorklistRuleRow,
   stashWorklistRuleCopy,
   stashWorklistRulePreLoad,
   takeWorklistRuleCopy,
   takeWorklistRulePreLoad,
+  toWorklistAssignees,
   toWorklistRuleRows,
+  worklistAssigneeParameters,
   WORKLIST_RULE_LIST_COLUMNS,
   WORKLIST_RULE_LIST_DICT,
   WORKLIST_RULE_TYPE_FILTER_OPTIONS,
@@ -38,6 +42,12 @@ describe('worklist-rule-definition-listing', () => {
       expect(p.FilterParameter).toBe('^');
     });
 
+    it('sends the Name index for an unsearched list (the default index returns every rule twice) and none for a typed term', () => {
+      expect(worklistRuleListParameters('', 25).SearchIndices).toBe('Name');
+      expect(worklistRuleListParameters('?', 25).SearchIndices).toBe('Name');
+      expect('SearchIndices' in worklistRuleListParameters('falls', 25)).toBeFalse();
+    });
+
     it('never sends a FunctionCode (it made the server return the default columns)', () => {
       expect('FunctionCode' in worklistRuleListParameters('', 25)).toBeFalse();
     });
@@ -48,29 +58,77 @@ describe('worklist-rule-definition-listing', () => {
     expect(WORKLIST_RULE_TYPE_FILTER_OPTIONS.map((o) => o.text)).toEqual(['All types', 'Worklist', 'Focus', 'Patient Tracking']);
   });
 
-  it('shows Name, Code, Type, Monitoring, Status, Last Modified — no Assignee column', () => {
-    expect(WORKLIST_RULE_LIST_COLUMNS.map((c) => c.header)).toEqual(['Name', 'Code', 'Type', 'Monitoring', 'Status', 'Last Modified']);
+  it('shows Name, Code, Type, Assignee, Monitoring, Status, Last Modified (the Assignee column rides the assignee filter)', () => {
+    expect(WORKLIST_RULE_LIST_COLUMNS.map((c) => c.header)).toEqual([
+      'Name',
+      'Code',
+      'Type',
+      'Assignee',
+      'Monitoring',
+      'Status',
+      'Last Modified',
+    ]);
+  });
+
+  describe('assignee filter', () => {
+    it('appends the assignee OID as piece 3 of FilterParameter, and only when one is picked', () => {
+      expect(buildWorklistRuleFilterParameter({ type: 'W', status: 'Active', assigneeOid: 65 })).toBe('W^Active^65');
+      expect(buildWorklistRuleFilterParameter({ type: '', status: '', assigneeOid: 65 })).toBe('^^65');
+      expect(buildWorklistRuleFilterParameter({ type: 'W', status: 'Active' })).toBe('W^Active');
+      expect(buildWorklistRuleFilterParameter({ type: '', status: '', assigneeOid: 0 })).toBe('^');
+    });
+
+    it('sends the picked assignee through the list lookup', () => {
+      expect(worklistRuleListParameters('', 25, { type: '', status: '', assigneeOid: 8 }).FilterParameter).toBe('^^8');
+    });
+
+    it('looks assignees up on WorklistAssignees / WorklistAssignee, indexed on Name', () => {
+      expect(worklistAssigneeParameters(' Sm ')).toEqual(
+        jasmine.objectContaining({ DisplayFields: 'WorklistAssignee', SearchIndices: 'Name', Input: 'Sm' })
+      );
+    });
+
+    it('maps the assignee lookup to OID / trimmed name / rule count and drops blanks', () => {
+      const response = {
+        Results: {
+          Dict: [
+            { OID: '8', DisplayValue: 'Smith,Sally ', Assignee: 'Smith,Sally ', Rules: '1' },
+            { OID: '65', DisplayValue: 'Theodore,Lois', Assignee: 'Theodore,Lois', Rules: '27' },
+            { OID: '0', DisplayValue: '', Assignee: '', Rules: '3' },
+          ],
+        },
+      } as unknown as DictLookupResults;
+      expect(toWorklistAssignees(response)).toEqual([
+        { OID: 8, Name: 'Smith,Sally', Rules: 1 },
+        { OID: 65, Name: 'Theodore,Lois', Rules: 27 },
+      ]);
+    });
+
+    it('words the rule count', () => {
+      expect(assigneeRulesText(1)).toBe('1 rule');
+      expect(assigneeRulesText(3)).toBe('3 rules');
+    });
   });
 
   it('maps the verified response by header name, not position', () => {
     const response = {
       WorkID: 7,
-      ColumnHeaders: ['Name', 'Code', 'Type', 'Monitoring', 'Status', 'Last Modified'],
+      ColumnHeaders: ['Name', 'Code', 'Type', 'Assignee', 'Monitoring', 'Status', 'Last Modified'],
       Results: {
         Dict: [
           // Key order deliberately differs from the header order.
-          { 'Last Modified': '9/28/2026', Status: 'Active', OID: '209125', DisplayValue: 'ASHMEDWORK', Code: '2414', Name: 'ASHMEDWORK', Monitoring: 'Module', Type: 'Worklist' },
+          { 'Last Modified': '9/28/2026', Status: 'Active', OID: '209125', DisplayValue: 'ASHMEDWORK', Code: '2414', Name: 'ASHMEDWORK', Monitoring: 'Module', Type: 'Worklist', Assignee: 'ash,emp' },
         ],
       },
     } as unknown as DictLookupResults;
     expect(toWorklistRuleRows(response)).toEqual([
-      { OID: 209125, Name: 'ASHMEDWORK', Code: '2414', Type: 'Worklist', Monitoring: 'Module', Status: 'Active', LastModified: '9/28/2026' },
+      { OID: 209125, Name: 'ASHMEDWORK', Code: '2414', Type: 'Worklist', Assignee: 'ash,emp', Monitoring: 'Module', Status: 'Active', LastModified: '9/28/2026' },
     ]);
   });
 
   it('uses the first page headers for a page response that omits them, and blank Monitoring renders a dash', () => {
-    const page = { Results: { Dict: [{ OID: '5', Name: 'P1', Code: 'P1', Type: 'Patient Tracking', Monitoring: '', Status: '', 'Last Modified': '' }] } } as unknown as DictLookupResults;
-    const [row] = toWorklistRuleRows(page, ['Name', 'Code', 'Type', 'Monitoring', 'Status', 'Last Modified']);
+    const page = { Results: { Dict: [{ OID: '5', Name: 'P1', Code: 'P1', Type: 'Patient Tracking', Assignee: '', Monitoring: '', Status: '', 'Last Modified': '' }] } } as unknown as DictLookupResults;
+    const [row] = toWorklistRuleRows(page, ['Name', 'Code', 'Type', 'Assignee', 'Monitoring', 'Status', 'Last Modified']);
     expect(row.Type).toBe('Patient Tracking');
     expect(WORKLIST_RULE_LIST_COLUMNS.find((c) => c.field === 'Monitoring')?.value?.(row)).toBe('—');
   });

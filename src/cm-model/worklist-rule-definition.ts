@@ -20,6 +20,17 @@ export type WorklistRuleTypeCode = '' | 'W' | 'F' | 'P';
 export interface WorklistRuleListFilters {
   type: WorklistRuleTypeCode;
   status: string;
+  /** The assignee's OID (piece 3 of `FilterParameter`); absent / 0 = every assignee. */
+  assigneeOid?: number;
+}
+
+/** One entry of the "Search by assignee" dropdown (`WorklistAssignees` / `WorklistAssignee` lookup). */
+export interface WorklistRuleAssignee {
+  OID: number;
+  /** "Last,First" as the lookup returns it, trimmed. */
+  Name: string;
+  /** How many rules the assignee owns. */
+  Rules: number;
 }
 
 /**
@@ -32,6 +43,8 @@ export interface WorklistRuleListRow {
   Code: string;
   /** Worklist / Focus / Patient Tracking. */
   Type: string;
+  /** The rule's assignee ("Last,First"), blank when unassigned. */
+  Assignee: string;
   /** Registrant / Encounter / Module / Multiples / blank. */
   Monitoring: string;
   /** Active / Inactive / blank. */
@@ -45,6 +58,7 @@ export interface WorklistRuleDefinitionLandingStorageEntity extends PillEntity {
   search?: string;
   filterType?: WorklistRuleTypeCode;
   filterStatus?: string;
+  filterAssignee?: WorklistRuleAssignee | null;
   page?: number;
   pageSize?: number;
   sort?: { field: string; order: 1 | -1 | null } | null;
