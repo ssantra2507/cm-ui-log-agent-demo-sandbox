@@ -56,13 +56,16 @@
                   formControlName="Code"
                   [maxlength]="15"
                   [readonly]="!codeEditable()"
-                  [cmclass]="(codeInvalid() && submittedInvalid) || codeDuplicateFound() ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [cmclass]="(codeInvalid() && submittedInvalid) || codeHasDuplicateError() ? 'form-icon-field-invalid' : 'form-icon-field'"
                   (onblur)="onCodeBlur()"
                 ></cm-text>
                 <!-- AB#1783026: the duplicate-Code error shows as soon as onCodeBlur finds one, the same
                      "non-required errors don't wait for submit" convention Utilities.hasError already
-                     applies everywhere else — Required still waits for a Confirm attempt like before. -->
-                @if (codeDuplicateFound()) {
+                     applies everywhere else — Required still waits for a Confirm attempt like before.
+                     codeHasDuplicateError() (not the raw codeDuplicateFound() signal) so this self-clears
+                     the instant the value changes out from under it — e.g. applyProfileDetail() setting a
+                     different, valid Code back from the "Indicator profile detail" modal's own Apply. -->
+                @if (codeHasDuplicateError()) {
                 <span class="text-invalid d-block ipd-inline-header__error">Code already exists</span>
                 } @else if (codeInvalid() && submittedInvalid) {
                 <span class="text-invalid d-block ipd-inline-header__error">Required</span>

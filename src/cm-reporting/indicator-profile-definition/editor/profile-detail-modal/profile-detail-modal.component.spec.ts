@@ -88,6 +88,37 @@ describe('ProfileDetailModalComponent', () => {
       component.ngOnInit();
       expect(component['form'].disabled).toBeFalse();
     });
+
+    // AB#1783026 follow-up: this modal opens with whatever Code the inline header currently holds —
+    // which may already be a known duplicate the header's own check flagged. ngOnInit must run its own
+    // fresh check immediately rather than trusting that incoming value as pre-verified, so the modal's
+    // own inline error reflects the true status the instant it renders, not only after a later blur.
+    it('should run a fresh duplicate check against the incoming Code immediately', () => {
+      component.code = 'PROF-99';
+      component.ngOnInit();
+      expect(profileServiceMock.codeDuplicate).toHaveBeenCalledWith('PROF-99', component.profileOID);
+    });
+
+    it('should show the duplicate error immediately when the incoming Code is already a duplicate', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(of('Some Other Profile'));
+      component.code = 'PROF-99';
+      component.ngOnInit();
+      expect(component['codeDuplicateFound']()).toBeTrue();
+      expect(component['form'].get('Code')?.hasError('duplicateCode')).toBeTrue();
+    });
+
+    it('should not call codeDuplicate when the incoming Code is empty', () => {
+      component.code = '';
+      component.ngOnInit();
+      expect(profileServiceMock.codeDuplicate).not.toHaveBeenCalled();
+    });
+
+    it('should not call codeDuplicate when isInquiry is true', () => {
+      component.code = 'PROF-99';
+      component.isInquiry = true;
+      component.ngOnInit();
+      expect(profileServiceMock.codeDuplicate).not.toHaveBeenCalled();
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -190,12 +221,37 @@ describe('ProfileDetailModalComponent', () => {
       expect(component.result).toBeNull();
     });
 
-    it('should do nothing while duplicateWarning() is true, even though canApply() is true', () => {
+    // onApply()'s own guard does not special-case an already-true duplicateWarning() — clicking Apply
+    // while the "This term already exists" prompt is showing simply re-runs the name-duplicate check
+    // fresh (the same check that set duplicateWarning() in the first place), same as any other Apply
+    // click. It is that fresh result, not the pre-existing flag, that decides what happens next.
+    it('should re-run the name duplicate check (not simply refuse) when Apply is clicked while duplicateWarning() is already true', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      component.name = 'Old name';
+      component.code = 'PROF-01';
       component.ngOnInit();
+      component['form'].get('Name')?.setValue('A Valid Name');
       component['duplicateWarning'].set(true);
       component['onApply']();
+      expect(profileServiceMock.nameDuplicate).toHaveBeenCalledWith('A Valid Name', component.profileOID);
+      expect(component['duplicateWarning']()).toBeTrue();
       expect(modalRefMock.hide).not.toHaveBeenCalled();
       expect(component.result).toBeNull();
+    });
+
+    // If that fresh check no longer finds a duplicate (e.g. it was resolved some other way in the
+    // meantime), Apply proceeds and finishes — duplicateWarning() being true a moment ago does not, by
+    // itself, block anything once the check re-resolves clean.
+    it('should proceed to finish when the re-run name duplicate check no longer finds a duplicate', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of(''));
+      component.name = 'Old name';
+      component.code = 'PROF-01';
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('A Valid Name');
+      component['duplicateWarning'].set(true);
+      component['onApply']();
+      expect(modalRefMock.hide).toHaveBeenCalled();
+      expect(component.result?.name).toBe('A Valid Name');
     });
 
     // Name trims valid but another control is invalid (e.g. ProfileTitle over max length) — blocks Apply.
@@ -322,8 +378,12 @@ describe('ProfileDetailModalComponent', () => {
     });
 
     it('should do nothing when Code matches the last-checked value (no re-check on a repeat blur)', () => {
+      // AB#1783026 follow-up: ngOnInit() itself now runs one check against the incoming Code (see its
+      // own describe block below) — that call is the first; this asserts a SECOND, repeat blur of the
+      // same already-checked value does not trigger a second one.
       component.code = 'PROF-01';
       component.ngOnInit();
+      profileServiceMock.codeDuplicate.calls.reset();
       component['onCodeBlur']();
       expect(profileServiceMock.codeDuplicate).not.toHaveBeenCalled();
     });
@@ -385,6 +445,34 @@ describe('ProfileDetailModalComponent', () => {
       component['onApply']();
       expect(modalRefMock.hide).not.toHaveBeenCalled();
       expect(component.result).toBeNull();
+    });
+
+    // The exact scenario reported: a duplicate Code is typed and Apply is clicked directly, with NO
+    // prior manual blur of the Code field. onApply's own explicit re-check (via onCodeBlur's callback)
+    // must still catch it — relying on a blur having already run is exactly the bug this closes.
+    it('should block Apply on a duplicate Code even when onCodeBlur never ran first', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(of('Some Other Profile'));
+      component.name = 'Existing Profile';
+      component.ngOnInit();
+      component['form'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onApply']();
+      expect(profileServiceMock.codeDuplicate).toHaveBeenCalledWith('PROF-99', component.profileOID);
+      expect(modalRefMock.hide).not.toHaveBeenCalled();
+      expect(component.result).toBeNull();
+      expect(component['submittedInvalid']).toBeTrue();
+    });
+
+    // The positive counterpart: a valid, non-duplicate Code typed with no prior blur still lets Apply
+    // succeed — onApply's own re-check must not block a value that was simply never checked yet.
+    it('should succeed on a non-duplicate Code even when onCodeBlur never ran first', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(of(''));
+      component.name = 'Existing Profile';
+      component.ngOnInit();
+      component['form'].get('Code')?.setValue('PROF-UNIQUE', { emitEvent: false });
+      component['onApply']();
+      expect(profileServiceMock.codeDuplicate).toHaveBeenCalledWith('PROF-UNIQUE', component.profileOID);
+      expect(modalRefMock.hide).toHaveBeenCalled();
+      expect(component.result?.code).toBe('PROF-UNIQUE');
     });
 
     // AB#1783026 follow-up: checking() is what onApply()'s own defense-in-depth guard relies on — it

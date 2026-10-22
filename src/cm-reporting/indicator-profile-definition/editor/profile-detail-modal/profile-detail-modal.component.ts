@@ -84,7 +84,11 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
   private lastCheckedCode = '';
 
   protected readonly form = new UntypedFormGroup({
-    Name: new UntypedFormControl('', [Validators.required, this.cv.noInvalidCacheCharacters(), Validators.maxLength(50)]),
+    Name: new UntypedFormControl('', [
+      Validators.required,
+      this.cv.noInvalidCacheCharacters(),
+      Validators.maxLength(50),
+    ]),
     Code: new UntypedFormControl('', [
       Validators.required,
       this.cv.noInvalidCacheCharacters(),
@@ -98,10 +102,18 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.form.patchValue({ Name: this.name, Code: this.code, ProfileTitle: this.title }, { emitEvent: false });
-    this.lastCheckedCode = `${this.code ?? ''}`.trim();
     if (this.isInquiry) {
       this.form.disable({ emitEvent: false });
     }
+    // AB#1783026 follow-up: deliberately NOT seeding lastCheckedCode to the incoming Code here. This
+    // modal is opened (openProfileDetail) with whatever Code the inline header currently holds —
+    // which may *already* be a known duplicate the header's own check flagged. Seeding lastCheckedCode
+    // to match it would make onCodeBlur's "already checked" fast path skip re-verifying it entirely —
+    // both for display on open (the modal silently showed no error for an already-duplicate Code) and
+    // for onApply's own explicit re-check (Apply would succeed without ever actually checking). Running
+    // a fresh check here instead makes the modal's own inline error reflect the true, current status
+    // immediately, independent of whatever the header separately did or didn't already verify.
+    this.onCodeBlur();
   }
 
   ngOnDestroy(): void {
@@ -137,8 +149,25 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
     return !this.isInquiry;
   }
 
+  /**
+   * AB#1783026 follow-up: the duplicate-Code check must be authoritative at Apply time, not merely a
+   * blur convenience — a user who types a duplicate Code and clicks Apply directly, without ever
+   * tabbing out of the field (or whose blur simply hasn't resolved yet), was getting no check at all,
+   * since `onApply` previously only read whatever `onCodeBlur` happened to have already set. This now
+   * mirrors how the Name duplicate check below has always worked: (re-)run explicitly from `onApply`
+   * itself via `onCodeBlur`'s own callback, never assuming a prior blur already covered it.
+   */
   protected onApply(): void {
-    if (!this.canApply() || this.checking() || this.duplicateWarning()) {
+    if (!this.canApply() || this.checking()) {
+      return;
+    }
+    this.onCodeBlur(() => this.finishApplyAfterCodeCheck());
+  }
+
+  private finishApplyAfterCodeCheck(): void {
+    if (this.form.get('Code')?.hasError('duplicateCode')) {
+      this.form.get('Code')?.markAsTouched();
+      this.submittedInvalid = true;
       return;
     }
     // Legacy silently clears an all-blank Description (MaintenanceBaseForm.vb:366-378); trimmed here.
@@ -193,15 +222,23 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
    * character (the same on-blur convention this codebase already uses for duplicate checks elsewhere,
    * e.g. `member-relations`/`risk-event`/`patient-relations`' own local-flag `eventNumberDuplicate()`
    * pattern). Reuses `checking()` (shared with the Name duplicate check above) so Apply cannot be
-   * clicked while this result is still in flight — clicking the button itself blurs Code first, so by
-   * the time Apply's own click handler can run, this has already resolved.
+   * clicked while this result is still in flight.
+   *
+   * Takes an optional `then`, mirroring `indicator-profile-editor.component.ts`'s own
+   * `ensureCodeReserved(then?)` — `onApply` calls this explicitly on every Apply click (not only the
+   * template's own `(onblur)` binding), so the check is authoritative at Apply time regardless of
+   * whether a blur already ran for the current value. `then` fires once the current value's status is
+   * known either way: immediately, synchronously, when there's nothing to (re)check (empty, already
+   * checked, or read-only); after the round trip otherwise.
    */
-  protected onCodeBlur(): void {
+  protected onCodeBlur(then?: () => void): void {
     if (this.isInquiry) {
+      then?.();
       return;
     }
     const code = `${this.form.get('Code')?.value ?? ''}`.trim();
     if (!code || code === this.lastCheckedCode) {
+      then?.();
       return;
     }
     this.checking.set(true);
@@ -211,6 +248,7 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
         this.lastCheckedCode = code;
         this.codeDuplicateFound.set(!!duplicateName);
         this.form.get('Code')?.updateValueAndValidity();
+        then?.();
       },
       // A blocking check that cannot run must not silently let a real duplicate through, but must also
       // not strand the user on a false error — treat as "not (yet) known to be a duplicate", matching
@@ -220,6 +258,7 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
         this.lastCheckedCode = code;
         this.codeDuplicateFound.set(false);
         this.form.get('Code')?.updateValueAndValidity();
+        then?.();
       },
     });
   }
