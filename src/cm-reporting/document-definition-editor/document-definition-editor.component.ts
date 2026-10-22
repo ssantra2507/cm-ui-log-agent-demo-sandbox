@@ -17,8 +17,8 @@ import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators }
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { forkJoin, Observable, of, take } from 'rxjs';
-import { catchError, debounceTime, filter, map } from 'rxjs/operators';
+import { firstValueFrom, forkJoin, from, Observable, of, take } from 'rxjs';
+import { catchError, debounceTime, filter, map, switchMap } from 'rxjs/operators';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -1396,17 +1396,51 @@ export class DocumentDefinitionEditorComponent
     if (!ds || this.readOnly() || this.lockedSources().has(schemaTableOf(ds))) {
       return;
     }
-    this.resolveFormulaSources().subscribe((formulas) => {
-      const tree = findInTrees(this.sourceTreeList(), ds.SQLSchema, ds.SQLTableName);
-      const blocker = removalBlocker(this.theData, ds, tree?.ChildDataSources ?? [], formulas);
-      if (blocker) {
-        this.showEditorMessage(blocker, [this.okButton()]);
-        return;
-      }
-      this.theData = removeDataSource(this.theData, ds);
-      this.markDefinitionChanged();
-      this.refreshShownFormulas();
+    this.resolveFormulaSources()
+      .pipe(switchMap((formulas) => this.syncedReport().pipe(map((liveData) => ({ formulas, liveData })))))
+      .subscribe(({ formulas, liveData }) => {
+        const tree = findInTrees(this.sourceTreeList(), ds.SQLSchema, ds.SQLTableName);
+        // Sync against the live document before the blocker check: fields deleted directly in the editor
+        // are never echoed back to theData.ReportItems, so without this the blocker would re-fire even
+        // after the user removed the field from the document.
+        const blocker = removalBlocker(liveData, ds, tree?.ChildDataSources ?? [], formulas);
+        if (blocker) {
+          this.showEditorMessage(blocker, [this.okButton()]);
+          return;
+        }
+        this.theData = removeDataSource(liveData, ds);
+        const remainingKeys = new Set((this.theData.DataSources ?? []).map(schemaTableOf));
+        this.sourceTrees.set(new Map([...this.sourceTrees()].filter(([k]) => remainingKeys.has(k))));
+        this.markDefinitionChanged();
+        this.refreshShownFormulas();
     });
+  }
+
+  /**
+   * Returns an observable of `theData` with any `SqlDataField`/`FormulaField` items that are no longer
+   * present in the live document body pruned out. These items are only ever added to `theData.ReportItems`
+   * (via `addDataField`); a delete in the DevExpress editor is never echoed back, so `theData.ReportItems`
+   * can be stale. Emits `theData` unchanged (synchronously) when the bridge is not ready or there are no
+   * mergeable items — keeping callers synchronous in tests where the bridge is absent.
+   */
+  private syncedReport(): Observable<ReporTrackReport> {
+    if (!this.bridge.ready()) {
+      return of(this.theData);
+    }
+    const mergeable = mergeableItems(this.theData);
+    if (!mergeable.length) {
+      return of(this.theData);
+    }
+    return from(this.liveMergeFieldNames(mergeable.map((c) => c.mergeName))).pipe(
+      map((present) => {
+        const gone = new Set(mergeable.filter((c) => !present.has(c.mergeName)).map((c) => c.item));
+        if (!gone.size) {
+          return this.theData;
+        }
+        return { ...this.theData, ReportItems: (this.theData.ReportItems ?? []).filter((item) => !gone.has(item)) };
+      }),
+      catchError(() => of(this.theData))
+    );
   }
 
   private resolveFormulaSources(): Observable<FormulaSourceMap> {
@@ -1802,7 +1836,20 @@ export class DocumentDefinitionEditorComponent
     if (this.readOnly()) {
       return;
     }
-    this.functions.set(this.functions().filter((f) => f !== fn && f.FunctionName !== fn.FunctionName));
+    const remaining = this.functions().filter((f) => f !== fn && f.FunctionName !== fn.FunctionName);
+    this.functions.set(remaining);
+    const primarySource = (fn.PrimaryDataSource ?? '').trim();
+    if (primarySource) {
+      const stillLinked = remaining.some((f) => (f.PrimaryDataSource ?? '').trim() === primarySource);
+      if (!stillLinked) {
+        const ds = (this.theData?.DataSources ?? []).find((d) => schemaTableOf(d) === primarySource);
+        if (ds) {
+          this.theData = removeDataSource(this.theData, ds);
+          const remainingKeys = new Set((this.theData.DataSources ?? []).map(schemaTableOf));
+          this.sourceTrees.set(new Map([...this.sourceTrees()].filter(([k]) => remainingKeys.has(k))));
+        }
+      }
+    }
     this.markDefinitionChanged();
   }
 
@@ -2269,7 +2316,10 @@ export class DocumentDefinitionEditorComponent
     if (this.outputDisabled()) {
       return;
     }
-    if (!hasAnyDocumentField(this.theData)) {
+    // Sync against the live document first: fields deleted directly in the DevExpress editor are never
+    // echoed back to theData.ReportItems, so hasAnyDocumentField on the raw cache gives a false positive.
+    const liveData = await firstValueFrom(this.syncedReport());
+    if (!hasAnyDocumentField(liveData)) {
       const noun = FIELD_GUARD_NOUN[this.documentStyle() as DocumentStyle] ?? 'document';
       this.showEditorMessage(`The ${noun} must contain at least one field.  Operation aborted.`, [this.okButton()]);
       return;
@@ -2476,8 +2526,16 @@ export class DocumentDefinitionEditorComponent
     }
     const style = this.documentStyle() as DocumentStyle;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.reportingService
-      .getDocumentDefinitionPrint(DocumentDefinitionEditorService.buildDocument(this.reportPayload(), this.currentExtras()), DEFINITION_MODE[style])
+    // Sync live document state before building the payload so deleted fields don't appear in the definition.
+    void firstValueFrom(this.syncedReport()).then((liveData) => {
+      this.reportingService
+        .getDocumentDefinitionPrint(
+          DocumentDefinitionEditorService.buildDocument(
+            DocumentDefinitionEditorService.buildReportPayload(liveData, this.surfacedValues()),
+            this.currentExtras()
+          ),
+          DEFINITION_MODE[style]
+        )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
@@ -2494,6 +2552,7 @@ export class DocumentDefinitionEditorComponent
           this.toastService.ErrorToast('Unable to produce the definition', DocumentDefinitionEditorComponent.serverText(error, ''));
         },
       });
+    });
   }
 
   // -------------------------------------------------------------------------------------------------------------

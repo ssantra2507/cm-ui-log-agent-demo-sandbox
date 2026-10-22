@@ -3591,6 +3591,44 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       expect(component.functions()).toEqual([]);
     });
 
+    it('onFunctionRemoved removes the primary data source when no remaining function still references it', () => {
+      const f = fn('Letter', { PrimaryDataSource: 'CSQL.Patient' });
+      component.functions.set([f]);
+      component['addSources']([patientDs]);
+      const tables = (): (string | undefined)[] => (component['theData'].DataSources ?? []).map((d) => d.SQLTableName);
+      expect(tables()).toContain('Patient');
+      component.onFunctionRemoved(f);
+      expect(tables()).not.toContain('Patient');
+    });
+
+    it('onFunctionRemoved prunes sourceTrees for the removed primary data source', () => {
+      const f = fn('Letter', { PrimaryDataSource: 'CSQL.Patient' });
+      component.functions.set([f]);
+      component['addSources']([patientDs]);
+      component.sourceTrees.set(new Map([['CSQL.Patient', patientDs]]));
+      component.onFunctionRemoved(f);
+      expect(component.sourceTrees().has('CSQL.Patient')).toBeFalse();
+    });
+
+    it('onFunctionRemoved keeps a data source still referenced by another function', () => {
+      const f1 = fn('Letter', { PrimaryDataSource: 'CSQL.Patient' });
+      const f2 = fn('Letter2', { PrimaryDataSource: 'CSQL.Patient' });
+      component.functions.set([f1, f2]);
+      component['addSources']([patientDs]);
+      component.onFunctionRemoved(f1);
+      const tables = (component['theData'].DataSources ?? []).map((d) => d.SQLTableName);
+      expect(tables).toContain('Patient');
+    });
+
+    it('onFunctionRemoved does not touch data sources when PrimaryDataSource is empty', () => {
+      const f = fn('Letter');
+      component.functions.set([f]);
+      component['addSources']([patientDs]);
+      const countBefore = (component['theData'].DataSources ?? []).length;
+      component.onFunctionRemoved(f);
+      expect((component['theData'].DataSources ?? []).length).toBe(countBefore);
+    });
+
     it('shows the server message and still links a resolved function, skipping a missing child table', () => {
       reportingService.resolveDocumentFunction.and.returnValue(resolved({ Message: 'Linked with a warning.', ChildSource: null }));
       component.onFunctionAdded({ functionName: 'Letter', termOid: 9 });
@@ -4133,6 +4171,22 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(lastMessage()).toBe('The listing must contain at least one field.  Operation aborted.');
     }));
 
+    it('refuses to generate when the bridge prunes the only field as deleted from the editor', fakeAsync(() => {
+      prepare(); // theData.ReportItems has 'Last Name' (SqlDataField)
+      bridge.ready.set(true);
+      bridge.request.and.callFake((type: string) =>
+        Promise.resolve(
+          type === 'rtd:findMergeFields' ? { type: 'rtd:ok', v: 1, hits: [] }
+          : type === 'rtd:getBody' ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' }
+          : { type: 'rtd:ok', v: 1 }
+        )
+      );
+      void component.requestGenerate('View');
+      settle();
+      expect(lastMessage()).toBe('The document must contain at least one field.  Operation aborted.');
+      expect(openSpy).not.toHaveBeenCalled();
+    }));
+
     it('warns when there are no criteria; Cancel abandons the generate', fakeAsync(() => {
       prepare({ criteria: false });
       const ref = answer('Cancel');
@@ -4535,29 +4589,49 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(reportingService.getDocumentDefinitionPrint).not.toHaveBeenCalled();
     });
 
-    it('asks the server for the definition in the style mode', () => {
+    it('asks the server for the definition in the style mode', fakeAsync(() => {
       confirmDoc();
       reportingService.getDocumentDefinitionPrint.and.returnValue(of({ Content: '', FileName: '', Message: '' }));
       component.printDefinition();
+      flushMicrotasks();
       expect(reportingService.getDocumentDefinitionPrint).toHaveBeenCalledWith(
         jasmine.objectContaining({ Report: jasmine.objectContaining({ Name: 'MY_DOC' }) }),
         DEFINITION_MODE[DocumentStyle.WordDocument]
       );
-    });
+    }));
 
-    it('shows the server message when nothing came back', () => {
+    it('excludes a field deleted from the editor from the definition payload', fakeAsync(() => {
+      prepare(); // theData.ReportItems has 'Last Name' (SqlDataField)
+      bridge.ready.set(true);
+      bridge.request.and.callFake((type: string) =>
+        Promise.resolve(
+          type === 'rtd:findMergeFields' ? { type: 'rtd:ok', v: 1, hits: [] }
+          : { type: 'rtd:ok', v: 1 }
+        )
+      );
+      reportingService.getDocumentDefinitionPrint.and.returnValue(of({ Content: '', FileName: '', Message: '' }));
+      component.printDefinition();
+      flushMicrotasks();
+      const sentDoc = reportingService.getDocumentDefinitionPrint.calls.mostRecent().args[0] as { Report: { ReportItems?: { Type: number; DisplayName?: string }[] } };
+      const sentItems = sentDoc.Report?.ReportItems ?? [];
+      expect(sentItems.some((i) => i.Type === ReportItemType.SqlDataField && i.DisplayName === 'Last Name')).toBeFalse();
+    }));
+
+    it('shows the server message when nothing came back', fakeAsync(() => {
       confirmDoc();
       reportingService.getDocumentDefinitionPrint.and.returnValue(of({ Content: '', FileName: '', Message: 'Nothing to print.' }));
       component.printDefinition();
+      flushMicrotasks();
       expect(lastMessage()).toBe('Nothing to print.');
-    });
+    }));
 
-    it('falls back to "No Data" for a null result', () => {
+    it('falls back to "No Data" for a null result', fakeAsync(() => {
       confirmDoc();
       reportingService.getDocumentDefinitionPrint.and.returnValue(of(null as never));
       component.printDefinition();
+      flushMicrotasks();
       expect(lastMessage()).toBe('No Data');
-    });
+    }));
 
     it('downloads a file when content is returned', () => {
       confirmDoc();
@@ -4570,19 +4644,21 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(toast.ErrorToast).not.toHaveBeenCalled();
     });
 
-    it('toasts the server text on failure', () => {
+    it('toasts the server text on failure', fakeAsync(() => {
       confirmDoc();
       reportingService.getDocumentDefinitionPrint.and.returnValue(throwError(() => ({ error: 'Boom.' })));
       component.printDefinition();
+      flushMicrotasks();
       expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to produce the definition', 'Boom.');
-    });
+    }));
 
-    it('toasts an empty detail when the failure has no text', () => {
+    it('toasts an empty detail when the failure has no text', fakeAsync(() => {
       confirmDoc();
       reportingService.getDocumentDefinitionPrint.and.returnValue(throwError(() => new Error('x')));
       component.printDefinition();
+      flushMicrotasks();
       expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to produce the definition', '');
-    });
+    }));
 
     it('falls back to a default file name when the server sends none', () => {
       confirmDoc();
@@ -4852,6 +4928,47 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       component.onRemoveDataSource(1);
       expect(component['theData'].LinkInfo?.length).toBe(0);
     });
+
+    it('prunes sourceTrees after a successful removal', () => {
+      component.sourceTrees.set(new Map([['CSQL.Patient', patientDs], ['CSQL.Encounter', encounterDs]]));
+      component.onRemoveDataSource(1); // remove Encounter (index 1)
+      expect(component.sourceTrees().has('CSQL.Encounter')).toBeFalse();
+      expect(component.sourceTrees().has('CSQL.Patient')).toBeTrue();
+    });
+
+    it('does not prune sourceTrees when removal is blocked', () => {
+      component.sourceTrees.set(new Map([['CSQL.Patient', { ...patientDs, ChildDataSources: [encounterDs] }]]));
+      component.sourceTrees.set(new Map([
+        ['CSQL.Patient', { ...patientDs, ChildDataSources: [encounterDs] }],
+        ['CSQL.Encounter', encounterDs],
+      ]));
+      component.onRemoveDataSource(0); // blocked: Encounter child still listed
+      expect(component.sourceTrees().has('CSQL.Patient')).toBeTrue();
+    });
+
+    it('clears a Details field from the blocker check when it has been deleted from the live document', fakeAsync(() => {
+      addDetailField('Last Name');
+      component['theData'] = {
+        ...component['theData'],
+        ReportItems: component['theData'].ReportItems.map((i) =>
+          i.DisplayName === 'Last Name' ? { ...i, SourceData: ['CSQL.Patient.LASTNAME'] } : i
+        ),
+      };
+      // First attempt is blocked because the field is still "in" theData.ReportItems
+      component.onRemoveDataSource(0);
+      expect(String(lastMessage())).toContain('Fields');
+      modalService.show.calls.reset();
+
+      // User deleted the merge field from the DevExpress editor; bridge now reports it gone
+      bridge.ready.set(true);
+      bridge.request.and.callFake(async (type: string) =>
+        type === 'rtd:findMergeFields' ? { hits: [] } : { type: 'rtd:ok', v: 1 }
+      );
+      component.onRemoveDataSource(0);
+      flushMicrotasks();
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(sourceCount()).toBe(1);
+    }));
 
     it('onJoinToggled marks the form dirty, and does nothing when read-only', () => {
       component['theForm'].markAsPristine();

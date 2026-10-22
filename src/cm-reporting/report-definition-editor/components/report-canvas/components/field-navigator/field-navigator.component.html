@@ -97,9 +97,9 @@
           <p class="pane-empty" [attr.data-testid]="testIds.empty">No fields match "{{ term().trim() }}".</p>
         }
       } @else {
-        @switch (selection()?.kind) {
+        @switch (validSelection()?.kind) {
           @case ('source') {
-            @if (selection(); as sel) {
+            @if (validSelection(); as sel) {
               @if (sel.kind === 'source') {
                 @for (field of sortedFields(sel.source); track key(field); let i = $index) {
                   <ng-container
