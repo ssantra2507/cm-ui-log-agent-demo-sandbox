@@ -17,7 +17,7 @@ import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators }
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { forkJoin, from, Observable, of, take } from 'rxjs';
+import { firstValueFrom, forkJoin, from, Observable, of, take } from 'rxjs';
 import { catchError, debounceTime, filter, map, switchMap } from 'rxjs/operators';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -2294,7 +2294,10 @@ export class DocumentDefinitionEditorComponent
     if (this.outputDisabled()) {
       return;
     }
-    if (!hasAnyDocumentField(this.theData)) {
+    // Sync against the live document first: fields deleted directly in the DevExpress editor are never
+    // echoed back to theData.ReportItems, so hasAnyDocumentField on the raw cache gives a false positive.
+    const liveData = await firstValueFrom(this.syncedReport());
+    if (!hasAnyDocumentField(liveData)) {
       const noun = FIELD_GUARD_NOUN[this.documentStyle() as DocumentStyle] ?? 'document';
       this.showEditorMessage(`The ${noun} must contain at least one field.  Operation aborted.`, [this.okButton()]);
       return;
@@ -2501,8 +2504,16 @@ export class DocumentDefinitionEditorComponent
     }
     const style = this.documentStyle() as DocumentStyle;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.reportingService
-      .getDocumentDefinitionPrint(DocumentDefinitionEditorService.buildDocument(this.reportPayload(), this.currentExtras()), DEFINITION_MODE[style])
+    // Sync live document state before building the payload so deleted fields don't appear in the definition.
+    void firstValueFrom(this.syncedReport()).then((liveData) => {
+      this.reportingService
+        .getDocumentDefinitionPrint(
+          DocumentDefinitionEditorService.buildDocument(
+            DocumentDefinitionEditorService.buildReportPayload(liveData, this.surfacedValues()),
+            this.currentExtras()
+          ),
+          DEFINITION_MODE[style]
+        )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
@@ -2519,6 +2530,7 @@ export class DocumentDefinitionEditorComponent
           this.toastService.ErrorToast('Unable to produce the definition', DocumentDefinitionEditorComponent.serverText(error, ''));
         },
       });
+    });
   }
 
   // -------------------------------------------------------------------------------------------------------------
