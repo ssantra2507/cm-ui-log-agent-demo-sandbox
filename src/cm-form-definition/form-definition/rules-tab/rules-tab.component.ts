@@ -79,6 +79,8 @@ export interface RuleRowActionLock {
   anyInvalid: boolean;
   /** The selected rule is invalid: `Delete row` is off on every other row except its duplicate-name partner. */
   selectedBlocked: boolean;
+  /** Indices of every invalid rule — the only rows whose drag grip stays while `anyInvalid`. */
+  blockedIndices: ReadonlySet<number>;
 }
 
 /**
@@ -512,6 +514,13 @@ export class RulesTabComponent
     return !!this.rulesTabService.getRowChangeBlockMessage(row, responseTypes) || !!row?.invalid;
   }
 
+  /** Whether the rule at `index` may not be dragged because a *different* rule is invalid — matching the
+   * Fields tab's `isLockedByInvalidRow`: the invalid rules themselves stay draggable, every other grip is
+   * hidden. The template passes its once-per-pass `rowActionLock`, so no row rescans the rules. */
+  public isDragLockedByInvalidRule(index: number, lock: RuleRowActionLock = this.rowActionLock()): boolean {
+    return lock.anyInvalid && index >= 0 && !lock.blockedIndices.has(index);
+  }
+
   /** Whether the user may leave the blocked selected rule for the rule at `other` because the two share a
    * (non-blank) name **and** that duplicate name is the selected rule's *only* problem. A duplicate name is
    * an error on both rows, so either may be renamed to fix it — the blocked-row guards (`onRowClick`,
@@ -552,9 +561,18 @@ export class RulesTabComponent
    * would refuse anyway. The click guards (`onAddRuleMenu`, `duplicateRow`) stay as the fallback.
    */
   public rowActionLock(): RuleRowActionLock {
+    const count = this.rulesArray?.length ?? 0;
+    const responseTypes = this.rulesTabService.buildResponseTypeMap(this.criteria);
+    const blockedIndices = new Set<number>();
+    for (let i = 0; i < count; i++) {
+      if (this.isRuleBlocked(i, responseTypes)) {
+        blockedIndices.add(i);
+      }
+    }
     return {
-      anyInvalid: this.firstInvalidRuleIndex() >= 0,
-      selectedBlocked: this.isRuleBlocked(this.selectedIndex),
+      anyInvalid: blockedIndices.size > 0,
+      selectedBlocked: blockedIndices.has(this.selectedIndex),
+      blockedIndices,
     };
   }
 
@@ -860,7 +878,7 @@ export class RulesTabComponent
     const moved =
       visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined;
     const from = this.indexOf(moved);
-    if (from >= 0 && this.isRowReadOnly(from)) {
+    if (from >= 0 && (this.isRowReadOnly(from) || this.isDragLockedByInvalidRule(from))) {
       event.cancel = true;
     }
   };

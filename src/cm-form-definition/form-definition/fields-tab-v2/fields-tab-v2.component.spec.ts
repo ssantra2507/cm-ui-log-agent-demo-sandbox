@@ -1735,6 +1735,63 @@ describe('FieldsTabV2Component', () => {
   });
 
   /**
+   * The shell's save-time "update any user-defined reporting templates" warning reads
+   * `FormDefinitionService.fieldActiveStatusChanged`. Legacy raises it on *any* Active change of a saved
+   * definition (`UserFormDefinition.vb:19274-19277`), so a plain field's own toggle must set it — not
+   * only the cascade onto a container's members.
+   */
+  describe('Active toggle flags the reporting-templates warning', () => {
+    let formDefinitionService: FormDefinitionService;
+
+    beforeEach(() => {
+      formDefinitionService = TestBed.inject(FormDefinitionService);
+    });
+
+    it('sets the flag when a plain field on a saved definition is toggled', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true });
+      component.formOID = 4321;
+      formDefinitionService.fieldActiveStatusChanged = false;
+
+      component.onActiveChange(row, false);
+
+      expect(row.get('Active')?.value).toBeFalse();
+      expect(formDefinitionService.fieldActiveStatusChanged).toBeTrue();
+    });
+
+    it('does not set the flag on a new definition', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true });
+      component.formOID = 0;
+      formDefinitionService.fieldActiveStatusChanged = false;
+
+      component.onActiveChange(row, false);
+
+      expect(formDefinitionService.fieldActiveStatusChanged).toBeFalse();
+    });
+
+    it('does not set the flag for the echo of an unchanged value', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true });
+      component.formOID = 4321;
+      formDefinitionService.fieldActiveStatusChanged = false;
+
+      component.onActiveChange(row, true);
+
+      expect(formDefinitionService.fieldActiveStatusChanged).toBeFalse();
+    });
+
+    it('does not set the flag when the toggle is refused on an RDE required DB row', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      spyOn(TestBed.inject(FieldTabService), 'checkRDEDBFormFields').and.returnValue(true as never);
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true });
+      component.formOID = 4321;
+      formDefinitionService.fieldActiveStatusChanged = false;
+
+      component.onActiveChange(row, false);
+
+      expect(formDefinitionService.fieldActiveStatusChanged).toBeFalse();
+    });
+  });
+
+  /**
    * The shell disables `theForm` once, when the definition is assigned (`setInquiryMode`). These rows
    * are pushed in later, from an IndexedDB callback — and an enabled child un-disables its ancestors —
    * so without re-applying it the whole Fields tab, and `theForm` with it, came back out of read-only.

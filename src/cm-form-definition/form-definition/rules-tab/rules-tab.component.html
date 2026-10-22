@@ -125,7 +125,9 @@
 
             <!-- Drag handle -->
             <div *dxTemplate="let cell of 'dragCell'" class="rules-tab__cell rules-tab__drag rules-tab__cell-main">
-              @if (!parentDisabled && !isRowReadOnly(indexOf(cell.data))) {
+              <!-- While a rule is invalid only the invalid rules keep their grip (matching the Fields tab). -->
+              @let dragIndex = indexOf(cell.data);
+              @if (!parentDisabled && !isRowReadOnly(dragIndex) && !isDragLockedByInvalidRule(dragIndex, actionLock)) {
               <i class="si-grip-vertical rules-tab__drag-handle" aria-hidden="true"></i>
               }
             </div>
@@ -149,7 +151,6 @@
                   minlength="1"
                   required="true"
                   [showMaxLengthError]="false"
-                  [setTooltip]="false"
                   class="inputstyle"
                   [cmclass]="hasError(cell.data?.get('Name')) ? 'form-icon-field-invalid' : ''"
                   (focusout)="onNameBlur(indexOf(cell.data))"
