@@ -1372,6 +1372,7 @@ export class DocumentDefinitionEditorComponent
     this.theData = { ...this.theData, DataSources: sources };
     this.markDefinitionChanged();
     this.loadSourceTrees();
+    this.refreshShownFormulas();
   }
 
   onJoinToggled(index: number): void {
@@ -1396,6 +1397,7 @@ export class DocumentDefinitionEditorComponent
       }
       this.theData = removeDataSource(this.theData, ds);
       this.markDefinitionChanged();
+      this.refreshShownFormulas();
     });
   }
 
@@ -1587,6 +1589,13 @@ export class DocumentDefinitionEditorComponent
           this.toastService.ErrorToast('Unable to load formulas', DocumentDefinitionEditorComponent.serverText(error, ''));
         },
       });
+  }
+
+  /** Sources changed while formulas are on screen: reload them, as legacy re-queries on every open (`FormulaLibrary.vb:703`). */
+  private refreshShownFormulas(): void {
+    if (this.fieldsOpen() || this.activePanel() === 'formulas') {
+      this.loadFormulaLibrary();
+    }
   }
 
   openFormulaBuilder(formula: ReporTrackFormula | null): void {

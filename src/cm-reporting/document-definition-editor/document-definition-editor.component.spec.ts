@@ -850,6 +850,47 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     });
   });
 
+  describe('formulas follow source changes while shown (legacy re-queries per open, FormulaLibrary.vb:703)', () => {
+    let load: jasmine.Spy;
+
+    beforeEach(() => {
+      confirmDoc();
+      addSource(patientDs);
+      load = spyOn(component, 'loadFormulaLibrary');
+    });
+
+    it('reloads when a source is added with Fields open', () => {
+      component.fieldsOpen.set(true);
+      addSource(encounterDs);
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it('reloads when a source is added with the Formulas panel open', () => {
+      component.activePanel.set('formulas');
+      addSource(encounterDs);
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not load when neither Fields nor Formulas is open', () => {
+      addSource(encounterDs);
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it('does not reload when the added source is already on the document', () => {
+      component.fieldsOpen.set(true);
+      addSource({ ...patientDs });
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it('reloads when a source is removed with Fields open', () => {
+      addSource(encounterDs);
+      component.fieldsOpen.set(true);
+      component.onRemoveDataSource(0);
+      expect(component.sources().map((s) => s.SQLTableName)).toEqual(['Encounter']);
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('readOnly guards', () => {
     beforeEach(() => {
       confirmDoc();
