@@ -218,7 +218,6 @@ export class WorklistRuleDefinitionEditorComponent
   public readonly testIds = WorklistRuleDefinitionEditorTestIds;
   protected readonly maxLength = MAX_LENGTH;
   protected readonly Tab = WorklistRuleDefinitionTab;
-  protected readonly accessFunctionWarning = WRD_MESSAGES.accessFunctionWarning;
 
   protected readonly ruleType = signal<EditableRuleType | null>(null);
   protected readonly headerConfirmed = signal(false);
@@ -232,7 +231,6 @@ export class WorklistRuleDefinitionEditorComponent
   protected readonly readOnly = signal(false);
   protected readonly monitor = signal<MonitorKey | ''>('');
   protected readonly moduleOid = signal(0);
-  protected readonly accessFunctionSet = signal(false);
   protected readonly conditions = signal<SmarTrackRulesQualifyingConditions[]>([]);
   protected readonly conditionDrafts = signal<Array<StElapsedDraft | null>>([]);
   protected readonly copied = signal(false);
@@ -259,10 +257,6 @@ export class WorklistRuleDefinitionEditorComponent
   /** Delete: a saved rule that is not read-only (engg-task tools table; legacy `btnDeleteRule.Enabled`). */
   protected readonly showDeleteButton = computed(() => this.isSaved() && !this.readOnly());
   protected readonly canDelete = computed(() => this.showDeleteButton() && !this.saveInFlight());
-  /** D-30: the body warning while a Worklist rule has no Access Function. */
-  protected readonly accessFunctionMissing = computed(
-    () => this.isWorklist() && this.headerConfirmed() && !this.readOnly() && !this.accessFunctionSet()
-  );
   protected readonly copyFromParameter = computed(() => {
     const type = this.ruleType();
     return type ? RULE_TYPE_FILTER_PARAMETER[type] : '';
@@ -706,7 +700,6 @@ export class WorklistRuleDefinitionEditorComponent
     this.monitor.set((general.Monitor as MonitorKey) || '');
     this.moduleOid.set(Number((general.Module as DictValue)?.OID) || 0);
     this.active.set(general.Active !== false);
-    this.accessFunctionSet.set(hasTerm(this.settingsForm?.get('AccessFunction')?.value as DictValue));
     this.bump();
   }
 

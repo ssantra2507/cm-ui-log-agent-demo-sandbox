@@ -171,28 +171,6 @@
       </div>
 
       @if (headerConfirmed()) {
-        @if (accessFunctionMissing()) {
-          <!-- D-30 (display only): the Access Function lives in the Settings panel. -->
-          <div class="wrd-warning d-flex align-items-center gap-2" [attr.data-testid]="testIds.accessFunctionWarning">
-            <sympl-message-bar
-              class="flex-grow-1"
-              lang="en"
-              icon-style="standard"
-              message-bar-type="warning"
-              overlay="false"
-              persistent="true"
-              [attr.message]="accessFunctionWarning"
-            ></sympl-message-bar>
-            <sympl-tertiary-button
-              type="button"
-              text="Open Settings"
-              icon="si-settings"
-              [attr.data-testid]="testIds.accessFunctionOpenSettings"
-              (click)="openSettings()"
-            ></sympl-tertiary-button>
-          </div>
-        }
-
         <div class="form-area wrd-body" [attr.data-testid]="testIds.body">
           <sympl-tabs
             has-separator="false"

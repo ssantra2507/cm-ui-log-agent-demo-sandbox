@@ -22,8 +22,6 @@ export const WorklistRuleDefinitionEditorTestIds = {
   delete: 'worklist-rule-delete',
   settingsOpen: 'worklist-rule-settings-open',
   active: 'worklist-rule-active',
-  accessFunctionWarning: 'worklist-rule-access-function-warning',
-  accessFunctionOpenSettings: 'worklist-rule-access-function-open-settings',
   body: 'worklist-rule-body',
   tabs: 'worklist-rule-tabs',
   generalTab: 'worklist-rule-general',

@@ -227,8 +227,6 @@ export const WRD_MESSAGES = {
   deleteConfirm: 'Are you sure you want to delete this rule?',
   /** Not legacy (target D-7): a monitor change on a rule with a module or conditions resets them. */
   monitorChangeConfirm: 'Changing the monitor level clears the selected module and all conditions.\n\nContinue?',
-  /** D-30 (display only). */
-  accessFunctionWarning: 'Access Function is required before this rule can be saved.',
   /** Not legacy: the Get returned no lock and no lock message — editing would be unprotected. */
   lockNotTaken: 'This rule could not be locked for editing.',
   /** Landing: a stale open editor would otherwise save a deleted record back. */
