@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Subject, of, throwError } from 'rxjs';
 import { AccessLog, AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -205,6 +205,9 @@ describe('IndicatorProfileEditorComponent', () => {
     profileServiceMock.ctvGet.and.returnValue(of(null));
     profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 1, LookupID: 'L1' }));
     profileServiceMock.listAvailableCrosstabVariables.and.returnValue(of([]));
+    // Same leakage risk as the three above: the onCodeBlur "in-flight" tests override this with NEVER
+    // (never resolves), which would otherwise leak into any later test run before a resolving override.
+    profileServiceMock.codeDuplicate.and.returnValue(of(''));
 
     // Fresh Subjects every test: these were previously module-scoped consts, so a `.next()` call in test N
     // could still fire a subscription a stale `fixture`/component from an EARLIER test had never torn down
@@ -800,6 +803,28 @@ describe('IndicatorProfileEditorComponent', () => {
 
     it('should block confirmHeader (via theForm.get("Code").invalid) while a duplicate Code is flagged', () => {
       profileServiceMock.codeDuplicate.and.returnValue(of('Some Other Profile'));
+      component['theForm'].get('Name')?.setValue('A Profile');
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeFalse();
+    });
+
+    // AB#1783026 follow-up: codeCheckInFlight() must be true synchronously, before the HTTP call
+    // resolves — confirmHeader()'s own guard depends on this being set before any click can reach it,
+    // not only once the response lands.
+    it('should set codeCheckInFlight() synchronously, before the duplicate-check call resolves', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(NEVER);
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      expect(component['codeCheckInFlight']()).toBeTrue();
+    });
+
+    // confirmHeader() checks codeCheckInFlight() itself — not only the Confirm button's [disabled]
+    // binding — so a click reaching the handler before the async result lands still can't confirm the
+    // header on stale (still-false) codeDuplicateFound data.
+    it('should refuse confirmHeader while codeCheckInFlight() is true, even with a valid Name', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(NEVER);
       component['theForm'].get('Name')?.setValue('A Profile');
       component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
       component['onCodeBlur']();

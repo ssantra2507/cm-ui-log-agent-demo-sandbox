@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { IndicatorProfileDefnService } from 'src/cm-services/reporting/indicator-profile-defn.service';
 import { ProfileDetailModalComponent } from './profile-detail-modal.component';
 
@@ -173,6 +173,26 @@ describe('ProfileDetailModalComponent', () => {
     it('should do nothing when canApply is false (isInquiry)', () => {
       component.isInquiry = true;
       component.ngOnInit();
+      component['onApply']();
+      expect(modalRefMock.hide).not.toHaveBeenCalled();
+      expect(component.result).toBeNull();
+    });
+
+    // AB#1783026 follow-up: canApply() alone returns true whenever not isInquiry, so onApply() must
+    // check checking()/duplicateWarning() itself too — not rely solely on the template's [disabled]
+    // binding having already re-rendered by the time a click reaches this handler.
+    it('should do nothing while checking() is true, even though canApply() is true', () => {
+      component.ngOnInit();
+      component['form'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['checking'].set(true);
+      component['onApply']();
+      expect(modalRefMock.hide).not.toHaveBeenCalled();
+      expect(component.result).toBeNull();
+    });
+
+    it('should do nothing while duplicateWarning() is true, even though canApply() is true', () => {
+      component.ngOnInit();
+      component['duplicateWarning'].set(true);
       component['onApply']();
       expect(modalRefMock.hide).not.toHaveBeenCalled();
       expect(component.result).toBeNull();
@@ -365,6 +385,18 @@ describe('ProfileDetailModalComponent', () => {
       component['onApply']();
       expect(modalRefMock.hide).not.toHaveBeenCalled();
       expect(component.result).toBeNull();
+    });
+
+    // AB#1783026 follow-up: checking() is what onApply()'s own defense-in-depth guard relies on — it
+    // must already be true the instant onCodeBlur() returns, synchronously, before the HTTP call
+    // resolves (not only once the response lands), or a click reaching onApply() in that window would
+    // not be blocked at all.
+    it('should set checking() synchronously, before the duplicate-check call resolves', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(NEVER);
+      component.ngOnInit();
+      component['form'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      expect(component['checking']()).toBeTrue();
     });
   });
 
