@@ -205,8 +205,25 @@ export class FieldNavigatorComponent {
     () => new Set([...(this.placedKeys() ?? [])].filter((key) => !key.includes('|')))
   );
 
-  readonly selectedKey = computed(() => {
+  private allSourceKeys(sources: ReporTrackDataSource[]): Set<string> {
+    const keys = new Set<string>();
+    const visit = (ds: ReporTrackDataSource): void => {
+      keys.add(sourceNodeKey(ds));
+      (ds.ChildDataSources ?? []).forEach(visit);
+    };
+    sources.forEach(visit);
+    return keys;
+  }
+
+  /** Auto-nulls when the selected source is removed from `trees`, so the list-pane never shows stale fields. */
+  readonly validSelection = computed<NavSelection | null>(() => {
     const sel = this.selection();
+    if (sel?.kind !== 'source') { return sel; }
+    return this.allSourceKeys(this.trees() ?? []).has(sel.key) ? sel : null;
+  });
+
+  readonly selectedKey = computed(() => {
+    const sel = this.validSelection();
     return sel?.kind === 'source' ? sel.key : (sel?.kind ?? '');
   });
 

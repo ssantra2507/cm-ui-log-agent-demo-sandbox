@@ -1395,6 +1395,8 @@ export class DocumentDefinitionEditorComponent
         return;
       }
       this.theData = removeDataSource(this.theData, ds);
+      const remainingKeys = new Set((this.theData.DataSources ?? []).map(schemaTableOf));
+      this.sourceTrees.set(new Map([...this.sourceTrees()].filter(([k]) => remainingKeys.has(k))));
       this.markDefinitionChanged();
     });
   }
@@ -1785,7 +1787,20 @@ export class DocumentDefinitionEditorComponent
     if (this.readOnly()) {
       return;
     }
-    this.functions.set(this.functions().filter((f) => f !== fn && f.FunctionName !== fn.FunctionName));
+    const remaining = this.functions().filter((f) => f !== fn && f.FunctionName !== fn.FunctionName);
+    this.functions.set(remaining);
+    const primarySource = (fn.PrimaryDataSource ?? '').trim();
+    if (primarySource) {
+      const stillLinked = remaining.some((f) => (f.PrimaryDataSource ?? '').trim() === primarySource);
+      if (!stillLinked) {
+        const ds = (this.theData?.DataSources ?? []).find((d) => schemaTableOf(d) === primarySource);
+        if (ds) {
+          this.theData = removeDataSource(this.theData, ds);
+          const remainingKeys = new Set((this.theData.DataSources ?? []).map(schemaTableOf));
+          this.sourceTrees.set(new Map([...this.sourceTrees()].filter(([k]) => remainingKeys.has(k))));
+        }
+      }
+    }
     this.markDefinitionChanged();
   }
 
