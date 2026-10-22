@@ -1889,8 +1889,13 @@ export class DocumentDefinitionEditorComponent
     } catch (error) {
       this.toastService.ErrorToast('Unable to rename the prompt fields', DocumentDefinitionEditorComponent.errorText(error));
     }
+    const hadNoPrompts = !this.prompts().length;
     this.theData = setPromptItems(this.theData, prompts, this.tempOidFactory);
     this.markDefinitionChanged();
+    // First prompt added: open the insert panel so the user does not have to click Prompts again.
+    if (hadNoPrompts && this.prompts().length && this.activePanel() !== 'prompts') {
+      this.togglePanel('prompts');
+    }
   }
 
   /** "+ Add" a prompt — `MERGEFIELD Prompt_<n>_<text>`; prompts are allowed in every header/footer (U-6). */
