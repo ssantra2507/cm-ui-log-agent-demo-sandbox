@@ -41,7 +41,7 @@ import { DataSourceLinksModalComponent } from './components/data-source-links-mo
 import { DataSourceLookupModalComponent } from './components/data-source-lookup-modal/data-source-lookup-modal.component';
 import { OrderByModalComponent } from './components/report-canvas/components/order-by-modal/order-by-modal.component';
 import { LayoutSettingsModalComponent } from './components/layout-settings-modal/layout-settings-modal.component';
-import { ReportItemType } from './services/report-canvas-data';
+import { ReportItemType, SectionName } from './services/report-canvas-data';
 import { RuntimeCriteriaModalComponent } from './components/runtime-criteria-modal/runtime-criteria-modal.component';
 
 /**
@@ -2494,6 +2494,31 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     });
 
     describe('pill restore', () => {
+      /**
+       * AB bug fix (same root cause as the Document Definition editor's identical pattern): a "New Report"
+       * draft's route param is a `draft-<uuid>` marker, collapsed to `routeName = ''` in
+       * `loadReportDataFromRoute` — it never carries the report's real name, even after Confirm sets
+       * `theData.Name` locally; only Save (`updateIdentity`) rewrites the URL. The route-matches-stored-pill
+       * guard used to require `storedName === routeName` (or both empty) before restoring, which an empty
+       * route + an already-confirmed name never satisfies — the draft fell through to a fresh load,
+       * resetting the name gate and losing Confirm's canvas state every time the user switched pills away
+       * from and back to an unsaved, already-confirmed "New Report" draft.
+       */
+      it('restores a CONFIRMED but unsaved "New Report" draft, whose route never carries a name', () => {
+        recreate(
+          {}, // defaults to the draft route marker (`name: 'draft-test-fixture'`), never a real report name.
+          {
+            stored: {
+              report: { Name: 'UNSAVED_DRAFT', ReportStyle: 0, DataSources: [patientDs] },
+              confirmed: true,
+              formValues: { Name: 'UNSAVED_DRAFT', FriendlyName: '', Tracer: '', Comments: '' },
+            },
+          }
+        );
+        expect(component.confirmed()).toBeTrue();
+        expect(component.reportName()).toBe('UNSAVED_DRAFT');
+      });
+
       // Cached library, kind and schedule state come back with the pill; a reopen skips the fetch.
       it('restores the cached formula library, kind and schedule state', () => {
         recreate(
@@ -2602,6 +2627,93 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       it('reads a missing secure-comment reply as not secured', () => {
         recreate({}, { secure$: of(null) });
         expect(component['secureComments']).toBeFalse();
+      });
+
+      // Bug repro (reported as still happening in production after `placeOnActiveBand` shipped): switch away
+      // from a pill with unsaved negative temp OIDs already on the canvas, then switch back. `tempOid` (the
+      // counter `nextTempOid()` decrements) is a plain instance field, never written to `getDataToStore()` —
+      // so a FRESH component instance restoring this pill starts that counter back at 0, while `theData`
+      // already carries OIDs -1/-2/-3 from before the switch. `ensureItemIdentity` only fills in OID 0 (never
+      // re-seeds the counter below what's already used), so the very next placement mints OIDs that COLLIDE
+      // with ones already in the array. `tabularColumns`' pairing (`items.find(i => i.OID === label.Assoc...)`)
+      // then matches whichever item with that OID comes first in `ReportItems` — an OLD item, not the new
+      // one — which is exactly "a column's data cell shows a different item's text than its own label".
+      it('does not mint a temp OID that collides with items already restored on a fresh instance', () => {
+        const detailsSectionOid = -1;
+        recreate(
+          { name: 'R' },
+          {
+            stored: {
+              report: {
+                Name: 'R',
+                ReportStyle: 0,
+                DataSources: [patientDs],
+                MarginLeft: 0.25,
+                HorizontalFieldPadding: 1,
+                LabelFont: 'Courier New',
+                LabelFontSize: 10,
+                DataFont: 'Courier New',
+                DataFontSize: 10,
+                ReportItems: [
+                  {
+                    OID: detailsSectionOid,
+                    Type: ReportItemType.Section,
+                    SectionName: SectionName.Details,
+                    ContainerReportItemOID: 0,
+                    DisplayName: '',
+                    X: 0,
+                    Y: 0,
+                    Width: 0,
+                  },
+                  // An unsaved column added before the pill was switched away from, carrying temp OIDs -2/-3.
+                  {
+                    OID: -2,
+                    Type: ReportItemType.Label,
+                    DisplayName: 'OLD_LABEL',
+                    AssociatedReportItemOID: -3,
+                    ContainerReportItemOID: detailsSectionOid,
+                    X: 0.25,
+                    Y: 0,
+                    Width: 1,
+                  },
+                  {
+                    OID: -3,
+                    Type: ReportItemType.SqlDataField,
+                    DisplayName: 'OLD_DATA',
+                    ContainerReportItemOID: detailsSectionOid,
+                    X: 0.25,
+                    Y: 0.3,
+                    Width: 1,
+                    SourceData: ['CSQL.Patient.OLD_DATA'],
+                  },
+                ],
+              },
+              confirmed: true,
+              formValues: { Name: 'R', FriendlyName: '', Tracer: '', Comments: '' },
+            },
+          }
+        );
+
+        const canvas = component['reportCanvas']();
+        expect(canvas).toBeTruthy();
+
+        // The repro step: switch back to this pill, then add one more field from the sidebar `+` — same
+        // path `onAddFormulaToCanvas` → `placeOnActiveBand` the real "+" button calls.
+        component.onAddFormulaToCanvas({ OID: 9, DisplayName: 'NEW_FORMULA', ResultDataType: 'Numeric' } as never);
+
+        const items = component['theData'].ReportItems ?? [];
+        const oids = items.map((i) => i.OID);
+        expect(new Set(oids).size).toBe(oids.length); // no two items may share an OID
+
+        const newLabel = items.find((i) => i.Type === ReportItemType.Label && i.DisplayName === 'NEW_FORMULA');
+        expect(newLabel).toBeTruthy();
+        const pairedData = items.find((i) => i.OID === newLabel?.AssociatedReportItemOID);
+        // The new column's data cell must show the NEW item's own text, not an older item's.
+        expect(pairedData?.DisplayName).toBe('NEW_FORMULA');
+
+        const oldLabel = items.find((i) => i.Type === ReportItemType.Label && i.DisplayName === 'OLD_LABEL');
+        const oldPairedData = items.find((i) => i.OID === oldLabel?.AssociatedReportItemOID);
+        expect(oldPairedData?.DisplayName).toBe('OLD_DATA');
       });
     });
 

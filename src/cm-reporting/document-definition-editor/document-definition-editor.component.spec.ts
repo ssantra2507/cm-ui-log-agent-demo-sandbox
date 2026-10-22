@@ -1985,6 +1985,7 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(editorService.body).not.toHaveBeenCalled();
     });
 
+
     it('defaults missing optional stored members', () => {
       create(
         'doc1',
@@ -2124,10 +2125,21 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(editorService.load).toHaveBeenCalledWith('doc1');
     });
 
-    it('starts a new document when a named stored pill opens on a nameless route', () => {
+    /**
+     * AB bug fix: this used to assert the opposite (start fresh, `confirmed()` false) — encoding the bug
+     * itself as "expected". A brand-new document's route never gains a name; only Save rewrites the URL
+     * (the `updateMyFooter` call at the bottom of this file). So `routeName` stays '' for the whole life of
+     * an unsaved draft even after Confirm sets `theData.Name` (and the form's Name control) locally. The
+     * mismatch guard in `loadDocumentFromRoute` used to require `storedName === routeName` (or both empty)
+     * before restoring — an empty route with an already-confirmed name NEVER satisfies that, so the restore
+     * was skipped and `startNewDocument()` ran instead, resetting the name gate and losing Confirm's canvas
+     * state every time the user switched pills away from and back to an unsaved new document.
+     */
+    it('restores a CONFIRMED but unsaved new-document draft, whose route never carries a name', () => {
       create(null, storedState());
       expect(editorService.load).not.toHaveBeenCalled();
-      expect(component.confirmed()).toBeFalse();
+      expect(component.confirmed()).toBeTrue();
+      expect(component.nameValue()).toBe('DOC1');
     });
 
     it('restores the cached formula library when the pill carries one', () => {
