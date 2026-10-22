@@ -86,6 +86,10 @@ export class FunctionLinksPanelComponent {
   /** Focus functions picked but not yet resolved — legacy resolves them only once a focus is chosen (`ReportName.vb:560-583`). */
   private readonly pendingFocus = signal<string[]>([]);
 
+  /** AB#1783061: Expose pending Focus state to parent for validation. */
+  readonly hasPendingFocus = computed(() => this.pendingFocus().length > 0);
+  readonly firstPendingFocusName = computed(() => this.pendingFocus()[0] ?? '');
+
   readonly form: UntypedFormGroup = this.fb.group({
     functionRows: this.fb.array([], this.cv.noDuplicateValidator('Function')),
   });
