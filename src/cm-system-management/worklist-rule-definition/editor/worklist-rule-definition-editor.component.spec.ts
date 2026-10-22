@@ -7,7 +7,7 @@ import { ActivatedRoute, DefaultUrlSerializer, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { BehaviorSubject, EMPTY, of, Subject } from 'rxjs';
+import { BehaviorSubject, EMPTY, firstValueFrom, of, Subject } from 'rxjs';
 
 import { MidasFunctions, SmarTrackRules } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -31,6 +31,7 @@ import {
 import { SmarTrackDefinitionAccessLogService } from 'src/cm-services/smartrack/smartrack-definition-access-log.service';
 import { WorklistRuleDefinitionApiService } from 'src/cm-services/system-management/worklist-rule-definition-api.service';
 import { newRecipientRow } from '../assignee-tab/worklist-rule-assignee-tab.component';
+import { WorklistRuleDetailsModalComponent } from '../details-modal/worklist-rule-details-modal.component';
 import { stashWorklistRulePreLoad } from '../landing/worklist-rule-definition-listing';
 import { WRD_MESSAGES } from '../models/worklist-rule-definition.constants';
 import { WorklistRuleDefinitionEditorComponent } from './worklist-rule-definition-editor.component';
@@ -320,6 +321,59 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
           expect(c().committedHeader().Name).toBe('Falls');
           done();
         });
+    });
+
+    describe('Rule details dialog', () => {
+      let hidden: Subject<void>;
+      let content: { saved: boolean };
+      let initialState: any;
+
+      beforeEach(async () => {
+        init();
+        h('Name').setValue('Falls');
+        h('Title').setValue('Falls title');
+        await firstValueFrom(c().confirmHeader());
+        hidden = new Subject<void>();
+        content = { saved: false };
+        (TestBed.inject(BsModalService).show as jasmine.Spy).and.callFake((type: unknown, options: any) => {
+          initialState = options?.initialState;
+          return { content, onHidden: hidden };
+        });
+      });
+
+      it('opens the details modal on the confirmed header', () => {
+        c().openDetails();
+        expect(TestBed.inject(BsModalService).show).toHaveBeenCalledWith(WorklistRuleDetailsModalComponent, jasmine.anything());
+        expect(initialState.form).toBe(c().headerForm);
+        expect(initialState.showTitle).toBeTrue();
+      });
+
+      it('Cancel restores the header and leaves the heading untouched', () => {
+        c().openDetails();
+        h('Name').setValue('Changed');
+        h('Name').markAsDirty();
+        expect(c().committedHeader().Name).toBe('Falls');
+        hidden.next();
+        expect(h('Name').value).toBe('Falls');
+        expect(c().committedHeader().Name).toBe('Falls');
+        expect(c().headerForm.pristine).toBeTrue();
+      });
+
+      it('OK commits the header to the heading', async () => {
+        c().openDetails();
+        h('Name').setValue('Falls renamed');
+        expect(await firstValueFrom(initialState.save())).toBeTrue();
+        content.saved = true;
+        hidden.next();
+        expect(h('Name').value).toBe('Falls renamed');
+        expect(c().committedHeader().Name).toBe('Falls renamed');
+      });
+
+      it('opens only once at a time', () => {
+        c().openDetails();
+        c().openDetails();
+        expect(TestBed.inject(BsModalService).show).toHaveBeenCalledTimes(1);
+      });
     });
   });
 

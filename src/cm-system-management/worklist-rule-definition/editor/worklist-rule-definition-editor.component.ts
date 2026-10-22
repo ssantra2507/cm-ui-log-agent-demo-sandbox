@@ -80,6 +80,7 @@ import {
 } from 'src/cm-services/smartrack/smartrack-definition-access-log.service';
 import { WorklistRuleDefinitionApiService } from 'src/cm-services/system-management/worklist-rule-definition-api.service';
 import { WorklistRuleAssigneeTabComponent, newRecipientRow } from '../assignee-tab/worklist-rule-assignee-tab.component';
+import { WorklistRuleDetailsModalComponent } from '../details-modal/worklist-rule-details-modal.component';
 import { WorklistRuleGeneralTabComponent } from '../general-tab/worklist-rule-general-tab.component';
 import { takeWorklistRuleCopy, takeWorklistRulePreLoad } from '../landing/worklist-rule-definition-listing';
 import {
@@ -221,8 +222,6 @@ export class WorklistRuleDefinitionEditorComponent
 
   protected readonly ruleType = signal<EditableRuleType | null>(null);
   protected readonly headerConfirmed = signal(false);
-  /** "Rule details" (✎) re-opens the header for editing after the first Confirm. */
-  protected readonly headerEditing = signal(false);
   protected readonly committedHeader = signal({ Name: '', Code: '', Title: '' });
   protected readonly savedName = signal('');
   protected readonly saveInFlight = signal(false);
@@ -253,7 +252,6 @@ export class WorklistRuleDefinitionEditorComponent
     return type ? RULE_TYPE_LABEL[type] : '';
   });
   protected readonly pageTitle = computed(() => this.savedName() || `New ${this.typeLabel()}`);
-  protected readonly showHeaderEdit = computed(() => !this.headerConfirmed() || this.headerEditing());
   /** Delete: a saved rule that is not read-only (engg-task tools table; legacy `btnDeleteRule.Enabled`). */
   protected readonly showDeleteButton = computed(() => this.isSaved() && !this.readOnly());
   protected readonly canDelete = computed(() => this.showDeleteButton() && !this.saveInFlight());
@@ -302,6 +300,7 @@ export class WorklistRuleDefinitionEditorComponent
   private loadedConditions: SmarTrackRulesQualifyingConditions[] = [];
   private conditionsTouched = false;
   private sidebarShown = false;
+  private detailsOpen = false;
   private settingsRevealTick = 0;
   private restoredTab: string | null = null;
 
@@ -1089,7 +1088,6 @@ export class WorklistRuleDefinitionEditorComponent
       map((ok) => {
         if (ok) {
           this.headerConfirmed.set(true);
-          this.headerEditing.set(false);
           this.commitHeader();
           this.updateMyFooter({ description: this.pageTitle() });
         }
@@ -1101,34 +1099,50 @@ export class WorklistRuleDefinitionEditorComponent
     );
   }
 
-  /** Rule details (✎): back to the inline-edit header; Cancel there restores the committed values. */
-  protected editHeader(): void {
-    if (this.readOnly() || !this.headerConfirmed()) {
+  /** Rule details (✎), as the reference editor's Indicator details: only OK commits the header. */
+  protected openDetails(): void {
+    if (!this.headerConfirmed() || this.detailsOpen) {
       return;
     }
-    this.headerEditing.set(true);
-  }
-
-  protected onHeaderCancel(): void {
-    if (!this.headerConfirmed()) {
-      // A brand-new rule's header Cancel leaves the page, as the reference editor does.
-      this.onCancel();
-      return;
-    }
-    const committed = this.committedHeader();
-    this.headerForm.patchValue({ Name: committed.Name, Code: committed.Code, Title: committed.Title });
-    this.headerChecks.restore({
-      ...this.headerChecks.snapshot(),
-      lastName: committed.Name,
-      lastCode: committed.Code,
-      lastTitle: committed.Title,
-      nameServerError: '',
-      codeServerError: '',
-      titleServerError: '',
+    this.detailsOpen = true;
+    const snapshot = {
+      values: this.headerForm.getRawValue(),
+      pristine: this.headerForm.pristine,
+      checks: this.headerChecks.snapshot(),
+    };
+    const modalRef = this.modalService.show(
+      WorklistRuleDetailsModalComponent,
+      Utilities.getModalOptions<WorklistRuleDetailsModalComponent>(
+        {
+          form: this.headerForm,
+          typeLabel: this.typeLabel(),
+          showTitle: this.isWorklist(),
+          readOnly: this.readOnly(),
+          errorFor: (name: string, label: string) => this.headerError(name, label),
+          save: () => this.confirmHeader(),
+        },
+        'modal-dialog-centered worklist-rule-details-dialog'
+      )
+    );
+    modalRef.onHidden.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.detailsOpen = false;
+      if (modalRef.content?.saved) {
+        return;
+      }
+      const released = !!snapshot.checks.pendingAutoCode && !this.headerChecks.snapshot().pendingAutoCode;
+      this.headerForm.patchValue(snapshot.values);
+      this.headerChecks.restore({
+        ...snapshot.checks,
+        pendingAutoCode: this.headerChecks.snapshot().pendingAutoCode,
+        lastCode: released ? '' : snapshot.checks.lastCode,
+      });
+      this.headerForm.updateValueAndValidity();
+      if (snapshot.pristine) {
+        this.headerForm.markAsPristine();
+      }
+      this.bump();
+      this.cd?.detectChanges();
     });
-    this.headerForm.updateValueAndValidity();
-    this.headerEditing.set(false);
-    this.bump();
   }
 
   private commitHeader(): void {
@@ -1609,8 +1623,11 @@ export class WorklistRuleDefinitionEditorComponent
       this.bump();
       this.markSubmitted();
       this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
-      this.headerEditing.set(this.headerConfirmed());
-      this.focusInvalidField = true;
+      if (this.headerConfirmed()) {
+        this.openDetails();
+      } else {
+        this.focusInvalidField = true;
+      }
       return;
     }
 

@@ -15,11 +15,11 @@
       <div
         class="form-area wrd-header"
         formGroupName="Header"
-        [class.wrd-header--confirmed]="!showHeaderEdit()"
+        [class.wrd-header--confirmed]="headerConfirmed()"
         [attr.data-testid]="testIds.header"
       >
         <div class="wrd-header-row">
-          @if (showHeaderEdit()) {
+          @if (!headerConfirmed()) {
             <div class="wrd-field wrd-field--name">
               <label for="wrdRuleName" class="wrd-label required">Rule name</label>
               <cm-text
@@ -88,7 +88,7 @@
                 type="button"
                 text="Cancel"
                 [attr.data-testid]="testIds.headerCancel"
-                (click)="onHeaderCancel()"
+                (click)="onCancel()"
               ></sympl-secondary-button>
             </div>
           } @else {
@@ -118,13 +118,13 @@
           }
 
           <div class="wrd-tools">
-            @if (headerConfirmed() && !headerEditing() && !readOnly()) {
+            @if (headerConfirmed()) {
               <sympl-tertiary-button
                 type="button"
                 text="Rule details"
                 icon="si-pencil"
                 [attr.data-testid]="testIds.detailsOpen"
-                (click)="editHeader()"
+                (click)="openDetails()"
               ></sympl-tertiary-button>
               <span class="wrd-tool-divider"></span>
             }
