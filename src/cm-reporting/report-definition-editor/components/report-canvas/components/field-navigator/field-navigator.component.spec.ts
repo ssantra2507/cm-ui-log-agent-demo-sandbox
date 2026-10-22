@@ -64,6 +64,55 @@ describe('FieldNavigatorComponent ("+ Add field" drawer, §6 Phase 6/7)', () => 
     expect(component.selectedKey()).toBe('regular');
   });
 
+  describe('validSelection — stale selection cleared when source is removed from trees', () => {
+    it('returns the selection unchanged while the source is still in trees', () => {
+      component.selectSource(trees[0], []);
+      expect(component.validSelection()).toEqual(component.selection());
+      expect(component.selectedKey()).toBe(component.sourceKey(trees[0]));
+    });
+
+    it('returns null and resets selectedKey when the selected source is removed from trees', () => {
+      component.selectSource(trees[0], []);
+      expect(component.validSelection()).not.toBeNull();
+      // Remove the selected source from trees
+      fixture.componentRef.setInput('trees', []);
+      fixture.detectChanges();
+      expect(component.validSelection()).toBeNull();
+      expect(component.selectedKey()).toBe('');
+    });
+
+    it('returns null when the selected subtable source is removed from its parent ChildDataSources', () => {
+      const sub: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'Visits', DisplayName: 'Visits', FilemanFileNumber: 70.01 };
+      const parentWithChild: ReporTrackDataSource = { ...trees[0], ChildDataSources: [sub] };
+      fixture.componentRef.setInput('trees', [parentWithChild]);
+      fixture.detectChanges();
+      component.selectSource(sub, [parentWithChild]);
+      expect(component.validSelection()).not.toBeNull();
+      // Remove the child by updating to parent without ChildDataSources
+      fixture.componentRef.setInput('trees', [trees[0]]);
+      fixture.detectChanges();
+      expect(component.validSelection()).toBeNull();
+      expect(component.selectedKey()).toBe('');
+    });
+
+    it('passes through formulas / regular selections unchanged regardless of trees', () => {
+      component.selectFormulas();
+      fixture.componentRef.setInput('trees', []);
+      fixture.detectChanges();
+      expect(component.validSelection()?.kind).toBe('formulas');
+      expect(component.selectedKey()).toBe('formulas');
+
+      component.selectRegular();
+      expect(component.validSelection()?.kind).toBe('regular');
+    });
+
+    it('null selection stays null regardless of trees', () => {
+      expect(component.selection()).toBeNull();
+      expect(component.validSelection()).toBeNull();
+      expect(component.selectedKey()).toBe('');
+    });
+  });
+
   it('really disables a placed non-traversable field, but keeps a placed traversal field pickable', () => {
     expect(component.isDisabled(lastName)).toBeTrue();
     expect(component.isDisabled(provider)).toBeFalse();
