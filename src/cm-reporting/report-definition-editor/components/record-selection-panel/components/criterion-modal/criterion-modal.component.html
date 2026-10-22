@@ -175,13 +175,13 @@
               <div class="col-md-6 form-icon-wrapper">
                 <sympl-text-field label="Value 1" placeholder="Enter value… (e.g. t-90)" required [value]="value1()" [disabled]="readOnly" [attr.data-testid]="testIds.value1" (symplvalue)="onText('value1', $event)" (symplBlur)="onValueBlur('value1')"></sympl-text-field>
                 @if (valueError('value1')) {
-                  <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{ valueError('value1') }}</span>
+                  <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ valueError('value1') }}</span>
                 }
               </div>
               <div class="col-md-6 form-icon-wrapper">
                 <sympl-text-field label="Value 2" placeholder="Enter value… (e.g. t)" required [value]="value2()" [disabled]="readOnly" [attr.data-testid]="testIds.value2" (symplvalue)="onText('value2', $event)" (symplBlur)="onValueBlur('value2')"></sympl-text-field>
                 @if (valueError('value2')) {
-                  <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{ valueError('value2') }}</span>
+                  <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ valueError('value2') }}</span>
                 }
               </div>
             </div>
@@ -197,7 +197,7 @@
                   <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Remove value ' + (i + 1)" (click)="removeListValue(i)"></sympl-icon-button>
                 }
                 @if (valueError('list', i)) {
-                  <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{ valueError('list', i) }}</span>
+                  <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ valueError('list', i) }}</span>
                 }
               </div>
             }
@@ -215,7 +215,7 @@
             <div class="form-icon-wrapper">
               <sympl-text-field placeholder="Enter value… (e.g. t-90)" aria-label="Value" [value]="value1()" [disabled]="readOnly" [attr.data-testid]="testIds.value1" (symplvalue)="onText('value1', $event)" (symplBlur)="onValueBlur('value1')"></sympl-text-field>
               @if (valueError('value1')) {
-                <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{ valueError('value1') }}</span>
+                <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ valueError('value1') }}</span>
               }
             </div>
           }
@@ -223,7 +223,7 @@
       }
 
       <sympl-check-box
-        class="pt-3 d-block"
+        class="pt-2 d-block"
         label="Displayable in output"
         [value]="displayable()"
         [disabled]="readOnly"
