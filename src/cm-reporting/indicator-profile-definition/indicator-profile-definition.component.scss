@@ -18,6 +18,9 @@
   height: 100%;
   min-height: 0;
 }
+.required::before {
+  margin-left: 0 !important;
+}
 
 .ipd-list-content {
   flex: 1 1 auto;

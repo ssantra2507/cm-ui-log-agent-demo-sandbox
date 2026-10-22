@@ -32,6 +32,7 @@
           [maxlength]="15"
           [readonly]="!codeEditable()"
           [cmclass]="showError('Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (onblur)="onCodeBlur()"
         ></cm-text>
         @if (showError('Code')) {
         <span class="text-invalid pt-1">{{ errorText('Code', 'Code') }}</span>

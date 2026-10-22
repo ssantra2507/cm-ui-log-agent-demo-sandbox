@@ -299,6 +299,14 @@ export class IndicatorProfileEditorComponent
   private loaded = false;
   /** A Code reserved with `CodeAutoAssign` for a new record and not yet committed by a save. */
   private reservedCode = '';
+  /** AB#1783026: same inline duplicate-Code check as `profile-detail-modal`'s own, applied here too —
+   * the auto-generated Code from {@link ensureCodeReserved} is editable (`codeEditable()`) as soon as a
+   * Description exists, and overwriting it with an existing profile's Code needs the same validation
+   * whether that happens in this inline header or the re-edit modal. See `duplicateCodeValidator`'s own
+   * doc for why this is a signal rather than a bare boolean. */
+  protected readonly codeDuplicateFound = signal(false);
+  /** The Code value {@link codeDuplicateFound} was computed for — see `duplicateCodeValidator`. */
+  private lastCheckedCode = '';
   /** The record as loaded — the base every save payload is spread over. */
   private loadedProfile: IndicatorProfiles | null = null;
   private lastCrossTabStatus = false;
@@ -369,7 +377,10 @@ export class IndicatorProfileEditorComponent
    * - `Name` (Description): required — legacy `SetMandatory(dicDesc, True)` (:81); 80 max — `MaintenanceBaseForm.vb:487`;
    *   IRIS-illegal characters — codebase standard (`D-30`).
    * - `Code`: required; `D-30` IRIS characters. Server auto-assigns on Confirm for new records via
-   *   `ensureCodeReserved`; user may also type manually when `codeEditable()` is true.
+   *   `ensureCodeReserved`; user may also type manually when `codeEditable()` is true. AB#1783026: also
+   *   carries a true inline duplicate check (`duplicateCodeValidator`, checked on blur — `onCodeBlur`) —
+   *   overwriting the auto-assigned Code with an existing one needs the same validation `profile-detail-
+   *   modal`'s own Code field got, since this field is editable the same way once a Description exists.
    * - `ProfileTitle`: 60 max (:612); `Comments`: 240 max (:649); both + `D-30`.
    * - grids: see the row builders; array-level duplicates per legacy's shared handler (:1519-1527).
    */
@@ -377,7 +388,7 @@ export class IndicatorProfileEditorComponent
     const cv = this.customValidators;
     return this.fb.group({
       Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(50)]],
-      Code: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(15)]],
+      Code: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(15), this.duplicateCodeValidator()]],
       ProfileTitle: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(60)]],
       // Custom maxlength validator strips the leading chr(4) that cm-comment prepends for secure
       // comments before counting, preventing false "over limit" errors on reopen.
@@ -1535,6 +1546,49 @@ export class IndicatorProfileEditorComponent
       },
       error: () => then?.(),
     });
+  }
+
+  /**
+   * AB#1783026: on-blur duplicate-Code check for this inline header's own Code field — the same check
+   * `profile-detail-modal`'s own `onCodeBlur` runs, reusing the same `profileService.codeDuplicate`
+   * call. Not run on every keystroke (a server round trip per character would be wasteful); fired when
+   * the user tabs away, matching `onDescriptionBlur`'s own on-blur convention for this header.
+   */
+  protected onCodeBlur(): void {
+    if (this.readOnly()) {
+      return;
+    }
+    const code = `${this.theForm.get('Code')?.value ?? ''}`.trim();
+    if (!code || code === this.lastCheckedCode) {
+      return;
+    }
+    this.subSink.sink = this.profileService.codeDuplicate(code, this.profileOID).subscribe({
+      next: (duplicateName) => {
+        this.lastCheckedCode = code;
+        this.codeDuplicateFound.set(!!duplicateName);
+        this.theForm.get('Code')?.updateValueAndValidity();
+      },
+      // A blocking check that cannot run must not strand the user on a false error — the same stance
+      // onDescriptionBlur's own nameDuplicate error handler already takes.
+      error: () => {
+        this.lastCheckedCode = code;
+        this.codeDuplicateFound.set(false);
+        this.theForm.get('Code')?.updateValueAndValidity();
+      },
+    });
+  }
+
+  /** Reports `duplicateCode` only while the control's live value still matches the exact code
+   * {@link codeDuplicateFound} was computed for — editing away from a flagged value clears the error
+   * immediately rather than waiting for the next blur. Mirrors `profile-detail-modal`'s own validator
+   * of the same name. */
+  private duplicateCodeValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null =>
+      `${control.value ?? ''}`.trim() &&
+      `${control.value ?? ''}`.trim() === this.lastCheckedCode &&
+      this.codeDuplicateFound()
+        ? { duplicateCode: true }
+        : null;
   }
 
   /** The toolbar's own Help — same `HelpService` call `cm-form-header`'s built-in icon makes (`:onHelp`). */

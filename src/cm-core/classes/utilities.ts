@@ -436,6 +436,9 @@ export class Utilities {
     if (field.hasError('duplicateDashboardName')) {
       return 'A dashboard with this name already exists';
     }
+    if (field.hasError('duplicateCode')) {
+      return 'Code already exists';
+    }
     return '';
   }
 
