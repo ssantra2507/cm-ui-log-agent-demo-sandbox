@@ -4020,6 +4020,8 @@ describe('FieldsTabV2Component', () => {
       (dataRequest.onsuccess as () => void)();
 
       expect(component.hasNoFields()).toBeTrue();
+      // No first row to default to, so nothing is queued for a row added later to inherit.
+      expect(component['indexToSelect']).toBe(-1);
       expect(database.close).toHaveBeenCalled();
     });
 

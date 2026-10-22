@@ -1095,8 +1095,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           this.fieldsData = new Set(record?.Criteria ?? []);
           // Read off the same record as the rows, so restoring the caret needs no plumbing through the
           // shell. Absent on the record `loadData` writes (`{ Criteria }` alone): a fresh load of a
-          // definition selects the first row, so `Add below selected` is available straight away.
-          this.indexToSelect = record?.selectedFieldIndex ?? 0;
+          // definition selects the first row, so `Add below selected` is available straight away. An empty
+          // definition has no first row, so it queues nothing (-1) rather than a stale 0 a later row would take.
+          this.indexToSelect = this.fieldsData.size ? (record?.selectedFieldIndex ?? 0) : -1;
           if (this.fieldsData.size) {
             if (this.isRdeForm) {
               this.rdeFormMandatoryFields = this.rdeService?.getRDEFormTypeMandatoryFields(this.functionCode);
