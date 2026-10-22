@@ -307,6 +307,14 @@ export class IndicatorProfileEditorComponent
   protected readonly codeDuplicateFound = signal(false);
   /** The Code value {@link codeDuplicateFound} was computed for — see `duplicateCodeValidator`. */
   private lastCheckedCode = '';
+  /**
+   * True while `onCodeBlur`'s duplicate-check HTTP call is in flight. `confirmHeader` checks this
+   * itself, not just the Confirm button's `[disabled]` binding — the button being visually disabled
+   * doesn't stop a click that reaches the handler some other way (Enter-to-submit, a scripted/test
+   * call, or simply a click dispatched before change detection has re-rendered `[disabled]`) from
+   * confirming the header against stale (still-false) `codeDuplicateFound` data.
+   */
+  protected readonly codeCheckInFlight = signal(false);
   /** The record as loaded — the base every save payload is spread over. */
   private loadedProfile: IndicatorProfiles | null = null;
   private lastCrossTabStatus = false;
@@ -1465,6 +1473,14 @@ export class IndicatorProfileEditorComponent
    * so a blank "Create profile" page never allocates a Code the user may abandon.
    */
   protected confirmHeader(): void {
+    // AB#1783026: refuse while the Code duplicate-check is still in flight — checked here, not just
+    // via the Confirm button's [disabled] binding, so a click reaching this handler before that async
+    // result lands can't confirm the header against stale (still-false) codeDuplicateFound data. A
+    // silent no-op, same as the equivalent canApply()/checking() guard profile-detail-modal's own
+    // onApply() takes — the button's own disabled state is what explains the no-op to the user.
+    if (this.codeCheckInFlight()) {
+      return;
+    }
     if (this.theForm.get('Name')?.invalid) {
       this.theForm.get('Name')?.markAsTouched();
       this.submittedInvalid = true;
@@ -1553,6 +1569,10 @@ export class IndicatorProfileEditorComponent
    * `profile-detail-modal`'s own `onCodeBlur` runs, reusing the same `profileService.codeDuplicate`
    * call. Not run on every keystroke (a server round trip per character would be wasteful); fired when
    * the user tabs away, matching `onDescriptionBlur`'s own on-blur convention for this header.
+   *
+   * Sets {@link codeCheckInFlight} synchronously before the call, cleared in both outcomes — see that
+   * field's own doc for why `confirmHeader` reads it directly rather than trusting the Confirm
+   * button's `[disabled]` binding alone to have kept a click from reaching the handler too early.
    */
   protected onCodeBlur(): void {
     if (this.readOnly()) {
@@ -1562,8 +1582,10 @@ export class IndicatorProfileEditorComponent
     if (!code || code === this.lastCheckedCode) {
       return;
     }
+    this.codeCheckInFlight.set(true);
     this.subSink.sink = this.profileService.codeDuplicate(code, this.profileOID).subscribe({
       next: (duplicateName) => {
+        this.codeCheckInFlight.set(false);
         this.lastCheckedCode = code;
         this.codeDuplicateFound.set(!!duplicateName);
         this.theForm.get('Code')?.updateValueAndValidity();
@@ -1571,6 +1593,7 @@ export class IndicatorProfileEditorComponent
       // A blocking check that cannot run must not strand the user on a false error — the same stance
       // onDescriptionBlur's own nameDuplicate error handler already takes.
       error: () => {
+        this.codeCheckInFlight.set(false);
         this.lastCheckedCode = code;
         this.codeDuplicateFound.set(false);
         this.theForm.get('Code')?.updateValueAndValidity();

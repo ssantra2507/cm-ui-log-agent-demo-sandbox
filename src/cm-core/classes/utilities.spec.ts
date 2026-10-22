@@ -606,6 +606,12 @@ describe('Utilities', () => {
       expect(Utilities.validationError(ctrl)).toEqual('A dashboard with this name already exists');
     });
 
+    it('should return duplicateCode message (AB#1783026)', () => {
+      const ctrl = new UntypedFormControl('');
+      ctrl.setErrors({ duplicateCode: true });
+      expect(Utilities.validationError(ctrl)).toEqual('Code already exists');
+    });
+
     it('should return "invalid field" fallback when invalid error exists but value is null-ish', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ invalid: true });

@@ -33,6 +33,9 @@ describe('IndicatorProfileDefnService', () => {
     indicatorProfileDefnNameCheckDuplicate: jasmine
       .createSpy('indicatorProfileDefnNameCheckDuplicate')
       .and.returnValue(of('')),
+    indicatorProfileDefnCodeCheckDuplicate: jasmine
+      .createSpy('indicatorProfileDefnCodeCheckDuplicate')
+      .and.returnValue(of('')),
   };
 
   const coreApiMock = {
@@ -624,6 +627,40 @@ describe('IndicatorProfileDefnService', () => {
       apiMock.indicatorProfileDefnNameCheckDuplicate.and.returnValue(of(null));
       let result: string | undefined;
       service.nameDuplicate('x', 0).subscribe((r) => (result = r));
+      expect(result).toBe('');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // codeDuplicate (AB#1783026)
+  // ---------------------------------------------------------------------------
+  describe('codeDuplicate', () => {
+    it('should pass the code and currentOID (defaulted to 0) through to the API', () => {
+      service.codeDuplicate('C100', 0).subscribe();
+      expect(apiMock.indicatorProfileDefnCodeCheckDuplicate).toHaveBeenCalledWith('C100', 0);
+    });
+
+    it('should default a null code to an empty string', () => {
+      service.codeDuplicate(null as unknown as string, 5).subscribe();
+      expect(apiMock.indicatorProfileDefnCodeCheckDuplicate).toHaveBeenCalledWith('', 5);
+    });
+
+    it('should default a falsy currentOID to 0', () => {
+      service.codeDuplicate('C100', null as unknown as number).subscribe();
+      expect(apiMock.indicatorProfileDefnCodeCheckDuplicate).toHaveBeenCalledWith('C100', 0);
+    });
+
+    it('should resolve to the duplicate profile name returned by the API', () => {
+      apiMock.indicatorProfileDefnCodeCheckDuplicate.and.returnValue(of('Existing Profile'));
+      let result: string | undefined;
+      service.codeDuplicate('C100', 0).subscribe((r) => (result = r));
+      expect(result).toBe('Existing Profile');
+    });
+
+    it('should coerce a null response to an empty string', () => {
+      apiMock.indicatorProfileDefnCodeCheckDuplicate.and.returnValue(of(null));
+      let result: string | undefined;
+      service.codeDuplicate('C100', 0).subscribe((r) => (result = r));
       expect(result).toBe('');
     });
   });

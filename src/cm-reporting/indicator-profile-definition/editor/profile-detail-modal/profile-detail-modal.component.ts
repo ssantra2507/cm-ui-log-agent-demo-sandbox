@@ -128,14 +128,17 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
    * now surfaces the inline error + red border — `onApply`'s own `markAllAsTouched`/`submittedInvalid`
    * path already existed for exactly this; it was simply unreachable while Apply stayed disabled first.
    * Still disabled while genuinely blocked: read-only, an in-flight duplicate check, or an unresolved
-   * duplicate-name prompt (both via the template's own `checking()`/`duplicateWarning()` conditions).
+   * duplicate-name prompt — `onApply` checks `checking()`/`duplicateWarning()` itself (not only via
+   * the template's `[disabled]` binding), so a click that reaches the handler before the Code check's
+   * async result lands — Enter-to-submit, a scripted call, or simply change detection not yet having
+   * re-rendered `[disabled]` — still can't finish on stale (still-false) `codeDuplicateFound` data.
    */
   protected canApply(): boolean {
     return !this.isInquiry;
   }
 
   protected onApply(): void {
-    if (!this.canApply()) {
+    if (!this.canApply() || this.checking() || this.duplicateWarning()) {
       return;
     }
     // Legacy silently clears an all-blank Description (MaintenanceBaseForm.vb:366-378); trimmed here.
