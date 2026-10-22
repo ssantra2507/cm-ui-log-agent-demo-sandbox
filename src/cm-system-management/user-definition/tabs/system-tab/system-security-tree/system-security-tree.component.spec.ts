@@ -93,6 +93,54 @@ describe('SystemSecurityTreeComponent', () => {
       expect(component.getSecurity(20)?.Security.Name).toBe('Registration');
       expect(component.getSecurity(999)).toBeUndefined();
     });
+
+    // a non-root node's expand state, once toggled, survives the next rebuild rather than reverting to collapsed
+    it('should preserve a manually-expanded non-root node across a rebuild', () => {
+      component.selectedSecurityOIDs = [];
+      component.ngOnChanges();
+      const reg = findNode('Registration');
+      reg!.expanded = true;
+
+      component.ngOnChanges();
+      expect(findNode('Registration')?.expanded).toBeTrue();
+    });
+  });
+
+  describe('buildTree — userSystemSecurities override', () => {
+    beforeEach(() => {
+      component.treeDefinitions = [makeDef(10, 'Care Management', 0, 1), makeDef(20, 'Registration', 10, 1)];
+    });
+
+    // the reference security's "Y" is replaced by the user's actual SubLevelSecurity value
+    it('should override a reference security SubLevelSecurity with the user’s actual value', () => {
+      component.securities = [makeSecurity(20, 'Registration', 'Y')];
+      component.userSystemSecurities = [makeSecurity(20, 'Registration', '2')];
+      component.selectedSecurityOIDs = [];
+      component.ngOnChanges();
+
+      expect(component.getSecurity(20)?.SubLevelSecurity).toBe('2');
+    });
+
+    // a user security whose OID has no matching reference security is ignored, not inserted as a new entry
+    it('should ignore a user security OID that has no matching reference security', () => {
+      component.securities = [makeSecurity(20, 'Registration', 'Y')];
+      component.userSystemSecurities = [makeSecurity(999, 'Unknown', '1')];
+      component.selectedSecurityOIDs = [];
+      component.ngOnChanges();
+
+      expect(component.getSecurity(999)).toBeUndefined();
+      expect(component.getSecurity(20)?.SubLevelSecurity).toBe('Y');
+    });
+
+    // no userSystemSecurities at all leaves the reference value untouched
+    it('should leave the reference SubLevelSecurity untouched when userSystemSecurities is empty', () => {
+      component.securities = [makeSecurity(20, 'Registration', 'Y')];
+      component.userSystemSecurities = [];
+      component.selectedSecurityOIDs = [];
+      component.ngOnChanges();
+
+      expect(component.getSecurity(20)?.SubLevelSecurity).toBe('Y');
+    });
   });
 
   describe('buildTree — exclusion cascade', () => {
@@ -258,6 +306,15 @@ describe('SystemSecurityTreeComponent', () => {
       expect(component.selectedSecurityOIDsChange.emit).toHaveBeenCalledWith([]);
       expect((component as any).focusedSecurityOID()).toBe(55);
     });
+
+    // a grouping node (no data) that was previously selected and is now unchecked contributes no revocation
+    it('should not revoke anything when a removed grouping node carries no security OID', () => {
+      component.selectedSecurityOIDs = [55];
+      (component as any).selection.set([group]);
+      spyOn(component.selectedSecurityOIDsChange, 'emit');
+      component['onSelectionChange']([]);
+      expect(component.selectedSecurityOIDsChange.emit).toHaveBeenCalledWith([55]);
+    });
   });
 
   describe('showSubLevelPanel', () => {
@@ -421,6 +478,16 @@ describe('SystemSecurityTreeComponent', () => {
       (component as any).focusedSecurityOID.set(20);
       component['onSubLevelChange']('2');
       expect((component as any).subLevelSecurityByOID.get(21).SubLevelSecurity).toBe('');
+    });
+
+    // the cascade recurses past the immediate child into a grandchild carrying its own valid SubLevelSecurity
+    it('should recurse the cascade into a grandchild of the focused security', () => {
+      const greatGrandchild = { label: 'GreatGrandchild', data: 22, children: undefined } as TreeNode;
+      grandchild.children = [greatGrandchild];
+      (component as any).subLevelSecurityByOID.set(22, makeSecurity(22, 'GreatGrandchild', '0'));
+      (component as any).focusedSecurityOID.set(20);
+      component['onSubLevelChange']('2');
+      expect((component as any).subLevelSecurityByOID.get(22).SubLevelSecurity).toBe('2');
     });
   });
 
