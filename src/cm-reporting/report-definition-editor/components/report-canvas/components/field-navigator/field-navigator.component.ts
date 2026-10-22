@@ -86,6 +86,7 @@ export const FieldNavigatorTestIds = {
   optionsSuffix: '-options',
   optionsMenu: 'rde-field-navigator-options-menu',
   formula: 'rde-field-navigator-formula',
+  formulaResult: 'rde-field-navigator-formula-result',
   text: 'rde-field-navigator-text',
   special: 'rde-field-navigator-special',
   empty: 'rde-field-navigator-empty',
@@ -188,6 +189,16 @@ export class FieldNavigatorComponent {
   }
   readonly searching = computed(() => !!this.term().trim());
   readonly results = computed<FieldSearchResult[]>(() => searchFields(this.roots(), this.term()));
+  /** "Search all fields…" only ever searched the source tree (`searchFields`, above) — formulas live in a
+   *  separate list (`formulas` input) that search never touched, so a formula's own name never matched.
+   *  Same case-insensitive "contains" match as `searchFields` uses for a regular field's display name. */
+  readonly matchedFormulas = computed<ReporTrackFormula[]>(() => {
+    const needle = this.term().trim().toLowerCase();
+    if (!needle) {
+      return [];
+    }
+    return (this.formulas() ?? []).filter((f) => (f.DisplayName ?? '').toLowerCase().includes(needle));
+  });
   readonly showRegular = computed(() => this.allowText() || !!this.specialFields()?.length);
   /** The picker disables by single-hop key; a placed multi-hop field keys on its first hop only when it is one hop. */
   private readonly placedSingleHop = computed(

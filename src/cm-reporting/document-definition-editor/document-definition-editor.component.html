@@ -305,6 +305,8 @@
             [readOnly]="readOnly()"
             [collections]="libraryCollections()"
             [usedOids]="usedFormulaOids()"
+            (addFormula)="onAddFormulaToCanvas($event)"
+            (addCollection)="onAddCollectionToCanvas($event)"
             (create)="openFormulaBuilder(null)"
             (createCollection)="onCreateCollection()"
             (edit)="openFormulaBuilder($event)"

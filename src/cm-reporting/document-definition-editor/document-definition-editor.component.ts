@@ -119,6 +119,7 @@ import {
   toggleJoin,
 } from '../report-definition-editor/services/data-source-rules';
 import { findInTrees } from '../report-definition-editor/services/link-rules';
+import { fieldKey, flattenFields, pickDisplayName } from '../report-definition-editor/services/field-tree';
 import { ensureItemIdentity } from '../report-definition-editor/services/canvas-rules';
 import { base64ToBytes, hasSelectionCriteria, NO_CRITERIA_WARNING } from '../report-definition-editor/services/compile-rules';
 import {
@@ -1954,6 +1955,44 @@ export class DocumentDefinitionEditorComponent
       this.theData = added.report;
       this.markDefinitionChanged();
     }
+  }
+
+  /**
+   * The formula library's `+` row action — legacy `lstFormula_DoubleClick` → `UseFormula()` →
+   * `UseFormulaLibraryData` (`FormulaLibrary.vb:1571-1634`, `:1267-1295`): inserts the formula's merge field
+   * at the cursor, the same as the Fields panel's own Formulas category `+` (`onFieldChosen`, `kind: 'formula'`).
+   * Unlike Report Definition, there is no separate canvas component to look up — `onFieldChosen` already lives
+   * on this component, so the sidebar action is a direct call.
+   */
+  async onAddFormulaToCanvas(formula: ReporTrackFormula): Promise<void> {
+    await this.onFieldChosen({ kind: 'formula', formula });
+  }
+
+  /**
+   * The library's `+` row action for a collection — legacy's `UseFormulaLibraryData` overload for a
+   * `SQLCC_CollSummary` (`ReporTrack.vb:4387-4389`, `:4445-4467`): inserts the matching `_COL` field's merge
+   * field, the same item picking it from the Fields panel produces. `getColumnCollections` already scopes the
+   * library's collections to the document's current sources, so the matching field is expected to already be
+   * in the loaded source tree — resolved by name rather than rebuilding legacy's own schema/table parsing.
+   */
+  async onAddCollectionToCanvas(collection: SqlccCollSummary): Promise<void> {
+    if (this.readOnly()) {
+      return;
+    }
+    const name = (collection.CollectionName ?? '').toUpperCase();
+    const match = flattenFields(this.sourceTreeList()).find((result) => (result.field.DisplayName ?? '').toUpperCase() === name);
+    if (!match) {
+      this.toastService.ErrorToast('Unable to add collection', `${collection.CollectionName ?? ''} was not found in this document's data sources.`);
+      return;
+    }
+    await this.onFieldChosen({
+      kind: 'field',
+      sourceData: [fieldKey(match.field)],
+      displayName: pickDisplayName({ source: match.source, sourcePath: match.sourcePath, fields: [match.field] }),
+      lastField: match.field,
+      hasMethod: !!match.field.HasMethod,
+      sourcePath: match.sourcePath,
+    });
   }
 
   /** Fields panel pick — data pair or formula pair, U-6 / U-7 rules first. */

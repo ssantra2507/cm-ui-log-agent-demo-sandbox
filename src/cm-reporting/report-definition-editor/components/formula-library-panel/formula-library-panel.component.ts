@@ -31,6 +31,8 @@ export const FormulaLibraryPanelTestIds = {
   sort: 'rde-formula-library-sort',
   row: 'rde-formula-library-row',
   toggle: 'rde-formula-library-toggle',
+  use: 'rde-formula-library-use',
+  useCollection: 'rde-formula-library-use-collection',
   edit: 'rde-formula-library-edit',
   remove: 'rde-formula-library-remove',
   details: 'rde-formula-library-details',
@@ -71,7 +73,18 @@ export class FormulaLibraryPanelComponent {
 
   readonly create = output<void>();
   readonly createCollection = output<void>();
+  /** Legacy `lstFormula_DoubleClick` → `UseFormula()` → `UseFormulaLibraryData` (`FormulaLibrary.vb:1571-1634`,
+   *  `:1267-1295`): picking a formula places it on the canvas's active band, the same way "+ Add field"'s own
+   *  formula picker does. Collections have no such path here — legacy's `UseFormulaLibraryData` overload for a
+   *  collection goes through the Fields tree, not this list, so there is nothing to wire for `collection` rows. */
+  readonly addFormula = output<ReporTrackFormula>();
   readonly edit = output<ReporTrackFormula>();
+  /** The same action for a collection row — legacy's `UseFormulaLibraryData` overload for a
+   *  `SQLCC_CollSummary` (`ReporTrack.vb:4387-4389`, `:4445-4467`) places it as a `_COL` data field, the
+   *  same item a Fields-tree pick of that collection produces. The host resolves the matching field by
+   *  name in the report's already-loaded source tree — the library only lists collections scoped to the
+   *  report's current sources, so that field is always present. */
+  readonly addCollection = output<SqlccCollSummary>();
   readonly remove = output<ReporTrackFormula>();
   readonly closed = output<void>();
 

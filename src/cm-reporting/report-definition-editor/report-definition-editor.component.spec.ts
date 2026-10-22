@@ -739,6 +739,26 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       expect(load).toHaveBeenCalledTimes(1);
     });
 
+    /** The canvas's "+ Add field" drawer reads its Formulas node straight from `libraryFormulas` (the
+     *  `formulas` input it's handed) — same signal the sidebar panel feeds. These two keep that signal
+     *  loaded for the drawer too, so a formula added/edited/deleted via the sidebar shows up there without
+     *  needing to close and reopen anything. */
+    it('loads the formula library when the "+ Add field" drawer opens, not just the sidebar panel', () => {
+      const load = spyOn(component, 'loadFormulaLibrary');
+      component.onAddFieldOpenChanged(true);
+      expect(load).toHaveBeenCalledTimes(1);
+      component.onAddFieldOpenChanged(false);
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it('also refetches for the drawer (not just the sidebar panel) when the active band changes', () => {
+      const load = spyOn(component, 'loadFormulaLibrary');
+      component.addFieldOpen.set(true);
+      component.onActiveSectionChanged('Page Header');
+      expect(component.formulaKind()).toBe('Group');
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
     it('openFormulaBuilder is a no-op in inquiry mode', () => {
       component['isInquiryMode'] = true;
       component.openFormulaBuilder(null);
@@ -772,6 +792,122 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       reportingService.getFormulaForEdit.and.returnValue(throwError(() => new Error('boom')));
       component.openFormulaBuilder({ OID: 4 });
       expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to open the formula', '');
+    });
+
+    // A fake canvas carrying just what `placeOnActiveBand` reads/writes directly on the instance (not through
+    // `onFieldChosen`, which the sidebar `+` no longer calls — see `placeOnActiveBand`'s own comment for why).
+    // `setAddFieldOpen` is a no-op here: unrelated to this method, but the pill-restore retry loop
+    // (`applyAddFieldStateToCanvas`) can still call it on whatever `reportCanvas()` returns well after
+    // this test's own assertions run, so the fake must answer to it without throwing.
+    const fakeCanvas = () => ({
+      activeSectionOid: () => null as number | null,
+      selectedOid: { set: jasmine.createSpy('set') },
+      setAddFieldOpen: () => undefined,
+    });
+    const collectionField = {
+      SQLSchema: 'CSQL',
+      SQLTable: 'Patient',
+      SQLField: 'AK_END_DATE_COL',
+      DisplayName: 'AK_END_DATE_COL',
+    };
+    const sourceWithCollectionField = { ...patientDs, Fields: [collectionField] };
+
+    describe('onAddFormulaToCanvas', () => {
+      it('is a no-op in inquiry mode', () => {
+        const canvas = fakeCanvas();
+        (component as unknown as Record<string, unknown>)['reportCanvas'] = () => canvas;
+        component['isInquiryMode'] = true;
+        const before = component['theData'];
+        component.onAddFormulaToCanvas({ OID: 4, DisplayName: 'Age' });
+        expect(component['theData']).toBe(before);
+        expect(canvas.selectedOid.set).not.toHaveBeenCalled();
+      });
+
+      it('places the formula on the canvas\'s Details band, same as "+ Add field"\'s own formula picker', () => {
+        const canvas = fakeCanvas();
+        (component as unknown as Record<string, unknown>)['reportCanvas'] = () => canvas;
+        const age = { OID: 4, DisplayName: 'Age', ResultDataType: 'Numeric' } as never;
+        component.onAddFormulaToCanvas(age);
+        const data = (component['theData'].ReportItems ?? []).find((i) => i.FormulaOID === 4);
+        expect(data).toBeTruthy();
+        expect(data?.DisplayName).toBe('Age');
+        expect(canvas.selectedOid.set).toHaveBeenCalledWith(data?.OID);
+      });
+
+      it('does nothing without a mounted canvas', () => {
+        (component as unknown as Record<string, unknown>)['reportCanvas'] = () => undefined;
+        const before = component['theData'];
+        expect(() => component.onAddFormulaToCanvas({ OID: 4 })).not.toThrow();
+        expect(component['theData']).toBe(before);
+      });
+
+      // Bug repro: Formula -> Collection -> Formula through the sidebar's `+`, threaded the way the real app
+      // does (each call mutates `theData` directly, as `placeOnActiveBand` now does). Every earlier column
+      // must keep pointing at its OWN data item -- none may end up sharing the latest item's data.
+      it('keeps every earlier column pointing at its own data after formula / collection / formula adds in sequence', () => {
+        const canvas = fakeCanvas();
+        (component as unknown as Record<string, unknown>)['reportCanvas'] = () => canvas;
+        component.sourceTrees.set(new Map([['CSQL.Patient', sourceWithCollectionField]]));
+
+        component.onAddFormulaToCanvas({ OID: 4, DisplayName: 'Age', ResultDataType: 'Numeric' } as never);
+        component.onAddCollectionToCanvas({ CollectionName: 'ak_end_date_col' });
+        component.onAddFormulaToCanvas({ OID: 5, DisplayName: 'BMI', ResultDataType: 'Numeric' } as never);
+
+        const items = component['theData'].ReportItems ?? [];
+        const labelsByText = new Map(
+          items.filter((i) => i.Type === ReportItemType.Label).map((label) => [label.DisplayName, label.AssociatedReportItemOID])
+        );
+        const dataByOid = new Map(items.map((i) => [i.OID, i]));
+        expect(dataByOid.get(labelsByText.get('Age'))?.DisplayName).toBe('Age');
+        expect(dataByOid.get(labelsByText.get('AK_END_DATE_COL'))?.DisplayName).toBe('AK_END_DATE_COL');
+        expect(dataByOid.get(labelsByText.get('BMI'))?.DisplayName).toBe('BMI');
+        // No two labels may point at the same data item.
+        const associations = [...labelsByText.values()].filter((oid) => !!oid);
+        expect(new Set(associations).size).toBe(associations.length);
+      });
+    });
+
+    describe('onAddCollectionToCanvas', () => {
+      it('is a no-op in inquiry mode', () => {
+        const canvas = fakeCanvas();
+        (component as unknown as Record<string, unknown>)['reportCanvas'] = () => canvas;
+        component['isInquiryMode'] = true;
+        const before = component['theData'];
+        component.onAddCollectionToCanvas({ CollectionName: 'AK_END_DATE_COL' });
+        expect(component['theData']).toBe(before);
+        expect(canvas.selectedOid.set).not.toHaveBeenCalled();
+      });
+
+      it('resolves the matching field in the loaded source tree and places it as a visible column', () => {
+        const canvas = fakeCanvas();
+        (component as unknown as Record<string, unknown>)['reportCanvas'] = () => canvas;
+        component.sourceTrees.set(new Map([['CSQL.Patient', sourceWithCollectionField]]));
+        component.onAddCollectionToCanvas({ CollectionName: 'ak_end_date_col' });
+        // Tabular labels carry the field's own display name too, so match the DATA half of the pair by Type.
+        const data = (component['theData'].ReportItems ?? []).find(
+          (i) => i.DisplayName === 'AK_END_DATE_COL' && i.Type === ReportItemType.SqlDataField
+        );
+        expect(data).toBeTruthy();
+        expect(data?.SourceData).toEqual(['CSQL.Patient.AK_END_DATE_COL']);
+        expect(data?.HasCollection).toBeTrue();
+        const label = (component['theData'].ReportItems ?? []).find((i) => i.AssociatedReportItemOID === data?.OID);
+        expect(label).toBeTruthy(); // the column actually has a label heading it on the layout
+        expect(canvas.selectedOid.set).toHaveBeenCalledWith(data?.OID);
+      });
+
+      it('toasts when the collection has no matching field in the current source tree', () => {
+        const canvas = fakeCanvas();
+        (component as unknown as Record<string, unknown>)['reportCanvas'] = () => canvas;
+        component.sourceTrees.set(new Map());
+        const before = component['theData'];
+        component.onAddCollectionToCanvas({ CollectionName: 'MISSING_COL' });
+        expect(component['theData']).toBe(before);
+        expect(canvas.selectedOid.set).not.toHaveBeenCalled();
+        expect(toast.ErrorToast).toHaveBeenCalledWith(
+          'Unable to add collection',
+          "MISSING_COL was not found in this report's data sources."
+        );
+      });
     });
 
     describe('onDeleteFormula', () => {
