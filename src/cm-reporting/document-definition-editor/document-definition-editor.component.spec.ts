@@ -850,6 +850,47 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     });
   });
 
+  describe('formulas follow source changes while shown (legacy re-queries per open, FormulaLibrary.vb:703)', () => {
+    let load: jasmine.Spy;
+
+    beforeEach(() => {
+      confirmDoc();
+      addSource(patientDs);
+      load = spyOn(component, 'loadFormulaLibrary');
+    });
+
+    it('reloads when a source is added with Fields open', () => {
+      component.fieldsOpen.set(true);
+      addSource(encounterDs);
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it('reloads when a source is added with the Formulas panel open', () => {
+      component.activePanel.set('formulas');
+      addSource(encounterDs);
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not load when neither Fields nor Formulas is open', () => {
+      addSource(encounterDs);
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it('does not reload when the added source is already on the document', () => {
+      component.fieldsOpen.set(true);
+      addSource({ ...patientDs });
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it('reloads when a source is removed with Fields open', () => {
+      addSource(encounterDs);
+      component.fieldsOpen.set(true);
+      component.onRemoveDataSource(0);
+      expect(component.sources().map((s) => s.SQLTableName)).toEqual(['Encounter']);
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('readOnly guards', () => {
     beforeEach(() => {
       confirmDoc();
@@ -1944,6 +1985,7 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(editorService.body).not.toHaveBeenCalled();
     });
 
+
     it('defaults missing optional stored members', () => {
       create(
         'doc1',
@@ -2083,10 +2125,21 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(editorService.load).toHaveBeenCalledWith('doc1');
     });
 
-    it('starts a new document when a named stored pill opens on a nameless route', () => {
+    /**
+     * AB bug fix: this used to assert the opposite (start fresh, `confirmed()` false) — encoding the bug
+     * itself as "expected". A brand-new document's route never gains a name; only Save rewrites the URL
+     * (the `updateMyFooter` call at the bottom of this file). So `routeName` stays '' for the whole life of
+     * an unsaved draft even after Confirm sets `theData.Name` (and the form's Name control) locally. The
+     * mismatch guard in `loadDocumentFromRoute` used to require `storedName === routeName` (or both empty)
+     * before restoring — an empty route with an already-confirmed name NEVER satisfies that, so the restore
+     * was skipped and `startNewDocument()` ran instead, resetting the name gate and losing Confirm's canvas
+     * state every time the user switched pills away from and back to an unsaved new document.
+     */
+    it('restores a CONFIRMED but unsaved new-document draft, whose route never carries a name', () => {
       create(null, storedState());
       expect(editorService.load).not.toHaveBeenCalled();
-      expect(component.confirmed()).toBeFalse();
+      expect(component.confirmed()).toBeTrue();
+      expect(component.nameValue()).toBe('DOC1');
     });
 
     it('restores the cached formula library when the pill carries one', () => {

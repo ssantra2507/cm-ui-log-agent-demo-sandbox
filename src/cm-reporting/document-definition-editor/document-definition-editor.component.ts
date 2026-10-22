@@ -531,9 +531,15 @@ export class DocumentDefinitionEditorComponent
     }
 
     if (stored?.report) {
-      // Verify the stored data matches current route to prevent pill state bleed
+      // Verify the stored data matches current route to prevent pill state bleed — but ONLY when the route
+      // actually names a document. A brand-new document's route never gains a name (that only happens on
+      // Save, `updateIdentity`-equivalent at the bottom of this file) even after Confirm populates
+      // `theData.Name` locally, so `routeName` stays '' for the whole life of that unsaved draft while
+      // `storedName` is already set — `!routeName` alone (not `!routeName && !storedName`) is what singles
+      // out this one static "new document" pill (`initializePill`'s componentKey is the same for every
+      // unsaved draft), so that state is always the right one to restore regardless of what name was typed.
       const storedName = stored.report.Name || '';
-      if (storedName.toUpperCase() === routeName.toUpperCase() || (!routeName && !storedName)) {
+      if (!routeName || storedName.toUpperCase() === routeName.toUpperCase()) {
         this.restoreFromStorage(stored);
         return;
       }
@@ -725,6 +731,7 @@ export class DocumentDefinitionEditorComponent
   private applyDocument(document: ReporTrackDocument, token: string | null): void {
     const report = document?.Report ?? {};
     this.theData = ensureItemIdentity({ ...report, LockID: 0, LockMessage: '' }, this.tempOidFactory);
+    this.resyncTempOid(this.theData);
     this.extras = {
       Functions: [...(document?.Functions ?? [])],
       ChosenLabel: document?.ChosenLabel ?? null,
@@ -793,6 +800,7 @@ export class DocumentDefinitionEditorComponent
     this.secureComments = !!stored.secureComments;
     this.secureOverride = !!stored.secureOverride;
     this.theData = ensureItemIdentity(stored.report, this.tempOidFactory);
+    this.resyncTempOid(this.theData);
     this.extras = stored.extras ?? this.extras;
     this.functions.set([...(stored.extras?.Functions ?? [])]);
     this.keyFields = stored.keyFields ?? [];
@@ -1372,6 +1380,7 @@ export class DocumentDefinitionEditorComponent
     this.theData = { ...this.theData, DataSources: sources };
     this.markDefinitionChanged();
     this.loadSourceTrees();
+    this.refreshShownFormulas();
   }
 
   onJoinToggled(index: number): void {
@@ -1403,7 +1412,8 @@ export class DocumentDefinitionEditorComponent
         const remainingKeys = new Set((this.theData.DataSources ?? []).map(schemaTableOf));
         this.sourceTrees.set(new Map([...this.sourceTrees()].filter(([k]) => remainingKeys.has(k))));
         this.markDefinitionChanged();
-      });
+        this.refreshShownFormulas();
+    });
   }
 
   /**
@@ -1621,6 +1631,13 @@ export class DocumentDefinitionEditorComponent
           this.toastService.ErrorToast('Unable to load formulas', DocumentDefinitionEditorComponent.serverText(error, ''));
         },
       });
+  }
+
+  /** Sources changed while formulas are on screen: reload them, as legacy re-queries on every open (`FormulaLibrary.vb:703`). */
+  private refreshShownFormulas(): void {
+    if (this.fieldsOpen() || this.activePanel() === 'formulas') {
+      this.loadFormulaLibrary();
+    }
   }
 
   openFormulaBuilder(formula: ReporTrackFormula | null): void {
@@ -1954,8 +1971,13 @@ export class DocumentDefinitionEditorComponent
     } catch (error) {
       this.toastService.ErrorToast('Unable to rename the prompt fields', DocumentDefinitionEditorComponent.errorText(error));
     }
+    const hadNoPrompts = !this.prompts().length;
     this.theData = setPromptItems(this.theData, prompts, this.tempOidFactory);
     this.markDefinitionChanged();
+    // First prompt added: open the insert panel so the user does not have to click Prompts again.
+    if (hadNoPrompts && this.prompts().length && this.activePanel() !== 'prompts') {
+      this.togglePanel('prompts');
+    }
   }
 
   /** "+ Add" a prompt — `MERGEFIELD Prompt_<n>_<text>`; prompts are allowed in every header/footer (U-6). */
@@ -2837,6 +2859,28 @@ export class DocumentDefinitionEditorComponent
   nextTempOid(): number {
     this.tempOid -= 1;
     return this.tempOid;
+  }
+
+  /**
+   * Re-seeds the temp-OID counter below every identifier already present in `report` — load / restore's
+   * missing half of `ensureItemIdentity`. `tempOid` is a plain instance field, never part of the persisted
+   * pill state; a pill that still carries unsaved items (negative OIDs minted before the pill was switched
+   * away from) restores those OIDs verbatim via `ensureItemIdentity` (it only fills in an OID that is 0 —
+   * never re-seeds the counter from what is already there). On a component instance whose `tempOid` is still
+   * at its initial 0, the very next `nextTempOid()` call then mints an OID that COLLIDES with one already in
+   * `ReportItems` — two items end up sharing one OID, and identity lookups by OID (plain `Array.find`/`filter`)
+   * silently resolve to whichever of the two comes first in the array, pairing a label with a stale,
+   * unrelated item's data. See the identical fix in `report-definition-editor.component.ts`.
+   */
+  private resyncTempOid(report: ReporTrackReport): void {
+    const ids: number[] = [0];
+    (report?.ReportItems ?? []).forEach((item) => {
+      ids.push(item?.OID ?? 0, item?.AssociatedReportItemOID ?? 0, item?.ContainerReportItemOID ?? 0);
+    });
+    (report?.Parameters ?? []).forEach((param) => {
+      ids.push(param?.OID ?? 0, param?.ContainerParameterOID ?? 0);
+    });
+    this.tempOid = Math.min(this.tempOid, ...ids);
   }
 
   private async bridgeCall(type: string, payload: object): Promise<RtdReply | null> {
