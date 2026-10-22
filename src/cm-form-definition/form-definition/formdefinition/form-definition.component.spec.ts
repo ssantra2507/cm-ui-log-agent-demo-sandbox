@@ -1408,6 +1408,20 @@ describe('FormDefinitionComponent', () => {
     expect(component['validateFormRename']).toHaveBeenCalled();
   });
 
+  // Legacy `FocusDefinition.vb:2376` names the criteria for MRS, not the definition.
+  it('shows the MRS wording of the reporting-templates warning on a Medical Records Definition', () => {
+    spyOn(component as any, 'validateFormRename');
+    component.isMrs = true;
+    formDefinitionService.fieldActiveStatusChanged = true;
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+    component['validateAnyActiveStatusChange']();
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(
+      validationMessage.Active_Checkbox_Warning_MRS,
+      false
+    );
+    expect(component['validateFormRename']).toHaveBeenCalled();
+  });
+
   it('should call validateGrid when conditions are met', () => {
     spyOn(formDefinitionService, 'validateFormRename').and.returnValue(true);
     formDefinitionService.enableEditInfo = false;

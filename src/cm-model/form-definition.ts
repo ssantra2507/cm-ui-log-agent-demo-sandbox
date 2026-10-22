@@ -671,6 +671,9 @@ export const validationMessage = {
     'The definition cannot be modified until the processing is complete.',
   Active_Checkbox_Warning:
     'You may need to update any user-defined reporting templates which reference this definition. ',
+  // MRS (legacy `FocusDefinition.vb:2376`) names the criteria, not the definition.
+  Active_Checkbox_Warning_MRS:
+    'You may need to update any user-defined reporting templates which reference criteria modified in this definition.',
   Definition_not_Save_Warning: 'Definition will be saved but will not be renamed',
   Activated: ' and activated.',
   Deactivated: ' and deactivated.',
