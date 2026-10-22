@@ -728,6 +728,9 @@ export class ScheduleReportComponent {
     // Scenario 2: all existing recipients removed, only new ones remain — single call
     if (existingRecipients.length === 0) {
       const originalMailAlert = originalRecipients[0]?.MailAlert ?? false;
+      // MailAlert is sent/returned by the real SchedReportMaint endpoint but isn't declared on the
+      // generated SchedReport model (projects/cm-midas-api is regenerated, not hand-edited) — cast like
+      // scheduled-report.service.ts's initiateEditFlow does for the same field.
       return [{
         ...baseFields,
         OID: primaryOid,
@@ -735,8 +738,8 @@ export class ScheduleReportComponent {
           OID: validRecipients[0]?.id ?? 0,
           Name: recipientOIDs,
         },
-        MailAlert: (originalMailAlert ? 'True' : 'False') as unknown as boolean,
-      }];
+        MailAlert: originalMailAlert ? 'True' : 'False',
+      } as unknown as SchedReport];
     }
 
     // Scenario 1: at least one original recipient remains — one call per existing recipient
@@ -752,8 +755,8 @@ export class ScheduleReportComponent {
           OID: recipient.id,
           Name: nameOIDs,
         },
-        MailAlert: (recipient.sendEmail ? 'True' : 'False') as unknown as boolean,
-      };
+        MailAlert: recipient.sendEmail ? 'True' : 'False',
+      } as unknown as SchedReport;
     });
   }
 
