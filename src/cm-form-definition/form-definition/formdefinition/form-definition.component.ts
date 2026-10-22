@@ -3279,6 +3279,9 @@ export class FormDefinitionComponent
       case 'AddSelected':
         this.formDefinitionService.triggerAddaboveselectedRow();
         return;
+      case 'AddBelow':
+        this.formDefinitionService.triggerAddbelowselectedRow();
+        return;
     }
   }
 
@@ -3406,18 +3409,23 @@ export class FormDefinitionComponent
   }
 
   /**
-   * The "Add Row" menu offers exactly two positions: top and bottom.
+   * The "Add Row" menu: top, bottom, and below the selected row — the same three positions as the
+   * Rules tab's `Add rule` menu (`RulesTabService.getAddRuleMenuItems`), icons included.
    *
-   * "Add above selected" used to be a third entry, permanently disabled until a row was selected —
-   * a menu item that is dead most of the time it is seen. `onbuttonMenuClick` still handles its
-   * `AddSelected` key and the service still exposes `triggerAddaboveselectedRow()` /
-   * `disableAddabove`, because both fields tabs subscribe to that trigger; restoring the entry is a
-   * one-line change here and needs no work in either tab.
+   * `Add below selected` is disabled while the Fields grid has no selection, so the menu never offers
+   * an insert point it can't resolve. Rebuilt on the Add Row click (and `menuOpen`), so it reads the
+   * selection as it is when the menu opens.
+   *
+   * "Add above selected" is no longer offered; `onbuttonMenuClick` still handles its `AddSelected`
+   * key and the service still exposes `triggerAddaboveselectedRow()` / `disableAddabove`, because
+   * both fields tabs subscribe to that trigger.
    */
   protected getMenuList() {
+    const hasSelection = (this.fieldsTabComponent?.selectedIndex ?? -1) >= 0;
     this.items = [
-      { text: 'Add to top', key: 'AddTop', disabled: false },
-      { text: 'Add to bottom', key: 'AddBottom', disabled: false },
+      { text: 'Add to top', icon: 'pi si-arrow-up', key: 'AddTop', disabled: false },
+      { text: 'Add to bottom', icon: 'pi si-arrow-down', key: 'AddBottom', disabled: false },
+      { text: 'Add below selected', icon: 'pi si-arrow-down-right', key: 'AddBelow', disabled: !hasSelection },
     ];
   }
 

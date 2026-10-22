@@ -61,6 +61,7 @@ export class FormDefinitionService {
   public addtopRow = new Subject<void>();
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
+  public addbelowSelectedRow = new Subject<void>();
   public FavouriteClass = new Subject<void>();
   public updateReponseType = new BehaviorSubject<ResponseTypeObject>({} as ResponseTypeObject);
   public ResponseTypeob = new Subject();
@@ -92,6 +93,7 @@ export class FormDefinitionService {
   addtopRow$ = this.addtopRow.asObservable();
   addbottomRow$ = this.addbottomRow.asObservable();
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
+  addbelowSelectedRow$ = this.addbelowSelectedRow.asObservable();
   formDefinitionType: string = '';
   updateReponseType$ = this.updateReponseType.asObservable();
   public errorMessage: string = '';
@@ -293,6 +295,9 @@ export class FormDefinitionService {
   }
   triggerAddaboveselectedRow() {
     this.addaboveSelectedRow.next();
+  }
+  triggerAddbelowselectedRow() {
+    this.addbelowSelectedRow.next();
   }
   triggercustomization() {
     this.customization.next();

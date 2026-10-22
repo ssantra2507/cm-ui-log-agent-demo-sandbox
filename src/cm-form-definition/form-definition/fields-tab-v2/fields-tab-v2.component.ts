@@ -571,6 +571,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.formDefinitionService?.addaboveSelectedRow$
       ?.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.addRow(this.selectedIndex >= 0 ? this.selectedIndex : 0));
+    // The shell disables the menu item without a selection; falling back to the bottom matches the Rules tab.
+    this.formDefinitionService?.addbelowSelectedRow$
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.addRow(this.selectedIndex >= 0 ? this.selectedIndex + 1 : (this.fieldsTab?.length ?? 0)));
     this.fieldTabService?.selectMultiple?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (this.selectedIndex >= 0) {
         this.expandConfig(this.selectedIndex);
@@ -1090,9 +1094,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           const record = dataRequest?.result?.[0];
           this.fieldsData = new Set(record?.Criteria ?? []);
           // Read off the same record as the rows, so restoring the caret needs no plumbing through the
-          // shell. Absent on the record `loadData` writes (`{ Criteria }` alone), which is correct: a fresh
-          // load of a definition selects nothing.
-          this.indexToSelect = record?.selectedFieldIndex ?? -1;
+          // shell. Absent on the record `loadData` writes (`{ Criteria }` alone): a fresh load of a
+          // definition selects the first row, so `Add below selected` is available straight away.
+          this.indexToSelect = record?.selectedFieldIndex ?? 0;
           if (this.fieldsData.size) {
             if (this.isRdeForm) {
               this.rdeFormMandatoryFields = this.rdeService?.getRDEFormTypeMandatoryFields(this.functionCode);
@@ -2372,7 +2376,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       return;
     }
     // Ahead of every mutation below, so a refusal leaves the tab exactly as it was — no inserted row, no
-    // moved selection, no republished validity. Covers all four callers: the three shell subjects
+    // moved selection, no republished validity. Covers all five callers: the four shell subjects
     // (`initShellActions`) and the empty-state Add Row button.
     if (this.blockedByOpenPanel()) {
       return;
