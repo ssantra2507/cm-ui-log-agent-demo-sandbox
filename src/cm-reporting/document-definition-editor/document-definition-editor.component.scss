@@ -78,7 +78,10 @@
   margin-top: 1.5rem;
   align-items: stretch;
   flex: 1 1 auto;
-  min-height: 0;
+  // Grows to the footer, but never shrinks below its content (`auto`, not 0): the editor card's strip plus the
+  // iframe's 30rem minimum (rich-edit-host). At 0 a short window squeezed the card, the iframe overflowed it and the
+  // page scrolled, leaving the Fields panel (sized to the card) far shorter than the editor beside it.
+  min-height: auto;
 }
 
 .form-area.editor-body {
@@ -130,8 +133,9 @@
   }
 }
 
+// Stretched by `.editor-workspace` down to the footer, instead of a guessed `100vh - 380px`.
 .editor-card {
-  height: max(420px, calc(100vh - 380px));
+  margin-bottom: 1.5rem;
   overflow: visible; // Special fields menu drops below the strip; hidden clips it at the card edge
 
   // Body + inline Fields panel side by side, filling the card under the strip.
@@ -161,6 +165,7 @@
   inset: 0;
   z-index: 1040;
   height: 100vh;
+  margin: 0;
   border-radius: 0;
 }
 

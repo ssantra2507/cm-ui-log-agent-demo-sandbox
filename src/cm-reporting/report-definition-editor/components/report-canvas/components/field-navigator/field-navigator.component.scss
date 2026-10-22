@@ -8,6 +8,21 @@
   min-height: 0;
 }
 
+// Opt-in (`class="fill-height"`, the Document Definition editor): fills the parent's height but adds none of its own,
+// so a long field list scrolls inside the panel instead of growing a content-sized parent. Absolute, not a
+// transform/contain, so the ⚙ menu (`position: fixed`) still positions against the viewport.
+:host(.fill-height) {
+  position: relative;
+
+  .field-navigator {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+}
+
 .field-navigator {
   height: 100%;
   border-left: 1px solid var(--alloy-alias-color-border-subtle);

@@ -5,10 +5,12 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -104,6 +106,25 @@ const optionsMaxHeightFor = (anchor: DOMRect): number => {
   const below = window.innerHeight - anchor.bottom - OPTIONS_MENU_MARGIN_PX;
   const above = anchor.top - APP_HEADER_PX - OPTIONS_MENU_MARGIN_PX;
   return Math.max(120, Math.min(OPTIONS_MENU_MAX_PX, Math.max(below, above)));
+};
+
+/**
+ * Puts the ⚙ menu back against its button when Alloy left it elsewhere: directly below, or above when it does not fit
+ * below (the placement Alloy's Floating UI `flip()` aims for). Moves `top` by the measured drift, so it holds in
+ * whatever space Alloy wrote it; a correct placement writes nothing (AB#1783065).
+ */
+const alignToAnchor = (menu: HTMLElement, anchor: HTMLElement): void => {
+  const box = menu.getBoundingClientRect();
+  if (!box.height || !anchor.isConnected) {
+    return;
+  }
+  const gear = anchor.getBoundingClientRect();
+  const fitsBelow = gear.bottom + box.height <= window.innerHeight;
+  const fitsAbove = gear.top - box.height >= APP_HEADER_PX;
+  const drift = (fitsBelow || !fitsAbove ? gear.bottom : gear.top - box.height) - box.top;
+  if (Math.abs(drift) > 1) {
+    menu.style.top = `${(parseFloat(menu.style.top) || 0) + drift}px`;
+  }
 };
 
 /**
@@ -329,6 +350,35 @@ export class FieldNavigatorComponent {
     onCleanup(() => {
       this.document.removeEventListener('scroll', close, { capture: true });
       view?.removeEventListener('resize', close);
+    });
+  });
+
+  private readonly optionsMenu = viewChild<ElementRef<HTMLElement>>('optionsMenu');
+
+  /**
+   * Holds the open menu on its ⚙ (`alignToAnchor`) after every position Alloy writes, and whenever the menu resizes:
+   * on slow environments it still, now and then, left the menu well away from its button.
+   */
+  private readonly keepOptionsOnAnchor = effect((onCleanup) => {
+    const menu = this.optionsMenu()?.nativeElement;
+    const anchor = this.optionsTarget();
+    if (!menu || !anchor) {
+      return;
+    }
+    // Each run drops the record of its own `top` write, so that write does not run (and measure) again for nothing.
+    const writes = new MutationObserver((_records, observer) => {
+      alignToAnchor(menu, anchor);
+      observer.takeRecords();
+    });
+    writes.observe(menu, { attributes: true, attributeFilter: ['style'] });
+    const resizes = new ResizeObserver(() => {
+      alignToAnchor(menu, anchor);
+      writes.takeRecords();
+    });
+    resizes.observe(menu);
+    onCleanup(() => {
+      writes.disconnect();
+      resizes.disconnect();
     });
   });
 
