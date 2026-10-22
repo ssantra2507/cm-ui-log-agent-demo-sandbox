@@ -600,6 +600,13 @@ export class WorklistRuleDefinitionEditorComponent
       if (this.settingsOpen() || this.summaryOpen()) {
         this.showSidebar();
       }
+      if (
+        this.headerChecks.nameAccepted &&
+        !`${this.headerForm.get('Code')?.value ?? ''}`.trim() &&
+        !this.headerChecks.snapshot().pendingAutoCode
+      ) {
+        this.headerChecks.allocateAutoCode();
+      }
       return;
     }
 
@@ -626,7 +633,7 @@ export class WorklistRuleDefinitionEditorComponent
       return;
     }
 
-    // A new rule: legacy assigns the code as soon as the type is chosen (`CodeAutoAssign`, L2448).
+    // Code is auto-assigned only after the rule name is accepted (checkName → allocateAutoCode), as Indicator Definition.
     const copy = takeWorklistRuleCopy(this.nonce);
     if (copy?.source) {
       this.applyCopy(copy.source, copy.from);
@@ -634,7 +641,6 @@ export class WorklistRuleDefinitionEditorComponent
       this.applyRecord(null);
       this.resetPristine();
     }
-    this.headerChecks.allocateAutoCode();
   }
 
   override ngAfterViewInit(): void {

@@ -251,11 +251,47 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(patientService.clearPatient).toHaveBeenCalled();
     });
 
-    it('reserves the code as soon as the type is chosen (CodeAutoAssign, L2448) and prepares the session lookups', () => {
+    it('prepares the session lookups but reserves no code before a rule name is entered', () => {
       init();
-      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
-      expect(h('Code').value).toBe('WL-104');
       expect(api.sessionPrep).toHaveBeenCalled();
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+      expect(h('Code').value).toBeFalsy();
+    });
+
+    it('reserves the code once the rule name is accepted', async () => {
+      init();
+      h('Name').setValue('Falls');
+      await firstValueFrom(c().headerChecks.checkName());
+      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledTimes(1);
+      expect(h('Code').value).toBe('WL-104');
+    });
+
+    it('does not replace a code the user typed before the name', async () => {
+      init();
+      h('Code').setValue('MYCODE');
+      h('Name').setValue('Falls');
+      await firstValueFrom(c().headerChecks.checkName());
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+      expect(h('Code').value).toBe('MYCODE');
+    });
+
+    it('a restored pill with an accepted name but no code asks for the code again', () => {
+      create();
+      spyOn(c(), 'initializePageTracking').and.callFake(() => {
+        h('Name').setValue('Falls');
+        c().headerChecks.restore({ lastName: 'Falls' });
+        return true;
+      });
+      component.ngOnInit();
+      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledTimes(1);
+      expect(h('Code').value).toBe('WL-104');
+    });
+
+    it('a restored pill without a name reserves no code', () => {
+      create();
+      spyOn(c(), 'initializePageTracking').and.returnValue(true);
+      component.ngOnInit();
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
     });
 
     it('fetches the Instructions secure-comment flag (CF-006)', () => {
@@ -409,8 +445,10 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(component.theForm.disabled).toBeTrue();
     });
 
-    it('releases the lock with its id and the reserved code on every exit (cleanupPage)', () => {
+    it('releases the lock with its id and the reserved code on every exit (cleanupPage)', async () => {
       init();
+      h('Name').setValue('Falls');
+      await firstValueFrom(c().headerChecks.checkName());
       c().theData.LockID = 77;
       const superCleanup = spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'cleanupPage');
       component.cleanupPage(77);
