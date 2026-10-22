@@ -337,6 +337,8 @@ export class DocumentDefinitionEditorComponent
   readonly scheduleDefinition = signal<ReporTrackReport | null>(null);
   readonly scheduleDocuments = signal<ReporTrackDocument[]>([]);
   private readonly scheduleReportRef = viewChild<ScheduleReportComponent>('scheduleReport');
+  /** AB#1783061: Reference to Function Links panel for pending Focus validation. */
+  private readonly functionLinksPanel = viewChild(FunctionLinksPanelComponent);
   /** The Schedule drawer's own in-progress inputs, captured just before a pill switch (`captureScheduleState`). */
   private pendingScheduleState: ScheduleReportState | null = null;
   private pendingScheduleSelectionSnapshot: SelectionCriteriaSnapshot | null = null;
@@ -1816,10 +1818,22 @@ export class DocumentDefinitionEditorComponent
       });
   }
 
-  /** "A focus must be chosen for <function>." (`ReportName.vb:891`). */
+  /** "A focus must be chosen for <function>." (`ReportName.vb:891`). AB#1783061: Also checks pending Focus functions. */
   private focusGuard(): string {
+    // Check linked functions for missing FocusOID (original validation)
     const missing = this.functions().find((f) => (f.FunctionName ?? '').startsWith('Focus') && !f.FocusOID);
-    return missing ? `A focus must be chosen for ${missing.FunctionName}.` : '';
+    if (missing) {
+      return `A focus must be chosen for ${missing.FunctionName}.`;
+    }
+
+    // AB#1783061: Check for pending Focus functions that haven't been resolved yet
+    const panel = this.functionLinksPanel();
+    if (panel?.hasPendingFocus()) {
+      const pendingName = panel.firstPendingFocusName();
+      return `A focus must be chosen for ${pendingName}.`;
+    }
+
+    return '';
   }
 
   // -------------------------------------------------------------------------------------------------------------
