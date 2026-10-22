@@ -44,7 +44,6 @@ import { WorklistRuleGeneralTabTestIds } from './worklist-rule-general-tab.testi
 export class WorklistRuleGeneralTabComponent {
   /** Test IDs for e2e testing */
   public readonly testIds = WorklistRuleGeneralTabTestIds;
-  protected readonly monitorHelp = MONITOR_HELP;
   protected readonly maxLength = MAX_LENGTH;
 
   /** The editor's `General` group. */
@@ -95,6 +94,11 @@ export class WorklistRuleGeneralTabComponent {
     { initialValue: 0 }
   );
   private tickCount = 0;
+
+  protected readonly monitorHelp = computed(() => {
+    const monitor = this.monitor();
+    return monitor ? MONITOR_HELP[monitor] : '';
+  });
 
   /**
    * The inline error per General control (CF-001: `cm-text` / `cm-dictionary` do not self-render). A lone

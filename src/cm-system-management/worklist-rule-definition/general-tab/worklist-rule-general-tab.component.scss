@@ -5,8 +5,17 @@
 }
 
 .wrd-section {
-  padding: 1rem 1.25rem;
+  padding: 1rem 0;
   border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
 }
 
 .wrd-section-header {
@@ -15,7 +24,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.75rem 1.25rem;
+  padding: 0.75rem 0;
   border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
@@ -47,25 +56,15 @@
   padding-top: 0.75rem;
 }
 
-.wrd-monitor-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem 1.5rem;
-}
-
-.wrd-monitor-option {
-  min-width: 0;
-}
-
 .wrd-help {
-  margin-top: 0.25rem;
-  padding-left: 1.5rem;
+  margin-top: 0.5rem;
   font-size: 0.75rem;
   color: var(--alloy-alias-color-text-subtle);
 }
 
 .wrd-lookups {
-  padding: 1rem 1.25rem 0;
+  row-gap: 1rem;
+  margin-top: 0.75rem;
 }
 
 .wrd-label {
