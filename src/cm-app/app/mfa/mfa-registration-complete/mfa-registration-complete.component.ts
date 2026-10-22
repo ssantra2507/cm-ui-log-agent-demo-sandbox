@@ -21,6 +21,9 @@ export class MfaRegistrationCompleteComponent {
   /** unmasked email address — passed as ContactValue to GenerateOtp */
   @Input() contactValue = '';
 
+  /** true when the email was already valid at login — Edit is not allowed */
+  @Input() editDisabled = false;
+
   /** emitted when user clicks Edit — MfaFlowService opens MfaRegistrationComponent */
   @Output() editRequested = new EventEmitter<void>();
   /** emitted with mfaRequestId on successful OTP generation — MfaFlowService opens EnterVerificationCodeComponent */

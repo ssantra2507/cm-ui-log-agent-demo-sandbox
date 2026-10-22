@@ -15,6 +15,7 @@ import { MfaRegistrationComponent } from 'src/cm-app/app/mfa/mfa-registration/mf
 import { MfaRegistrationCompleteComponent } from 'src/cm-app/app/mfa/mfa-registration-complete/mfa-registration-complete.component';
 import { MFA_CODE_EXPIRY_SECONDS, MFA_CODE_VALIDITY_MINUTES } from 'src/cm-app/app/mfa/mfa.constants';
 import { AuthenticationService } from '../public-api';
+import { isValidEmail } from './email-validation';
 
 /** Orchestrates the multi-step MFA flow: delivery-method selection → OTP entry. */
 @Injectable({ providedIn: 'root' })
@@ -253,8 +254,10 @@ export class MfaFlowService {
   private openRegistration(loginResult: AuthResult, result$: Subject<any>, emailOverride?: string, loginUsername: string = ''): void {
     const email = emailOverride ?? loginResult.Email ?? '';
     const userID = loginUsername;
+    // only an email that was already valid at login is locked; one the user just typed stays editable
+    const emailLocked = isValidEmail(loginResult.Email);
     const modalOptions = Utilities.getModalOptions<MfaRegistrationComponent>(
-      { email, userID },
+      { email, userID, emailLocked },
       'mfa-registration-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = true;
@@ -262,9 +265,10 @@ export class MfaFlowService {
     if (registrationRef.content) {
       registrationRef.content.email = email;
       registrationRef.content.userID = userID;
+      registrationRef.content.emailLocked = emailLocked;
     }
     registrationRef.content.saved.pipe(take(1)).subscribe((savedEmail: string) => {
-      this.hideAndThen(registrationRef, () => this.openRegistrationComplete(loginResult, savedEmail, this.maskEmail(savedEmail), result$));
+      this.hideAndThen(registrationRef, () => this.openRegistrationComplete(loginResult, savedEmail, this.maskEmail(savedEmail), result$, loginUsername));
     });
     registrationRef.content.cancelRequested.pipe(take(1)).subscribe(() => {
       this.hideAndThen(registrationRef, () => this.openSignInCancelled(result$));
@@ -276,12 +280,14 @@ export class MfaFlowService {
     contactValue: string,
     maskedEmail: string,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    result$: Subject<any>
+    result$: Subject<any>,
+    loginUsername: string = ''
   ): void {
     const userKey = contactValue;
+    const editDisabled = isValidEmail(loginResult.Email);
 
     const modalOptions = Utilities.getModalOptions<MfaRegistrationCompleteComponent>(
-      { email: maskedEmail, userKey, contactValue },
+      { email: maskedEmail, userKey, contactValue, editDisabled },
       'mfa-registration-complete-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = true;
@@ -290,10 +296,11 @@ export class MfaFlowService {
       completeRef.content.email = maskedEmail;
       completeRef.content.userKey = userKey;
       completeRef.content.contactValue = contactValue;
+      completeRef.content.editDisabled = editDisabled;
     }
 
     completeRef.content.editRequested.pipe(take(1)).subscribe(() => {
-      this.hideAndThen(completeRef, () => this.openRegistration(loginResult, result$, contactValue));
+      this.hideAndThen(completeRef, () => this.openRegistration(loginResult, result$, contactValue, loginUsername));
     });
 
     completeRef.content.sendCodeRequested.pipe(take(1)).subscribe((mfaRequestId: string) => {

@@ -914,6 +914,36 @@ describe('LoginComponent', () => {
       component.guestUser = true;
     });
 
+    it('should block Escape and backdrop dismissal of the password-expiry prompt', async () => {
+      mockAuthService.userLogin.and.returnValue(
+        Promise.resolve({
+          LoginStatus: 'ExpiredOKToLogin',
+          User: { ...mockUser, GraceLoginsRemaining: 3 },
+          Token: '',
+        } as AuthResult)
+      );
+      mockModalService.show.and.returnValue({ content: {}, hide: jasmine.createSpy('hide') });
+
+      component.login();
+      await fixture.whenStable();
+
+      const options = mockModalService.show.calls.mostRecent().args[1];
+      expect(options.keyboard).toBeFalse();
+      expect(options.ignoreBackdropClick).toBeTrue();
+    });
+
+    it('should still allow Escape dismissal of the expired-password prompt, which has a Cancel button', async () => {
+      mockAuthService.userLogin.and.returnValue(
+        Promise.resolve({ LoginStatus: 'ExpiredMustChangePassword', User: null, Token: '' } as AuthResult)
+      );
+      mockModalService.show.and.returnValue({ content: {}, hide: jasmine.createSpy('hide') });
+
+      component.login();
+      await fixture.whenStable();
+
+      expect(mockModalService.show.calls.mostRecent().args[1].keyboard).toBeTrue();
+    });
+
     it('should call loadUser when Continue value is selected', async () => {
       mockAuthService.userLogin.and.returnValue(
         Promise.resolve({

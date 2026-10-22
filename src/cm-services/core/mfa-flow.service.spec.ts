@@ -447,6 +447,18 @@ describe('MfaFlowService', () => {
       expect(content.userID).toBe('');
     });
 
+    it('should lock the email when the login email is valid', () => {
+      startRegistration(loginResult, 'user1');
+      expect(last(MfaRegistrationComponent).content.emailLocked).toBeTrue();
+    });
+
+    it('should not lock the email when the login email is empty or invalid', () => {
+      startRegistration({ ...loginResult, Email: '' } as AuthResult, 'user1');
+      expect(last(MfaRegistrationComponent).content.emailLocked).toBeFalse();
+      startRegistration({ ...loginResult, Email: 'not-an-email' } as AuthResult, 'user1');
+      expect(last(MfaRegistrationComponent).content.emailLocked).toBeFalse();
+    });
+
     it('should throw when the dialog has no content to subscribe to', () => {
       showMode = 'nullContent';
       expect(() => startRegistration()).toThrow();
@@ -456,6 +468,27 @@ describe('MfaFlowService', () => {
       startRegistration();
       last(MfaRegistrationComponent).content.cancelRequested.next();
       expect(count(SignInCancelledComponent)).toBe(1);
+    });
+
+    describe('when the login email is empty', () => {
+      const noEmailLogin = { ...loginResult, Email: '' } as AuthResult;
+
+      beforeEach(() => {
+        startRegistration(noEmailLogin, 'user1');
+        last(MfaRegistrationComponent).content.saved.next('jane@example.com');
+      });
+
+      it('should keep Edit enabled on the complete dialog', () => {
+        expect(last(MfaRegistrationCompleteComponent).content.editDisabled).toBeFalse();
+      });
+
+      it('should reopen registration editable, with the saved email and user id', () => {
+        last(MfaRegistrationCompleteComponent).content.editRequested.next();
+        const content = last(MfaRegistrationComponent).content;
+        expect(content.email).toBe('jane@example.com');
+        expect(content.emailLocked).toBeFalse();
+        expect(content.userID).toBe('user1');
+      });
     });
 
     describe('registration complete dialog', () => {
@@ -469,6 +502,15 @@ describe('MfaFlowService', () => {
         expect(content.email).toBe('j***@example.com');
         expect(content.userKey).toBe('jane@example.com');
         expect(content.contactValue).toBe('jane@example.com');
+      });
+
+      it('should disable Edit when the login email was valid', () => {
+        expect(last(MfaRegistrationCompleteComponent).content.editDisabled).toBeTrue();
+      });
+
+      it('should keep the user id when edit is requested', () => {
+        last(MfaRegistrationCompleteComponent).content.editRequested.next();
+        expect(last(MfaRegistrationComponent).content.userID).toBe('user1');
       });
 
       it('should throw when the dialog has no content to subscribe to', () => {

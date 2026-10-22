@@ -427,6 +427,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       case 'ExpiredOKToLogin': {
         this.loginError = false;
         this.authenticationService.setUser(loginResult.User as MidasUser);
+        this.hideMenuUntilPasswordPromptAnswered();
 
         const howOften =
           loginResult.User.GraceLoginsRemaining === 1
@@ -449,7 +450,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
               buttonType: MessageButtonType.primary,
               action: MessageAction.save,
             },
-          ]
+          ],
+          false
         );
         break;
       }
@@ -477,6 +479,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
               this.loadAuthenticatedUser(authResult.User as MidasUser);
             } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredOKToLogin) {
               this.authenticationService.setUser(authResult.User as MidasUser);
+              this.hideMenuUntilPasswordPromptAnswered();
               const howOften = authResult.User.GraceLoginsRemaining === 1
                 ? 'one more time'
                 : authResult.User.GraceLoginsRemaining + ' more times';
@@ -487,7 +490,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
                 [
                   { text: 'Continue to Site', value: 'Continue', buttonType: MessageButtonType.secondary, action: MessageAction.save },
                   { text: 'Change Password', value: 'chpwok', buttonType: MessageButtonType.primary, action: MessageAction.save },
-                ]
+                ],
+                false
               );
             } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredMustChangePassword) {
               this.authenticationService.setUser(authResult.User as MidasUser);
@@ -512,6 +516,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
               this.loadAuthenticatedUser(authResult.User as MidasUser);
             } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredOKToLogin) {
               this.authenticationService.setUser(authResult.User as MidasUser);
+              this.hideMenuUntilPasswordPromptAnswered();
               const howOften = authResult.User.GraceLoginsRemaining === 1
                 ? 'one more time'
                 : authResult.User.GraceLoginsRemaining + ' more times';
@@ -522,7 +527,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
                 [
                   { text: 'Continue to Site', value: 'Continue', buttonType: MessageButtonType.secondary, action: MessageAction.save },
                   { text: 'Change Password', value: 'chpwok', buttonType: MessageButtonType.primary, action: MessageAction.save },
-                ]
+                ],
+                false
               );
             } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredMustChangePassword) {
               this.authenticationService.setUser(authResult.User as MidasUser);
@@ -586,6 +592,13 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     }
   }
 
+  /** The MFA flow marks the user as logged in before the 'Password About to Expire' prompt is shown,
+   * which renders the app header. Un-flag it here; loadAuthenticatedUser() sets it again once the user responds.
+   */
+  private hideMenuUntilPasswordPromptAnswered(): void {
+    this.authenticationService.loggedIn = false;
+  }
+
   /** Load User Information
    */
   private loadUser(): void {
@@ -613,12 +626,14 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    * @param messageText is the message text for the box
    * @param iconType is the type of icon (success, info, warning or error)
    * @param buttons is the JSON object for the buttons on the message form.
+   * @param dismissible false forces the user to click a button (no Escape or backdrop dismissal)
    */
   private openMessage(
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
-    buttons: ModalResponseButton[]
+    buttons: ModalResponseButton[],
+    dismissible = true
   ): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
@@ -629,6 +644,11 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       },
       'message-dialog'
     );
+    if (!dismissible) {
+      // Escape / backdrop click would skip the response handler below, so the user must pick a button
+      modalOptions.keyboard = false;
+      modalOptions.ignoreBackdropClick = true;
+    }
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
 
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {

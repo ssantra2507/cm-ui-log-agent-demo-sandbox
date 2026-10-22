@@ -5,9 +5,9 @@ import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms'
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ELAService } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { isValidEmail } from 'src/cm-services/core/email-validation';
 
-const emailWithTld: ValidatorFn = (ctrl) =>
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ctrl.value ?? '') ? null : { email: true };
+const emailWithTld: ValidatorFn = (ctrl) => (isValidEmail(ctrl.value) ? null : { email: true });
 
 @Component({
   selector: 'cm-mfa-registration',
@@ -20,6 +20,8 @@ const emailWithTld: ValidatorFn = (ctrl) =>
 export class MfaRegistrationComponent implements OnInit {
   @Input() email = '';
   @Input() userID = '';
+  /** true when the email on file was already valid at login — shown read-only */
+  @Input() emailLocked = false;
   @Output() saved = new EventEmitter<string>();
   @Output() cancelRequested = new EventEmitter<void>();
 
@@ -38,6 +40,9 @@ export class MfaRegistrationComponent implements OnInit {
   ngOnInit(): void {
     if (this.email) {
       this.emailForm.patchValue({ email: this.email });
+      if (this.emailLocked) {
+        this.emailForm.get('email')?.disable();
+      }
     }
   }
 
@@ -54,7 +59,7 @@ export class MfaRegistrationComponent implements OnInit {
   onSave(): void {
     this.emailForm.markAllAsTouched();
     if (this.emailForm.invalid || this.isSaving()) return;
-    const email = this.emailForm.value.email;
+    const email = this.emailForm.getRawValue().email;
     this.isSaving.set(true);
     this.elaService
       .setMFARegistrationStatus({ UserID: this.userID, Email: email })

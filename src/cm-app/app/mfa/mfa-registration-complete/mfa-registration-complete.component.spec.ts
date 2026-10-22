@@ -38,6 +38,25 @@ describe('MfaRegistrationCompleteComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('editDisabled', () => {
+    it('should default to false so Edit is clickable', () => {
+      expect(component.editDisabled).toBeFalse();
+    });
+
+    const editButton = (): HTMLElement & { disabled?: boolean } => fixture.nativeElement.querySelector('sympl-secondary-button[text="Edit"]');
+
+    it('should leave the Edit button enabled when editDisabled is false', () => {
+      fixture.detectChanges();
+      expect(editButton().disabled).toBeFalsy();
+    });
+
+    it('should disable the Edit button when editDisabled is true', () => {
+      component.editDisabled = true;
+      fixture.detectChanges();
+      expect(editButton().disabled).toBeTrue();
+    });
+  });
+
   describe('onEdit', () => {
     it('should emit editRequested', () => {
       spyOn(component.editRequested, 'emit');
