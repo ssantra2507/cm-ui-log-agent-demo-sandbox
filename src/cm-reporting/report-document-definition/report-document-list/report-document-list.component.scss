@@ -34,11 +34,3 @@ th.actions-col {
 [data-testid='report-document-list-row-name'] {
   color: var(--alloy-alias-color-text-primary-default);
 }
-
-// Delete tint matches the prototype trash icon (status-critical-strong).
-sympl-tertiary-button.action-delete {
-  // Icon ::before paints with tertiarycta-text-* (sympl-tertiary-button.css:24).
-  --alloy-comp-color-action-tertiarycta-text-default: var(--alloy-alias-color-status-critical-strong, #9e2e08);
-  --alloy-comp-color-action-tertiarycta-text-hover: var(--alloy-alias-color-status-critical-strong, #9e2e08);
-  --alloy-comp-color-action-tertiarycta-text-pressed: var(--alloy-alias-color-status-critical-strong, #9e2e08);
-}
