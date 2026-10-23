@@ -676,6 +676,63 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['A', 'B', 'D', 'C']);
     });
 
+    /**
+     * AB#1785567. A long drag auto-scrolls the grid, so the window at drop time is not the window the
+     * drag started in. `toIndex` is relative to the drop-time window, but `fromIndex` is still the
+     * drag-start index — so the dragged row has to come from `itemData`, not `visible[fromIndex]`.
+     */
+    describe('after the drag has scrolled the rendered window (AB#1785567)', () => {
+      const seedSix = () =>
+        seedRows(
+          { Criteria: 'A', FieldID: 1 },
+          { Criteria: 'B', FieldID: 2 },
+          { Criteria: 'C', FieldID: 3 },
+          { Criteria: 'D', FieldID: 4 },
+          { Criteria: 'E', FieldID: 5 },
+          { Criteria: 'F', FieldID: 6 },
+        );
+
+      it('moves the dragged row, not whatever now sits at its drag-start index', () => {
+        const rows = seedSix();
+        // Drag began on F at index 2 of the window [D, E, F]; the drag scrolled up to [A, B, C].
+        visibleRows(rows.slice(0, 3));
+        component.onReorder({ fromIndex: 2, toIndex: 0, itemData: rows[5] });
+        // Pre-fix, `visible[2]` was C, so C moved to the top and F stayed put.
+        expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['F', 'A', 'B', 'C', 'D', 'E']);
+        expect(component['selectedRow']()).toBe(rows[5]);
+      });
+
+      it('still drops when the drag-start index is outside the drop-time window', () => {
+        const rows = seedSix();
+        // Drag began on F at index 5 of a taller window; the drop-time window holds only A and B.
+        visibleRows(rows.slice(0, 2));
+        component.onReorder({ fromIndex: 5, toIndex: 0, itemData: rows[5] });
+        // Pre-fix, `visible[5]` was undefined and the drop was silently refused.
+        expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['F', 'A', 'B', 'C', 'D', 'E']);
+      });
+
+      it('takes the drag direction from array positions, not from indexes in two different windows', () => {
+        const rows = seedSix();
+        // Upward drag of F onto D, but the raw indexes (fromIndex 1 < toIndex 3) read as downward.
+        visibleRows(rows.slice(0, 4));
+        component.onReorder({ fromIndex: 1, toIndex: 3, itemData: rows[5] });
+        // F takes D's slot; pre-fix it landed one row too low, after D.
+        expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['A', 'B', 'C', 'F', 'D', 'E']);
+      });
+
+      it('treats a drop onto the dragged row itself as a no-op', () => {
+        const rows = seedSix();
+        visibleRows(rows.slice(3));
+        const before = [...component.fieldsTab.controls];
+        component.onReorder({ fromIndex: 0, toIndex: 0, itemData: rows[3] });
+        // Same control instances in the same order — D was neither removed nor re-inserted. (Not asserted
+        // via `dirty`: `seedRows` already leaves the array dirty.) Pre-fix, D was appended to the end.
+        expect(component.fieldsTab.length).toBe(before.length);
+        before.forEach((control, i) => expect(component.fieldsTab.at(i)).toBe(control));
+        expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+      });
+    });
+
     it('treats a drop onto an expanded row detail row as a drop onto that row', () => {
       const rows = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 }, { Criteria: 'C', FieldID: 3 });
       // B is expanded, so its detail row takes visible index 2 and C is pushed to 3.

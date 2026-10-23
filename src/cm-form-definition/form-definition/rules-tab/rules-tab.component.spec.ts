@@ -1288,6 +1288,56 @@ describe('RulesTabComponent', () => {
 
       expect(() => component.onReorder({ fromIndex: 0, toIndex: 1 })).not.toThrow();
     });
+
+    // AB#1785567: a long drag auto-scrolls the virtual-rendered grid, so `fromIndex` (drag-start window)
+    // no longer indexes the drop-time window — the dragged row must come from `itemData`.
+    describe('after the drag has scrolled the rendered window (AB#1785567)', () => {
+      const setup = () => {
+        const rules = ['R1', 'R2', 'R3', 'R4', 'R5'].map((Name) => makeRuleGroup({ Name }));
+        component.theForm = makeForm(rules);
+        const setWindow = (window: FormGroup[]) => {
+          component['grid'] = {
+            instance: {
+              getVisibleRows: () => window.map((data) => ({ rowType: 'data', data })),
+              navigateToRow: jasmine.createSpy('navigateToRow'),
+              clearSelection: jasmine.createSpy('clearSelection'),
+            },
+          } as any;
+        };
+        const order = () => component.rulesArray.controls.map((c) => c.get('Name')?.value);
+        return { rules, setWindow, order };
+      };
+
+      it('moves the dragged row, not whatever now sits at its drag-start index', () => {
+        const { rules, setWindow, order } = setup();
+        // Drag began on R5 at index 1 of [R4, R5]; the drag scrolled up to [R1, R2].
+        setWindow(rules.slice(0, 2));
+        component.onReorder({ fromIndex: 1, toIndex: 0, itemData: rules[4] });
+        expect(order()).toEqual(['R5', 'R1', 'R2', 'R3', 'R4']);
+      });
+
+      it('still drops when the drag-start index is outside the drop-time window', () => {
+        const { rules, setWindow, order } = setup();
+        setWindow(rules.slice(0, 2));
+        component.onReorder({ fromIndex: 4, toIndex: 0, itemData: rules[4] });
+        expect(order()).toEqual(['R5', 'R1', 'R2', 'R3', 'R4']);
+      });
+
+      it('takes the drag direction from array positions, not from indexes in two different windows', () => {
+        const { rules, setWindow, order } = setup();
+        // Upward drag of R5 onto R3, though the raw indexes (fromIndex 0 < toIndex 2) read as downward.
+        setWindow(rules.slice(0, 3));
+        component.onReorder({ fromIndex: 0, toIndex: 2, itemData: rules[4] });
+        expect(order()).toEqual(['R1', 'R2', 'R5', 'R3', 'R4']);
+      });
+
+      it('treats a drop onto the dragged row itself as a no-op', () => {
+        const { rules, setWindow, order } = setup();
+        setWindow(rules.slice(2));
+        component.onReorder({ fromIndex: 0, toIndex: 0, itemData: rules[2] });
+        expect(order()).toEqual(['R1', 'R2', 'R3', 'R4', 'R5']);
+      });
+    });
   });
 
   // =========================================================================
