@@ -1220,7 +1220,6 @@ export class FormDefinitionComponent
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
     let saveData: FocusCriteriaDefn;
     try {
-      this.formDefinitionService.assignMissingOptionIds(this.theForm.get('fieldsTab') as FormArray);
       // The fourth argument is legacy's `mbPreview`: this save is a `Save and Preview` when a Preview is
       // queued behind it (`Focus/UserFormDefinition.vb:6979`).
       saveData = this.formDefinitionService.saveFocusDefinition(
@@ -1229,6 +1228,7 @@ export class FormDefinitionComponent
         this.getRulesPayload(),
         this.pendingPreviewAfterSave
       );
+      // A blank or repeated option id stops the save here, as legacy `FinalDataCheck` does — it is not repaired.
       this.formDefinitionService.finalDataCheck(saveData);
     } catch (error) {
       // Nothing has been sent; `theData` keeps the last loaded copy.

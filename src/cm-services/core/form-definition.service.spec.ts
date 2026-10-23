@@ -18,7 +18,6 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from './authentication.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FinalDataCheckError, FormDefinitionService } from './form-definition.service';
-import { FormArray, FormControl, FormGroup } from '@angular/forms';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -416,39 +415,6 @@ describe('FormDefinitionService', () => {
     });
   });
 
-  // ─── assignMissingOptionIds ────────────────────────────────────────────────
-
-  describe('assignMissingOptionIds', () => {
-    const criteriaRow = (categorical: string[], radio: string[]) =>
-      new FormGroup({
-        CategoricalFields: new FormArray(categorical.map((id) => new FormGroup({ Identifier: new FormControl(id) }))),
-        RadioGroups: new FormArray(radio.map((id) => new FormGroup({ RadioButtonID: new FormControl(id) }))),
-      });
-
-    it('values each blank id with the next one in its own grid and keeps existing ids', () => {
-      const fieldsTab = new FormArray([criteriaRow(['3', '', ''], ['', '1']), criteriaRow([''], [])]);
-      service.assignMissingOptionIds(fieldsTab);
-      const value = fieldsTab.getRawValue() as any[];
-      expect(value[0].CategoricalFields.map((o) => o.Identifier)).toEqual(['3', '4', '5']);
-      expect(value[0].RadioGroups.map((o) => o.RadioButtonID)).toEqual(['2', '1']);
-      expect(value[1].CategoricalFields[0].Identifier).toBe('1');
-    });
-
-    it('does not mark the form dirty or emit value changes', () => {
-      const fieldsTab = new FormArray([criteriaRow([''], [])]);
-      const changes = jasmine.createSpy('valueChanges');
-      fieldsTab.valueChanges.subscribe(changes);
-      service.assignMissingOptionIds(fieldsTab);
-      expect(changes).not.toHaveBeenCalled();
-      expect(fieldsTab.dirty).toBe(false);
-    });
-
-    it('tolerates a missing fields tab and rows without option grids', () => {
-      expect(() => service.assignMissingOptionIds(null)).not.toThrow();
-      expect(() => service.assignMissingOptionIds(new FormArray([new FormGroup({})]))).not.toThrow();
-    });
-  });
-
   // ─── finalDataCheck ────────────────────────────────────────────────────────
 
   describe('finalDataCheck', () => {
@@ -506,6 +472,87 @@ describe('FormDefinitionService', () => {
       ).toThrowError(FinalDataCheckError, 'Radio group field "radio21", button "Yes", has an invalid Radio Button ID "".');
     });
 
+    it('throws on a CATEGORICAL Identifier repeated among coded options', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'CATEGORICAL' },
+            CategoricalFields: [
+              { CodedValue: '1', Identifier: '1' },
+              { CodedValue: '2', Identifier: '2' },
+              { CodedValue: '3', Identifier: '2' },
+            ],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Categorical field "SHP_Cat" has duplicate Identifier "2".');
+    });
+
+    it('ignores a repeated CATEGORICAL Identifier on an option without a Coded Value, as legacy never adds it', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'CATEGORICAL' },
+            CategoricalFields: [
+              { CodedValue: '1', Identifier: '1' },
+              { CodedValue: '', Identifier: '1' },
+            ],
+          })
+        )
+      ).not.toThrow();
+    });
+
+    it('treats ids that differ only in padding as the same id', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'RADIO GROUP' },
+            RadioGroups: [{ RadioButtonLabel: 'Yes', RadioButtonID: '1' }, { RadioButtonLabel: 'No', RadioButtonID: ' 1 ' }],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "SHP_Cat" has duplicate Radio Button ID "1".');
+    });
+
+    it('throws on a RADIO GROUP button id repeated in the same field', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            Criteria: 'radio21',
+            ResponseValidation: { Name: 'Radio Group' },
+            RadioGroups: [
+              { RadioButtonLabel: 'Yes', RadioButtonID: '1' },
+              { RadioButtonLabel: 'No', RadioButtonID: '1' },
+            ],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "radio21" has duplicate Radio Button ID "1".');
+    });
+
+    it('allows the same id in two different fields', () => {
+      expect(() =>
+        service.finalDataCheck({
+          Criteria: [
+            { Criteria: 'A', ResponseValidation: { Name: 'RADIO GROUP' }, RadioGroups: [{ RadioButtonID: '1' }, { RadioButtonID: '2' }] },
+            { Criteria: 'B', ResponseValidation: { Name: 'RADIO GROUP' }, RadioGroups: [{ RadioButtonID: '1' }, { RadioButtonID: '2' }] },
+          ],
+        } as any)
+      ).not.toThrow();
+    });
+
+    it('reports a blank id before a duplicate, as legacy converts before it adds', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'RADIO GROUP' },
+            RadioGroups: [
+              { RadioButtonLabel: 'Yes', RadioButtonID: '1' },
+              { RadioButtonLabel: 'Maybe', RadioButtonID: '' },
+              { RadioButtonLabel: 'No', RadioButtonID: '1' },
+            ],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "SHP_Cat", button "Maybe", has an invalid Radio Button ID "".');
+    });
+
     it('ignores option grids on rows of other response types', () => {
       expect(() =>
         service.finalDataCheck(
@@ -533,6 +580,7 @@ describe('FormDefinitionService', () => {
           SessionID: 416531,
           FuncCode: MidasFunctions.ESD,
           ContextInfo: 'Runtime Error',
+          OtherInfo: 'at UserFormDefinition.FinalDataCheck',
           Message: 'bad id',
           Source: 'FinalDataCheckError',
           ProductInfo: 'CMANGULAR',

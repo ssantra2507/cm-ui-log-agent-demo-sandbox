@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { FormArray } from '@angular/forms';
 import { SelectItem } from 'primeng/api';
 import {
   RDEService,
@@ -43,11 +42,6 @@ import { AuthenticationService } from './authentication.service';
 
 /** The id property of a CATEGORICAL / RADIO GROUP option row. */
 export type OptionIdKey = 'Identifier' | 'RadioButtonID';
-/** Each option grid on a criteria row and the id property its rows carry. */
-const OPTION_ID_KEYS: ReadonlyArray<[string, OptionIdKey]> = [
-  ['CategoricalFields', 'Identifier'],
-  ['RadioGroups', 'RadioButtonID'],
-];
 /** What legacy's `CType(String, Integer)` accepts for an id the client allocated. */
 const INTEGER_PATTERN = /^\d+$/;
 
@@ -487,33 +481,18 @@ export class FormDefinitionService {
   }
 
   /**
-   * Gives every CATEGORICAL / RADIO GROUP option that has no id one before the save is built — legacy values
-   * the hidden id column the moment a row is entered, so it never reaches `FinalDataCheck` blank. Definitions
-   * saved from here before the editors allocated ids carry blank ones in `^MIDFD`; without this they could
-   * never be saved again, because the id is not on screen for the user to correct.
-   * @param fieldsTab the Fields tab's criteria rows
-   */
-  public assignMissingOptionIds(fieldsTab: FormArray): void {
-    for (const row of fieldsTab?.controls ?? []) {
-      for (const [arrayKey, idKey] of OPTION_ID_KEYS) {
-        const options = row.get(arrayKey) as FormArray;
-        for (const option of options?.controls ?? []) {
-          const id = option.get(idKey);
-          if (id && String(id.value ?? '').trim() === '') {
-            id.setValue(this.nextOptionId(options.getRawValue(), idKey), { emitEvent: false });
-          }
-        }
-      }
-    }
-  }
-
-  /**
-   * The integer conversions legacy `FinalDataCheck` makes on the definition before `UserFormDefnSet`
-   * (`Focus/UserFormDefinition.vb:9496-9500`, `:9548-9570`). There a value that is not an integer throws
-   * `Conversion from string "" to type 'Integer' is not valid` and the save stops; JavaScript's `Number('')`
-   * is `0` and throws nothing, so the same value would otherwise go to the server unchecked.
+   * The checks legacy `FinalDataCheck` makes on the definition before `UserFormDefnSet`
+   * (`Focus/UserFormDefinition.vb:9496-9500`, `:9548-9570`), each of which stops the save there:
+   * - a value that is not an integer — `CType(String, Integer)` throws `Conversion from string "" to type
+   *   'Integer' is not valid`; JavaScript's `Number('')` is `0` and throws nothing, so the same value would
+   *   otherwise go to the server unchecked;
+   * - an option id already used in the same field — legacy adds each id to a `Hashtable` (`SelectedTerms`,
+   *   `:5979`), whose `Add` throws on a repeated key.
+   *
+   * A blank id is reported, not repaired: the editors allocate ids for new and duplicated rows, so a blank one
+   * means the stored definition itself is bad, and legacy refuses to save it too.
    * @param definition the save payload `saveFocusDefinition` built
-   * @throws FinalDataCheckError on the first value that is not an integer
+   * @throws FinalDataCheckError on the first value that fails
    */
   public finalDataCheck(definition: FocusCriteriaDefn): void {
     for (const row of definition?.Criteria ?? []) {
@@ -524,25 +503,42 @@ export class FormDefinitionService {
         throw new FinalDataCheckError(`Field "${fieldName}" has an invalid Field ID "${fieldID}".`);
       }
       switch (row?.ResponseValidation?.Name?.toUpperCase()) {
-        case 'CATEGORICAL':
+        case 'CATEGORICAL': {
+          const seen = new Set<number>();
           for (const option of row.CategoricalFields ?? []) {
-            // Legacy converts the Identifier only for an option with a Coded Value (`:9550`).
-            if (String(option?.CodedValue ?? '') !== '' && !INTEGER_PATTERN.test(String(option?.Identifier ?? '').trim())) {
+            // Legacy converts and adds the Identifier only for an option with a Coded Value (`:9550`).
+            if (String(option?.CodedValue ?? '') === '') {
+              continue;
+            }
+            const id = String(option?.Identifier ?? '').trim();
+            if (!INTEGER_PATTERN.test(id)) {
               throw new FinalDataCheckError(
                 `Categorical field "${fieldName}", coded value "${option.CodedValue}", has an invalid Identifier "${option?.Identifier ?? ''}".`
               );
             }
+            if (seen.has(Number(id))) {
+              throw new FinalDataCheckError(`Categorical field "${fieldName}" has duplicate Identifier "${id}".`);
+            }
+            seen.add(Number(id));
           }
           break;
-        case 'RADIO GROUP':
+        }
+        case 'RADIO GROUP': {
+          const seen = new Set<number>();
           for (const option of row.RadioGroups ?? []) {
-            if (!INTEGER_PATTERN.test(String(option?.RadioButtonID ?? '').trim())) {
+            const id = String(option?.RadioButtonID ?? '').trim();
+            if (!INTEGER_PATTERN.test(id)) {
               throw new FinalDataCheckError(
                 `Radio group field "${fieldName}", button "${option?.RadioButtonLabel ?? ''}", has an invalid Radio Button ID "${option?.RadioButtonID ?? ''}".`
               );
             }
+            if (seen.has(Number(id))) {
+              throw new FinalDataCheckError(`Radio group field "${fieldName}" has duplicate Radio Button ID "${id}".`);
+            }
+            seen.add(Number(id));
           }
           break;
+        }
       }
     }
   }
@@ -567,7 +563,8 @@ export class FormDefinitionService {
       FuncCode: functionCode,
       WorkstationInfo: `${window.location.hostname}, ${navigator.platform}`,
       ContextInfo: 'Runtime Error',
-      OtherInfo: 'FormDefinitionService.finalDataCheck',
+      // Mirrors legacy's `at MidasPlus.Modules.UserFormDefinition.FinalDataCheck(...)`; `ProductInfo` tells the two apart.
+      OtherInfo: 'at UserFormDefinition.FinalDataCheck',
       Message: err.message || 'NA',
       InnerException: 'NA',
       Source: err.name || 'NA',

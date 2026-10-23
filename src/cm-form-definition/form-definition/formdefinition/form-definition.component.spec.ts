@@ -7155,7 +7155,6 @@ describe('FormDefinitionComponent', () => {
       component.formOID = 1;
       component['saveAnCancelStatus'] = false;
       saveData = { ...component.theData, Name: 'Built' } as FocusCriteriaDefn;
-      spyOn(formDefinitionService, 'assignMissingOptionIds');
       spyOn(formDefinitionService, 'saveFocusDefinition').and.returnValue(saveData);
       spyOn(formDefinitionService, 'finalDataCheck');
       spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
@@ -7163,18 +7162,6 @@ describe('FormDefinitionComponent', () => {
       spyOn(component as any, 'saveAndContinueMessage');
       spyOn(component as any, 'logSaveAccess');
       spyOn(component as any, 'reportSaveError');
-    });
-
-    it('fills missing option ids on the Fields tab before building the payload', () => {
-      const order: string[] = [];
-      (formDefinitionService.assignMissingOptionIds as jasmine.Spy).and.callFake(() => order.push('assign'));
-      (formDefinitionService.saveFocusDefinition as jasmine.Spy).and.callFake(() => {
-        order.push('build');
-        return saveData;
-      });
-      component['performSave']();
-      expect(formDefinitionService.assignMissingOptionIds).toHaveBeenCalledWith(component.theForm.get('fieldsTab') as FormArray);
-      expect(order).toEqual(['assign', 'build']);
     });
 
     it('checks the built payload and sends it when the check passes', () => {
@@ -7216,13 +7203,59 @@ describe('FormDefinitionComponent', () => {
       expect(formDefinitionService.setRdeUserFormData).not.toHaveBeenCalled();
     });
 
-    it('stops the save when filling option ids throws', () => {
-      const error = new Error('no grid');
-      (formDefinitionService.assignMissingOptionIds as jasmine.Spy).and.throwError(error);
+    it('blocks a stored definition with a blank option id instead of repairing it', () => {
+      const broken = {
+        ...saveData,
+        Criteria: [
+          {
+            Criteria: 'ZZ_CLAUDE_RADIO',
+            FieldID: 22,
+            ResponseValidation: { Name: 'RADIO GROUP' },
+            RadioGroups: [
+              { RadioButtonLabel: 'Yes', RadioButtonValue: 'Y', RadioButtonID: '1' },
+              { RadioButtonLabel: 'No', RadioButtonValue: 'N', RadioButtonID: '' },
+            ],
+          },
+        ],
+      } as FocusCriteriaDefn;
+      (formDefinitionService.saveFocusDefinition as jasmine.Spy).and.returnValue(broken);
+      (formDefinitionService.finalDataCheck as jasmine.Spy).and.callThrough();
+
       component['performSave']();
-      expect(component['reportSaveError']).toHaveBeenCalledWith(error);
-      expect(formDefinitionService.saveFocusDefinition).not.toHaveBeenCalled();
+
+      const reported = (component['reportSaveError'] as jasmine.Spy).calls.mostRecent().args[0];
+      expect(reported).toEqual(jasmine.any(FinalDataCheckError));
+      expect(reported.message).toBe('Radio group field "ZZ_CLAUDE_RADIO", button "No", has an invalid Radio Button ID "".');
+      expect(broken.Criteria[0].RadioGroups[1].RadioButtonID).toBe('');
       expect(formDefinitionService.setRdeUserFormData).not.toHaveBeenCalled();
+      expect(formDefinitionService.GetSaveddata).not.toHaveBeenCalled();
+      expect(component['logSaveAccess']).not.toHaveBeenCalled();
+      expect(component.theData.Name).toBe('Loaded');
+    });
+
+    it('blocks a stored definition with a repeated option id', () => {
+      (formDefinitionService.saveFocusDefinition as jasmine.Spy).and.returnValue({
+        ...saveData,
+        Criteria: [
+          {
+            Criteria: 'ZZ_CLAUDE_CAT',
+            ResponseValidation: { Name: 'CATEGORICAL' },
+            CategoricalFields: [
+              { CodedValue: '1', Identifier: '1' },
+              { CodedValue: '2', Identifier: '1' },
+            ],
+          },
+        ],
+      } as FocusCriteriaDefn);
+      (formDefinitionService.finalDataCheck as jasmine.Spy).and.callThrough();
+      component['saveAnCancelStatus'] = true;
+
+      component['performSave']();
+
+      expect((component['reportSaveError'] as jasmine.Spy).calls.mostRecent().args[0].message).toBe(
+        'Categorical field "ZZ_CLAUDE_CAT" has duplicate Identifier "1".'
+      );
+      expect(formDefinitionService.GetSaveddata).not.toHaveBeenCalled();
     });
   });
 });
