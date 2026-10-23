@@ -116,6 +116,10 @@
   /* Reference prototype's outer frame: `border border-[var(--alloy-comp-color-table-border-default)]`. */
   border: 1px solid var(--alloy-comp-color-table-border-default);
   overflow: hidden;
+  /* `.actions-column`'s `z-index: 1` (below) otherwise competes in the page's root stacking context
+     and paints over the app's fixed `.bottom-bar` footer (no z-index of its own), hiding its top
+     border across the actions column only. Isolating keeps that z-index scoped to the grid. */
+  isolation: isolate;
 
   &:has(.sympl-quick-menu--open) {
     overflow: visible;
