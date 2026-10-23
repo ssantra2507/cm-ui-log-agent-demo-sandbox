@@ -146,6 +146,8 @@ interface DxRowEvent {
 interface DxReorderEvent {
   fromIndex: number;
   toIndex: number;
+  /** The dragged row's data, captured by the grid at drag start (`m_row_dragging` `onDragStart`). */
+  itemData?: FormGroup;
 }
 
 /**
@@ -2063,15 +2065,25 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
   };
 
+  /**
+   * With `rowRenderingMode: 'virtual'`, `getVisibleRows()` is only the rendered window, and that window
+   * moves when a drag auto-scrolls the grid. `toIndex` is relative to the window at drop time, but
+   * `fromIndex` is the raw index from drag start — so after a long drag `visible[fromIndex]` is a
+   * different row or nothing at all (AB#1785567). The dragged row is therefore taken from `itemData`,
+   * which the grid captures at drag start, and the direction is decided from FormArray positions rather
+   * than by comparing indexes from two different windows.
+   */
   public onReorder = (event: DxReorderEvent): void => {
     const visible = this.grid?.instance?.getVisibleRows?.() ?? [];
     const moved =
-      visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined;
+      event?.itemData ??
+      (visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined);
     const target = visible[event?.toIndex]?.data as FormGroup;
     const from = this.indexOf(moved);
-    if (from < 0) {
+    if (from < 0 || target === moved) {
       return;
     }
+    const targetIndex = target ? this.indexOf(target) : -1;
     const control = this.fieldsTab.at(from);
     this.fieldsTab.removeAt(from);
 
@@ -2080,7 +2092,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       to = this.fieldsTab.length;
     }
     // Dragging downwards means the row lands *after* the row it was dropped onto.
-    if (event.toIndex > event.fromIndex) {
+    if (targetIndex > from) {
       to += 1;
     }
     this.fieldsTab.insert(Math.min(to, this.fieldsTab.length), control);
