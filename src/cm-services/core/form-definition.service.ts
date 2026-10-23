@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { FormArray } from '@angular/forms';
 import { SelectItem } from 'primeng/api';
 import {
   RDEService,
@@ -43,20 +42,23 @@ import { AuthenticationService } from './authentication.service';
 
 /** The id property of a CATEGORICAL / RADIO GROUP option row. */
 export type OptionIdKey = 'Identifier' | 'RadioButtonID';
-/** Each option grid on a criteria row and the id property its rows carry. */
-const OPTION_ID_KEYS: ReadonlyArray<[string, OptionIdKey]> = [
-  ['CategoricalFields', 'Identifier'],
-  ['RadioGroups', 'RadioButtonID'],
-];
 /** What legacy's `CType(String, Integer)` accepts for an id the client allocated. */
 const INTEGER_PATTERN = /^\d+$/;
 
 /**
  * A definition failed the pre-save data check (legacy `FinalDataCheck`). Raised on the client before any
  * request is made, so nothing about it reaches the server unless the caller logs it.
+ *
+ * `message` is the technical text the Error Log records. `userAction` names the field and what the user must
+ * do to save: the option ids are hidden, so the user can't correct them in place. Deleting the option and adding
+ * it again allocates a fresh id (`nextOptionId`); deleting the field removes the bad row entirely.
  */
 export class FinalDataCheckError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    public readonly fieldName = '',
+    public readonly userAction = ''
+  ) {
     super(message);
     this.name = 'FinalDataCheckError';
   }
@@ -487,33 +489,18 @@ export class FormDefinitionService {
   }
 
   /**
-   * Gives every CATEGORICAL / RADIO GROUP option that has no id one before the save is built — legacy values
-   * the hidden id column the moment a row is entered, so it never reaches `FinalDataCheck` blank. Definitions
-   * saved from here before the editors allocated ids carry blank ones in `^MIDFD`; without this they could
-   * never be saved again, because the id is not on screen for the user to correct.
-   * @param fieldsTab the Fields tab's criteria rows
-   */
-  public assignMissingOptionIds(fieldsTab: FormArray): void {
-    for (const row of fieldsTab?.controls ?? []) {
-      for (const [arrayKey, idKey] of OPTION_ID_KEYS) {
-        const options = row.get(arrayKey) as FormArray;
-        for (const option of options?.controls ?? []) {
-          const id = option.get(idKey);
-          if (id && String(id.value ?? '').trim() === '') {
-            id.setValue(this.nextOptionId(options.getRawValue(), idKey), { emitEvent: false });
-          }
-        }
-      }
-    }
-  }
-
-  /**
-   * The integer conversions legacy `FinalDataCheck` makes on the definition before `UserFormDefnSet`
-   * (`Focus/UserFormDefinition.vb:9496-9500`, `:9548-9570`). There a value that is not an integer throws
-   * `Conversion from string "" to type 'Integer' is not valid` and the save stops; JavaScript's `Number('')`
-   * is `0` and throws nothing, so the same value would otherwise go to the server unchecked.
+   * The checks legacy `FinalDataCheck` makes on the definition before `UserFormDefnSet`
+   * (`Focus/UserFormDefinition.vb:9496-9500`, `:9548-9570`), each of which stops the save there:
+   * - a value that is not an integer — `CType(String, Integer)` throws `Conversion from string "" to type
+   *   'Integer' is not valid`; JavaScript's `Number('')` is `0` and throws nothing, so the same value would
+   *   otherwise go to the server unchecked;
+   * - an option id already used in the same field — legacy adds each id to a `Hashtable` (`SelectedTerms`,
+   *   `:5979`), whose `Add` throws on a repeated key.
+   *
+   * A blank id is reported, not repaired: the editors allocate ids for new and duplicated rows, so a blank one
+   * means the stored definition itself is bad, and legacy refuses to save it too.
    * @param definition the save payload `saveFocusDefinition` built
-   * @throws FinalDataCheckError on the first value that is not an integer
+   * @throws FinalDataCheckError on the first value that fails
    */
   public finalDataCheck(definition: FocusCriteriaDefn): void {
     for (const row of definition?.Criteria ?? []) {
@@ -521,28 +508,65 @@ export class FormDefinitionService {
       const fieldID = String(row?.FieldID ?? '').trim();
       // Legacy converts the Field ID only when the cell is valued (`:9496`).
       if (fieldID !== '' && !INTEGER_PATTERN.test(fieldID)) {
-        throw new FinalDataCheckError(`Field "${fieldName}" has an invalid Field ID "${fieldID}".`);
+        throw new FinalDataCheckError(
+          `Field "${fieldName}" has an invalid Field ID "${fieldID}".`,
+          fieldName,
+          `Field Name "${fieldName}" has an invalid Field ID. Delete the field and add it again, then save.`
+        );
       }
       switch (row?.ResponseValidation?.Name?.toUpperCase()) {
-        case 'CATEGORICAL':
+        case 'CATEGORICAL': {
+          const seen = new Set<number>();
           for (const option of row.CategoricalFields ?? []) {
-            // Legacy converts the Identifier only for an option with a Coded Value (`:9550`).
-            if (String(option?.CodedValue ?? '') !== '' && !INTEGER_PATTERN.test(String(option?.Identifier ?? '').trim())) {
+            // Legacy converts and adds the Identifier only for an option with a Coded Value (`:9550`).
+            if (String(option?.CodedValue ?? '') === '') {
+              continue;
+            }
+            const id = String(option?.Identifier ?? '').trim();
+            if (!INTEGER_PATTERN.test(id)) {
               throw new FinalDataCheckError(
-                `Categorical field "${fieldName}", coded value "${option.CodedValue}", has an invalid Identifier "${option?.Identifier ?? ''}".`
+                `Categorical field "${fieldName}", coded value "${option.CodedValue}", has an invalid Identifier "${option?.Identifier ?? ''}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: coded value "${option.CodedValue}" has no valid identifier. ` +
+                  'Delete that coded value and add it again, or delete the field, then save.'
               );
             }
+            if (seen.has(Number(id))) {
+              throw new FinalDataCheckError(
+                `Categorical field "${fieldName}" has duplicate Identifier "${id}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: two of its coded values share the same identifier. ` +
+                  'Delete one of them and add it again, or delete the field, then save.'
+              );
+            }
+            seen.add(Number(id));
           }
           break;
-        case 'RADIO GROUP':
+        }
+        case 'RADIO GROUP': {
+          const seen = new Set<number>();
           for (const option of row.RadioGroups ?? []) {
-            if (!INTEGER_PATTERN.test(String(option?.RadioButtonID ?? '').trim())) {
+            const id = String(option?.RadioButtonID ?? '').trim();
+            if (!INTEGER_PATTERN.test(id)) {
               throw new FinalDataCheckError(
-                `Radio group field "${fieldName}", button "${option?.RadioButtonLabel ?? ''}", has an invalid Radio Button ID "${option?.RadioButtonID ?? ''}".`
+                `Radio group field "${fieldName}", button "${option?.RadioButtonLabel ?? ''}", has an invalid Radio Button ID "${option?.RadioButtonID ?? ''}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: radio button "${option?.RadioButtonLabel ?? ''}" has no valid ID. ` +
+                  'Delete that radio button and add it again, or delete the field, then save.'
               );
             }
+            if (seen.has(Number(id))) {
+              throw new FinalDataCheckError(
+                `Radio group field "${fieldName}" has duplicate Radio Button ID "${id}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: two of its radio buttons share the same ID. ` +
+                  'Delete one of them and add it again, or delete the field, then save.'
+              );
+            }
+            seen.add(Number(id));
           }
           break;
+        }
       }
     }
   }
@@ -567,7 +591,8 @@ export class FormDefinitionService {
       FuncCode: functionCode,
       WorkstationInfo: `${window.location.hostname}, ${navigator.platform}`,
       ContextInfo: 'Runtime Error',
-      OtherInfo: 'FormDefinitionService.finalDataCheck',
+      // Mirrors legacy's `at MidasPlus.Modules.UserFormDefinition.FinalDataCheck(...)`; `ProductInfo` tells the two apart.
+      OtherInfo: 'at UserFormDefinition.FinalDataCheck',
       Message: err.message || 'NA',
       InnerException: 'NA',
       Source: err.name || 'NA',
