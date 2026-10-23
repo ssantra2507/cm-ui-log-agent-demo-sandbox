@@ -88,13 +88,17 @@ export class ReportDataTransferService {
     return this.indicatorProfileService.reportDataTsfr(request) as Observable<ReportDataTsfrResponse>;
   }
 
+  reportDataTsfrWithRflag(request: PreCheckRequest): Observable<ReportDataTsfrResponse> {
+    return this.indicatorProfileService.reportDataTsfrWithRflag(request) as Observable<ReportDataTsfrResponse>;
+  }
+
   reportCheckStatus(reportID: number | string): Observable<ReportCheckStatusResponse> {
     return this.indicatorProfileService.reportCheckStatus(Number(reportID)) as Observable<ReportCheckStatusResponse>;
   }
 
-  fileGetFromDisk(filename: string): Observable<FileGetFromDiskResponse> {
+  fileGetFromDiskAsBlob(filename: string): Observable<Blob> {
     const payload = { Filename: filename, CopyToSharePath: false, DeleteFromServer: true };
-    return this.indicatorProfileService.fileGetFromDisk(payload) as Observable<FileGetFromDiskResponse>;
+    return this.indicatorProfileService.fileGetFromDiskAsBlob(payload) as Observable<Blob>;
   }
 
   fileInfoGet(filename: string, folder: string): Observable<FileInfoGetResponse> {

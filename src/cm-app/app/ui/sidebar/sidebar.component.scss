@@ -3,7 +3,103 @@
 @use 'src/cm-app/commonmixins' as *;
 @use 'src/cm-app/app/home/home.component' as home;
 
+// When SRF sidebar is open, stretch the wrapper to fill viewport top-to-bottom
+:host-context(body.srf-sidebar-open) {
+  #side-bar-section.side-bar-wrapper {
+    height: calc(100dvh - 9rem) !important;
+    overflow-y: auto;
+  }
+}
+
+// SRF actions column — fixed width so header and data icon are horizontally centered
+.srf-actions-col {
+  width: 3.75rem;
+  min-width: 3.75rem;
+  text-align: center;
+}
+
+.srf-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-feedback-danger-default);
+  background: transparent;
+  border: none;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background: var(--alloy-comp-color-table-background-light);
+  }
+}
+
+// SRF row actions dropdown — the actions cell is the positioning context for the menu
+.srf-actions-col.menu-button {
+  position: relative;
+
+  .action-button-dropdown {
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    transition: background-color 0.2s ease;
+  }
+}
+
+// Match the left-side facilities dropdown exactly: let Bootstrap's global
+// `.dropdown-menu` draw the box (border, shadow, padding, background) and only
+// tweak `.horizontal-dropdown`. The right side toggles `.show` manually (no
+// popper), so absolute positioning is added here instead of via data-bs-toggle.
 :host ::ng-deep {
+  .grid-row-actions-menu.horizontal-dropdown {
+    width: 120px;
+    text-align: center;
+    padding: 0;
+    margin: 0;
+    position: fixed;
+    z-index: 1200;
+
+    .dropdown-header {
+      padding: 0 1.6rem;
+      padding-bottom: 5px;
+      margin: 0;
+    }
+
+    li,
+    a,
+    p,
+    .horizontal-dropdown-items-wrapper {
+      display: inline-block;
+      float: none;
+      list-style: none;
+    }
+
+    .horizontal-dropdown-item {
+      display: inline-block;
+      padding: 0;
+      margin: 0 1px;
+      width: 20px;
+      background-color: transparent;
+      cursor: pointer;
+      border: none;
+      float: none;
+
+      &:hover {
+        background-color: transparent;
+      }
+
+      sympl-icon {
+        padding: 0.25rem;
+      }
+
+      &.dropdown-item-disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+    }
+  }
+
   .sympl-list-item__content {
     padding: 1rem 1rem;
   }
@@ -241,6 +337,684 @@
   @include border(--alloy-alias-color-border-subtle, 'bottom');
 }
 
+// Assignment Rules subtitle styling
+.assignment-subtitle {
+  display: block;
+  font-size: 0.9375rem; // 15px
+  font-weight: 400;
+  color: var(--alloy-alias-color-text-subtle);
+  margin-top: 0.25rem;
+  line-height: 1.4;
+}
+
+.reassigned-reviews-template-section {
+  height: 100%;
+  overflow: hidden;
+
+  .side-bar-wrapper {
+    height: calc(100% - 4rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+
+// Reassignment Processing Sidebar Styles (matching React reference)
+.rr-sidebar-body {
+  flex: 1;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  overflow-y: auto;
+}
+
+.rr-ready-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 3rem 1rem;
+  gap: 0.75rem;
+}
+
+.rr-ready-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--alloy-alias-color-text-default);
+  margin: 0;
+}
+
+.rr-ready-desc {
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+  margin: 0;
+  max-width: 320px;
+}
+
+.rr-summary-text {
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+  margin: 0 0 0.75rem 0;
+}
+
+.rr-results-table {
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  border-radius: 0.25rem;
+  overflow: hidden;
+}
+
+.rr-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.rr-table-header-row {
+  border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  background: var(--alloy-comp-color-table-background-subtle);
+}
+
+.rr-table-header-cell {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong);
+  text-align: left;
+
+  &--num {
+    text-align: right;
+    white-space: nowrap;
+    width: 90px;
+
+    &:nth-child(3) {
+      width: 100px;
+    }
+
+    &:nth-child(4) {
+      width: 120px;
+    }
+  }
+}
+
+.rr-table-row {
+  border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.rr-table-cell {
+  padding: 0.625rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-default);
+  background: #fff;
+
+  &--num {
+    text-align: right;
+  }
+}
+
+.rr-footer {
+  flex-shrink: 0;
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: center;
+  padding: 0.75rem;
+  border-top: 0.0625rem solid var(--alloy-alias-color-border-default);
+  background: var(--alloy-alias-color-background-default);
+  margin: 0;
+  gap: 0.5rem;
+
+  sympl-primary-button,
+  sympl-tertiary-button {
+    flex: 0 0 auto;
+    min-width: auto;
+  }
+}
+
+.rule-active-cell {
+  ::ng-deep sympl-toggle .sympl-toggle-text {
+    display: none;
+  }
+}
+
+
+  .popout-section {
+    display: flex;
+    align-items: center;
+  }
+
+  .reschedule-review-subtitle {
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  .reschedule-review-form {
+    // Fields take the slack between heading and footer and scroll on their own, so the footer
+    // stays pinned to the bottom of the panel instead of floating on a fixed offset.
+    flex: 1 1 auto;
+    align-content: flex-start;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+
+    // AB#1744633: Show X button for dictionary fields in reschedule section
+    ::ng-deep cm-dictionary .form-icon.fa-times {
+      display: inline-block;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.25rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+
+    .required-asterisk {
+      color: var(--alloy-alias-color-text-danger, #d0021b);
+      margin-right: 0.25rem;
+    }
+
+    .review-date-readonly {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.5rem 0.75rem;
+      background-color: var(--alloy-alias-color-background-subtle, #f5f6f8);
+      border: 1px solid var(--alloy-alias-color-border-subtle, #e0e0e0);
+      border-radius: 0.25rem;
+      font-size: 0.8125rem;
+      color: var(--alloy-alias-color-text-default, #1a1a1a);
+      min-width: 8rem;
+    }
+
+    .reschedule-comments-box {
+      min-height: 5rem;
+      resize: vertical;
+    }
+  }
+
+  // Anchored to the bottom of the panel. This relies on .side-bar being sized to end above the
+  // screen's action footer - see the reschedule-review height rule in layout.component.scss.
+  .reschedule-review-footer {
+    flex: 0 0 auto;
+    gap: 0.5rem;
+    border-top: 1px solid var(--alloy-comp-color-table-border-light, #e0e0e0);
+    padding-top: 0.75rem;
+    padding-right: .4rem;
+    margin-top: auto;
+  }
+
+.reschedule-review-template-section {
+  height: 100%;
+
+  .side-bar-wrapper {
+    display: flex;
+    flex-direction: column;
+    // Fill the sidebar exactly; the fields scroll internally rather than the whole panel
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .review-heading-border {
+    flex: 0 0 auto;
+  }
+}
+
+.assignment-rules-template-section {
+  height: 100%;
+  overflow: hidden;
+
+  // Overrides the shared `pt-2` utility class on `.side-bar-wrapper`, which otherwise leaves the
+  // header nearly flush against the panel's top edge (and not at all once popped out, since `pt-2`
+  // only applies when docked).
+  .side-bar-wrapper {
+    height: calc(100% - 4rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-top: 1.25rem;
+  }
+
+  .rule-card-list {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .assignment-rules-table {
+    max-height: calc(100dvh - 19rem);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .table-overflow.multi-height {
+    height: auto;
+    max-height: calc(100dvh - 22rem);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+}
+
+// ── Facility Assignment drawer ───────────────────────────────────────────────
+// The fields mirror the shared assignment configuration card, so a facility's assignment reads the
+// same whether it is set once for the site or facility by facility.
+.facility-assignment-template-section {
+  height: 100%;
+  overflow: hidden;
+
+  .side-bar-wrapper {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  // The heading stays put; everything below it is the drawer's scrolling body.
+  .close-btn,
+  .review-heading-border {
+    flex: 0 0 auto;
+  }
+
+  .facility-assignment-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    // Takes the rest of the drawer rather than only the height of the two or three fields in it, so the
+    // panel runs to the bottom of the sidebar. min-height: 0 is what lets it shrink below its content
+    // height - a column flex item keeps min-height: auto otherwise, so its own overflow never engages
+    // and the wrapper's overflow: hidden just clips the fields off the bottom with no way to reach them.
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    // The dropdowns are the last thing in the body and the body is now a clipping box, so this reserves
+    // an open option list's height below them, as `.sac-form` does on the shared card. Keep it at or
+    // above `facilityAssignmentMenuHeight`.
+    padding: 1rem 1.25rem  0.5rem;
+  }
+
+  .facility-assignment-group-label {
+    margin: 0 0 0.5rem 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  .facility-assignment-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  // The label is the flex row itself, so the control and its text centre against each other without
+  // reaching into a shared component's internal layout. `accent-color` keeps the radios on brand.
+  .facility-assignment-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .facility-assignment-radio {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--alloy-alias-color-text-primary-default);
+    cursor: pointer;
+  }
+
+  .facility-assignment-option-text {
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  .facility-assignment-error {
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-danger-default, #b3261e);
+  }
+
+  // Alloy hardcodes the option panel's direction to bottom-start and then lets Floating UI flip it, so
+  // in a drawer this narrow it lands above the field and over the heading. Pinning it below the field
+  // keeps it where the design puts it; `!important` is doing real work, because Floating UI rewrites
+  // `top` and `left` inline on every reposition and an inline declaration beats a plain rule.
+  .facility-assignment-field ::ng-deep .sympl-dropdown {
+    position: relative;
+  }
+
+  .facility-assignment-field ::ng-deep .sympl-callout {
+    top: 100% !important;
+    left: 0 !important;
+  }
+
+  // Alloy's `sympl-error` states the message behind a critical icon (`sympl-icon si-sm
+  // sympl-icon--critical si-error`). This drawer states "Required" as text alone — matching the shared
+  // assignment configuration card, which the two edit the same values through — so the icon is dropped
+  // and the message's leading padding, which only existed to clear it, goes with it. The screen-reader
+  // copy `sympl-error` renders alongside is left in place.
+  .facility-assignment-field ::ng-deep sympl-error .sympl-icon {
+    display: none;
+  }
+
+  .facility-assignment-field ::ng-deep sympl-error .sympl-error__message {
+    padding-left: 0;
+  }
+
+  // Alloy states a required field with an asterisk after its label. The shared assignment configuration
+  // card and Pending Reviews' "* Date" lead with it, so the marker is moved in front of the label text.
+  .facility-assignment-field ::ng-deep .sympl-label__text--required::after {
+    content: none;
+  }
+
+  .facility-assignment-field ::ng-deep .sympl-label__text--required::before {
+    content: '* ';
+    color: var(--alloy-alias-color-status-critical-strong);
+  }
+}
+
+// ── Drawers that run to the bottom of the page ───────────────────────────────
+
+// These drawers scroll their own form body, so the sidebar shell must not wrap them in a second
+// scrollbar - that outer scroll is what pushed the Cancel / Save row out of the panel.
+// The shared shell also reserves 37px plus an mb-2 gap at the bottom for the favourites /
+// reminder-notes stack; these drawers have no such stack, so they fill the sidebar and end flush
+// with the footer pill bar (.side-bar is already sized to header 48px + pill bar 38px).
+// Without this, a drawer's own `height: 100%` measures 100% of the shortened box and stops ~45px
+// above the footer.
+// The Comments Template drawer is a child component now, so it is flagged with a class the sidebar
+// sets itself rather than matched with :has() - Angular scopes the inner selector of a :has() to this
+// component, and .comment-template-defn-section no longer belongs to it.
+.sidenav-section.sidenav-section-full-height,
+:host:has(.facility-assignment-template-section) .sidenav-section,
+:host:has(.reschedule-review-template-section) .sidenav-section {
+  overflow: hidden;
+  padding-bottom: 0;
+  height: 100%;
+  margin-bottom: 0 !important;
+}
+
+.srd-sidebar-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1.25rem 1.25rem 1rem 1.25rem; // 20px sides, 20px top, 16px bottom
+  background: white;
+  border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  flex-shrink: 0;
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    font-size: 1.25rem; // 20px - larger to match prototype
+    font-weight: 600; // semibold
+    line-height: 1.4;
+    color: var(--alloy-alias-color-text-default);
+    margin: 0;
+    padding: 0;
+  }
+
+  &__subtitle {
+    display: block;
+    font-size: 0.9375rem; // 15px
+    font-weight: 400; // normal
+    color: var(--alloy-alias-color-text-subtle);
+    margin-top: 0.25rem; // 4px
+    line-height: 1.4;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem; // 12px - more space
+    flex-shrink: 0;
+    margin-top: 0.25rem;
+  }
+}
+
+// Explains that rule order is precedence - the drag handles alone do not say what reordering means.
+// Right margin matches the header row's `me-3` (1rem) - without it, this box (and the two rules below
+// it) sat almost flush against the panel's right edge while the header kept its inset.
+.rule-precedence-hint {
+  margin: 0.75rem 1rem 0 0.25rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--alloy-alias-color-background-subtle);
+  font-size: 12px;
+  line-height: 1.25rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.rule-readonly-hint {
+  margin: 0.75rem 1rem 0 0.25rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--alloy-alias-color-status-warning-subtle);
+  font-size: 12px;
+  line-height: 1.25rem;
+  color: var(--alloy-alias-color-status-warning-strong);
+}
+
+.rule-card-actions-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0.5rem 1rem 0.75rem 0.25rem;
+}
+
+.rule-card-empty {
+  padding: 1.5rem 0.75rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+  border: 0.0625rem dashed var(--alloy-comp-color-table-border-default);
+  border-radius: 0.5rem;
+  margin: 0.25rem;
+}
+
+.rule-card-list {
+  padding: 0 1rem 0.75rem 0.25rem;
+
+  [formArrayName] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+}
+
+.rule-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 0.75rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  background: #ffffff;
+  transition: box-shadow 0.15s, border-color 0.15s, opacity 0.15s;
+
+  &:hover {
+    box-shadow: 0 0.0625rem 0.25rem rgba(0, 0, 0, 0.08);
+  }
+
+  &--dragging {
+    opacity: 0.4;
+  }
+
+  &--drag-over {
+    border-color: var(--alloy-alias-color-background-secondary-strong);
+    box-shadow: 0 0 0 0.0625rem var(--alloy-alias-color-background-secondary-strong);
+  }
+
+  &--inactive {
+    background: #ffffff;
+  }
+
+  &--saved {
+    background: var(--alloy-alias-color-background-subtle);
+    cursor: default;
+
+    &:hover {
+      box-shadow: none;
+    }
+
+    .rule-card__grip {
+      cursor: not-allowed;
+      color: var(--alloy-alias-color-text-subtle);
+      opacity: 0.5;
+    }
+
+    .rule-card__rule-name {
+      color: var(--alloy-alias-color-text-subtle);
+    }
+
+    .rule-card__priority {
+      background: var(--alloy-alias-color-background-default);
+      color: var(--alloy-alias-color-text-subtle);
+    }
+
+    // Toggle remains functional - only visual difference via card background
+  }
+
+  &__grip {
+    flex-shrink: 0;
+    cursor: grab;
+    color: var(--alloy-alias-color-text-subtle);
+    font-size: 1.125rem;
+    line-height: 1;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &__priority {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    background: var(--alloy-alias-color-background-subtle);
+    color: var(--alloy-alias-color-text-subtle);
+
+    &--active {
+      color: var(--alloy-alias-color-text-strong);
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__toggle {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+
+    ::ng-deep sympl-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      line-height: 1;
+
+      .sympl-toggle-label {
+        display: inline-flex;
+        align-items: center;
+        margin: 0;
+        line-height: 1;
+      }
+
+      .sympl-toggle-text {
+        display: inline-flex;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+        line-height: 1;
+        font-size: 13px;
+        color: var(--alloy-alias-color-text-default);
+        white-space: nowrap;
+      }
+    }
+  }
+
+  &__menu-wrap {
+    flex-shrink: 0;
+  }
+
+  &__rule-name {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.375rem;
+    color: var(--alloy-alias-color-text-strong);
+
+    &--inactive {
+      color: var(--alloy-alias-color-text-subtle);
+    }
+  }
+
+  &__remove {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.25rem;
+    border: none;
+    background: transparent;
+    color: var(--alloy-alias-color-text-subtle);
+    transition: color 0.15s, background-color 0.15s;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--alloy-alias-color-feedback-danger-default);
+      background: var(--alloy-alias-color-background-subtle);
+    }
+  }
+}
+.rule-info-active{
+  color: var(--alloy-alias-color-feedback-danger-default);
+  background: var(--alloy-alias-color-background-subtle);
+}
+
+.rule-action-menu {
+  position: fixed;
+  z-index: 1050;
+  background: var(--alloy-alias-color-background-default);
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem;
+  box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.12);
+  min-width: 8rem;
+  white-space: nowrap;
+
+  .rule-action-item {
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: var(--alloy-alias-color-text-default);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      background: var(--alloy-alias-color-background-subtle);
+    }
+
+    &--danger {
+      color: var(--alloy-alias-color-feedback-danger-default);
+    }
+  }
+}
+
+
 .popout-overlay {
   display: none;
   z-index: 0;
@@ -353,5 +1127,487 @@
   .bookMarkBarBtnWrap {
     top: 8px;
     position: relative;
+  }
+}
+
+// Smooth open/close for the QM Retrospective review (InterQual) sidebar section - a fade + slight
+// slide-in from the right, matching the panel's own right-docked origin. The duration here must
+// match SidebarComponent.INTERQUAL_PANEL_TRANSITION_MS, which keeps the panel rendered ([hidden]
+// stays false) for this long past close so the fade-out has time to finish before the div drops
+// out of the DOM - toggling [hidden] straight away would cut the closing transition off instantly.
+.qm-interqual-panel-transition {
+  opacity: 0;
+  transform: translateX(12px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+
+  &--visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+// Rule info tooltip
+.rule-info-tooltip {
+  position: absolute;
+  z-index: 1060;
+  min-width: 200px;
+  max-width: 400px;
+  padding: 0.75rem;
+  background: #ffffff;
+  border: 1px solid #d0d5dd;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #344054;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  white-space: normal;
+
+  &--from-menu {
+    right: auto;
+    left: 100%;
+    top: 0;
+    margin-left: 0.5rem;
+  }
+
+  // The label sits inside the popover's padding rather than in a tinted bar, so the fields read as
+  // one block under a caption.
+  .rule-info-header {
+    margin: 0 0 0.375rem;
+    font-size: 0.688rem;
+    font-weight: 700;
+    letter-spacing: 0.03rem;
+    text-transform: uppercase;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  .rule-info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rule-info-item {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--alloy-alias-color-text-default);
+
+    // "Field n:" is the caption for the value, so it recedes behind it.
+    &__label {
+      color: var(--alloy-alias-color-text-subtle);
+    }
+  }
+
+  .rule-info-message {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+}
+// ── Work Assignment drawer ────────────────────────────────────────────────────
+// Mirrors .assignment-rules-template-section: the panel fills the sidebar and the drill-down list
+// scrolls internally rather than the whole panel.
+.work-assignment-template-section {
+  height: 100%;
+  overflow: hidden;
+
+  .side-bar-wrapper {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  // The heading and the per-step navigation stay put; only the list below them scrolls.
+  .close-btn,
+  .review-heading-border,
+  .wa-section-head,
+  .wa-back,
+  .wa-subheading,
+  .wa-rule-heading,
+  .rule-card-empty {
+    flex: 0 0 auto;
+  }
+
+  .wa-card-list {
+    flex: 1 1 auto;
+    // min-height: 0 is what lets the list shrink below its content height. Without it a column flex
+    // item keeps min-height: auto, so the list grows past the wrapper, its own overflow never
+    // engages, and the wrapper's overflow: hidden simply clips the cards off the bottom of the
+    // drawer with no scrollbar to reach them.
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+}
+
+.wa-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.5rem 0.25rem 0;
+  padding: 0.25rem 0.25rem;
+  border: none;
+  background: transparent;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-primary-default);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--alloy-alias-color-text-primary-strong);
+    text-decoration: underline;
+  }
+}
+
+.wa-subheading {
+  margin: 0.25rem 0.25rem 0.5rem;
+  padding: 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-default);
+}
+
+.wa-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0 .75rem .75rem 0rem;
+}
+
+.wa-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem;
+  text-align: left;
+  border-radius: 0.5rem;
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  background: #ffffff;
+  cursor: pointer;
+  transition: box-shadow 0.15s, border-color 0.15s;
+
+  &:hover {
+    box-shadow: 0 0.0625rem 0.25rem rgba(0, 0, 0, 0.08);
+  }
+
+  &--disabled {
+    cursor: default;
+
+    &:hover {
+      box-shadow: none;
+    }
+
+    .wa-card__title {
+      color: var(--alloy-alias-color-text-subtle);
+    }
+  }
+
+  // Unassign mode: the whole card is the remove action, so it is coloured as one. Same dead-token story
+  // as the tree's links — status-critical is what Alloy ships, so danger left the card uncoloured.
+  &--unassign {
+    border-color: var(--alloy-alias-color-status-critical-default);
+    color: var(--alloy-alias-color-status-critical-default);
+
+    &:hover {
+      background: var(--alloy-alias-color-status-critical-subtle);
+    }
+  }
+
+  &__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  &__meta {
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__edit {
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-primary-default);
+  }
+}
+
+// ── Facility list heading: title on the left, unassign toggle and Assign facility on the right ──
+.wa-section-head {
+  // Positioning context for the Assign facility callout: anchoring it to the heading rather than to
+  // the button keeps it inside the drawer, which clips anything that overflows.
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0.60rem 0.75rem;
+  padding: 0 0.25rem;
+
+  &__title {
+    flex: 1 1 8rem;
+    min-width: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+}
+
+// ── "Assign facility" callout, hung under the heading row ──
+// Sits under the callout and over everything else, so the next click anywhere dismisses it.
+.wa-callout-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1049;
+}
+
+.wa-callout {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  width: 17.5rem;
+  // Bounded by the heading row, so a narrow drawer shrinks the callout instead of clipping it.
+  max-width: 100%;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  background: #ffffff;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  white-space: normal;
+
+  &__head {
+    padding: 0.75rem 1rem;
+    border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    max-height: 13.75rem;
+    overflow-y: auto;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--alloy-alias-color-background-subtle);
+    }
+
+    input {
+      flex: 0 0 auto;
+      margin: 0;
+    }
+  }
+
+  &__name {
+    min-width: 0;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  &__empty {
+    padding: 0.75rem 1rem;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-top: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  }
+}
+
+.wa-badge {
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03125rem;
+  background: var(--alloy-alias-color-background-subtle);
+  color: var(--alloy-alias-color-text-subtle);
+}
+.wa-callout__item{
+  font-weight: 500!important;
+}
+// Rule row: name on the left, status tag pushed to the right so it sits next to the Edit link.
+.facility-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+
+  .wa-card__title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .wa-tag {
+    margin-left: auto;
+    align-self: center;
+    white-space: nowrap;
+  }
+}
+
+.wa-tag {
+  align-self: flex-start;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.25rem;
+  font-size: 0.6875rem;
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  color: var(--alloy-alias-color-text-subtle);
+
+  // Configured badge wears the disabled primary-CTA look Alloy ships: primary CTA
+  // tokens at 50% opacity, so it reads as a static state and not a clickable Save.
+  &--configured {
+    font-family: Lato, Tahoma, Verdana, sans-serif;
+    font-weight: 400;
+    background-color: var(--alloy-comp-color-action-primarycta-background-default);
+    border-color: var(--alloy-comp-color-action-primarycta-border-default);
+    color: var(--alloy-comp-color-action-primarycta-text-default);
+    opacity: 0.5;
+    cursor: default;
+    pointer-events: none;
+  }
+}
+
+// ── Rule editor heading: rule name on the left, top-level Add on the right ──
+// The drawer is narrow, so the Add button drops below the rule name rather than squeezing it.
+.wa-rule-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.25rem 0.25rem 0.75rem;
+  padding: 0 0.25rem;
+
+  &__title {
+    flex: 1 1 10rem;
+    min-width: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  sympl-secondary-button {
+    flex: 0 0 auto;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+}
+
+// One card per top-level value; its descendants are rows inside the same card.
+.wa-tree-card {
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  border-radius: 0.375rem;
+  overflow: visible;
+}
+
+.wa-node {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-light);
+
+  &:last-child {
+    border-bottom: none;
+    
+  }
+
+  // The top-level value doubles as the card's header.
+  &--root {
+    background: var(--alloy-comp-color-table-background-subtle);
+
+    .wa-node__name {
+      font-weight: 700;
+      color: var(--alloy-alias-color-text-strong);
+    }
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-default);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Every "+ Add <level>" in the tree reads as a link in Alloy's primary colour, whatever depth it sits
+  // at — text-link, which these were written against, is not a token Alloy ships, so the colour was
+  // resolving to nothing and each row fell back to whatever it inherited.
+  &__add {
+    flex: 0 0 auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    color: var(--alloy-alias-color-text-primary-default);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--alloy-alias-color-text-primary-strong);
+      text-decoration: underline;
+    }
+  }
+
+  &__remove {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--alloy-alias-color-text-subtle);
+    cursor: pointer;
+
+    // status-critical is the shipped token; status-danger, like text-link above, is not one of them.
+    &:hover {
+      color: var(--alloy-alias-color-status-critical-default);
+    }
   }
 }

@@ -1848,6 +1848,33 @@ export class CMValidators {
     return null;
   };
 
+  /** encounterTypesValidator Validator that checks the value is a comma-separated list of only the codes
+   * allowed for this report/field (from its dictionary-driven Values[0].Name, e.g. "I,O,E,S,P") and is not empty.
+   * @param validCsv comma-separated list of allowed codes, sourced from the field's ValidationCode="Enc Types" Values entry.
+   * @return a JSON object with the validation error ({encounterTypes: {message}}) or null
+   */
+  encounterTypesValidator(validCsv: string) {
+    const validCodes = (validCsv ?? '')
+      .split(',')
+      .map((v) => v.trim().toUpperCase())
+      .filter((v) => v);
+    const message =
+      validCodes.length > 1
+        ? `Enter ${validCodes.slice(0, -1).join(', ')}, or ${validCodes[validCodes.length - 1]} separated by commas.`
+        : `Enter ${validCodes[0] ?? ''} separated by commas.`;
+
+    return (control: AbstractControl): { encounterTypes: { message: string } } | null => {
+      const raw = (control?.value ?? '').toString().trim();
+      // Blank is not an error — it gets auto-filled with the report's default codes at compile/schedule time.
+      if (!raw) {
+        return null;
+      }
+      const entered = raw.split(',').map((v: string) => v.trim().toUpperCase());
+      const hasInvalid = entered.some((v: string) => !v || !validCodes.includes(v));
+      return hasInvalid ? { encounterTypes: { message } } : null;
+    };
+  }
+
   toMonthIndex(value: string): number | null {
     if (!value) return null;
 

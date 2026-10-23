@@ -1,0 +1,72 @@
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+:host {
+  display: block;
+  overflow-x: hidden;
+}
+
+.HCM-Maintenance {
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  background: var(--alloy-alias-color-background-default);
+}
+
+.ind-scrollbar {
+  display: flex;
+  flex-direction: column;
+  overflow-y: hidden;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  min-height: auto;
+  height: calc(100dvh - 7rem);
+}
+
+.ind-scrollbar > .container-fluid:first-of-type {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding-bottom: 5rem; // reserve space so content clears the fixed footer bar
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.form-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+}
+
+.bottom-buttons {
+  position: fixed !important;
+  bottom: 2.375rem;
+  left: 0;
+  width: 100%;
+  z-index: 10;
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-default);
+}
+
+// Right-align Save & close with the form card edge above: the card sits inside .ind-scrollbar
+// (0.75rem container padding + reserved scrollbar gutter) while the footer is outside it, and the
+// last button already carries the 1rem .button-pad margin.
+.padding-right {
+  padding-right: 0.7rem !important;
+}
+
+.srfd-help > button {
+  padding-right: 0rem !important;
+}
+
+// When sidebar is open, fix the footer bar to span full width below both content and sidebar
+:host-context(.sidebar-section-visible) .bottom-buttons.global-actions {
+  right: 0;
+  width: 100vw !important;
+  z-index: 9;
+}

@@ -714,9 +714,12 @@ export enum DictionaryEnum {
   AllCareManagementDocuments = 'AllCareManagementDocuments',
   ReporTrackGroupsByProduct = 'ReporTrackGroupsByProduct',
   CareManagementDocFunctions = 'CareManagementDocFunctions',
+  TraversibleFunctions='TraversibleFunctions',
   /** Encounter (ICD-9/ICD-10) procedures lookup used by the Infection Control encounter-procedure grid.
    *  Server-side qualification happens in `SurgBuildProcedureDictLU`, so the lookup name is a literal. */
   EncounterProcedures = 'EncounterProcedures',
+  HCMAssignMethByRulesFacilities = 'HCMAssignMethByRulesFacilities',
+  CDIAssignMethByRulesFacilities = 'CDIAssignMethByRulesFacilities',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
@@ -742,7 +745,6 @@ export enum DictionaryEnum {
   ReporTrackIndirect2
   ReporTrackDataSources
   ReporTrackReports
-  HCMAssignMethByRulesFacilities
   ReporTrackIndirect0
   HCMAssignWorkByRulesRuleDef
   SQLCCParentTable
@@ -791,7 +793,6 @@ export enum DictionaryEnum {
   QualifiedPrivileges
   DocumentGroupFunctions
   SpecialtyMajorPrivileges
-  CDIAssignMethByRulesFacilities
   CDIAssignWorkByRulesRuleDef
   MonitorElapsedTimeMods
   MonitorElapsedTimeVars

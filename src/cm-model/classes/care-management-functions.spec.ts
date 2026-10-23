@@ -24,6 +24,16 @@ describe('CareManagementFunctions', () => {
       expect(cmFunctions.viewFunctions).toContain(MidasFunctions.REGI);
     });
 
+    it('collects CSA as an edit code and CS as its view code – ReviewCriteriaAssignment', () => {
+      expect(cmFunctions.editFunctions).toContain(MidasFunctions.CSA);
+      expect(cmFunctions.viewFunctions).toContain(MidasFunctions.CS);
+      expect(cmFunctions.viewFunctions).not.toContain(MidasFunctions.CSA);
+    });
+
+    it('maps viewFromEdit(CSA) to CS so "Open as Read-Only" can retry into it', () => {
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.CSA)).toBe(MidasFunctions.CS);
+    });
+
     it('maps an edit code to its view code', () => {
       expect(cmFunctions.getViewFromEdit(MidasFunctions.RE)).toBe(MidasFunctions.RI);
     });
@@ -85,7 +95,7 @@ describe('CareManagementFunctions', () => {
     });
 
     it('returns the flagged status for a function under development', () => {
-      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.CSA)).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.URP)).toBe('Development');
     });
 
     it('is Production for User Fields Definition so the mega menu shows it outside Development', () => {
@@ -162,20 +172,17 @@ describe('CareManagementFunctions', () => {
       expect(fdEntry.DisplayName).toBe('Focus Definition');
     });
 
-    it('takes AlternateFunctionCodes from the master function-list template, not the tree leaf', () => {
-      // The tree leaf under CMFunctionsTree.HcmMaintenance carries its own AlternateFunctionCodes, but
-      // applyFunctionProperty's Object.assign(cmFunction, template) overwrites it with the master
-      // functionList entry's version once a leaf is formatted.
+    it('keeps the tree leaf AlternateFunctionCodes when the master function-list template has none', () => {
+      // The master functionList entry for URCES no longer declares AlternateFunctionCodes, so
+      // applyFunctionProperty's Object.assign(cmFunction, template) leaves the tree leaf's own list intact.
       const menu = cmFunctions.getMegaMenuSMNavigationMenu();
       const hcm = menu.find((item) => item.FunctionCode === MidasFunctions.URCES);
       const leaf = hcm.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.URCES);
-      expect(leaf.AlternateFunctionCodes).toEqual([
-        MidasFunctions.URET,
-        MidasFunctions.URMDS,
-        MidasFunctions.CSA,
-        MidasFunctions.SRF,
-        MidasFunctions.URSD,
-      ]);
+      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.URET);
+      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.URMDS);
+      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.CSA);
+      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.SRF);
+      expect(leaf.AlternateFunctionCodes).not.toContain(MidasFunctions.URSD);
     });
 
     it('lists one combined RDE Definition entry under Form Designer instead of the three per-type entries', () => {
@@ -284,14 +291,16 @@ describe('CareManagementFunctions', () => {
             ARGS.formOID
           );
           expect(typeof key).toBe('string');
-          expect(key.startsWith(ARGS.functionCode)).toBe(true);
+          // DataScan pins its key to URCES whatever code it is launched with (one pill across tabs).
+          const leadingCode = name === 'DataScan' ? MidasFunctions.URCES : ARGS.functionCode;
+          expect(key.startsWith(leadingCode)).toBe(true);
           // Only the args the closure actually declares appear, so assert on arity rather than on a
           // fixed shape: every segment past the leading code must be one of the OIDs we passed in.
           // System-level entries (FeatureLevel.System — Indicator, ScheduledReports, HcmMaintenance,
           // …) address no patient at all, so their key is the bare function code with no segments.
           const segments = key.split('|').slice(1);
           if (moduleFunction.FeatureLevel === FeatureLevel.System) {
-            expect(key).toBe(ARGS.functionCode);
+            expect(key).toBe(leadingCode);
           } else {
             expect(segments.length).toBeGreaterThan(0);
           }
@@ -333,6 +342,13 @@ describe('CareManagementFunctions', () => {
      * patient/encounter slots the caller happened to pass. The enumeration specs above always supply
      * a formOID, so both zero-branches are pinned here.
      */
+    describe('DataScan single pill key', () => {
+      it('keys every launch code (Critical Events / Missing Data tab) to one URCES pill', () => {
+        expect(CMFunctionsTree.DataScan.GetPillKey(MidasFunctions.URCES, 0)).toBe(MidasFunctions.URCES);
+        expect(CMFunctionsTree.DataScan.GetPillKey(MidasFunctions.URMDS, 0)).toBe(MidasFunctions.URCES);
+      });
+    });
+
     describe('FocusDefinitionDef formOID fork', () => {
       it('collapses to one listing pill when formOID is 0, ignoring the OID slots', () => {
         expect(CMFunctionsTree.FocusDefinitionDef.GetPillKey(MidasFunctions.FD, 111, 222, 333, 0)).toBe('FD|');

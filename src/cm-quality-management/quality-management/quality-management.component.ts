@@ -15,6 +15,7 @@ import {
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -31,8 +32,8 @@ import {
   ReporTrackDocumentListItem,
   ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
-import { Observable, of, Subscription, EMPTY } from 'rxjs';
-import { filter, map, switchMap, take, tap } from 'rxjs/operators';
+import { forkJoin, Observable, of, Subscription, EMPTY } from 'rxjs';
+import { catchError, filter, map, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -77,6 +78,9 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
+import { INTERQUAL_COMMENTS_SECURE_FIELD, interQualFormControls } from './interqual/interqual-form';
+import { QualityManagementTestIds } from './quality-management.testids';
 
 @Component({
   standalone: false,
@@ -90,7 +94,30 @@ export class QualityManagementComponent
   extends ModuleComponent<QMEvent, QMEventStorageEntity>
   implements OnInit, AfterViewInit, DoCheck, OnDestroy, AfterViewChecked
 {
+  readonly testIds: Readonly<Record<string, string>> = QualityManagementTestIds;
+
+
   @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
+  /** True when the InterQual Comments field is secured for this user - see
+   * INTERQUAL_COMMENTS_SECURE_FIELD for the legacy field id and how it is derived. Paired with the
+   * existing `secureOverride` ESCM flag, which is computed in the same place.
+   */
+  public secureInterQualComments: boolean = false;
+  /** Drives the Retrospective review split-pane's `.visible`/`.with-sidebar` classes off
+   * SidebarCommentsService - the same show/hide wiring the crosstab/schedule sidebars use -
+   * instead of polling InterqualReviewComponent's `visible` getter every change-detection pass. */
+  public interQualSidebarOpen = toSignal(this.sidebarCommentService.getInterQualSidebarStatus(), {
+    initialValue: false,
+  });
+  /** The row the InterQual panel is currently showing (or was showing when the pill was stored),
+   * so a restore from session storage can reopen the panel against the right physician group. */
+  public interQualOpenDetails: OpenButtonDetails = null;
+  /** True when the stored pill had the InterQual panel open - consumed once in afterUserFieldsLoaded,
+   * after the Events form array has been rebuilt from qmEvent, so interQualClicked has a real group to open. */
+  private restoreInterQualSidebarOpen = false;
+  /** Snapshot of interQualSidebarOpen() taken in ngOnDestroy before that same method forces the
+   * service flag to false - see getDataToStore(), which mirrors lastCommentStatus's reason. */
+  private lastInterQualSidebarOpen = false;
   public storageKey: string;
   public isInvalidDocSidebar: boolean;
   public isDocumentSidebarOpen: boolean = false;
@@ -253,7 +280,8 @@ export class QualityManagementComponent
     private cdRef: ChangeDetectorRef,
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    private scriptLoader: ScriptLoaderService
   ) {
     super(
       authenticationService,
@@ -293,6 +321,12 @@ export class QualityManagementComponent
 
   /** Initialize current instance */
   ngOnInit() {
+    // The InterQual review panel now renders inside the shared app-sidebar rather than as a child
+    // of this component, so its completed-review notification comes back through the service
+    // instead of a template (reviewSaved) binding on a @ViewChild.
+    this.subSink.sink = this.sidebarCommentService.interQualReviewSaved$.subscribe(() =>
+      this.onInterQualReviewSaved()
+    );
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -435,6 +469,7 @@ export class QualityManagementComponent
     )
       return;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setInterQualSidebarStatus(false);
     const docListSidebarState = !this.documentSidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(docListSidebarState);
     if (docListSidebarState) {
@@ -446,8 +481,14 @@ export class QualityManagementComponent
 
   toggleCommentSidebar() {
     if (this.documentSidebarEnabled && !this.qualityManagementForm?.get('documentList')?.valid) return;
+    // Same rule as InterqualReviewComponent.close() and header.component.ts's
+    // sidebarTogglerChange(): an invalid InterQual comment must not be hideable by switching to a
+    // different sidebar section either, or the error (and the Save block it causes) becomes
+    // invisible to the user.
+    if (this.sidebarCommentService.isInterQualCommentInvalid()) return;
     this.isDocumentSidebarOpen = false;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.sidebarCommentService.setInterQualSidebarStatus(false);
     this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
   }
 
@@ -511,8 +552,13 @@ export class QualityManagementComponent
       this.qrLockSubscription.unsubscribe();
     }
     this.lastCommentStatus = this.commentSidebarEnabled;
+    // Snapshot before resetting the service - super.ngOnDestroy() below calls
+    // saveDataToSessionStorage()/getDataToStore(), which needs the panel's open state as it was
+    // when the user navigated away, not the closed state we are about to force it to.
+    this.lastInterQualSidebarOpen = this.interQualSidebarOpen();
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.sidebarCommentService.setInterQualSidebarStatus(false);
     this.commentSidebarEnabled = false;
     this.documentSidebarEnabled = false;
     super.ngOnDestroy();
@@ -528,16 +574,38 @@ export class QualityManagementComponent
 
   /** get URL Query and QMNo site parameter values */
   private loadParameters(): void {
-    // Get all other QMNo parameters if ENABLE QMNo is true
-    this.subSink.sink = this.qmEventService
-      .getSiteParameter()
-      .subscribe((parameter: QualityManagementSiteParameter) => {
-        if (parameter.CanUserEditQMNumber) {
-          this.isQMAllowTOEdit = true;
-        }
-        this.qmEventService.surgeFlagStatus = parameter.SurgicalProcedureDictionary;
-        this.qmEventService.IsDefaultPhysServiceAllowed = parameter.IsDefaultPhysServiceAllowed;
-      });
+    // Get all other QMNo parameters if ENABLE QMNo is true.
+    // The InterQual column is gated on BOTH the QM-level IsInterQualEnabled flag and the
+    // system-wide INTERQUALMRS? site parameter, so both are resolved together before the General
+    // tab decides whether to render the column at all.
+    this.subSink.sink = forkJoin([
+      this.qmEventService.getSiteParameter().pipe(
+        catchError((err) => {
+          console.error('Failed to load the QM site parameter.', err);
+          return of({} as QualityManagementSiteParameter);
+        })
+      ),
+      this.coreService.getSiteParameter('INTERQUALMRS?').pipe(
+        catchError((err) => {
+          console.error('Failed to load the INTERQUALMRS? site parameter.', err);
+          return of('N');
+        })
+      ),
+    ]).subscribe(([parameter, interQualMRS]: [QualityManagementSiteParameter, string]) => {
+      if (parameter.CanUserEditQMNumber) {
+        this.isQMAllowTOEdit = true;
+      }
+      this.qmEventService.surgeFlagStatus = parameter.SurgicalProcedureDictionary;
+      this.qmEventService.IsDefaultPhysServiceAllowed = parameter.IsDefaultPhysServiceAllowed;
+      this.qmEventService.isInterQualEnabled = !!parameter.IsInterQualEnabled && interQualMRS === 'Y';
+      if (this.qmEventService.isInterQualEnabled) {
+        // Only pay for the CERMe client bundle on sites that actually have InterQual licensed.
+        this.scriptLoader
+          .loadScript('./assets/scripts/interqual-api.js', false, true)
+          .catch((err) => console.error('Failed to load the InterQual client script.', err));
+      }
+      this.cd.detectChanges();
+    });
   }
   /** gets all local dictionaries needed for this form. */
 
@@ -657,6 +725,7 @@ export class QualityManagementComponent
         this.secureComments = storedData.secureComments;
         this.secureOverride = storedData.secureOverride;
         this.secureAbstract = storedData.secureAbstract;
+        this.secureInterQualComments = storedData.secureInterQualComments;
         this.patient = storedData.patient;
         this.updatedEpisodeOID = storedData.updatedEpisodeOID;
         this.duplicateQMNo = storedData.duplicateQMNo;
@@ -665,6 +734,8 @@ export class QualityManagementComponent
         this.qrRoute = storedData.qrRoute;
         this.commentSidebarEnabled = storedData?.commentSidebarState ?? false;
         this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
+        this.restoreInterQualSidebarOpen = storedData?.interQualSidebarOpen ?? false;
+        this.interQualOpenDetails = storedData?.interQualOpenDetails ?? null;
         this.qmEventCreatedFromRisk = storedData.qmEventCreatedFromRisk;
         this.isDocumentSidebarOpen = storedData.isDocumentSidebarOpen ?? false;
         this.documentLength = storedData.documentLength;
@@ -761,6 +832,56 @@ export class QualityManagementComponent
     this.subSink.sink = this.coreService.getSecureComment('QUALITYMANAGEMENT.ABSTRACT').subscribe((response) => {
       this.secureAbstract = response.Secured;
     });
+    this.subSink.sink = this.coreService.getSecureComment(INTERQUAL_COMMENTS_SECURE_FIELD).subscribe((response) => {
+      this.secureInterQualComments = response.Secured;
+      this.cd.detectChanges();
+    });
+  }
+
+  /** Opens the InterQual Criteria Review for the clicked provider-attribution row.
+   * If no review exists, launches the InterQual modal first. After successful completion,
+   * or if a review already exists, opens the sidebar panel to display the results.
+   * @param details identifies the Events row and the Physicians row within it
+   */
+  public interQualClicked(details: OpenButtonDetails): void {
+    // Same cross-sidebar guard toggleDocumentSidebar() applies against Comments: an invalid
+    // Comments (_Abstract) field must not be hideable by switching to the InterQual panel either,
+    // or the error (and the Save block it causes) becomes invisible to the user.
+    if (this.commentSidebarEnabled && !this.qualityManagementForm?.get('_Abstract')?.valid) return;
+    // Re-selecting "Open Retrospective Review" on the row that is already open closes the panel,
+    // the same toggle behaviour toggleCommentSidebar() gives Comments - blocked by the same invalid-
+    // InterQualComments rule close()/toggleCommentSidebar() already apply, so an error can't be
+    // hidden by toggling the panel shut.
+    if (
+      this.interQualSidebarOpen() &&
+      this.interQualOpenDetails?.eventIndex === details.eventIndex &&
+      this.interQualOpenDetails?.physicianIndex === details.physicianIndex &&
+      !this.sidebarCommentService.isInterQualCommentInvalid()
+    ) {
+      this.sidebarCommentService.setInterQualSidebarStatus(false);
+      this.interQualOpenDetails = null;
+      return;
+    }
+    const events = this.qualityManagementForm.get('Events') as UntypedFormArray;
+    const eventGroup = events?.controls[details.eventIndex] as UntypedFormGroup;
+    const physicians = eventGroup?.get('Physicians') as UntypedFormArray;
+    const physicianGroup = physicians?.controls[details.physicianIndex] as UntypedFormGroup;
+    if (!physicianGroup) {
+      return;
+    }
+    // Recorded so getDataToStore()/afterUserFieldsLoaded() can round-trip which row was open
+    // across a pill save/restore (e.g. navigating to Home and back) - restoreInterQualSidebarOpen
+    // alone isn't enough to reopen the panel without knowing which row to reopen it against.
+    this.interQualOpenDetails = details;
+    this.sidebarCommentService.setInterQualDetails({
+      id: 'sidebarInterQual',
+      encounterOID: this.encounterOID,
+      patient: this.patient,
+      isInquiry: this.isInquiryMode || this.disableGeneralForm,
+      secureComments: this.secureInterQualComments,
+      secureOverride: this.secureOverride ?? false,
+      physicianGroup,
+    });
   }
 
   /** getDefaultQMForm - Returns the default form, so it can be moved out of the variable declarations above */
@@ -814,6 +935,7 @@ export class QualityManagementComponent
                 FinalDisposition: [''],
                 MajorIssue: [''],
                 StdOfCare: [''],
+                ...interQualFormControls(this.customValidators),
               }),
             ]),
           }),
@@ -1148,15 +1270,32 @@ export class QualityManagementComponent
     });
   }
 
+  /** Removes the $C(4) secure-comment marker from every InterQual Comments value on the payload. */
+  private cleanUpInterQualCommentsBeforeSave(): void {
+    for (const event of this.qmEvent?.Events ?? []) {
+      for (const physician of event?.Physicians ?? []) {
+        if (physician?.InterQualComments) {
+          physician.InterQualComments = this.prepCommentForSave(physician.InterQualComments);
+        }
+      }
+    }
+  }
+
   /** after Event number is validated, continue the save process.  Otherwise bail. */
   private finishSave(qualityReview?: QualityReview, saveAndCloseStatus: boolean = true): void {
-    // Check for orphaned physician data
-    this.qmEventSubscription = this.checkEvents().subscribe((continueSaving) => {
+    // Check for orphaned physician data, then for cleared Physicians rows carrying InterQual data.
+    this.qmEventSubscription = this.checkEvents()
+      .pipe(switchMap((continueSaving) => (continueSaving ? this.checkPhysicians() : of(false))))
+      .subscribe((continueSaving) => {
       // This particular subscription can be hit multiple times before the page closes, so we need to unsub on call.
       if (this.qmEventSubscription) {
         this.qmEventSubscription.unsubscribe();
       }
       if (continueSaving) {
+        // Strip the leading $C(4) secure-comment marker before the payload leaves the client,
+        // otherwise the marker is persisted as part of the comment text and the legacy WinForms
+        // client renders it as a control character.
+        this.cleanUpInterQualCommentsBeforeSave();
         // Here we substitute the old User Fields for the updated object.
         if (this.child) {
           this.extScreenData = this.child.userFieldsData();
@@ -1272,6 +1411,15 @@ export class QualityManagementComponent
     this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
+  /** onInterQualReviewSaved posts a Modify audit-log entry for the InterQual review round trip.
+   * SaveInterQualQMReview persists directly to Cache through its own endpoint, outside the QM
+   * form's own save, so it needs its own audit entry - otherwise a generated/edited InterQual
+   * review leaves no Access Log trace unless the user separately saves the QM form (CF-034).
+   */
+  public onInterQualReviewSaved(): void {
+    this.accessLogApi(AccessLogAction.Modify, this.qmEvent?.OID ?? null);
+  }
+
   /** checkEvents determines if any row within Events grid multiple has had all field data manually removed and still has dependent grid data associated.
    *  If so, prompt the user to warn they will lose the dependent data on save.
    * @return boolean value representing user continuing to save or representing no empty parent records.
@@ -1333,6 +1481,67 @@ export class QualityManagementComponent
     return of(true);
   }
 
+  /** checkPhysicians determines if any row within a Physicians (provider-attribution) grid has had
+   * all its attribution fields manually removed - there is no delete-row control for Physicians rows,
+   * so clearing every field is the only way a user has to remove one - while the row still carries a
+   * linked InterQual review/comment. If so, prompt the user to confirm that saving will delete the row
+   * and that linked InterQual data, rather than dropping it silently.
+   * @return boolean value representing user continuing to save.
+   */
+  public checkPhysicians(): Observable<boolean> {
+    const fa = this.qualityManagementForm.get('Events') as UntypedFormArray;
+    let confirmPhysicianDelete = false;
+
+    for (let i = 0; i < fa.length; i++) {
+      for (const action of fa.value[i]?.Physicians ?? []) {
+        // Deliberately not gated on OriginalIndexValue (previously-saved) - a row can pick up a real
+        // InterQual review/comment in the same session, before it is ever persisted, and that data
+        // would be lost just as silently if the attribution fields are cleared before the first save.
+        if (
+          action?.Physician?.OID === 0 &&
+          action?.PhysType?.OID === 0 &&
+          action?.ServiceCommittee?.OID === 0 &&
+          action?.QMDisposition?.OID === 0 &&
+          (action?.Template?.OID === 0 || Object.values(action?.Template ?? {}).join('').length === 0) &&
+          (action?.InterQualReviewID || action?.InterQualComments)
+        ) {
+          confirmPhysicianDelete = true;
+        }
+      }
+    }
+
+    if (confirmPhysicianDelete) {
+      // At least one Physicians row has been cleared of its attribution fields while still
+      // carrying a linked InterQual review/comment.
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'One or More Empty Rows With Associated InterQual Data',
+          message:
+            'Data associated with the empty rows in the provider attributions grid, including any linked InterQual review, will be deleted. Continue saving?',
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Continue', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      );
+      this.saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+
+      return this.modalService.onHide.asObservable().pipe(
+        switchMap(() => {
+          if (this.saveWarningRef.content.value === 'Save') {
+            // User selected "Continue" in modal. Save code will remove the row and its InterQual data.
+            return of(true);
+          } else {
+            return of(false);
+          }
+        })
+      );
+    }
+    return of(true);
+  }
+
   // building QMData form
   public buildQMData(): void {
     this.qmEvent = { ...this.qmEvent, ...this.qualityManagementForm?.value };
@@ -1375,6 +1584,7 @@ export class QualityManagementComponent
       secureComments: this.secureComments,
       secureOverride: this.secureOverride,
       secureAbstract: this.secureAbstract,
+      secureInterQualComments: this.secureInterQualComments,
       isInquiryMode: this.isInquiryMode,
       qmNo: this.qmNo,
       originalQMNo: this.originalQMNo,
@@ -1393,6 +1603,8 @@ export class QualityManagementComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      interQualSidebarOpen: this.lastInterQualSidebarOpen,
+      interQualOpenDetails: this.interQualOpenDetails,
     };
   }
 
@@ -1445,6 +1657,7 @@ export class QualityManagementComponent
                 FinalDisposition: [''],
                 MajorIssue: [''],
                 StdOfCare: [''],
+                ...interQualFormControls(this.customValidators),
               }),
             ]),
           })
@@ -1468,6 +1681,7 @@ export class QualityManagementComponent
               FinalDisposition: [''],
               MajorIssue: [''],
               StdOfCare: [''],
+              ...interQualFormControls(this.customValidators),
             })
           );
         }
@@ -1486,6 +1700,13 @@ export class QualityManagementComponent
     if (this.qmEvent && this.patient?.Info.PatientOID) {
       this.uiControlComponentService.formPatchCompleted.set(true);
     }
+    // Reopen the InterQual panel against the just-rebuilt Events form array - restoring the flag
+    // alone (without a live physician group to open) is what left the panel showing blank on
+    // return-from-navigation, so this only fires once the row it targets actually exists.
+    if (this.restoreInterQualSidebarOpen && this.interQualOpenDetails) {
+      this.interQualClicked(this.interQualOpenDetails);
+    }
+    this.restoreInterQualSidebarOpen = false;
     this.createQmReview();
     this.setFormStatus();
 
@@ -1731,6 +1952,9 @@ export class QualityManagementComponent
                 // This is a special sceneario where user clears the Physician row/rows manually
                 // (because we don't have delete row function for  Physician rows)
                 // In this scenario, OriginalIndexValue has still value, so do not send this data to backend.
+                // checkPhysicians() has already warned the user (before this point) that clearing a
+                // row's attribution fields deletes it - and any InterQual review/comment on it - so a
+                // row carrying InterQual data is dropped here too, not kept silently.
                 if (
                   action?.Physician?.OID === 0 &&
                   action?.PhysType?.OID === 0 &&
@@ -1925,6 +2149,7 @@ export class QualityManagementComponent
           this.documentSidebarEnabled = false;
           this.sidebarCommentService.setDocumentSidebarStatus(false);
           this.sidebarCommentService.setCommentSidebarStatus(false);
+          this.sidebarCommentService.setInterQualSidebarStatus(false);
           //this.openItemsService.pillCloseEvent.emit(this.qrPillIndex);
           this.openItemsService.closePill(this.qrPillIndex);
           this.isDisableCopyQMBtn();

@@ -242,12 +242,12 @@
         gridTitle="Plaintiff Representation"
         headingClass="heading-xsmall"
         entityLabel="entry"
-        emptyText="No plaintiff representation has been added."
+        emptyText="No plaintiff representation have been added."
         [rows]="getArray('PlaintiffAttorneys')"
         [isInquiry]="isInquiry"
         [submittedInvalid]="submittedInvalid"
         [columns]="[
-          { prop: 'PlaintiffAttorney', name: 'Attorney', type: 'dictionary', dictionary: 'ClaimsAttorneys' },
+          { prop: 'PlaintiffAttorney', name: 'Plaintiff Attorney', type: 'dictionary', dictionary: 'ClaimsAttorneys' },
           { prop: 'PlaintiffLawFirm', name: 'Law Firm', type: 'dictionary', dictionary: 'ClaimsLawFirm' }
         ]"
         (addRow)="addRow.emit('PlaintiffAttorneys')"
@@ -260,12 +260,12 @@
         gridTitle="Defendant Representation"
         headingClass="heading-xsmall"
         entityLabel="entry"
-        emptyText="No defendant representation has been added."
+        emptyText="No defendant representation have been added."
         [rows]="getArray('HospitalAttorneys')"
         [isInquiry]="isInquiry"
         [submittedInvalid]="submittedInvalid"
         [columns]="[
-          { prop: 'HospitalAttorney', name: 'Attorney', type: 'dictionary', dictionary: 'ClaimsAttorneys' },
+          { prop: 'HospitalAttorney', name: 'Defendant Attorney', type: 'dictionary', dictionary: 'ClaimsAttorneys' },
           { prop: 'HospitalLawFirm', name: 'Law Firm', type: 'dictionary', dictionary: 'ClaimsLawFirm' }
         ]"
         (addRow)="addRow.emit('HospitalAttorneys')"
@@ -279,7 +279,7 @@
         gridTitle="Deposition Information"
         headingClass="heading-xsmall"
         entityLabel="deposition"
-        emptyText="No depositions have been added."
+        emptyText="No deposition information have been added."
         [rows]="getArray('Deposition')"
         [isInquiry]="isInquiry"
         [submittedInvalid]="submittedInvalid"
@@ -297,7 +297,7 @@
         gridTitle="Court Information"
         headingClass="heading-xsmall"
         entityLabel="court entry"
-        emptyText="No court information has been added."
+        emptyText="No court information have been added."
         [rows]="getArray('Trial')"
         [isInquiry]="isInquiry"
         [submittedInvalid]="submittedInvalid"
@@ -315,7 +315,7 @@
         gridTitle="Allegation & Documentation"
         headingClass="heading-xsmall"
         entityLabel="allegation"
-        emptyText="No allegations have been added."
+        emptyText="No documentation have been added."
         [hasAttachments]="true"
         [rows]="getArray('Allegations')"
         [isInquiry]="isInquiry"
