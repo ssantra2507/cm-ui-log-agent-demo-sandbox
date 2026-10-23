@@ -107,6 +107,23 @@ describe('DataSourceLinksModalComponent ("View links", legacy SQLReporting/LinkF
       expect(component.toField()).toBe('');
     });
 
+    it('recreates the Field dropdown element whenever its Source changes, so a leftover popup scroll position can never carry over (AB#1785528)', () => {
+      const bare: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'Bare', DisplayName: 'Bare', Fields: [{ SQLField: 'F' }] };
+      component = create({ initialPreserve: true, sources: [patient, encounter, bare], trees: [patient, encounter, bare] });
+      component.openNew();
+      fixture.detectChanges();
+      const fromFieldBefore = fixture.nativeElement.querySelector(`[data-testid="${component.testIds.fromField}"]`);
+      const toFieldBefore = fixture.nativeElement.querySelector(`[data-testid="${component.testIds.toField}"]`);
+
+      component.onPick('fromSource', new CustomEvent('x', { detail: 'CSQL.Patient' }));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector(`[data-testid="${component.testIds.fromField}"]`)).not.toBe(fromFieldBefore);
+
+      component.onPick('toSource', new CustomEvent('x', { detail: 'CSQL.Bare' }));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector(`[data-testid="${component.testIds.toField}"]`)).not.toBe(toFieldBefore);
+    });
+
     it('editLink seeds the form from the existing row', () => {
       component = create({ initialLinks: [link()], initialPreserve: true });
       component.editLink(0);
@@ -375,6 +392,31 @@ describe('DataSourceLinksModalComponent ("View links", legacy SQLReporting/LinkF
       expect(component.fromFieldOptions()).toEqual([{ key: 'LastName', text: 'Last Name' }]);
       component.onPick('toSource', new CustomEvent('x', { detail: 'CSQL.Bare' }));
       expect(component.toFieldOptions()).toEqual([{ key: 'F', text: 'F' }]);
+    });
+
+    it('field options are sorted like legacy\'s Indirect Field grid — "(… ID)" first, then alphabetical — on both From and To', () => {
+      const unsorted: ReporTrackDataSource = {
+        SQLSchema: 'CSQL',
+        SQLTableName: 'Unsorted',
+        DisplayName: 'Unsorted',
+        Fields: [
+          { SQLField: 'Desc', DisplayName: 'Description' },
+          { SQLField: 'Abs', DisplayName: 'ABSTRACT_COL' },
+          { SQLField: 'Id', DisplayName: '(Quality Management ID)' },
+          { SQLField: 'Loc', DisplayName: 'Location' },
+        ],
+      };
+      component = create({ initialPreserve: true, sources: [unsorted, encounter], trees: [unsorted, encounter] });
+      component.onPick('fromSource', new CustomEvent('x', { detail: 'CSQL.Unsorted' }));
+      component.onPick('toSource', new CustomEvent('x', { detail: 'CSQL.Unsorted' }));
+      const expected = [
+        { key: 'Id', text: '(Quality Management ID)' },
+        { key: 'Abs', text: 'ABSTRACT_COL' },
+        { key: 'Desc', text: 'Description' },
+        { key: 'Loc', text: 'Location' },
+      ];
+      expect(component.fromFieldOptions()).toEqual(expected);
+      expect(component.toFieldOptions()).toEqual(expected);
     });
 
     it('choosing a To source clears the To field', () => {

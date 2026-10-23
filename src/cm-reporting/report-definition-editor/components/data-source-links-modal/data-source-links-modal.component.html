@@ -138,20 +138,27 @@
           placeholder="Select source"
           [options]="sourceOptions()"
           [value]="fromSource()"
+          [maxHeight]="220"
           [attr.data-testid]="testIds.fromSource"
           (symplvalue)="onPick('fromSource', $event)"
         ></sympl-dropdown>
       </div>
       <div class="link-form-field">
-        <sympl-dropdown
-          label="Field"
-          placeholder="Select field"
-          [options]="fromFieldOptions()"
-          [value]="fromField()"
-          [disabled]="!fromSource()"
-          [attr.data-testid]="testIds.fromField"
-          (symplvalue)="onPick('fromField', $event)"
-        ></sympl-dropdown>
+        <!-- Keyed on fromSource() (AB#1785528): sympl-dropdown's popup keeps its previous scroll -->
+        <!-- position across an [options] change on the same element — forcing a fresh element per -->
+        <!-- Source guarantees the next open starts scrolled to the top. -->
+        @for (fromSourceKey of [fromSource()]; track fromSourceKey) {
+          <sympl-dropdown
+            label="Field"
+            placeholder="Select field"
+            [options]="fromFieldOptions()"
+            [value]="fromField()"
+            [disabled]="!fromSourceKey"
+            [maxHeight]="220"
+            [attr.data-testid]="testIds.fromField"
+            (symplvalue)="onPick('fromField', $event)"
+          ></sympl-dropdown>
+        }
       </div>
       <ng-container *ngTemplateOutlet="connector; context: { wide: false }"></ng-container>
       <div class="link-form-field">
@@ -161,20 +168,25 @@
           placeholder="Select source"
           [options]="toSourceOptions()"
           [value]="toSource()"
+          [maxHeight]="220"
           [attr.data-testid]="testIds.toSource"
           (symplvalue)="onPick('toSource', $event)"
         ></sympl-dropdown>
       </div>
       <div class="link-form-field">
-        <sympl-dropdown
-          label="Field"
-          placeholder="Select field"
-          [options]="toFieldOptions()"
-          [value]="toField()"
-          [disabled]="!toSource()"
-          [attr.data-testid]="testIds.toField"
-          (symplvalue)="onPick('toField', $event)"
-        ></sympl-dropdown>
+        <!-- Keyed on toSource() — same reasoning as the From Field dropdown above (AB#1785528). -->
+        @for (toSourceKey of [toSource()]; track toSourceKey) {
+          <sympl-dropdown
+            label="Field"
+            placeholder="Select field"
+            [options]="toFieldOptions()"
+            [value]="toField()"
+            [disabled]="!toSourceKey"
+            [maxHeight]="220"
+            [attr.data-testid]="testIds.toField"
+            (symplvalue)="onPick('toField', $event)"
+          ></sympl-dropdown>
+        }
       </div>
     </div>
     @if (formError()) {

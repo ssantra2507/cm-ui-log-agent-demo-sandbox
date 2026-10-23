@@ -27,6 +27,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { schemaTableOf } from '../../services/data-source-rules';
+import { sortAttributes } from '../../services/field-tree';
 import { autoLinkArgument, buildManualLink, findInTrees, isUnableToLink, sameJoin } from '../../services/link-rules';
 
 /** `data-testid` constants for the links dialog. */
@@ -184,8 +185,9 @@ export class DataSourceLinksModalComponent implements OnInit, OnDestroy {
     };
   }
 
+  /** Sorted like legacy's Indirect Field grid ("(… ID)" first, then alphabetical — `sortAttributes`). */
   private fieldOptions(sourceKey: string): ISymplDropdownOption[] {
-    return (this.sourceByKey(sourceKey)?.Fields ?? []).map((field) => ({
+    return sortAttributes(this.sourceByKey(sourceKey)?.Fields ?? []).map((field) => ({
       key: field.SQLField ?? '',
       text: field.DisplayName ?? field.SQLField ?? '',
     }));
