@@ -1,5 +1,9 @@
 @use 'src/cm-app/commonmixins' as *;
 
+.required::before {
+  margin-left: 0 !important;
+}
+
 .ipd-grid {
   &__header {
     gap: 0.5rem;

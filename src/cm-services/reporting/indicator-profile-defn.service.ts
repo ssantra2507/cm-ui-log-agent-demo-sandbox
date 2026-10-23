@@ -293,6 +293,18 @@ export class IndicatorProfileDefnService {
   }
 
   /**
+   * AB#1783026: a true inline duplicate-Code check, hand-spliced into the generated client the same way
+   * this controller's other new endpoints were (see this file's header doc) — deliberately not legacy's
+   * own Save-time popup + auto-restore (`MaintenanceBaseForm.vb` `FormDataSave`), per the user's explicit
+   * choice to deviate from legacy for this field.
+   */
+  codeDuplicate(code: string, currentOID: number): Observable<string> {
+    return (
+      this.api.indicatorProfileDefnCodeCheckDuplicate(code ?? '', currentOID || 0) as Observable<string>
+    ).pipe(map((duplicateName) => `${duplicateName ?? ''}`));
+  }
+
+  /**
    * Releases the record lock `…Get` took. Legacy releases through the generic `LockRelease` (base class,
    * `MaintenanceBaseForm.vb:223`), which is `core/Unlock` — **not** `lockingService.removeLock`, which posts to
    * `UnlockFunction`, a different server routine.

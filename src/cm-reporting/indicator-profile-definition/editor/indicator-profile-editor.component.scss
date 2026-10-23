@@ -21,6 +21,10 @@
   min-height: 0;
 }
 
+.required::before {
+  margin-left: 0 !important;
+}
+
 /* Docked-sidebar layout (docked-sidebar-pattern.md): plain flex siblings, no position: fixed, no z-index. */
 .ipd-editor-layout {
   display: flex;
@@ -47,9 +51,7 @@
   min-width: 0;
   overflow: hidden;
   opacity: 0;
-  transition:
-    flex-basis 0.3s ease-in-out,
-    opacity 0.3s ease-in-out;
+  transition: flex-basis 0.3s ease-in-out, opacity 0.3s ease-in-out;
 
   &.visible {
     flex: 0 0 36%;
@@ -95,7 +97,6 @@
     overflow: visible;
     border: none;
   }
-
 }
 
 /*
@@ -167,7 +168,6 @@
   &__error {
     line-height: 1.1;
   }
-
 
   &__actions {
     flex: 0 0 auto;

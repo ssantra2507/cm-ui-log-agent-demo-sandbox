@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Subject, of, throwError } from 'rxjs';
 import { AccessLog, AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -132,6 +132,7 @@ describe('IndicatorProfileEditorComponent', () => {
     listAvailableCrosstabVariables: jasmine.createSpy('listAvailableCrosstabVariables').and.returnValue(of([])),
     deletedIndicators: jasmine.createSpy('deletedIndicators').and.returnValue(of([])),
     nameDuplicate: jasmine.createSpy('nameDuplicate').and.returnValue(of('')),
+    codeDuplicate: jasmine.createSpy('codeDuplicate').and.returnValue(of('')),
     notifyProfileChanged: jasmine.createSpy('notifyProfileChanged'),
     // `loadProfile`'s Duplicate branch calls this unconditionally (take-once semantics) to read the landing
     // row's name for `applyCopyFrom`'s "Copy of <source>" label, since `…Copy`'s own response has it blanked.
@@ -177,6 +178,7 @@ describe('IndicatorProfileEditorComponent', () => {
       profileServiceMock.listAvailableCrosstabVariables,
       profileServiceMock.deletedIndicators,
       profileServiceMock.nameDuplicate,
+      profileServiceMock.codeDuplicate,
       profileServiceMock.notifyProfileChanged,
       profileServiceMock.takeDuplicateSourceName,
     ].forEach((spy) => spy.calls.reset());
@@ -203,6 +205,9 @@ describe('IndicatorProfileEditorComponent', () => {
     profileServiceMock.ctvGet.and.returnValue(of(null));
     profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 1, LookupID: 'L1' }));
     profileServiceMock.listAvailableCrosstabVariables.and.returnValue(of([]));
+    // Same leakage risk as the three above: the onCodeBlur "in-flight" tests override this with NEVER
+    // (never resolves), which would otherwise leak into any later test run before a resolving override.
+    profileServiceMock.codeDuplicate.and.returnValue(of(''));
 
     // Fresh Subjects every test: these were previously module-scoped consts, so a `.next()` call in test N
     // could still fire a subscription a stale `fixture`/component from an EARLIER test had never torn down
@@ -453,7 +458,7 @@ describe('IndicatorProfileEditorComponent', () => {
     // Duplicate: the source's whole graph is merged in, with Name pre-filled "Copy of <source>" (D-14/D-31).
     // `…Copy`'s own response has Name/Code already blanked (the real server contract) — the source's name
     // comes from `takeDuplicateSourceName()` instead, stashed by the landing row's own Duplicate click.
-    it('should merge the copy source in with a "Copy of <source>" Name on duplicate', () => {
+    it('should merge the copy source in with a "Copy of <source>" Name on duplicate, and auto-reserve a Code immediately', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-1' : null));
       profileServiceMock.get.and.returnValue(of(null));
       profileServiceMock.takeDuplicateSourceName.and.returnValue('Risk Indicator Profile');
@@ -467,8 +472,11 @@ describe('IndicatorProfileEditorComponent', () => {
       );
       component.ngOnInit();
       expect(component['theForm'].get('Name')?.value).toBe('Copy of Risk Indicator Profile');
-      // Code is blank on load too for a Duplicate — not reserved until Description blur/Confirm (D-20).
-      expect(component['theForm'].get('Code')?.value).toBe('');
+      // AB#1783026: Duplicate's Description is already non-blank the instant this loads, so the
+      // "reserve once a Description exists" rule (ensureCodeReserved) fires right away rather than
+      // waiting for a blur/Confirm the user has no reason to trigger (Description is already correct).
+      expect(profileServiceMock.reserveCode).toHaveBeenCalled();
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-100');
       expect(component['indicators'].length).toBe(1);
     });
 
@@ -621,6 +629,30 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['theForm'].get('Code')?.value).toBe('PROF-100-EDIT');
     });
 
+    // AB#1783026 follow-up: the exact scenario reported — a duplicate Code is typed and Confirm is
+    // clicked directly, with NO prior manual blur of the Code field. confirmHeader's own explicit
+    // re-check (nested inside ensureCodeReserved's callback) must still catch it.
+    it('should block Confirm on a duplicate Code even when onCodeBlur never ran first', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(of('Some Other Profile'));
+      component['theForm'].get('Name')?.setValue('My New Profile');
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['confirmHeader']();
+      expect(profileServiceMock.codeDuplicate).toHaveBeenCalledWith('PROF-99', component['profileOID']);
+      expect(component['headerConfirmed']()).toBeFalse();
+      expect(component['theForm'].get('Code')?.touched).toBeTrue();
+    });
+
+    // The positive counterpart: a valid, non-duplicate Code typed with no prior blur still lets
+    // Confirm succeed.
+    it('should confirm the header on a non-duplicate Code even when onCodeBlur never ran first', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(of(''));
+      component['theForm'].get('Name')?.setValue('My New Profile');
+      component['theForm'].get('Code')?.setValue('PROF-UNIQUE', { emitEvent: false });
+      component['confirmHeader']();
+      expect(profileServiceMock.codeDuplicate).toHaveBeenCalledWith('PROF-UNIQUE', component['profileOID']);
+      expect(component['headerConfirmed']()).toBeTrue();
+    });
+
     // Code is required — if auto-assign returns an empty string (server failure edge-case), Confirm is blocked.
     it('should block Confirm, mark Code touched, and toast when auto-assign returns an empty code', () => {
       profileServiceMock.reserveCode.and.returnValue(of(''));
@@ -719,6 +751,112 @@ describe('IndicatorProfileEditorComponent', () => {
       component['onDescriptionBlur']();
       expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
       expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // onCodeBlur / duplicateCodeValidator (AB#1783026 follow-up) — the inline (unconfirmed) header's own
+  // Code field needs the same true inline duplicate check profile-detail-modal's own Code field got,
+  // since it is editable (codeEditable()) the same way once a Description exists.
+  // ---------------------------------------------------------------------------
+  describe('onCodeBlur duplicate check', () => {
+    beforeEach(() => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+    });
+
+    it('should do nothing when read-only', () => {
+      component['readOnly'].set(true);
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      expect(profileServiceMock.codeDuplicate).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing when Code is empty', () => {
+      component['theForm'].get('Code')?.setValue('', { emitEvent: false });
+      component['onCodeBlur']();
+      expect(profileServiceMock.codeDuplicate).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing on a repeat blur of the same already-checked Code', () => {
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      profileServiceMock.codeDuplicate.calls.reset();
+      component['onCodeBlur']();
+      expect(profileServiceMock.codeDuplicate).not.toHaveBeenCalled();
+    });
+
+    it('should call codeDuplicate with the trimmed Code and profileOID', () => {
+      component['profileOID'] = 42;
+      component['theForm'].get('Code')?.setValue('  PROF-99  ', { emitEvent: false });
+      component['onCodeBlur']();
+      expect(profileServiceMock.codeDuplicate).toHaveBeenCalledWith('PROF-99', 42);
+    });
+
+    it('should set the duplicateCode error on the Code control when a duplicate is found', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(of('Some Other Profile'));
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      expect(component['codeDuplicateFound']()).toBeTrue();
+      expect(component['theForm'].get('Code')?.hasError('duplicateCode')).toBeTrue();
+      expect(component['codeInvalid']()).toBeTrue();
+    });
+
+    it('should not set the duplicateCode error when no duplicate is found', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(of(''));
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      expect(component['codeDuplicateFound']()).toBeFalse();
+      expect(component['theForm'].get('Code')?.hasError('duplicateCode')).toBeFalse();
+    });
+
+    it('should clear a previously-flagged duplicate as soon as the value is edited away from it', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(of('Some Other Profile'));
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      expect(component['theForm'].get('Code')?.hasError('duplicateCode')).toBeTrue();
+
+      component['theForm'].get('Code')?.setValue('PROF-100');
+      expect(component['theForm'].get('Code')?.hasError('duplicateCode')).toBeFalse();
+    });
+
+    it('should favor the user (treat as not-a-duplicate) when the check errors', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(throwError(() => new Error('network')));
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      expect(component['codeDuplicateFound']()).toBeFalse();
+      expect(component['theForm'].get('Code')?.hasError('duplicateCode')).toBeFalse();
+    });
+
+    it('should block confirmHeader (via theForm.get("Code").invalid) while a duplicate Code is flagged', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(of('Some Other Profile'));
+      component['theForm'].get('Name')?.setValue('A Profile');
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeFalse();
+    });
+
+    // AB#1783026 follow-up: codeCheckInFlight() must be true synchronously, before the HTTP call
+    // resolves — confirmHeader()'s own guard depends on this being set before any click can reach it,
+    // not only once the response lands.
+    it('should set codeCheckInFlight() synchronously, before the duplicate-check call resolves', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(NEVER);
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      expect(component['codeCheckInFlight']()).toBeTrue();
+    });
+
+    // confirmHeader() checks codeCheckInFlight() itself — not only the Confirm button's [disabled]
+    // binding — so a click reaching the handler before the async result lands still can't confirm the
+    // header on stale (still-false) codeDuplicateFound data.
+    it('should refuse confirmHeader while codeCheckInFlight() is true, even with a valid Name', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(NEVER);
+      component['theForm'].get('Name')?.setValue('A Profile');
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeFalse();
     });
   });
 
@@ -837,6 +975,21 @@ describe('IndicatorProfileEditorComponent', () => {
       component['readOnly'].set(true);
       component['applyProfileDetail']({ name: 'A profile', code: 'PROF-777', title: '' });
       expect(component['theForm'].get('Code')?.value).toBe('PROF-001');
+    });
+
+    // AB#1783026 follow-up: a Code the inline header flagged as a duplicate, then resolved via the
+    // "Indicator profile detail" modal's own Apply (a different, valid Code), must not keep showing
+    // "Code already exists" on the inline header — codeDuplicateFound() itself only updates on the
+    // next blur, so the display must key off the control's current validity, not that raw signal.
+    it('should clear codeHasDuplicateError() when the modal applies a different, non-duplicate Code', () => {
+      profileServiceMock.codeDuplicate.and.returnValue(of('Some Other Profile'));
+      component['theForm'].get('Code')?.setValue('PROF-99', { emitEvent: false });
+      component['onCodeBlur']();
+      expect(component['codeHasDuplicateError']()).toBeTrue();
+
+      component['applyProfileDetail']({ name: 'A profile', code: 'PROF-UNIQUE', title: '' });
+      expect(component['codeHasDuplicateError']()).toBeFalse();
+      expect(component['theForm'].get('Code')?.hasError('duplicateCode')).toBeFalse();
     });
   });
 
