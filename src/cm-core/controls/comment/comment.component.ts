@@ -175,6 +175,8 @@ export class CommentComponent
   }
 
   @Input() showCounter: boolean = true;
+  /** Optional per-instance character cap (e.g. 300); when unset the control keeps its default 32,500 / 240 limit. */
+  @Input() maxCharacters: number | null = null;
   @Input() documentList: boolean = false;
 
   /** Defines if select template option should be available */
@@ -945,7 +947,7 @@ export class CommentComponent
    * @returns: flag that indicates whether the box is visible
    */
   public maximumCharacters(index: number): number {
-    let startAmount = this.fieldDataType === BaseFieldTypes.WordProcessing ? 240 : 32500;
+    let startAmount = this.maxCharacters || (this.fieldDataType === BaseFieldTypes.WordProcessing ? 240 : 32500);
     let currentLength = 0;
     this.textOverflow = false;
     const oldcommentref = this.commentForm?.get('OldComment') as FormArray;
@@ -1048,7 +1050,7 @@ export class CommentComponent
    */
 
   public onValueChange(index: number = 0): void {
-    let startAmount = 32500;
+    let startAmount = this.maxCharacters || 32500;
     if (this.commentForm?.get('NewComment')?.value === '') {
       this.valueChange = true;
     }
