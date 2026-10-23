@@ -1,0 +1,106 @@
+<div class="container-fluid py-3">
+
+  <p class="employee-intro mb-3">
+    Assign facilities and review criteria rules to each employee for concurrent review work.
+  </p>
+
+  <!-- Employee filter. Laid out with flex rather than a bootstrap row, whose negative gutter would
+       pull the search box left of the table below it. -->
+  <div class="employee-toolbar mb-3">
+    <div class="employee-filter-field">
+      <sympl-search-box
+        autofocus="false"
+        disabled="false"
+        label="Filter"
+        max-results="null"
+        pre-filter=""
+        placeholder="Name, employee no., department..."
+        show-icon="false"
+        [value]="filterText"
+        (symplvalue)="onFilterChange($event?.detail)"
+      ></sympl-search-box>
+    </div>
+    @if (filterText) {
+      <sympl-tertiary-button text="Clear" type="button" (click)="clearFilter()"></sympl-tertiary-button>
+    }
+  </div>
+
+  <!-- Employee table -->
+  <div class="employee-table-container">
+    <table class="table table-borderless mb-0">
+      <colgroup>
+        <col class="employee-code-col" />
+        <col />
+        <col class="employee-department-col" />
+        <col class="employee-actions-col" />
+      </colgroup>
+      <thead>
+        <tr>
+          @for (column of sortableColumns; track column.key) {
+            <th
+              class="employee-table-header employee-table-header-sortable"
+              [attr.aria-sort]="sortDirection(column.key)"
+              (click)="toggleSort(column.key)"
+            >
+              <button
+                type="button"
+                class="employee-sort-button"
+                (click)="$event.stopPropagation(); toggleSort(column.key)"
+              >
+                {{ column.label }}
+                <span class="visually-hidden">Sort {{ nextSortDirection(column.key) }}</span>
+                <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
+              </button>
+            </th>
+          }
+          <th class="employee-table-header">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (totalCount === 0) {
+          <tr>
+            <td colspan="4" class="text-center py-4 employee-empty-state">
+              {{ employeeCount ? 'No employees match your filter.' : 'No employees are available.' }}
+            </td>
+          </tr>
+        } @else {
+          @for (row of pagedEmployeeRows; track row.oid) {
+            <tr
+              class="employee-table-row"
+              [class.employee-row-selected]="selectedEmployeeOID === row.oid"
+              id="EmployeeGrid{{ row.oid }}"
+              (click)="selectEmployee(row)"
+              role="button"
+            >
+              <td class="employee-table-cell">{{ row.code }}</td>
+              <td class="employee-table-cell">{{ row.name }}</td>
+              <td class="employee-table-cell">{{ row.department }}</td>
+              <td class="employee-table-cell employee-actions-cell" (click)="$event.stopPropagation()">
+                <button
+                  type="button"
+                  class="btn-edit-assignments"
+                  [attr.aria-label]="'Edit work assignments for ' + row.name"
+                  (click)="selectEmployee(row)"
+                >
+                  Edit
+                </button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (totalCount > pageSize) {
+    <sympl-paginator
+      class="pt-2"
+      [current]="currentPage"
+      [pageSize]="pageSize"
+      [total]="totalCount"
+      [showSizeChanger]="false"
+      (paginate)="onPageChange($event)"
+    ></sympl-paginator>
+  }
+
+</div>

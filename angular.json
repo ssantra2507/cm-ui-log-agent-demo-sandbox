@@ -214,7 +214,10 @@
               "../cm-services/core/focus.service.spec.ts",
               "../cm-services/core/form-definition.service.spec.ts",
               "../cm-services/core/menu.service.spec.ts",
-              "../cm-services/core/rules-tab.service.spec.ts"
+              "../cm-services/core/rules-tab.service.spec.ts",
+              "../cm-quality-management/medical-records/**/*.spec.ts",
+              "../cm-services/qm/medical-records.service.spec.ts",
+              "../cm-case-management-settings/**/*.spec.ts"
             ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",

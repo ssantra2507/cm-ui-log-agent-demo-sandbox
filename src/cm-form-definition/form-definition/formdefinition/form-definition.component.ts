@@ -69,7 +69,7 @@ import {
 } from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
-import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { FinalDataCheckError, FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
@@ -121,6 +121,10 @@ const RDE_HELP_TOPIC: Partial<Record<FocusDefnCriteriaOrigin, string>> = {
  * after a save; the same request succeeds a moment later.
  */
 const POST_SAVE_CACHE_RETRY = { count: 1, delay: 1500 };
+
+/** The message modal renders its text as HTML; a field or definition name must not be read as markup. */
+const escapeHtml = (text: string): string =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 @Component({
   standalone: false,
@@ -1290,17 +1294,30 @@ export class FormDefinitionComponent
   private performSave() {
     this.cleanUpSecureCommentBeforeSave();
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
-    // The fourth argument is legacy's `mbPreview`: this save is a `Save and Preview` when a Preview is
-    // queued behind it (`Focus/UserFormDefinition.vb:6979`).
-    // The function code is what lets an `MRS` save carry origin `MedicalRecordsQM` / type `Encounter`
-    // (engg-task 11.12); every other code builds the payload exactly as before.
-    this.theData = this.formDefinitionService?.saveFocusDefinition(
-      this.theData,
-      this.theForm,
-      this.getRulesPayload(),
-      this.pendingPreviewAfterSave,
-      this.functionCode
-    );
+    let saveData: FocusCriteriaDefn;
+    try {
+      // The fourth argument is legacy's `mbPreview`: this save is a `Save and Preview` when a Preview is
+      // queued behind it (`Focus/UserFormDefinition.vb:6979`).
+      // The function code is what lets an `MRS` save carry origin `MedicalRecordsQM` / type `Encounter`
+      // (engg-task 11.12); every other code builds the payload exactly as before.
+      saveData = this.formDefinitionService.saveFocusDefinition(
+        this.theData,
+        this.theForm,
+        this.getRulesPayload(),
+        this.pendingPreviewAfterSave,
+        this.functionCode
+      );
+      // Rows sharing a criteria code overwrite each other's HTML / literal data on the server, so give way first.
+      this.formDefinitionService.releaseDuplicateCriteriaCodes(saveData, this.isRDE);
+      // A blank or repeated option id stops the save here, as legacy `FinalDataCheck` does — it is not repaired.
+      this.formDefinitionService.finalDataCheck(saveData);
+    } catch (error) {
+      // Nothing has been sent; `theData` keeps the last loaded copy.
+      this.pendingPreviewAfterSave = false;
+      this.reportSaveError(error);
+      return;
+    }
+    this.theData = saveData;
     this.showSpinner();
     if (this.saveAnCancelStatus === true) {
       this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
@@ -1370,6 +1387,51 @@ export class FormDefinitionComponent
     // so the Cancel entry that should record "the user left without persisting anything" was suppressed and
     // the failed attempt left no closing audit row at all. Both success handlers above set it instead, which
     // is the same success-side-only rule `afterAccessLoggedSave` documents (modulecomponent.ts:1337-1349).
+  }
+
+  /**
+   * Legacy `MidasErrors.ProcessError` for a client-side failure while preparing the save (the `Catch` in
+   * `FinalDataCheck`, `Focus/UserFormDefinition.vb:9916`): shows the blocking "An error has occurred" message
+   * and writes the error to the server `ErrorLog`. The global `ErrorHandler` shows nothing for a non-HTTP
+   * error, so it is handled here and not rethrown.
+   *
+   * The message opens straight away rather than after the log call, and the log call is deliberately NOT
+   * added to `subSink`: a destroy before the response would otherwise cancel the request and the message
+   * with it, leaving the user no feedback and no `ErrorLog` entry. It is a single HTTP request that
+   * completes on its own, so there is nothing to clean up. The Error Log # is added to the open message
+   * when it arrives; a failed log call leaves the message without one.
+   *
+   * A `FinalDataCheckError` is something the user can fix, so it opens with the field to correct or delete
+   * instead of "Contact your Midas system manager". The option id it names is hidden in the editor, and with
+   * no auto-repair before the check, that guidance is the user's only way to get the form saved.
+   */
+  private reportSaveError(error: unknown): void {
+    const errorText = error instanceof Error ? error.message : String(error);
+    const userAction = error instanceof FinalDataCheckError ? error.userAction : '';
+    const buildMessage = (errorLogNo?: number): string => {
+      const details = [
+        `Function: ${escapeHtml(this.displayName.trim())} (${escapeHtml(this.functionCode ?? '')})`,
+        errorLogNo ? `Error Log #: ${errorLogNo}` : '',
+        `Error: ${escapeHtml(errorText)}`,
+      ]
+        .filter(Boolean)
+        .join('<br>');
+      const lead = userAction ? escapeHtml(userAction) : 'Contact your Midas system manager.';
+      return `${lead}<br><br>${details}`;
+    };
+    this.openMessage(userAction ? 'Unable to save the form.' : 'An error has occurred.', buildMessage(), MessageIcon.error, [
+      { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]);
+    // Held locally: `messageRef` is reassigned by the next `openMessage`, which must not receive this number.
+    const modal = this.messageRef;
+    this.formDefinitionService.logSaveError(error, this.functionCode).subscribe({
+      next: (errorLogNo) => {
+        if (errorLogNo && modal?.content) {
+          modal.content.message = buildMessage(errorLogNo);
+        }
+      },
+      error: (logError) => console.error(logError),
+    });
   }
 
   /**
@@ -3447,6 +3509,9 @@ export class FormDefinitionComponent
       case 'AddSelected':
         this.formDefinitionService.triggerAddaboveselectedRow();
         return;
+      case 'AddBelow':
+        this.formDefinitionService.triggerAddbelowselectedRow();
+        return;
     }
   }
 
@@ -3577,18 +3642,23 @@ export class FormDefinitionComponent
   }
 
   /**
-   * The "Add Row" menu offers exactly two positions: top and bottom.
+   * The "Add Row" menu: top, bottom, and below the selected row — the same three positions as the
+   * Rules tab's `Add rule` menu (`RulesTabService.getAddRuleMenuItems`), icons included.
    *
-   * "Add above selected" used to be a third entry, permanently disabled until a row was selected —
-   * a menu item that is dead most of the time it is seen. `onbuttonMenuClick` still handles its
-   * `AddSelected` key and the service still exposes `triggerAddaboveselectedRow()` /
-   * `disableAddabove`, because both fields tabs subscribe to that trigger; restoring the entry is a
-   * one-line change here and needs no work in either tab.
+   * `Add below selected` is disabled while the Fields grid has no selection, so the menu never offers
+   * an insert point it can't resolve. Rebuilt on the Add Row click (and `menuOpen`), so it reads the
+   * selection as it is when the menu opens.
+   *
+   * "Add above selected" is no longer offered; `onbuttonMenuClick` still handles its `AddSelected`
+   * key and the service still exposes `triggerAddaboveselectedRow()` / `disableAddabove`, because
+   * both fields tabs subscribe to that trigger.
    */
   protected getMenuList() {
+    const hasSelection = (this.fieldsTabComponent?.selectedIndex ?? -1) >= 0;
     this.items = [
-      { text: 'Add to top', key: 'AddTop', disabled: false },
-      { text: 'Add to bottom', key: 'AddBottom', disabled: false },
+      { text: 'Add to top', icon: 'pi si-arrow-up', key: 'AddTop', disabled: false },
+      { text: 'Add to bottom', icon: 'pi si-arrow-down', key: 'AddBottom', disabled: false },
+      { text: 'Add below selected', icon: 'pi si-arrow-down-right', key: 'AddBelow', disabled: !hasSelection },
     ];
   }
 

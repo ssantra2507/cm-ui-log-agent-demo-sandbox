@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { EventEmitter } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
@@ -21,12 +23,13 @@ describe('DictionaryService', () => {
   let apiCoreMock: jasmine.SpyObj<ApiCoreService>;
   let authServiceMock: {
     logoutEvent: EventEmitter<void>;
-    Config: { DictLookupMaxToReturn: number; DictLookupDefaultPageSize: number };
+    Config: { DictLookupMaxToReturn: number; DictLookupDefaultPageSize: number; ApiUrl: string };
     isFunctionSupported: jasmine.Spy;
     hasFunctionOrWorklistFunctionSecurity: jasmine.Spy;
     getUser: jasmine.Spy;
   };
   let favoriteServiceMock: { isFocusFunction: jasmine.Spy; getFocusText: jasmine.Spy };
+  let httpMock: HttpTestingController;
 
   beforeEach(() => {
     apiCoreMock = jasmine.createSpyObj('CoreService', [
@@ -44,7 +47,7 @@ describe('DictionaryService', () => {
 
     authServiceMock = {
       logoutEvent: new EventEmitter<void>(),
-      Config: { DictLookupMaxToReturn: 100, DictLookupDefaultPageSize: 25 },
+      Config: { DictLookupMaxToReturn: 100, DictLookupDefaultPageSize: 25, ApiUrl: 'https://midas/api-root' },
       isFunctionSupported: jasmine.createSpy('isFunctionSupported').and.returnValue(true),
       hasFunctionOrWorklistFunctionSecurity: jasmine
         .createSpy('hasFunctionOrWorklistFunctionSecurity')
@@ -60,6 +63,8 @@ describe('DictionaryService', () => {
     TestBed.configureTestingModule({
       providers: [
         DictionaryService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: ApiCoreService, useValue: apiCoreMock },
         { provide: AuthenticationService, useValue: authServiceMock },
         { provide: FavoritesService, useValue: favoriteServiceMock },
@@ -67,6 +72,7 @@ describe('DictionaryService', () => {
     });
 
     service = TestBed.inject(DictionaryService);
+    httpMock = TestBed.inject(HttpTestingController);
 
     // Static cache persists across tests — clear it
     (DictionaryService as any).dictionaryCache.clear();
@@ -99,6 +105,49 @@ describe('DictionaryService', () => {
       authServiceMock.logoutEvent.emit();
 
       expect((DictionaryService as any).dictionaryCache.size).toBe(0);
+    });
+  });
+
+  // ─── getFilemanDictionaryEnum ───────────────────────────────────────────────
+
+  describe('getFilemanDictionaryEnum', () => {
+    afterEach(() => {
+      httpMock.verify();
+    });
+
+    it('should read the fileman route for the number it was given', () => {
+      service.getFilemanDictionaryEnum(342).subscribe();
+
+      const request = httpMock.expectOne('https://midas/api-root/api/Core/dictionary/filemanenum/342');
+      expect(request.request.method).toBe('GET');
+      request.flush('ProviderGroups_242');
+    });
+
+    it('should return the dictionary the server named', () => {
+      let named: Dictionary | null;
+      service.getFilemanDictionaryEnum(342).subscribe((value) => (named = value));
+
+      httpMock.expectOne('https://midas/api-root/api/Core/dictionary/filemanenum/342').flush('ProviderGroups_242');
+
+      expect(named).toBe('ProviderGroups_242' as Dictionary);
+    });
+
+    it('should strip the quotes a JSON string answer carries', () => {
+      let named: Dictionary | null;
+      service.getFilemanDictionaryEnum(105).subscribe((value) => (named = value));
+
+      httpMock.expectOne('https://midas/api-root/api/Core/dictionary/filemanenum/105').flush('"Locations_5"');
+
+      expect(named).toBe('Locations_5' as Dictionary);
+    });
+
+    it('should answer null when the server names no dictionary', () => {
+      let named: Dictionary | null = 'Payer_31' as Dictionary;
+      service.getFilemanDictionaryEnum(9999).subscribe((value) => (named = value));
+
+      httpMock.expectOne('https://midas/api-root/api/Core/dictionary/filemanenum/9999').flush('None');
+
+      expect(named).toBeNull();
     });
   });
 

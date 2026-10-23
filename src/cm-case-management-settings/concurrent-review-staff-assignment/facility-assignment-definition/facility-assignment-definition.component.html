@@ -1,0 +1,97 @@
+<!-- Facility name filter. Laid out with flex rather than a bootstrap row, whose negative gutter
+     would pull the search box left of the table below it. -->
+<div class="facility-toolbar mb-3">
+  <div class="facility-filter-field">
+    <sympl-search-box
+      autofocus="false"
+      disabled="false"
+      label="Filter"
+      max-results="null"
+      pre-filter=""
+      placeholder="Facility name..."
+      show-icon="false"
+      [value]="filterText"
+      (symplvalue)="onFilterChange($event?.detail)"
+    ></sympl-search-box>
+  </div>
+</div>
+
+<div class="facility-table-container">
+  <table class="table table-borderless mb-0">
+    <colgroup>
+      <col />
+      <col class="facility-assignment-col" />
+      <col class="facility-actions-col" />
+    </colgroup>
+    <thead>
+      <tr>
+        <th class="facility-table-header" [attr.aria-sort]="sortDirection('facility')">
+          <button type="button" class="facility-sort-button" (click)="toggleSort('facility')">
+            Facility
+            <sympl-icon [name]="sortIcon('facility')" size="sm"></sympl-icon>
+          </button>
+        </th>
+        <th class="facility-table-header" [attr.aria-sort]="sortDirection('assignment')">
+          <button type="button" class="facility-sort-button" (click)="toggleSort('assignment')">
+            Assignment
+            <sympl-icon [name]="sortIcon('assignment')" size="sm"></sympl-icon>
+          </button>
+        </th>
+        <th class="facility-table-header">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (totalCount === 0) {
+        <tr>
+          <td colspan="3" class="text-center py-4 facility-empty-state">
+            @if (!loaded) {
+              Loading facilities...
+            } @else {
+              {{ facilities.length ? 'No facilities match your filter.' : 'No facilities are available.' }}
+            }
+          </td>
+        </tr>
+      } @else {
+        @for (row of pagedRows; track row.oid) {
+          <tr
+            class="facility-table-row"
+            [class.facility-row-selected]="selectedIndex === row.index"
+            id="FacilityAssignmentGrid{{ row.oid }}"
+            (click)="selectFacility(row.index)"
+            role="button"
+          >
+            <td class="facility-table-cell">{{ row.name }}</td>
+            <td class="facility-table-cell facility-assignment-cell">
+              @if (row.assignment) {
+                {{ row.assignment }}
+              } @else {
+                <span class="facility-no-assignment">Not set up</span>
+              }
+            </td>
+            <td class="facility-table-cell facility-actions-cell" (click)="$event.stopPropagation()">
+              <button
+                type="button"
+                class="btn-edit-assignment"
+                [attr.aria-label]="'Edit assignment for ' + row.name"
+                (click)="selectFacility(row.index)"
+              >
+                Edit
+              </button>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (totalCount > pageSize) {
+  <sympl-paginator
+    class="pt-2"
+    [current]="currentPage"
+    [pageSize]="pageSize"
+    [total]="totalCount"
+    [showSizeChanger]="false"
+    (paginate)="onPageChange($event)"
+  ></sympl-paginator>
+}

@@ -334,7 +334,7 @@
                     The design puts "Add Row" on the tab strip as an outlined button rather than as one
                     more entry in the icon rail beside "Database fields"/"Preview", so it reads as the
                     tab's primary action. It stays the contextual menu's `[target]`; the menu itself
-                    offers two positions, top and bottom (see `getMenuList`).
+                    offers top, bottom and below selected (see `getMenuList`).
                   -->
                   <div class="add-row-button">
                     @if (showAddRow) {
@@ -346,7 +346,7 @@
                       size="sm"
                       type="button"
                       [disabled]="isInquiryMode || CriteriaInvalid || tabvalid ? true : false"
-                      (click)="contextVisible = !contextVisible"
+                      (click)="getMenuList(); contextVisible = !contextVisible"
                       [attr.data-testid]="testIds.addRowBtn"
                     >
                     </sympl-secondary-button>

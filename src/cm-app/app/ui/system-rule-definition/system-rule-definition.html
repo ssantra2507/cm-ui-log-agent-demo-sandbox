@@ -1,0 +1,114 @@
+<div class="document-template-section bookMarkBarWrap">
+    <div class="popout-overlay modal-backdrop" (click)="closeSysRuleFunctionsSidebar()"></div>
+    <div
+      id="side-bar-section"
+      class="side-bar-wrapper pe-0 ps-0"
+      [ngClass]="popOutStatus ? 'popoutWidth pt-2' : 'container'"
+      [style.margin-top]="popOutStatus ? '50px' : '0'"
+    >
+      <div class="mx-3 d-flex align-items-center flex-nowrap py-2" [ngClass]="popOutStatus ? 'pb-1' : 'review-heading-border'">
+        <div class="flex-grow-1 px-0 overflow-hidden pe-3">
+          <div class="srd-title mb-0">
+            {{ sysRuleFunctionsDetails?.title || 'Rule Functions' }}
+          </div>
+        </div>
+        <div class="flex-shrink-0 pe-2">
+          <sympl-tertiary-button
+            text="Add Function"
+            size="sm"
+            (click)="addSysRuleFunctionRow()"
+          ></sympl-tertiary-button>
+        </div>
+        <div class="flex-shrink-0 pe-2 popout-section">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+          ></sympl-tertiary-button>
+        </div>
+        <div class="flex-shrink-0 pe-0">
+          <sympl-icon
+            name="si-x"
+            class="cursorStyle"
+            size="md"
+            aria-label="Close"
+            (click)="closeSysRuleFunctionsSidebar()"
+          ></sympl-icon>
+        </div>
+      </div>
+
+      <div class="mx-3" [ngClass]="popOutStatus ? 'pb-3' : ''">
+        <div class="grid-table">
+          <div class="row form-row row mx-0 p-0">
+            <div class="col multiline-table-header pt-0">
+              <div class="form-row row p-0 srd-table-header-bg">
+                <div class="col py-2 ps-3 srd-table-header-cell">Function</div>
+                <div class="col-6 py-2 ps-3 srd-table-header-cell">Focus or Report Name</div>
+                <div class="col-auto py-2 ps-3 srd-table-header-cell">Actions</div>
+              </div>
+            </div>
+          </div>
+          <div class="table-overflow border-view multi-height multi-margin">
+            @if (!sysRuleFunctionsDetails?.functions?.length) {
+              <div class="form-row row p-0 pe-2 m-0 grid-row-border">
+                <div class="col py-3 my-1 px-3 text-center text-muted">Select a facility to view its rule functions.</div>
+              </div>
+            }
+            @for (row of sysRuleFunctionsPagedRows; track row; let i = $index) {
+              <div class="form-row row p-0 pe-2 m-0 grid-row-border">
+                <div class="col py-1 my-1 px-3">
+                  <cm-dictionary
+                  [id]="'sysRuleFunction' + i"
+                  container="body"
+                  dictionary="TraversibleFunctions"
+                  fieldLabelText="Function"
+                  [dictLookupID]="lookupID"
+                  functionCode="SRF"
+                  filter="DefaultValue"
+                  dictNum="TraversibleFunctions"
+                  [ngModel]="row.FunctionDictTerm"
+              
+                >
+                </cm-dictionary>
+
+                <!-- <cm-dictionary
+                dictionary="HCMAvoidDenyDaysPayer"
+                container="body"
+                fieldLabelText="Payer"
+                [dictEncounterOID]="encounterOID"
+                [dictUserOID]="patientOID"
+                formControlName="PayerADDays"
+                [dictLookupID]="lookupID"
+                [readonly]="isInquiry"
+          
+              ></cm-dictionary> -->
+                </div>
+                <div class="col-6 py-1 my-1 px-3">{{ row.FocusOrReportName }}</div>
+                <div class="col-auto px-0 my-0">
+                  <button
+                    type="button"
+                    class="d-inline-flex align-items-center gap-2 ps-0 pe-3 py-2 text-[13px] text-[var(--alloy-alias-color-feedback-danger-default)] hover:bg-[var(--alloy-comp-color-table-background-light)] transition-colors border-0 bg-transparent"
+                    (click)="removeSysRuleFunction(row); $event.stopPropagation()"
+                  >
+                    <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
+                    Remove
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+          @if (sysRuleFunctionsTotal > sysRuleFunctionsPageSize) {
+            <sympl-paginator
+              [current]="sysRuleFunctionsPage"
+              (paginate)="onSysRuleFunctionsPageChange($event)"
+              [pageSize]="sysRuleFunctionsPageSize"
+              [total]="sysRuleFunctionsTotal"
+              class="pt-2"
+              compact=""
+            ></sympl-paginator>
+          }
+        </div>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,145 @@
+<div class="container-fluid py-3">
+  <form [formGroup]="theForm" autocomplete="off">
+    <!-- Filter bar: date and reviewer on the left, the add-a-case route on the right -->
+    <div class="row align-items-end">
+      <div class="col-lg-2 col-md-4 form-icon-wrapper">
+        <label for="inpPendingDate" class="swpr-filter-label">
+           <span class="text-danger">*</span> Date
+        </label>
+        <div class="swpr-field">
+          <cm-date
+            id="inpPendingDate"
+            formControlName="Date"
+            [cmclass]="hasError(theForm.get('Date')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError(theForm.get('Date'), 'Date')"
+          ></cm-date>
+          @if (hasError(theForm.get('Date'))) {
+            <span class="text-invalid swpr-field-error">{{ validationError(theForm.get('Date'), 'Date') }}</span>
+          }
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-5 form-icon-wrapper">
+        <label class="swpr-filter-label">Reviewer</label>
+        <cm-dictionary
+          dictionary="Employees"
+          formControlName="Reviewer"
+          fieldLabelText="Reviewer"
+          container="body"
+          cmclass="form-icon-field"
+        ></cm-dictionary>
+      </div>
+      <div class="col-auto swpr-load-cases">
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Load Cases"
+          [disabled]="theForm.get('Date')?.invalid"
+          (click)="loadPendingCases()"
+        ></sympl-secondary-button>
+      </div>
+      <div class="col d-flex align-items-center justify-content-end swpr-add-case">
+        <span class="swpr-add-case-hint">Need to add a case?</span>
+        <sympl-tertiary-button
+          type="button"
+          text="Go to Concurrent Review"
+          [disabled]="!casesLoaded"
+          (click)="addCases()"
+        ></sympl-tertiary-button>
+      </div>
+    </div>
+    <div class="reschedule-bordered-section"></div>
+  </form>
+
+  <div class="pending-cases-wrapper">
+    <div class="swpr-cases-header">
+      <h2 class="swpr-cases-title">Pending Cases</h2>
+      @if (casesLoaded) {
+        <span class="swpr-cases-count">{{ pendingCount }}</span>
+      }
+    </div>
+
+    @if (!casesLoaded) {
+      <!-- Nothing has been loaded yet, so the table is replaced by a prompt rather than an empty grid -->
+      <div class="swpr-empty-prompt">
+        <div class="swpr-empty-prompt-title">Select a reviewer, then load cases</div>
+        <div class="swpr-empty-prompt-hint">Pending reviews for the selected date will appear here.</div>
+      </div>
+    } @else {
+      <div class="swpr-table-container">
+        <table class="table table-borderless mb-0">
+          <colgroup>
+            <col />
+            <col class="swpr-encounter-col" />
+            <col />
+            <col class="swpr-date-col" />
+            <col class="swpr-reviewer-col" />
+            <col class="swpr-actions-col" />
+          </colgroup>
+          <thead>
+            <tr>
+              @for (column of sortableColumns; track column.key) {
+                <th class="swpr-table-header" [attr.aria-sort]="sortDirection(column.key)">
+                  <button type="button" class="swpr-sort-button" (click)="toggleSort(column.key)">
+                    {{ column.label }}
+                    <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
+                  </button>
+                </th>
+              }
+              <th class="swpr-table-header"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (pendingCount === 0) {
+              <tr>
+                <td colspan="6" class="text-center py-4 swpr-empty-state">
+                  No pending cases found for this reviewer.
+                </td>
+              </tr>
+            } @else {
+              @for (row of pagedCases; track row) {
+                <tr class="swpr-table-row">
+                  <td class="swpr-table-cell swpr-cell-truncate">{{ row.PatientName }}</td>
+                  <td class="swpr-table-cell swpr-cell-truncate">{{ row.EncounterNo }}</td>
+                  <td class="swpr-table-cell swpr-cell-truncate">{{ row.Location }}</td>
+                  <td class="swpr-table-cell">{{ row.StartDate }}</td>
+                  <td class="swpr-table-cell swpr-reviewer-cell form-icon-wrapper">
+                    <cm-dictionary
+                      dictionary="Employees"
+                      fieldLabelText="Employees"
+                      container="body"
+                      cmclass="form-icon-field"
+                      [(ngModel)]="row.ReviewerTerm"
+                      (ngModelChange)="onReviewerChange(row, $event)"
+                    ></cm-dictionary>
+                  </td>
+                  <td class="swpr-table-cell swpr-actions-cell">
+                    <button
+                      type="button"
+                      class="swpr-remove-button"
+                      [attr.aria-label]="'Remove ' + row.PatientName"
+                      (click)="confirmRemoveCase(row)"
+                    >
+                      Remove
+                      <sympl-icon name="si-x" size="sm" color="primary-default"></sympl-icon>
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (pendingCount > pageSize) {
+        <sympl-paginator
+          class="pt-2"
+          [current]="currentPage"
+          [pageSize]="pageSize"
+          [total]="pendingCount"
+          [showSizeChanger]="false"
+          (paginate)="onPageChange($event)"
+        ></sympl-paginator>
+      }
+    }
+  </div>
+</div>

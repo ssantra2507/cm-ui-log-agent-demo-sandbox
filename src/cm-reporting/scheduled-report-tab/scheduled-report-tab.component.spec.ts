@@ -2306,4 +2306,24 @@ describe('ScheduledReportTabComponent', () => {
       testFixture.destroy();
     });
   });
+
+  describe('reloadAfterEdit', () => {
+    it('should call loadPagedReports (getScheduledReportsPaged) when reloadAfterEdit is invoked', () => {
+      component.reloadAfterEdit();
+      expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
+    });
+
+    it('should call loadAllReports (getScheduledReports) when reloadAfterEdit is invoked', () => {
+      component.reloadAfterEdit();
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalled();
+    });
+
+    it('should call both getScheduledReportsPaged and getScheduledReports in the same invocation', () => {
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      component.reloadAfterEdit();
+      expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalledTimes(1);
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalledTimes(1);
+    });
+  });
 });

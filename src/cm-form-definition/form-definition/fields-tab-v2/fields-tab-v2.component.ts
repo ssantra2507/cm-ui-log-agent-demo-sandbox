@@ -150,6 +150,8 @@ interface DxRowEvent {
 interface DxReorderEvent {
   fromIndex: number;
   toIndex: number;
+  /** The dragged row's data, captured by the grid at drag start (`m_row_dragging` `onDragStart`). */
+  itemData?: FormGroup;
 }
 
 /**
@@ -575,6 +577,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.formDefinitionService?.addaboveSelectedRow$
       ?.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.addRow(this.selectedIndex >= 0 ? this.selectedIndex : 0));
+    // The shell disables the menu item without a selection; falling back to the bottom matches the Rules tab.
+    this.formDefinitionService?.addbelowSelectedRow$
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.addRow(this.selectedIndex >= 0 ? this.selectedIndex + 1 : (this.fieldsTab?.length ?? 0)));
     this.fieldTabService?.selectMultiple?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (this.selectedIndex >= 0) {
         this.expandConfig(this.selectedIndex);
@@ -1225,9 +1231,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           const record = dataRequest?.result?.[0];
           this.fieldsData = new Set(record?.Criteria ?? []);
           // Read off the same record as the rows, so restoring the caret needs no plumbing through the
-          // shell. Absent on the record `loadData` writes (`{ Criteria }` alone), which is correct: a fresh
-          // load of a definition selects nothing.
-          this.indexToSelect = record?.selectedFieldIndex ?? -1;
+          // shell. Absent on the record `loadData` writes (`{ Criteria }` alone): a fresh load of a
+          // definition selects the first row, so `Add below selected` is available straight away. An empty
+          // definition has no first row, so it queues nothing (-1) rather than a stale 0 a later row would take.
+          this.indexToSelect = this.fieldsData.size ? (record?.selectedFieldIndex ?? 0) : -1;
           if (this.fieldsData.size) {
             if (this.isRdeForm) {
               this.rdeFormMandatoryFields = this.rdeService?.getRDEFormTypeMandatoryFields(this.functionCode);
@@ -2198,15 +2205,25 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
   };
 
+  /**
+   * With `rowRenderingMode: 'virtual'`, `getVisibleRows()` is only the rendered window, and that window
+   * moves when a drag auto-scrolls the grid. `toIndex` is relative to the window at drop time, but
+   * `fromIndex` is the raw index from drag start — so after a long drag `visible[fromIndex]` is a
+   * different row or nothing at all (AB#1785567). The dragged row is therefore taken from `itemData`,
+   * which the grid captures at drag start, and the direction is decided from FormArray positions rather
+   * than by comparing indexes from two different windows.
+   */
   public onReorder = (event: DxReorderEvent): void => {
     const visible = this.grid?.instance?.getVisibleRows?.() ?? [];
     const moved =
-      visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined;
+      event?.itemData ??
+      (visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined);
     const target = visible[event?.toIndex]?.data as FormGroup;
     const from = this.indexOf(moved);
-    if (from < 0) {
+    if (from < 0 || target === moved) {
       return;
     }
+    const targetIndex = target ? this.indexOf(target) : -1;
     const control = this.fieldsTab.at(from);
     this.fieldsTab.removeAt(from);
 
@@ -2215,7 +2232,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       to = this.fieldsTab.length;
     }
     // Dragging downwards means the row lands *after* the row it was dropped onto.
-    if (event.toIndex > event.fromIndex) {
+    if (targetIndex > from) {
       to += 1;
     }
     this.fieldsTab.insert(Math.min(to, this.fieldsTab.length), control);
@@ -2514,7 +2531,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       return;
     }
     // Ahead of every mutation below, so a refusal leaves the tab exactly as it was — no inserted row, no
-    // moved selection, no republished validity. Covers all four callers: the three shell subjects
+    // moved selection, no republished validity. Covers all five callers: the four shell subjects
     // (`initShellActions`) and the empty-state Add Row button.
     if (this.blockedByOpenPanel()) {
       return;
@@ -2627,15 +2644,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       copy.patchValue(source.value);
       copy.get('Criteria')?.setValue(this.copyNameFor(source.get('Criteria')?.value));
       copy.get('FieldID')?.setValue(this.nextFieldId());
-      copy.get('LocationToStore')?.setValue('');
+      this.clearSavedIdentity(copy);
       copy.get('isCustomize')?.setValue(false);
-      if (this.isRdeForm) {
-        // A new, unsaved row: L-F2 must not lock its type.
-        copy.get('Saved')?.setValue('');
-      }
-      if (this.isMrsForm) {
-        this.resetCopiedMrsRow(copy);
-      }
       // The copy carries the source's response type, so it inherits the source's Required lock too.
       this.applyMandatoryEnablement(copy);
       this.fieldsTab.insert(index + 1, copy);
@@ -2744,6 +2754,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
+  /**
+   * Make a copied row a new field, as legacy's paste does (`UserFormDefinition.vb:20180-20194`): clear the
+   * response code (`CriteriaCode`, e.g. `HT01`), the saved flag and `LocationToStore`. The server allocates a
+   * code only for a blank one, so a copy that kept its source's code would share it, and two HTML CODE fields
+   * with one code overwrite each other's HTML when stored. A cleared `Saved` also stops RDE's L-F2 from
+   * locking the copy's type, and lets `hasUnsavedRows` see it.
+   */
+  private clearSavedIdentity(row: AbstractControl): void {
+    row.get('CriteriaCode')?.setValue('');
+    row.get('Saved')?.setValue('');
+    row.get('LocationToStore')?.setValue('');
+  }
+
   /** @returns source `FieldID` → the copied row's new `FieldID`, for re-pointing the copied rules. */
   private appendCopiedFields(fields: Record<string, unknown>[]): Map<number, number> {
     const newIdBySourceId = new Map<number, number>();
@@ -2766,7 +2789,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         const fieldId = this.nextFieldId();
         this.fieldsTab?.push(row);
         row.get('FieldID')?.setValue(fieldId);
-        row.get('LocationToStore')?.setValue('');
+        this.clearSavedIdentity(row);
         row.get('isCustomize')?.setValue(false);
         if (this.isMrsForm) {
           this.resetCopiedMrsRow(row);
@@ -2803,7 +2826,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return newIdBySourceId;
   }
 
-  /** Confirm, then remove the row and any rows that named it as their container. */
+  /**
+   * Confirm, then remove the row. An RDE grid takes its members with it; any other container only
+   * releases them (see `deletesMembersWith`).
+   */
   public deleteRow(index: number): void {
     const row = this.fieldsTab?.at(index);
     if (!row || this.isRowLocked(row as FormGroup)) {
@@ -2848,7 +2874,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.removeRowAndChildren(index);
       return;
     }
-    const message = warningMessages.warningStart + row.get('Criteria')?.value + warningMessages.responseDeleteWarning;
+    const warning = this.deletesMembersWith(row) ? warningMessages.rdeGridDeleteWarning : warningMessages.responseDeleteWarning;
+    const message = warningMessages.warningStart + row.get('Criteria')?.value + warning;
     const modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
     modalOptions.ignoreBackdropClick = true;
     const modalRef = this.modalService?.show(MessageComponent, modalOptions);
@@ -2878,7 +2905,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
     };
     add(row);
-    this.memberRowsOf(row).forEach(add);
+    // Members are only checked when they go with the row; a released member stays on the form (legacy `:19556`).
+    if (this.deletesMembersWith(row)) {
+      this.memberRowsOf(row).forEach(add);
+    }
     const ruleNames = this.rulesTabService.getRulesUsingFields(this.rulesTabService.toRulesPayload(rulesArray), ids);
     if (!ruleNames.length) {
       return false;
@@ -2914,19 +2944,40 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Remove a row plus its members. Children are resolved from the FormArray, never from rendered
-   * rows, so this stays correct for rows the grid has virtualised away.
+   * Legacy `grdFocus_BeforeDelete` (`UserFormDefinition.vb:19506-19552`): only an RDE grid deletes its
+   * members, because they are predefined. Any other container (a tab or group, or a grid outside RDE)
+   * keeps its members and clears their Member Of (`RemoveMembersFromContainer`).
+   */
+  private deletesMembersWith(row: AbstractControl): boolean {
+    return this.isRdeForm && row?.get('ResponseValidation')?.get('Name')?.value === FieldsTabV2Component.gridResponseType;
+  }
+
+  /**
+   * Remove a row, then delete or release its members (`deletesMembersWith`). Members are resolved
+   * from the FormArray, never from rendered rows, so this stays correct for rows the grid has
+   * virtualised away.
    */
   private removeRowAndChildren(index: number): void {
-    const members = this.memberRowsOf(this.fieldsTab?.at(index));
-    this.releaseRemovedDbRow(this.fieldsTab?.at(index));
+    const row = this.fieldsTab?.at(index);
+    const members = this.memberRowsOf(row);
+    const deleteMembers = this.deletesMembersWith(row);
+    this.releaseRemovedDbRow(row);
     this.fieldsTab.removeAt(index);
-    for (let i = this.fieldsTab.length - 1; i >= 0; i--) {
-      if (members.includes(this.fieldsTab.at(i))) {
-        // An RDE grid's predefined members go with it, and are released too (legacy `:19590-19598`).
-        this.releaseRemovedDbRow(this.fieldsTab.at(i));
-        this.fieldsTab.removeAt(i);
+    if (deleteMembers) {
+      for (let i = this.fieldsTab.length - 1; i >= 0; i--) {
+        if (members.includes(this.fieldsTab.at(i))) {
+          // An RDE grid's predefined members go with it, and are released too (legacy `:19590-19598`).
+          this.releaseRemovedDbRow(this.fieldsTab.at(i));
+          this.fieldsTab.removeAt(i);
+        }
       }
+    } else {
+      // Only the direct members: a member that is itself a container keeps its own members (Bug 1784786).
+      members.forEach((member) => {
+        member.get('MemberOf')?.patchValue({ Name: '', OID: '', Code: '' });
+        member.get('MemberOfDisabled')?.setValue(this.isMemberOfDisabled(member.getRawValue()));
+        this.markRowEdited(member as FormGroup);
+      });
     }
     this.selectedRow.set(null);
     // A removed row must not go on holding the panel: `openConfigRow` outlives the FormArray entry and

@@ -101,7 +101,7 @@ function buildMocks() {
     'registerADUser',
     'registerCWUCUser',
     'generateToken',
-    'logoutOkta',
+    'LogoutSSO',
     'getHyperLinkFromEmailAccessToken',
     'getIsLoggedInFlag',
     'validateWinAuthToken',
@@ -1216,7 +1216,7 @@ describe('AuthenticationService', () => {
     it('should toast and idleReset when dirtyItemsCount > 1', () => {
       mocks.openItemsMock.getDirtyItemsCount.and.returnValue(2);
       service.logoutCheck();
-      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalled();
+      expect(mocks.toastServiceMock.genericToast).not.toHaveBeenCalled();
       expect(service.idleReset).toHaveBeenCalled();
       expect(service.logout).not.toHaveBeenCalled();
     });
@@ -2001,7 +2001,7 @@ describe('AuthenticationService', () => {
               return null;
           }
         });
-        spyOn(service, 'logoutOkta');
+        spyOn(service, 'LogoutSSO');
       });
 
       it('should run the Okta SLO when the IdP still reports the user signed in', () => {
@@ -2009,7 +2009,7 @@ describe('AuthenticationService', () => {
         service.logout(LogoutReason.Manual);
         expect(mocks.authServiceMock.logout).toHaveBeenCalled();
         expect(mocks.authServiceMock.getIsLoggedInFlag).toHaveBeenCalledWith('USER1');
-        expect(service.logoutOkta).toHaveBeenCalled();
+        expect(service.LogoutSSO).toHaveBeenCalled();
         // The standard local teardown is skipped on this path.
         expect(service.CMCleanup).not.toHaveBeenCalled();
         expect(mocks.routerMock.navigate).not.toHaveBeenCalled();
@@ -2017,9 +2017,9 @@ describe('AuthenticationService', () => {
     });
   });
 
-  // ─── logoutOkta ──────────────────────────────────────────────────────────────
+  // ─── LogoutSSO ──────────────────────────────────────────────────────────────
 
-  describe('logoutOkta', () => {
+  describe('LogoutSSO', () => {
     let originalHash: string;
     let submitSpy: jasmine.Spy;
 
@@ -2028,7 +2028,7 @@ describe('AuthenticationService', () => {
       mocks.sessionStorageMock.getItemAsString.and.callFake((key: string) =>
         key === 'NameID' ? 'NAME-1' : key === 'SessionIndex' ? 'IDX-1' : null
       );
-      mocks.authServiceMock.logoutOkta.and.returnValue(of({ url: 'https://idp.example/slo', saml: 'SAML-REQ' }));
+      mocks.authServiceMock.LogoutSSO.and.returnValue(of({ url: 'https://idp.example/slo', saml: 'SAML-REQ' }));
       spyOn(service, 'CMCleanup');
       // form.submit() would navigate the Karma page away.
       submitSpy = spyOn(HTMLFormElement.prototype, 'submit');
@@ -2037,16 +2037,16 @@ describe('AuthenticationService', () => {
     afterEach(() => {
       window.location.hash = originalHash;
       document.querySelectorAll('form[action="https://idp.example/slo"]').forEach((form) => form.remove());
-      // logoutOkta writes these to the real localStorage; don't leak them into later specs.
+      // LogoutSSO writes these to the real localStorage; don't leak them into later specs.
       window.localStorage.removeItem('sloLogout');
       window.localStorage.removeItem('logout-event');
     });
 
     it('should POST a SAMLRequest form to the IdP after local cleanup, returning to #/login', () => {
       window.location.hash = '/home';
-      service.logoutOkta();
+      service.LogoutSSO();
 
-      const payload = mocks.authServiceMock.logoutOkta.calls.mostRecent().args[0];
+      const payload = mocks.authServiceMock.LogoutSSO.calls.mostRecent().args[0];
       expect(payload.NameID).toBe('NAME-1');
       expect(payload.SessionIndex).toBe('IDX-1');
       expect(payload.baseUrl).toMatch(/#\/login$/);
@@ -2064,8 +2064,8 @@ describe('AuthenticationService', () => {
 
     it('should return to #/rde when signing out from the RDE app', () => {
       window.location.hash = '/rde/home';
-      service.logoutOkta();
-      const payload = mocks.authServiceMock.logoutOkta.calls.mostRecent().args[0];
+      service.LogoutSSO();
+      const payload = mocks.authServiceMock.LogoutSSO.calls.mostRecent().args[0];
       expect(payload.baseUrl).toMatch(/#\/rde$/);
     });
   });

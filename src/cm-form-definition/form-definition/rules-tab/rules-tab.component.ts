@@ -71,6 +71,8 @@ interface DxRowEvent {
 interface DxReorderEvent {
   fromIndex: number;
   toIndex: number;
+  /** The dragged row's data, captured by the grid at drag start (`m_row_dragging` `onDragStart`). */
+  itemData?: FormGroup;
 }
 
 /** What an invalid rule locks for one render pass — see `rowActionLock`. */
@@ -886,16 +888,20 @@ export class RulesTabComponent
   /** Reorder is a *semantic* change here, not a cosmetic one — evaluation order moves with it — so it
    * dirties the form and keeps the selection on the row the user dragged. Mirrors the Fields tab's
    * `onReorder`: the moved/target rows are resolved from the grid's visible rows, then the move is
-   * applied to the FormArray (the single source of truth). */
+   * applied to the FormArray (the single source of truth). The dragged row comes from `itemData`, not
+   * `visible[fromIndex]`: under virtual row rendering `fromIndex` is relative to the window at drag start,
+   * which a long auto-scrolling drag has since moved (AB#1785567). */
   public onReorder = (event: DxReorderEvent): void => {
     const visible = this.grid?.instance?.getVisibleRows?.() ?? [];
     const moved =
-      visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined;
+      event?.itemData ??
+      (visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined);
     const target = visible[event?.toIndex]?.data as FormGroup;
     const from = this.indexOf(moved);
-    if (from < 0) {
+    if (from < 0 || target === moved) {
       return;
     }
+    const targetIndex = target ? this.indexOf(target) : -1;
     const control = this.rulesArray.at(from);
     this.rulesArray.removeAt(from);
 
@@ -904,7 +910,7 @@ export class RulesTabComponent
       to = this.rulesArray.length;
     }
     // Dragging downwards means the row lands *after* the row it was dropped onto.
-    if (event.toIndex > event.fromIndex) {
+    if (targetIndex > from) {
       to += 1;
     }
     this.rulesArray.insert(Math.min(to, this.rulesArray.length), control);

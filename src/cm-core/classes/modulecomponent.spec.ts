@@ -879,6 +879,26 @@ describe('ModuleComponent', () => {
       expect(result).toBeTrue();
     });
 
+    it('should return false when worklist has only view function but auth functions have edit function', () => {
+      component.cameFromWorklist = true;
+      const user = {
+        WorklistFunctionsObj: { PITG: 0 },
+        AuthFunctionsObj: { PETG: 0 },
+      } as any;
+      const result = component.isTabReadOnly(user, '', 'PETG' as any, 'PITG' as any);
+      expect(result).toBeFalse();
+    });
+
+    it('should ignore worklist functions when not from worklist', () => {
+      component.cameFromWorklist = false;
+      const user = {
+        WorklistFunctionsObj: { PETG: 0 },
+        AuthFunctionsObj: { PITG: 0 },
+      } as any;
+      const result = component.isTabReadOnly(user, '', 'PETG' as any, 'PITG' as any);
+      expect(result).toBeTrue();
+    });
+
     it('should check auth functions when not from worklist', () => {
       component.cameFromWorklist = false;
       const result = component.isTabReadOnly(midasUser, 'Tab1', 'RE' as any, 'RI' as any);

@@ -1,186 +1,202 @@
-<!-- Medications (plain grid) -->
-<form [formGroup]="theForm">
-  <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
-    <header class="heading-xsmall">Medications</header>
-    @if (!isInquiry) {
-    <sympl-secondary-button size="sm" type="button" text="Add Medication" icon="si-plus" (click)="addRow('Medications')" [attr.data-testid]="testIds.addMedicationBtn"></sympl-secondary-button>
-    }
+<!-- Section 1: Medication & Allergy -->
+<div class="eh-section-card">
+  <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('medicationAllergy')">
+    <sympl-icon [name]="sectionExpanded.medicationAllergy ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('medicationAllergy')" [attr.data-testid]="testIds.medicationAllergyChevron"></sympl-icon>
+    <header class="heading-small">Medication & Allergies</header>
   </div>
-  <p-table [value]="getArray('Medications').controls" formArrayName="Medications" responsiveLayout="scroll">
-    <ng-template pTemplate="header">
-      <tr><th>Medication</th>@if (!isInquiry) {<th>Actions</th>}</tr>
-    </ng-template>
-    <ng-template pTemplate="body" let-row let-i="rowIndex">
-      <tr [formGroupName]="i">
-        <td class="p-2 form-icon-wrapper">
-          <cm-dictionary dictionary="Formulary" formControlName="Medication" fieldLabelText="Medication" [readonly]="isInquiry" (changed)="medicationChanged(row, 'Medication')" [attr.data-testid]="testIds.medication + '-' + i"></cm-dictionary>
-        </td>
-        @if (!isInquiry) {
-        <td class="quick-menu-align p-2 text-center">
-          <sympl-quick-menu
-            [id]="'contextMenuSelector_Medications' + i"
-            [items]="rowMenuItems"
-            (selected)="onRowMenuSelected($event.detail, 'Medications', i)"
-            [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Medications' + i)"
-          ></sympl-quick-menu>
-        </td>
-        }
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="emptymessage">
-      <tr><td [attr.colspan]="isInquiry ? 1 : 2" class="text-center">No records have been added.</td></tr>
-    </ng-template>
-  </p-table>
-</form>
-
-<!-- Allergies (plain grid) -->
-<form [formGroup]="theForm">
-  <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
-    <header class="heading-xsmall">Allergies</header>
-    @if (!isInquiry) {
-    <sympl-secondary-button size="sm" type="button" text="Add Allergy" icon="si-plus" (click)="addRow('Allergies')" [attr.data-testid]="testIds.addAllergyBtn"></sympl-secondary-button>
-    }
-  </div>
-  <p-table [value]="getArray('Allergies').controls" formArrayName="Allergies" responsiveLayout="scroll">
-    <ng-template pTemplate="header">
-      <tr><th>Allergy</th>@if (!isInquiry) {<th>Actions</th>}</tr>
-    </ng-template>
-    <ng-template pTemplate="body" let-row let-i="rowIndex">
-      <tr [formGroupName]="i">
-        <td class="p-2 form-icon-wrapper">
-          <cm-dictionary dictionary="EmpHlthAllergies" formControlName="Allergy" fieldLabelText="Allergy" [readonly]="isInquiry" [attr.data-testid]="testIds.allergy + '-' + i"></cm-dictionary>
-        </td>
-        @if (!isInquiry) {
-        <td class="quick-menu-align p-2 text-center">
-          <sympl-quick-menu
-            [id]="'contextMenuSelector_Allergies' + i"
-            [items]="rowMenuItems"
-            (selected)="onRowMenuSelected($event.detail, 'Allergies', i)"
-            [attr.data-testid]="testIds.symplQuickMenu2 + '-' + ('contextMenuSelector_Allergies' + i)"
-          ></sympl-quick-menu>
-        </td>
-        }
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="emptymessage">
-      <tr><td [attr.colspan]="isInquiry ? 1 : 2" class="text-center">No records have been added.</td></tr>
-    </ng-template>
-  </p-table>
-</form>
-
-<!-- Immunizations (expandable-row grid) -->
-<cm-eh-expandable-grid
-  [theForm]="theForm"
-  arrayName="Immunizations"
-  [isInquiry]="isInquiry"
-  titleValue="Immunizations"
-  entityLabel="immunization"
-  addButtonText="Add immunization"
-  emptyMessage="No immunizations have been added."
-  [columnCount]="5"
-  fileTitle="Immunization"
-  [hasDuplicate]="true"
-  [tabIsSelected]="tabIsSelected"
-  [rowBuilder]="immunizationRowBuilder"
-  [headerTemplate]="immHeader"
-  [summaryTemplate]="immSummary"
-  [detailTemplate]="immDetail"
-  (blockedRowErrorsChange)="blockedRowErrors = $event"
-  [attr.data-testid]="testIds.immunizations"
-></cm-eh-expandable-grid>
-
-<ng-template #immHeader>
-  <th>Immunization</th><th>Date</th><th>Follow-up Action</th><th>Follow-up Date</th>
-</ng-template>
-
-<ng-template #immSummary let-row let-i="i" let-expand="expand">
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('Immunization')?.value?.Name || row?.get('Immunization')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('Immunization')?.value?.Name || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('DateOfImmunization')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateOfImmunization')?.value || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('FollowUpAction')?.value?.Name || row?.get('FollowUpAction')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FollowUpAction')?.value?.Name || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('FollowUpDate')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FollowUpDate')?.value || '—' }}</td>
-</ng-template>
-
-<ng-template #immDetail let-row>
-  <form [formGroup]="row">
-    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
-      <!-- AB#1705157: field order now follows legacy exactly — the grid's own columns first (Immunization,
-           Date, Follow-up Action, Follow-up Date, EmplHealth.vb:1158/.resx:250), then the detail panel's
-           TabIndex order (AdministeredBy(3) → Route(4) → Site(5) → Manufacturer(6) → LotNo(7) →
-           ExpirationDate(8) → Comments(9), EmplHealth.vb:822-1103). Manufacturer/LotNo were previously
-           paired with Administered By/Route with no legacy basis, which is why they read as "dangling";
-           each row below is paired so plain DOM tab order reproduces the legacy TabIndex sequence exactly,
-           with no explicit [tabindex] needed. -->
-      <!-- AB#1705157: Immunization/Date of Immunization/Follow-up Action/Follow-up Date combined into a
-           single 4-up row (user request, 2026-08-02) — these are the grid's own columns (EmplHealth.vb:1158),
-           so keeping them together on one row reads as one unit before the detail-panel fields below. -->
-      <div class="row">
-        <div class="form-group col-md-3"><label>Immunization</label><cm-dictionary dictionary="EmpHlthImmunization" formControlName="Immunization" [readonly]="isInquiry" [attr.data-testid]="testIds.immunization"></cm-dictionary></div>
-        <div class="form-group col-md-3 form-icon-wrapper">
-          <label>Date of Immunization</label>
-          <cm-date
-            formControlName="DateOfImmunization"
-            [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('DateOfImmunization'), 'Date of Immunization')"
-            [cmclass]="hasError(row?.get('DateOfImmunization')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.dateOfImmunization"
-          ></cm-date>
-          @if (hasError(row?.get('DateOfImmunization'))) {
-          <span class="text-invalid">{{ validationError(row?.get('DateOfImmunization'), 'Date of Immunization') }}</span>
-          }
-        </div>
-        <div class="form-group col-md-3"><label>Follow-up Action</label><cm-dictionary dictionary="EmpHlthActions" formControlName="FollowUpAction" fieldLabelText="Follow-up Action" [readonly]="isInquiry" [attr.data-testid]="testIds.followUpAction"></cm-dictionary></div>
-        <div class="form-group col-md-3 form-icon-wrapper">
-          <label>Follow-up Date</label>
-          <cm-date
-            formControlName="FollowUpDate"
-            [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('FollowUpDate'), 'Follow-up Date')"
-            [cmclass]="hasError(row?.get('FollowUpDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.followUpDate"
-          ></cm-date>
-          @if (hasError(row?.get('FollowUpDate'))) {
-          <span class="text-invalid">{{ validationError(row?.get('FollowUpDate'), 'Follow-up Date') }}</span>
-          }
-        </div>
-      </div>
-      <div class="row">
-        <div class="form-group col-md-6"><label>Administered By</label><cm-dictionary dictionary="Employees" formControlName="AdministeredBy" fieldLabelText="Administered By" [functionCode]="functionCode" [readonly]="isInquiry" [attr.data-testid]="testIds.administeredBy"></cm-dictionary></div>
-        <div class="form-group col-md-6"><label>Route</label><cm-dictionary dictionary="MedicationRoute" formControlName="Route" fieldLabelText="Route" [readonly]="isInquiry" [attr.data-testid]="testIds.route"></cm-dictionary></div>
-      </div>
-      <div class="row">
-        <div class="form-group col-md-6"><label>Site</label><cm-dictionary dictionary="Site" formControlName="Site" fieldLabelText="Site" [readonly]="isInquiry" [attr.data-testid]="testIds.site"></cm-dictionary></div>
-        <div class="form-group col-md-6"><label>Manufacturer</label><cm-dictionary dictionary="DrugManufacturers" formControlName="Manufacturer" fieldLabelText="Manufacturer" [readonly]="isInquiry" [attr.data-testid]="testIds.manufacturer"></cm-dictionary></div>
-      </div>
-      <div class="row">
-        <div class="form-group col-md-6">
-          <label>Lot No.</label>
-          <cm-text
-            formControlName="LotNo"
-            [readonly]="isInquiry"
-            [cmclass]="hasError(row?.get('LotNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.lotNo"
-          ></cm-text>
-          @if (hasError(row?.get('LotNo'))) {
-          <span class="text-invalid">{{ validationError(row?.get('LotNo'), 'Lot No.') }}</span>
-          }
-        </div>
-        <div class="form-group col-md-6 form-icon-wrapper">
-          <label>Expiration Date</label>
-          <cm-date
-            formControlName="ExpirationDate"
-            [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('ExpirationDate'), 'Expiration Date')"
-            [cmclass]="hasError(row?.get('ExpirationDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.expirationDate"
-          ></cm-date>
-          @if (hasError(row?.get('ExpirationDate'))) {
-          <span class="text-invalid">{{ validationError(row?.get('ExpirationDate'), 'Expiration Date') }}</span>
-          }
-        </div>
-      </div>
-      <div class="row pt-2">
-        <cm-comment fullheight="true" formControlName="Comments" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.comments"></cm-comment>
-      </div>
+  @if (sectionExpanded.medicationAllergy) {
+  <!-- Medications (plain grid) -->
+  <form [formGroup]="theForm">
+    <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
+      <header class="heading-xsmall">Medication</header>
+      @if (!isInquiry) {
+      <sympl-secondary-button size="sm" type="button" text="Add medication" icon="si-plus" (click)="addRow('Medications')" [attr.data-testid]="testIds.addMedicationBtn"></sympl-secondary-button>
+      }
     </div>
+    <p-table [value]="getArray('Medications').controls" formArrayName="Medications" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr><th>Plaintiff Attorney</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row let-i="rowIndex">
+        <tr [formGroupName]="i">
+          <td class="p-2 form-icon-wrapper">
+            <cm-dictionary dictionary="Formulary" formControlName="Medication" fieldLabelText="Plaintiff Attorney" [readonly]="isInquiry" (changed)="medicationChanged(row, 'Medication')" [attr.data-testid]="testIds.medication + '-' + i"></cm-dictionary>
+          </td>
+          @if (!isInquiry) {
+          <td class="quick-menu-align p-2 text-center">
+            <sympl-quick-menu
+              [id]="'contextMenuSelector_Medications' + i"
+              [items]="rowMenuItems"
+              (selected)="onRowMenuSelected($event.detail, 'Medications', i)"
+              [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Medications' + i)"
+            ></sympl-quick-menu>
+          </td>
+          }
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td [attr.colspan]="isInquiry ? 1 : 2" class="text-center">No medication information have been added.</td></tr>
+      </ng-template>
+    </p-table>
   </form>
-</ng-template>
+
+  <!-- Allergies (plain grid) -->
+  <form [formGroup]="theForm">
+    <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
+      <header class="heading-xsmall">Allergy</header>
+      @if (!isInquiry) {
+      <sympl-secondary-button size="sm" type="button" text="Add allergy" icon="si-plus" (click)="addRow('Allergies')" [attr.data-testid]="testIds.addAllergyBtn"></sympl-secondary-button>
+      }
+    </div>
+    <p-table [value]="getArray('Allergies').controls" formArrayName="Allergies" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr><th>Defendent Attorney</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row let-i="rowIndex">
+        <tr [formGroupName]="i">
+          <td class="p-2 form-icon-wrapper">
+            <cm-dictionary dictionary="EmpHlthAllergies" formControlName="Allergy" fieldLabelText="Defendent Attorney" [readonly]="isInquiry" [attr.data-testid]="testIds.allergy + '-' + i"></cm-dictionary>
+          </td>
+          @if (!isInquiry) {
+          <td class="quick-menu-align p-2 text-center">
+            <sympl-quick-menu
+              [id]="'contextMenuSelector_Allergies' + i"
+              [items]="rowMenuItems"
+              (selected)="onRowMenuSelected($event.detail, 'Allergies', i)"
+              [attr.data-testid]="testIds.symplQuickMenu2 + '-' + ('contextMenuSelector_Allergies' + i)"
+            ></sympl-quick-menu>
+          </td>
+          }
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td [attr.colspan]="isInquiry ? 1 : 2" class="text-center">No allergy information have been added.</td></tr>
+      </ng-template>
+    </p-table>
+  </form>
+  }
+</div>
+
+<!-- Section 2: Medical History (History tab's PastHistory + Visits grids, moved in) -->
+<div class="eh-section-card">
+  <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('medicalHistory')">
+    <sympl-icon [name]="sectionExpanded.medicalHistory ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('medicalHistory')" [attr.data-testid]="testIds.medicalHistoryChevron"></sympl-icon>
+    <header class="heading-small">Medical History</header>
+  </div>
+  @if (sectionExpanded.medicalHistory) {
+  <!-- Past History (two dictionary columns) -->
+  <form [formGroup]="theForm">
+    <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
+      <header class="heading-xsmall">History</header>
+      @if (!isInquiry) {
+      <sympl-secondary-button size="sm" type="button" text="Add history" icon="si-plus" [disabled]="isInquiry || isGridInvalid('PastHistory')" (click)="addRow('PastHistory')" [attr.data-testid]="testIds.addPastHistoryBtn"></sympl-secondary-button>
+      }
+    </div>
+    <p-table [value]="getArray('PastHistory').controls" formArrayName="PastHistory" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr><th>Existing / past conditions</th><th>Restrictions</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row let-i="rowIndex">
+        <tr [formGroupName]="i">
+          <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthPastHistory" formControlName="PastHistory" fieldLabelText="Existing / past conditions" [readonly]="isInquiry" [attr.data-testid]="testIds.pastHistory + '-' + i"></cm-dictionary></td>
+          <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthRestrictions" formControlName="Restriction" fieldLabelText="Restrictions" [readonly]="isInquiry" [attr.data-testid]="testIds.restriction + '-' + i"></cm-dictionary></td>
+          @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_PastHistory' + i" [items]="getRowMenuItems('PastHistory')" (selected)="onRowMenuSelected($event.detail, 'PastHistory', i)" [attr.data-testid]="testIds.symplQuickMenu3 + '-' + ('contextMenuSelector_PastHistory' + i)"></sympl-quick-menu></td>}
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 2 : 3" class="text-center">No historical conditions have been added.</td></tr></ng-template>
+    </p-table>
+  </form>
+
+  <!-- Visits -->
+  <form [formGroup]="theForm">
+    <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
+      <header class="heading-xsmall">Visit</header>
+      @if (!isInquiry) {
+      <sympl-secondary-button size="sm" type="button" text="Add visit" icon="si-plus" [disabled]="isInquiry || isGridInvalid('Visits')" (click)="addRow('Visits')" [attr.data-testid]="testIds.addVisitBtn"></sympl-secondary-button>
+      }
+    </div>
+    <p-table [value]="getArray('Visits').controls" formArrayName="Visits" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr><th>Visit</th><th>Date</th><th>Disposition</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row let-i="rowIndex">
+        <tr [formGroupName]="i">
+          <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthVisit" formControlName="Visit" fieldLabelText="Visit" [readonly]="isInquiry" [attr.data-testid]="testIds.visit + '-' + i"></cm-dictionary></td>
+          <td class="p-2 form-icon-wrapper">
+            <cm-date
+              formControlName="DateOfVisit"
+              [readonly]="isInquiry"
+              [currentDateError]="validationError(row?.get('DateOfVisit'), 'Date')"
+              [cmclass]="hasError(row?.get('DateOfVisit')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.dateOfVisit + '-' + i"
+            ></cm-date>
+            @if (hasError(row?.get('DateOfVisit'))) {
+            <span class="text-invalid pt-1">{{ validationError(row?.get('DateOfVisit'), 'Date') }}</span>
+            }
+          </td>
+          <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthDisposition" formControlName="Disposition" fieldLabelText="Disposition" [readonly]="isInquiry" [attr.data-testid]="testIds.disposition + '-' + i"></cm-dictionary></td>
+          @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Visits' + i" [items]="getRowMenuItems('Visits')" (selected)="onRowMenuSelected($event.detail, 'Visits', i)" [attr.data-testid]="testIds.symplQuickMenu4 + '-' + ('contextMenuSelector_Visits' + i)"></sympl-quick-menu></td>}
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 3 : 4" class="text-center">No visit information have been added.</td></tr></ng-template>
+    </p-table>
+  </form>
+  }
+</div>
+
+<!-- Section 3: Health risk (Risks grid, moved in from Immunizations & Testing tab) -->
+<div class="eh-section-card">
+  <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('healthRisk')">
+    <sympl-icon [name]="sectionExpanded.healthRisk ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('healthRisk')" [attr.data-testid]="testIds.healthRiskChevron"></sympl-icon>
+    <header class="heading-small">Health risk</header>
+  </div>
+  @if (sectionExpanded.healthRisk) {
+  <form [formGroup]="theForm">
+    <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
+      <header class="heading-xsmall">Risk</header>
+      @if (!isInquiry) {
+      <sympl-secondary-button size="sm" type="button" text="Add risk" icon="si-plus" [disabled]="isInquiry || isGridInvalid('Risks')" (click)="addRow('Risks')" [attr.data-testid]="testIds.addRiskBtn"></sympl-secondary-button>
+      }
+    </div>
+    <p-table [value]="getArray('Risks').controls" formArrayName="Risks" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr><th>Risk</th><th>Start Date</th><th>End Date</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row let-i="rowIndex">
+        <tr [formGroupName]="i">
+          <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthRisk" formControlName="Risk" fieldLabelText="Risk" [readonly]="isInquiry" [attr.data-testid]="testIds.risk + '-' + i"></cm-dictionary></td>
+          <td class="p-2 form-icon-wrapper">
+            <cm-date
+              formControlName="DateRiskStarts"
+              [readonly]="isInquiry"
+              [currentDateError]="validationError(row?.get('DateRiskStarts'), 'Start Date')"
+              [cmclass]="hasError(row?.get('DateRiskStarts')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.dateRiskStarts + '-' + i"
+            ></cm-date>
+            @if (hasError(row?.get('DateRiskStarts'))) {
+            <span class="text-invalid pt-1">{{ validationError(row?.get('DateRiskStarts'), 'Start Date') }}</span>
+            }
+          </td>
+          <td class="p-2 form-icon-wrapper">
+            <cm-date
+              formControlName="DateRiskEnds"
+              [readonly]="isInquiry"
+              [currentDateError]="validationError(row?.get('DateRiskEnds'), 'End Date')"
+              [cmclass]="hasError(row?.get('DateRiskEnds')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.dateRiskEnds + '-' + i"
+            ></cm-date>
+            @if (row?.hasError('dateRangeInvalid')) {
+            <span class="text-invalid pt-1">{{ row.errors['dateRangeInvalid'] }}</span>
+            }
+            @if (hasError(row?.get('DateRiskEnds'))) {
+            <span class="text-invalid pt-1">{{ validationError(row?.get('DateRiskEnds'), 'End Date') }}</span>
+            }
+          </td>
+          @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Risks' + i" [items]="getRowMenuItems('Risks')" (selected)="onRowMenuSelected($event.detail, 'Risks', i)" [attr.data-testid]="testIds.symplQuickMenu5 + '-' + ('contextMenuSelector_Risks' + i)"></sympl-quick-menu></td>}
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 3 : 4" class="text-center">No risk information have been added.</td></tr></ng-template>
+    </p-table>
+  </form>
+  }
+</div>

@@ -15,6 +15,11 @@ export class PatientLookupOptions {
   SearchByQMNumber?: boolean;
   EventLabel?: string;
   RequireEpisode?: boolean;
+  /**
+   * For ClickAction 'reportEpisodeLookup': lets the lookup report the selected encounter straight back
+   * (with no episode) instead of blocking with "No episode available" when the encounter has none.
+   */
+  AllowNoEpisode?: boolean;
 }
 
 export class CMFunction {
@@ -393,6 +398,35 @@ export class CMFunctionsTree {
       episodeOID: number
     ) => {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+
+  public static MedicalRecords: CMModuleFunction = {
+    IDEdit: MidasFunctions.MRE,
+    IDView: MidasFunctions.MRI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/qualitymanagement/medical-records/',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 9999,
+    GlobalReference: ['MIDFOC'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
   // BLOOD BANK (Clinical Data Management group; QM arity/order — patientOID before encounterOID)
@@ -1004,8 +1038,9 @@ export class CMFunctionsTree {
   // System Management Functions
   public static ReviewCriteriaAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.CSA,
+    IDView: MidasFunctions.CS,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/system-management/',
+    DefaultRoute: 'case-management-settings/reviewCriteriaAssignment',
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.CSA],
@@ -1019,7 +1054,7 @@ export class CMFunctionsTree {
   public static SystemRuleFunctionDefinition: CMModuleFunction = {
     IDEdit: MidasFunctions.SRF,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/hcm-maintenance/',
+    DefaultRoute: '/case-management-settings/systemRuleFunctionDefinition',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.SRF],
     GetPillKey: (functionCode: MidasFunctions) => {
@@ -1062,10 +1097,10 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-  public static CRStaffWorkAssignmentDefinition: CMModuleFunction = {
+  public static ConcurrentReviewStaffAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.URSD,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/system-management/',
+    DefaultRoute: '/case-management-settings/concurrentReviewStaffAssignment/',
     // Cache specific nodes (hardcoded)
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.URSD],
@@ -1118,6 +1153,23 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+  public static DataScan: CMModuleFunction = {
+    IDEdit: MidasFunctions.URCES,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/case-management-settings/dataScan/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.URCES],
+    // AB#1753080: Always return the primary function code to ensure a single pill key
+    // regardless of which tab (Critical Events/Missing Data) is active. Returning the
+    // passed functionCode caused duplicate pills when switching tabs and navigating away.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return MidasFunctions.URCES;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static Dashboards: CMModuleFunction = {
     IDEdit: MidasFunctions.DBM,
     FeatureLevel: FeatureLevel.System,
@@ -1132,23 +1184,23 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-  public static HcmMaintenance: CMModuleFunction = {
-    IDEdit: MidasFunctions.URCES,
-    FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/hcm-maintenance/',
-    MidFMNumber: 1,
-    GlobalReference: [MidasFunctions.URCES],
-    GetPillKey: (functionCode: MidasFunctions) => {
-      return functionCode;
-    },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
-      return [baseRoute, functionCode];
-    },
-  };
+  // public static caseManagementSettings: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.URSD,
+  //   FeatureLevel: FeatureLevel.System,
+  //   DefaultRoute: '/case-management/',
+  //   MidFMNumber: 1,
+  //   GlobalReference: [MidasFunctions.URSD],
+  //   GetPillKey: (functionCode: MidasFunctions) => {
+  //     return functionCode;
+  //   },
+  //   GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+  //     return [baseRoute, functionCode];
+  //   },
+  // };
   public static CommonTemplateDefinition: CMModuleFunction = {
     IDEdit: MidasFunctions.URET,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/hcm-maintenance/Common-definition',
+    DefaultRoute: '/case-management-settings/commentsTemplateDefinition/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.URET],
     GetPillKey: (functionCode: MidasFunctions) => {
@@ -1713,6 +1765,27 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Medical Records Entry',
+      FunctionCode: MidasFunctions.MRE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ShowFacilitySearch: true,
+        HideEventNumberField: false,
+      },
+    },
+    {
+      DisplayName: 'Medical Records Inquiry',
+      FunctionCode: MidasFunctions.MRI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+        ShowFacilitySearch: true,
+        HideEventNumberField: false,
+      },
+    },
+    {
       DisplayName: 'Neonatal Entry',
       FunctionCode: MidasFunctions.NNE,
       ClickAction: 'openPatientLookup',
@@ -1959,7 +2032,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.RSPRE,
       DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.SR,
@@ -2049,28 +2121,54 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Criteria Review Assignment',
+      DisplayName: 'Review Criteria Assignment',
       FunctionCode: MidasFunctions.CSA,
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
-      DisplayName: 'Rule Function Definition',
+      // Read-only counterpart of CSA (see CMFunctionsTree.ReviewCriteriaAssignment.IDView) - not
+      // a separate menu entry, just needed here so isFunctionSupported(CS) returns true when
+      // Navigation retries "Open as Read-Only" into this code.
+      DisplayName: 'Review Criteria Assignment',
+      FunctionCode: MidasFunctions.CS,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'System Rule Function Definition',
       FunctionCode: MidasFunctions.SRF,
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Assign Concurrent Reviews',
       FunctionCode: MidasFunctions.URS,
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
-      DisplayName: 'Define Concurrent Review Assignments',
+      DisplayName: 'Concurrent Review Staff Assignment',
       FunctionCode: MidasFunctions.URSD,
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
+      // Keep menu item visible if user has access to ANY of the 5 sub-modules (tabs).
+      // Only hidden when access to all five is absent.
+      accessFunctionCodes: [
+        MidasFunctions.URS,
+        MidasFunctions.URP,
+        MidasFunctions.URSR,
+        MidasFunctions.URPR,
+      ],
+    },
+    {
+      DisplayName: 'Comments Template Definition',
+      FunctionCode: MidasFunctions.URET,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Data Scans',
+      FunctionCode: MidasFunctions.URCES,
+      ClickAction: 'openDefaultRouteFunction',
+      // Keep menu item visible if user has access to EITHER sub-scan (tab). DataScanComponent
+      // already hides the specific tab whose own code (URCES/URMDS) is unchecked - only hide this
+      // menu entry once access to both is absent.
+      accessFunctionCodes: [MidasFunctions.URCES, MidasFunctions.URMDS],
     },
     {
       DisplayName: 'Reassign Pending Concurrent Reviews',
@@ -2096,17 +2194,11 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'HCM Maintenance',
+      DisplayName: 'Case Management Settings',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [
-        MidasFunctions.URET,
-        MidasFunctions.URMDS,
-        MidasFunctions.CSA,
-        MidasFunctions.SRF,
-        MidasFunctions.URSD,
-      ],
-      inDevelopmentStatus: EnvironmentType.Development,
+      // AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF, MidasFunctions.URSD],
+      // inDevelopmentStatus: EnvironmentType.Development
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
@@ -2337,6 +2429,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.QARI,
+          },
+          {
+            FunctionCode: MidasFunctions.MRE,
+          },
+          {
+            FunctionCode: MidasFunctions.MRI,
           },
         ],
         columnSection: 1,
@@ -2587,30 +2685,33 @@ export class CareManagementFunctions {
       },
       {
         FunctionCode: MidasFunctions.CSA,
-        DisplayName: 'Hospital Case Management',
+        DisplayName: 'Case Management Settings',
         icon: 'si-briefcase',
         SubMenus: [
-          {
-            FunctionCode: MidasFunctions.CSA,
-          },
-          {
-            FunctionCode: MidasFunctions.SRF,
-          },
-          {
-            FunctionCode: MidasFunctions.URS,
-          },
           {
             FunctionCode: MidasFunctions.URSD,
           },
           {
-            FunctionCode: MidasFunctions.URP,
+            FunctionCode: MidasFunctions.CSA,
           },
           {
-            FunctionCode: MidasFunctions.URSR,
+            FunctionCode: MidasFunctions.URCES,
           },
           {
-            FunctionCode: MidasFunctions.URPR,
+            FunctionCode: MidasFunctions.URET,
           },
+          {
+            FunctionCode: MidasFunctions.SRF,
+          },
+          // {
+          //   FunctionCode: MidasFunctions.URP,
+          // },
+          // {
+          //   FunctionCode: MidasFunctions.URSR,
+          // },
+          // {
+          //   FunctionCode: MidasFunctions.URPR,
+          // },
         ],
       },
       {
@@ -2634,7 +2735,13 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [
+              MidasFunctions.URET,
+              MidasFunctions.URMDS,
+              MidasFunctions.URMDS,
+              MidasFunctions.CSA,
+              MidasFunctions.SRF,
+            ],
           },
         ],
       },
