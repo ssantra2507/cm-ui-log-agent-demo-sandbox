@@ -617,6 +617,11 @@ export enum DictionaryEnum {
   SNOMEDHierarchy = 'SNOMEDHierarchy_2199',
   SpcChartTypes = 'SpcChartTypes_2076',
   Specialties = 'Specialties_4',
+  // Column Collection editor (17.10) "Collection fields" picker (`cm-dictionarymultr`, `SQLReporting/ColumnCollections.vb`
+  // `SQLCCColumn1Load`). Promoted to a real member, same as `CareManagementDocuments`/`DocumentFunctions` above —
+  // left inside the "keep in sync with mmEnum.mac" comment block below, `dictionaryList[dictionary]` resolves it to
+  // `undefined`, `DictNum` is dropped by `JSON.stringify`, and the lookup silently returns nothing with no error.
+  SQLCCColumn1 = 'SQLCCColumn1',
   SQLStructures = 'SQLStructures_2071',
   StandardUtcOffsetHours = 'StandardUtcOffsetHours_2200',
   StateAbbreviations = 'StateAbbreviations_163',

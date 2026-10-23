@@ -89,77 +89,43 @@
       }
     </div>
 
-    <div class="collection-fields pt-3">
-      <label class="field-label" for="rdeCollectionFieldSearch">Collection fields</label>
-      <!-- Same gate again: the column list is primed from the child table. -->
-      <input
-        id="rdeCollectionFieldSearch"
-        type="text"
-        class="form-control"
-        [placeholder]="child() ? 'Search fields...' : 'Select child table first'"
-        [disabled]="fieldsDisabled()"
-        [value]="search()"
-        [attr.data-testid]="testIds.fieldSearch"
-        (input)="onSearch($event)"
-      />
-
-      <!-- ONE list, per the design: the box shows what is SELECTED, headed by its count, and typing in the
-           search above turns it into the add-list. Two side-by-side Available / Selected panes were my own
-           invention and are not what the design does. -->
-      <div class="field-box">
-        @if (searching()) {
-          <div class="pane-header">{{ availableFields().length }} matching</div>
-          <div class="pane-body">
-            @if (loadingFields()) {
-              <p class="pane-empty">Loading fields…</p>
-            } @else {
-              @for (option of availableFields(); track option.oid) {
-                <button
-                  type="button"
-                  class="field-row d-flex align-items-center justify-content-between"
-                  [disabled]="fieldsDisabled()"
-                  [attr.data-testid]="testIds.field + '-' + option.oid"
-                  (click)="addField(option)"
-                >
-                  <span class="text-truncate" [title]="option.name">{{ option.name }}</span>
-                  <sympl-icon name="si-plus" size="sm" aria-hidden="true"></sympl-icon>
-                </button>
-              } @empty {
-                <p class="pane-empty">No matching fields</p>
-              }
-            }
-          </div>
-        } @else {
-          <div class="pane-header">{{ chosen().length }} selected</div>
-          <div class="pane-body" [attr.data-testid]="testIds.chosen">
-            @for (entry of chosen(); track entry.column.oid) {
-              <div class="field-row d-flex align-items-center justify-content-between">
-                <span class="text-truncate" [title]="entry.column.name">
-                  {{ entry.column.name }}
-                  <!-- A link column carries indirect fields; legacy seeds the first one automatically. -->
-                  @if (fieldDetail(entry)) {
-                    <span class="field-detail">{{ fieldDetail(entry) }}</span>
-                  }
-                </span>
-                @if (!readOnly()) {
-                  <button
-                    type="button"
-                    class="icon-action"
-                    [attr.aria-label]="'Remove ' + entry.column.name"
-                    (click)="removeField(entry.column)"
-                  >
-                    <sympl-icon name="si-x" size="sm" aria-hidden="true"></sympl-icon>
-                  </button>
-                }
-              </div>
-            } @empty {
-              <p class="pane-empty">
-                {{ child() ? 'Search above to add fields' : 'Select a child table first' }}
-              </p>
-            }
-          </div>
-        }
+    <!-- Collection fields: `cm-dictionarymultr` — the same reactive-forms dictionary-multi control the
+         Indicator field uses (`indicator-graph.component.html`) — over `Dictionary.SQLCCColumn1`, which
+         `loadFields()` primes for the current child table. -->
+    <div class="collection-fields pt-3" [formGroup]="fieldsForm">
+      <div formArrayName="fields" class="dict-container" [attr.data-testid]="testIds.fieldSearch">
+        <label class="pb-1 field-label">Collection fields</label>
+        <cm-dictionarymultr
+          dictionary="SQLCCColumn1"
+          fgName="fields"
+          [parentArray]="fieldsParentArray"
+          [templateItem]="fieldsTemplateItem"
+          [disabled]="fieldsDisabled()"
+          fieldLabelText="Collection fields"
+          lookuptitle="Collection fields"
+          (changed)="onFieldsChanged($event)"
+        ></cm-dictionarymultr>
       </div>
+
+      <!-- Same `duplicates` presentation as the Indicator field (`indicator-graph.component.html`); blocks
+           Save via `canSave()` until the duplicate row is fixed. -->
+      @if (fieldsHaveDuplicates()) {
+        <p class="text-invalid pt-2 field-error">Duplicate entries found</p>
+      }
+
+      <!-- A link column carries indirect fields; legacy seeds the first one automatically. The control above
+           has no per-row slot for this, so it is called out separately rather than silently dropped. -->
+      @if (loadingFields()) {
+        <p class="pane-empty">Loading fields…</p>
+      } @else {
+        <div [attr.data-testid]="testIds.chosen">
+          @for (entry of chosen(); track entry.column.oid) {
+            @if (fieldDetail(entry)) {
+              <p class="field-detail-note">{{ entry.column.name }}<span class="field-detail">{{ fieldDetail(entry) }}</span></p>
+            }
+          }
+        </div>
+      }
     </div>
 
     @if (errorMessage()) {
