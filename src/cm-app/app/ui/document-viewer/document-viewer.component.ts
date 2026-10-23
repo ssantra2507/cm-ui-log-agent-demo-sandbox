@@ -119,6 +119,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
   public isDocTypeWordDocument: boolean = false;
+  // Legacy hides Add to Document List for definition Generate (no tracking data, WordDocumentPreview.vb:366)
+  public isDefinitionPreview: boolean = false;
   type: string = 'not-scheduled';
   buttonsDisabled: boolean;
   @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
@@ -501,6 +503,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   /** Document Definition editor (17.18): post D7 with the in-memory document from localStorage, then follow its job. */
   private startDefinitionJob(userId: number): void {
     const params = this.route.snapshot.queryParamMap;
+    this.isDefinitionPreview = true;
     this.documentName = params.get('name');
     this.functionCode = params.get('functionCode');
     this.outputOption = params.get('outputOption') || null;
