@@ -1619,13 +1619,17 @@ export class ReportingService {
   }
 
   /**
-   * Prime the Data Column lookup for the chosen child table, then read it
-   * (`SQLCCColumn1Load` -> `Dictionary.SQLCCColumn1`). `tableOid` is the child table's dictionary OID.
+   * Prime the Data Column session dictionary for the chosen child table (`SQLCCColumn1Load` ->
+   * `Dictionary.SQLCCColumn1`), WITHOUT reading it — unlike the other `SQLCC*` primes, nothing here needs
+   * the list immediately: the Collection fields picker (`cm-dictionarymultr`) reads `Dictionary.SQLCCColumn1`
+   * itself, on demand, only once the user opens its search icon. Priming is session-scoped (CF-015) so it
+   * only has to run once per child table, not on every read. `tableOid` is the child table's dictionary OID.
    */
-  public loadCollectionColumns(tableOid: number): Observable<SqlccLookupTerm[]> {
-    return this.httpClient
-      .post<boolean>(`${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCColumn1Load/${tableOid ?? 0}`, null)
-      .pipe(switchMap(() => this.lookupSqlccTerms(Dictionary.SQLCCColumn1)));
+  public primeCollectionColumns(tableOid: number): Observable<boolean> {
+    return this.httpClient.post<boolean>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCColumn1Load/${tableOid ?? 0}`,
+      null
+    );
   }
 
   /**
@@ -1770,12 +1774,19 @@ export class ReportingService {
 
   // ---- Document Definition editor (17.18), D1-D11 on ReporTrackController, every one RPTRK-gated (D9 RTKR).
 
-  /** D1 — the document wrapper WITHOUT a lock (U-5) plus its concurrency token. */
-  public getDocumentDefinition(name: string): Observable<DocumentDefinitionLoadResult> {
+  /**
+   * Load a document definition for EDITING (D1, `RPTRK`). With `inquiryMode` false this IS the lock acquisition —
+   * `DocumentGet` places the MIDAS+ lock and returns it as `LockID`, with any contention text on `LockMessage`
+   * (same contract as `ReporTrackReportGetByName` used by Report Definition). A null document means no document
+   * of that name exists.
+   */
+  public getDocumentDefinition(name: string, inquiryMode = false): Observable<DocumentDefinitionLoadResult> {
+    const params = new HttpParams().set('inquiryMode', String(!!inquiryMode));
     return this.httpClient.get<DocumentDefinitionLoadResult>(
       `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentDefinitionGet/${encodeURIComponent(
         (name ?? '').trim()
-      )}`
+      )}`,
+      { params }
     );
   }
 

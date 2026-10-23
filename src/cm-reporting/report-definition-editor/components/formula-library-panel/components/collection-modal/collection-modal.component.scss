@@ -41,81 +41,25 @@
     margin-bottom: 0.25rem;
   }
 
-  // The single field list: search above, one bordered box below. The border lives on the box so the grey
-  // header and the rows share one outline, as the design draws it.
-  .field-box {
-    margin-top: 0.5rem;
-  }
-
-  // Grey count band over the list, mirroring the field picker's pane headers so the dialogs read the same.
-  .pane-header {
-    @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
-    padding: 0.375rem 0.5rem;
-    background: var(--alloy-alias-color-background-subtle, #e0e3e7);
-    @include border(--alloy-alias-color-border-subtle);
-    border-bottom: 0;
-    border-radius: 0.25rem 0.25rem 0 0;
-  }
-
-  // Tall enough to show the design's list without the dialog growing — the body height is what keeps the
-  // modal a fixed size whether a collection has two fields or twenty.
-  .pane-body {
-    height: 13rem;
-    overflow-y: auto;
-    @include border(--alloy-alias-color-border-subtle);
-    border-radius: 0 0 0.25rem 0.25rem;
-  }
-
   .pane-empty {
     @include typography-content('bodysm', --alloy-alias-color-text-subtle);
     margin: 0;
-    padding: 0.5rem;
+    padding: 0.5rem 0 0;
   }
 
-  // Whole row is the hit target, as in the Functions list — a text-only link would be a smaller target for
-  // the same action.
-  .field-row {
+  // One line per link column that carries an indirect field — `cm-dictionarymultr` has no per-row slot for
+  // this, so it is called out underneath instead.
+  .field-detail-note {
     @include typography-content('bodysm', --alloy-alias-color-text-default);
-    width: 100%;
-    gap: 0.5rem;
-    padding: 0.25rem 0.5rem;
-    border: 0;
-    background: none;
-    text-align: left;
-
-    &:hover:not(:disabled) {
-      background: var(--alloy-alias-color-background-subtle, #e0e3e7);
-    }
-
-    &:disabled {
-      cursor: default;
-      opacity: 0.5;
-    }
+    margin: 0.25rem 0 0;
   }
 
-  // The indirect field(s) of a link column — secondary to the column name, so subtle and parenthesised.
+  // Secondary to the column name, so subtle and em-dashed.
   .field-detail {
     @include typography-content('bodysm', --alloy-alias-color-text-subtle);
 
     &::before {
       content: ' — ';
-    }
-  }
-
-  // No `color` here: `sympl-icon` paints a masked `::before` background and ignores inherited colour.
-  .icon-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    padding: 0.125rem;
-    border: 0;
-    border-radius: 0.25rem;
-    background: none;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--alloy-alias-color-background-default, #fff);
     }
   }
 

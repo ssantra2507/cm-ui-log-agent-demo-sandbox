@@ -10,10 +10,13 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/model/SymplDropdownOption.model';
+import { DictTerm } from 'projects/cm-midas-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
@@ -76,12 +79,14 @@ interface ChosenColumn {
  *    literal "Column Collection" where a formula's description would be (`FormulaLibrary.vb:1234`).
  *  - **Parent table is a real chooser.** Legacy pre-fills it read-only from the data sources the library was
  *    opened on; the design makes it a dropdown over those same sources, which is strictly more capable.
- *  - **Collection fields is a searchable list**, not legacy's two add-row grids.
+ *  - **Collection fields uses `cm-dictionarymultr`** — the same reactive-forms dictionary-multi control the
+ *    Indicator field uses, over `Dictionary.SQLCCColumn1` (the real dictionary `SQLCCColumn1Load` primes) —
+ *    not legacy's two add-row grids.
  */
 @Component({
   selector: 'cm-app-rde-collection-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './collection-modal.component.html',
   styleUrl: './collection-modal.component.scss',
@@ -91,6 +96,7 @@ export class CollectionModalComponent implements OnInit {
   private readonly modalService = inject(BsModalService);
   private readonly reportingService = inject(ReportingService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(UntypedFormBuilder);
 
   /** The collection being edited, already locked by the host; null for a new one. */
   collection: SqlccCollection | null = null;
@@ -112,9 +118,30 @@ export class CollectionModalComponent implements OnInit {
 
   readonly parentOptions = signal<SqlccLookupTerm[]>([]);
   readonly childOptions = signal<SqlccLookupTerm[]>([]);
-  readonly fieldOptions = signal<SqlccLookupTerm[]>([]);
 
-  readonly search = signal('');
+  /**
+   * `cm-dictionarymultr` needs a `[formGroup]` ancestor; `fields` is the `FormArray` it replaces with its
+   * own managed one on init (same as `indicators` in `indicator-graph.component.html`) — this group exists
+   * only to satisfy `formArrayName`, nothing here is read directly.
+   */
+  readonly fieldsForm = this.fb.group({ fields: this.fb.array([]) });
+  /** The shape of one empty row; its first key names the dictionary term control (`SQLCCColumn1Name` follows). */
+  readonly fieldsTemplateItem = { SQLCCColumn1: [''], SQLCCColumn1Name: '' };
+  /**
+   * Seeds `cm-dictionarymultr`'s rows. A plain field, not a signal or computed: the control only rebuilds
+   * when this REFERENCE changes, so it must stay stable across renders and only be reassigned at the same
+   * points `chosen` is reset or seeded.
+   */
+  fieldsParentArray: { SQLCCColumn1: DictTerm; SQLCCColumn1Name: string }[] = [];
+  /**
+   * Same `duplicates` rule as `CMValidators.noDuplicateValidator` gives the Indicator field's `indicators`
+   * array — recomputed from `cm-dictionarymultr`'s own `(changed)` payload rather than a `FormArray`
+   * validator, because the control REPLACES that array instance on init (`buildControl()`), which would
+   * leave a validator attached to our original, already-discarded control. Blocks Save while true, same as
+   * the Indicator field's `graphForm.invalid`.
+   */
+  readonly fieldsHaveDuplicates = signal(false);
+
   readonly loadingParents = signal(false);
   readonly loadingChildren = signal(false);
   readonly loadingFields = signal(false);
@@ -141,23 +168,11 @@ export class CollectionModalComponent implements OnInit {
    */
   readonly description = computed(() => 'Column collection');
 
-  /** Typing in the search turns the single list from "what is selected" into "what can be added". */
-  readonly searching = computed(() => this.search().trim().length > 0);
-
   /** Child is gated on a parent, fields on a child — legacy enables each only once the previous validates. */
   readonly childDisabled = computed(() => this.readOnly() || this.isEdit() || !this.parent() || this.loadingChildren());
   readonly fieldsDisabled = computed(() => this.readOnly() || !this.child() || this.loadingFields());
 
-  /** The chosen set is shown separately, so the picker lists only what is still available. */
-  readonly availableFields = computed(() => {
-    const taken = new Set(this.chosen().map((entry) => entry.column.oid));
-    const term = this.search().trim().toLowerCase();
-    return this.fieldOptions()
-      .filter((option) => !taken.has(option.oid))
-      .filter((option) => !term || option.name.toLowerCase().includes(term));
-  });
-
-  readonly canSave = computed(() => !this.saving() && !this.readOnly());
+  readonly canSave = computed(() => !this.saving() && !this.readOnly() && !this.fieldsHaveDuplicates());
 
   ngOnInit(): void {
     if (this.isEdit()) {
@@ -193,6 +208,7 @@ export class CollectionModalComponent implements OnInit {
         fields: (column.Fields ?? []).map((field) => ({ oid: field.Field?.OID ?? 0, name: field.Field?.Name ?? '' })),
       }))
     );
+    this.fieldsParentArray = CollectionModalComponent.toFieldsParentArray(this.chosen());
     // A non-empty LockMessage means "show it and go read-only", NOT "refuse" — legacy ignores the Boolean
     // from HandleLockInfo and lets the dialog open (`ColumnCollections.vb:752-754`).
     if (existing?.LockMessage) {
@@ -232,8 +248,9 @@ export class CollectionModalComponent implements OnInit {
     // Changing the parent invalidates everything downstream — legacy re-initialises the rest of the form.
     this.child.set(null);
     this.childOptions.set([]);
-    this.fieldOptions.set([]);
     this.chosen.set([]);
+    this.fieldsParentArray = [];
+    this.fieldsHaveDuplicates.set(false);
     this.errorMessage.set('');
 
     // KB reports prime the child list by the parent's OID, CSQL by its text (`ColumnCollections.vb:504-509`).
@@ -262,23 +279,26 @@ export class CollectionModalComponent implements OnInit {
     }
     this.child.set(term);
     this.chosen.set([]);
+    this.fieldsParentArray = [];
+    this.fieldsHaveDuplicates.set(false);
     this.errorMessage.set('');
     this.loadFields(term.oid);
   }
 
+  /**
+   * Primes the session's Data Column dictionary for this child table — the Collection fields picker
+   * (`cm-dictionarymultr`) reads `Dictionary.SQLCCColumn1` itself, only when its search icon is clicked, so
+   * nothing here fetches the list eagerly.
+   */
   private loadFields(childOid: number): void {
     this.loadingFields.set(true);
     this.reportingService
-      .loadCollectionColumns(childOid)
+      .primeCollectionColumns(childOid)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (terms) => {
-          this.loadingFields.set(false);
-          this.fieldOptions.set(terms);
-        },
+        next: () => this.loadingFields.set(false),
         error: () => {
           this.loadingFields.set(false);
-          this.fieldOptions.set([]);
           this.errorMessage.set('The collection field list could not be loaded.');
         },
       });
@@ -304,9 +324,6 @@ export class CollectionModalComponent implements OnInit {
     }
     this.errorMessage.set('');
     this.chosen.update((entries) => [...entries, { column: term, fields: [] }]);
-    // Clearing the search returns the box to the selected list, so the addition is immediately visible —
-    // otherwise the row just vanishes from the match list with no confirmation.
-    this.search.set('');
 
     if (!isLinkColumn(term.name, this.reportSqlType)) {
       return;
@@ -346,6 +363,28 @@ export class CollectionModalComponent implements OnInit {
     return entry.fields.map((field) => field.name).join(', ');
   }
 
+  /**
+   * `cm-dictionarymultr` emits its whole `FormArray` value on every pick/clear/delete — one row per slot,
+   * the trailing one always empty. Reconcile that against `chosen`: anything no longer present was removed
+   * by the control itself (cleared or deleted), and anything new goes through `addField` so the LINK-column
+   * default-field fetch still runs. The control's own `ignoreList` keeps its MODAL picker from offering a
+   * field that is already chosen, but a row's own typeahead can still be retyped to match another row's
+   * value directly — `fieldsHaveDuplicates` catches that and blocks Save, same as the Indicator field.
+   */
+  onFieldsChanged(rows: { SQLCCColumn1?: DictTerm; SQLCCColumn1Name?: string }[]): void {
+    this.fieldsHaveDuplicates.set(CollectionModalComponent.hasDuplicateFields(rows));
+    const picked = (rows ?? []).filter((row) => (row?.SQLCCColumn1?.OID ?? 0) > 0);
+    const already = new Set(this.chosen().map((entry) => entry.column.oid));
+    const stillPicked = new Set(picked.map((row) => row.SQLCCColumn1?.OID ?? 0));
+    this.chosen.update((entries) => entries.filter((entry) => stillPicked.has(entry.column.oid)));
+    for (const row of picked) {
+      const oid = row.SQLCCColumn1?.OID ?? 0;
+      if (!already.has(oid)) {
+        this.addField({ oid, name: row.SQLCCColumn1?.Name ?? '' });
+      }
+    }
+  }
+
   // -------------------------------------------------------------------------------------------------
   // Name
   // -------------------------------------------------------------------------------------------------
@@ -358,10 +397,6 @@ export class CollectionModalComponent implements OnInit {
     const raw = CollectionModalComponent.valueOf(event);
     this.name.set(normalizeCollectionName(raw).slice(0, COLLECTION_NAME_MAX_LENGTH));
     this.errorMessage.set('');
-  }
-
-  onSearch(event: Event): void {
-    this.search.set(CollectionModalComponent.valueOf(event));
   }
 
   // -------------------------------------------------------------------------------------------------
@@ -439,6 +474,36 @@ export class CollectionModalComponent implements OnInit {
   /** Alloy's option shape is `{ key, text }`, not `{ value, label }`. */
   private static toOptions(terms: SqlccLookupTerm[]): ISymplDropdownOption[] {
     return terms.map((term) => ({ key: String(term.oid), text: term.name }));
+  }
+
+  /**
+   * Same `duplicates` rule as `CMValidators.noDuplicateValidator('SmarTrackRules')` on the Indicator
+   * field's `indicators` `FormArray` (`indicator-landing.component.ts`): true once any two rows carry the
+   * same OID.
+   */
+  private static hasDuplicateFields(rows: { SQLCCColumn1?: DictTerm }[]): boolean {
+    const seen = new Set<number>();
+    for (const row of rows ?? []) {
+      const oid = row?.SQLCCColumn1?.OID;
+      if (!oid) {
+        continue;
+      }
+      if (seen.has(oid)) {
+        return true;
+      }
+      seen.add(oid);
+    }
+    return false;
+  }
+
+  /** `cm-dictionarymultr`'s row shape, keyed by its `templateItem` (`SQLCCColumn1` / `SQLCCColumn1Name`). */
+  private static toFieldsParentArray(
+    entries: ChosenColumn[]
+  ): { SQLCCColumn1: DictTerm; SQLCCColumn1Name: string }[] {
+    return entries.map((entry) => ({
+      SQLCCColumn1: { OID: entry.column.oid, Name: entry.column.name },
+      SQLCCColumn1Name: entry.column.name,
+    }));
   }
 
   private static valueOf(event: Event): string {
