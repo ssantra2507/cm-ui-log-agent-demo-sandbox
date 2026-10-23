@@ -314,6 +314,10 @@ describe('DocumentViewerComponent', () => {
       expect(component.isDocTypeWordDocument).toBeFalse();
     });
 
+    it('should have default isDefinitionPreview as false', () => {
+      expect(component.isDefinitionPreview).toBeFalse();
+    });
+
     it('should have isComplianceEnabled as false', () => {
       expect(component.isComplianceEnabled).toBeFalse();
     });
@@ -3498,6 +3502,15 @@ describe('DocumentViewerComponent', () => {
 
       expect(component.friendlyName).toBeNull();
       expect(component.previewName).toBe('Draft');
+    });
+
+    it('should mark the viewer as a definition preview so Add to Document List is hidden', () => {
+      useDefinitionParams();
+      spyOn(localStorage, 'getItem').and.returnValue(JSON.stringify({ request: { Document: { Report: {} } }, reportStyle: 2 }));
+
+      (component as any).startDefinitionJob(5);
+
+      expect(component.isDefinitionPreview).toBeTrue();
     });
   });
 

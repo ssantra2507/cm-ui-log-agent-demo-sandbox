@@ -75,7 +75,7 @@
                 </div>
               </div>
               <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
-                @if (isDocTypeWordDocument && type !== 'scheduled') {<sympl-tertiary-button
+                @if (isDocTypeWordDocument && type !== 'scheduled' && !isDefinitionPreview) {<sympl-tertiary-button
                   icon="si-folder-open"
                   text="Add documents to the document list"
                   class="mirror-sympl-tools-menu"
