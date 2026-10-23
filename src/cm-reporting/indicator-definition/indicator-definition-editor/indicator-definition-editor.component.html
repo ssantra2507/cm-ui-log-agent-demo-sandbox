@@ -111,12 +111,15 @@
               <span class="idd-heading-name" [attr.data-testid]="testIds.headingName">{{ headerName }}</span>
               @if (isSaved) {
                 <sympl-tag size="md" severity="draft" [text]="typeLabel()" [attr.data-testid]="testIds.headingType"></sympl-tag>
-                <sympl-tag
-                  size="md"
-                  [severity]="isActive ? 'success' : 'draft'"
-                  [text]="isActive ? 'Active' : 'Inactive'"
-                  [attr.data-testid]="testIds.headingStatus"
-                ></sympl-tag>
+                <!-- Rate and Manual Entry carry no Active flag, so they have no status. -->
+                @if (shows('Active')) {
+                  <sympl-tag
+                    size="md"
+                    [severity]="isActive ? 'success' : 'draft'"
+                    [text]="isActive ? 'Active' : 'Inactive'"
+                    [attr.data-testid]="testIds.headingStatus"
+                  ></sympl-tag>
+                }
                 @if (headerCode) {
                   <span class="idd-heading-separator">&middot;</span>
                   <span class="idd-heading-label">Code</span>
@@ -539,7 +542,7 @@
                     type="button"
                     class="idd-op-option"
                     [class.idd-op-option--selected]="row.get('op')?.value === op"
-                    [disabled]="isInquiryMode || i === 0"
+                    [disabled]="isInquiryMode"
                     [attr.data-testid]="testIds[key] + '-op-' + i + '-' + (op === '+' ? 'plus' : 'minus')"
                     (click)="setGridOp(row, op)"
                   >
@@ -611,8 +614,7 @@
     </div>
     @if (key === 'numerator' && numeratorError; as err) {
       <div class="d-block hasTexError text-invalid mt-2 px-3 pb-3" [attr.data-testid]="testIds.numeratorError">{{ err }}</div>
-    }
-  </div>
+    }  </div>
 </ng-template>
 
 <ng-template #displaySymbol>

@@ -172,6 +172,20 @@ export class IndicatorDefinitionLandingComponent
     this.capped() ? `Showing the first ${this.total()} indicators. Refine the search to see the rest.` : ''
   );
 
+  /** One chip per applied filter (`filterType` / `filterStatus`, not the popover's draft). */
+  protected readonly activeFilters = computed(() => {
+    const chips: { id: 'type' | 'status'; text: string }[] = [];
+    const type = this.typeOptions.find((o) => o.key === this.filterType());
+    if (this.filterType() && type) {
+      chips.push({ id: 'type', text: `Type: ${type.text}` });
+    }
+    const status = this.statusOptions.find((o) => o.key === this.filterStatus());
+    if (this.filterStatus() && status) {
+      chips.push({ id: 'status', text: `Status: ${status.text}` });
+    }
+    return chips;
+  });
+
   /** Shown only for a narrowed list (a search term or a filter), never for the full unfiltered list. */
   protected readonly resultCount = computed(() => {
     const narrowed = !!this.searchTerm().trim() || !!this.filterType() || !!this.filterStatus();
@@ -443,6 +457,27 @@ export class IndicatorDefinitionLandingComponent
     this.filterType.set(this.draftType());
     this.filterStatus.set(this.draftStatus());
     this.loadList(1);
+  }
+
+  /** Removes one applied filter from its chip: a new lookup from page 1. */
+  protected removeFilter(id: 'type' | 'status'): void {
+    (id === 'type' ? this.filterType : this.filterStatus).set('');
+    this.syncDrafts();
+    this.loadList(1);
+  }
+
+  /** "Clear all" on the chips row: drops both applied filters at once (one re-query). */
+  protected clearAppliedFilters(): void {
+    this.filterType.set('');
+    this.filterStatus.set('');
+    this.syncDrafts();
+    this.loadList(1);
+  }
+
+  /** Keeps an open popover's draft in step with what is applied. */
+  private syncDrafts(): void {
+    this.draftType.set(this.filterType());
+    this.draftStatus.set(this.filterStatus());
   }
 
   private filterValue(event: Event): string {

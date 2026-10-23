@@ -343,6 +343,8 @@ export class SidebarCommentsService {
 
   readonly #showSmarTrackDefinitionSidebar = new BehaviorSubject<boolean>(false);
 
+  #smartrackDefinitionCloseBlocked = false;
+
   readonly #smartrackDefinitionDetails = new BehaviorSubject<SmarTrackDefinitionSidebarDetails | null>(null);
 
   readonly #smartrackDefinitionAction = new Subject<SmarTrackDefinitionSidebarAction>();
@@ -689,6 +691,17 @@ export class SidebarCommentsService {
 
   getSmarTrackDefinitionDetails(): Observable<SmarTrackDefinitionSidebarDetails | null> {
     return this.#smartrackDefinitionDetails.asObservable();
+  }
+
+  /** True while the Indicator Definition Settings panel is open with an error showing. Lets callers outside the
+   * editor (the header's Favorites/Notifications toggler) refuse to swap the panel away, the same way the
+   * panel's own close is refused. */
+  isSmarTrackDefinitionSettingsBlocked(): boolean {
+    return this.#showSmarTrackDefinitionSidebar.value && this.#smartrackDefinitionCloseBlocked;
+  }
+
+  setSmarTrackDefinitionCloseBlocked(blocked: boolean): void {
+    this.#smartrackDefinitionCloseBlocked = blocked;
   }
 
   setSmarTrackDefinitionDetails(details: SmarTrackDefinitionSidebarDetails | null): void {

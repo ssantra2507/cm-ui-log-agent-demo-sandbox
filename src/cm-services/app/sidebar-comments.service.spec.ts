@@ -574,6 +574,17 @@ describe('SidebarCommentsService', () => {
     });
   });
 
+    describe('isIndicatorDefinitionSettingsBlocked', () => {
+      it('should be true only while the sidebar is open and flagged blocked', () => {
+        service.setIndicatorDefinitionCloseBlocked(true);
+        expect(service.isIndicatorDefinitionSettingsBlocked()).toBeFalse();
+        service.setIndicatorDefinitionSidebarStatus(true);
+        expect(service.isIndicatorDefinitionSettingsBlocked()).toBeTrue();
+        service.setIndicatorDefinitionCloseBlocked(false);
+        expect(service.isIndicatorDefinitionSettingsBlocked()).toBeFalse();
+      });
+    });
+
     describe('independence from graph sidebar', () => {
       it('should not affect graph sidebar when profile sidebar is toggled', (done) => {
         service.setGraphScheduleSidebarStatus(true);

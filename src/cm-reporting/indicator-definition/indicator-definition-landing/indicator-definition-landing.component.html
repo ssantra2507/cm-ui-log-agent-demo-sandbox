@@ -89,6 +89,27 @@
     }
   </div>
 
+  <!-- Applied filters: one removable chip per active filter, plus Clear all. -->
+  @if (activeFilters().length) {
+  <div activeFilters class="active-filters" aria-label="Active filters" [attr.data-testid]="testIds.activeFilters">
+    <span class="active-filters-label">Active filters:</span>
+    @for (chip of activeFilters(); track chip.id) {
+    <sympl-chip
+      size="sm"
+      [text]="chip.text"
+      [attr.data-testid]="testIds.activeFilterChipPrefix + chip.id"
+      (dismiss)="removeFilter(chip.id)"
+    ></sympl-chip>
+    }
+    <sympl-tertiary-button
+      text="Clear all"
+      size="sm"
+      [attr.data-testid]="testIds.activeFiltersClearBtn"
+      (click)="clearAppliedFilters()"
+    ></sympl-tertiary-button>
+  </div>
+  }
+
   <!-- 15.10a Create ▾, moved unchanged into the toolbar slot (engg-task D-12). -->
   <ng-container toolbarActions>
     <sympl-primary-button
