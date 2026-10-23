@@ -263,6 +263,11 @@
       width: max-content;
     }
 
+    // Alloy tints the whole option on hover; drop the background (as report-quick-menu.component.scss:30).
+    ::ng-deep .sympl-radio:hover {
+      background: none !important;
+    }
+
     ::ng-deep .sympl-radio-group-button {
       margin: 0 !important;
       vertical-align: middle;
