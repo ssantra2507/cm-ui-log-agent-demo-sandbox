@@ -46,6 +46,7 @@ export class ReportCalendarComponent implements OnDestroy {
   readonly dateRange = input<DateRange | null>(null);
   readonly externalSidebarOpen = input<boolean>(false);
   readonly reportDeleted = output<SidebarReportDetail>();
+  readonly reportsDeleted = output<string[]>();
   readonly editReportClicked = output<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }>();
   readonly closeEditRequest = output<void>();
   @Output() stateChanged = new EventEmitter<CalendarStateSnapshot>();
@@ -587,13 +588,12 @@ export class ReportCalendarComponent implements OnDestroy {
   }
 
   onReportsDeleted(deletedOids: string[]): void {
-    // Remove deleted report instances from the reports array
-    this.reports.update(current => current.filter(r => !deletedOids.includes(r.oid)));
-    // Recalculate appointments to update recipient counts
-    this.appointments.set(this.transformReports(this.reports()));
-    // Repaint the scheduler to reflect changes
-    animationFrameScheduler.schedule(() => this.scheduler?.instance?.repaint());
-    this.emitStateChanged();
+    // Do NOT filter reports by oid here: for future/maintenance occurrences r.oid is the SHARED
+    // series OID (every recipient of an occurrence carries the identical oid), so filtering would
+    // drop ALL recipients of the occurrence — not just the deleted one. Mirror the table view
+    // instead: bubble the delete up so the parent refetches from the server (source of truth) and
+    // re-feeds reportData, which rebuilds the calendar via the reportDataEffect.
+    this.reportsDeleted.emit(deletedOids);
   }
 
   @ViewChild('filterOverlay') filterOverlay!: ElementRef<HTMLElement>;

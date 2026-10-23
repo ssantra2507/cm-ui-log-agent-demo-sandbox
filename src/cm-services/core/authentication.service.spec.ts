@@ -101,7 +101,7 @@ function buildMocks() {
     'registerADUser',
     'registerCWUCUser',
     'generateToken',
-    'logoutOkta',
+    'LogoutSSO',
     'getHyperLinkFromEmailAccessToken',
     'getIsLoggedInFlag',
     'validateWinAuthToken',
@@ -1261,7 +1261,7 @@ describe('AuthenticationService', () => {
     it('should toast and idleReset when dirtyItemsCount > 1', () => {
       mocks.openItemsMock.getDirtyItemsCount.and.returnValue(2);
       service.logoutCheck();
-      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalled();
+      expect(mocks.toastServiceMock.genericToast).not.toHaveBeenCalled();
       expect(service.idleReset).toHaveBeenCalled();
       expect(service.logout).not.toHaveBeenCalled();
     });

@@ -897,10 +897,10 @@ export class AuthService {
         );
     }
 
-    public logoutOkta(payload, observe?: 'body', reportProgress?: boolean): Observable<{url:string;saml:string}>;
-    public logoutOkta(payload, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<{url:string;saml:string}>>;
-    public logoutOkta(payload, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<{url:string;saml:string}>>;
-    public logoutOkta(payload, observe: any = 'body', reportProgress: boolean = false): Observable<any> {
+    public LogoutSSO(payload, observe?: 'body', reportProgress?: boolean): Observable<{url:string;saml:string}>;
+    public LogoutSSO(payload, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<{url:string;saml:string}>>;
+    public LogoutSSO(payload, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<{url:string;saml:string}>>;
+    public LogoutSSO(payload, observe: any = 'body', reportProgress: boolean = false): Observable<any> {
     let headers = this.defaultHeaders;
 
     // authentication (Bearer) required
@@ -918,7 +918,7 @@ export class AuthService {
     // to determine the Content-Type header
     const consumes: string[] = [];
 
-    return this.httpClient.request('post', `${this.basePath}/api/Auth/LogoutOkta`, {
+    return this.httpClient.request('post', `${this.basePath}/api/Auth/LogoutSSO`, {
       body: payload,
       withCredentials: this.configuration.withCredentials,
       headers: headers,
