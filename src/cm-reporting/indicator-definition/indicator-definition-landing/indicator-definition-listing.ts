@@ -7,6 +7,7 @@ import {
   DictFilter,
   DictLookupParameters,
   DictLookupResults,
+  DictSearchIndices,
   SmarTrackRules,
 } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
@@ -101,14 +102,19 @@ export const indicatorListParameters = (
   pageSize: number,
   maxToReturn?: number,
   filters: IndicatorListFilters = NO_INDICATOR_FILTERS
-): DictLookupParameters => ({
-  Filter: DictFilter.IndicatorDefnList,
-  FilterParameter: buildIndicatorFilterParameter(filters),
-  DisplayFields: DictDisplayFields.IndicatorDefnList,
-  Input: buildIndicatorSearch(term),
-  PageSize: pageSize,
-  ...(maxToReturn ? { MaxToReturn: maxToReturn } : {}),
-});
+): DictLookupParameters => {
+  const input = buildIndicatorSearch(term);
+  return {
+    Filter: DictFilter.IndicatorDefnList,
+    FilterParameter: buildIndicatorFilterParameter(filters),
+    DisplayFields: DictDisplayFields.IndicatorDefnList,
+    Input: input,
+    // A blank search lists by Name; typed text/code searches Name+Code (`NameCode`).
+    SearchIndices: input === '?' ? DictSearchIndices.Name : DictSearchIndices.NameCode,
+    PageSize: pageSize,
+    ...(maxToReturn ? { MaxToReturn: maxToReturn } : {}),
+  };
+};
 
 /** `ColumnHeaders` name → row field. Mapped by name, never by position (engg-task A1). */
 const HEADER_FIELDS: Readonly<Record<string, keyof IndicatorListRow>> = {

@@ -387,11 +387,13 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(rows.valid).toBeTrue();
     });
 
-    it('validates conditions: none, builder errors, valid', () => {
+    it('validates conditions: none is allowed, builder errors block, valid', () => {
       const ctl = b('Conditions');
       ctl.enable();
       ctl.setValue(null);
-      expect(ctl.getError('customPattern')).toBe('At least one condition is required.');
+      expect(ctl.valid).toBeTrue();
+      ctl.setValue([]);
+      expect(ctl.valid).toBeTrue();
       c().conditionsValid = false;
       ctl.setValue([condition()]);
       expect(ctl.getError('customPattern')).toBe('Correct the highlighted condition errors.');
@@ -1783,7 +1785,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(c().monitorError).toBe('');
       component.submittedInvalid = true;
       expect(c().monitorError).toBe(INDICATOR_REQUIRED_MSG);
-      expect(c().conditionsError).toContain('At least one condition is required.');
+      expect(c().conditionsError).toBe('');
     });
   });
 

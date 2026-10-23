@@ -116,7 +116,6 @@ const MSG = {
   noNumerator: 'You must make an entry in the Numerator field before data can be saved.',  per: 'Per must be a positive number.',
   decimal: 'Decimal places must be a single digit (0-9) or blank.',
   referenceDateRequired: INDICATOR_REQUIRED_MSG,
-  noConditions: 'At least one condition is required.',
   conditionErrors: 'Correct the highlighted condition errors.',
   processNow: (type: string) =>
     `A "${type}" indicator has been defined or modified.\n\nProcess this indicator now?`,
@@ -544,15 +543,10 @@ export class IndicatorDefinitionEditorComponent
     };
   }
 
-  /** D-19 (≥ 1 condition) plus the builder's own row validity. */
+  /** Conditions are optional (PO, bug 1783009 — supersedes D-19); only the builder's own row validity can block Save. */
   private conditionsValidator(): ValidatorFn {
-    return (control: AbstractControl): ValidationErrors | null => {
-      const rows = (control.value ?? []) as SmarTrackRulesQualifyingConditions[];
-      if (!rows.length) {
-        return { customPattern: MSG.noConditions };
-      }
-      return this.conditionsValid === false ? { customPattern: MSG.conditionErrors } : null;
-    };
+    return (): ValidationErrors | null =>
+      this.conditionsValid === false ? { customPattern: MSG.conditionErrors } : null;
   }
 
   private newGridRow(op: string = '+', term: DictTerm | null = null): UntypedFormGroup {
