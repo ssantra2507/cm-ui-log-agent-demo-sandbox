@@ -207,20 +207,95 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
 
   /**
    * Handles Service/Committee change event - fetches templates filtered by the selected service.
-   * Uses server-side filtering via DictFilter.QMTemplate with service OID as filter parameter.
+   * Also clears or validates the currently selected template based on the new service.
    *
    * @param item - The routing disposition row form group
    */
   public onServiceCommitteeChanged(item: UntypedFormGroup): void {
     const selectedService = item.get('ServiceCommitteeReferral')?.value;
+    const currentTemplate = item.get('Template')?.value;
 
-    // If service was cleared, no need to fetch templates
+    // If service was cleared, clear the template
     if (!selectedService || !selectedService.OID) {
+      if (currentTemplate && currentTemplate.OID) {
+        item.get('Template').setValue({ Code: '', Name: '', OID: '' });
+      }
       return;
     }
 
+    const selectedServiceOID = selectedService.OID;
+
     // Fetch templates for this service (will use cache if already fetched)
-    this.fetchTemplatesForService(selectedService.OID);
+    this.fetchTemplatesForService(selectedServiceOID);
+
+    // If there's a currently selected template, validate it against the new service
+    if (currentTemplate && currentTemplate.OID) {
+      this.validateTemplateForService(item, selectedServiceOID);
+    }
+  }
+
+  /**
+   * Validates if the currently selected template is valid for the given service.
+   * Clears the template if it's not valid for the service.
+   *
+   * @param item - The routing disposition row form group
+   * @param serviceOID - The service OID to validate against
+   */
+  private validateTemplateForService(item: UntypedFormGroup, serviceOID: number): void {
+    const currentTemplate = item.get('Template')?.value;
+    if (!currentTemplate || !currentTemplate.OID) {
+      return;
+    }
+
+    // Check if templates for this service are already cached
+    const cachedTemplates = this.templateCache.get(serviceOID);
+
+    if (cachedTemplates) {
+      // Templates are cached, validate immediately
+      const isValid = this.isTemplateInList(currentTemplate.OID, cachedTemplates);
+      if (!isValid) {
+        // Template is not valid for this service, clear it
+        item.get('Template').setValue({ Code: '', Name: '', OID: '' });
+      }
+    } else {
+      // Templates not cached yet, wait for fetch to complete then validate
+      // Re-fetch with a subscription to validate after loading
+      this.dictionaryService
+        .getDictionary(DictionaryEnum.QMReviewTemplates, {
+          Filter: DictFilter.QMTemplate,
+          FilterParameter: serviceOID.toString(),
+        })
+        .subscribe({
+          next: (result) => {
+            const wrappedResult = {
+              DictNum: DictionaryEnum.QMReviewTemplates,
+              Results: result
+            };
+            this.templateCache.set(serviceOID, wrappedResult);
+
+            // Now validate the template
+            const isValid = this.isTemplateInList(currentTemplate.OID, wrappedResult);
+            if (!isValid) {
+              item.get('Template').setValue({ Code: '', Name: '', OID: '' });
+            }
+          },
+          error: (err) => {
+            console.error(`Error fetching templates for service ${serviceOID}:`, err);
+          },
+        });
+    }
+  }
+
+  /**
+   * Checks if a template OID exists in the given template dictionary.
+   *
+   * @param templateOID - The template OID to search for
+   * @param templateDict - The dictionary containing template results
+   * @returns true if the template exists in the list, false otherwise
+   */
+  private isTemplateInList(templateOID: string | number, templateDict: DictLookupAndLookupResults): boolean {
+    const templates: Array<{ OID?: string | number }> = templateDict?.Results?.Results?.Dict || [];
+    return templates.some((t) => t.OID === templateOID || t.OID === templateOID.toString());
   }
 
   /**
@@ -290,15 +365,17 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
     return 'Details for ';
   }
 
-  /** triggers when ever template is added and will check if Routing is present */
+  /** triggers when ever template is added and will check if Routing and Service are present */
   public addedTemplate(item: UntypedFormGroup): void {
     const routeDispHasValue = hasValue(item.get('RoutingDisposition'));
+    const serviceCommitteeHasValue = hasValue(item.get('ServiceCommitteeReferral'));
     const templateHasValue = hasValue(item.get('Template'));
-    if (!routeDispHasValue && templateHasValue) {
+
+    if ((!routeDispHasValue || !serviceCommitteeHasValue) && templateHasValue) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: 'Cannot Enter Template',
-          message: 'You must first enter a routing disposition.',
+          message: 'You must first enter a routing disposition and service.',
           icon: MessageIcon.warning,
           responseButtons: [
             { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
