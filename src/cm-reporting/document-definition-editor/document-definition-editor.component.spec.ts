@@ -1242,7 +1242,9 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       component.functions.set([{ FunctionName: 'Focus Letter' }] as never);
       await component.saveForm();
       expect(component.functionLinksSubmitted()).toBeTrue();
-      expect(lastMessage()).toBe('A focus must be chosen for Focus Letter.');
+      // AB#1783061 — a toast, not the blocking modal; the per-row error shows in the Function Links panel.
+      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save form', 'One or more problems found', 'error');
+      expect(modalService.show).not.toHaveBeenCalled();
       expect(editorService.save).not.toHaveBeenCalled();
     });
 
