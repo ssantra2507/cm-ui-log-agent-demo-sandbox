@@ -19,7 +19,7 @@
         [cmclass]="showError('Name') ? 'form-icon-field-invalid' : 'form-icon-field'"
       ></cm-text>
       @if (showError('Name')) {
-      <span class="text-invalid pt-1">{{ errorText('Name', 'Description') }}</span>
+      <span class="text-invalid pt-1">{{ errorText('Name') }}</span>
       }
     </div>
 
@@ -35,7 +35,7 @@
           (onblur)="onCodeBlur()"
         ></cm-text>
         @if (showError('Code')) {
-        <span class="text-invalid pt-1">{{ errorText('Code', 'Code') }}</span>
+        <span class="text-invalid pt-1">{{ errorText('Code') }}</span>
         }
       </div>
       <div class="col form-icon-wrapper">
@@ -47,7 +47,7 @@
           [cmclass]="showError('ProfileTitle') ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-text>
         @if (showError('ProfileTitle')) {
-        <span class="text-invalid pt-1">{{ errorText('ProfileTitle', 'Profile title') }}</span>
+        <span class="text-invalid pt-1">{{ errorText('ProfileTitle') }}</span>
         }
       </div>
     </div>

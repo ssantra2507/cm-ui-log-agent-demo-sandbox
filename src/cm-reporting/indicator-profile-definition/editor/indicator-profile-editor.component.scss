@@ -297,25 +297,44 @@
 
   cm-form-footer {
     --cm-form-footer-padding-right: 2rem;
+  }
+}
 
-    /*
-     * AB#1783028: `.lower-button-bar` also carries styles.scss's global `body.sidebar-is-open` rule
-     * (`width: 75%; right: 25%; left: 0`), written for a footer that's still `position: absolute` against
-     * the full page. Here the footer is `position: absolute` against `.ipd-editor-content`, which is
-     * itself already the thing that shrinks when Favorites opens — so the global 75% was compounding on
-     * top of that (75% of an already-narrowed box), leaving the buttons short of the sidebar edge. Same
-     * fix as `user-definition.component.scss` / `system-security.component.scss`.
-     */
-    .position-absolute,
-    .global-actions {
-      position: static !important;
-    }
+/*
+ * AB#1783028: `cm-form-footer`'s template positions its band with Bootstrap's bare `.position-absolute`
+ * (no explicit `bottom`), which relies on styles.scss's global, non-`!important` `.lower-button-bar { bottom:
+ * 2.38rem }`. Pulling the footer into normal flow (`position: static`, mirroring user-definition.component.scss)
+ * was tried and reverted — it makes `.ipd-editor__footer` a real flex item again, which correctly sits flush
+ * at the bottom, but it also then CONSUMES real space from this flex column, shrinking `.ipd-editor-scroll`
+ * by the footer's own height and pushing the Crosstab variables launcher out of view on a short indicator
+ * list. Staying `position: absolute` (out of flow, taking nothing from `.ipd-editor-scroll`) and instead
+ * pinning it with an explicit `bottom: 0 !important` against `.ipd-editor-content` (its containing block)
+ * gets the same "flush at the bottom regardless of content height" result without the space cost — `bottom:
+ * 0` is an inset, not a content-dependent static-position fallback, so it doesn't care how short the
+ * indicator list is.
+ *
+ * `.lower-button-bar` also carries that same global `body.sidebar-is-open` rule's `width: 75%; right: 25%;
+ * left: 0`, written for a footer against the full viewport — compounding an extra 75%/25% shift on top of a
+ * container that's already the correct (narrowed) width when Favorites is open. `width: 100%` +
+ * `left`/`right: auto` cancels exactly that.
+ *
+ * All of `.position-absolute`, `.global-actions`, and `.lower-button-bar` render inside `cm-form-footer`'s
+ * OWN Emulated-encapsulated template (no `encapsulation:` override in form-footer.component.ts), so this
+ * needs `::ng-deep` to actually cross that boundary — same as the `.form-top-bar` pierce in `.ipd-header-card`
+ * above. Two earlier versions of this fix were missing `::ng-deep` on part or all of it and were silent
+ * no-ops; this is the complete fix, scoped to this editor only via the `.ipd-editor__footer` ancestor.
+ */
+:host ::ng-deep .ipd-editor__footer {
+  .position-absolute,
+  .global-actions,
+  .lower-button-bar {
+    bottom: 0 !important;
+  }
 
-    .lower-button-bar {
-      width: 100% !important;
-      left: auto !important;
-      right: auto !important;
-    }
+  .lower-button-bar {
+    width: 100% !important;
+    left: auto !important;
+    right: auto !important;
   }
 }
 
@@ -347,16 +366,5 @@
 
   &__title {
     @include typography-content('headingsm', --alloy-alias-color-text-strong);
-  }
-}
-
-/*
- * cm-form-footer positions its band with a bare `.position-absolute`, which only renders in a static-flow page.
- * This shell is a flex column, so the band goes back into flow (user-definition.component.scss, same reason).
- */
-:host ::ng-deep cm-form-footer {
-  .position-absolute,
-  .global-actions {
-    position: static !important;
   }
 }
