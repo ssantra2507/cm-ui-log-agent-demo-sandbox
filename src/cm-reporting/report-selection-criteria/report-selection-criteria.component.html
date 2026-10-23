@@ -19,27 +19,30 @@
           ></sympl-dropdown>
         </section>
       }
-      @let episodeLabel = 'Choose observation entries';
       <section class="col-12 mb-3">
         <label class="form-label">
-          {{ episodeLabel }} <span class="required-marker" aria-hidden="true">*</span>
+          {{ episodeLabel() }} <span class="required-marker" aria-hidden="true">*</span>
         </label>
         <cm-dictionary
           [IsDocUtilityScreen]="true"
           (click)="openEpisodeLookup()"
           [valueNamePatient]="''"
-          [fieldLabelText]="episodeLabel"
+          [fieldLabelText]="episodeLabel()"
           dictionary="EpisodeEntry"
           [class]="'cmDict' + (compileAttempted() && !selectedEpisodes().length ? ' is-invalid' : '')"
         ></cm-dictionary>
         @if (compileAttempted() && !selectedEpisodes().length) {
-          <div class="invalid-feedback d-block">Observation entries is required</div>
+          <div class="invalid-feedback d-block">{{ episodeLabel() }} is required</div>
         }
       </section>
 
       @if (selectedEpisodes().length) {
         <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" aria-label="Selected episodes">
-          @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
+          @for (
+            episode of selectedEpisodes();
+            track episode.patientOID + '-' + episode.encounterOID + '-' + episode.episodeOID + '-' + episode.nonPatientName;
+            let i = $index
+          ) {
             <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
               <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
               <sympl-icon
@@ -335,27 +338,30 @@
   <!-- ReporTrack Group: group-level function/episode picker -->
   @if (isGroupReport()) {
     @if (groupHasFunction() && !groupRecordSelection()) {
-      @let groupEpisodeLabel = 'Choose observation entries';
       <section class="col-12 mb-3">
         <label class="form-label">
-          {{ groupEpisodeLabel }} <span class="required-marker" aria-hidden="true">*</span>
+          {{ groupEpisodeLabel() }} <span class="required-marker" aria-hidden="true">*</span>
         </label>
         <cm-dictionary
           [IsDocUtilityScreen]="true"
           (click)="openGroupEpisodeLookup()"
           [valueNamePatient]="''"
-          [fieldLabelText]="groupEpisodeLabel"
+          [fieldLabelText]="groupEpisodeLabel()"
           dictionary="EpisodeEntry"
           [class]="'cmDict' + (compileAttempted() && !groupSelectedEpisodes().length ? ' is-invalid' : '')"
         ></cm-dictionary>
         @if (compileAttempted() && !groupSelectedEpisodes().length) {
-          <div class="invalid-feedback d-block">Observation entries is required</div>
+          <div class="invalid-feedback d-block">{{ groupEpisodeLabel() }} is required</div>
         }
       </section>
 
       @if (groupSelectedEpisodes().length) {
         <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" aria-label="Selected episodes">
-          @for (episode of groupSelectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
+          @for (
+            episode of groupSelectedEpisodes();
+            track episode.patientOID + '-' + episode.encounterOID + '-' + episode.episodeOID + '-' + episode.nonPatientName;
+            let i = $index
+          ) {
             <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
               <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
               <sympl-icon

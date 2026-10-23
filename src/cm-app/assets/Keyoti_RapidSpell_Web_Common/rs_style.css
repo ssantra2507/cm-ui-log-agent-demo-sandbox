@@ -96,3 +96,11 @@ html {
 ::-webkit-scrollbar-thumb:hover {
   background-color: #cccccc;
 }
+
+/* Standard scrollbar styling, same colours: Chromium then draws a native scrollbar, which shows the arrow cursor
+   instead of the text I-beam over the spell-check box's scrollbar. */
+html,
+body {
+  scrollbar-width: thin;
+  scrollbar-color: #dadddc #ffffff;
+}

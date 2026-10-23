@@ -138,4 +138,9 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return items?.id;
   }
+
+  /** Full second-line text of a pill, for its tooltip when the row is cut with an ellipsis. */
+  public pillDescriptionText(item: CMComponent): string {
+    return [item?.description, item?.descriptionMod, item?.descriptionType].filter(Boolean).join(' ');
+  }
 }

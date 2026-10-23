@@ -91,23 +91,23 @@
                         >
                         </sympl-dropdown>
                       </section>
-                      } @let episodeLabel = 'Choose observation entries';
+                      } @let episodeLabelText = episodeLabel();
                       <section class="col-12 mb-3">
                         <label class="form-label"
-                          >{{ episodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label
+                          >{{ episodeLabelText }} <span class="required-marker" aria-hidden="true">*</span></label
                         >
                         <cm-dictionary
                           [IsDocUtilityScreen]="true"
                           (click)="openEpisodeLookup()"
                           [valueNamePatient]="''"
-                          [fieldLabelText]="episodeLabel"
+                          [fieldLabelText]="episodeLabelText"
                           dictionary="EpisodeEntry"
                           [class]="
                             'cmDict' + (compileAttempted() && controls.episodeEntry.invalid ? ' is-invalid' : '')
                           "
                         ></cm-dictionary>
                         @if (compileAttempted() && controls.episodeEntry.invalid) {
-                        <div class="text-invalid">Required</div>
+                        <div class="text-invalid">{{ episodeLabelText }} is required</div>
                         }
                       </section>
 
@@ -117,8 +117,8 @@
                         role="list"
                         aria-label="Selected episodes"
                       >
-                        @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let
-                        i = $index) {
+                        @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID + '-' +
+                        episode.episodeOID + '-' + episode.nonPatientName; let i = $index) {
                         <li
                           class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
                           role="listitem"
@@ -340,22 +340,22 @@
                     <!-- Group-level: patient selection (hidden when checkbox is checked) -->
                     @if (groupHasFunction()) { @if (!groupRecordSelection()) {
                     <section class="col-12 mb-3">
-                      @let groupEpisodeLabel = 'Choose observation entries';
+                      @let groupEpisodeLabelText = groupEpisodeLabel();
                       <label class="form-label"
-                        >{{ groupEpisodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label
+                        >{{ groupEpisodeLabelText }} <span class="required-marker" aria-hidden="true">*</span></label
                       >
                       <cm-dictionary
                         [IsDocUtilityScreen]="true"
                         (click)="openGroupEpisodeLookup()"
                         [valueNamePatient]="''"
-                        [fieldLabelText]="groupEpisodeLabel"
+                        [fieldLabelText]="groupEpisodeLabelText"
                         dictionary="EpisodeEntry"
                         [class]="
                           'cmDict' + (compileAttempted() && !groupSelectedEpisodes().length ? ' is-invalid' : '')
                         "
                       ></cm-dictionary>
                       @if (compileAttempted() && !groupSelectedEpisodes().length) {
-                      <div class="invalid-feedback d-block">Observation entries is required</div>
+                      <div class="invalid-feedback d-block">{{ groupEpisodeLabelText }} is required</div>
                       }
                     </section>
 
@@ -365,8 +365,8 @@
                       role="list"
                       aria-label="Selected episodes"
                     >
-                      @for (episode of groupSelectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID;
-                      let i = $index) {
+                      @for (episode of groupSelectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID +
+                      '-' + episode.episodeOID + '-' + episode.nonPatientName; let i = $index) {
                       <li
                         class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
                         role="listitem"

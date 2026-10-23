@@ -15,6 +15,10 @@ export class PatientLookupOptions {
   SearchByQMNumber?: boolean;
   EventLabel?: string;
   RequireEpisode?: boolean;
+  /** Full lookup title; replaces the built "Patient lookup - …" title when set. */
+  Title?: string;
+  /** With `Title`: re-titles "<Patient|Encounter|Episode> lookup - <TitleHost>" from the function definition once loaded. */
+  TitleHost?: string;
 }
 
 export class CMFunction {

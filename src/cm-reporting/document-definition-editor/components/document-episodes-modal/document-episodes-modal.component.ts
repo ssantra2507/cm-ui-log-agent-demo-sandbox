@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ReportChosenPatient } from 'projects/cm-midas-api/model/reportChosenPatient';
+import { ReporTrackDocumentFunction } from 'projects/cm-midas-api/model/reporTrackDocumentFunction';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import {
   ReportSelectionCriteriaComponent,
@@ -38,6 +39,8 @@ export class DocumentEpisodesModalComponent implements OnDestroy {
   // ---- initialState
   title = 'ReporTrack Document';
   functionList: ISymplDropdownOption[] = [];
+  /** The linked functions behind `functionList` — their focus names label focus-study episodes. */
+  functionDetails: ReporTrackDocumentFunction[] = [];
   parameters: ReporTrackReportParameter[] = [];
   /** Legacy pre-selects the first function (`LetterEpisodes.vb:183`, `:245`). */
   initialSnapshot: SelectionCriteriaSnapshot | null = null;
@@ -76,6 +79,7 @@ export class DocumentEpisodesModalComponent implements OnDestroy {
             PatientOID: e.patientOID,
             EncounterOID: e.encounterOID ?? 0,
             EpisodeOID: e.episodeOID ?? 0,
+            ...(e.isNonPatient && { IsNonPatient: true, NonPatientName: e.nonPatientName }),
           })),
       selectionCriteria: useRecordSelection ? [...payload.parameters, ...payload.predefined] : [],
     });

@@ -13,10 +13,22 @@
         <sympl-icon name="si-save" size="sm" [color]="openitem.selected ? 'light' : 'default'"></sympl-icon>
       </div>
       }
-      <div class="fs-sm pill-row">
+      <div
+        class="fs-sm pill-row"
+        [tooltip]="openitem?.name"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+      >
         {{ openitem?.name }}
       </div>
-      <div class="fs-sm pill-row">
+      <div
+        class="fs-sm pill-row"
+        [tooltip]="pillDescriptionText(openitem)"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+      >
         <span
           class="description"
           [ngStyle]="{ 'font-style': openitem.description === 'New Patient' ? 'italic' : 'inherit' }"

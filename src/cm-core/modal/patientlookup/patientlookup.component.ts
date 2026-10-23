@@ -324,6 +324,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         .getFunctionDefn(defnFunctionCode)
         .subscribe((response) => {
           this.functionDefn = response;
+          this.applyReportLookupTitle();
         });
     }
     this.title = 'Patient lookup - ';
@@ -420,11 +421,30 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         break;
     }
 
+    // Reporting lookups name themselves as legacy does ("Episode lookup - ReporTrack"), after the per-function titles above.
+    this.applyReportLookupTitle();
+
     this.centerButtons = !this.showAddToPatientTypeButtons;
 
     this.showButtonNewEncounter = this.authservice.hasFunctionOrWorklistFunctionSecurity('EE', true, false)
       ? this.showButtonNewEncounter
       : false;
+  }
+
+  /**
+   * applyReportLookupTitle - a reporting lookup's own title. With `TitleHost`, the function definition decides the level
+   * as legacy `PatientLookup.SetupReportingConfig` (`PatientLookup.vb:2091-2099`): Encounter level selecting episodes is
+   * "Episode lookup", Encounter level otherwise "Encounter lookup", any other level "Patient lookup".
+   */
+  private applyReportLookupTitle(): void {
+    const options = this.cmFunction?.LookupOptions;
+    if (!options?.Title) return;
+    this.title = options.Title;
+    if (options.TitleHost && this.functionDefn) {
+      const { Level, AllowSelectEpisode } = this.functionDefn;
+      const level = Level === 'Encounter' ? (AllowSelectEpisode ? 'Episode' : 'Encounter') : 'Patient';
+      this.title = `${level} lookup - ${options.TitleHost}`;
+    }
   }
 
   /** ngOnDestroy - Destroy method clears anything that needs to go away when the page closes */
@@ -2664,6 +2684,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             : 0;
           this.close();
           this.opening = false;
+          if (this.toggleFormsFlag) {
+            // Non-patient episode (legacy Report_ChosenPatient.IsNonPatient / NonPatientName, LetterEpisodes.vb:930-931).
+            const npName: string = this.existingNPName?.NonPatientName || this.existingNPName?.Name || '';
+            this.patientservice.patientLookupDetails.next({
+              OID: 0,
+              Name: npName,
+              IsNonPatient: true,
+              NonPatientName: npName,
+              SelectedEpisodeOID: episodeOID ?? 0,
+            });
+            return;
+          }
           this.patientservice.patientLookupDetails.next({
             ...this.selectedPatient,
             SelectedEncounter: this.selectedEncounter,
@@ -3035,6 +3067,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         })
         .pipe(
           tap((response) => {
+            if (this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+              // Reporting picks an existing episode; it never opens the module form.
+              if (response.Episodes?.length > 0) {
+                this.openEpisodeSelection(response);
+              } else {
+                this.toastService.genericToast('No episode available for this non-patient', '', 'warning');
+                this.opening = false;
+              }
+              return;
+            }
             if (
               response.Episodes &&
               (this.cmFunction.FunctionCode === (MidasFunctions.URE || MidasFunctions.URI || MidasFunctions.URSE)

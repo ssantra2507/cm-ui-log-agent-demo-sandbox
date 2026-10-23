@@ -10,6 +10,7 @@ class StubCriteriaComponent {
   reportType = input<string>();
   parameters = input<unknown[]>([]);
   functionList = input<unknown[]>([]);
+  functionDetails = input<unknown[]>([]);
   hasDocumentSelectionCriteria = input(false);
   initialSnapshot = input<unknown>(null);
   compileAttempted = input(false);
@@ -112,6 +113,24 @@ describe('DocumentEpisodesModalComponent (legacy LetterEpisodes)', () => {
       expect(modalRef.hide).toHaveBeenCalled();
     });
 
+    it('marks a non-patient episode with IsNonPatient and NonPatientName (legacy Report_ChosenPatient)', () => {
+      criteria.buildPayload.and.returnValue({
+        parameters: [],
+        predefined: [],
+        documentFunction: 'F1',
+        recordSelection: false,
+        selectedEpisodes: [
+          { patientOID: 0, episodeOID: 7, isNonPatient: true, nonPatientName: 'DOE, JANE', patientName: 'DOE, JANE (Non-Patient)' },
+        ],
+      });
+      let choice: DocumentEpisodesChoice | undefined;
+      component.confirmed.subscribe((c) => (choice = c));
+      component.ok();
+      expect(choice?.selectedPatients).toEqual([
+        { PatientOID: 0, EncounterOID: 0, EpisodeOID: 7, IsNonPatient: true, NonPatientName: 'DOE, JANE' },
+      ]);
+    });
+
     it('in record-selection mode emits parameters then predefined and no patients', () => {
       const p = { Name: 'P' };
       const d = { Name: 'D' };
@@ -147,6 +166,17 @@ describe('DocumentEpisodesModalComponent (legacy LetterEpisodes)', () => {
       component.ok();
       expect(choice?.functionCode).toBe('');
     });
+  });
+
+  it('passes the linked functions to the criteria (focus name for the episode label)', () => {
+    // Set as modal initialState, before the first change detection.
+    const functions = [{ FunctionCode: 'FEE', FunctionName: 'Focus Study - Encounter', FocusName: 'SEPSIS' }];
+    fixture = TestBed.createComponent(DocumentEpisodesModalComponent);
+    fixture.componentInstance.functionDetails = functions as never;
+    fixture.detectChanges();
+    const stub = fixture.debugElement.query((d) => d.componentInstance instanceof StubCriteriaComponent)
+      .componentInstance as StubCriteriaComponent;
+    expect(stub.functionDetails()).toEqual(functions);
   });
 
   it('close hides the modal without emitting', () => {

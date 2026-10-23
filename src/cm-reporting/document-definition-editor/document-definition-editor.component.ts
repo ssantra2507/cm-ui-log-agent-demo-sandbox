@@ -2443,6 +2443,7 @@ export class DocumentDefinitionEditorComponent
           {
             title: `ReporTrack Document - ${name}`,
             functionList,
+            functionDetails: this.functions(),
             parameters: this.parameters(),
             initialSnapshot: { documentFunction: functionList[0].key },
           },

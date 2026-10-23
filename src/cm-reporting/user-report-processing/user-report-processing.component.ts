@@ -41,7 +41,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
-import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
+import { CareManagementFunctions, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
@@ -73,8 +73,12 @@ import {
 import { StandardReportCompileRequest } from 'projects/cm-midas-api/model/standardReportCompileRequest';
 import {
   GroupItemDefinition,
+  isSameEpisode,
+  SelectionCriteriaEpisode,
   SelectionCriteriaSnapshot,
+  toSelectionCriteriaEpisode,
 } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
+import { episodeLabelFor, reportLookupFunction } from 'src/cm-services/reporting/report-lookup';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { CommonModule } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -88,13 +92,7 @@ enum ReportType {
   WordListing = 5,
 }
 
-interface EpisodeEntry {
-  patientName: string;
-  patientOID: number;
-  encounterOID?: number;
-  encounterStartDate?: string;
-  episodeOID?: number;
-}
+type EpisodeEntry = SelectionCriteriaEpisode;
 
 interface GroupItemData {
   item: ReporTrackGroupItem;
@@ -1178,19 +1176,8 @@ export class UserReportProcessComponent
       if (this.showScheduleSidebar()) {
         return;
       }
-      const entry: EpisodeEntry = {
-        patientName: details.Name,
-        patientOID: details.OID,
-        encounterOID: details.SelectedEncounter?.OID,
-        encounterStartDate: details.SelectedEncounter?.StartDate,
-        episodeOID: details.SelectedEpisodeOID ?? 0,
-      };
-      const isDuplicate = this.selectedEpisodes().some(
-        (e) =>
-          e.patientOID === entry.patientOID &&
-          e.encounterOID === entry.encounterOID &&
-          e.episodeOID === entry.episodeOID
-      );
+      const entry = toSelectionCriteriaEpisode(details);
+      const isDuplicate = this.selectedEpisodes().some((e) => isSameEpisode(e, entry));
       if (!isDuplicate) {
         this.selectedEpisodes.update((list) => [...list, entry]);
       }
@@ -1222,16 +1209,13 @@ export class UserReportProcessComponent
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
     const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
     const isPatientLevel = featureLevel === FeatureLevel.Patient;
-    const cmFunction: CMFunction = {
-      FunctionCode: functionCode,
-      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
-      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
-      LookupOptions: {
-        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
+    const cmFunction = reportLookupFunction({
+      functionCode,
+      isEpisodeLevel,
+      isPatientLevel,
+      host: 'User Report Processing',
+      allowNonPatient: true,
+    });
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
     this.lookupFieldActive = '__episode__';
     const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
@@ -1253,25 +1237,27 @@ export class UserReportProcessComponent
         if (this.lookupFieldActive !== '__episode__') return;
         sub?.unsubscribe();
         this.lookupFieldActive = null;
-        const entry: EpisodeEntry = {
-          patientName: details.Name,
-          patientOID: details.OID,
-          encounterOID: details.SelectedEncounter?.OID,
-          encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID ?? 0,
-        };
+        const entry = toSelectionCriteriaEpisode(details);
         const criteria = this.userReportForm.controls.ReportCreteria.controls;
-        const isDuplicate = this.selectedEpisodes().some(
-          (e) =>
-            e.patientOID === entry.patientOID &&
-            e.encounterOID === entry.encounterOID &&
-            e.episodeOID === entry.episodeOID
-        );
+        const isDuplicate = this.selectedEpisodes().some((e) => isSameEpisode(e, entry));
         if (!isDuplicate) {
           this.selectedEpisodes.update((list) => [...list, entry]);
         }
         criteria.episodeEntry.setValue(this.selectedEpisodes());
       });
+  }
+
+  /** Legacy "Choose <function> Episodes" label for the chosen document function (`LetterEpisodes.vb:196`, `:1260`). */
+  public episodeLabel(): string {
+    const code =
+      this.userReportForm.controls.ReportCreteria.controls.documentFunction.value ||
+      this.functionList()[0]?.key?.toString() ||
+      '';
+    return episodeLabelFor(code, this.functionList(), this.currentDocumentFunctions);
+  }
+
+  public groupEpisodeLabel(): string {
+    return episodeLabelFor(this.groupFunctionCode());
   }
 
   removeEpisode(index: number): void {
@@ -1494,6 +1480,7 @@ export class UserReportProcessComponent
       PatientOID: ep.patientOID,
       EncounterOID: ep.encounterOID,
       EpisodeOID: ep.episodeOID,
+      ...(ep.isNonPatient && { IsNonPatient: true, NonPatientName: ep.nonPatientName }),
     }));
 
     if (reportType === 'ReporTrack Report') {
@@ -1626,6 +1613,7 @@ export class UserReportProcessComponent
         PatientOID: episode.patientOID,
         EncounterOID: episode.encounterOID,
         EpisodeOID: episode.episodeOID,
+        ...(episode.isNonPatient && { IsNonPatient: true, NonPatientName: episode.nonPatientName }),
       }));
     }
 
@@ -2267,16 +2255,12 @@ export class UserReportProcessComponent
     if (lookupType === 'Patient' || lookupType === 'Encounter') {
       this.lookupFieldActive = fieldKey;
       const isEncounterLookup = lookupType === 'Encounter';
-      const cmFunction: CMFunction = {
-        FunctionCode: 'CMDL' as MidasFunctions,
-        ClickAction: 'reportEncounterLookup',
-        DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
-        LookupOptions: {
-          FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
-          ReadOnly: true,
-          HideOptionOnlyFieldsWithData: true,
-        },
-      };
+      const cmFunction = reportLookupFunction({
+        functionCode: 'CMDL' as MidasFunctions,
+        isEpisodeLevel: false,
+        isPatientLevel: !isEncounterLookup,
+        host: 'User Report Processing',
+      });
       const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
       this.modalService.show(PatientlookupComponent, modalOptions);
 
@@ -2883,16 +2867,13 @@ export class UserReportProcessComponent
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
     const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
     const isPatientLevel = featureLevel === FeatureLevel.Patient;
-    const cmFunction: CMFunction = {
-      FunctionCode: functionCode,
-      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
-      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
-      LookupOptions: {
-        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
+    const cmFunction = reportLookupFunction({
+      functionCode,
+      isEpisodeLevel,
+      isPatientLevel,
+      host: 'User Report Processing',
+      allowNonPatient: true,
+    });
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
     this.lookupFieldActive = '__group_item__';
@@ -2911,19 +2892,8 @@ export class UserReportProcessComponent
         if (this.lookupFieldActive !== '__group_item__') return;
         sub?.unsubscribe();
         this.lookupFieldActive = null;
-        const entry: EpisodeEntry = {
-          patientName: details.Name,
-          patientOID: details.OID,
-          encounterOID: details.SelectedEncounter?.OID,
-          encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID ?? 0,
-        };
-        const isDuplicate = gItem.selectedEpisodes.some(
-          (e) =>
-            e.patientOID === entry.patientOID &&
-            e.encounterOID === entry.encounterOID &&
-            e.episodeOID === entry.episodeOID
-        );
+        const entry = toSelectionCriteriaEpisode(details);
+        const isDuplicate = gItem.selectedEpisodes.some((e) => isSameEpisode(e, entry));
         if (!isDuplicate) {
           gItem.selectedEpisodes = [...gItem.selectedEpisodes, entry];
           this.groupItems.update((items) => items.map((item) => (item === gItem ? { ...item } : item)));
@@ -2944,16 +2914,13 @@ export class UserReportProcessComponent
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
     const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
     const isPatientLevel = featureLevel === FeatureLevel.Patient;
-    const cmFunction: CMFunction = {
-      FunctionCode: functionCode,
-      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
-      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
-      LookupOptions: {
-        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
+    const cmFunction = reportLookupFunction({
+      functionCode,
+      isEpisodeLevel,
+      isPatientLevel,
+      host: 'User Report Processing',
+      allowNonPatient: true,
+    });
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
     this.lookupFieldActive = '__group__';
@@ -2974,19 +2941,8 @@ export class UserReportProcessComponent
         if (!details?.OID && !details?.Name) return;
         if (this.lookupFieldActive !== '__group__') return;
         sub?.unsubscribe();
-        const entry: EpisodeEntry = {
-          patientName: details.Name,
-          patientOID: details.OID,
-          encounterOID: details.SelectedEncounter?.OID,
-          encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID ?? 0,
-        };
-        const isDuplicate = this.groupSelectedEpisodes().some(
-          (e) =>
-            e.patientOID === entry.patientOID &&
-            e.encounterOID === entry.encounterOID &&
-            e.episodeOID === entry.episodeOID
-        );
+        const entry = toSelectionCriteriaEpisode(details);
+        const isDuplicate = this.groupSelectedEpisodes().some((e) => isSameEpisode(e, entry));
         if (!isDuplicate) {
           this.groupSelectedEpisodes.update((episodes) => [...episodes, entry]);
         }
@@ -3153,16 +3109,12 @@ export class UserReportProcessComponent
     if (lookupType === 'Patient' || lookupType === 'Encounter') {
       this.lookupFieldActive = fieldKey;
       const isEncounterLookup = lookupType === 'Encounter';
-      const cmFunction: CMFunction = {
-        FunctionCode: 'CMDL' as MidasFunctions,
-        ClickAction: 'reportEncounterLookup',
-        DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
-        LookupOptions: {
-          FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
-          ReadOnly: true,
-          HideOptionOnlyFieldsWithData: true,
-        },
-      };
+      const cmFunction = reportLookupFunction({
+        functionCode: 'CMDL' as MidasFunctions,
+        isEpisodeLevel: false,
+        isPatientLevel: !isEncounterLookup,
+        host: 'User Report Processing',
+      });
       const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
       this.modalService.show(PatientlookupComponent, modalOptions);
 
