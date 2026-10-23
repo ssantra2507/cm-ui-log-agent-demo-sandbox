@@ -48,9 +48,17 @@ const INTEGER_PATTERN = /^\d+$/;
 /**
  * A definition failed the pre-save data check (legacy `FinalDataCheck`). Raised on the client before any
  * request is made, so nothing about it reaches the server unless the caller logs it.
+ *
+ * `message` is the technical text the Error Log records. `userAction` names the field and what the user must
+ * do to save: the option ids are hidden, so the user can't correct them in place. Deleting the option and adding
+ * it again allocates a fresh id (`nextOptionId`); deleting the field removes the bad row entirely.
  */
 export class FinalDataCheckError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    public readonly fieldName = '',
+    public readonly userAction = ''
+  ) {
     super(message);
     this.name = 'FinalDataCheckError';
   }
@@ -500,7 +508,11 @@ export class FormDefinitionService {
       const fieldID = String(row?.FieldID ?? '').trim();
       // Legacy converts the Field ID only when the cell is valued (`:9496`).
       if (fieldID !== '' && !INTEGER_PATTERN.test(fieldID)) {
-        throw new FinalDataCheckError(`Field "${fieldName}" has an invalid Field ID "${fieldID}".`);
+        throw new FinalDataCheckError(
+          `Field "${fieldName}" has an invalid Field ID "${fieldID}".`,
+          fieldName,
+          `Field Name "${fieldName}" has an invalid Field ID. Delete the field and add it again, then save.`
+        );
       }
       switch (row?.ResponseValidation?.Name?.toUpperCase()) {
         case 'CATEGORICAL': {
@@ -513,11 +525,19 @@ export class FormDefinitionService {
             const id = String(option?.Identifier ?? '').trim();
             if (!INTEGER_PATTERN.test(id)) {
               throw new FinalDataCheckError(
-                `Categorical field "${fieldName}", coded value "${option.CodedValue}", has an invalid Identifier "${option?.Identifier ?? ''}".`
+                `Categorical field "${fieldName}", coded value "${option.CodedValue}", has an invalid Identifier "${option?.Identifier ?? ''}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: coded value "${option.CodedValue}" has no valid identifier. ` +
+                  'Delete that coded value and add it again, or delete the field, then save.'
               );
             }
             if (seen.has(Number(id))) {
-              throw new FinalDataCheckError(`Categorical field "${fieldName}" has duplicate Identifier "${id}".`);
+              throw new FinalDataCheckError(
+                `Categorical field "${fieldName}" has duplicate Identifier "${id}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: two of its coded values share the same identifier. ` +
+                  'Delete one of them and add it again, or delete the field, then save.'
+              );
             }
             seen.add(Number(id));
           }
@@ -529,11 +549,19 @@ export class FormDefinitionService {
             const id = String(option?.RadioButtonID ?? '').trim();
             if (!INTEGER_PATTERN.test(id)) {
               throw new FinalDataCheckError(
-                `Radio group field "${fieldName}", button "${option?.RadioButtonLabel ?? ''}", has an invalid Radio Button ID "${option?.RadioButtonID ?? ''}".`
+                `Radio group field "${fieldName}", button "${option?.RadioButtonLabel ?? ''}", has an invalid Radio Button ID "${option?.RadioButtonID ?? ''}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: radio button "${option?.RadioButtonLabel ?? ''}" has no valid ID. ` +
+                  'Delete that radio button and add it again, or delete the field, then save.'
               );
             }
             if (seen.has(Number(id))) {
-              throw new FinalDataCheckError(`Radio group field "${fieldName}" has duplicate Radio Button ID "${id}".`);
+              throw new FinalDataCheckError(
+                `Radio group field "${fieldName}" has duplicate Radio Button ID "${id}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: two of its radio buttons share the same ID. ` +
+                  'Delete one of them and add it again, or delete the field, then save.'
+              );
             }
             seen.add(Number(id));
           }

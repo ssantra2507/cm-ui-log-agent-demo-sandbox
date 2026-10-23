@@ -66,7 +66,7 @@ import {
 } from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
-import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { FinalDataCheckError, FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
@@ -1319,9 +1319,14 @@ export class FormDefinitionComponent
    * with it, leaving the user no feedback and no `ErrorLog` entry. It is a single HTTP request that
    * completes on its own, so there is nothing to clean up. The Error Log # is added to the open message
    * when it arrives; a failed log call leaves the message without one.
+   *
+   * A `FinalDataCheckError` is something the user can fix, so it opens with the field to correct or delete
+   * instead of "Contact your Midas system manager". The option id it names is hidden in the editor, and with
+   * no auto-repair before the check, that guidance is the user's only way to get the form saved.
    */
   private reportSaveError(error: unknown): void {
     const errorText = error instanceof Error ? error.message : String(error);
+    const userAction = error instanceof FinalDataCheckError ? error.userAction : '';
     const buildMessage = (errorLogNo?: number): string => {
       const details = [
         `Function: ${escapeHtml(this.displayName.trim())} (${escapeHtml(this.functionCode ?? '')})`,
@@ -1330,9 +1335,10 @@ export class FormDefinitionComponent
       ]
         .filter(Boolean)
         .join('<br>');
-      return `Contact your Midas system manager.<br><br>${details}`;
+      const lead = userAction ? escapeHtml(userAction) : 'Contact your Midas system manager.';
+      return `${lead}<br><br>${details}`;
     };
-    this.openMessage('An error has occurred.', buildMessage(), MessageIcon.error, [
+    this.openMessage(userAction ? 'Unable to save the form.' : 'An error has occurred.', buildMessage(), MessageIcon.error, [
       { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
     ]);
     // Held locally: `messageRef` is reassigned by the next `openMessage`, which must not receive this number.

@@ -7140,6 +7140,52 @@ describe('FormDefinitionComponent', () => {
       logResult.error(logError);
       expect(console.error).toHaveBeenCalledOnceWith(logError);
     });
+
+    /**
+     * A blank option id persisted by an older definition can only be fixed by the user, and they can't see the id,
+     * so the message must say which field to correct or delete rather than send them to the system manager.
+     */
+    describe('a data-check failure the user can fix', () => {
+      const dataCheckError = (): FinalDataCheckError =>
+        new FinalDataCheckError(
+          'Categorical field "SHP_Cat", coded value "2", has an invalid Identifier "".',
+          'SHP_Cat',
+          'Field Name "SHP_Cat" can\'t be saved: coded value "2" has no valid identifier. Delete that coded value and add it again, or delete the field, then save.'
+        );
+
+      it('opens with the field to correct or delete instead of the system-manager line', () => {
+        component['reportSaveError'](dataCheckError());
+        expect(openMessage.calls.mostRecent().args[0]).toBe('Unable to save the form.');
+        expect(modal.content.message).toMatch(/^Field Name &quot;SHP_Cat&quot; can&#39;t be saved: coded value &quot;2&quot;/);
+        expect(modal.content.message).toContain('Delete that coded value and add it again, or delete the field, then save.');
+        expect(modal.content.message).not.toContain('Contact your Midas system manager.');
+      });
+
+      it('still carries the technical details and the Error Log #', () => {
+        component['reportSaveError'](dataCheckError());
+        logResult.next(65737);
+        expect(modal.content.message).toContain('Error Log #: 65737');
+        expect(modal.content.message).toContain('Error: Categorical field &quot;SHP_Cat&quot;');
+      });
+
+      it('still writes the failure to the server ErrorLog', () => {
+        const error = dataCheckError();
+        component['reportSaveError'](error);
+        expect(formDefinitionService.logSaveError).toHaveBeenCalledWith(error, component.functionCode);
+      });
+
+      it('escapes markup in the field name', () => {
+        component['reportSaveError'](new FinalDataCheckError('x', '<b>F</b>', 'Field Name "<b>F</b>" has an invalid Field ID.'));
+        expect(modal.content.message).toContain('&lt;b&gt;F&lt;/b&gt;');
+        expect(modal.content.message).not.toContain('<b>F</b>');
+      });
+
+      it('falls back to the system-manager message for a data-check error without guidance', () => {
+        component['reportSaveError'](new FinalDataCheckError('bad id'));
+        expect(openMessage.calls.mostRecent().args[0]).toBe('An error has occurred.');
+        expect(modal.content.message).toContain('Contact your Midas system manager.');
+      });
+    });
   });
 
   // ====== performSave — pre-save data check ======

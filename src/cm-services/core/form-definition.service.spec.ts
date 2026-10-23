@@ -560,6 +560,98 @@ describe('FormDefinitionService', () => {
         )
       ).not.toThrow();
     });
+
+    /**
+     * The option ids are hidden in the editors and nothing repairs a blank one before the check, so the error
+     * must tell the user which field to correct or delete — otherwise a definition stored with blank ids can
+     * never be saved again.
+     */
+    describe('guidance for the user', () => {
+      const caught = (row: object): FinalDataCheckError => {
+        try {
+          service.finalDataCheck(definition(row));
+        } catch (error) {
+          return error as FinalDataCheckError;
+        }
+        return fail('expected finalDataCheck to throw') as never;
+      };
+
+      it('names the field and tells the user to re-add it for an invalid Field ID', () => {
+        const error = caught({ FieldID: 'abc' });
+        expect(error.fieldName).toBe('SHP_Cat');
+        expect(error.userAction).toBe('Field Name "SHP_Cat" has an invalid Field ID. Delete the field and add it again, then save.');
+      });
+
+      it('names the field and the coded value to re-add for a blank CATEGORICAL Identifier', () => {
+        const error = caught({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '2', Identifier: '' }] });
+        expect(error.fieldName).toBe('SHP_Cat');
+        expect(error.userAction).toBe(
+          'Field Name "SHP_Cat" can\'t be saved: coded value "2" has no valid identifier. ' +
+            'Delete that coded value and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names the field for a repeated CATEGORICAL Identifier', () => {
+        const error = caught({
+          ResponseValidation: { Name: 'CATEGORICAL' },
+          CategoricalFields: [
+            { CodedValue: '1', Identifier: '1' },
+            { CodedValue: '2', Identifier: '1' },
+          ],
+        });
+        expect(error.fieldName).toBe('SHP_Cat');
+        expect(error.userAction).toBe(
+          'Field Name "SHP_Cat" can\'t be saved: two of its coded values share the same identifier. ' +
+            'Delete one of them and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names the field and the radio button to re-add for a blank Radio Button ID', () => {
+        const error = caught({
+          Criteria: 'radio21',
+          ResponseValidation: { Name: 'RADIO GROUP' },
+          RadioGroups: [{ RadioButtonLabel: 'Yes', RadioButtonID: '' }],
+        });
+        expect(error.fieldName).toBe('radio21');
+        expect(error.userAction).toBe(
+          'Field Name "radio21" can\'t be saved: radio button "Yes" has no valid ID. ' +
+            'Delete that radio button and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names the field for a repeated Radio Button ID', () => {
+        const error = caught({
+          Criteria: 'radio21',
+          ResponseValidation: { Name: 'RADIO GROUP' },
+          RadioGroups: [
+            { RadioButtonLabel: 'Yes', RadioButtonID: '1' },
+            { RadioButtonLabel: 'No', RadioButtonID: '1' },
+          ],
+        });
+        expect(error.fieldName).toBe('radio21');
+        expect(error.userAction).toBe(
+          'Field Name "radio21" can\'t be saved: two of its radio buttons share the same ID. ' +
+            'Delete one of them and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names a radio button with no label by an empty label rather than "undefined"', () => {
+        const error = caught({ ResponseValidation: { Name: 'RADIO GROUP' }, RadioGroups: [{ RadioButtonID: '' }] });
+        expect(error.userAction).toContain('radio button "" has no valid ID');
+      });
+
+      it('keeps the technical message for the Error Log unchanged', () => {
+        const error = caught({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '2', Identifier: '' }] });
+        expect(error.message).toBe('Categorical field "SHP_Cat", coded value "2", has an invalid Identifier "".');
+      });
+
+      it('defaults the field name and guidance to empty when constructed with a message only', () => {
+        const error = new FinalDataCheckError('bad id');
+        expect(error.fieldName).toBe('');
+        expect(error.userAction).toBe('');
+        expect(error.name).toBe('FinalDataCheckError');
+      });
+    });
   });
 
   // ─── logSaveError ──────────────────────────────────────────────────────────
