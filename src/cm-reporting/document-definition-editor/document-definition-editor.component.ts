@@ -2645,7 +2645,8 @@ export class DocumentDefinitionEditorComponent
     const focus = this.focusGuard();
     if (focus) {
       this.functionLinksSubmitted.set(true);
-      this.showEditorMessage(focus, [this.okButton()]);
+      // AB#1783061: Show toast message instead of blocking modal for focus validation
+      this.toastService.genericToast('Cannot Save form', 'One or more problems found', 'error');
       return false;
     }
     if (this.visibility().warnCollections && hasCollectionItems(this.theData) && !(await this.confirmCollectionWarning())) {
