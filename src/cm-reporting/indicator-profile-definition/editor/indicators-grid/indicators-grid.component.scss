@@ -63,6 +63,14 @@
     justify-content: center;
   }
 
+  /* AB#1783028: a remove action reads as destructive — same red token + selector shape as the existing
+   * `sympl-icon[name='si-x']` remove icon in scheduled-reports-sidebar.component.scss, applied unconditionally
+   * (not just on `:hover`) since this one has no separate "neutral" resting state in the design. */
+  &__delete-col sympl-icon[name='si-x'] {
+    color: var(--alloy-alias-color-text-danger, #dc3545);
+    cursor: pointer;
+  }
+
   &__format-marker {
     vertical-align: middle;
     margin-right: 0.25rem;
