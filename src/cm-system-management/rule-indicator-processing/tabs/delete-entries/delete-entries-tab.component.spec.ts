@@ -7,6 +7,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuleIndicatorProcessingApiService } from 'src/cm-services/system-management/rule-indicator-processing-api.service';
 import { RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
@@ -50,6 +51,7 @@ describe('DeleteEntriesTabComponent (T10)', () => {
         RuleIndicatorProcessingService,
         { provide: RuleIndicatorProcessingApiService, useValue: api },
         { provide: CoreService, useValue: jasmine.createSpyObj('CoreService', ['getSiteParameter']) },
+        { provide: DictionaryService, useValue: jasmine.createSpyObj('DictionaryService', ['getDictionary']) },
         { provide: BsModalService, useValue: modalService },
         { provide: ToastNotificationService, useValue: toast },
       ],

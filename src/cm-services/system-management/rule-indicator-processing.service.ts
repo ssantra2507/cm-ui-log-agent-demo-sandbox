@@ -1,8 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { DictFilter, Dictionary, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
+import { DictFilter, DictLookupResults, Dictionary, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { Observable, of, throwError } from 'rxjs';
 import { catchError, map, shareReplay, take } from 'rxjs/operators';
+import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import {
   DictRef,
   DraftRow,
@@ -137,6 +139,7 @@ const scheduledRow = (term: DictTerm | undefined, monthsBack: number | undefined
 export class RuleIndicatorProcessingService {
   private readonly api = inject(RuleIndicatorProcessingApiService);
   private readonly coreService = inject(CoreService);
+  private readonly dictionaryService = inject(DictionaryService);
 
   /**
    * Months back for the weekly job and the BR-8 hint. `null` until read, or when the site parameter cannot
@@ -148,6 +151,7 @@ export class RuleIndicatorProcessingService {
   private lookupSet$: Observable<boolean> | null = null;
   private siteParam$: Observable<string | null> | null = null;
   private readonly ruleDetailCache = new Map<number, Observable<SmarTrackRulesDetail>>();
+  private readonly dictDataCache = new Map<LookupKey, Observable<DictLookupAndLookupResults>>();
 
   /**
    * `AllWLProcLUSet` once per page visit (legacy L3562, return ignored). Shared so the shell's call and a
@@ -201,9 +205,32 @@ export class RuleIndicatorProcessingService {
     return request$;
   }
 
+  /**
+   * The grid cell's own `cm-dictionarylocal` (user feedback — the term column should read/open like the
+   * Encounter ID Numbers grid's `Type` column) needs its full term list preloaded (`forceLocalLookup`):
+   * one fetch per lookup key, cached and shared for the page visit — the same `PageSize: 5000` convention
+   * `term-lookup.ts`'s `openTermLookup` documents (every RIP dictionary, even the largest, fits). A failed
+   * fetch resolves to an empty result rather than erroring the grid.
+   */
+  loadTermDictData(key: LookupKey, emptyLookup = false): Observable<DictLookupAndLookupResults> {
+    if (!this.dictDataCache.has(key)) {
+      const empty: DictLookupResults = { Title: '', Results: [], ColumnHeaders: [], PageCount: 1, NumResults: 0 };
+      const lookup = LOOKUP_SPECS[key];
+      const source: Observable<DictLookupAndLookupResults> = emptyLookup
+        ? of({ Results: empty })
+        : this.dictionaryService.getDictionary(lookup.dictionary, { Filter: lookup.filter, PageSize: 5000 }, false).pipe(
+            map((results) => ({ Results: results }) as DictLookupAndLookupResults),
+            catchError(() => of({ Results: empty }))
+          );
+      this.dictDataCache.set(key, source.pipe(shareReplay(1)));
+    }
+    return this.dictDataCache.get(key) as Observable<DictLookupAndLookupResults>;
+  }
+
   /** Drops every cache — called from the shell's `cleanupPage` (the next visit starts fresh). */
   clearCaches(): void {
     this.ruleDetailCache.clear();
+    this.dictDataCache.clear();
     this.lookupSet$ = null;
     this.siteParam$ = null;
     this.monthsToRefreshWeekly.set(null);

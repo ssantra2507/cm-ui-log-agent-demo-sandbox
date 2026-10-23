@@ -16,8 +16,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { EMPTY, of, Subject, Subscription } from 'rxjs';
+import { EMPTY, Observable, of, Subject, Subscription } from 'rxjs';
 import { catchError, finalize, switchMap, tap } from 'rxjs/operators';
+import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -391,6 +392,14 @@ export class JobQueueTabComponent implements OnInit {
       return;
     }
     this.gridArray(this.selectedOption(), gridIndex)?.removeAt(rowIndex);
+  }
+
+  /** This grid's full term list for its own `cm-dictionarylocal` term cells (user feedback), mirroring
+   * Process's `dictDataFor` — same `LOOKUP_SPECS` dictionary/filter `+ Add` already uses, including the
+   * Indicator-based Rules `emptyLookup` quirk (`addLookedUpTerms`'s own doc). */
+  dictDataFor(gridIndex: number): Observable<DictLookupAndLookupResults> {
+    const option = this.selectedOption();
+    return this.service.loadTermDictData(`queue.${option}.${gridIndex}` as LookupKey, option === 'IndicatorBased');
   }
 
   onDetails(spec: TermGridSpec, term: DictRef): void {

@@ -299,10 +299,15 @@ export const SECTION_SWITCH_TITLE = 'Unsaved Changes';
 export const sectionSwitchMessage = (optionLabels: string[], actionLabel: string): string =>
   `You have unprocessed entries under ${optionLabels.join(', ')}.\nDiscard the changes, or ${actionLabel} them before continuing?`;
 
-/** T0.9 (D-14/D-29): destructive confirm. BR-4/BR-5 text, never "cannot be undone". */
+/**
+ * T0.9 (D-14/D-29): destructive confirm. BR-4/BR-5 text, never "cannot be undone". User feedback: the
+ * three sentences used to run together as one paragraph — broken onto their own line each (`\n`,
+ * rendered via `messageToHtml()`'s `<br>` substitution, same as every other multi-line RIP dialog body)
+ * so the popup reads as three distinct points instead of a wall of text.
+ */
 export const CONFIRM_DELETE_TITLE = 'Delete Entries';
 export const CONFIRM_DELETE_MESSAGE =
-  'Delete the entries created by the selected rule(s)? Entries placed by Hospital Case Management or Community Case Management are not deleted. To restore entries deleted by mistake, process the rule again.';
+  'Delete the entries created by the selected rule(s)?\nEntries placed by Hospital Case Management or Community Case Management are not deleted.\nTo restore entries deleted by mistake, process the rule again.';
 
 /** T0.9 + BR-13. */
 export const CONFIRM_START_JOB_TITLE = 'Start Job';

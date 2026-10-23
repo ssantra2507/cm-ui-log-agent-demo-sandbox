@@ -130,10 +130,13 @@ export const screenTerms = (ctx: AddTermsContext, terms: DictRef[]): Observable<
   );
 };
 
-/** Marks a row's data cells dirty (`markAsTouched()` alone — what `revalidateRow` already does — isn't
+/** Marks a row's cells dirty (`markAsTouched()` alone — what `revalidateRow` already does — isn't
  * enough: the inline `Required` message only renders once a cell is both touched *and* dirty, so a row
- * just added via `+ Add` and never typed into stays quiet). The term cell carries no such message. */
+ * just added via `+ Add` and never typed into stays quiet). `term` is included so a (theoretical) blank
+ * term surfaces its own inline `Required` the same way on a forced sweep, even though in practice every
+ * row's term is already populated by the time it exists in the array. */
 const markRowDirty = (row: TermRowGroup): void => {
+  row.controls.term.markAsDirty();
   row.controls.start.markAsDirty();
   row.controls.end.markAsDirty();
   row.controls.monthsBack.markAsDirty();

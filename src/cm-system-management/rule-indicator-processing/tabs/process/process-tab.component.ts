@@ -16,8 +16,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { PopoverModule } from 'ngx-bootstrap/popover';
-import { EMPTY, merge } from 'rxjs';
+import { EMPTY, merge, Observable } from 'rxjs';
 import { finalize, switchMap, tap } from 'rxjs/operators';
+import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -376,6 +377,12 @@ export class ProcessTabComponent implements OnInit {
       return;
     }
     this.gridArray(this.selectedOption(), gridIndex)?.removeAt(rowIndex);
+  }
+
+  /** This grid's full term list for its own `cm-dictionarylocal` term cells (user feedback) — same
+   * `LOOKUP_SPECS` dictionary/filter `+ Add` already uses, fetched once and cached by the service. */
+  dictDataFor(gridIndex: number): Observable<DictLookupAndLookupResults> {
+    return this.service.loadTermDictData(`process.${this.selectedOption()}.${gridIndex}` as LookupKey);
   }
 
   onDetails(spec: TermGridSpec, term: DictRef): void {
