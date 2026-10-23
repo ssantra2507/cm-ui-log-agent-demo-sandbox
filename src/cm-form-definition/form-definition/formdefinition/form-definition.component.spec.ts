@@ -7218,6 +7218,26 @@ describe('FormDefinitionComponent', () => {
       expect(component['reportSaveError']).not.toHaveBeenCalled();
     });
 
+    it('releases repeated criteria codes on the payload before the check and the send', () => {
+      const release = spyOn(formDefinitionService, 'releaseDuplicateCriteriaCodes');
+      component.isRDE = false;
+
+      component['performSave']();
+
+      expect(release).toHaveBeenCalledOnceWith(saveData, false);
+      expect(release).toHaveBeenCalledBefore(formDefinitionService.finalDataCheck as jasmine.Spy);
+      expect(release).toHaveBeenCalledBefore(formDefinitionService.setRdeUserFormData as jasmine.Spy);
+    });
+
+    it('tells the repair when the definition is an RDE', () => {
+      const release = spyOn(formDefinitionService, 'releaseDuplicateCriteriaCodes');
+      component.isRDE = true;
+
+      component['performSave']();
+
+      expect(release).toHaveBeenCalledOnceWith(saveData, true);
+    });
+
     it('sends the checked payload on Save & continue too', () => {
       component['saveAnCancelStatus'] = true;
       component['performSave']();

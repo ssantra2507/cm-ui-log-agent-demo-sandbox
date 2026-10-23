@@ -2485,12 +2485,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       copy.patchValue(source.value);
       copy.get('Criteria')?.setValue(this.copyNameFor(source.get('Criteria')?.value));
       copy.get('FieldID')?.setValue(this.nextFieldId());
-      copy.get('LocationToStore')?.setValue('');
+      this.clearSavedIdentity(copy);
       copy.get('isCustomize')?.setValue(false);
-      if (this.isRdeForm) {
-        // A new, unsaved row: L-F2 must not lock its type.
-        copy.get('Saved')?.setValue('');
-      }
       // The copy carries the source's response type, so it inherits the source's Required lock too.
       this.applyMandatoryEnablement(copy);
       this.fieldsTab.insert(index + 1, copy);
@@ -2587,6 +2583,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
+  /**
+   * Make a copied row a new field, as legacy's paste does (`UserFormDefinition.vb:20180-20194`): clear the
+   * response code (`CriteriaCode`, e.g. `HT01`), the saved flag and `LocationToStore`. The server allocates a
+   * code only for a blank one, so a copy that kept its source's code would share it, and two HTML CODE fields
+   * with one code overwrite each other's HTML when stored. A cleared `Saved` also stops RDE's L-F2 from
+   * locking the copy's type, and lets `hasUnsavedRows` see it.
+   */
+  private clearSavedIdentity(row: AbstractControl): void {
+    row.get('CriteriaCode')?.setValue('');
+    row.get('Saved')?.setValue('');
+    row.get('LocationToStore')?.setValue('');
+  }
+
   /** @returns source `FieldID` → the copied row's new `FieldID`, for re-pointing the copied rules. */
   private appendCopiedFields(fields: Record<string, unknown>[]): Map<number, number> {
     const newIdBySourceId = new Map<number, number>();
@@ -2609,7 +2618,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         const fieldId = this.nextFieldId();
         this.fieldsTab?.push(row);
         row.get('FieldID')?.setValue(fieldId);
-        row.get('LocationToStore')?.setValue('');
+        this.clearSavedIdentity(row);
         row.get('isCustomize')?.setValue(false);
         // Copied fields have never been saved here, so they are all pending changes.
         row.get('Edited')?.setValue(true);

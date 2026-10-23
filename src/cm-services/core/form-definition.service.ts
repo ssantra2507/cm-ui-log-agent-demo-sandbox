@@ -489,6 +489,39 @@ export class FormDefinitionService {
   }
 
   /**
+   * Blank a `CriteriaCode` (e.g. `HT01`) that another row already uses, so the server allocates the row its own.
+   *
+   * The save files each row's sub-data — an HTML CODE row's HTML, a label's font, a radio group's buttons — under
+   * the code (`M2C01A.MAC:354`, `^TPO($J,"SC",CRITCOD,J)`), so rows sharing a code overwrite each other and all
+   * reload with the last one's data. Copies used to keep their source's code (fixed in `clearSavedIdentity`), and
+   * definitions saved before that still carry the duplicates; this repairs them on the next save.
+   *
+   * Only a row the server will re-code is blanked: one not yet stored (`LocationToStore` blank) outside RDE
+   * (`mmUserFormDefn2.MAC:724`). A stored row's code is fixed, so it keeps it and the unstored row gives way.
+   * RDE allocates literal codes itself on every save (`:728-733`).
+   * @param definition the save payload `saveFocusDefinition` built; repaired in place
+   * @param isRde whether the definition is an RDE definition
+   */
+  public releaseDuplicateCriteriaCodes(definition: FocusCriteriaDefn, isRde: boolean): void {
+    if (isRde) {
+      return;
+    }
+    const rows = definition?.Criteria ?? [];
+    const code = (row: (typeof rows)[number]): string => String(row?.CriteriaCode ?? '').trim();
+    const isStored = (row: (typeof rows)[number]): boolean => String(row?.LocationToStore ?? '').trim() !== '';
+    const taken = new Set(rows.filter(isStored).map(code).filter(Boolean));
+    rows
+      .filter((row) => !isStored(row) && code(row))
+      .forEach((row) => {
+        if (taken.has(code(row))) {
+          row.CriteriaCode = '';
+        } else {
+          taken.add(code(row));
+        }
+      });
+  }
+
+  /**
    * The checks legacy `FinalDataCheck` makes on the definition before `UserFormDefnSet`
    * (`Focus/UserFormDefinition.vb:9496-9500`, `:9548-9570`), each of which stops the save there:
    * - a value that is not an integer — `CType(String, Integer)` throws `Conversion from string "" to type

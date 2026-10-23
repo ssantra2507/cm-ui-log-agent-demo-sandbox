@@ -83,6 +83,7 @@ describe('FieldsTabV2Component', () => {
     MidicDictionary?: unknown;
     FieldWidth?: string;
     FieldHeight?: string;
+    CriteriaCode?: string;
   }
 
   const realRow = (values: RowSeed = {}): FormGroup =>
@@ -92,6 +93,7 @@ describe('FieldsTabV2Component', () => {
       Mandatory: new FormControl(values.Mandatory ?? false),
       Edited: new FormControl(false),
       FieldID: new FormControl(values.FieldID ?? 1),
+      CriteriaCode: new FormControl(values.CriteriaCode ?? ''),
       SystemField: new FormControl(values.SystemField ?? false),
       isCustomize: new FormControl(false),
       LocationToStore: new FormControl(''),
@@ -496,6 +498,31 @@ describe('FieldsTabV2Component', () => {
       expect(component.hasNoFields()).toBeFalse();
     });
 
+    // The source definition's codes (HT01, TX01…) mean nothing here and can clash with this one's own; legacy
+    // copies on the server (`UserFormDefnCopy`), which allocates fresh ones.
+    it('clears each copied field’s response code and saved flag', () => {
+      spyOn(TestBed.inject(FieldTabService), 'populateFieldTable').and.callFake(((seed: RowSeed) => {
+        const row = realRow(seed ?? {});
+        row.addControl('Saved', new FormControl(''));
+        return row;
+      }) as never);
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        of({
+          Criteria: [
+            { Criteria: 'Source HTML', FieldID: 11, CriteriaCode: 'HT01', Saved: true },
+            { Criteria: 'Source Text', FieldID: 12, CriteriaCode: 'TX01', Saved: true },
+          ],
+        }) as never,
+      );
+      lookupReturning([{ OID: 42 }]);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      expect(component.fieldsTab.getRawValue().map((row) => row.CriteriaCode)).toEqual(['', '']);
+      expect(component.fieldsTab.getRawValue().map((row) => row.Saved)).toEqual(['', '']);
+    });
+
     it('copies the chosen definition’s rules into the Rules tab, re-pointed at the copied fields', () => {
       const rulesTab = new FormArray<FormGroup>([]);
       component.theForm.addControl('rulesTab', rulesTab);
@@ -711,6 +738,38 @@ describe('FieldsTabV2Component', () => {
   });
 
   describe('duplicate row', () => {
+    /**
+     * Legacy paste (`UserFormDefinition.vb:20180-20194`) clears the response code, saved flag and
+     * LocationToStore so the server allocates a new code (`mmUserFormDefn2.MAC:724`, only when blank). A copy
+     * that kept its source's `HT01` shared it, and the server stores per-field text under the code, so the two
+     * HTML CODE fields overwrote each other's HTML on save.
+     */
+    it('clears the response code so the server allocates the copy its own', () => {
+      const [source] = seedRows({ Criteria: 'html bug', FieldID: 57, ResponseType: 'HTML CODE', CriteriaCode: 'HT01' });
+
+      component.duplicateRow(0);
+
+      expect(component.fieldsTab.at(1).get('CriteriaCode')?.value).toBe('');
+      expect(source.get('CriteriaCode')?.value).toBe('HT01');
+    });
+
+    it('marks the copy unsaved outside RDE too, as legacy paste does', () => {
+      // The real row carries `Saved`; the stub only adds it where a test needs it.
+      spyOn(TestBed.inject(FieldTabService), 'populateFieldTable').and.callFake(((seed: RowSeed) => {
+        const row = realRow(seed ?? {});
+        row.addControl('Saved', new FormControl(''));
+        return row;
+      }) as never);
+      const [source] = seedRows({ Criteria: 'html bug', FieldID: 57 });
+      source.addControl('Saved', new FormControl(true));
+
+      component.duplicateRow(0);
+
+      expect(component.fieldsTab.at(1).get('Saved')?.value).toBe('');
+      expect(source.get('Saved')?.value).toBeTrue();
+      expect(component.hasUnsavedRows()).toBeTrue();
+    });
+
     it('inserts the copy directly beneath the source with a fresh FieldID', () => {
       seedRows({ Criteria: 'Alpha', FieldID: 3 }, { Criteria: 'Beta', FieldID: 4 });
       component.duplicateRow(0);
