@@ -47,3 +47,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+// Applied-filter chips row (projected into cm-listing-page's activeFilters slot). Own markup only; Alloy tokens for colour.
+.active-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.active-filters-label {
+  color: var(--alloy-alias-color-text-subtle);
+}

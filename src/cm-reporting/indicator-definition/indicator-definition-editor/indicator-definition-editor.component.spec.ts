@@ -228,6 +228,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
       smartrackDefinitionAction$: sidebarAction$.asObservable(),
       setSmarTrackDefinitionDetails: jasmine.createSpy('setSmarTrackDefinitionDetails'),
       setSmarTrackDefinitionSidebarStatus: jasmine.createSpy('setSmarTrackDefinitionSidebarStatus'),
+      setSmarTrackDefinitionCloseBlocked: jasmine.createSpy('setSmarTrackDefinitionCloseBlocked'),
     };
 
     await TestBed.configureTestingModule({
@@ -386,11 +387,13 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(rows.valid).toBeTrue();
     });
 
-    it('validates conditions: none, builder errors, valid', () => {
+    it('validates conditions: none is allowed, builder errors block, valid', () => {
       const ctl = b('Conditions');
       ctl.enable();
       ctl.setValue(null);
-      expect(ctl.getError('customPattern')).toBe('At least one condition is required.');
+      expect(ctl.valid).toBeTrue();
+      ctl.setValue([]);
+      expect(ctl.valid).toBeTrue();
       c().conditionsValid = false;
       ctl.setValue([condition()]);
       expect(ctl.getError('customPattern')).toBe('Correct the highlighted condition errors.');
@@ -1751,7 +1754,7 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(c().monitorError).toBe('');
       component.submittedInvalid = true;
       expect(c().monitorError).toBe(INDICATOR_REQUIRED_MSG);
-      expect(c().conditionsError).toContain('At least one condition is required.');
+      expect(c().conditionsError).toBe('');
     });
   });
 
@@ -1813,6 +1816,15 @@ describe('IndicatorDefinitionEditorComponent', () => {
       c().savedName.set('Saved');
       expect(c().pageTitle()).toBe('Saved');
       expect(c().typeLabel()).toBe('Count');
+    });
+
+    it('shows Active (the heading status and toggle) only for types that carry it', () => {
+      ['Count', 'Sum', 'DaysAtRisk'].forEach((type) => {
+        confirmNew(type);
+        expect(c().shows('Active')).withContext(type).toBeTrue();
+      });
+      confirmNew('Rate');
+      expect(c().shows('Active')).toBeFalse();
     });
 
     it('openHelp loads the help document', () => {
@@ -1964,6 +1976,64 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(sidebarService.setSmarTrackDefinitionDetails.calls.mostRecent().args[0].view).toBe('rule');
     });
 
+    describe('closing Settings while it has errors', () => {
+      beforeEach(() => {
+        confirmNew('Count');
+        c().openSettings();
+        expect(c().settingsInvalid).toBeTrue();
+      });
+
+      it('closes when the errors are not yet showing', () => {
+        c().closeSettingsPanel();
+        expect(c().settingsOpen()).toBeFalse();
+      });
+
+      it('stays open and reveals the first invalid field once errors are showing', () => {
+        component.submittedInvalid = true;
+        const tick = c().settingsRevealTick;
+        c().closeSettingsPanel();
+        expect(c().settingsOpen()).toBeTrue();
+        expect(c().settingsRevealTick).toBe(tick + 1);
+        expect(sidebarService.setSmarTrackDefinitionDetails).not.toHaveBeenCalledWith(null);
+      });
+
+      it('stays open for a format error such as a backslash in Notes, even before any save', () => {
+        b('Notes').setValue('\\');
+        expect(component.submittedInvalid).toBeFalse();
+        c().closeSettingsPanel();
+        expect(c().settingsOpen()).toBeTrue();
+      });
+
+      it('tells the service when an error is showing, so Favorites/Notifications are blocked too', () => {
+        expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+        b('Notes').setValue('\\');
+        expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeTrue();
+        b('Notes').setValue('ok');
+        expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+        b('Notes').setValue('\\');
+        c().hideSidebar();
+        expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+      });
+
+      it('blocks the toggle, the sidebar close action and the switch to Summary', () => {
+        component.submittedInvalid = true;
+        c().toggleSettings();
+        expect(c().settingsOpen()).toBeTrue();
+        sidebarAction$.next({ type: 'close' });
+        expect(c().settingsOpen()).toBeTrue();
+        c().toggleSummary();
+        expect(c().settingsOpen()).toBeTrue();
+        expect(c().summaryOpen()).toBeFalse();
+      });
+
+      it('closes once the settings are valid again', () => {
+        component.submittedInvalid = true;
+        b('ReferenceDateVar').setValue(term(1));
+        c().closeSettingsPanel();
+        expect(c().settingsOpen()).toBeFalse();
+      });
+    });
+
     it('settingsDetails reflects DAR and restrictions', () => {
       confirmNew('DaysAtRisk');
       c().restrictions.set([{ IndicatorRestrictions: term(1, 'Unit A') }, null, {}]);
@@ -2005,8 +2075,10 @@ describe('IndicatorDefinitionEditorComponent', () => {
       b('Factor').setValue('100');
       b('DecimalPlc').setValue('1');
       summary = c().summaryDetails();
-      expect(summary.sections[0].lines).toEqual(['A', '+ B']);
-      expect(summary.sections[1].lines).toEqual(['']);
+      expect(summary.sections[0].lines).toEqual(['+ A', '+ B']);
+      expect(summary.sections[1].lines).toEqual(['+ ']);
+      c().numeratorRows.at(0).get('op').setValue('-');
+      expect(c().summaryDetails().sections[0].lines).toEqual(['- A', '+ B']);
       expect(summary.sections[2].lines).toEqual(['5 per 100 cases · 1 decimal place']);
     });
 
@@ -2438,6 +2510,18 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(payload.DecimalPlc).toBe('');
       expect(payload.QualifyingConditions).toEqual([]);
       expect('Active' in payload).toBeFalse();
+    });
+
+    it('sends row 1 as the primary term without its +/-, as legacy does', () => {
+      confirmNew('Rate');
+      c().numeratorRows.push(c().newGridRow('-', term(1)));
+      c().numeratorRows.push(c().newGridRow('+', term(2)));
+      c().denominatorRows.push(c().newGridRow('-', term(3)));
+      const payload = component.buildPayload();
+      expect(payload.Numerator).toEqual(term(1));
+      expect(payload.NumeratorOtherVars).toEqual([{ NumeratorOtherVars: term(2), OperatorForNumOth: '+' }]);
+      expect(payload.Denominator).toEqual(term(3));
+      expect(payload.DenominatorOtherVars).toEqual([]);
     });
 
     it('handles an empty Rate grid, a missing lock and null header values', () => {

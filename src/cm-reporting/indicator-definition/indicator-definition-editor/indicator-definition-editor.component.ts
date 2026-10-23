@@ -113,11 +113,9 @@ const MSG = {
   titleDuplicate: 'This indicator title already exists. Duplicate indicator titles are not allowed.',
   displaySymbol: 'Display Symbol can have letters, a $ or a %.',
   operator: 'Entry must be a "+" or "-" .',
-  noNumerator: 'You must make an entry in the Numerator field before data can be saved.',
-  per: 'Per must be a positive number.',
+  noNumerator: 'You must make an entry in the Numerator field before data can be saved.',  per: 'Per must be a positive number.',
   decimal: 'Decimal places must be a single digit (0-9) or blank.',
   referenceDateRequired: INDICATOR_REQUIRED_MSG,
-  noConditions: 'At least one condition is required.',
   conditionErrors: 'Correct the highlighted condition errors.',
   processNow: (type: string) =>
     `A "${type}" indicator has been defined or modified.\n\nProcess this indicator now?`,
@@ -545,15 +543,10 @@ export class IndicatorDefinitionEditorComponent
     };
   }
 
-  /** D-19 (≥ 1 condition) plus the builder's own row validity. */
+  /** Conditions are optional (PO, bug 1783009 — supersedes D-19); only the builder's own row validity can block Save. */
   private conditionsValidator(): ValidatorFn {
-    return (control: AbstractControl): ValidationErrors | null => {
-      const rows = (control.value ?? []) as SmarTrackRulesQualifyingConditions[];
-      if (!rows.length) {
-        return { customPattern: MSG.noConditions };
-      }
-      return this.conditionsValid === false ? { customPattern: MSG.conditionErrors } : null;
-    };
+    return (): ValidationErrors | null =>
+      this.conditionsValid === false ? { customPattern: MSG.conditionErrors } : null;
   }
 
   private newGridRow(op: string = '+', term: DictTerm | null = null): UntypedFormGroup {
@@ -1690,11 +1683,37 @@ export class IndicatorDefinitionEditorComponent
   }
 
   protected closeSettingsPanel(): void {
+    if (this.settingsCloseBlocked()) {
+      return;
+    }
     this.hideSettings();
+  }
+
+  /**
+   * Settings can't be dismissed while its own errors are showing (same rule the panel uses to render them:
+   * format errors always, required errors only after a failed save); pull focus to the first one instead.
+   */
+  private settingsCloseBlocked(): boolean {
+    if (!this.settingsShowingError()) {
+      return false;
+    }
+    this.settingsRevealTick++;
+    this.refreshSidebar();
+    return true;
+  }
+
+  private settingsShowingError(): boolean {
+    return SETTINGS_CONTROLS.some((name) => {
+      const control = this.body(name);
+      return !!control && control.enabled && !!Utilities.hasError(control, this.submittedInvalid);
+    });
   }
 
   protected toggleSummary(): void {
     if (this.settingsOpen()) {
+      if (this.settingsCloseBlocked()) {
+        return;
+      }
       this.settingsOpen.set(false);
       this.settingsRevealTick = 0;
       this.summaryOpen.set(true);
@@ -1727,7 +1746,7 @@ export class IndicatorDefinitionEditorComponent
   private rateSummary(array: UntypedFormArray): string[] {
     return (array?.getRawValue() as IndicatorGridRow[])
       .filter((row) => hasTerm(row.term))
-      .map((row, index) => `${index === 0 ? '' : `${row.op || '+'} `}${row.term.Name ?? ''}`);
+      .map((row) => `${row.op || '+'} ${row.term.Name ?? ''}`);
   }
 
   private hideSettings(): void {
@@ -1807,6 +1826,7 @@ export class IndicatorDefinitionEditorComponent
       return;
     }
     this.sidebarShown = false;
+    this.sidebarCommentService.setSmarTrackDefinitionCloseBlocked(false);
     this.sidebarCommentService.setSmarTrackDefinitionDetails(null);
     this.sidebarCommentService.setSmarTrackDefinitionSidebarStatus(false);
   }
@@ -1815,6 +1835,7 @@ export class IndicatorDefinitionEditorComponent
     if (!this.sidebarShown) {
       return;
     }
+    this.sidebarCommentService.setSmarTrackDefinitionCloseBlocked(this.settingsOpen() && this.settingsShowingError());
     this.sidebarCommentService.setSmarTrackDefinitionDetails(
       this.settingsOpen() ? this.settingsDetails() : this.summaryDetails()
     );
@@ -2149,6 +2170,8 @@ export class IndicatorDefinitionEditorComponent
     }
 
     if (type === SmarTrackRuleType.Rate) {
+      // As legacy `UpdateData` (`:3530-3569`): row 1 is the primary Numerator / Denominator, which has no
+      // operator, so its +/- is not sent; rows 2+ carry theirs.
       const rows = (array: UntypedFormArray): IndicatorGridRow[] =>
         (array.getRawValue() as IndicatorGridRow[])
           .filter((r) => hasTerm(r.term))
