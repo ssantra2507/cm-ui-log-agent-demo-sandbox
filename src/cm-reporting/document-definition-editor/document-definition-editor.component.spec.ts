@@ -1242,7 +1242,9 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       component.functions.set([{ FunctionName: 'Focus Letter' }] as never);
       await component.saveForm();
       expect(component.functionLinksSubmitted()).toBeTrue();
-      expect(lastMessage()).toBe('A focus must be chosen for Focus Letter.');
+      // AB#1783061 switched this from a blocking modal to a toast; `lastMessage()`/`modalService.show` no
+      // longer apply here.
+      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save form', 'One or more problems found', 'error');
       expect(editorService.save).not.toHaveBeenCalled();
     });
 
@@ -1252,6 +1254,15 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       component.functions.set([{ FunctionName: 'Focus Letter', FocusOID: 4 }] as never);
       await component.saveForm();
       expect(editorService.save).toHaveBeenCalledTimes(1);
+    });
+
+    it('blocks the save on a Focus function picked but not yet resolved (AB#1783061 follow-up)', async () => {
+      confirmDoc();
+      bridge.ready.set(true);
+      component.pendingFocusFunctions.set([{ OID: 50054, Name: 'Focus Patient Entry' }]);
+      await component.saveForm();
+      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save form', 'One or more problems found', 'error');
+      expect(editorService.save).not.toHaveBeenCalled();
     });
 
     it('an envelope with collection items asks before saving; Cancel stops it', async () => {
@@ -2184,6 +2195,16 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       tick(100);
       expect(reportingService.primeDocumentFunctionLookup).not.toHaveBeenCalled();
     }));
+
+    it('restores a pending Focus function pick that had no focus chosen yet', () => {
+      create('doc1', storedState({ pendingFocusFunctions: [{ OID: 50054, Name: 'Focus Patient Entry' }] }));
+      expect(component.pendingFocusFunctions()).toEqual([{ OID: 50054, Name: 'Focus Patient Entry' }]);
+    });
+
+    it('defaults to no pending Focus picks when the stored pill predates this field', () => {
+      create('doc1', storedState({ pendingFocusFunctions: undefined } as never));
+      expect(component.pendingFocusFunctions()).toEqual([]);
+    });
   });
 
   describe('getDataToStore', () => {
@@ -2202,6 +2223,12 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(state.formValues.Name).toBe('DOC1');
       expect(state.extras.Functions).toEqual([]);
       expect(state.fieldsOpen).toBeFalse();
+    });
+
+    it('captures a pending Focus function pick, with its real term OID, so a pill switch does not lose it', () => {
+      create('doc1');
+      component.pendingFocusFunctions.set([{ OID: 50054, Name: 'Focus Patient Entry' }]);
+      expect(component['getDataToStore']().pendingFocusFunctions).toEqual([{ OID: 50054, Name: 'Focus Patient Entry' }]);
     });
   });
 
