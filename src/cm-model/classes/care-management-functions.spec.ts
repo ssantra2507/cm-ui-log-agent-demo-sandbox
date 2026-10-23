@@ -344,8 +344,8 @@ describe('CareManagementFunctions', () => {
      */
     describe('DataScan single pill key', () => {
       it('keys every launch code (Critical Events / Missing Data tab) to one URCES pill', () => {
-        expect(CMFunctionsTree.DataScan.GetPillKey(MidasFunctions.URCES)).toBe(MidasFunctions.URCES);
-        expect(CMFunctionsTree.DataScan.GetPillKey(MidasFunctions.URMDS)).toBe(MidasFunctions.URCES);
+        expect(CMFunctionsTree.DataScan.GetPillKey(MidasFunctions.URCES, 0)).toBe(MidasFunctions.URCES);
+        expect(CMFunctionsTree.DataScan.GetPillKey(MidasFunctions.URMDS, 0)).toBe(MidasFunctions.URCES);
       });
     });
 

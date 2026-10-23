@@ -18,8 +18,31 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, FunctionListItem, HomePageUpdate, MidasFunctions, ReminderNoteUserNotes } from 'projects/cm-midas-api';
-import { BehaviorSubject, EMPTY, Subscription, distinctUntilChanged, filter, switchMap, tap } from 'rxjs';
+import {
+  DictTerm,
+  Dictionary,
+  DictLookupResults,
+  FunctionListItem,
+  HomePageUpdate,
+  HCMService,
+  MidasFunctions,
+  ReminderNoteUserNotes,
+} from 'projects/cm-midas-api';
+import { ReporTrackService } from 'projects/cm-midas-api';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import {
+  BehaviorSubject,
+  EMPTY,
+  Observable,
+  Subscription,
+  catchError,
+  distinctUntilChanged,
+  filter,
+  map,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
