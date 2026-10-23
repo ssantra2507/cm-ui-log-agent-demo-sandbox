@@ -1619,13 +1619,17 @@ export class ReportingService {
   }
 
   /**
-   * Prime the Data Column lookup for the chosen child table, then read it
-   * (`SQLCCColumn1Load` -> `Dictionary.SQLCCColumn1`). `tableOid` is the child table's dictionary OID.
+   * Prime the Data Column session dictionary for the chosen child table (`SQLCCColumn1Load` ->
+   * `Dictionary.SQLCCColumn1`), WITHOUT reading it — unlike the other `SQLCC*` primes, nothing here needs
+   * the list immediately: the Collection fields picker (`cm-dictionarymultr`) reads `Dictionary.SQLCCColumn1`
+   * itself, on demand, only once the user opens its search icon. Priming is session-scoped (CF-015) so it
+   * only has to run once per child table, not on every read. `tableOid` is the child table's dictionary OID.
    */
-  public loadCollectionColumns(tableOid: number): Observable<SqlccLookupTerm[]> {
-    return this.httpClient
-      .post<boolean>(`${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCColumn1Load/${tableOid ?? 0}`, null)
-      .pipe(switchMap(() => this.lookupSqlccTerms(Dictionary.SQLCCColumn1)));
+  public primeCollectionColumns(tableOid: number): Observable<boolean> {
+    return this.httpClient.post<boolean>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCColumn1Load/${tableOid ?? 0}`,
+      null
+    );
   }
 
   /**

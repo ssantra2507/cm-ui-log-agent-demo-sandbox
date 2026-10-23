@@ -1,6 +1,9 @@
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { DictTerm } from 'projects/cm-midas-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import {
   ReportingService,
   SqlccCollection,
@@ -8,6 +11,31 @@ import {
   SqlccLookupTerm,
 } from 'src/cm-services/reporting/reporting.service';
 import { CollectionModalComponent } from './collection-modal.component';
+
+/**
+ * Stands in for the real `cm-dictionarymultr` (legacy, reactive-forms-only, and itself pulling in
+ * `DictionaryService` -> `CoreService`) — same approach `criterion-modal.component.spec.ts` uses for
+ * `cm-date`. `formArrayName="fields"` on the host div only needs the named control to exist on the
+ * ancestor `[formGroup]`, which `CollectionModalComponent.fieldsForm` already provides, so the stub
+ * itself needs no reactive-forms wiring.
+ */
+@Component({
+  standalone: true,
+  // eslint-disable-next-line @angular-eslint/component-selector
+  selector: 'cm-dictionarymultr',
+  template: '',
+})
+class StubDictionaryMultrComponent {
+  @Input() dictionary: string;
+  @Input() fgName: string;
+  @Input() parentArray: unknown;
+  @Input() templateItem: unknown;
+  @Input() disabled: boolean;
+  @Input() fieldLabelText: string;
+  @Input() lookuptitle: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  @Output() changed = new EventEmitter<any>();
+}
 
 describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => {
   let fixture: ComponentFixture<CollectionModalComponent>;
@@ -39,13 +67,13 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
     reporting = jasmine.createSpyObj('ReportingService', [
       'loadCollectionParentTables',
       'loadCollectionChildTables',
-      'loadCollectionColumns',
+      'primeCollectionColumns',
       'loadCollectionColumnFields',
       'saveColumnCollection',
     ]);
     reporting.loadCollectionParentTables.and.returnValue(of([term(1, 'Patient'), term(2, 'Encounter')]));
     reporting.loadCollectionChildTables.and.returnValue(of([term(10, 'Visits')]));
-    reporting.loadCollectionColumns.and.returnValue(of([term(100, 'LastName'), term(101, 'Foo...')]));
+    reporting.primeCollectionColumns.and.returnValue(of(true));
     reporting.loadCollectionColumnFields.and.returnValue(of({ initial: { Field: { OID: 200, Name: 'City' } } } as never));
     reporting.saveColumnCollection.and.returnValue(of({ OID: 55 }));
 
@@ -56,7 +84,15 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
         { provide: BsModalService, useValue: modalService },
         { provide: ReportingService, useValue: reporting },
       ],
-    }).compileComponents();
+    })
+      // `CmCoreModule` pulls in `cm-dictionarymultr`'s real providers (`DictionaryService` -> `CoreService`),
+      // which breaks this isolated spec the same way `criterion-modal.component.spec.ts` found — swap in the
+      // stub instead.
+      .overrideComponent(CollectionModalComponent, {
+        remove: { imports: [CmCoreModule] },
+        add: { imports: [StubDictionaryMultrComponent] },
+      })
+      .compileComponents();
     component = create();
   });
 
@@ -91,13 +127,12 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
     expect(reporting.loadCollectionChildTables).not.toHaveBeenCalled();
   });
 
-  it('onChild loads collection fields and clears any chosen columns', () => {
+  it('onChild primes the collection-fields dictionary and clears any chosen columns', () => {
     component.onParent(detail('1'));
     component.chosen.set([{ column: term(1, 'X'), fields: [] }]);
     component.onChild(detail('10'));
-    expect(reporting.loadCollectionColumns).toHaveBeenCalledWith(10);
+    expect(reporting.primeCollectionColumns).toHaveBeenCalledWith(10);
     expect(component.chosen()).toEqual([]);
-    expect(component.fieldOptions().length).toBe(2);
   });
 
   it('fields are disabled until a child is chosen, and children until a parent is chosen', () => {
@@ -135,15 +170,102 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
     expect(reporting.loadCollectionColumnFields).not.toHaveBeenCalled();
   });
 
-  it('availableFields excludes already-chosen columns and filters by the search term', () => {
-    component.onParent(detail('1'));
-    component.onChild(detail('10'));
-    component.addField(term(100, 'LastName'));
-    expect(component.availableFields().map((f) => f.oid)).toEqual([101]);
-    component.onSearch(detail('foo'));
-    expect(component.availableFields().map((f) => f.oid)).toEqual([101]);
-    component.onSearch(detail('zzz'));
-    expect(component.availableFields()).toEqual([]);
+  const row = (oid: number, name: string): { SQLCCColumn1: DictTerm; SQLCCColumn1Name: string } => ({
+    SQLCCColumn1: { OID: oid, Name: name },
+    SQLCCColumn1Name: name,
+  });
+
+  describe('onFieldsChanged (cm-dictionarymultr output)', () => {
+    it('adds every newly-picked row, fetching indirect fields for a link column', () => {
+      component.onParent(detail('1'));
+      component.onChild(detail('10'));
+      component.onFieldsChanged([row(100, 'LastName'), row(101, 'Foo...'), row(0, '')]);
+      expect(component.chosen().map((entry) => entry.column.oid)).toEqual([100, 101]);
+      expect(reporting.loadCollectionColumnFields).toHaveBeenCalledWith(101);
+      expect(component.chosen()[1].fields).toEqual([{ oid: 200, name: 'City' }]);
+    });
+
+    it('drops a column the control no longer carries (cleared or deleted by the user)', () => {
+      component.onParent(detail('1'));
+      component.onChild(detail('10'));
+      component.onFieldsChanged([row(100, 'LastName'), row(101, 'Foo...')]);
+      component.onFieldsChanged([row(101, 'Foo...')]);
+      expect(component.chosen().map((entry) => entry.column.oid)).toEqual([101]);
+    });
+
+    it('does not re-fetch indirect fields for a row that was already chosen', () => {
+      component.onParent(detail('1'));
+      component.onChild(detail('10'));
+      component.onFieldsChanged([row(101, 'Foo...')]);
+      reporting.loadCollectionColumnFields.calls.reset();
+      component.onFieldsChanged([row(101, 'Foo...')]);
+      expect(reporting.loadCollectionColumnFields).not.toHaveBeenCalled();
+    });
+
+    it('resets `fieldsParentArray` whenever the parent changes', () => {
+      component.onParent(detail('1'));
+      component.onChild(detail('10'));
+      component.onFieldsChanged([row(100, 'LastName')]);
+      component.onParent(detail('2'));
+      expect(component.fieldsParentArray).toEqual([]);
+    });
+  });
+
+  describe('fieldsHaveDuplicates (same `duplicates` rule as the Indicator field, blocks Save)', () => {
+    const ready = (): void => {
+      component.onParent(detail('1'));
+      component.onChild(detail('10'));
+      component.onName(detail('ABC'));
+    };
+
+    it('flags duplicates and blocks Save once two rows carry the same OID', () => {
+      ready();
+      component.onFieldsChanged([row(100, 'LastName'), row(100, 'LastName')]);
+      expect(component.fieldsHaveDuplicates()).toBeTrue();
+      expect(component.canSave()).toBeFalse();
+    });
+
+    it('is not flagged when every row has a distinct OID', () => {
+      ready();
+      component.onFieldsChanged([row(100, 'LastName'), row(101, 'Foo...')]);
+      expect(component.fieldsHaveDuplicates()).toBeFalse();
+      expect(component.canSave()).toBeTrue();
+    });
+
+    it('ignores the trailing empty row', () => {
+      ready();
+      component.onFieldsChanged([row(100, 'LastName'), { SQLCCColumn1: undefined, SQLCCColumn1Name: '' }]);
+      expect(component.fieldsHaveDuplicates()).toBeFalse();
+    });
+
+    it('clears once the duplicate is resolved, re-enabling Save', () => {
+      ready();
+      component.onFieldsChanged([row(100, 'LastName'), row(100, 'LastName')]);
+      component.onFieldsChanged([row(100, 'LastName'), row(101, 'Foo...')]);
+      expect(component.fieldsHaveDuplicates()).toBeFalse();
+      expect(component.canSave()).toBeTrue();
+    });
+
+    it('resets whenever the child changes', () => {
+      ready();
+      component.onFieldsChanged([row(100, 'LastName'), row(100, 'LastName')]);
+      component.onParent(detail('2'));
+      expect(component.fieldsHaveDuplicates()).toBeFalse();
+    });
+  });
+
+  it('seeds `fieldsParentArray` from the existing columns in edit mode', () => {
+    component = create({
+      collection: {
+        OID: 9,
+        ChildTable: { OID: 10, Name: 'Visits' },
+        Columns: [{ Column: { OID: 101, Name: 'Foo...' } }],
+      },
+      summary: { CollectionOID: 9, CollectionName: 'SUMMARY_COL' },
+    });
+    expect(component.fieldsParentArray).toEqual([
+      { SQLCCColumn1: { OID: 101, Name: 'Foo...' }, SQLCCColumn1Name: 'Foo...' },
+    ]);
   });
 
   it('removeField drops a chosen column and clears the error', () => {
@@ -226,7 +348,7 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
       expect(component.isEdit()).toBeTrue();
       expect(component.name()).toBe('ABC_COL');
       expect(component.chosen()[0].column).toEqual({ oid: 100, name: 'LastName' });
-      expect(reporting.loadCollectionColumns).toHaveBeenCalledWith(10);
+      expect(reporting.primeCollectionColumns).toHaveBeenCalledWith(10);
     });
 
     it('fixes parent/child disabled and skips the rebuild warning on save', () => {
@@ -279,10 +401,9 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
       });
 
       it('reports a collection-field load failure', () => {
-        reporting.loadCollectionColumns.and.returnValue(throwError(() => new Error('boom')));
+        reporting.primeCollectionColumns.and.returnValue(throwError(() => new Error('boom')));
         ready();
         expect(component.errorMessage()).toBe('The collection field list could not be loaded.');
-        expect(component.fieldOptions()).toEqual([]);
         expect(component.loadingFields()).toBeFalse();
       });
     });
@@ -308,10 +429,10 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
 
       it('ignores re-selecting the same child, or an unknown one', () => {
         ready();
-        reporting.loadCollectionColumns.calls.reset();
+        reporting.primeCollectionColumns.calls.reset();
         component.onChild(detail('10'));
         component.onChild(detail('999'));
-        expect(reporting.loadCollectionColumns).not.toHaveBeenCalled();
+        expect(reporting.primeCollectionColumns).not.toHaveBeenCalled();
       });
 
       it('exposes the picks as dropdown keys and the options in Alloy shape', () => {
@@ -359,7 +480,6 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
 
       it('a KB report treats a _LNK column as a link column', () => {
         component = create({ reportSqlType: 'KB' });
-        reporting.loadCollectionColumns.and.returnValue(of([term(102, 'Bar_LNK')]));
         ready();
         component.addField(term(102, 'Bar_LNK'));
         expect(reporting.loadCollectionColumnFields).toHaveBeenCalledWith(102);
@@ -371,14 +491,6 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
         component.lockedReadOnly.set(true);
         component.removeField(term(100, 'LastName'));
         expect(component.chosen().length).toBe(1);
-      });
-
-      it('searching flips on with a non-blank term', () => {
-        expect(component.searching()).toBeFalse();
-        component.onSearch(detail('   '));
-        expect(component.searching()).toBeFalse();
-        component.onSearch(detail('la'));
-        expect(component.searching()).toBeTrue();
       });
 
       it('fieldDetail joins a column\'s indirect fields', () => {
@@ -444,7 +556,7 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
         expect(component.parent()).toEqual({ oid: 1, name: 'CSQL.Patient' });
         expect(component.child()).toEqual({ oid: 0, name: 'CSQL_Patient.Visits' });
         expect(component.chosen()).toEqual([]);
-        expect(reporting.loadCollectionColumns).not.toHaveBeenCalled();
+        expect(reporting.primeCollectionColumns).not.toHaveBeenCalled();
       });
 
       it('falls back to the summary name and maps each column\'s indirect fields', () => {
@@ -458,7 +570,7 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
         });
         expect(component.name()).toBe('SUMMARY_COL');
         expect(component.chosen()).toEqual([{ column: { oid: 101, name: 'Foo...' }, fields: [{ oid: 200, name: 'City' }] }]);
-        expect(reporting.loadCollectionColumns).toHaveBeenCalledWith(10);
+        expect(reporting.primeCollectionColumns).toHaveBeenCalledWith(10);
       });
 
       it('a failed edit save shows the failure without the rebuild warning', () => {
