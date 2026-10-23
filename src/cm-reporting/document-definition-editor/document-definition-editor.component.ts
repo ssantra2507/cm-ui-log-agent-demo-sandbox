@@ -692,6 +692,13 @@ export class DocumentDefinitionEditorComponent
                 if (report.Message) {
                   this.toastService.genericToast(report.Message, '', 'warning');
                 }
+
+                // AB#1784864: Lock contention check - setInquiryMode forces read-only when LockID === 0
+                // and surfaces LockMessage modal with Cancel / Open as Read-Only buttons
+                this.setInquiryMode(report, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm,
+                  'Document Definition - Read-Only');
+                this.readOnly.set(this.isInquiryMode);
+
                 if (logAccess && !this.AccessLogID) {
                   // Entry log on open (`ReporTrack.vb:6086-6098`), once.
                   this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
@@ -730,8 +737,9 @@ export class DocumentDefinitionEditorComponent
   /** Adopt a loaded / re-read wrapper. */
   private applyDocument(document: ReporTrackDocument, token: string | null): void {
     const report = document?.Report ?? {};
-    this.theData = ensureItemIdentity({ ...report, LockID: 0, LockMessage: '' }, this.tempOidFactory);
-    this.resyncTempOid(this.theData);
+    // AB#1784864: Preserve LockID and LockMessage from API response for lock contention handling
+    this.theData = ensureItemIdentity({ ...report }, this.tempOidFactory);
+     this.resyncTempOid(this.theData);
     this.extras = {
       Functions: [...(document?.Functions ?? [])],
       ChosenLabel: document?.ChosenLabel ?? null,
