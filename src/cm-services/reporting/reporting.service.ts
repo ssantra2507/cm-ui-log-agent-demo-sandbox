@@ -1770,12 +1770,19 @@ export class ReportingService {
 
   // ---- Document Definition editor (17.18), D1-D11 on ReporTrackController, every one RPTRK-gated (D9 RTKR).
 
-  /** D1 — the document wrapper WITHOUT a lock (U-5) plus its concurrency token. */
-  public getDocumentDefinition(name: string): Observable<DocumentDefinitionLoadResult> {
+  /**
+   * Load a document definition for EDITING (D1, `RPTRK`). With `inquiryMode` false this IS the lock acquisition —
+   * `DocumentGet` places the MIDAS+ lock and returns it as `LockID`, with any contention text on `LockMessage`
+   * (same contract as `ReporTrackReportGetByName` used by Report Definition). A null document means no document
+   * of that name exists.
+   */
+  public getDocumentDefinition(name: string, inquiryMode = false): Observable<DocumentDefinitionLoadResult> {
+    const params = new HttpParams().set('inquiryMode', String(!!inquiryMode));
     return this.httpClient.get<DocumentDefinitionLoadResult>(
       `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentDefinitionGet/${encodeURIComponent(
         (name ?? '').trim()
-      )}`
+      )}`,
+      { params }
     );
   }
 

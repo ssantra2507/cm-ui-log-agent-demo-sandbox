@@ -22,6 +22,7 @@ export type DocumentExtras = Omit<ReporTrackDocument, 'Report'>;
 export class DocumentDefinitionEditorService {
   private reportingService = inject(ReportingService);
 
+  /** AB#1784864: Load WITH lock acquisition (inquiryMode defaults to false). */
   load(name: string): Observable<DocumentDefinitionLoadResult> {
     return this.reportingService.getDocumentDefinition(name);
   }
