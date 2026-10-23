@@ -6,6 +6,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   OnDestroy,
   OnInit,
+  ViewChild,
   computed,
   effect,
   signal,
@@ -186,6 +187,9 @@ export class IndicatorProfileEditorComponent
   /** The row the open Display-properties / Crosstab panel describes — held by reference, so a reorder keeps it. */
   protected readonly panelRow = signal<UntypedFormGroup | null>(null);
   protected readonly anyPanelOpen = computed(() => this.openPanel() !== null);
+
+  /** Only present while `openPanel() === 'crosstab-list'` — used to check its local free-text error state on close. */
+  @ViewChild(CrosstabGridComponent) private crosstabGrid?: CrosstabGridComponent;
 
   protected readonly readOnly = signal(false);
   /**
@@ -1407,6 +1411,21 @@ export class IndicatorProfileEditorComponent
   protected closePanel(): void {
     this.openPanel.set(null);
     this.panelRow.set(null);
+  }
+
+  /**
+   * The Crosstab variables list panel's own X — unlike {@link closePanel}'s other callers, this one is a direct
+   * user dismiss action and must not succeed while the panel shows an unresolved error (AB#1783045). The
+   * duplicate-*variable* check is this form's own `crosstabs` FormArray validator; the duplicate-*free-text-entry*
+   * check lives one level deeper, in `CrosstabGridComponent`'s own local state, mirroring the gate
+   * `crosstab-sidebar.component.ts:498-501` (`closeSidebar()`/`hasValidationErrors()`) already applies for the
+   * sibling "Select values" panel.
+   */
+  protected closeCrosstabList(): void {
+    if (this.crosstabs?.hasError('duplicates') || this.crosstabGrid?.hasPendingErrors()) {
+      return;
+    }
+    this.closePanel();
   }
 
   protected selectedIndicatorIndex(): number {

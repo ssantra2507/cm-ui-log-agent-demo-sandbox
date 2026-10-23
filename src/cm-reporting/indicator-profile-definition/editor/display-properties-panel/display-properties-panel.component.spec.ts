@@ -310,6 +310,39 @@ describe('DisplayPropertiesPanelComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
+  // onClose — the header X must not close over an unresolved inline error (AB#1783045).
+  // ---------------------------------------------------------------------------
+  describe('onClose', () => {
+    it('should emit closePanel when the form is valid', () => {
+      component.row = buildRow({ color: '&h000000', fontStyle: 'Regular', fontSize: '8.25' });
+      triggerRowChange(component);
+      spyOn(component.closePanel, 'emit');
+      component['onClose']();
+      expect(component.closePanel.emit).toHaveBeenCalled();
+    });
+
+    it('should not emit closePanel and should mark every field touched when the form is invalid', () => {
+      component.row = buildRow({ color: '&h000000', fontStyle: 'Regular', fontSize: '8.25' });
+      triggerRowChange(component);
+      component['form'].get('Color')?.setValue('not-a-colour');
+      spyOn(component.closePanel, 'emit');
+      component['onClose']();
+      expect(component.closePanel.emit).not.toHaveBeenCalled();
+      expect(component['form'].get('Color')?.touched).toBeTrue();
+      expect(component['form'].get('FontSize')?.touched).toBeTrue();
+    });
+
+    it('should not emit closePanel when a required field (FontSize) is blank', () => {
+      component.row = buildRow({ color: '&h000000', fontStyle: 'Regular', fontSize: '8.25' });
+      triggerRowChange(component);
+      component['form'].get('FontSize')?.setValue('');
+      spyOn(component.closePanel, 'emit');
+      component['onClose']();
+      expect(component.closePanel.emit).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // emitChange — no-change / changed payload shape (exercised through the handlers, there is no Apply button)
   // ---------------------------------------------------------------------------
   describe('emitChange payload', () => {

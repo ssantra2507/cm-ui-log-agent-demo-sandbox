@@ -399,4 +399,41 @@ describe('CrosstabGridComponent', () => {
       expect(component['freeTextError'](term(1))).toBe('');
     });
   });
+
+  // ---------------------------------------------------------------------------
+  // hasPendingErrors — mirrors crosstab-sidebar.component.ts's hasValidationErrors(); lets the editor's close
+  // gate (AB#1783045) see this grid's own local free-text error state.
+  // ---------------------------------------------------------------------------
+  describe('hasPendingErrors', () => {
+    it('should return false on a fresh grid with no free-text errors recorded', () => {
+      expect(component.hasPendingErrors()).toBeFalse();
+    });
+
+    it('should return true once a free-text duplicate error is set', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['Existing'] })]);
+      component['getFreeTextControl'](term(1)).setValue('existing');
+      component['addFreeTextValue'](term(1));
+      expect(component.hasPendingErrors()).toBeTrue();
+    });
+
+    it('should return false again once the error-producing entry is cleared by a valid add', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['Existing'] })]);
+      component['getFreeTextControl'](term(1)).setValue('existing');
+      component['addFreeTextValue'](term(1));
+      expect(component.hasPendingErrors()).toBeTrue();
+      component['getFreeTextControl'](term(1)).setValue('New One');
+      component['addFreeTextValue'](term(1));
+      expect(component.hasPendingErrors()).toBeFalse();
+    });
+
+    it('should return true when any one of several terms has a pending error', () => {
+      component.rows = new UntypedFormArray([
+        buildRow({ oid: 1, dictionaryNumber: 0, textValues: [] }),
+        buildRow({ oid: 2, dictionaryNumber: 0, textValues: ['Existing'] }),
+      ]);
+      component['getFreeTextControl'](term(2)).setValue('existing');
+      component['addFreeTextValue'](term(2));
+      expect(component.hasPendingErrors()).toBeTrue();
+    });
+  });
 });
