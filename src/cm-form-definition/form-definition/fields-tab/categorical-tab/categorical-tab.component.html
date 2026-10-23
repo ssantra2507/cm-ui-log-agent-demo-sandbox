@@ -62,9 +62,10 @@
           [class.categorical-tab__row--drag-source]="dragging && index === dragFrom"
         >
           <td>
-            <!-- While another row has an error this one keeps its grip, greyed out, the same as Fields v2;
-                 without `draggable` it cannot start a drag. -->
-            @if (isDragLocked(CategoricalGridData)) {
+            <!-- While another row has an error this one is locked (`isLockedByInvalidRow`): its inputs are
+                 read-only and it keeps its grip, greyed out, the same as Fields v2; without `draggable` it
+                 cannot start a drag. -->
+            @if (isLockedByInvalidRow(CategoricalGridData)) {
             <span class="reorderHandler reorderHandler--disabled pt-2 pb-2 pl-0 pr-0"
               ><i class="icon-example si-grip-vertical si-sm" aria-hidden="true"></i>
             </span>
@@ -91,6 +92,7 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('LowValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              [readonly]="isLockedByInvalidRow(CategoricalGridData)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
               [attr.data-testid]="testIds.lowValue + '-' + index"
             ></cm-text>
@@ -114,6 +116,7 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('HiValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              [readonly]="isLockedByInvalidRow(CategoricalGridData)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
               [attr.data-testid]="testIds.hiValue + '-' + index"
             ></cm-text>
@@ -138,6 +141,7 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('CodedValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              [readonly]="isLockedByInvalidRow(CategoricalGridData)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
               [attr.data-testid]="testIds.codedValue + '-' + index"
             ></cm-text>
@@ -159,6 +163,7 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('DisplayValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              [readonly]="isLockedByInvalidRow(CategoricalGridData)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
               [attr.data-testid]="testIds.displayValue + '-' + index"
             ></cm-text>
@@ -196,6 +201,7 @@
         type="button"
         text="Add Row"
         icon="si-plus-circle"
+        [disabled]="hasInvalidRow()"
         [attr.data-testid]="testIds.addRowBtn"
       >
       </sympl-secondary-button>

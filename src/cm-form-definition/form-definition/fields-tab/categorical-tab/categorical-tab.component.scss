@@ -189,8 +189,8 @@
 }
 
 /**
- * The drag image (`setDragPreview`), a copy of `.fields-tab-v2__drag-preview`. It lives on `body` only
- * while the browser captures it, parked off-screen so it never flashes into view. This component is
+ * The drag image (`setDragPreview`), a copy of `.fields-tab-v2__drag-preview`. It stays on `body` for the
+ * component's lifetime, parked off-screen so it never flashes into view. This component is
  * `ViewEncapsulation.None`, so a plain top-level selector reaches it.
  */
 .categorical-tab__drag-preview {

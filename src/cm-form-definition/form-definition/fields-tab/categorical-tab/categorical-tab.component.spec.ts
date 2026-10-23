@@ -220,6 +220,17 @@ describe('CategoricalTabComponent', () => {
       expect(fieldTabService.getCategoricalGroup).toHaveBeenCalledWith({});
     });
 
+    it('should not add a row while a row has an error', () => {
+      component.categoricalTab.push(
+        new FormGroup({ LowValue: new FormControl('', { validators: Validators.required }) })
+      );
+      const initialLength = component.categoricalTab.length;
+
+      component.addRow();
+
+      expect(component.categoricalTab.length).toBe(initialLength);
+    });
+
     it('should add row with default structure', () => {
       component.addRow();
 
@@ -285,6 +296,30 @@ describe('CategoricalTabComponent', () => {
 
     it('should handle null menuItemKey gracefully', () => {
       expect(() => component.onHeaderMenu(null, 0)).not.toThrow();
+    });
+
+    describe('while a row has an error', () => {
+      beforeEach(() => {
+        spyOn(component, 'cloneRow');
+        spyOn(component, 'deleteRow');
+        component.categoricalTab.push(
+          new FormGroup({ LowValue: new FormControl('', { validators: Validators.required }) })
+        );
+      });
+
+      it('refuses Duplicate row and Delete row on a valid row', () => {
+        component.onHeaderMenu({ detail: 'CloneRow' }, 0);
+        component.onHeaderMenu({ detail: 'Delete' }, 0);
+
+        expect(component.cloneRow).not.toHaveBeenCalled();
+        expect(component.deleteRow).not.toHaveBeenCalled();
+      });
+
+      it('still deletes the invalid row', () => {
+        component.onHeaderMenu({ detail: 'Delete' }, 1);
+
+        expect(component.deleteRow).toHaveBeenCalledWith(1);
+      });
     });
   });
 
@@ -506,14 +541,26 @@ describe('CategoricalTabComponent', () => {
         spyOn(component['cdRef'], 'detectChanges');
       });
 
-      it('disables Duplicate row when any row is invalid, leaving Delete row alone', () => {
+      const deleteItem = () => component.categoricalContextList.find((item) => item['key'] === 'Delete');
+
+      it('disables Duplicate row and Delete row on a valid row while another row is invalid', () => {
         const invalid = new FormGroup({ LowValue: new FormControl('', { validators: Validators.required }) });
         component.categoricalTab.push(invalid);
 
         component.setHeaderItems(component.categoricalTab.at(0));
 
         expect(cloneItem()['disabled']).toBeTrue();
-        expect(component.categoricalContextList.find((item) => item['key'] === 'Delete')['disabled']).toBeFalse();
+        expect(deleteItem()['disabled']).toBeTrue();
+      });
+
+      it('keeps Delete row on the invalid row itself, but not Duplicate row', () => {
+        const invalid = new FormGroup({ LowValue: new FormControl('', { validators: Validators.required }) });
+        component.categoricalTab.push(invalid);
+
+        component.setHeaderItems(invalid);
+
+        expect(cloneItem()['disabled']).toBeTrue();
+        expect(deleteItem()['disabled']).toBeFalse();
       });
 
       it("keeps the service's Duplicate row state when every row is valid", () => {
@@ -677,7 +724,7 @@ describe('CategoricalTabComponent', () => {
     });
   });
 
-  describe('isDragLocked', () => {
+  describe('isLockedByInvalidRow', () => {
     const requiredRow = (value: string): FormGroup =>
       new FormGroup({ LowValue: new FormControl(value, { validators: Validators.required }) });
 
@@ -685,7 +732,7 @@ describe('CategoricalTabComponent', () => {
       const rows = [requiredRow('1'), requiredRow('2')];
       component.categoricalTab = new FormArray(rows);
 
-      expect(rows.some((row) => component.isDragLocked(row))).toBeFalse();
+      expect(rows.some((row) => component.isLockedByInvalidRow(row))).toBeFalse();
     });
 
     it('locks the valid rows while another row has an error, but not the invalid row', () => {
@@ -693,8 +740,8 @@ describe('CategoricalTabComponent', () => {
       const invalid = requiredRow('');
       component.categoricalTab = new FormArray([valid, invalid]);
 
-      expect(component.isDragLocked(valid)).toBeTrue();
-      expect(component.isDragLocked(invalid)).toBeFalse();
+      expect(component.isLockedByInvalidRow(valid)).toBeTrue();
+      expect(component.isLockedByInvalidRow(invalid)).toBeFalse();
     });
 
     it('keeps every invalid row draggable when several rows have errors', () => {
@@ -702,8 +749,14 @@ describe('CategoricalTabComponent', () => {
       const second = requiredRow('');
       component.categoricalTab = new FormArray([first, second, requiredRow('3')]);
 
-      expect(component.isDragLocked(first)).toBeFalse();
-      expect(component.isDragLocked(second)).toBeFalse();
+      expect(component.isLockedByInvalidRow(first)).toBeFalse();
+      expect(component.isLockedByInvalidRow(second)).toBeFalse();
+    });
+
+    it('reports an invalid row through hasInvalidRow', () => {
+      component.categoricalTab = new FormArray([requiredRow('1'), requiredRow('')]);
+
+      expect(component.hasInvalidRow()).toBeTrue();
     });
 
     it('unlocks once the error is resolved', () => {
@@ -713,7 +766,7 @@ describe('CategoricalTabComponent', () => {
 
       invalid.get('LowValue').setValue('2');
 
-      expect(component.isDragLocked(valid)).toBeFalse();
+      expect(component.isLockedByInvalidRow(valid)).toBeFalse();
     });
   });
 
@@ -801,6 +854,35 @@ describe('CategoricalTabComponent', () => {
       expect(component.categoricalTab.dirty).toBeFalse();
       expect(rows[1].style.transform).toBe('');
       expect(component['dragFrom']).toBeNull();
+    });
+
+    it('re-targets the live rows when the table re-renders mid-drag', () => {
+      const stale = [fakeRow(50), fakeRow(50)];
+      const live = [document.createElement('tr'), document.createElement('tr')];
+      spyOn<any>(component, 'bodyRows').and.returnValue(live);
+      component['dragRows'] = stale;
+      component['dragFrom'] = 0;
+      component['dragTo'] = 0;
+
+      component.onRowsDragOver(dragEvent());
+
+      expect(component['dragRows']).toBe(live);
+      expect(component['dragFrom']).toBe(0);
+    });
+
+    it('abandons the drag when the row count changed mid-drag', () => {
+      const [a, b] = [named('a'), named('b')];
+      component.categoricalTab = new FormArray([a, b]);
+      spyOn<any>(component, 'bodyRows').and.returnValue([document.createElement('tr')]);
+      component['dragRows'] = [fakeRow(50), fakeRow(50)];
+      component['dragFrom'] = 0;
+      component['dragTo'] = 1;
+
+      component.onRowsDragOver(dragEvent());
+      component.onRowsDrop(dragEvent());
+
+      expect(component['dragFrom']).toBeNull();
+      expect(component.categoricalTab.controls).toEqual([a, b]);
     });
   });
 

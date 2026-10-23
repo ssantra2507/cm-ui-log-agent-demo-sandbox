@@ -54,6 +54,8 @@ export class CategoricalTabComponent implements OnInit {
   private dragTo: number | null = null;
   /** The body rows as they were laid out when the drag started. */
   private dragRows: HTMLElement[] = [];
+  /** The drag image, created on the first drag (`setDragPreview`). */
+  private dragPreview: HTMLElement | null = null;
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -92,14 +94,12 @@ export class CategoricalTabComponent implements OnInit {
   }
 
   onRowDragStart(event: DragEvent, row: AbstractControl, index: number): void {
-    if (this.isDragLocked(row) || !event?.dataTransfer) {
+    if (this.isLockedByInvalidRow(row) || !event?.dataTransfer) {
       event?.preventDefault();
       return;
     }
     this.dragFrom = this.dragTo = index;
-    this.dragRows = Array.from(
-      this.rowsHost?.nativeElement?.querySelectorAll<HTMLElement>('.p-datatable-tbody > tr') ?? []
-    );
+    this.dragRows = this.bodyRows();
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text', ''); // Firefox will not start a drag without data.
     this.setDragPreview(event, row);
@@ -113,6 +113,9 @@ export class CategoricalTabComponent implements OnInit {
     event.preventDefault();
     if (event.dataTransfer) {
       event.dataTransfer.dropEffect = 'move';
+    }
+    if (this.dragRows.some((tr) => !tr.isConnected) && !this.refreshDragRows()) {
+      return;
     }
     const to = this.dropIndexAt(event.clientY);
     if (to !== this.dragTo) {
@@ -149,6 +152,27 @@ export class CategoricalTabComponent implements OnInit {
     this.cdRef?.detectChanges();
   }
 
+  private bodyRows(): HTMLElement[] {
+    return Array.from(this.rowsHost?.nativeElement?.querySelectorAll<HTMLElement>('.p-datatable-tbody > tr') ?? []);
+  }
+
+  /**
+   * The table re-rendered mid-drag and replaced the rows captured at dragstart: pick up the live ones and
+   * re-apply the shift to them. If the row count changed too, the indices no longer describe the same rows,
+   * so the drag is abandoned — the drop becomes a no-op. Returns whether the drag is still on.
+   */
+  private refreshDragRows(): boolean {
+    const rows = this.bodyRows();
+    if (rows.length !== this.dragRows.length) {
+      this.endDrag();
+      this.cdRef?.detectChanges();
+      return false;
+    }
+    this.dragRows = rows;
+    this.shiftRows();
+    return true;
+  }
+
   /**
    * The landing index: how many of the *other* rows sit above the pointer. Measured from layout offsets,
    * which the shift transforms do not move, so rows sliding aside never feed back into the result.
@@ -163,10 +187,17 @@ export class CategoricalTabComponent implements OnInit {
     }).length;
   }
 
-  /** Slide the rows between the start and landing slots by the dragged row's height; the dragged row follows. */
+  /**
+   * Slide the rows between the start and landing slots by the dragged row's height; the dragged row follows.
+   * With no drag on there is nothing to shift (`endDrag` has already cleared the transforms), and returning
+   * narrows both indices to `number` for the comparisons below.
+   */
   private shiftRows(): void {
     const from = this.dragFrom;
     const to = this.dragTo;
+    if (from === null || to === null) {
+      return;
+    }
     const height = this.dragRows[from]?.offsetHeight ?? 0;
     let sourceShift = 0;
     this.dragRows.forEach((tr, i) => {
@@ -195,7 +226,8 @@ export class CategoricalTabComponent implements OnInit {
 
   /** Clearing the transition with the transform snaps the rows back, so the re-rendered order does not animate. */
   private endDrag(): void {
-    this.dragRows.forEach((tr) => {
+    // The live rows too, in case a re-render since the last `dragover` left the cached ones detached.
+    new Set([...this.dragRows, ...this.bodyRows()]).forEach((tr) => {
       tr.style.transition = '';
       tr.style.transform = '';
     });
@@ -206,24 +238,27 @@ export class CategoricalTabComponent implements OnInit {
 
   /**
    * The drag image: a small chip, as in Fields v2 (`FieldsTabV2Component.dragTemplate`), instead of the
-   * browser's snapshot of the grip. The browser captures it synchronously, so it only has to exist for
-   * this call; the stylesheet keeps it off-screen meanwhile.
+   * browser's snapshot of the grip. One element serves every drag and stays on `body` (off-screen, by the
+   * stylesheet) until the component is destroyed: removing it right after `setDragImage` races browsers
+   * that capture the image late, and a fresh element per drag piled up under rapid drags.
    */
   private setDragPreview(event: DragEvent, row: AbstractControl): void {
     const label =
       `${row?.get('DisplayValue')?.value ?? ''}`.trim() || `${row?.get('CodedValue')?.value ?? ''}`.trim() || 'Row';
-    const preview = document.createElement('div');
-    preview.className = 'categorical-tab__drag-preview';
-    const grip = document.createElement('i');
-    grip.className = 'si-grip-vertical si-sm';
-    grip.setAttribute('aria-hidden', 'true');
-    const text = document.createElement('span');
-    text.textContent = label;
-    preview.appendChild(grip);
-    preview.appendChild(text);
-    document.body.appendChild(preview);
-    event.dataTransfer.setDragImage(preview, 0, 0);
-    setTimeout(() => preview.remove());
+    if (!this.dragPreview) {
+      const preview = document.createElement('div');
+      preview.className = 'categorical-tab__drag-preview';
+      preview.setAttribute('aria-hidden', 'true');
+      const grip = document.createElement('i');
+      grip.className = 'si-grip-vertical si-sm';
+      preview.appendChild(grip);
+      preview.appendChild(document.createElement('span'));
+      document.body.appendChild(preview);
+      this.dragPreview = preview;
+      this.destroyRef.onDestroy(() => preview.remove());
+    }
+    this.dragPreview.querySelector('span').textContent = label;
+    event.dataTransfer.setDragImage(this.dragPreview, 0, 0);
   }
 
   validationError(validate: AbstractControl) {
@@ -231,11 +266,17 @@ export class CategoricalTabComponent implements OnInit {
   }
 
   /**
-   * Whether `row` is locked from dragging because a *different* row holds a validation error. The
-   * invalid rows themselves stay draggable, matching `FieldsTabV2Component.isLockedByInvalidRow`.
+   * While any row holds a validation error, every *other* row is locked — read-only, not draggable and not
+   * deletable — and Add Row and Duplicate row are off, matching `FieldsTabV2Component.lockingRows`. The
+   * invalid rows themselves stay editable, draggable and deletable, since that is how their errors go away.
    */
-  isDragLocked(row: AbstractControl): boolean {
-    return !!this.categoricalTab?.controls?.some((other) => other !== row && other.invalid) && !row?.invalid;
+  hasInvalidRow(): boolean {
+    return !!this.categoricalTab?.controls?.some((row) => row.invalid);
+  }
+
+  /** Whether `row` is locked because a *different* row holds a validation error (see `hasInvalidRow`). */
+  isLockedByInvalidRow(row: AbstractControl): boolean {
+    return !row?.invalid && this.hasInvalidRow();
   }
 
   get CategoricalGroup(): FormArray {
@@ -243,6 +284,10 @@ export class CategoricalTabComponent implements OnInit {
   }
 
   public addRow() {
+    // The button is disabled while a row is invalid; this catches a click that beat the binding.
+    if (this.hasInvalidRow()) {
+      return;
+    }
     this.categoricalTab?.push(this.createRow());
   }
 
@@ -255,6 +300,10 @@ export class CategoricalTabComponent implements OnInit {
   }
 
   onHeaderMenu(menuItemKey, index: number): void {
+    // The menu already disables these items; this catches a menu opened before the error appeared.
+    if (this.isActionLocked(menuItemKey?.detail, this.categoricalTab?.at(index))) {
+      return;
+    }
     switch (menuItemKey?.detail) {
       case 'CloneRow':
         this.cloneRow(index);
@@ -278,12 +327,19 @@ export class CategoricalTabComponent implements OnInit {
     this.cdRef?.detectChanges();
   }
 
-  /** Duplicate row is also off while any row holds a validation error, matching Fields v2. */
   setHeaderItems(categoricalGridData) {
-    const hasError = !!this.categoricalTab?.controls?.some((row) => row.invalid);
     this.categoricalContextList = this.fieldTabService
       ?.setCategoricalMenuItems(categoricalGridData)
-      ?.map((item) => (item?.key === 'CloneRow' && hasError ? { ...item, disabled: true } : item));
+      ?.map((item) => (this.isActionLocked(item?.key, categoricalGridData) ? { ...item, disabled: true } : item));
     this.cdRef?.detectChanges();
+  }
+
+  /**
+   * The row-menu restriction while a row holds a validation error, matching Fields v2: Duplicate row is off
+   * on every row, and Delete row on every row but the invalid ones. Behind both the disabled menu items
+   * (`setHeaderItems`) and the click guard in `onHeaderMenu`, so the two cannot disagree.
+   */
+  private isActionLocked(key: string, row: AbstractControl): boolean {
+    return (key === 'CloneRow' && this.hasInvalidRow()) || (key === 'Delete' && this.isLockedByInvalidRow(row));
   }
 }
