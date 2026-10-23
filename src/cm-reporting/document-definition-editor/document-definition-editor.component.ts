@@ -1115,6 +1115,7 @@ export class DocumentDefinitionEditorComponent
           title: 'Document details',
           entityLabel: 'Document',
           renameCaption: 'New Document',
+          viewNameWarning: false,
           reportName: this.theData?.Name ?? '',
           canRename: !saved || (this.canRename() && !this.readOnly()),
           reportOid: this.theData?.OID ?? 0,
@@ -1153,15 +1154,31 @@ export class DocumentDefinitionEditorComponent
 
   /** D9 — rename moves the body and field lists (`ReporTrackUtilities.vb:541-606`), then reloads with a fresh token. */
   private renameDocument(oldName: string, newName: string, applied: MoreReportDataValues): void {
+    // AB#1785311: Rename^mmReporTrack refuses any lock (mmReporTrack.MAC:1005), so drop this tab's own lock first.
+    const ownLockId = this.theData.LockID ?? 0;
+    // A failed rename reloads under the old name to re-take the lock (openDocumentDetails only renames a clean form).
+    const relock = () => {
+      if (ownLockId) {
+        this.loadDocument(oldName, false);
+      }
+    };
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.reportingService
-      .renameDocumentDefinition(this.theData.OID ?? 0, oldName, newName)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .releaseReporTrackLock(ownLockId)
+      .pipe(
+        catchError(() => of(false)),
+        switchMap(() => {
+          this.theData = { ...this.theData, LockID: 0 };
+          return this.reportingService.renameDocumentDefinition(this.theData.OID ?? 0, oldName, newName);
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: (result) => {
           this.spinner.hide();
           if (!result?.Renamed) {
             this.showEditorMessage(result?.Message || `${oldName} has NOT been changed to ${newName}.`, [this.okButton()]);
+            relock();
             return;
           }
           // Rename is an immediate server write — the landing's cached rows are stale.
@@ -1188,6 +1205,7 @@ export class DocumentDefinitionEditorComponent
             DocumentDefinitionEditorComponent.serverText(error, `${oldName} has NOT been changed to ${newName}.`),
             [this.okButton()]
           );
+          relock();
         },
       });
   }
@@ -2621,6 +2639,7 @@ export class DocumentDefinitionEditorComponent
           caption: 'Save Document As',
           title: 'Save Document As',
           nameLabel: 'Document Name',
+          viewNameWarning: false,
         },
         'report-definition-save-as-dialog'
       )

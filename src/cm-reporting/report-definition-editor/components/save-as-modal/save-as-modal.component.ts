@@ -86,6 +86,8 @@ export class SaveAsModalComponent implements OnDestroy {
   title = 'Save report as';
   /** Field label (`lblReportName`, `ReportName.vb:659`). */
   nameLabel = 'New report name';
+  /** The >20-character view warning applies to reports only; documents cannot create a view (AB#1785311). */
+  viewNameWarning = true;
 
   /** Emits the validated new name once. Never on cancel/close. */
   readonly named = new EventEmitter<string>();
@@ -213,7 +215,7 @@ export class SaveAsModalComponent implements OnDestroy {
         if (error) {
           return;
         }
-        if (targetName.length > VIEW_NAME_MAX_LENGTH) {
+        if (this.viewNameWarning && targetName.length > VIEW_NAME_MAX_LENGTH) {
           this.confirmLongName(targetName);
           return;
         }
