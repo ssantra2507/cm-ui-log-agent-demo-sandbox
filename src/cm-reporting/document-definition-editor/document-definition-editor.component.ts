@@ -739,6 +739,7 @@ export class DocumentDefinitionEditorComponent
     const report = document?.Report ?? {};
     // AB#1784864: Preserve LockID and LockMessage from API response for lock contention handling
     this.theData = ensureItemIdentity({ ...report }, this.tempOidFactory);
+     this.resyncTempOid(this.theData);
     this.extras = {
       Functions: [...(document?.Functions ?? [])],
       ChosenLabel: document?.ChosenLabel ?? null,
