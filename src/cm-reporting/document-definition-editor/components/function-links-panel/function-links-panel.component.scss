@@ -70,6 +70,20 @@
   @include typography-content('bodyxs', --alloy-alias-color-text-subtle);
 }
 
+// "No results found." popups: the generic .dictionary-multi-no-results / .dictionary-no-results (controls.scss)
+// are absolute with left/width taken from the nearest positioned ancestor, and nothing in the rail is positioned.
+// Anchor them to their own row and size them to the field here, leaving the shared classes alone.
+:host ::ng-deep .multiline-row,
+.focus-rows .form-icon-wrapper {
+  position: relative;
+}
+
+:host ::ng-deep .multiline-row .dictionary-multi-no-results,
+:host ::ng-deep .focus-rows .dictionary-no-results {
+  left: 0;
+  width: 100%;
+}
+
 // cm-core's .form-icon-field:focus/:active resets padding-right to 1.25rem (room for one icon),
 // clobbering .doubleicon's 2.5rem the instant a row with a value gets focus and the clear (x)
 // icon appears — the input's text area resizes ("dances"). Keep doubleicon's padding fixed.

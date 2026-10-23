@@ -73,6 +73,17 @@
     @include typography-content('bodysm', --alloy-alias-color-text-strong);
   }
 
+  // "No results found." popup: the generic .dictionary-no-results (controls.scss) is absolute with left/width taken
+  // from the nearest positioned ancestor, which isn't the field here. Anchor and size it to the field locally.
+  .form-icon-wrapper {
+    position: relative;
+  }
+
+  ::ng-deep .form-icon-wrapper .dictionary-no-results {
+    left: 0;
+    width: 100%;
+  }
+
   .field-error,
   .dialog-error {
     display: block;
