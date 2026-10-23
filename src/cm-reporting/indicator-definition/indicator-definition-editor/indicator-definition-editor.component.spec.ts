@@ -1816,6 +1816,15 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(c().typeLabel()).toBe('Count');
     });
 
+    it('shows Active (the heading status and toggle) only for types that carry it', () => {
+      ['Count', 'Sum', 'DaysAtRisk'].forEach((type) => {
+        confirmNew(type);
+        expect(c().shows('Active')).withContext(type).toBeTrue();
+      });
+      confirmNew('Rate');
+      expect(c().shows('Active')).toBeFalse();
+    });
+
     it('openHelp loads the help document', () => {
       init();
       c().openHelp();
@@ -2064,8 +2073,10 @@ describe('IndicatorDefinitionEditorComponent', () => {
       b('Factor').setValue('100');
       b('DecimalPlc').setValue('1');
       summary = c().summaryDetails();
-      expect(summary.sections[0].lines).toEqual(['A', '+ B']);
-      expect(summary.sections[1].lines).toEqual(['']);
+      expect(summary.sections[0].lines).toEqual(['+ A', '+ B']);
+      expect(summary.sections[1].lines).toEqual(['+ ']);
+      c().numeratorRows.at(0).get('op').setValue('-');
+      expect(c().summaryDetails().sections[0].lines).toEqual(['- A', '+ B']);
       expect(summary.sections[2].lines).toEqual(['5 per 100 cases · 1 decimal place']);
     });
 
@@ -2497,6 +2508,18 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(payload.DecimalPlc).toBe('');
       expect(payload.QualifyingConditions).toEqual([]);
       expect('Active' in payload).toBeFalse();
+    });
+
+    it('sends row 1 as the primary term without its +/-, as legacy does', () => {
+      confirmNew('Rate');
+      c().numeratorRows.push(c().newGridRow('-', term(1)));
+      c().numeratorRows.push(c().newGridRow('+', term(2)));
+      c().denominatorRows.push(c().newGridRow('-', term(3)));
+      const payload = component.buildPayload();
+      expect(payload.Numerator).toEqual(term(1));
+      expect(payload.NumeratorOtherVars).toEqual([{ NumeratorOtherVars: term(2), OperatorForNumOth: '+' }]);
+      expect(payload.Denominator).toEqual(term(3));
+      expect(payload.DenominatorOtherVars).toEqual([]);
     });
 
     it('handles an empty Rate grid, a missing lock and null header values', () => {

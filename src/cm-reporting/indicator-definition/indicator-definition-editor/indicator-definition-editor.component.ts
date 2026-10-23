@@ -113,8 +113,7 @@ const MSG = {
   titleDuplicate: 'This indicator title already exists. Duplicate indicator titles are not allowed.',
   displaySymbol: 'Display Symbol can have letters, a $ or a %.',
   operator: 'Entry must be a "+" or "-" .',
-  noNumerator: 'You must make an entry in the Numerator field before data can be saved.',
-  per: 'Per must be a positive number.',
+  noNumerator: 'You must make an entry in the Numerator field before data can be saved.',  per: 'Per must be a positive number.',
   decimal: 'Decimal places must be a single digit (0-9) or blank.',
   referenceDateRequired: INDICATOR_REQUIRED_MSG,
   noConditions: 'At least one condition is required.',
@@ -1753,7 +1752,7 @@ export class IndicatorDefinitionEditorComponent
   private rateSummary(array: UntypedFormArray): string[] {
     return (array?.getRawValue() as IndicatorGridRow[])
       .filter((row) => hasTerm(row.term))
-      .map((row, index) => `${index === 0 ? '' : `${row.op || '+'} `}${row.term.Name ?? ''}`);
+      .map((row) => `${row.op || '+'} ${row.term.Name ?? ''}`);
   }
 
   private hideSettings(): void {
@@ -2177,6 +2176,8 @@ export class IndicatorDefinitionEditorComponent
     }
 
     if (type === SmarTrackRuleType.Rate) {
+      // As legacy `UpdateData` (`:3530-3569`): row 1 is the primary Numerator / Denominator, which has no
+      // operator, so its +/- is not sent; rows 2+ carry theirs.
       const rows = (array: UntypedFormArray): IndicatorGridRow[] =>
         (array.getRawValue() as IndicatorGridRow[])
           .filter((r) => hasTerm(r.term))
