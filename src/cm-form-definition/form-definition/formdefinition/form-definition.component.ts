@@ -1228,6 +1228,8 @@ export class FormDefinitionComponent
         this.getRulesPayload(),
         this.pendingPreviewAfterSave
       );
+      // Rows sharing a criteria code overwrite each other's HTML / literal data on the server, so give way first.
+      this.formDefinitionService.releaseDuplicateCriteriaCodes(saveData, this.isRDE);
       // A blank or repeated option id stops the save here, as legacy `FinalDataCheck` does — it is not repaired.
       this.formDefinitionService.finalDataCheck(saveData);
     } catch (error) {

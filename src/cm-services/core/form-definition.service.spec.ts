@@ -415,6 +415,117 @@ describe('FormDefinitionService', () => {
     });
   });
 
+  // ─── releaseDuplicateCriteriaCodes ─────────────────────────────────────────
+
+  /**
+   * The server files each row's HTML / literal data under its criteria code (`M2C01A.MAC:354`), so rows sharing a
+   * code reload with each other's HTML. It only re-codes an unstored row whose code arrives blank.
+   */
+  describe('releaseDuplicateCriteriaCodes', () => {
+    const codes = (definition: any): string[] => definition.Criteria.map((row) => row.CriteriaCode);
+
+    it('blanks the later of two unstored rows sharing a code, so the server re-codes it', () => {
+      const definition = {
+        Criteria: [
+          { Criteria: 'html bug', CriteriaCode: 'HT01', LocationToStore: '' },
+          { Criteria: 'html bug Copy', CriteriaCode: 'HT01', LocationToStore: '' },
+          { Criteria: 'SHP_HTML', CriteriaCode: 'HT01', LocationToStore: '' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['HT01', '', '']);
+    });
+
+    it('leaves unique codes alone', () => {
+      const definition = {
+        Criteria: [
+          { CriteriaCode: 'HT04', LocationToStore: '' },
+          { CriteriaCode: 'HT01', LocationToStore: '' },
+          { CriteriaCode: 'LT01', LocationToStore: '' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['HT04', 'HT01', 'LT01']);
+    });
+
+    it('keeps a stored row’s code and blanks the unstored row that clashes with it, wherever it sits', () => {
+      const definition = {
+        Criteria: [
+          { Criteria: 'unstored', CriteriaCode: 'TX01', LocationToStore: '' },
+          { Criteria: 'stored', CriteriaCode: 'TX01', LocationToStore: '19058||129' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['', 'TX01']);
+    });
+
+    // The server never re-codes a stored row (`mmUserFormDefn2.MAC:724`), so blanking one would only lose it.
+    it('never blanks a stored row, even when two stored rows share a code', () => {
+      const definition = {
+        Criteria: [
+          { Criteria: 'radio', CriteriaCode: 'RG01', LocationToStore: '19079||149' },
+          { Criteria: 'deact - RAD_RG', CriteriaCode: 'RG01', LocationToStore: '19079||108' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['RG01', 'RG01']);
+    });
+
+    it('matches codes that differ only in padding', () => {
+      const definition = {
+        Criteria: [
+          { CriteriaCode: 'HT01', LocationToStore: '' },
+          { CriteriaCode: ' HT01 ', LocationToStore: ' ' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['HT01', '']);
+    });
+
+    it('ignores rows that have no code yet', () => {
+      const definition = {
+        Criteria: [
+          { CriteriaCode: '', LocationToStore: '' },
+          { CriteriaCode: undefined, LocationToStore: undefined },
+          { CriteriaCode: 'HT01', LocationToStore: '' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['', undefined, 'HT01']);
+    });
+
+    // RDE allocates literal codes itself on every save (`mmUserFormDefn2.MAC:728-733`).
+    it('changes nothing on an RDE definition', () => {
+      const definition = {
+        Criteria: [
+          { CriteriaCode: 'HT501', LocationToStore: '' },
+          { CriteriaCode: 'HT501', LocationToStore: '' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, true);
+
+      expect(codes(definition)).toEqual(['HT501', 'HT501']);
+    });
+
+    it('does not throw on a payload with no criteria', () => {
+      expect(() => service.releaseDuplicateCriteriaCodes({} as any, false)).not.toThrow();
+      expect(() => service.releaseDuplicateCriteriaCodes(undefined as any, false)).not.toThrow();
+    });
+  });
+
   // ─── finalDataCheck ────────────────────────────────────────────────────────
 
   describe('finalDataCheck', () => {
