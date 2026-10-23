@@ -284,6 +284,12 @@ export class CommentComponent
   /** Flag for comment maintain state management */
   @Input() public IsCommentMaintainState = false;
 
+  /** Caller-computed message (e.g. a "Required" error the caller owns, since this component has no
+   *  concept of required) to show in the same error slot as the internal invalid-character message,
+   *  so a mandatory comment reads its error in one place, like every other input. Empty string
+   *  (default) leaves every other caller's rendering untouched. */
+  @Input() public externalErrorMessage = '';
+
   /** control on change event
    * @param event - any
    */

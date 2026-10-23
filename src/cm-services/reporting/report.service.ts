@@ -2,13 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { delay, map, Observable, of, catchError } from 'rxjs';
 import {
+  DictTerm,
   ReporTrackReport,
   ReportList,
   ReportListItem,
   ReporTrackService,
   StdReport,
   UserReportDefn,
-  EnvironmentType,
 } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -32,6 +32,8 @@ export interface SubReportField {
   filter?: string;
   filterParameter?: string;
   defaultValue?: string;
+  /** Pre-selected term for a *FromLookup field (cm-dictionary takes the DictTerm itself). */
+  defaultTerm?: DictTerm;
   dictLookupId?: string;
   lookupFunctionCode?: string;
   dictSearchIndices?: string;
@@ -39,6 +41,10 @@ export interface SubReportField {
   displayStar?: boolean;
   isBeginEndTitle?: boolean;
   spacerAbove?: boolean;
+  validationCode?: string;
+  /** Key of the "at least one of these is required" group this field belongs to (see
+   *  StandardReportTabComponent.detectOrGroups) — undefined for fields outside any group. */
+  orGroupKey?: string;
 }
 
 // Extended interface for mock data that includes Code property
@@ -69,10 +75,7 @@ export class ReportService {
     return this.reporTrackService.getUserProccessingReports().pipe(
       map((response) => {
         // Define allowed report types
-        let allowedReportTypes = ['ReporTrack Document', 'ReporTrack Report', 'ReporTrack Group'];
-        if (this.authService.getEnvironmentType() !== EnvironmentType.Production) {
-          allowedReportTypes.push('Crystal');
-        }
+        const allowedReportTypes = ['ReporTrack Document', 'ReporTrack Report', 'ReporTrack Group', 'Crystal'];
         // Filter reports by allowed report types (case-insensitive)
         const filteredReports =
           response.Reports?.filter((item) => {
@@ -235,6 +238,7 @@ export class ReportService {
         lookupFunctionCode: f.LookupFunctionCode ?? undefined,
         dictSearchIndices: f.DictSearchIndices ?? undefined,
         dictSortColumnDirection: 'Descending',
+        validationCode: f.ValidationCode ?? undefined,
       };
     });
   }

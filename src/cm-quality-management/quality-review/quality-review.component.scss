@@ -3,7 +3,7 @@
   max-width: 100%;
 }
 
-.qmmidas-main li {
+.qmmidas-main li:not(.sympl-contextual-menu__item) {
   max-width: 45%;
   flex-grow: 0 !important;
   padding: 0 !important;

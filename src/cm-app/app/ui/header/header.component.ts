@@ -209,9 +209,20 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    * @param clickedIcon is the name of the icon clicked in header
    */
   public sidebarTogglerChange(clickedIcon: string): void {
+    // An invalid InterQual comment must not be hideable by switching to Favorites/Notifications
+    // either - this bypassed layout.component.ts's own interQualEnabled guard on
+    // onSidebarTogglerClicked() entirely, since it force-closes Comments/Document/Dashboards
+    // itself rather than going through that method's per-section checks.
+    if (this.sidebarCommentService.isInterQualCommentInvalid()) {
+      return;
+    }
     // Set Other Sidebar Status to false
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    // this.sidebarCommentService.setReassignedReviewsSidebarStatus(false);
+    this.sidebarCommentService.setAssignmentRulesSidebarStatus(false);
+    this.sidebarCommentService.setWorkAssignmentSidebarStatus(false);
+    this.sidebarCommentService.setSysRuleFunctionsSidebarStatus(false);
     this.dashboardService.setDashboardSidebarStatus(false);
     this.homeService.sidebarRSSFeedOn = false;
     // Do not toggle sidebar if user clicks between Favorites and Notifications display
@@ -293,6 +304,14 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.menuService.securityFilterMenus();
     this.megaMenuItems = this.menuService.getMegaMenuItems();
     this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
+
+    // Some menu items (e.g. Review Criteria Assignment) are filtered by site parameters that are
+    // fetched asynchronously, so the mega menus are rebuilt once that filtering finishes.
+    this.subSink.sink = this.menuService.menuUpdated$.subscribe(() => {
+      this.megaMenuItems = this.menuService.getMegaMenuItems();
+      this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
+      this.changeDetector.detectChanges();
+    });
 
     // Right HEADER Menu - Care Management
     this.menuItemsRight = [

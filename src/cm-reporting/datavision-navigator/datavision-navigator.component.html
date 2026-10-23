@@ -35,12 +35,19 @@
                 #searchBox
                 placeholder="Search hint text"
                 [value]="searchTerm()"
-                (symplvalue)="onSearchChange($event)"        
+                (symplvalue)="onSearchChange($event)"
                 (search)="onSearchIconClick()"
                 class="global-search-box">
               </sympl-search-box>
-              <button type="button" class="fa fa-search form-icon" (click)="onSearchIconClick()" aria-label="Search"></button>
             </div>
+            <sympl-secondary-button
+              icon="si-search"
+              text="Find"
+              class="find-button"
+              aria-label="Find"
+              [disabled]="isFindDisabled()"
+              (click)="onSearchIconClick()">
+            </sympl-secondary-button>
             <sympl-secondary-button
               icon="si-arrow-down"
               text="Find Next"

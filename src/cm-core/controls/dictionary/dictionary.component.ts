@@ -58,6 +58,8 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    */
   @Input() detachFromBody: boolean = false;
   @Input() removeCode: boolean = false;
+  /** placeholder text shown in the search input while no dictionary value is selected */
+  @Input() placeholder: string = '';
   @Input() IsDisabledTooltip: boolean = false;
   @Input() IsDocUtilityScreen: boolean = false;
 

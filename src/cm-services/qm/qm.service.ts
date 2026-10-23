@@ -30,6 +30,12 @@ export class QMService {
   public surgeFlagStatus: string = '';
   /** Checking IsDefaultPhysServiceAllowed from QM Site Parameter: */
   public IsDefaultPhysServiceAllowed: boolean = false;
+  /** True only when BOTH gates are open: the QM site parameter IsInterQualEnabled AND the
+   * system-wide INTERQUALMRS? site parameter. Drives the InterQual column on the General tab's
+   * provider-attribution grid. Held on the service (not the component) so it survives the
+   * component teardown/rebuild that a pill restore performs.
+   */
+  public isInterQualEnabled: boolean = false;
   /** constructor method for the Registration Service
    * @param apiRegistrationService Registration Service
    */

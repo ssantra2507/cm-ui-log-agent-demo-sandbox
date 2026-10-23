@@ -1,12 +1,15 @@
+<!-- Section title (flat text, no chevron/collapse — unlike the section-card tabs) -->
+<header class="heading-small">Exposures</header>
+
 <!-- Communicable Exposures (expandable-row grid) -->
 <cm-eh-expandable-grid
   [theForm]="theForm"
   arrayName="CommunicableExposures"
   [isInquiry]="isInquiry"
-  titleValue="Communicable Exposures"
+  titleValue="Exposure events"
   entityLabel="communicable exposure"
   addButtonText="Add communicable exposure"
-  emptyMessage="No communicable exposures have been added."
+  emptyMessage="No communicable exposure information have been added."
   [columnCount]="6"
   fileTitle="Communicable Exposure"
   [hasDuplicate]="true"
@@ -124,14 +127,14 @@
 <!-- Environmental Exposures (plain grid, renders last on Exposures tab) -->
 <form [formGroup]="theForm">
   <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
-    <header class="heading-xsmall">Environmental Exposures</header>
+    <header class="heading-xsmall">Environmental exposure</header>
     @if (!isInquiry) {
     <sympl-secondary-button size="sm" type="button" text="Add environmental exposure" icon="si-plus" [disabled]="isInquiry || isGridInvalid('EnvironmentalExposures')" (click)="addRow('EnvironmentalExposures')" [attr.data-testid]="testIds.addEnvironmentalExposureBtn"></sympl-secondary-button>
     }
   </div>
   <p-table [value]="getArray('EnvironmentalExposures').controls" formArrayName="EnvironmentalExposures" responsiveLayout="scroll">
     <ng-template pTemplate="header">
-      <tr><th>Environmental Exposure</th><th>Location</th><th>Start Date</th><th>End Date</th>@if (!isInquiry) {<th>Actions</th>}</tr>
+      <tr><th>Environmental Exposure</th><th>Location</th><th>Start Date</th><th>End Date</th><th class="grid-actions-col">Files</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
     </ng-template>
     <ng-template pTemplate="body" let-row let-i="rowIndex">
       <tr [formGroupName]="i">
@@ -164,9 +167,20 @@
           <span class="text-invalid pt-1">{{ validationError(row?.get('DateTo'), 'End Date') }}</span>
           }
         </td>
+        <td class="grid-actions-col p-2" (click)="$event.stopPropagation()">
+          <sympl-icon-button
+            icon="si-paperclip"
+            size="sm"
+            text="{{ countEnvExposureFiles(i) > 0 ? countEnvExposureFiles(i) : '' }}"
+            (click)="attachEnvExposureFiles(i)"
+            [ngClass]="countEnvExposureFiles(i) > 0 ? 'attacment-icon' : ''"
+            aria-label="Open Attachments Modal"
+            [attr.data-testid]="testIds.envExposureFilesBtn + '-' + i"
+          ></sympl-icon-button>
+        </td>
         @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_EnvironmentalExposures' + i" [items]="getRowMenuItems('EnvironmentalExposures')" (selected)="onRowMenuSelected($event.detail, 'EnvironmentalExposures', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_EnvironmentalExposures' + i)"></sympl-quick-menu></td>}
       </tr>
     </ng-template>
-    <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 4 : 5" class="text-center">No records have been added.</td></tr></ng-template>
+    <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 5 : 6" class="text-center">No environmental exposure information have been added.</td></tr></ng-template>
   </p-table>
 </form>

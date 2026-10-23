@@ -1,0 +1,85 @@
+<div class="container-fluid py-3">
+  <p class="scan-intro">Scans the interface activity log and emails results to the System Manager group. Select a date and time range to check for critical events such as location or payer changes.</p>
+  <div class="property-description">
+    <span class="desc-title">Last Scan: </span>
+    <span class="desc-text">{{ currentDateTime | date: 'MM/dd/yyyy hh:mm a' }}</span>
+  </div>
+  <div class="fw-bold new-scan">Create New Scan</div>
+  <form [formGroup]="theForm" autocomplete="off" class="mt-3 mb-3 w-100">
+    <div class="row mb-2 scan-field-row">
+      <div class="col-lg-3 col-md-12 scan-field-col">
+        <label for="inpStartDate" class="required">Start Date</label>
+        <div class="form-icon-wrapper">
+          <cm-date
+            formControlName="StartDate"
+            [cmclass]="hasError(theForm.get('StartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError(theForm.get('StartDate'), 'Start Date')"
+            (changed)="revalidateDateTimeRange()"
+          ></cm-date>
+        </div>
+        @if (hasError(theForm.get('StartDate'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('StartDate'), 'Start Date') }}</span>
+        }
+      </div>
+      <div class="col-lg-3 col-md-12 scan-field-col">
+        <label for="inpStartTime" class="required">Start Time</label>
+        <div class="form-icon-wrapper">
+          <cm-time
+            type="text"
+            formControlName="StartTime"
+            [cmclass]="hasError(theForm.get('StartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            (changed)="revalidateDateTimeRange()"
+          ></cm-time>
+        </div>
+        @if (hasError(theForm.get('StartTime'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('StartTime'), 'Start Time') }}</span>
+        }
+      </div>
+      <div class="col-lg-3 col-md-12 scan-field-col">
+        <label for="inpEndDate" class="required">End Date</label>
+        <div class="form-icon-wrapper">
+          <cm-date
+            formControlName="EndDate"
+            [cmclass]="hasError(theForm.get('EndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError(theForm.get('EndDate'), 'End Date')"
+            (changed)="revalidateDateTimeRange()"
+          ></cm-date>
+        </div>
+        @if (hasError(theForm.get('EndDate'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('EndDate'), 'End Date') }}</span>
+        }
+      </div>
+      <div class="col-lg-3 col-md-12 scan-field-col">
+        <label for="inpEndTime" class="required">End Time</label>
+        <div class="form-icon-wrapper">
+          <cm-time
+            type="text"
+            formControlName="EndTime"
+            [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            (changed)="revalidateDateTimeRange()"
+          ></cm-time>
+        </div>
+        @if (hasError(theForm.get('EndTime'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('EndTime'), 'End Time') }}</span>
+        }
+      </div>
+      <div class="col-lg-auto col-md-12 scan-button-col">
+        <label class="invisible d-none d-lg-block" aria-hidden="true">Scan</label>
+        <sympl-primary-button
+          type="button"
+          text="Scan"
+          class="text-nowrap"
+          (click)="runScan()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+  </form>
+  @if (scanResultMessage) {
+    <div class="scan-result-message">
+      @if (scanResultHeading) {
+        <span class="fw-bold">{{ scanResultHeading }}</span>
+      }
+      {{ scanResultDetail }}
+    </div>
+  }
+</div>

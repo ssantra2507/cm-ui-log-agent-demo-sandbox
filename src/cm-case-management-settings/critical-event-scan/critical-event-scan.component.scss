@@ -1,0 +1,113 @@
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+// Type scale, spacing and tokens below mirror the Data Scans reference design for this tab:
+// 13px subtle body copy, a content-sized "Last Scan" chip, a 12px bold field label, and the
+// four date/time fields across half the card.
+
+:host {
+  display: block;
+}
+
+// Intro copy above the Last Scan chip
+.scan-intro {
+  margin-bottom: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// "Last Scan: <date>" chip - sized to its content instead of a fixed share of the row, so it
+// does not stretch or clip as the card width changes
+.property-description {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: auto;
+  margin-bottom: 1.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-background-subtle);
+  font-size: 0.8125rem;
+
+  .desc-title {
+    margin-bottom: 0;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  .desc-text {
+    color: var(--alloy-alias-color-text-subtle);
+  }
+}
+
+// Section heading for the field group. The gap below it comes from the form's own top margin.
+.new-scan {
+  margin-top: 0;
+  margin-bottom: 0;
+  font-size: 0.875rem;
+  color: var(--alloy-alias-color-text-strong);
+}
+
+// Start Date / Start Time / End Date / End Time followed by the Scan button - five content-sized
+// columns at 1rem gutters so the button sits beside End Time instead of wrapping to its own row
+.scan-field-row {
+  --bs-gutter-x: 1rem;
+  row-gap: 1rem;
+
+  @media (min-width: 992px) {
+    .scan-field-col {
+      flex: 0 0 auto;
+      width: 11rem;
+    }
+  }
+
+  // The button lines up with the inputs: a hidden label matching the real field labels'
+  // height (via the `label` rule below) pushes it down by the same amount, instead of a
+  // hardcoded padding guess
+
+  label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  .form-icon-wrapper {
+    position: relative;
+  }
+
+  // Only the type scale and border colour are taken from the reference - the controls keep the
+  // shared padding so the calendar / clock icons stay aligned with the input.
+  ::ng-deep .form-control {
+    border-color: var(--alloy-alias-color-border-default);
+    border-radius: 0.25rem;
+    background-color: var(--bs-white);
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  // The border-color above outranks the global .form-icon-field-invalid rule, so the invalid
+  // border is restated here to keep the red outline on fields that failed validation.
+  ::ng-deep .form-control.form-icon-field-invalid {
+    border-color: var(--alloy-alias-color-status-critical-strong);
+
+    &:focus {
+      border-color: var(--alloy-alias-color-status-critical-strong);
+      box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
+    }
+  }
+}
+
+// Scan outcome returned by hCMCriticalEventScanSet
+.scan-result-message {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-background-subtle);
+  font-size: 0.9rem;
+  color: var(--alloy-alias-color-text-default);
+}
