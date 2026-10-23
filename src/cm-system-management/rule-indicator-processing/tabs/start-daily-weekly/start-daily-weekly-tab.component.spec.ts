@@ -4,6 +4,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, throwError } from 'rxjs';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuleIndicatorProcessingApiService } from 'src/cm-services/system-management/rule-indicator-processing-api.service';
 import { RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
@@ -50,6 +51,7 @@ describe('StartDailyWeeklyTabComponent (T11)', () => {
         RuleIndicatorProcessingService,
         { provide: RuleIndicatorProcessingApiService, useValue: api },
         { provide: CoreService, useValue: core },
+        { provide: DictionaryService, useValue: jasmine.createSpyObj('DictionaryService', ['getDictionary']) },
         { provide: BsModalService, useValue: modalService },
         { provide: ToastNotificationService, useValue: toast },
       ],

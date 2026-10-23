@@ -35,7 +35,7 @@
     >
       <ng-template pTemplate="header">
         <tr>
-          <th class="rip-term-grid__term-col">{{ spec().termLabel }}</th>
+          <th class="rip-term-grid__term-col" [class.required]="editableTerm()">{{ spec().termLabel }}</th>
           @if (hasDateColumns()) {
             <th class="rip-term-grid__date-col required">{{ spec().startLabel }}</th>
             <th class="rip-term-grid__date-col required">{{ spec().endLabel }}</th>
@@ -51,16 +51,36 @@
 
       <ng-template pTemplate="body" let-row let-i="rowIndex">
         <tr [formGroup]="row" [class.invalid-row]="rowInvalid(row)" [attr.data-testid]="testId() + '-row-' + i">
-          <td class="rip-term-grid__term-col">
+          <td class="rip-term-grid__term-col" [class.form-icon-wrapper]="editableTerm()">
             <div class="d-flex align-items-center justify-content-between gap-2">
-              <span
-                class="text-ellipsis"
-                [tooltip]="row.controls.term.value?.Name"
-                container="body"
-                [adaptivePosition]="false"
-                triggers="mouseenter:mouseleave"
-                >{{ row.controls.term.value?.Name }}</span
-              >
+              @if (editableTerm()) {
+                <div class="rip-term-grid__term-input flex-grow-1">
+                  <cm-dictionarylocal
+                    formControlName="term"
+                    [dictdata]="dictData()"
+                    [forceLocalLookup]="true"
+                    [dictionaryFilter]="otherTerms(i)"
+                    [cmclass]="termClass(row)"
+                    [readonly]="readOnly()"
+                    [lookuptitle]="spec().lookupTitle"
+                    [fieldLabelText]="spec().termLabel"
+                    container="body"
+                    [attr.data-testid]="testId() + '-term-' + i"
+                  ></cm-dictionarylocal>
+                  @if (termError(row)) {
+                    <span class="text-invalid d-block">{{ termError(row) }}</span>
+                  }
+                </div>
+              } @else {
+                <span
+                  class="text-ellipsis"
+                  [tooltip]="row.controls.term.value?.Name"
+                  container="body"
+                  [adaptivePosition]="false"
+                  triggers="mouseenter:mouseleave"
+                  >{{ row.controls.term.value?.Name }}</span
+                >
+              }
               @if (spec().details) {
                 <sympl-tertiary-button
                   size="sm"

@@ -533,6 +533,67 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       pillCloseEvent.next({ id: 0 });
       expect(router.navigate).toHaveBeenCalled();
     });
+
+    it('still shows the Unsaved-Changes modal when the dirty tab is already showing a warning (user feedback — focusTab() alone is a no-op on the already-active tab, so Cancel used to do nothing)', () => {
+      create(); // defaults to the Process tab active (per the "tab/code mapping" suite below)
+      spyOn(component as never, 'processTab').and.returnValue({
+        hasValidationError: () => true,
+        revealErrors: () => undefined,
+      } as never);
+      const process = emptyProcessState();
+      process.rowsByOption.Worklists = [{ term: { OID: 1, Code: '', Name: 'W' }, start: '', end: '', monthsBack: '' }];
+      component.onProcessStateChange(process);
+      component.onCancel();
+      expect(modalService.show).toHaveBeenCalled();
+      const [type, options] = modalService.show.calls.mostRecent().args as [unknown, { initialState: { message: string } }];
+      expect(type).toBe(MessageComponent);
+      expect(options.initialState.message).toContain('Process');
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('Save Changes submits nothing and does not close the pill while a dirty tab is still invalid', () => {
+      create();
+      const submitDirect = jasmine.createSpy('submitDirect');
+      spyOn(component as never, 'processTab').and.returnValue({
+        hasValidationError: () => true,
+        revealErrors: () => undefined,
+        submitDirect,
+      } as never);
+      modalService.show.and.returnValue({
+        content: { formsaved: true, value: 'save' },
+        hide: () => undefined,
+        onHidden: of(undefined),
+      } as unknown as BsModalRef);
+      const process = emptyProcessState();
+      process.rowsByOption.Worklists = [{ term: { OID: 1, Code: '', Name: 'W' }, start: '', end: '', monthsBack: '' }];
+      component.onProcessStateChange(process);
+      component.onCancel();
+      expect(submitDirect).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(ripService.clearCaches).not.toHaveBeenCalled();
+    });
+
+    it('Save Changes submits every dirty tab and closes the pill once every dirty tab is valid', () => {
+      create();
+      const submitDirect = jasmine.createSpy('submitDirect').and.callFake(() => component.onTabSettled());
+      spyOn(component as never, 'processTab').and.returnValue({
+        hasValidationError: () => false,
+        revealErrors: () => undefined,
+        submitDirect,
+      } as never);
+      modalService.show.and.returnValue({
+        content: { formsaved: true, value: 'save' },
+        hide: () => undefined,
+        onHidden: of(undefined),
+      } as unknown as BsModalRef);
+      const process = emptyProcessState();
+      process.rowsByOption.Worklists = [{ term: { OID: 1, Code: '', Name: 'W' }, start: '', end: '', monthsBack: '' }];
+      component.onProcessStateChange(process);
+      component.onCancel();
+      expect(submitDirect).toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
+      expect(ripService.clearCaches).toHaveBeenCalled();
+    });
   });
 
   describe('sibling code switch (CF-035)', () => {

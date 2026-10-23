@@ -10,7 +10,15 @@ import { DictRef } from '../models/rule-indicator-processing-tab';
 import { DELETE_GRIDS } from '../models/rule-indicator-processing.constants';
 import { SelectionFailure } from '../models/rule-indicator-processing.validation';
 import { buildTermArray, TermRowArray } from '../shared/term-grid/term-row-form';
-import { addLookedUpTerms, AddTermsContext, RIP_CHECK_TITLE, screenTerms, surfaceSelectionFailure, SurfaceFailureContext, touchAllRows } from './tab-actions';
+import {
+  addLookedUpTerms,
+  AddTermsContext,
+  RIP_CHECK_TITLE,
+  screenTerms,
+  surfaceSelectionFailure,
+  SurfaceFailureContext,
+  touchAllRows,
+} from './tab-actions';
 
 describe('tab-actions (T12)', () => {
   let cv: CMValidators;
@@ -234,6 +242,7 @@ describe('tab-actions (T12)', () => {
         expect(row.controls.start.dirty).toBeTrue();
         expect(row.controls.end.dirty).toBeTrue();
         expect(row.controls.monthsBack.dirty).toBeTrue();
+        expect(row.controls.term.dirty).toBeTrue();
       }
     });
   });

@@ -7,6 +7,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuleIndicatorProcessingApiService } from 'src/cm-services/system-management/rule-indicator-processing-api.service';
 import { RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
@@ -27,6 +28,7 @@ describe('ProcessTabComponent (T8)', () => {
   let dialogValue: string | null;
   let dialogs: { title: string; message: string }[];
   let lookupResult: { OID: string | number; Code: string; Name: string }[];
+  let dictionaryService: jasmine.SpyObj<DictionaryService>;
 
   const term = (oid: number) => ({ OID: oid, Code: `C${oid}`, Name: `Term ${oid}` });
 
@@ -59,6 +61,8 @@ describe('ProcessTabComponent (T8)', () => {
       return { content: {}, onHidden: of(undefined) };
     }) as never);
     toast = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+    dictionaryService = jasmine.createSpyObj('DictionaryService', ['getDictionary']);
+    dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [], ColumnHeaders: [], PageCount: 1 }));
 
     TestBed.configureTestingModule({
       imports: [ProcessTabComponent],
@@ -67,6 +71,7 @@ describe('ProcessTabComponent (T8)', () => {
         RuleIndicatorProcessingService,
         { provide: RuleIndicatorProcessingApiService, useValue: api },
         { provide: CoreService, useValue: jasmine.createSpyObj('CoreService', ['getSiteParameter']) },
+        { provide: DictionaryService, useValue: dictionaryService },
         { provide: BsModalService, useValue: modalService },
         { provide: ToastNotificationService, useValue: toast },
       ],
@@ -481,6 +486,27 @@ describe('ProcessTabComponent (T8)', () => {
       create({ readOnly: ['WorklistRules'] });
       component.onRunModeChange('NOW');
       expect(component.runMode()).toBe('LATER');
+    });
+  });
+
+  describe('dictDataFor', () => {
+    it('fetches the current option/grid-index LOOKUP_SPECS dictionary via the service', (done) => {
+      create();
+      dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [term(1)], ColumnHeaders: [], PageCount: 1 }));
+      component.dictDataFor(0).subscribe((result) => {
+        expect(dictionaryService.getDictionary).toHaveBeenCalledWith('WorklistRules', jasmine.objectContaining({ PageSize: 5000 }), false);
+        expect((result.Results as { Results: unknown }).Results).toEqual([term(1)]);
+        done();
+      });
+    });
+
+    it('re-keys the fetch by the selected option', (done) => {
+      create();
+      component.selectOption('Focus');
+      component.dictDataFor(0).subscribe(() => {
+        expect(dictionaryService.getDictionary).toHaveBeenCalledWith('FocusRules', jasmine.anything(), false);
+        done();
+      });
     });
   });
 

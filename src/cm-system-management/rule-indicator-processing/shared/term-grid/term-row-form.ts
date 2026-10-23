@@ -16,12 +16,14 @@ export type TermRowArray = FormArray<TermRowGroup>;
 
 /**
  * Builds one row. Validators follow the grid kind — every cell is mandatory (legacy `.resx` piece 19):
+ * - `term`: `cv.dictionaryRequiredValidator()` on every kind, including `none` (Delete) — the dictionary
+ *   lookup column is mandatory on every legacy grid alike; harmless on Delete, where the term is still
+ *   only ever populated via `+ Add` and the grid's own term cell isn't rendered as an editable lookup.
  * - `date`: `required` + `dateSyntaxValidator()`; `month`: `required` + `monthYearValidator()` (D-25,
  *   codebase standard), plus the row-level legacy date-order validator.
  * - `monthsBack`: `required` + non-negative integer, no upper bound (BR-12 — legacy's rule name is
  *   literally `NonNegativeInteger`; unlike Start Daily/Weekly's own single control, T0.5, which does cap
  *   at 99).
- * - `none` (Delete grids): the term only.
  *
  * `disabled` rows are created disabled, so a row pushed after load is never editable in read-only mode
  * (CF-014 mechanism 1).
@@ -36,7 +38,7 @@ export const buildTermRow = (cv: CMValidators, kind: TermGridKind, row: DraftRow
   const monthsBackValidators: ValidatorFn[] = kind === 'monthsBack' ? [Validators.required, ripMonthsBackValidator(0, Infinity)] : [];
   const group = new FormGroup<TermRowControls>(
     {
-      term: new FormControl<DictRef>(row.term, { nonNullable: true }),
+      term: new FormControl<DictRef>(row.term, { nonNullable: true, validators: [cv.dictionaryRequiredValidator()] }),
       start: new FormControl<string>(row.start ?? '', { nonNullable: true, validators: dateValidators }),
       end: new FormControl<string>(row.end ?? '', { nonNullable: true, validators: dateValidators }),
       monthsBack: new FormControl<string>(row.monthsBack ?? '', { nonNullable: true, validators: monthsBackValidators }),
