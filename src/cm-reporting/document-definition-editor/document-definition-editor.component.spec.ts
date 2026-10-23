@@ -145,6 +145,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       'primeDocumentFunctionLookup',
       'resolveDocumentFunction',
       'renameDocumentDefinition',
+      'releaseReporTrackLock',
       'getDocumentDefinitionPrint',
     ]);
     (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
@@ -153,6 +154,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     reportingService.getColumnCollections.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
     reportingService.primeDocumentFunctionLookup.and.returnValue(of(true));
+    reportingService.releaseReporTrackLock.and.returnValue(of(true));
 
     editorService = jasmine.createSpyObj('DocumentDefinitionEditorService', ['load', 'body', 'wordFields', 'save', 'isNameUnique']);
     editorService.isNameUnique.and.returnValue(of(true));
@@ -1563,6 +1565,7 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       'primeDocumentFunctionLookup',
       'resolveDocumentFunction',
       'renameDocumentDefinition',
+      'releaseReporTrackLock',
       'getDocumentDefinitionPrint',
     ]);
     (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
@@ -1571,6 +1574,7 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
     reportingService.getColumnCollections.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
     reportingService.primeDocumentFunctionLookup.and.returnValue(of(true));
+    reportingService.releaseReporTrackLock.and.returnValue(of(true));
 
     editorService = jasmine.createSpyObj('DocumentDefinitionEditorService', ['load', 'body', 'wordFields', 'save', 'isNameUnique']);
     editorService.isNameUnique.and.returnValue(of(true));
@@ -2689,6 +2693,7 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       'primeDocumentFunctionLookup',
       'resolveDocumentFunction',
       'renameDocumentDefinition',
+      'releaseReporTrackLock',
       'getDocumentDefinitionPrint',
     ]);
     (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
@@ -2697,6 +2702,7 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     reportingService.getColumnCollections.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
     reportingService.primeDocumentFunctionLookup.and.returnValue(of(true));
+    reportingService.releaseReporTrackLock.and.returnValue(of(true));
 
     editorService = jasmine.createSpyObj('DocumentDefinitionEditorService', ['load', 'body', 'wordFields', 'save', 'isNameUnique']);
     editorService.isNameUnique.and.returnValue(of(true));
@@ -3014,6 +3020,102 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       component.openDocumentDetails();
       applied.next({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: '' });
       expect(editorService.load).toHaveBeenCalledWith('NEW');
+    });
+
+    it('AB#1785311: suppresses the >20-character view warning for documents', () => {
+      confirmDoc('Doc');
+      emitting('applied');
+      component.openDocumentDetails();
+      expect(lastInitialState()['viewNameWarning']).toBeFalse();
+    });
+
+    it('AB#1785311: releases its own lock before renaming, then reloads under the new name', () => {
+      saveDocument();
+      component['theData'] = { ...component['theData'], LockID: 42 };
+      spyOrReset(component, 'updateMyFooter').and.stub();
+      reportingService.renameDocumentDefinition.and.returnValue(of({ Renamed: true, Message: '' }));
+      const applied = emitting('applied');
+      component.openDocumentDetails();
+      applied.next({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: '' });
+      expect(reportingService.releaseReporTrackLock).toHaveBeenCalledOnceWith(42);
+      expect(reportingService.releaseReporTrackLock).toHaveBeenCalledBefore(reportingService.renameDocumentDefinition);
+      expect(reportingService.renameDocumentDefinition).toHaveBeenCalledWith(5, 'DOC', 'NEW');
+      expect(editorService.load).toHaveBeenCalledOnceWith('NEW');
+    });
+
+    it('AB#1785311: waits for the lock release before renaming', () => {
+      saveDocument();
+      component['theData'] = { ...component['theData'], LockID: 42 };
+      const released = new Subject<boolean>();
+      reportingService.releaseReporTrackLock.and.returnValue(released);
+      reportingService.renameDocumentDefinition.and.returnValue(of({ Renamed: false, Message: 'x' }));
+      const applied = emitting('applied');
+      component.openDocumentDetails();
+      applied.next({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: '' });
+      expect(reportingService.renameDocumentDefinition).not.toHaveBeenCalled();
+      released.next(true);
+      released.complete();
+      expect(reportingService.renameDocumentDefinition).toHaveBeenCalledWith(5, 'DOC', 'NEW');
+    });
+
+    it('AB#1785311: clears the released LockID before the rename call', () => {
+      saveDocument();
+      component['theData'] = { ...component['theData'], LockID: 42 };
+      let lockAtRename: number | undefined;
+      reportingService.renameDocumentDefinition.and.callFake(() => {
+        lockAtRename = component['theData'].LockID;
+        return of({ Renamed: false, Message: 'x' });
+      });
+      const applied = emitting('applied');
+      component.openDocumentDetails();
+      applied.next({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: '' });
+      expect(lockAtRename).toBe(0);
+    });
+
+    it('AB#1785311: still renames when the lock release fails', () => {
+      saveDocument();
+      component['theData'] = { ...component['theData'], LockID: 42 };
+      spyOrReset(component, 'updateMyFooter').and.stub();
+      reportingService.releaseReporTrackLock.and.returnValue(throwError(() => ({})));
+      reportingService.renameDocumentDefinition.and.returnValue(of({ Renamed: true, Message: '' }));
+      const applied = emitting('applied');
+      component.openDocumentDetails();
+      applied.next({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: '' });
+      expect(reportingService.renameDocumentDefinition).toHaveBeenCalledWith(5, 'DOC', 'NEW');
+      expect(editorService.load).toHaveBeenCalledOnceWith('NEW');
+    });
+
+    it('AB#1785311: a refused rename reloads under the old name to re-take the released lock', () => {
+      saveDocument();
+      component['theData'] = { ...component['theData'], LockID: 42 };
+      reportingService.renameDocumentDefinition.and.returnValue(of({ Renamed: false, Message: 'Name in use.' }));
+      const applied = emitting('applied');
+      component.openDocumentDetails();
+      applied.next({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: '' });
+      expect(lastMessage()).toBe('Name in use.');
+      expect(editorService.load).toHaveBeenCalledOnceWith('DOC');
+    });
+
+    it('AB#1785311: a failed rename call reloads under the old name to re-take the released lock', () => {
+      saveDocument();
+      component['theData'] = { ...component['theData'], LockID: 42 };
+      reportingService.renameDocumentDefinition.and.returnValue(throwError(() => ({ error: 'Boom' })));
+      const applied = emitting('applied');
+      component.openDocumentDetails();
+      applied.next({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: '' });
+      expect(lastMessage()).toBe('Boom');
+      expect(editorService.load).toHaveBeenCalledOnceWith('DOC');
+    });
+
+    it('AB#1785311: without a held lock a failed rename does not reload', () => {
+      saveDocument();
+      component['theData'] = { ...component['theData'], LockID: 0 };
+      reportingService.renameDocumentDefinition.and.returnValue(throwError(() => ({ error: 'Boom' })));
+      const applied = emitting('applied');
+      component.openDocumentDetails();
+      applied.next({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: '' });
+      expect(reportingService.releaseReporTrackLock).toHaveBeenCalledWith(0);
+      expect(editorService.load).not.toHaveBeenCalled();
     });
   });
 
@@ -3918,6 +4020,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       'primeDocumentFunctionLookup',
       'resolveDocumentFunction',
       'renameDocumentDefinition',
+      'releaseReporTrackLock',
       'getDocumentDefinitionPrint',
       'getReportSqlType',
       'getFormulaForEdit',
@@ -3931,6 +4034,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
     reportingService.getColumnCollections.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
     reportingService.primeDocumentFunctionLookup.and.returnValue(of(true));
+    reportingService.releaseReporTrackLock.and.returnValue(of(true));
 
     editorService = jasmine.createSpyObj('DocumentDefinitionEditorService', ['load', 'body', 'wordFields', 'save', 'isNameUnique']);
     editorService.isNameUnique.and.returnValue(of(true));
@@ -4787,6 +4891,14 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(lastInitialState()['caption']).toBe('Save Document As');
       expect(lastInitialState()['nameLabel']).toBe('Document Name');
       expect(editorService.save).not.toHaveBeenCalled();
+    }));
+
+    it('AB#1785311: opens Save Document As without the >20-character view warning', fakeAsync(() => {
+      confirmDoc();
+      named();
+      void component.saveAs();
+      settle();
+      expect(lastInitialState()['viewNameWarning']).toBeFalse();
     }));
 
     it('saves a copy under the new name as a fresh Create', fakeAsync(() => {

@@ -102,6 +102,19 @@ describe('SaveAsModalComponent (§4.5 step 1, legacy ReportName.vb Save As)', ()
     expect(named.length).toBe(0);
   }));
 
+  it('AB#1785311: viewNameWarning false (documents) emits a name over 20 characters without the Yes/No', fakeAsync(() => {
+    component = create({ viewNameWarning: false });
+    const named: string[] = [];
+    component.named.subscribe((n) => named.push(n));
+    component.onNameChange('A Very Long Document Name');
+    tick(300);
+    component.confirm();
+    tick();
+    expect(modalService.show).not.toHaveBeenCalled();
+    expect(named).toEqual(['A_VERY_LONG_DOCUMENT_NAME']);
+    expect(modalRef.hide).toHaveBeenCalled();
+  }));
+
   it('close hides without emitting', () => {
     const named: string[] = [];
     component.named.subscribe((n) => named.push(n));
