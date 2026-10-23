@@ -24,6 +24,7 @@ import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientl
 import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
+import { indicatorPromptValues, monthValue } from 'src/cm-services/reporting/month-format';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 
@@ -54,6 +55,7 @@ export interface GroupItemSnapshot {
   selectionCriteriaModel?: Record<string, unknown>;
   multiTextEntries?: Record<string, string[]>;
   multiDictEntries?: Record<string, DictTerm[]>;
+  allFacilitiesMap?: Record<string, boolean>;
 }
 
 export interface GroupItemPayload {
@@ -79,6 +81,7 @@ export interface SelectionCriteriaSnapshot {
   selectionCriteriaModel?: Record<string, unknown>;
   multiTextEntries?: Record<string, string[]>;
   multiDictEntries?: Record<string, DictTerm[]>;
+  allFacilitiesMap?: Record<string, boolean>;
   groupRecordSelection?: boolean;
   groupSelectedEpisodes?: SelectionCriteriaEpisode[];
   groupFunctionCode?: string;
@@ -95,6 +98,7 @@ interface GroupItemRuntime {
   selectionCriteriaModel: Record<string, unknown>;
   multiTextEntries: Record<string, string[]>;
   multiDictEntries: Record<string, DictTerm[]>;
+  allFacilitiesMap: Record<string, boolean>;
   resolvedDictionaryKeys: Set<string>;
   showSelectionCriteria: boolean;
 }
@@ -158,6 +162,8 @@ export class ReportSelectionCriteriaComponent {
 
   public multiTextEntries: Record<string, string[]> = {};
   public multiDictEntries: Record<string, DictTerm[]> = {};
+  /** Indicator param key → "All facilities" checked. */
+  public allFacilitiesMap: Record<string, boolean> = {};
 
   private resolvedDictionaryKeys = new Set<string>();
   private currentParameters: ReporTrackReportParameter[] = [];
@@ -248,6 +254,7 @@ export class ReportSelectionCriteriaComponent {
       multiDictEntries: Object.fromEntries(
         Object.entries(this.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
       ),
+      allFacilitiesMap: { ...this.allFacilitiesMap },
       groupRecordSelection: this.groupRecordSelection(),
       groupSelectedEpisodes: this.groupSelectedEpisodes().map((e) => ({ ...e })),
       groupFunctionCode: this.groupFunctionCode(),
@@ -258,6 +265,7 @@ export class ReportSelectionCriteriaComponent {
         multiDictEntries: Object.fromEntries(
           Object.entries(g.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
         ),
+        allFacilitiesMap: { ...g.allFacilitiesMap },
       })),
     };
   }
@@ -472,6 +480,7 @@ export class ReportSelectionCriteriaComponent {
         Object.entries(snap.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
       );
     }
+    if (snap.allFacilitiesMap) this.allFacilitiesMap = { ...snap.allFacilitiesMap };
     Object.keys(this.criteriaForm.controls).forEach((key) => {
       const val = this.selectionCriteriaModel[key];
       if (val !== undefined && val !== null) {
@@ -534,6 +543,8 @@ export class ReportSelectionCriteriaComponent {
             });
           this.addSelectionCriteriaControls();
           const snap = this.initialSnapshot();
+          if (snap?.allFacilitiesMap) this.allFacilitiesMap = { ...snap.allFacilitiesMap };
+          this.syncIndicatorFacilityDisabled(fields, this.allFacilitiesMap);
           if (snap?.selectionCriteriaModel) {
             this.selectionCriteriaModel = { ...this.selectionCriteriaModel, ...snap.selectionCriteriaModel };
             Object.keys(this.criteriaForm.controls).forEach((key) => {
@@ -569,6 +580,7 @@ export class ReportSelectionCriteriaComponent {
       selectionCriteriaModel: {},
       multiTextEntries: {},
       multiDictEntries: {},
+      allFacilitiesMap: {},
       resolvedDictionaryKeys: new Set<string>(),
       showSelectionCriteria: false,
     }));
@@ -647,9 +659,11 @@ export class ReportSelectionCriteriaComponent {
           multiDictEntries: snap.multiDictEntries
             ? Object.fromEntries(Object.entries(snap.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))]))
             : item.multiDictEntries,
+          allFacilitiesMap: snap.allFacilitiesMap ? { ...snap.allFacilitiesMap } : item.allFacilitiesMap,
         };
       })
     );
+    if (snap.allFacilitiesMap) this.syncIndicatorFacilityDisabled(g.selectionCriteriaFields, snap.allFacilitiesMap);
     if (snap.selectionCriteriaModel) {
       const prefix = `group_${g.reportOID}_`;
       Object.entries(snap.selectionCriteriaModel).forEach(([key, val]) => {
@@ -684,6 +698,7 @@ export class ReportSelectionCriteriaComponent {
     this.selectionCriteriaModel = {};
     this.multiTextEntries = {};
     this.multiDictEntries = {};
+    this.allFacilitiesMap = {};
     this.currentParameters = [];
     this.predefinedSelectionCriteria = [];
     this.resolvedDictionaryKeys.clear();
@@ -704,6 +719,8 @@ export class ReportSelectionCriteriaComponent {
       if (field.fieldGroup?.length) {
         field.fieldGroup.forEach((child) => addControl(child));
       }
+      const rangeConfig = this.getIndicatorRangeConfig(field);
+      if (rangeConfig) addControl(rangeConfig);
     };
 
     this.selectionCriteriaFields().forEach((field) => addControl(field));
@@ -1099,6 +1116,92 @@ export class ReportSelectionCriteriaComponent {
     return !dict[key] || dict[key].length === 0;
   }
 
+  public isIndicatorField(field: FormlyFieldConfig): boolean {
+    return (field as ExtendedFormlyFieldConfig).data?.fieldType === 'IndicatorFacilities';
+  }
+
+  public getIndicatorRangeConfig(field: FormlyFieldConfig): FormlyFieldConfig | null {
+    return ((field as ExtendedFormlyFieldConfig).data?.rangeConfig as FormlyFieldConfig) || null;
+  }
+
+  public getIndicatorName(field: FormlyFieldConfig): string {
+    return (field as ExtendedFormlyFieldConfig).data?.indicatorName || ((field.props?.label as string) ?? '');
+  }
+
+  /**
+   * Start/End month error for an indicator prompt, or '' — messages as the design-time indicator criterion
+   * (`indicator-criterion-modal.component.ts`, legacy `ReportDataTsfrBaseForm.vb:400-449`).
+   */
+  public indicatorRangeError(field: FormlyFieldConfig, model?: Record<string, unknown>): string {
+    if (!this.getIndicatorRangeConfig(field)) return '';
+    const key = field.key?.toString();
+    const read = (suffix: string): string => {
+      const k = `${key}_${suffix}`;
+      const value = model ? model[k] : (this.criteriaForm.get(k)?.value ?? this.selectionCriteriaModel[k]);
+      return ((value as string) ?? '').toString().trim();
+    };
+    const start = read('start');
+    const end = read('end');
+    if (!start) return 'Start month is required';
+    if (!end) return 'End month is required';
+    const startValue = monthValue(start);
+    const endValue = monthValue(end);
+    if (startValue === null || endValue === null) return 'Invalid date';
+    return endValue < startValue ? 'The End month must be after the Start month.' : '';
+  }
+
+  /** Facility error for an indicator prompt, or '' — at least one facility unless "All facilities". */
+  public indicatorFacilityError(
+    field: FormlyFieldConfig,
+    allFacilitiesMap?: Record<string, boolean>,
+    entries?: Record<string, DictTerm[]>
+  ): string {
+    const key = field.key?.toString();
+    if ((allFacilitiesMap || this.allFacilitiesMap)[key]) return '';
+    const picked = (entries || this.multiDictEntries)[key];
+    return picked?.length ? '' : 'You must select at least one Facility or All Facilities to continue.';
+  }
+
+  public toggleAllFacilities(fieldKey: string, checked: boolean, field: FormlyFieldConfig): void {
+    this.allFacilitiesMap = { ...this.allFacilitiesMap, [fieldKey]: checked };
+    if (field.props) field.props.disabled = checked;
+    if (checked) {
+      this.multiDictEntries[fieldKey] = [];
+      this.selectionCriteriaModel[fieldKey] = [];
+      this.criteriaForm.get(fieldKey)?.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
+    }
+    this.emitValidity();
+  }
+
+  public toggleGroupItemAllFacilities(g: GroupItemRuntime, fieldKey: string, checked: boolean, field: FormlyFieldConfig): void {
+    if (field.props) field.props.disabled = checked;
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              allFacilitiesMap: { ...item.allFacilitiesMap, [fieldKey]: checked },
+              multiDictEntries: checked ? { ...item.multiDictEntries, [fieldKey]: [] } : item.multiDictEntries,
+              selectionCriteriaModel: checked
+                ? { ...item.selectionCriteriaModel, [fieldKey]: [] }
+                : item.selectionCriteriaModel,
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  /** Facilities are locked while "All facilities" is checked (restored snapshot or toggle). */
+  private syncIndicatorFacilityDisabled(fields: FormlyFieldConfig[], allFacilitiesMap: Record<string, boolean>): void {
+    fields
+      .filter((f) => this.isIndicatorField(f))
+      .forEach((f) => {
+        if (f.props) f.props.disabled = !!allFacilitiesMap[f.key?.toString()];
+      });
+  }
+
   public isDateField(field: FormlyFieldConfig): boolean {
     return field.type === 'cm-formly-date';
   }
@@ -1163,6 +1266,11 @@ export class ReportSelectionCriteriaComponent {
 
   private hasEmptyRequiredSelectionCriteria(): boolean {
     if (!this.criteriaFieldsVisible()) return false;
+    for (const field of this.selectionCriteriaFields()) {
+      if (this.isIndicatorField(field) && (this.indicatorRangeError(field) || this.indicatorFacilityError(field))) {
+        return true;
+      }
+    }
     const dateParams = this.currentParameters.filter((p) => p.DataType === 'Date');
     for (const param of dateParams) {
       const paramKey = param.OID?.toString() || param.DisplayName;
@@ -1178,7 +1286,7 @@ export class ReportSelectionCriteriaComponent {
       }
     }
     for (const field of this.selectionCriteriaFields()) {
-      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
+      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory && !field.props?.indicatorParam) {
         const key = field.key?.toString();
         const entries = this.multiDictEntries[key];
         if (!entries || entries.length === 0) return true;
@@ -1192,6 +1300,15 @@ export class ReportSelectionCriteriaComponent {
     for (const g of this.groupItems()) {
       if (!g.showSelectionCriteria) continue;
       for (const field of g.selectionCriteriaFields) {
+        if (this.isIndicatorField(field)) {
+          if (
+            this.indicatorRangeError(field, g.selectionCriteriaModel) ||
+            this.indicatorFacilityError(field, g.allFacilitiesMap, g.multiDictEntries)
+          ) {
+            return true;
+          }
+          continue;
+        }
         if (this.isDateField(field) || this.isDateRangeField(field)) {
           if (this.isDateFieldEmpty(field, g.selectionCriteriaModel)) return true;
         }
@@ -1212,7 +1329,8 @@ export class ReportSelectionCriteriaComponent {
         this.resolvedDictionaryKeys,
         this.selectionCriteriaModel,
         this.multiTextEntries,
-        this.multiDictEntries
+        this.multiDictEntries,
+        this.allFacilitiesMap
       ),
     };
   }
@@ -1224,7 +1342,8 @@ export class ReportSelectionCriteriaComponent {
         g.resolvedDictionaryKeys,
         g.selectionCriteriaModel,
         g.multiTextEntries,
-        g.multiDictEntries
+        g.multiDictEntries,
+        g.allFacilitiesMap
       ),
     };
   }
@@ -1234,12 +1353,21 @@ export class ReportSelectionCriteriaComponent {
     resolvedDictionaryKeys: Set<string>,
     selectionCriteriaModel: Record<string, unknown>,
     multiTextEntries: Record<string, string[]>,
-    multiDictEntries: Record<string, DictTerm[]>
+    multiDictEntries: Record<string, DictTerm[]>,
+    allFacilitiesMap: Record<string, boolean> = {}
   ): ReporTrackReportParameter[] {
     return currentParameters
       .map((param) => {
         const paramKey = param.OID?.toString() || param.DisplayName;
         const { PredicateValues, ...rest } = param;
+
+        // Indicator — legacy M/yyyy months plus the facility scope; the facilities are never posted as values.
+        if (this.parameterProcessor.isIndicatorParam(param)) {
+          return {
+            ...rest,
+            ...indicatorPromptValues(param, selectionCriteriaModel, multiDictEntries[paramKey], !!allFacilitiesMap[paramKey]),
+          };
+        }
 
         if (resolvedDictionaryKeys.has(paramKey)) {
           const multiEntries = multiDictEntries[paramKey];
