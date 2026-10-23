@@ -40,7 +40,7 @@ describe('CategoricalTabComponent', () => {
       'getCategoricalGroup',
       'setCategoricalMenuItems',
     ]);
-    const formDefinitionServiceSpy = jasmine.createSpyObj('FormDefinitionService', ['ReturnMax']);
+    const formDefinitionServiceSpy = jasmine.createSpyObj('FormDefinitionService', ['ReturnMax', 'nextOptionId']);
     const changeDetectorRefSpy = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges']);
 
     // Set up default return values
@@ -50,6 +50,7 @@ describe('CategoricalTabComponent', () => {
       { key: 'Delete', text: 'Delete', icon: 'pi si-trash-2', disabled: false },
     ]);
     formDefinitionServiceSpy.ReturnMax.and.returnValue(2);
+    formDefinitionServiceSpy.nextOptionId.and.returnValue('9');
 
     await TestBed.configureTestingModule({
       declarations: [CategoricalTabComponent],
@@ -895,6 +896,29 @@ describe('CategoricalTabComponent', () => {
     it('should have access to changeDetectorRef', () => {
       expect(component['cdRef']).toBeDefined();
       expect(changeDetectorRef).toBeDefined();
+    });
+  });
+
+  describe('Identifier allocation', () => {
+    const optionRow = (identifier: string) =>
+      new FormGroup({ CodedValue: new FormControl('1'), Identifier: new FormControl(identifier) });
+
+    beforeEach(() => {
+      component['cdRef'] = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges']);
+      component.categoricalTab = new FormArray([optionRow('4')]);
+    });
+
+    it('gives a new row the next Identifier from the grid', () => {
+      fieldTabService.getCategoricalGroup.and.returnValue(optionRow(''));
+      component.addRow();
+      expect(formDefinitionService.nextOptionId).toHaveBeenCalledWith([{ CodedValue: '1', Identifier: '4' }], 'Identifier');
+      expect(component.categoricalTab.at(1).get('Identifier').value).toBe('9');
+    });
+
+    it("gives a cloned row its own Identifier instead of its source's", () => {
+      component.cloneRow(0);
+      expect(component.categoricalTab.at(0).get('Identifier').value).toBe('4');
+      expect(component.categoricalTab.at(1).get('Identifier').value).toBe('9');
     });
   });
 });

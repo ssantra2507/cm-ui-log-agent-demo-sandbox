@@ -60,7 +60,13 @@ export class ResponseRadiogroupComponent implements OnInit {
   private createRow(): FormGroup {
     const newRow = this.fieldTabService?.getRadioGroups({});
     newRow?.get('RadioButtonActive')?.setValue(true);
+    this.assignNextRadioButtonID(newRow);
     return newRow;
+  }
+
+  /** Values the hidden `RadioButtonID` the way legacy `GetNextRadioButtonID` does — Cache never allocates it. */
+  private assignNextRadioButtonID(row: FormGroup): void {
+    row?.get('RadioButtonID')?.setValue(this.formDefinitionService?.nextOptionId(this.radioGroupTab?.getRawValue(), 'RadioButtonID'));
   }
 
   generateUniqueFieldID() {
@@ -85,6 +91,8 @@ export class ResponseRadiogroupComponent implements OnInit {
     clonedRow?.get('RadioButtonValue').setValue('');
     clonedRow?.get('RadioGroupDefault').setValue(false);
     clonedRow?.get('RadioButtonActive').setValue(selectedRow?.get('RadioButtonActive')?.value);
+    // The copy is a new button, so it takes a new id rather than sharing its source's.
+    this.assignNextRadioButtonID(clonedRow);
     this.radioGroupTab?.insert(index + 1, clonedRow);
     this.cdRef?.detectChanges();
   }

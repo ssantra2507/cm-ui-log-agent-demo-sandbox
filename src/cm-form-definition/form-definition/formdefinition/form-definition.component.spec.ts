@@ -54,6 +54,8 @@ import {
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
 import { BehaviorSubject, Observable, Operator, Subject, async, of, throwError } from 'rxjs';
+import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { FinalDataCheckError } from 'src/cm-services/core/form-definition.service';
 import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -7027,6 +7029,279 @@ describe('FormDefinitionComponent', () => {
           expect(toast).not.toHaveBeenCalled();
         });
       });
+    });
+  });
+
+  // ====== reportSaveError ======
+  describe('reportSaveError', () => {
+    let logResult: Subject<number>;
+    let openMessage: jasmine.Spy;
+    let modal: { content: { message: string }; hide: () => void };
+
+    beforeEach(() => {
+      logResult = new Subject<number>();
+      spyOn(formDefinitionService, 'logSaveError').and.returnValue(logResult.asObservable());
+      spyOn(console, 'error');
+      openMessage = spyOn(component, 'openMessage').and.callFake((_title, message) => {
+        modal = { content: { message }, hide: () => undefined };
+        component.messageRef = modal as any;
+        return of(undefined) as any;
+      });
+    });
+
+    it('opens the error message before the log call answers', () => {
+      component['reportSaveError'](new Error('bad id'));
+      expect(openMessage).toHaveBeenCalledTimes(1);
+      expect(openMessage.calls.mostRecent().args[0]).toBe('An error has occurred.');
+      expect(modal.content.message).toContain('Error: bad id');
+      expect(modal.content.message).not.toContain('Error Log #');
+      expect(formDefinitionService.logSaveError).toHaveBeenCalled();
+    });
+
+    it('adds the Error Log # to the open message when the log call returns', () => {
+      component['reportSaveError'](new Error('bad id'));
+      logResult.next(65737);
+      expect(modal.content.message).toContain('Error Log #: 65737');
+    });
+
+    it('is not cancelled by the component teardown', () => {
+      component['reportSaveError'](new Error('bad id'));
+      component['subSink'].unsubscribe();
+      logResult.next(65737);
+      expect(modal.content.message).toContain('Error Log #: 65737');
+    });
+
+    it('keeps the message without a log number when the log call fails', () => {
+      component['reportSaveError'](new Error('bad id'));
+      logResult.error(new Error('log down'));
+      expect(modal.content.message).toContain('Error: bad id');
+      expect(modal.content.message).not.toContain('Error Log #');
+    });
+
+    it('does not write the number into a message opened after it', () => {
+      component['reportSaveError'](new Error('bad id'));
+      const first = modal;
+      component.openMessage('Other', 'other text', MessageIcon.info);
+      logResult.next(65737);
+      expect(first.content.message).toContain('Error Log #: 65737');
+      expect(modal.content.message).toBe('other text');
+    });
+
+    it('escapes markup in the error text', () => {
+      component['reportSaveError'](new Error('<img src=x>'));
+      expect(modal.content.message).toContain('&lt;img src=x&gt;');
+    });
+
+    it('reports a thrown value that is not an Error by its text', () => {
+      component['reportSaveError']('boom');
+      expect(modal.content.message).toContain('Error: boom');
+    });
+
+    it('names the definition and its function code', () => {
+      component.functionCode = MidasFunctions.ESD;
+      spyOnProperty(component, 'displayName', 'get').and.returnValue(' <b>UF</b> ');
+      component['reportSaveError'](new Error('bad id'));
+      expect(modal.content.message).toContain('Function: &lt;b&gt;UF&lt;/b&gt; (ESD)');
+    });
+
+    it('shows an empty function code when none is set', () => {
+      component.functionCode = undefined;
+      component['reportSaveError'](new Error('bad id'));
+      expect(modal.content.message).toMatch(/Function: .* \(\)/);
+    });
+
+    it('passes the function code to the log call', () => {
+      component.functionCode = MidasFunctions.FD;
+      const error = new Error('bad id');
+      component['reportSaveError'](error);
+      expect(formDefinitionService.logSaveError).toHaveBeenCalledWith(error, MidasFunctions.FD);
+    });
+
+    it('leaves the message alone when the log call returns no number', () => {
+      component['reportSaveError'](new Error('bad id'));
+      const before = modal.content.message;
+      logResult.next(0);
+      expect(modal.content.message).toBe(before);
+    });
+
+    it('does not fail when no modal reference was kept', () => {
+      openMessage.and.callFake(() => {
+        component.messageRef = undefined;
+        return of(undefined) as any;
+      });
+      component['reportSaveError'](new Error('bad id'));
+      expect(() => logResult.next(65737)).not.toThrow();
+    });
+
+    it('writes only a failed log call to the console', () => {
+      const logError = new Error('log down');
+      component['reportSaveError'](new Error('bad id'));
+      expect(console.error).not.toHaveBeenCalled();
+      logResult.error(logError);
+      expect(console.error).toHaveBeenCalledOnceWith(logError);
+    });
+
+    /**
+     * A blank option id persisted by an older definition can only be fixed by the user, and they can't see the id,
+     * so the message must say which field to correct or delete rather than send them to the system manager.
+     */
+    describe('a data-check failure the user can fix', () => {
+      const dataCheckError = (): FinalDataCheckError =>
+        new FinalDataCheckError(
+          'Categorical field "SHP_Cat", coded value "2", has an invalid Identifier "".',
+          'SHP_Cat',
+          'Field Name "SHP_Cat" can\'t be saved: coded value "2" has no valid identifier. Delete that coded value and add it again, or delete the field, then save.'
+        );
+
+      it('opens with the field to correct or delete instead of the system-manager line', () => {
+        component['reportSaveError'](dataCheckError());
+        expect(openMessage.calls.mostRecent().args[0]).toBe('Unable to save the form.');
+        expect(modal.content.message).toMatch(/^Field Name &quot;SHP_Cat&quot; can&#39;t be saved: coded value &quot;2&quot;/);
+        expect(modal.content.message).toContain('Delete that coded value and add it again, or delete the field, then save.');
+        expect(modal.content.message).not.toContain('Contact your Midas system manager.');
+      });
+
+      it('still carries the technical details and the Error Log #', () => {
+        component['reportSaveError'](dataCheckError());
+        logResult.next(65737);
+        expect(modal.content.message).toContain('Error Log #: 65737');
+        expect(modal.content.message).toContain('Error: Categorical field &quot;SHP_Cat&quot;');
+      });
+
+      it('still writes the failure to the server ErrorLog', () => {
+        const error = dataCheckError();
+        component['reportSaveError'](error);
+        expect(formDefinitionService.logSaveError).toHaveBeenCalledWith(error, component.functionCode);
+      });
+
+      it('escapes markup in the field name', () => {
+        component['reportSaveError'](new FinalDataCheckError('x', '<b>F</b>', 'Field Name "<b>F</b>" has an invalid Field ID.'));
+        expect(modal.content.message).toContain('&lt;b&gt;F&lt;/b&gt;');
+        expect(modal.content.message).not.toContain('<b>F</b>');
+      });
+
+      it('falls back to the system-manager message for a data-check error without guidance', () => {
+        component['reportSaveError'](new FinalDataCheckError('bad id'));
+        expect(openMessage.calls.mostRecent().args[0]).toBe('An error has occurred.');
+        expect(modal.content.message).toContain('Contact your Midas system manager.');
+      });
+    });
+  });
+
+  // ====== performSave — pre-save data check ======
+  describe('performSave data check', () => {
+    let saveData: FocusCriteriaDefn;
+
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'show');
+      spyOn(component['spinner'], 'hide');
+      component.theData = { OID: 1, Name: 'Loaded', Draft: false, LockID: 0, LockMessage: '', StandardFileNumber: '0' };
+      component.rulesTabData = [];
+      component.formOID = 1;
+      component['saveAnCancelStatus'] = false;
+      saveData = { ...component.theData, Name: 'Built' } as FocusCriteriaDefn;
+      spyOn(formDefinitionService, 'saveFocusDefinition').and.returnValue(saveData);
+      spyOn(formDefinitionService, 'finalDataCheck');
+      spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
+      spyOn(formDefinitionService, 'GetSaveddata').and.returnValue(of({ OID: 1 } as FocusCriteriaDefn));
+      spyOn(component as any, 'saveAndContinueMessage');
+      spyOn(component as any, 'logSaveAccess');
+      spyOn(component as any, 'reportSaveError');
+    });
+
+    it('checks the built payload and sends it when the check passes', () => {
+      component['performSave']();
+      expect(formDefinitionService.finalDataCheck).toHaveBeenCalledWith(saveData);
+      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalledWith(saveData);
+      expect(component.theData).toBe(saveData);
+      expect(component['reportSaveError']).not.toHaveBeenCalled();
+    });
+
+    it('sends the checked payload on Save & continue too', () => {
+      component['saveAnCancelStatus'] = true;
+      component['performSave']();
+      expect(formDefinitionService.GetSaveddata).toHaveBeenCalledWith(saveData);
+    });
+
+    it('stops the save and reports a failed data check', () => {
+      const error = new FinalDataCheckError('Radio group field "radio21", button "Yes", has an invalid Radio Button ID "".');
+      (formDefinitionService.finalDataCheck as jasmine.Spy).and.throwError(error);
+      component['pendingPreviewAfterSave'] = true;
+
+      component['performSave']();
+
+      expect(component['reportSaveError']).toHaveBeenCalledWith(error);
+      expect(formDefinitionService.setRdeUserFormData).not.toHaveBeenCalled();
+      expect(formDefinitionService.GetSaveddata).not.toHaveBeenCalled();
+      expect(component['logSaveAccess']).not.toHaveBeenCalled();
+      expect(component['spinner'].show).not.toHaveBeenCalled();
+      expect(component['pendingPreviewAfterSave']).toBeFalse();
+      expect(component.theData.Name).toBe('Loaded');
+    });
+
+    it('stops the save when building the payload throws', () => {
+      const error = new TypeError('boom');
+      (formDefinitionService.saveFocusDefinition as jasmine.Spy).and.throwError(error);
+      component['performSave']();
+      expect(component['reportSaveError']).toHaveBeenCalledWith(error);
+      expect(formDefinitionService.finalDataCheck).not.toHaveBeenCalled();
+      expect(formDefinitionService.setRdeUserFormData).not.toHaveBeenCalled();
+    });
+
+    it('blocks a stored definition with a blank option id instead of repairing it', () => {
+      const broken = {
+        ...saveData,
+        Criteria: [
+          {
+            Criteria: 'ZZ_CLAUDE_RADIO',
+            FieldID: 22,
+            ResponseValidation: { Name: 'RADIO GROUP' },
+            RadioGroups: [
+              { RadioButtonLabel: 'Yes', RadioButtonValue: 'Y', RadioButtonID: '1' },
+              { RadioButtonLabel: 'No', RadioButtonValue: 'N', RadioButtonID: '' },
+            ],
+          },
+        ],
+      } as FocusCriteriaDefn;
+      (formDefinitionService.saveFocusDefinition as jasmine.Spy).and.returnValue(broken);
+      (formDefinitionService.finalDataCheck as jasmine.Spy).and.callThrough();
+
+      component['performSave']();
+
+      const reported = (component['reportSaveError'] as jasmine.Spy).calls.mostRecent().args[0];
+      expect(reported).toEqual(jasmine.any(FinalDataCheckError));
+      expect(reported.message).toBe('Radio group field "ZZ_CLAUDE_RADIO", button "No", has an invalid Radio Button ID "".');
+      expect(broken.Criteria[0].RadioGroups[1].RadioButtonID).toBe('');
+      expect(formDefinitionService.setRdeUserFormData).not.toHaveBeenCalled();
+      expect(formDefinitionService.GetSaveddata).not.toHaveBeenCalled();
+      expect(component['logSaveAccess']).not.toHaveBeenCalled();
+      expect(component.theData.Name).toBe('Loaded');
+    });
+
+    it('blocks a stored definition with a repeated option id', () => {
+      (formDefinitionService.saveFocusDefinition as jasmine.Spy).and.returnValue({
+        ...saveData,
+        Criteria: [
+          {
+            Criteria: 'ZZ_CLAUDE_CAT',
+            ResponseValidation: { Name: 'CATEGORICAL' },
+            CategoricalFields: [
+              { CodedValue: '1', Identifier: '1' },
+              { CodedValue: '2', Identifier: '1' },
+            ],
+          },
+        ],
+      } as FocusCriteriaDefn);
+      (formDefinitionService.finalDataCheck as jasmine.Spy).and.callThrough();
+      component['saveAnCancelStatus'] = true;
+
+      component['performSave']();
+
+      expect((component['reportSaveError'] as jasmine.Spy).calls.mostRecent().args[0].message).toBe(
+        'Categorical field "ZZ_CLAUDE_CAT" has duplicate Identifier "1".'
+      );
+      expect(formDefinitionService.GetSaveddata).not.toHaveBeenCalled();
     });
   });
 });

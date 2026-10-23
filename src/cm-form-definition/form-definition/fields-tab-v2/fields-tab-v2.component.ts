@@ -2643,7 +2643,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return newIdBySourceId;
   }
 
-  /** Confirm, then remove the row and any rows that named it as their container. */
+  /**
+   * Confirm, then remove the row. An RDE grid takes its members with it; any other container only
+   * releases them (see `deletesMembersWith`).
+   */
   public deleteRow(index: number): void {
     const row = this.fieldsTab?.at(index);
     if (!row || this.isRowLocked(row as FormGroup)) {
@@ -2676,7 +2679,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.removeRowAndChildren(index);
       return;
     }
-    const message = warningMessages.warningStart + row.get('Criteria')?.value + warningMessages.responseDeleteWarning;
+    const warning = this.deletesMembersWith(row) ? warningMessages.rdeGridDeleteWarning : warningMessages.responseDeleteWarning;
+    const message = warningMessages.warningStart + row.get('Criteria')?.value + warning;
     const modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
     modalOptions.ignoreBackdropClick = true;
     const modalRef = this.modalService?.show(MessageComponent, modalOptions);
@@ -2706,7 +2710,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
     };
     add(row);
-    this.memberRowsOf(row).forEach(add);
+    // Members are only checked when they go with the row; a released member stays on the form (legacy `:19556`).
+    if (this.deletesMembersWith(row)) {
+      this.memberRowsOf(row).forEach(add);
+    }
     const ruleNames = this.rulesTabService.getRulesUsingFields(this.rulesTabService.toRulesPayload(rulesArray), ids);
     if (!ruleNames.length) {
       return false;
@@ -2742,19 +2749,40 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Remove a row plus its members. Children are resolved from the FormArray, never from rendered
-   * rows, so this stays correct for rows the grid has virtualised away.
+   * Legacy `grdFocus_BeforeDelete` (`UserFormDefinition.vb:19506-19552`): only an RDE grid deletes its
+   * members, because they are predefined. Any other container (a tab or group, or a grid outside RDE)
+   * keeps its members and clears their Member Of (`RemoveMembersFromContainer`).
+   */
+  private deletesMembersWith(row: AbstractControl): boolean {
+    return this.isRdeForm && row?.get('ResponseValidation')?.get('Name')?.value === FieldsTabV2Component.gridResponseType;
+  }
+
+  /**
+   * Remove a row, then delete or release its members (`deletesMembersWith`). Members are resolved
+   * from the FormArray, never from rendered rows, so this stays correct for rows the grid has
+   * virtualised away.
    */
   private removeRowAndChildren(index: number): void {
-    const members = this.memberRowsOf(this.fieldsTab?.at(index));
-    this.releaseRemovedDbRow(this.fieldsTab?.at(index));
+    const row = this.fieldsTab?.at(index);
+    const members = this.memberRowsOf(row);
+    const deleteMembers = this.deletesMembersWith(row);
+    this.releaseRemovedDbRow(row);
     this.fieldsTab.removeAt(index);
-    for (let i = this.fieldsTab.length - 1; i >= 0; i--) {
-      if (members.includes(this.fieldsTab.at(i))) {
-        // An RDE grid's predefined members go with it, and are released too (legacy `:19590-19598`).
-        this.releaseRemovedDbRow(this.fieldsTab.at(i));
-        this.fieldsTab.removeAt(i);
+    if (deleteMembers) {
+      for (let i = this.fieldsTab.length - 1; i >= 0; i--) {
+        if (members.includes(this.fieldsTab.at(i))) {
+          // An RDE grid's predefined members go with it, and are released too (legacy `:19590-19598`).
+          this.releaseRemovedDbRow(this.fieldsTab.at(i));
+          this.fieldsTab.removeAt(i);
+        }
       }
+    } else {
+      // Only the direct members: a member that is itself a container keeps its own members (Bug 1784786).
+      members.forEach((member) => {
+        member.get('MemberOf')?.patchValue({ Name: '', OID: '', Code: '' });
+        member.get('MemberOfDisabled')?.setValue(this.isMemberOfDisabled(member.getRawValue()));
+        this.markRowEdited(member as FormGroup);
+      });
     }
     this.selectedRow.set(null);
     // A removed row must not go on holding the panel: `openConfigRow` outlives the FormArray entry and

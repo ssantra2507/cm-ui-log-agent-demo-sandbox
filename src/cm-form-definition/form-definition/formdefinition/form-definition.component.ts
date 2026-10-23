@@ -66,7 +66,7 @@ import {
 } from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
-import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { FinalDataCheckError, FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
@@ -118,6 +118,10 @@ const RDE_HELP_TOPIC: Partial<Record<FocusDefnCriteriaOrigin, string>> = {
  * after a save; the same request succeeds a moment later.
  */
 const POST_SAVE_CACHE_RETRY = { count: 1, delay: 1500 };
+
+/** The message modal renders its text as HTML; a field or definition name must not be read as markup. */
+const escapeHtml = (text: string): string =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 @Component({
   standalone: false,
@@ -1214,14 +1218,25 @@ export class FormDefinitionComponent
   private performSave() {
     this.cleanUpSecureCommentBeforeSave();
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
-    // The fourth argument is legacy's `mbPreview`: this save is a `Save and Preview` when a Preview is
-    // queued behind it (`Focus/UserFormDefinition.vb:6979`).
-    this.theData = this.formDefinitionService?.saveFocusDefinition(
-      this.theData,
-      this.theForm,
-      this.getRulesPayload(),
-      this.pendingPreviewAfterSave
-    );
+    let saveData: FocusCriteriaDefn;
+    try {
+      // The fourth argument is legacy's `mbPreview`: this save is a `Save and Preview` when a Preview is
+      // queued behind it (`Focus/UserFormDefinition.vb:6979`).
+      saveData = this.formDefinitionService.saveFocusDefinition(
+        this.theData,
+        this.theForm,
+        this.getRulesPayload(),
+        this.pendingPreviewAfterSave
+      );
+      // A blank or repeated option id stops the save here, as legacy `FinalDataCheck` does — it is not repaired.
+      this.formDefinitionService.finalDataCheck(saveData);
+    } catch (error) {
+      // Nothing has been sent; `theData` keeps the last loaded copy.
+      this.pendingPreviewAfterSave = false;
+      this.reportSaveError(error);
+      return;
+    }
+    this.theData = saveData;
     this.showSpinner();
     if (this.saveAnCancelStatus === true) {
       this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
@@ -1291,6 +1306,51 @@ export class FormDefinitionComponent
     // so the Cancel entry that should record "the user left without persisting anything" was suppressed and
     // the failed attempt left no closing audit row at all. Both success handlers above set it instead, which
     // is the same success-side-only rule `afterAccessLoggedSave` documents (modulecomponent.ts:1337-1349).
+  }
+
+  /**
+   * Legacy `MidasErrors.ProcessError` for a client-side failure while preparing the save (the `Catch` in
+   * `FinalDataCheck`, `Focus/UserFormDefinition.vb:9916`): shows the blocking "An error has occurred" message
+   * and writes the error to the server `ErrorLog`. The global `ErrorHandler` shows nothing for a non-HTTP
+   * error, so it is handled here and not rethrown.
+   *
+   * The message opens straight away rather than after the log call, and the log call is deliberately NOT
+   * added to `subSink`: a destroy before the response would otherwise cancel the request and the message
+   * with it, leaving the user no feedback and no `ErrorLog` entry. It is a single HTTP request that
+   * completes on its own, so there is nothing to clean up. The Error Log # is added to the open message
+   * when it arrives; a failed log call leaves the message without one.
+   *
+   * A `FinalDataCheckError` is something the user can fix, so it opens with the field to correct or delete
+   * instead of "Contact your Midas system manager". The option id it names is hidden in the editor, and with
+   * no auto-repair before the check, that guidance is the user's only way to get the form saved.
+   */
+  private reportSaveError(error: unknown): void {
+    const errorText = error instanceof Error ? error.message : String(error);
+    const userAction = error instanceof FinalDataCheckError ? error.userAction : '';
+    const buildMessage = (errorLogNo?: number): string => {
+      const details = [
+        `Function: ${escapeHtml(this.displayName.trim())} (${escapeHtml(this.functionCode ?? '')})`,
+        errorLogNo ? `Error Log #: ${errorLogNo}` : '',
+        `Error: ${escapeHtml(errorText)}`,
+      ]
+        .filter(Boolean)
+        .join('<br>');
+      const lead = userAction ? escapeHtml(userAction) : 'Contact your Midas system manager.';
+      return `${lead}<br><br>${details}`;
+    };
+    this.openMessage(userAction ? 'Unable to save the form.' : 'An error has occurred.', buildMessage(), MessageIcon.error, [
+      { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]);
+    // Held locally: `messageRef` is reassigned by the next `openMessage`, which must not receive this number.
+    const modal = this.messageRef;
+    this.formDefinitionService.logSaveError(error, this.functionCode).subscribe({
+      next: (errorLogNo) => {
+        if (errorLogNo && modal?.content) {
+          modal.content.message = buildMessage(errorLogNo);
+        }
+      },
+      error: (logError) => console.error(logError),
+    });
   }
 
   /**

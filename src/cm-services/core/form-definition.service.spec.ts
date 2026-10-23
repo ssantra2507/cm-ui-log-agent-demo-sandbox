@@ -17,7 +17,7 @@ import {
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from './authentication.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { FormDefinitionService } from './form-definition.service';
+import { FinalDataCheckError, FormDefinitionService } from './form-definition.service';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -59,8 +59,8 @@ describe('FormDefinitionService', () => {
 
     rdeServiceSpy  = jasmine.createSpyObj('RDEService',  ['userFormDefnCheckName', 'getFormOptions', 'saveParameters', 'getUserFormDefnLayoutDefaults']);
     focusServiceSpy = jasmine.createSpyObj('FocusService', ['getUserFormDefinition', 'setUserFormDefinition', 'getSaveddata', 'buildUserFormDefnCondDict', 'getUserFormDefnCondDBFields', 'getUserFormDefnActionAppVars', 'getUserFormDefnConditionNew']);
-    coreServiceSpy  = jasmine.createSpyObj('CoreService',  ['dictionaryLookup']);
-    authServiceSpy  = jasmine.createSpyObj('AuthenticationService', ['getUser']);
+    coreServiceSpy  = jasmine.createSpyObj('CoreService',  ['dictionaryLookup', 'saveErrorEntry']);
+    authServiceSpy  = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getSessionId']);
     modalServiceSpy = {
       show:   jasmine.createSpy('show').and.returnValue(mockModalRef),
       onHide: modalHideSubject.asObservable(),
@@ -397,6 +397,293 @@ describe('FormDefinitionService', () => {
     });
     it('should treat undefined FieldID as 0 (uses ?? 0)', () => {
       expect(service.ReturnMax([{ FieldID: undefined }, { FieldID: 5 }])).toBe(6);
+    });
+  });
+
+  // ─── nextOptionId ──────────────────────────────────────────────────────────
+
+  describe('nextOptionId', () => {
+    it('returns the highest integer id + 1 as a string', () => {
+      expect(service.nextOptionId([{ Identifier: '2' }, { Identifier: '7' }, { Identifier: '3' }], 'Identifier')).toBe('8');
+    });
+    it('returns "1" for an empty or missing grid', () => {
+      expect(service.nextOptionId([], 'RadioButtonID')).toBe('1');
+      expect(service.nextOptionId(null, 'RadioButtonID')).toBe('1');
+    });
+    it('ignores blank and non-integer ids', () => {
+      expect(service.nextOptionId([{ RadioButtonID: '' }, { RadioButtonID: 'x' }, { RadioButtonID: ' 4 ' }], 'RadioButtonID')).toBe('5');
+    });
+  });
+
+  // ─── finalDataCheck ────────────────────────────────────────────────────────
+
+  describe('finalDataCheck', () => {
+    const definition = (row: object) => ({ Criteria: [{ Criteria: 'SHP_Cat', ...row }] }) as any;
+
+    it('passes a definition with integer ids', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            FieldID: 12,
+            ResponseValidation: { Name: 'Categorical' },
+            CategoricalFields: [{ CodedValue: '1', Identifier: '1' }],
+          })
+        )
+      ).not.toThrow();
+    });
+
+    it('passes an empty definition and a blank Field ID, as legacy skips an unvalued Field ID cell', () => {
+      expect(() => service.finalDataCheck({} as any)).not.toThrow();
+      expect(() => service.finalDataCheck(definition({ FieldID: '' }))).not.toThrow();
+    });
+
+    it('throws on a Field ID that is not an integer', () => {
+      expect(() => service.finalDataCheck(definition({ FieldID: 'abc' }))).toThrowError(
+        FinalDataCheckError,
+        'Field "SHP_Cat" has an invalid Field ID "abc".'
+      );
+    });
+
+    it('throws on a blank CATEGORICAL Identifier of a coded option', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '2', Identifier: '' }] })
+        )
+      ).toThrowError(FinalDataCheckError, 'Categorical field "SHP_Cat", coded value "2", has an invalid Identifier "".');
+    });
+
+    it('skips a CATEGORICAL option without a Coded Value, as legacy does', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '', Identifier: '' }] })
+        )
+      ).not.toThrow();
+    });
+
+    it('throws on a blank RADIO GROUP button id', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            Criteria: 'radio21',
+            ResponseValidation: { Name: 'Radio Group' },
+            RadioGroups: [{ RadioButtonLabel: 'Yes', RadioButtonID: '' }],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "radio21", button "Yes", has an invalid Radio Button ID "".');
+    });
+
+    it('throws on a CATEGORICAL Identifier repeated among coded options', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'CATEGORICAL' },
+            CategoricalFields: [
+              { CodedValue: '1', Identifier: '1' },
+              { CodedValue: '2', Identifier: '2' },
+              { CodedValue: '3', Identifier: '2' },
+            ],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Categorical field "SHP_Cat" has duplicate Identifier "2".');
+    });
+
+    it('ignores a repeated CATEGORICAL Identifier on an option without a Coded Value, as legacy never adds it', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'CATEGORICAL' },
+            CategoricalFields: [
+              { CodedValue: '1', Identifier: '1' },
+              { CodedValue: '', Identifier: '1' },
+            ],
+          })
+        )
+      ).not.toThrow();
+    });
+
+    it('treats ids that differ only in padding as the same id', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'RADIO GROUP' },
+            RadioGroups: [{ RadioButtonLabel: 'Yes', RadioButtonID: '1' }, { RadioButtonLabel: 'No', RadioButtonID: ' 1 ' }],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "SHP_Cat" has duplicate Radio Button ID "1".');
+    });
+
+    it('throws on a RADIO GROUP button id repeated in the same field', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            Criteria: 'radio21',
+            ResponseValidation: { Name: 'Radio Group' },
+            RadioGroups: [
+              { RadioButtonLabel: 'Yes', RadioButtonID: '1' },
+              { RadioButtonLabel: 'No', RadioButtonID: '1' },
+            ],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "radio21" has duplicate Radio Button ID "1".');
+    });
+
+    it('allows the same id in two different fields', () => {
+      expect(() =>
+        service.finalDataCheck({
+          Criteria: [
+            { Criteria: 'A', ResponseValidation: { Name: 'RADIO GROUP' }, RadioGroups: [{ RadioButtonID: '1' }, { RadioButtonID: '2' }] },
+            { Criteria: 'B', ResponseValidation: { Name: 'RADIO GROUP' }, RadioGroups: [{ RadioButtonID: '1' }, { RadioButtonID: '2' }] },
+          ],
+        } as any)
+      ).not.toThrow();
+    });
+
+    it('reports a blank id before a duplicate, as legacy converts before it adds', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'RADIO GROUP' },
+            RadioGroups: [
+              { RadioButtonLabel: 'Yes', RadioButtonID: '1' },
+              { RadioButtonLabel: 'Maybe', RadioButtonID: '' },
+              { RadioButtonLabel: 'No', RadioButtonID: '1' },
+            ],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "SHP_Cat", button "Maybe", has an invalid Radio Button ID "".');
+    });
+
+    it('ignores option grids on rows of other response types', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({ ResponseValidation: { Name: 'TEXT' }, RadioGroups: [{ RadioButtonID: '' }] })
+        )
+      ).not.toThrow();
+    });
+
+    /**
+     * The option ids are hidden in the editors and nothing repairs a blank one before the check, so the error
+     * must tell the user which field to correct or delete — otherwise a definition stored with blank ids can
+     * never be saved again.
+     */
+    describe('guidance for the user', () => {
+      const caught = (row: object): FinalDataCheckError => {
+        try {
+          service.finalDataCheck(definition(row));
+        } catch (error) {
+          return error as FinalDataCheckError;
+        }
+        return fail('expected finalDataCheck to throw') as never;
+      };
+
+      it('names the field and tells the user to re-add it for an invalid Field ID', () => {
+        const error = caught({ FieldID: 'abc' });
+        expect(error.fieldName).toBe('SHP_Cat');
+        expect(error.userAction).toBe('Field Name "SHP_Cat" has an invalid Field ID. Delete the field and add it again, then save.');
+      });
+
+      it('names the field and the coded value to re-add for a blank CATEGORICAL Identifier', () => {
+        const error = caught({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '2', Identifier: '' }] });
+        expect(error.fieldName).toBe('SHP_Cat');
+        expect(error.userAction).toBe(
+          'Field Name "SHP_Cat" can\'t be saved: coded value "2" has no valid identifier. ' +
+            'Delete that coded value and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names the field for a repeated CATEGORICAL Identifier', () => {
+        const error = caught({
+          ResponseValidation: { Name: 'CATEGORICAL' },
+          CategoricalFields: [
+            { CodedValue: '1', Identifier: '1' },
+            { CodedValue: '2', Identifier: '1' },
+          ],
+        });
+        expect(error.fieldName).toBe('SHP_Cat');
+        expect(error.userAction).toBe(
+          'Field Name "SHP_Cat" can\'t be saved: two of its coded values share the same identifier. ' +
+            'Delete one of them and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names the field and the radio button to re-add for a blank Radio Button ID', () => {
+        const error = caught({
+          Criteria: 'radio21',
+          ResponseValidation: { Name: 'RADIO GROUP' },
+          RadioGroups: [{ RadioButtonLabel: 'Yes', RadioButtonID: '' }],
+        });
+        expect(error.fieldName).toBe('radio21');
+        expect(error.userAction).toBe(
+          'Field Name "radio21" can\'t be saved: radio button "Yes" has no valid ID. ' +
+            'Delete that radio button and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names the field for a repeated Radio Button ID', () => {
+        const error = caught({
+          Criteria: 'radio21',
+          ResponseValidation: { Name: 'RADIO GROUP' },
+          RadioGroups: [
+            { RadioButtonLabel: 'Yes', RadioButtonID: '1' },
+            { RadioButtonLabel: 'No', RadioButtonID: '1' },
+          ],
+        });
+        expect(error.fieldName).toBe('radio21');
+        expect(error.userAction).toBe(
+          'Field Name "radio21" can\'t be saved: two of its radio buttons share the same ID. ' +
+            'Delete one of them and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names a radio button with no label by an empty label rather than "undefined"', () => {
+        const error = caught({ ResponseValidation: { Name: 'RADIO GROUP' }, RadioGroups: [{ RadioButtonID: '' }] });
+        expect(error.userAction).toContain('radio button "" has no valid ID');
+      });
+
+      it('keeps the technical message for the Error Log unchanged', () => {
+        const error = caught({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '2', Identifier: '' }] });
+        expect(error.message).toBe('Categorical field "SHP_Cat", coded value "2", has an invalid Identifier "".');
+      });
+
+      it('defaults the field name and guidance to empty when constructed with a message only', () => {
+        const error = new FinalDataCheckError('bad id');
+        expect(error.fieldName).toBe('');
+        expect(error.userAction).toBe('');
+        expect(error.name).toBe('FinalDataCheckError');
+      });
+    });
+  });
+
+  // ─── logSaveError ──────────────────────────────────────────────────────────
+
+  describe('logSaveError', () => {
+    it('posts the error to the server ErrorLog and returns the Error Log #', () => {
+      authServiceSpy.getSessionId.and.returnValue(416531);
+      coreServiceSpy.saveErrorEntry.and.returnValue(of(65737) as any);
+      let errorLogNo: number;
+      service
+        .logSaveError(new FinalDataCheckError('bad id'), MidasFunctions.ESD)
+        .subscribe((n) => (errorLogNo = n));
+      expect(errorLogNo).toBe(65737);
+      const entry = coreServiceSpy.saveErrorEntry.calls.mostRecent().args[0];
+      expect(entry).toEqual(
+        jasmine.objectContaining({
+          UserOID: 1,
+          SessionID: 416531,
+          FuncCode: MidasFunctions.ESD,
+          ContextInfo: 'Runtime Error',
+          OtherInfo: 'at UserFormDefinition.FinalDataCheck',
+          Message: 'bad id',
+          Source: 'FinalDataCheckError',
+          ProductInfo: 'CMANGULAR',
+        })
+      );
+    });
+
+    it('logs a thrown value that is not an Error by its text', () => {
+      coreServiceSpy.saveErrorEntry.and.returnValue(of(1) as any);
+      service.logSaveError('boom', MidasFunctions.FD).subscribe();
+      expect(coreServiceSpy.saveErrorEntry.calls.mostRecent().args[0].Message).toBe('boom');
     });
   });
 

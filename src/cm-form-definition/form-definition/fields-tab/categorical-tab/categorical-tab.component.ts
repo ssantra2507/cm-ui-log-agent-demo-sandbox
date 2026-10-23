@@ -292,7 +292,14 @@ export class CategoricalTabComponent implements OnInit {
   }
 
   private createRow(): FormGroup {
-    return this.fieldTabService?.getCategoricalGroup({});
+    const newRow = this.fieldTabService?.getCategoricalGroup({});
+    this.assignNextIdentifier(newRow);
+    return newRow;
+  }
+
+  /** Values the hidden `Identifier` the way legacy `GetNextCategoricalID` does — Cache never allocates it. */
+  private assignNextIdentifier(row: FormGroup): void {
+    row?.get('Identifier')?.setValue(this.formDefinitionService?.nextOptionId(this.categoricalTab?.getRawValue(), 'Identifier'));
   }
 
   generateUniqueFieldID() {
@@ -318,6 +325,8 @@ export class CategoricalTabComponent implements OnInit {
   cloneRow(index: number) {
     const selectedRow = this.categoricalTab?.at(index) as FormGroup;
     const clonedRow = this.fb?.group(selectedRow?.value);
+    // The copy is a new option, so it takes a new id rather than sharing its source's.
+    this.assignNextIdentifier(clonedRow);
     this.categoricalTab?.insert(index + 1, clonedRow);
     this.cdRef?.detectChanges();
   }
