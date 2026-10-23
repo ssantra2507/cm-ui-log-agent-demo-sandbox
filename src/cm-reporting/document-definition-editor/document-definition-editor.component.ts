@@ -25,6 +25,7 @@ import { ToastrService } from 'ngx-toastr';
 import { saveAs } from 'file-saver';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { AccessLogAction } from 'projects/cm-midas-api/model/accessLogAction';
+import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
 import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
 import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
@@ -237,6 +238,10 @@ export interface DocumentDefinitionEditorPillState extends PillEntity {
    *  so it must be captured/restored separately, as `report-definition-editor` does. */
   scheduleState?: ScheduleReportState | null;
   scheduleSelectionSnapshot?: SelectionCriteriaSnapshot | null;
+  /** Focus-requiring function picks still awaiting a Focus Name — the real `DocumentFunctions` dictionary
+   *  term each was picked with (so distinct picks never collide), must survive a pill switch, not just a
+   *  rail panel switch, or the pick vanishes the moment the user backgrounds this pill. */
+  pendingFocusFunctions?: DictTerm[];
 }
 
 /** Legacy protection prompts (`ReporTrack.vb:7458-7485`, `:7435-7457`). */
@@ -319,6 +324,17 @@ export class DocumentDefinitionEditorComponent
 
   // ---- Document wrapper members and side lists
   readonly functions = signal<ReporTrackDocumentFunction[]>([]);
+  /**
+   * Focus-requiring functions (e.g. "Focus Patient Entry") picked in the Function Links panel but not yet
+   * resolved — a Focus Name must still be chosen. Owned here, not by `FunctionLinksPanelComponent`, because
+   * `activePanel`'s `@switch` destroys and recreates that panel on every rail switch; keeping this pick in a
+   * panel-local signal lost it the moment the user opened another panel and came back (AB#1783061 follow-up).
+   * Also round-tripped through `getDataToStore()`/`restoreFromStorage()` so it survives a PILL switch too —
+   * backgrounding this pill tears down the whole component, same loss, one level up. Each entry is the
+   * REAL `DocumentFunctions` dictionary term the user picked, not a placeholder OID, so two different
+   * pending picks never look like duplicates of each other.
+   */
+  readonly pendingFocusFunctions = signal<DictTerm[]>([]);
   /** Function names currently awaiting `resolveDocumentFunction` — blocks a second in-flight resolve for the same pick. */
   private readonly resolvingFunctions = new Set<string>();
   private extras: DocumentExtras = { Functions: [], ChosenLabel: null, EnvelopeSize: '', EnvelopeHeight: 0, EnvelopeWidth: 0 };
@@ -339,8 +355,6 @@ export class DocumentDefinitionEditorComponent
   readonly scheduleDefinition = signal<ReporTrackReport | null>(null);
   readonly scheduleDocuments = signal<ReporTrackDocument[]>([]);
   private readonly scheduleReportRef = viewChild<ScheduleReportComponent>('scheduleReport');
-  /** AB#1783061: Reference to Function Links panel for pending Focus validation. */
-  private readonly functionLinksPanel = viewChild(FunctionLinksPanelComponent);
   /** The Schedule drawer's own in-progress inputs, captured just before a pill switch (`captureScheduleState`). */
   private pendingScheduleState: ScheduleReportState | null = null;
   private pendingScheduleSelectionSnapshot: SelectionCriteriaSnapshot | null = null;
@@ -624,6 +638,7 @@ export class DocumentDefinitionEditorComponent
       cachedFormulaKey: this.formulaLibraryCacheKey,
       scheduleState: this.pendingScheduleState,
       scheduleSelectionSnapshot: this.pendingScheduleSelectionSnapshot,
+      pendingFocusFunctions: this.pendingFocusFunctions(),
     };
   }
 
@@ -748,6 +763,7 @@ export class DocumentDefinitionEditorComponent
       EnvelopeWidth: document?.EnvelopeWidth ?? 0,
     };
     this.functions.set([...(document?.Functions ?? [])]);
+    this.pendingFocusFunctions.set([]);
     this.concurrencyToken = token ?? null;
     this.documentStyle.set(report.ReportStyle ?? DocumentStyle.WordDocument);
     this.confirmed.set(true);
@@ -811,6 +827,7 @@ export class DocumentDefinitionEditorComponent
     this.resyncTempOid(this.theData);
     this.extras = stored.extras ?? this.extras;
     this.functions.set([...(stored.extras?.Functions ?? [])]);
+    this.pendingFocusFunctions.set([...(stored.pendingFocusFunctions ?? [])]);
     this.keyFields = stored.keyFields ?? [];
     this.defaultFields = stored.defaultFields ?? [];
     this.concurrencyToken = stored.concurrencyToken ?? null;
@@ -1903,9 +1920,8 @@ export class DocumentDefinitionEditorComponent
     }
 
     // AB#1783061: Check for pending Focus functions that haven't been resolved yet
-    const panel = this.functionLinksPanel();
-    if (panel?.hasPendingFocus()) {
-      const pendingName = panel.firstPendingFocusName();
+    const pendingName = this.pendingFocusFunctions()[0]?.Name;
+    if (pendingName) {
       return `A focus must be chosen for ${pendingName}.`;
     }
 

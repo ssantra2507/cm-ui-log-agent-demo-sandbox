@@ -320,12 +320,14 @@
         @case ('functionLinks') {
           <cm-app-dde-function-links-panel
             [functions]="functions()"
+            [pendingFocusPicks]="pendingFocusFunctions()"
             [readOnly]="readOnly()"
             [lookupsPrimed]="functionLookupsPrimed()"
             [submitted]="functionLinksSubmitted()"
             (functionAdded)="onFunctionAdded($event)"
             (functionRemoved)="onFunctionRemoved($event)"
             (focusChosen)="onFocusChosen($event)"
+            (pendingFocusPicksChange)="pendingFocusFunctions.set($event)"
             (closed)="closePanel()"
           ></cm-app-dde-function-links-panel>
         }
