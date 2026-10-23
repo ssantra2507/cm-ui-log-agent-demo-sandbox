@@ -15,7 +15,14 @@ import {
   TemplateRef,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { CdkDrag, CdkDragDrop, CdkDropList, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDropList,
+  CdkDropListGroup,
+  DragDropModule,
+  moveItemInArray,
+} from '@angular/cdk/drag-drop';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -80,6 +87,9 @@ interface DropListData {
     LogicPillComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  // On the host, not a template wrapper: the recursive `ng-template`s are declared outside any wrapper element, and an
+  // embedded view injects from where it is declared, so a wrapper's group would never reach their drop lists.
+  hostDirectives: [CdkDropListGroup],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './logic-tree.component.html',
   styleUrls: ['./logic-tree.component.scss'],

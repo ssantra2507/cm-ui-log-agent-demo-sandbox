@@ -1,6 +1,6 @@
 <!-- The root node renders as a bare list (no card, no header): it is a persistence artefact, not something
      the user created. -->
-<div class="cm-lt-root" cdkDropListGroup>
+<div class="cm-lt-root">
   <ng-container
     [ngTemplateOutlet]="groupBody"
     [ngTemplateOutletContext]="{ node: group, path: groupId, depth: 0 }"
