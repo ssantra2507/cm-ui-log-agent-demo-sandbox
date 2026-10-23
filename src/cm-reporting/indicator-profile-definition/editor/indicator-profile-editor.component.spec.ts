@@ -420,8 +420,7 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['showDeleteButton']()).toBeFalse();
     });
 
-    // Delete is only for a profile reached by Open (a real OID in the route) — `enteredViaOpen` is fixed at
-    // ngOnInit, not re-derived from `profileOIDSignal` later, so this needs its own route setup.
+    // Delete is for any record that's actually persisted — Open starts with a real OID already in the route.
     it('showDeleteButton should be true for a profile opened by a real OID, and false when read-only', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '10' : null));
       component.ngOnInit();
@@ -430,10 +429,11 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['showDeleteButton']()).toBeFalse();
     });
 
-    // Create and Duplicate never offer Delete, even after their first Save gives the record a real OID.
-    it('showDeleteButton should stay false for a Create/Duplicate record even after it is saved (OID > 0)', () => {
+    // AB#1783028: Create/Duplicate gain Delete the moment their first Save sets profileOIDSignal — showDeleteButton
+    // reacts to the record existing now, not to how the page was originally entered.
+    it('showDeleteButton should become true for a Create/Duplicate record once it is saved (OID > 0)', () => {
       component['profileOIDSignal'].set(10);
-      expect(component['showDeleteButton']()).toBeFalse();
+      expect(component['showDeleteButton']()).toBeTrue();
     });
   });
 

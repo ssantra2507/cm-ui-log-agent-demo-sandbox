@@ -233,7 +233,8 @@
   }
 
   &__value {
-    @include typography-content('bodymd', --alloy-alias-color-text-strong);
+    //@include typography-content('bodymd', --alloy-alias-color-text-strong);
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
   }
 
   &__divider {
