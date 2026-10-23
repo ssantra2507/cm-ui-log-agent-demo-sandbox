@@ -232,12 +232,13 @@ export class IndicatorProfileEditorComponent
   protected readonly availableCrosstabVariables = signal<DictTerm[]>([]);
 
   /**
-   * Delete: only for a profile reached by **Open** (editing an existing record), editable
-   * (`common-layout-pattern.md` §4 — a `computed()`, invoked with parens). Create and Duplicate never offer it —
-   * {@link enteredViaOpen} is fixed at load, so Delete does not pop in mid-session the moment a brand-new or
-   * duplicated profile is first saved; it only appears once the user actually re-opens that saved record.
+   * Delete: record-loaded (a real, persisted OID) AND editable (`common-layout-pattern.md` §4 — a
+   * `computed()`, invoked with parens). Not shown for an unsaved Create/Duplicate (`profileOIDSignal() === 0`,
+   * matching legacy — AB#1783028 comment 1), but appears as soon as that record's first Save gives it a real
+   * OID, same as a profile reached by Open. {@link profileOIDSignal} (not the load-time-only
+   * `enteredViaOpen`) so this reacts to the save, not just the route the user arrived on.
    */
-  protected readonly showDeleteButton = computed(() => this.enteredViaOpen && !this.readOnly());
+  protected readonly showDeleteButton = computed(() => this.profileOIDSignal() > 0 && !this.readOnly());
 
   protected readonly headerTitle = computed(() => {
     this.formTick();
@@ -308,8 +309,6 @@ export class IndicatorProfileEditorComponent
   private newNonce = 0;
   private dupNonce = 0;
   private isNewRecord = false;
-  /** Fixed at load from the route (`:ProfileOID` a real OID, not a `new-`/`dup-` nonce) — see {@link showDeleteButton}. */
-  protected enteredViaOpen = false;
   private lockId = 0;
   private lockMessageShown = false;
   private loaded = false;
@@ -590,7 +589,6 @@ export class IndicatorProfileEditorComponent
     const newMatch = /^new-(\d+)$/.exec(raw);
     const dupMatch = /^dup-(\d+)-(\d+)$/.exec(raw);
     this.profileOID = newMatch || dupMatch ? 0 : Number(raw) || 0;
-    this.enteredViaOpen = !newMatch && !dupMatch && this.profileOID > 0;
     this.newNonce = newMatch ? Number(newMatch[1]) || 0 : 0;
     this.copyFromOID = dupMatch ? Number(dupMatch[1]) || 0 : 0;
     this.dupNonce = dupMatch ? Number(dupMatch[2]) || 0 : 0;

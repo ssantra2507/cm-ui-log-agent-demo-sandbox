@@ -125,8 +125,8 @@
               </div>
             </div>
             <!-- Its own line below the fields/Confirm/Cancel row. Unconfirmed = always Create/Duplicate, never
-                 Open — Delete is not rendered at all here, matching showDeleteButton()'s own enteredViaOpen
-                 gate below. -->
+                 Open, and never yet persisted — Delete is not rendered at all here, matching
+                 showDeleteButton()'s own profileOIDSignal() > 0 gate below. -->
             <div class="d-flex align-items-center ipd-inline-header__toolbar">
               <sympl-tertiary-button
                 icon="si-pencil"
@@ -184,11 +184,12 @@
                   class="mirror-sympl-tools-menu"
                   (click)="openHelp()"
                 ></sympl-tertiary-button>
-                @if (enteredViaOpen) {
-                <!-- Delete only for a profile reached by Open (editing an existing record) — never for
-                     Create or Duplicate, even after that record's first Save (showDeleteButton()). Disabled
-                     (not hidden) only while read-only, so the tool strip's layout stays stable across a
-                     lock-driven read-only toggle. -->
+                @if (profileOIDSignal() > 0) {
+                <!-- AB#1783028: Delete once the record is persisted — Open starts with a real OID already;
+                     Create/Duplicate gain one the moment their first Save sets profileOIDSignal (matching
+                     legacy, which never offers Delete on an unsaved record either). Disabled (not hidden)
+                     only while read-only, so the tool strip's layout stays stable across a lock-driven
+                     read-only toggle. -->
                 <span class="ipd-tool-sep" aria-hidden="true"></span>
                 <sympl-tertiary-button
                   icon="si-trash-2"
