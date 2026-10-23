@@ -211,6 +211,14 @@
   :host ::ng-deep & .form-top-bar {
     background: transparent;
   }
+
+  // AB#1783028: `.title-container` (cm-form-header's own title row) has no `align-items`, so the
+  // projected `.ipd-context` below — which sets its own `align-self: center` — centers against the `<h1>`
+  // title's stretched box rather than its visual text center. Scoped to just this card, same piercing
+  // pattern as `.form-top-bar` above.
+  :host ::ng-deep & .title-container {
+    align-items: center;
+  }
 }
 
 .ipd-context {
@@ -225,7 +233,8 @@
   }
 
   &__value {
-    @include typography-content('bodymd', --alloy-alias-color-text-strong);
+    //@include typography-content('bodymd', --alloy-alias-color-text-strong);
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
   }
 
   &__divider {
@@ -248,6 +257,30 @@
   flex-shrink: 0;
 }
 
+/*
+ * Destructive tools-bar action. `color` has to land on the inner `<button class="sympl-tertiary-button--sm">`
+ * that sympl-tertiary-button renders in its own (unencapsulated) markup — that element never picks up this
+ * component's `_ngcontent` attribute, so a plain Angular-scoped selector like `.ipd-delete-tool .sympl-...`
+ * never matches it; `::ng-deep` is required to reach in (same piercing pattern already used below for
+ * cm-form-footer's `.form-top-bar`/`.position-absolute`). The inner button also sets its own explicit `color`
+ * (from `--alloy-comp-color-action-tertiarycta-text-default`), so it won't inherit from the host either way.
+ * The same CSS repaints a nested sympl-icon's mask via `.sympl-tertiary-button--sm .sympl-icon::before`, which
+ * outranks the icon's own `color="critical"` rule (`.sympl-icon--critical::before`) — same issue already
+ * solved for the Deactivate tool in user-definition.component.scss. `!important` guarantees both overrides
+ * regardless of bundle load order.
+ */
+.ipd-delete-tool {
+  ::ng-deep .sympl-tertiary-button--sm,
+  ::ng-deep .sympl-tertiary-button--sm:hover,
+  ::ng-deep .sympl-tertiary-button--sm:active {
+    color: var(--alloy-alias-color-status-critical-default) !important;
+  }
+
+  ::ng-deep .sympl-icon::before {
+    background-color: var(--alloy-alias-color-status-critical-default) !important;
+  }
+}
+
 .ipd-settings-tool__dot {
   position: absolute;
   top: 0.25rem;
@@ -264,6 +297,25 @@
 
   cm-form-footer {
     --cm-form-footer-padding-right: 2rem;
+
+    /*
+     * AB#1783028: `.lower-button-bar` also carries styles.scss's global `body.sidebar-is-open` rule
+     * (`width: 75%; right: 25%; left: 0`), written for a footer that's still `position: absolute` against
+     * the full page. Here the footer is `position: absolute` against `.ipd-editor-content`, which is
+     * itself already the thing that shrinks when Favorites opens — so the global 75% was compounding on
+     * top of that (75% of an already-narrowed box), leaving the buttons short of the sidebar edge. Same
+     * fix as `user-definition.component.scss` / `system-security.component.scss`.
+     */
+    .position-absolute,
+    .global-actions {
+      position: static !important;
+    }
+
+    .lower-button-bar {
+      width: 100% !important;
+      left: auto !important;
+      right: auto !important;
+    }
   }
 }
 

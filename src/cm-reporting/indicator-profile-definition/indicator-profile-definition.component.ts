@@ -79,7 +79,10 @@ const PAGE_SIZE = 10;
   imports: [CommonModule, NgxSpinnerModule, TableModule, TooltipModule, FormHeaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class IndicatorProfileDefinitionComponent extends OpenComponent<IndicatorProfileListStorageEntity> implements OnInit {
+export class IndicatorProfileDefinitionComponent
+  extends OpenComponent<IndicatorProfileListStorageEntity>
+  implements OnInit
+{
   readonly title = 'Indicator Profile Definition';
   /** Same topic the editor's own Help uses — `cm-form-header`'s built-in Help button loads it directly. */
   readonly helpTopic = 'Indicator_Profile_Definition';
@@ -93,7 +96,7 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
   protected readonly profiles = signal<IndicatorProfileRow[]>([]);
   /** Live text in the search box — filtering is live (no commit step; there is no server call left to defer). */
   protected readonly searchInput = signal('');
-  protected readonly sortField = signal<IndicatorProfileSortField>('Name');
+  protected readonly sortField = signal<IndicatorProfileSortField>('');
   protected readonly sortOrder = signal(1);
   protected readonly loadFailed = signal(false);
   /** "No silent caps" — the one-shot lookup stops at `MAX_TO_RETURN`, so a count at the cap means there may be more. */
@@ -187,8 +190,14 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
       const stored = this.getStoredData();
       if (stored) {
         this.searchInput.set(stored.search ?? '');
+        // AB#1783028: the old fallback (`... ? stored.sortField : 'Name'`) coerced the neutral/never-sorted
+        // '' into 'Name', showing an active sort icon on a column nobody ever sorted. '' is a real member of
+        // IndicatorProfileSortField (`rows()`'s comparator already treats it as a no-op sort) and must survive
+        // the restore unchanged, same as the other two explicit values.
         this.sortField.set(
-          stored.sortField === 'Code' || stored.sortField === 'LastModified' ? stored.sortField : 'Name'
+          stored.sortField === 'Name' || stored.sortField === 'Code' || stored.sortField === 'LastModified'
+            ? stored.sortField
+            : ''
         );
         this.sortOrder.set(stored.sortOrder === -1 ? -1 : 1);
       }
@@ -360,7 +369,10 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
           lockId = profile?.LockID ?? 0;
           if (profile?.LockMessage) {
             this.spinner?.hide();
-            this.showMessage('Record is Locked', `${profile.LockMessage}\n\nThe profile cannot be deleted at this time.`);
+            this.showMessage(
+              'Record is Locked',
+              `${profile.LockMessage}\n\nThe profile cannot be deleted at this time.`
+            );
             return of(DELETE_CANCELLED);
           }
           return this.profileService.delete(row.OID);

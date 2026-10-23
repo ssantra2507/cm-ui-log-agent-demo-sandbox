@@ -194,13 +194,34 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(component['sortField']()).toBe('LastModified');
     });
 
+    // An explicit prior Name sort also round-trips — distinct from the neutral '' case below.
+    it('should restore an explicitly-stored Name sort from storage on a restored pill', () => {
+      openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
+      spyOn(component, 'getStoredData').and.returnValue({ search: '', sortField: 'Name', sortOrder: -1 } as never);
+      component.ngOnInit();
+      expect(component['sortField']()).toBe('Name');
+      expect(component['sortOrder']()).toBe(-1);
+    });
+
     // A restored pill with no actual stored data (e.g. first-ever restore) must not throw and keeps defaults.
+    // AB#1783028: the neutral '' default (no active sort icon) is the real default — a prior version of this
+    // test asserted 'Name', which was the same bug the ngOnInit restore ternary had: coercing "nothing was
+    // ever stored" into "Name was explicitly sorted".
     it('should keep default search/sort when a restored pill has no stored data', () => {
       openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
       spyOn(component, 'getStoredData').and.returnValue(null as never);
       component.ngOnInit();
       expect(component['searchInput']()).toBe('');
-      expect(component['sortField']()).toBe('Name');
+      expect(component['sortField']()).toBe('');
+    });
+
+    // AB#1783028: a stored-but-neutral sortField ('' — nothing was ever actually sorted) must survive the
+    // restore unchanged, not get coerced into 'Name' the way the old ternary's fallback did.
+    it('should restore the neutral (never-sorted) sortField as empty, not coerce it to Name', () => {
+      openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
+      spyOn(component, 'getStoredData').and.returnValue({ search: '', sortField: '', sortOrder: 1 } as never);
+      component.ngOnInit();
+      expect(component['sortField']()).toBe('');
     });
 
     // The pill "X" must close the page: save, remove the pill, go home.

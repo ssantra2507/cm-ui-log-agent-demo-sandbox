@@ -56,7 +56,11 @@
                   formControlName="Code"
                   [maxlength]="15"
                   [readonly]="!codeEditable()"
-                  [cmclass]="(codeInvalid() && submittedInvalid) || codeHasDuplicateError() ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [cmclass]="
+                    (codeInvalid() && submittedInvalid) || codeHasDuplicateError()
+                      ? 'form-icon-field-invalid'
+                      : 'form-icon-field'
+                  "
                   (onblur)="onCodeBlur()"
                 ></cm-text>
                 <!-- AB#1783026: the duplicate-Code error shows as soon as onCodeBlur finds one, the same
@@ -125,8 +129,8 @@
               </div>
             </div>
             <!-- Its own line below the fields/Confirm/Cancel row. Unconfirmed = always Create/Duplicate, never
-                 Open — Delete is not rendered at all here, matching showDeleteButton()'s own enteredViaOpen
-                 gate below. -->
+                 Open, and never yet persisted — Delete is not rendered at all here, matching
+                 showDeleteButton()'s own profileOIDSignal() > 0 gate below. -->
             <div class="d-flex align-items-center ipd-inline-header__toolbar">
               <sympl-tertiary-button
                 icon="si-pencil"
@@ -140,6 +144,10 @@
                 text="Help"
                 class="mirror-sympl-tools-menu"
                 (click)="openHelp()"
+              ></sympl-tertiary-button>
+              <span class="ipd-tool-sep" aria-hidden="true"></span>
+              <sympl-tertiary-button text="Delete" class="mirror-sympl-tools-menu ipd-delete-tool" [disabled]="true">
+                <sympl-icon name="si-trash-2" color="critical" aria-label="critical"></sympl-icon
               ></sympl-tertiary-button>
               <span class="ipd-tool-sep" aria-hidden="true"></span>
               <sympl-tertiary-button
@@ -184,20 +192,21 @@
                   class="mirror-sympl-tools-menu"
                   (click)="openHelp()"
                 ></sympl-tertiary-button>
-                @if (enteredViaOpen) {
-                <!-- Delete only for a profile reached by Open (editing an existing record) — never for
-                     Create or Duplicate, even after that record's first Save (showDeleteButton()). Disabled
-                     (not hidden) only while read-only, so the tool strip's layout stays stable across a
-                     lock-driven read-only toggle. -->
+                <!-- AB#1783028: Delete always sits alongside Indicator profile detail/Help/Settings, same as
+                     the already-saved form — disabled (not hidden) until the record has a real OID (Open
+                     starts with one already; Create/Duplicate gain one the moment their first Save sets
+                     profileOIDSignal, matching legacy, which never offers Delete on an unsaved record either)
+                     and re-disabled while read-only, so the tool strip's layout stays stable across both a
+                     pre-save state and a lock-driven read-only toggle. -->
                 <span class="ipd-tool-sep" aria-hidden="true"></span>
                 <sympl-tertiary-button
-                  icon="si-trash-2"
                   text="Delete"
-                  class="mirror-sympl-tools-menu"
+                  class="mirror-sympl-tools-menu ipd-delete-tool"
                   [disabled]="!showDeleteButton()"
                   (click)="deleteProfile()"
+                >
+                  <sympl-icon name="si-trash-2" color="critical" aria-label="critical"></sympl-icon
                 ></sympl-tertiary-button>
-                }
                 <span class="ipd-tool-sep" aria-hidden="true"></span>
                 <sympl-tertiary-button
                   icon="si-settings"
@@ -209,15 +218,11 @@
               </div>
             </cm-form-header>
           </div>
-          }
-
-          @if (headerConfirmed() && nameInvalid() && submittedInvalid) {
+          } @if (headerConfirmed() && nameInvalid() && submittedInvalid) {
           <!-- The compact header has no visible Description field to anchor a per-field error under — a
                plain inline line here, not a popup (Save used to auto-open Profile detail on this exact case). -->
           <span class="text-invalid d-block pb-2">Required</span>
-          }
-
-          @if (lockMessage()) {
+          } @if (lockMessage()) {
           <!-- CF-024: lock contention is announced persistently, not only in the one-per-session modal. -->
           <sympl-message-bar
             lang="en"
@@ -227,9 +232,7 @@
             persistent="true"
             [message]="lockMessage() + ' This profile is read-only.'"
           ></sympl-message-bar>
-          }
-
-          @if (headerConfirmed()) {
+          } @if (headerConfirmed()) {
           <!--
             Indicators/Crosstab are not rendered at all pre-Confirm — not even as a disabled placeholder —
             for Create, Duplicate, AND Open alike (Open always starts confirmed, so this branch is academic
@@ -320,8 +323,7 @@
     </div>
 
     <div class="ipd-editor-sidebar" [class.visible]="anyPanelOpen()">
-      @switch (openPanel()) {
-      @case ('settings') {
+      @switch (openPanel()) { @case ('settings') {
       <cm-ipd-settings-panel
         [form]="theForm"
         [isInquiry]="readOnly()"
@@ -332,8 +334,7 @@
         (addRestriction)="openAddRestrictionsPicker()"
         (removeRestriction)="removeRestrictionRow($event)"
       ></cm-ipd-settings-panel>
-      }
-      @case ('crosstab-list') {
+      } @case ('crosstab-list') {
       <!-- The "Crosstab variables" button's picker — the existing add/remove grid, docked instead of inline. -->
       <div class="ipd-crosstab-list-panel">
         <div class="d-flex align-items-center justify-content-between ipd-crosstab-list-panel__header">
@@ -350,18 +351,14 @@
           (selectValues)="onSelectCrosstabValues($event)"
         ></cm-crosstab-grid>
       </div>
-      }
-      @case ('properties') {
-      @if (panelRow()) {
+      } @case ('properties') { @if (panelRow()) {
       <cm-ipd-display-properties-panel
         [row]="panelRow()"
         [isInquiry]="readOnly()"
         (closePanel)="closePanel()"
         (apply)="applyFormat($event)"
       ></cm-ipd-display-properties-panel>
-      }
-      }
-      @case ('crosstab') {
+      } } @case ('crosstab') {
       <!-- D-2: the SHIPPED crosstab panel, reused in its additive definition mode — not rebuilt. -->
       <cm-app-crosstab-sidebar
         [definitionMode]="true"
@@ -370,8 +367,7 @@
         [textMaxLength]="textValueMaxLength"
         (crossTabsChange)="onCrosstabValuesChange($event)"
       ></cm-app-crosstab-sidebar>
-      }
-      }
+      } }
     </div>
   </div>
 </div>
