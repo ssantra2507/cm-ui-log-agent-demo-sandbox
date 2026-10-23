@@ -102,7 +102,6 @@
           minlength="1"
           required="true"
           [showMaxLengthError]="false"
-          [setTooltip]="false"
           class="fields-tab-v2__input"
           [id]="'fieldsV2Name' + cell.rowIndex"
           [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
@@ -192,6 +191,10 @@
           [showClear]="false"
           [className]="cell.data?.get('ResponseValidation')?.get('Name')?.invalid && cell.data?.touched ? 'form-icon-field-invalid' : ''"
           [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
+          [tooltip]="cell.data?.get('ResponseValidation')?.get('Name')?.value || null"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
           (dropdownValueChanged)="onResponseTypeChange(cell.data, $event.detail)"
         ></cm-staticdropdown>
         } @else {
@@ -281,7 +284,8 @@
     <!-- Provider Type (`ProviderType_516`, legacy col 2, `FocusDefinition.vb:2956-2958`) — `MRS` only, optional.
          `cm-dictionary` is a ControlValueAccessor, so it binds the row's `ProviderType` control directly (added
          by `buildRow` for MRS rows). `fieldLabelText` is explicit because every grid row shares one `.row`
-         ancestor with the other labels (CF-011); the wrapper carries `form-icon-wrapper` (CF-012); the
+         ancestor with the other labels (CF-011); the tooltip stays body-attached (no `detachFromBody`) so the
+         grid's `overflow: hidden` can't clip it; the wrapper carries `form-icon-wrapper` (CF-012); the
          read-only text carries the full term as a tooltip (CF-022). -->
     <div *dxTemplate="let cell of 'providerTypeCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
       <div class="fields-tab-v2__cell-main form-icon-wrapper">
@@ -290,7 +294,6 @@
           dictionary="ProviderType"
           formControlName="ProviderType"
           fieldLabelText="Provider Type"
-          [detachFromBody]="true"
           [readonly]="isInquiryMode() || isRowLocked(cell.data)"
           [attr.data-testid]="'fields-tab-v2-providertype-' + cell.rowIndex"
           (changed)="onProviderTypeChanged(cell.data)"
