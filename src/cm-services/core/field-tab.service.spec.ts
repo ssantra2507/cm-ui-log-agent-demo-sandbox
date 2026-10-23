@@ -1156,23 +1156,31 @@ describe('FieldTabService', () => {
 
   describe('setCategoricalMenuItems', () => {
     it('should return 2 items', () => {
-      const form = new FormGroup({ HiValue: new FormControl('10'), CodedValue: new FormControl('5') });
+      const form = new FormGroup({ LowValue: new FormControl('1'), CodedValue: new FormControl('5') });
       expect(service.setCategoricalMenuItems(form).length).toBe(2);
     });
-    it('CloneRow disabled is false when HiValue and CodedValue are both truthy', () => {
-      const form = new FormGroup({ HiValue: new FormControl('10'), CodedValue: new FormControl('5') });
+    it('CloneRow disabled is false when LowValue and CodedValue are both truthy', () => {
+      const form = new FormGroup({ LowValue: new FormControl('1'), CodedValue: new FormControl('5') });
       expect(service.setCategoricalMenuItems(form)[0].disabled).toBeFalse();
     });
-    it('CloneRow disabled is true when HiValue is empty', () => {
-      const form = new FormGroup({ HiValue: new FormControl(''), CodedValue: new FormControl('5') });
+    it('CloneRow disabled is false when HiValue is empty (High Value is optional)', () => {
+      const form = new FormGroup({
+        LowValue: new FormControl('1'),
+        HiValue: new FormControl(''),
+        CodedValue: new FormControl('5'),
+      });
+      expect(service.setCategoricalMenuItems(form)[0].disabled).toBeFalse();
+    });
+    it('CloneRow disabled is true when LowValue is empty', () => {
+      const form = new FormGroup({ LowValue: new FormControl(''), CodedValue: new FormControl('5') });
       expect(service.setCategoricalMenuItems(form)[0].disabled).toBeTrue();
     });
     it('CloneRow disabled is true when CodedValue is empty', () => {
-      const form = new FormGroup({ HiValue: new FormControl('10'), CodedValue: new FormControl('') });
+      const form = new FormGroup({ LowValue: new FormControl('1'), CodedValue: new FormControl('') });
       expect(service.setCategoricalMenuItems(form)[0].disabled).toBeTrue();
     });
     it('Delete row key is "Delete"', () => {
-      const form = new FormGroup({ HiValue: new FormControl(''), CodedValue: new FormControl('') });
+      const form = new FormGroup({ LowValue: new FormControl(''), CodedValue: new FormControl('') });
       expect(service.setCategoricalMenuItems(form)[1].key).toBe('Delete');
     });
   });
