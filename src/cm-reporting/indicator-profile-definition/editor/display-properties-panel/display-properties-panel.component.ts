@@ -140,6 +140,15 @@ export class DisplayPropertiesPanelComponent implements OnChanges {
     return `${Utilities.validationError(this.form.get(name), label, true) || ''}`;
   }
 
+  /** The header X must not close over an unresolved inline error (AB#1783045). */
+  protected onClose(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.closePanel.emit();
+  }
+
   /**
    * Writes every currently-valid field straight onto the row — called from each control's own change handler
    * (no Apply button). An invalid field (bad hex, out-of-range size, blank label on a label row) is skipped for

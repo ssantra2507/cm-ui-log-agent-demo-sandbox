@@ -1526,6 +1526,42 @@ describe('IndicatorProfileEditorComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
+  // closeCrosstabList — the Crosstab variables list panel's own X must not close over an unresolved error
+  // (AB#1783045): the FormArray's own `duplicates` validator (variable picked twice) AND the child
+  // CrosstabGridComponent's own local free-text error state (a case this form's validators can't see at all).
+  // ---------------------------------------------------------------------------
+  describe('closeCrosstabList', () => {
+    beforeEach(() => {
+      component['openPanel'].set('crosstab-list');
+    });
+
+    it('should close when crosstabs is valid and the grid reports no pending errors', () => {
+      component['crosstabGrid'] = { hasPendingErrors: () => false } as never;
+      component['closeCrosstabList']();
+      expect(component['openPanel']()).toBeNull();
+    });
+
+    it('should close when the grid was never rendered (undefined) and crosstabs is valid', () => {
+      component['crosstabGrid'] = undefined;
+      component['closeCrosstabList']();
+      expect(component['openPanel']()).toBeNull();
+    });
+
+    it('should stay open when crosstabs has a duplicates error', () => {
+      component['crosstabs'].setErrors({ duplicates: true });
+      component['crosstabGrid'] = { hasPendingErrors: () => false } as never;
+      component['closeCrosstabList']();
+      expect(component['openPanel']()).toBe('crosstab-list');
+    });
+
+    it('should stay open when the grid reports a pending free-text error', () => {
+      component['crosstabGrid'] = { hasPendingErrors: () => true } as never;
+      component['closeCrosstabList']();
+      expect(component['openPanel']()).toBe('crosstab-list');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // applyFormat — Display properties' live-apply: writes straight onto the row and does NOT close the panel
   // (the panel has no Apply button; it only closes via its own header X).
   // ---------------------------------------------------------------------------

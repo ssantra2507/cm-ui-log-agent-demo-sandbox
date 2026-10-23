@@ -121,4 +121,42 @@ describe('SettingsPanelComponent', () => {
     });
   });
 
+  // The header X must not close over an unresolved inline error (AB#1783045) — same gate as onApply.
+  describe('onClose', () => {
+    // Comments invalid (e.g. over max length) — blocks close, touches Comments, no emit.
+    it('should not emit closePanel and should touch Comments when Comments is invalid', () => {
+      const form = buildForm({ commentsInvalid: true });
+      component.form = form;
+      form.get('Comments')?.setValue('too long for max length 1');
+      spyOn(component.closePanel, 'emit');
+      component['onClose']();
+      expect(component.closePanel.emit).not.toHaveBeenCalled();
+      expect(form.get('Comments')?.touched).toBeTrue();
+    });
+
+    // Restrictions array invalid (duplicates) — blocks close, no emit.
+    it('should not emit closePanel when restrictions is invalid', () => {
+      component.form = buildForm({ restrictionsInvalid: true });
+      spyOn(component.closePanel, 'emit');
+      component['onClose']();
+      expect(component.closePanel.emit).not.toHaveBeenCalled();
+    });
+
+    // Everything valid — close proceeds.
+    it('should emit closePanel when Comments and restrictions are both valid', () => {
+      component.form = buildForm();
+      spyOn(component.closePanel, 'emit');
+      component['onClose']();
+      expect(component.closePanel.emit).toHaveBeenCalled();
+    });
+
+    // No form bound at all — the optional chains must not throw, and close proceeds (nothing to block on).
+    it('should emit closePanel without throwing when no form is bound', () => {
+      component.form = undefined as unknown as UntypedFormGroup;
+      spyOn(component.closePanel, 'emit');
+      expect(() => component['onClose']()).not.toThrow();
+      expect(component.closePanel.emit).toHaveBeenCalled();
+    });
+  });
+
 });

@@ -52,4 +52,14 @@ export class SettingsPanelComponent {
     }
     this.apply.emit();
   }
+
+  /** The header X must not close over an unresolved inline error (AB#1783045) — same gate as {@link onApply}. */
+  protected onClose(): void {
+    if (this.restrictions?.invalid || this.form?.get('Comments')?.invalid) {
+      this.restrictions?.markAllAsTouched();
+      this.form?.get('Comments')?.markAsTouched();
+      return;
+    }
+    this.closePanel.emit();
+  }
 }

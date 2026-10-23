@@ -188,6 +188,11 @@ export class CrosstabGridComponent {
     return this.freeTextErrors.get(Number(term?.OID ?? 0) || 0) ?? '';
   }
 
+  /** Mirrors `crosstab-sidebar.component.ts:515-519` (`hasValidationErrors`) — this grid's own local FTX error state. */
+  public hasPendingErrors(): boolean {
+    return [...this.freeTextErrors.values()].some((message) => !!message);
+  }
+
   /** "Add" on the inline Free text block — mirrors `crosstab-sidebar.component.ts`'s own `addFTXEntry`. */
   protected addFreeTextValue(term: DictTerm): void {
     if (this.isInquiry) {
