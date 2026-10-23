@@ -17,8 +17,8 @@ import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators }
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { forkJoin, Observable, of, take } from 'rxjs';
-import { catchError, debounceTime, filter, map } from 'rxjs/operators';
+import { firstValueFrom, forkJoin, from, Observable, of, take } from 'rxjs';
+import { catchError, debounceTime, filter, map, switchMap } from 'rxjs/operators';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -111,6 +111,7 @@ import {
 import { OrderByModalComponent } from '../report-definition-editor/components/report-canvas/components/order-by-modal/order-by-modal.component';
 import {
   addDataSource,
+  collectionNamesReferenced,
   FormulaSourceMap,
   formulaOidsReferenced,
   removalBlocker,
@@ -119,6 +120,7 @@ import {
   toggleJoin,
 } from '../report-definition-editor/services/data-source-rules';
 import { findInTrees } from '../report-definition-editor/services/link-rules';
+import { fieldKey, flattenFields, pickDisplayName } from '../report-definition-editor/services/field-tree';
 import { ensureItemIdentity } from '../report-definition-editor/services/canvas-rules';
 import { base64ToBytes, hasSelectionCriteria, NO_CRITERIA_WARNING } from '../report-definition-editor/services/compile-rules';
 import {
@@ -337,6 +339,8 @@ export class DocumentDefinitionEditorComponent
   readonly scheduleDefinition = signal<ReporTrackReport | null>(null);
   readonly scheduleDocuments = signal<ReporTrackDocument[]>([]);
   private readonly scheduleReportRef = viewChild<ScheduleReportComponent>('scheduleReport');
+  /** AB#1783061: Reference to Function Links panel for pending Focus validation. */
+  private readonly functionLinksPanel = viewChild(FunctionLinksPanelComponent);
   /** The Schedule drawer's own in-progress inputs, captured just before a pill switch (`captureScheduleState`). */
   private pendingScheduleState: ScheduleReportState | null = null;
   private pendingScheduleSelectionSnapshot: SelectionCriteriaSnapshot | null = null;
@@ -350,6 +354,7 @@ export class DocumentDefinitionEditorComponent
   readonly libraryCollections = signal<SqlccCollSummary[]>([]);
   readonly libraryLoading = signal(false);
   readonly usedFormulaOids = signal<ReadonlySet<number>>(new Set());
+  readonly usedCollectionNames = signal<ReadonlySet<string>>(new Set());
   readonly functionLookupsPrimed = signal(false);
   readonly functionLinksSubmitted = signal(false);
   readonly lockedSources = computed<ReadonlySet<string>>(
@@ -526,9 +531,15 @@ export class DocumentDefinitionEditorComponent
     }
 
     if (stored?.report) {
-      // Verify the stored data matches current route to prevent pill state bleed
+      // Verify the stored data matches current route to prevent pill state bleed — but ONLY when the route
+      // actually names a document. A brand-new document's route never gains a name (that only happens on
+      // Save, `updateIdentity`-equivalent at the bottom of this file) even after Confirm populates
+      // `theData.Name` locally, so `routeName` stays '' for the whole life of that unsaved draft while
+      // `storedName` is already set — `!routeName` alone (not `!routeName && !storedName`) is what singles
+      // out this one static "new document" pill (`initializePill`'s componentKey is the same for every
+      // unsaved draft), so that state is always the right one to restore regardless of what name was typed.
       const storedName = stored.report.Name || '';
-      if (storedName.toUpperCase() === routeName.toUpperCase() || (!routeName && !storedName)) {
+      if (!routeName || storedName.toUpperCase() === routeName.toUpperCase()) {
         this.restoreFromStorage(stored);
         return;
       }
@@ -796,6 +807,7 @@ export class DocumentDefinitionEditorComponent
     this.secureComments = !!stored.secureComments;
     this.secureOverride = !!stored.secureOverride;
     this.theData = ensureItemIdentity(stored.report, this.tempOidFactory);
+    this.resyncTempOid(this.theData);
     this.extras = stored.extras ?? this.extras;
     this.functions.set([...(stored.extras?.Functions ?? [])]);
     this.keyFields = stored.keyFields ?? [];
@@ -908,6 +920,7 @@ export class DocumentDefinitionEditorComponent
     this.parameters.set([...(report?.Parameters ?? [])]);
     this.prompts.set(promptsOf(report ?? {}));
     this.usedFormulaOids.set(new Set(formulaOidsReferenced(report ?? {})));
+    this.usedCollectionNames.set(new Set(collectionNamesReferenced(report ?? {})));
     const style = this.documentStyle();
     if (style === DocumentStyle.WordLabels && this.extras.ChosenLabel) {
       this.layoutIndicator.set(labelIndicator(this.extras.ChosenLabel));
@@ -1374,6 +1387,7 @@ export class DocumentDefinitionEditorComponent
     this.theData = { ...this.theData, DataSources: sources };
     this.markDefinitionChanged();
     this.loadSourceTrees();
+    this.refreshShownFormulas();
   }
 
   onJoinToggled(index: number): void {
@@ -1389,16 +1403,51 @@ export class DocumentDefinitionEditorComponent
     if (!ds || this.readOnly() || this.lockedSources().has(schemaTableOf(ds))) {
       return;
     }
-    this.resolveFormulaSources().subscribe((formulas) => {
-      const tree = findInTrees(this.sourceTreeList(), ds.SQLSchema, ds.SQLTableName);
-      const blocker = removalBlocker(this.theData, ds, tree?.ChildDataSources ?? [], formulas);
-      if (blocker) {
-        this.showEditorMessage(blocker, [this.okButton()]);
-        return;
-      }
-      this.theData = removeDataSource(this.theData, ds);
-      this.markDefinitionChanged();
+    this.resolveFormulaSources()
+      .pipe(switchMap((formulas) => this.syncedReport().pipe(map((liveData) => ({ formulas, liveData })))))
+      .subscribe(({ formulas, liveData }) => {
+        const tree = findInTrees(this.sourceTreeList(), ds.SQLSchema, ds.SQLTableName);
+        // Sync against the live document before the blocker check: fields deleted directly in the editor
+        // are never echoed back to theData.ReportItems, so without this the blocker would re-fire even
+        // after the user removed the field from the document.
+        const blocker = removalBlocker(liveData, ds, tree?.ChildDataSources ?? [], formulas);
+        if (blocker) {
+          this.showEditorMessage(blocker, [this.okButton()]);
+          return;
+        }
+        this.theData = removeDataSource(liveData, ds);
+        const remainingKeys = new Set((this.theData.DataSources ?? []).map(schemaTableOf));
+        this.sourceTrees.set(new Map([...this.sourceTrees()].filter(([k]) => remainingKeys.has(k))));
+        this.markDefinitionChanged();
+        this.refreshShownFormulas();
     });
+  }
+
+  /**
+   * Returns an observable of `theData` with any `SqlDataField`/`FormulaField` items that are no longer
+   * present in the live document body pruned out. These items are only ever added to `theData.ReportItems`
+   * (via `addDataField`); a delete in the DevExpress editor is never echoed back, so `theData.ReportItems`
+   * can be stale. Emits `theData` unchanged (synchronously) when the bridge is not ready or there are no
+   * mergeable items — keeping callers synchronous in tests where the bridge is absent.
+   */
+  private syncedReport(): Observable<ReporTrackReport> {
+    if (!this.bridge.ready()) {
+      return of(this.theData);
+    }
+    const mergeable = mergeableItems(this.theData);
+    if (!mergeable.length) {
+      return of(this.theData);
+    }
+    return from(this.liveMergeFieldNames(mergeable.map((c) => c.mergeName))).pipe(
+      map((present) => {
+        const gone = new Set(mergeable.filter((c) => !present.has(c.mergeName)).map((c) => c.item));
+        if (!gone.size) {
+          return this.theData;
+        }
+        return { ...this.theData, ReportItems: (this.theData.ReportItems ?? []).filter((item) => !gone.has(item)) };
+      }),
+      catchError(() => of(this.theData))
+    );
   }
 
   private resolveFormulaSources(): Observable<FormulaSourceMap> {
@@ -1589,6 +1638,13 @@ export class DocumentDefinitionEditorComponent
           this.toastService.ErrorToast('Unable to load formulas', DocumentDefinitionEditorComponent.serverText(error, ''));
         },
       });
+  }
+
+  /** Sources changed while formulas are on screen: reload them, as legacy re-queries on every open (`FormulaLibrary.vb:703`). */
+  private refreshShownFormulas(): void {
+    if (this.fieldsOpen() || this.activePanel() === 'formulas') {
+      this.loadFormulaLibrary();
+    }
   }
 
   openFormulaBuilder(formula: ReporTrackFormula | null): void {
@@ -1787,7 +1843,20 @@ export class DocumentDefinitionEditorComponent
     if (this.readOnly()) {
       return;
     }
-    this.functions.set(this.functions().filter((f) => f !== fn && f.FunctionName !== fn.FunctionName));
+    const remaining = this.functions().filter((f) => f !== fn && f.FunctionName !== fn.FunctionName);
+    this.functions.set(remaining);
+    const primarySource = (fn.PrimaryDataSource ?? '').trim();
+    if (primarySource) {
+      const stillLinked = remaining.some((f) => (f.PrimaryDataSource ?? '').trim() === primarySource);
+      if (!stillLinked) {
+        const ds = (this.theData?.DataSources ?? []).find((d) => schemaTableOf(d) === primarySource);
+        if (ds) {
+          this.theData = removeDataSource(this.theData, ds);
+          const remainingKeys = new Set((this.theData.DataSources ?? []).map(schemaTableOf));
+          this.sourceTrees.set(new Map([...this.sourceTrees()].filter(([k]) => remainingKeys.has(k))));
+        }
+      }
+    }
     this.markDefinitionChanged();
   }
 
@@ -1824,10 +1893,22 @@ export class DocumentDefinitionEditorComponent
       });
   }
 
-  /** "A focus must be chosen for <function>." (`ReportName.vb:891`). */
+  /** "A focus must be chosen for <function>." (`ReportName.vb:891`). AB#1783061: Also checks pending Focus functions. */
   private focusGuard(): string {
+    // Check linked functions for missing FocusOID (original validation)
     const missing = this.functions().find((f) => (f.FunctionName ?? '').startsWith('Focus') && !f.FocusOID);
-    return missing ? `A focus must be chosen for ${missing.FunctionName}.` : '';
+    if (missing) {
+      return `A focus must be chosen for ${missing.FunctionName}.`;
+    }
+
+    // AB#1783061: Check for pending Focus functions that haven't been resolved yet
+    const panel = this.functionLinksPanel();
+    if (panel?.hasPendingFocus()) {
+      const pendingName = panel.firstPendingFocusName();
+      return `A focus must be chosen for ${pendingName}.`;
+    }
+
+    return '';
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -1897,8 +1978,13 @@ export class DocumentDefinitionEditorComponent
     } catch (error) {
       this.toastService.ErrorToast('Unable to rename the prompt fields', DocumentDefinitionEditorComponent.errorText(error));
     }
+    const hadNoPrompts = !this.prompts().length;
     this.theData = setPromptItems(this.theData, prompts, this.tempOidFactory);
     this.markDefinitionChanged();
+    // First prompt added: open the insert panel so the user does not have to click Prompts again.
+    if (hadNoPrompts && this.prompts().length && this.activePanel() !== 'prompts') {
+      this.togglePanel('prompts');
+    }
   }
 
   /** "+ Add" a prompt — `MERGEFIELD Prompt_<n>_<text>`; prompts are allowed in every header/footer (U-6). */
@@ -1948,6 +2034,44 @@ export class DocumentDefinitionEditorComponent
       this.theData = added.report;
       this.markDefinitionChanged();
     }
+  }
+
+  /**
+   * The formula library's `+` row action — legacy `lstFormula_DoubleClick` → `UseFormula()` →
+   * `UseFormulaLibraryData` (`FormulaLibrary.vb:1571-1634`, `:1267-1295`): inserts the formula's merge field
+   * at the cursor, the same as the Fields panel's own Formulas category `+` (`onFieldChosen`, `kind: 'formula'`).
+   * Unlike Report Definition, there is no separate canvas component to look up — `onFieldChosen` already lives
+   * on this component, so the sidebar action is a direct call.
+   */
+  async onAddFormulaToCanvas(formula: ReporTrackFormula): Promise<void> {
+    await this.onFieldChosen({ kind: 'formula', formula });
+  }
+
+  /**
+   * The library's `+` row action for a collection — legacy's `UseFormulaLibraryData` overload for a
+   * `SQLCC_CollSummary` (`ReporTrack.vb:4387-4389`, `:4445-4467`): inserts the matching `_COL` field's merge
+   * field, the same item picking it from the Fields panel produces. `getColumnCollections` already scopes the
+   * library's collections to the document's current sources, so the matching field is expected to already be
+   * in the loaded source tree — resolved by name rather than rebuilding legacy's own schema/table parsing.
+   */
+  async onAddCollectionToCanvas(collection: SqlccCollSummary): Promise<void> {
+    if (this.readOnly()) {
+      return;
+    }
+    const name = (collection.CollectionName ?? '').toUpperCase();
+    const match = flattenFields(this.sourceTreeList()).find((result) => (result.field.DisplayName ?? '').toUpperCase() === name);
+    if (!match) {
+      this.toastService.ErrorToast('Unable to add collection', `${collection.CollectionName ?? ''} was not found in this document's data sources.`);
+      return;
+    }
+    await this.onFieldChosen({
+      kind: 'field',
+      sourceData: [fieldKey(match.field)],
+      displayName: pickDisplayName({ source: match.source, sourcePath: match.sourcePath, fields: [match.field] }),
+      lastField: match.field,
+      hasMethod: !!match.field.HasMethod,
+      sourcePath: match.sourcePath,
+    });
   }
 
   /** Fields panel pick — data pair or formula pair, U-6 / U-7 rules first. */
@@ -2199,7 +2323,10 @@ export class DocumentDefinitionEditorComponent
     if (this.outputDisabled()) {
       return;
     }
-    if (!hasAnyDocumentField(this.theData)) {
+    // Sync against the live document first: fields deleted directly in the DevExpress editor are never
+    // echoed back to theData.ReportItems, so hasAnyDocumentField on the raw cache gives a false positive.
+    const liveData = await firstValueFrom(this.syncedReport());
+    if (!hasAnyDocumentField(liveData)) {
       const noun = FIELD_GUARD_NOUN[this.documentStyle() as DocumentStyle] ?? 'document';
       this.showEditorMessage(`The ${noun} must contain at least one field.  Operation aborted.`, [this.okButton()]);
       return;
@@ -2406,8 +2533,16 @@ export class DocumentDefinitionEditorComponent
     }
     const style = this.documentStyle() as DocumentStyle;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.reportingService
-      .getDocumentDefinitionPrint(DocumentDefinitionEditorService.buildDocument(this.reportPayload(), this.currentExtras()), DEFINITION_MODE[style])
+    // Sync live document state before building the payload so deleted fields don't appear in the definition.
+    void firstValueFrom(this.syncedReport()).then((liveData) => {
+      this.reportingService
+        .getDocumentDefinitionPrint(
+          DocumentDefinitionEditorService.buildDocument(
+            DocumentDefinitionEditorService.buildReportPayload(liveData, this.surfacedValues()),
+            this.currentExtras()
+          ),
+          DEFINITION_MODE[style]
+        )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
@@ -2424,6 +2559,7 @@ export class DocumentDefinitionEditorComponent
           this.toastService.ErrorToast('Unable to produce the definition', DocumentDefinitionEditorComponent.serverText(error, ''));
         },
       });
+    });
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -2730,6 +2866,28 @@ export class DocumentDefinitionEditorComponent
   nextTempOid(): number {
     this.tempOid -= 1;
     return this.tempOid;
+  }
+
+  /**
+   * Re-seeds the temp-OID counter below every identifier already present in `report` — load / restore's
+   * missing half of `ensureItemIdentity`. `tempOid` is a plain instance field, never part of the persisted
+   * pill state; a pill that still carries unsaved items (negative OIDs minted before the pill was switched
+   * away from) restores those OIDs verbatim via `ensureItemIdentity` (it only fills in an OID that is 0 —
+   * never re-seeds the counter from what is already there). On a component instance whose `tempOid` is still
+   * at its initial 0, the very next `nextTempOid()` call then mints an OID that COLLIDES with one already in
+   * `ReportItems` — two items end up sharing one OID, and identity lookups by OID (plain `Array.find`/`filter`)
+   * silently resolve to whichever of the two comes first in the array, pairing a label with a stale,
+   * unrelated item's data. See the identical fix in `report-definition-editor.component.ts`.
+   */
+  private resyncTempOid(report: ReporTrackReport): void {
+    const ids: number[] = [0];
+    (report?.ReportItems ?? []).forEach((item) => {
+      ids.push(item?.OID ?? 0, item?.AssociatedReportItemOID ?? 0, item?.ContainerReportItemOID ?? 0);
+    });
+    (report?.Parameters ?? []).forEach((param) => {
+      ids.push(param?.OID ?? 0, param?.ContainerParameterOID ?? 0);
+    });
+    this.tempOid = Math.min(this.tempOid, ...ids);
   }
 
   private async bridgeCall(type: string, payload: object): Promise<RtdReply | null> {

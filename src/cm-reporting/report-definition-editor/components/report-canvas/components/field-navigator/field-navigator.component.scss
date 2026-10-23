@@ -196,6 +196,24 @@
     }
   }
 
+  // ⚙ without Alloy's inset-bordered box, matching the bare "+" beside it. The compact styling in
+  // `report-canvas.component.scss` only reaches this drawer inside the report canvas, not when the document editor
+  // hosts it, so the border is dropped here. sympl-icon-button renders unencapsulated, hence ::ng-deep.
+  ::ng-deep sympl-icon-button.row-options {
+    .sympl-icon-button__icon {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .sympl-icon-button:hover .sympl-icon-button__icon {
+      background: var(--alloy-comp-color-action-iconcta-background-hover);
+    }
+
+    .sympl-icon-button:focus-visible .sympl-icon-button__icon {
+      box-shadow: inset 0 0 0 3px var(--alloy-comp-color-action-iconcta-border-focus);
+    }
+  }
+
   // An added field: its name dims, ⚙ stays fully usable.
   &.is-disabled .row-text {
     opacity: 0.4;

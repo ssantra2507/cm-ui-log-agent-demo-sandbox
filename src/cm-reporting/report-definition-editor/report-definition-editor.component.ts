@@ -93,6 +93,7 @@ import {
 } from './components/data-source-links-modal/data-source-links-modal.component';
 import {
   addDataSource,
+  collectionNamesReferenced,
   FormulaSourceMap,
   formulaOidsReferenced,
   removalBlocker,
@@ -101,6 +102,7 @@ import {
   toggleJoin,
 } from './services/data-source-rules';
 import { findInTrees } from './services/link-rules';
+import { fieldKey, flattenFields, pickDisplayName } from './services/field-tree';
 import {
   ConditionRequest,
   CriterionMove,
@@ -108,7 +110,7 @@ import {
 } from './components/record-selection-panel/record-selection-panel.component';
 import { CanvasChange, ReportCanvasComponent } from './components/report-canvas/report-canvas.component';
 import { OrderByModalComponent } from './components/report-canvas/components/order-by-modal/order-by-modal.component';
-import { adjustTabularDetails, ensureItemIdentity } from './services/canvas-rules';
+import { adjustTabularDetails, ensureItemIdentity, FieldToPlace, placeField, sectionsOf, sqlDataTypeFromName } from './services/canvas-rules';
 import {
   FormulaLibraryKind,
   FormulaLibraryPanelComponent,
@@ -346,6 +348,8 @@ export class ReportDefinitionEditorComponent
   readonly libraryLoading = signal(false);
   /** Formula OIDs this definition references (cards and criteria) — the library's delete gate. */
   readonly usedFormulaOids = computed<ReadonlySet<number>>(() => new Set(formulaOidsReferenced(this.canvasReport())));
+  /** Collection names this definition references — the same delete gate for a collection row. */
+  readonly usedCollectionNames = computed<ReadonlySet<string>>(() => new Set(collectionNamesReferenced(this.canvasReport())));
 
   // ---- Permissions (target code, never the source's — CF-026)
   readonly canOpenFileStructureExplorer = signal(false);
@@ -544,12 +548,20 @@ export class ReportDefinitionEditorComponent
     routeName: string
   ): void {
     if (stored?.report) {
-      // Verify that stored data matches current route to prevent pill state bleed
+      // Verify that stored data matches current route to prevent pill state bleed — but ONLY when the
+      // route actually names a saved report. `routeName` is forced to '' for every "New Report" draft
+      // (`isNewReportDraft` above collapses it, even though `initializePill`/`getStoredData` already
+      // matched THIS specific draft via its own unique `routeParam` UUID) — it never gains a real name
+      // until Save (`updateIdentity`). So a draft whose name WAS confirmed locally (`storedName` non-empty)
+      // against a route that never carries one (`routeName` empty) used to fail this check and fall
+      // through to a fresh load, discarding the confirmed draft's canvas state on every pill switch back
+      // to it. `!routeName` alone is safe here: the draft's own uniqueness was already settled upstream by
+      // its UUID-keyed pill lookup, not by this name comparison.
       const storedName = stored.report.Name || '';
       const currentRouteName = routeName.toUpperCase();
       const storedRouteName = storedName.toUpperCase();
 
-      if (storedRouteName === currentRouteName || (!routeName && !storedName)) {
+      if (!routeName || storedRouteName === currentRouteName) {
         // Launch path 6 — restore from the pill, REUSING the held lock id. A re-fetch here would take a second
         // lock on a record this session already holds.
         this.restoreFromStorage(stored);
@@ -650,6 +662,12 @@ export class ReportDefinitionEditorComponent
   /** Called when canvas emits add field drawer state change - persist to pill state */
   onAddFieldOpenChanged(open: boolean): void {
     this.addFieldOpen.set(open);
+    if (open) {
+      // The drawer's Formulas node reads the same `libraryFormulas` the sidebar panel does (`formulas`
+      // input on the canvas) — load it here too, so opening "+ Add field" works even if the Formula
+      // Library sidebar was never opened this session.
+      this.loadFormulaLibrary();
+    }
     this.saveDataToSessionStorage();
   }
 
@@ -719,6 +737,7 @@ export class ReportDefinitionEditorComponent
             return;
           }
           this.theData = ensureItemIdentity(report, this.tempOidFactory);
+          this.resyncTempOid(this.theData);
           this.applyLoadedDefinition(reacquire);
         },
         error: (error: unknown) => {
@@ -836,6 +855,7 @@ export class ReportDefinitionEditorComponent
     this.secureComments = !!stored.secureComments;
     this.secureOverride = !!stored.secureOverride;
     this.theData = ensureItemIdentity(stored.report, this.tempOidFactory);
+    this.resyncTempOid(this.theData);
     this.includeModules = stored.includeModules ?? true;
     this.includeDictionaries = !!stored.includeDictionaries;
     this.criteriaEdited = !!stored.criteriaEdited;
@@ -944,6 +964,9 @@ export class ReportDefinitionEditorComponent
     const canvas = this.reportCanvas();
     if (canvas) {
       canvas.setAddFieldOpen(shouldOpen);
+      if (shouldOpen) {
+        this.loadFormulaLibrary();
+      }
     } else if (retries > 0) {
       setTimeout(() => this.applyAddFieldStateToCanvas(shouldOpen, retries - 1), 50);
     }
@@ -1321,10 +1344,94 @@ export class ReportDefinitionEditorComponent
       return;
     }
     this.formulaKind.set(kind);
-    // Only refetch when the library is the panel actually on screen.
-    if (this.activePanel() === 'formulas') {
+    // Only refetch when something is actually showing a Detail/Group-scoped formula list: the sidebar
+    // panel, or the canvas's own "+ Add field" drawer (its Formulas node reads this same `libraryFormulas`).
+    if (this.activePanel() === 'formulas' || this.addFieldOpen()) {
       this.loadFormulaLibrary();
     }
+  }
+
+  /**
+   * Places a field/formula on the canvas's active band directly against `theData` — the mutation
+   * `ReportCanvasComponent.place()` performs for "+ Add field", but run here against the editor's own
+   * authoritative state rather than asking the mounted canvas to act on its `report` input.
+   *
+   * The sidebar's `+` (unlike "+ Add field", which fires from an event the CANVAS itself raises) calls this
+   * component's own methods directly. The canvas's `report` is a template-bound input — it only catches up
+   * with the last edit once Angular next re-evaluates `[report]="canvasReport()"` — so nothing guarantees it
+   * reflects `theData` at the moment a second sidebar `+` lands. Building the placement here instead, and
+   * merging it into `theData` the same way `onCanvasChanged` does, removes that dependency entirely.
+   */
+  private placeOnActiveBand(field: FieldToPlace, sourcePath?: ReporTrackDataSource[]): void {
+    if (this.isInquiryMode) {
+      return;
+    }
+    const canvas = this.reportCanvas();
+    if (!canvas) {
+      return;
+    }
+    const sections = sectionsOf(this.theData);
+    const section =
+      sections.find((s) => s.item.OID === canvas.activeSectionOid()) ??
+      sections.find((s) => s.name === SectionName.Details) ??
+      sections[0] ??
+      null;
+    if (!section) {
+      return;
+    }
+    const placed = placeField(this.theData, section, field, this.tempOidFactory);
+    let sources = placed.report.DataSources ?? [];
+    (sourcePath ?? []).forEach((ds) => (sources = addDataSource(sources, ds)));
+    this.theData = { ...placed.report, DataSources: sources };
+    this.markDefinitionChanged();
+    // Same UX as "+ Add field": the new item is selected on the canvas.
+    canvas.selectedOid.set(placed.dataOid);
+  }
+
+  /**
+   * The library's `+` row action — legacy `lstFormula_DoubleClick` → `UseFormula()` → `UseFormulaLibraryData`
+   * (`FormulaLibrary.vb:1571-1634`, `:1267-1295`): places the formula on the canvas's active band, same as
+   * "+ Add field"'s own formula picker (`report-canvas.component.ts` `place()`, `kind: 'formula'`). A no-op
+   * without an active band to drop it on, same as "+ Add field".
+   */
+  onAddFormulaToCanvas(formula: ReporTrackFormula): void {
+    this.placeOnActiveBand({
+      sourceData: [],
+      displayName: formula.DisplayName ?? '',
+      lastField: null,
+      hasMethod: false,
+      formulaOid: formula.OID,
+      formulaResultType: sqlDataTypeFromName(formula.ResultDataType ?? 'Numeric'),
+    });
+  }
+
+  /**
+   * The library's `+` row action for a collection — legacy's `UseFormulaLibraryData` overload for a
+   * `SQLCC_CollSummary` (`ReporTrack.vb:4387-4389`, `:4445-4467`): placed as a `_COL` data field, the same
+   * item picking it from the Fields tree produces. `getColumnCollections` already scopes the library's
+   * collections to the report's current sources (`loadFormulaLibrary`), so the matching field is expected
+   * to already be in the loaded source tree — resolved by name rather than rebuilding legacy's own
+   * schema/table parsing of `ParentSourceData`, which only legacy's multi-level traversal actually needs.
+   */
+  onAddCollectionToCanvas(collection: SqlccCollSummary): void {
+    if (this.isInquiryMode) {
+      return;
+    }
+    const name = (collection.CollectionName ?? '').toUpperCase();
+    const match = flattenFields(this.sourceTreeList()).find((result) => (result.field.DisplayName ?? '').toUpperCase() === name);
+    if (!match) {
+      this.toastService.ErrorToast('Unable to add collection', `${collection.CollectionName ?? ''} was not found in this report's data sources.`);
+      return;
+    }
+    this.placeOnActiveBand(
+      {
+        sourceData: [fieldKey(match.field)],
+        displayName: pickDisplayName({ source: match.source, sourcePath: match.sourcePath, fields: [match.field] }),
+        lastField: match.field,
+        hasMethod: !!match.field.HasMethod,
+      },
+      match.sourcePath
+    );
   }
 
   /**
@@ -1493,6 +1600,30 @@ export class ReportDefinitionEditorComponent
   nextTempOid(): number {
     this.tempOid -= 1;
     return this.tempOid;
+  }
+
+  /**
+   * Re-seeds the temp-OID counter below every identifier already present in `report` — load / restore's
+   * missing half of `ensureItemIdentity`. `tempOid` is a plain instance field, never part of
+   * `getDataToStore()` (it is purely a this-session minting counter, not persisted state); a pill that still
+   * carries unsaved items (negative OIDs minted before the pill was switched away from) restores those OIDs
+   * verbatim via `ensureItemIdentity` (it only fills in an OID that is 0 — never re-seeds the counter from
+   * what is already there). On a component instance whose `tempOid` is still at its initial 0 (a fresh
+   * instance, or simply one that minted nothing yet this session), the very next `nextTempOid()` call then
+   * mints an OID that COLLIDES with one already in `ReportItems` — two items end up sharing one OID, and
+   * `tabularColumns`'/`itemsIn`'s identity lookups (plain `Array.find`/`filter` by OID) silently resolve to
+   * whichever of the two comes first in the array, pairing a label with a stale, unrelated item's data
+   * (`ReportDefinitionEditorPillState` doc comment, `theData` assignment sites below).
+   */
+  private resyncTempOid(report: ReporTrackReport): void {
+    const ids: number[] = [0];
+    (report?.ReportItems ?? []).forEach((item) => {
+      ids.push(item?.OID ?? 0, item?.AssociatedReportItemOID ?? 0, item?.ContainerReportItemOID ?? 0);
+    });
+    (report?.Parameters ?? []).forEach((param) => {
+      ids.push(param?.OID ?? 0, param?.ContainerParameterOID ?? 0);
+    });
+    this.tempOid = Math.min(this.tempOid, ...ids);
   }
 
   // ---------------------------------------------------------------------------------------------------------------

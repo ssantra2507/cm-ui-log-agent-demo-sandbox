@@ -64,6 +64,55 @@ describe('FieldNavigatorComponent ("+ Add field" drawer, §6 Phase 6/7)', () => 
     expect(component.selectedKey()).toBe('regular');
   });
 
+  describe('validSelection — stale selection cleared when source is removed from trees', () => {
+    it('returns the selection unchanged while the source is still in trees', () => {
+      component.selectSource(trees[0], []);
+      expect(component.validSelection()).toEqual(component.selection());
+      expect(component.selectedKey()).toBe(component.sourceKey(trees[0]));
+    });
+
+    it('returns null and resets selectedKey when the selected source is removed from trees', () => {
+      component.selectSource(trees[0], []);
+      expect(component.validSelection()).not.toBeNull();
+      // Remove the selected source from trees
+      fixture.componentRef.setInput('trees', []);
+      fixture.detectChanges();
+      expect(component.validSelection()).toBeNull();
+      expect(component.selectedKey()).toBe('');
+    });
+
+    it('returns null when the selected subtable source is removed from its parent ChildDataSources', () => {
+      const sub: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'Visits', DisplayName: 'Visits', FilemanFileNumber: 70.01 };
+      const parentWithChild: ReporTrackDataSource = { ...trees[0], ChildDataSources: [sub] };
+      fixture.componentRef.setInput('trees', [parentWithChild]);
+      fixture.detectChanges();
+      component.selectSource(sub, [parentWithChild]);
+      expect(component.validSelection()).not.toBeNull();
+      // Remove the child by updating to parent without ChildDataSources
+      fixture.componentRef.setInput('trees', [trees[0]]);
+      fixture.detectChanges();
+      expect(component.validSelection()).toBeNull();
+      expect(component.selectedKey()).toBe('');
+    });
+
+    it('passes through formulas / regular selections unchanged regardless of trees', () => {
+      component.selectFormulas();
+      fixture.componentRef.setInput('trees', []);
+      fixture.detectChanges();
+      expect(component.validSelection()?.kind).toBe('formulas');
+      expect(component.selectedKey()).toBe('formulas');
+
+      component.selectRegular();
+      expect(component.validSelection()?.kind).toBe('regular');
+    });
+
+    it('null selection stays null regardless of trees', () => {
+      expect(component.selection()).toBeNull();
+      expect(component.validSelection()).toBeNull();
+      expect(component.selectedKey()).toBe('');
+    });
+  });
+
   it('really disables a placed non-traversable field, but keeps a placed traversal field pickable', () => {
     expect(component.isDisabled(lastName)).toBeTrue();
     expect(component.isDisabled(provider)).toBeFalse();
@@ -85,6 +134,37 @@ describe('FieldNavigatorComponent ("+ Add field" drawer, §6 Phase 6/7)', () => 
     component.onSearchCleared();
     expect(component.term()).toBe('');
     expect(component.searching()).toBeFalse();
+  });
+
+  /** "Search all fields…" only ever searched the source tree (`searchFields`) — a formula's own name (e.g.
+   *  "prishu1", visible under the Formulas category) never matched, even though it IS a field you can add. */
+  describe('formulas in "Search all fields"', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('formulas', [
+        { OID: 1, DisplayName: 'prishu1' },
+        { OID: 2, DisplayName: 'CSQL:Prishu2' },
+        { OID: 3, DisplayName: 'Age' },
+      ]);
+    });
+
+    it('matches a formula by name, case-insensitively, alongside any matching fields', () => {
+      component.onSearch(new CustomEvent('x', { detail: 'prishu' }));
+      expect(component.matchedFormulas().map((f) => f.DisplayName)).toEqual(['prishu1', 'CSQL:Prishu2']);
+    });
+
+    it('addFormula on a search-matched formula emits "formula", same as picking it from the Formulas category', () => {
+      component.onSearch(new CustomEvent('x', { detail: 'Age' }));
+      const picks: AddFieldChoice[] = [];
+      component.chosen.subscribe((c) => picks.push(c));
+      component.addFormula(component.matchedFormulas()[0]);
+      expect(picks).toEqual([{ kind: 'formula', formula: { OID: 3, DisplayName: 'Age' } }]);
+    });
+
+    it('is empty when the term matches no field and no formula', () => {
+      component.onSearch(new CustomEvent('x', { detail: 'zzz-no-match' }));
+      expect(component.matchedFormulas()).toEqual([]);
+      expect(component.results()).toEqual([]);
+    });
   });
 
   it('pickField on a non-traversable field emits "field" immediately, with the right hop data', () => {

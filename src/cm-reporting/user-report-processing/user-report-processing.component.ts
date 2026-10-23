@@ -58,6 +58,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { ExtendedFormlyFieldConfig, RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReportService } from 'src/cm-services/reporting/report.service';
+import { indicatorPromptValues } from 'src/cm-services/reporting/month-format';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -1857,6 +1858,19 @@ export class UserReportProcessComponent
         const paramKey = param.OID?.toString() || param.DisplayName;
         const { PredicateValues, ...rest } = param;
 
+        // Indicator — Start/End month (legacy M/yyyy) and the facility scope, never the facilities as values.
+        if (this.parameterProcessor.isIndicatorParam(param)) {
+          return {
+            ...rest,
+            ...indicatorPromptValues(
+              param,
+              this.selectionCriteriaModel,
+              this.multiDictEntries[paramKey],
+              !!(this.allFacilitiesMap || {})[paramKey]
+            ),
+          };
+        }
+
         if (this.resolvedDictionaryKeys.has(paramKey)) {
           const multiEntries = this.multiDictEntries[paramKey];
           if (multiEntries?.length) {
@@ -1941,6 +1955,19 @@ export class UserReportProcessComponent
       .map((param) => {
         const paramKey = param.OID?.toString() || param.DisplayName;
         const { PredicateValues, ...rest } = param;
+
+        // Indicator — Start/End month (legacy M/yyyy) and the facility scope, never the facilities as values.
+        if (this.parameterProcessor.isIndicatorParam(param)) {
+          return {
+            ...rest,
+            ...indicatorPromptValues(
+              param,
+              gItem.selectionCriteriaModel,
+              gItem.multiDictEntries[paramKey],
+              !!(gItem.allFacilitiesMap || {})[paramKey]
+            ),
+          };
+        }
 
         if (gItem.resolvedDictionaryKeys.has(paramKey)) {
           const multiEntries = gItem.multiDictEntries[paramKey];

@@ -69,18 +69,37 @@
     </div>
     <div class="pane-scroll">
       @if (searching()) {
+        @for (formula of matchedFormulas(); track formula.OID; let i = $index) {
+          <div class="field-row" [attr.title]="formula.DisplayName">
+            <span class="row-text d-flex align-items-center">
+              <sympl-icon name="si-function-square" size="sm"></sympl-icon>
+              <span class="row-name">{{ formula.DisplayName }}</span>
+            </span>
+            <span class="row-actions d-flex align-items-center">
+              <button
+                type="button"
+                class="row-add"
+                title="Add"
+                [attr.aria-label]="'Add ' + formula.DisplayName"
+                [attr.data-testid]="testIds.formulaResult + '-' + i"
+                (click)="addFormula(formula)"
+              ><sympl-icon name="si-plus" size="sm"></sympl-icon></button>
+            </span>
+          </div>
+        }
         @for (result of results(); track key(result.field) + '|' + result.breadcrumb; let i = $index) {
           <ng-container
             [ngTemplateOutlet]="fieldRow"
             [ngTemplateOutletContext]="{ $implicit: result.field, source: result.source, path: result.sourcePath, crumb: result.breadcrumb, testId: testIds.result + '-' + i }"
           ></ng-container>
-        } @empty {
+        }
+        @if (!matchedFormulas().length && !results().length) {
           <p class="pane-empty" [attr.data-testid]="testIds.empty">No fields match "{{ term().trim() }}".</p>
         }
       } @else {
-        @switch (selection()?.kind) {
+        @switch (validSelection()?.kind) {
           @case ('source') {
-            @if (selection(); as sel) {
+            @if (validSelection(); as sel) {
               @if (sel.kind === 'source') {
                 @for (field of sortedFields(sel.source); track key(field); let i = $index) {
                   <ng-container

@@ -103,14 +103,20 @@ describe('ReportCanvasComponent (Phase 7, legacy ReporTrack.vb design surface)',
     expect(emitted).toEqual([SectionName.PageFooter]);
   });
 
-  it('selecting a non-page band while the add-field drawer is open reloads formulas for that band', () => {
+  /** The Formulas list is the `formulas` input (the host's Formula Library data), not a fetch of its own —
+   *  selecting a band only needs to tell the host which kind (Detail/Group) is now active, via
+   *  `activeSectionChanged`; the host decides whether to reload. */
+  it('selecting a non-page band while the add-field drawer is open emits activeSectionChanged, with no fetch of its own', () => {
     const details = component.sections().find((s) => s.name === SectionName.Details);
     component.selectSection(details);
     component.toggleAddField();
     reporting.getAvailableFormulas.calls.reset();
+    const emitted: string[] = [];
+    component.activeSectionChanged.subscribe((name) => emitted.push(name));
     const footer = component.sections().find((s) => s.name === SectionName.GrandTotal);
     component.selectSection(footer);
-    expect(reporting.getAvailableFormulas).toHaveBeenCalled();
+    expect(emitted).toEqual([SectionName.GrandTotal]);
+    expect(reporting.getAvailableFormulas).not.toHaveBeenCalled();
   });
 
   it('moves a free-form item on mouse move/up and emits the updated report', () => {
@@ -896,29 +902,24 @@ describe('ReportCanvasComponent (Phase 7, legacy ReporTrack.vb design surface)',
     });
 
     describe('add field', () => {
-      it('loads detail formulas for Details and group formulas for other bands', () => {
-        reporting.getAvailableFormulas.and.returnValue(of([{ OID: 1, DisplayName: 'Age' }]));
-        component.toggleAddField();
-        expect(reporting.getAvailableFormulas).toHaveBeenCalledWith(['CSQL.Patient'], true);
-        expect(component.pickerFormulas().length).toBe(1);
-        expect(component.pickerFormulasLoading()).toBeFalse();
-        go(SectionName.GrandTotal);
-        expect(reporting.getAvailableFormulas).toHaveBeenCalledWith(['CSQL.Patient'], false);
-      });
-
-      it('a failed formula load leaves the list empty', () => {
-        reporting.getAvailableFormulas.and.returnValue(throwError(() => new Error('boom')));
-        component.toggleAddField();
-        expect(component.pickerFormulas()).toEqual([]);
-        expect(component.pickerFormulasLoading()).toBeFalse();
-      });
-
-      it('a report without sources loads no formulas', () => {
-        fresh({ ...baseReport(), DataSources: [] });
-        reporting.getAvailableFormulas.calls.reset();
+      /** The drawer's Formulas node reads straight from the `formulas` input — the same data the host's
+       *  Formula Library sidebar panel loads — so an edit made there (add/edit/delete) is reflected here
+       *  immediately, with no separate fetch and no reload-on-open/reload-on-band-change of its own. */
+      it('lists whatever the formulas input holds, with no fetch of its own', () => {
+        fixture.componentRef.setInput('formulas', [{ OID: 1, DisplayName: 'Age' }]);
         component.toggleAddField();
         expect(reporting.getAvailableFormulas).not.toHaveBeenCalled();
-        expect(component.pickerFormulasLoading()).toBeFalse();
+        expect(component.formulas().length).toBe(1);
+        go(SectionName.GrandTotal);
+        expect(reporting.getAvailableFormulas).not.toHaveBeenCalled();
+        expect(component.formulas().length).toBe(1);
+      });
+
+      it('picks up a formula added to the input while the drawer is already open', () => {
+        component.toggleAddField();
+        expect(component.formulas()).toEqual([]);
+        fixture.componentRef.setInput('formulas', [{ OID: 1, DisplayName: 'Age' }]);
+        expect(component.formulas().length).toBe(1);
       });
 
       it('a second click closes the drawer, and read-only never opens it', () => {
@@ -961,6 +962,30 @@ describe('ReportCanvasComponent (Phase 7, legacy ReporTrack.vb design surface)',
         expect(component.selected()).toEqual(jasmine.objectContaining({ Type: ReportItemType.FormulaField, FormulaOID: 3 }));
         component.onFieldChosen({ kind: 'formula', formula: { OID: 4 } });
         expect(component.selected()?.FormulaOID).toBe(4);
+      });
+
+      it('REPRO: formula, then a field, then another formula each keep their own column data (bug report)', () => {
+        component.onFieldChosen({ kind: 'formula', formula: { OID: 3, DisplayName: 'Age', ResultDataType: 'Numeric' } });
+        component.onFieldChosen({
+          kind: 'field',
+          sourceData: ['CSQL.Patient.FirstName'],
+          displayName: 'First Name',
+          lastField: { SQLSchema: 'CSQL', SQLTable: 'Patient', SQLField: 'FirstName', DisplayName: 'First Name' },
+          hasMethod: false,
+          sourcePath: [],
+        });
+        component.onFieldChosen({ kind: 'formula', formula: { OID: 4, DisplayName: 'BMI', ResultDataType: 'Numeric' } });
+
+        const columns = component.columns();
+        expect(columns.length).toBe(4); // the base report's "Last Name" column + the 3 just placed
+        const byLabel = new Map(columns.map((c) => [c.label.DisplayName, c.data?.DisplayName]));
+        expect(byLabel.get('Last Name')).toBe('Last Name');
+        expect(byLabel.get('Age')).toBe('Age');
+        expect(byLabel.get('First Name')).toBe('First Name');
+        expect(byLabel.get('BMI')).toBe('BMI');
+        // No two columns may share the same data item.
+        const dataOids = columns.map((c) => c.data?.OID);
+        expect(new Set(dataOids).size).toBe(dataOids.length);
       });
 
       it('places a special field on a page band from its menu key, and ignores unknown keys', () => {

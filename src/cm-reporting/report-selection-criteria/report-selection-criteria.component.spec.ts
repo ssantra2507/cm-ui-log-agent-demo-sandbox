@@ -1,7 +1,9 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { BehaviorSubject, Subject, of } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { FormlyFieldConfig } from '@ngx-formly/core';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api';
+import { CoreService } from 'src/cm-services/core/core.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
 import {
@@ -21,6 +23,7 @@ describe('ReportSelectionCriteriaComponent', () => {
   let mockParamProcessor: {
     processParameters: jasmine.Spy;
     isMultiTextParam: jasmine.Spy;
+    isIndicatorParam: jasmine.Spy;
   };
   let mockModalService: {
     show: jasmine.Spy;
@@ -43,6 +46,9 @@ describe('ReportSelectionCriteriaComponent', () => {
     mockParamProcessor = {
       processParameters: jasmine.createSpy('processParameters').and.returnValue(of([])),
       isMultiTextParam: jasmine.createSpy('isMultiTextParam').and.returnValue(false),
+      isIndicatorParam: jasmine
+        .createSpy('isIndicatorParam')
+        .and.callFake((p: ReporTrackReportParameter) => p?.ParameterType === 'Indicator'),
     };
     mockModalService = {
       show: jasmine.createSpy('show'),
@@ -61,6 +67,7 @@ describe('ReportSelectionCriteriaComponent', () => {
         { provide: PatientService, useValue: mockPatientService },
         { provide: ParameterProcessorService, useValue: mockParamProcessor },
         { provide: BsModalService, useValue: mockModalService },
+        { provide: CoreService, useValue: { getFunctionDefn: jasmine.createSpy('getFunctionDefn').and.returnValue(of(null)) } },
       ],
     });
 
@@ -333,6 +340,169 @@ describe('ReportSelectionCriteriaComponent', () => {
 
       expect(component.documentFunction()).toBe('GRPT');
       expect(component.selectedEpisodes().length).toBe(0);
+    });
+  });
+
+  // Bug 1784721 — an "Ask at runtime" Indicator prompts Start/End month + facilities, as legacy Report Data Transfer.
+  describe('indicator prompt', () => {
+    type Internal = {
+      currentParameters: ReporTrackReportParameter[];
+      selectionCriteriaModel: Record<string, unknown>;
+    };
+    const indicatorParam: ReporTrackReportParameter = {
+      OID: 7,
+      DisplayName: 'Ind. - 23456',
+      ParameterType: 'Indicator',
+      Operator: 'Between',
+      PromptForValues: true,
+      IndAllFacilities: false,
+      IndicatorFacilities: [],
+    };
+    const indicatorField = (): FormlyFieldConfig =>
+      ({
+        key: '7',
+        type: 'cm-formly-dictionary',
+        props: { label: 'Facilities', multiple: true, mandatory: true, indicatorParam: true, disabled: false },
+        data: {
+          fieldType: 'IndicatorFacilities',
+          indicatorName: '23456',
+          rangeConfig: { fieldGroup: [{ key: '7_start', type: 'cm-formly-date' }, { key: '7_end', type: 'cm-formly-date' }] },
+        },
+      }) as FormlyFieldConfig;
+
+    /** Puts the component in the single-report state with one prompted indicator, without rendering it. */
+    const arrange = (model: Record<string, unknown>, field = indicatorField()): FormlyFieldConfig => {
+      const internal = component as unknown as Internal;
+      internal.currentParameters = [indicatorParam];
+      internal.selectionCriteriaModel = { ...model };
+      component.showSelectionCriteria.set(true);
+      component.selectionCriteriaFields.set([field]);
+      return field;
+    };
+
+    it('recognises the indicator field and exposes its range config and name', () => {
+      const field = indicatorField();
+      expect(component.isIndicatorField(field)).toBeTrue();
+      expect(component.isIndicatorField({ key: 'x', data: { fieldType: 'DateField' } } as FormlyFieldConfig)).toBeFalse();
+      expect(component.getIndicatorRangeConfig(field)?.fieldGroup?.length).toBe(2);
+      expect(component.getIndicatorName(field)).toBe('23456');
+    });
+
+    it('requires both months, a valid order, and a facility or All facilities', () => {
+      const field = arrange({});
+      expect(component.indicatorRangeError(field)).toBe('Start month is required');
+      expect(component.isValid()).toBeFalse();
+
+      (component as unknown as Internal).selectionCriteriaModel = { '7_start': '10/2026' };
+      expect(component.indicatorRangeError(field)).toBe('End month is required');
+
+      (component as unknown as Internal).selectionCriteriaModel = { '7_start': '10/2026', '7_end': '09/2026' };
+      expect(component.indicatorRangeError(field)).toBe('The End month must be after the Start month.');
+
+      (component as unknown as Internal).selectionCriteriaModel = { '7_start': '10/2026', '7_end': 'abc' };
+      expect(component.indicatorRangeError(field)).toBe('Invalid date');
+
+      (component as unknown as Internal).selectionCriteriaModel = { '7_start': '09/2026', '7_end': '10/2026' };
+      expect(component.indicatorRangeError(field)).toBe('');
+      expect(component.indicatorFacilityError(field)).toBe(
+        'You must select at least one Facility or All Facilities to continue.'
+      );
+      expect(component.isValid()).toBeFalse();
+
+      component.multiDictEntries['7'] = [{ OID: 5, Name: 'Main', Code: 'M' }];
+      expect(component.indicatorFacilityError(field)).toBe('');
+      expect(component.isValid()).toBeTrue();
+    });
+
+    it('accepts All facilities in place of a facility list', () => {
+      const field = arrange({ '7_start': '10/2026', '7_end': '10/2026' });
+      component.allFacilitiesMap = { '7': true };
+      expect(component.indicatorFacilityError(field)).toBe('');
+      expect(component.isValid()).toBeTrue();
+    });
+
+    it('posts legacy M/yyyy months and the picked facilities, never the facilities as values', () => {
+      arrange({ '7_start': '01/2026', '7_end': '10/2026' });
+      component.multiDictEntries['7'] = [
+        { OID: 5, Name: 'Main', Code: 'M' },
+        { OID: 0, Name: '', Code: '' },
+      ];
+
+      const built = component.buildPayload().parameters[0];
+
+      expect(built.PredicateValues).toEqual([
+        { OID: 0, Name: '1/2026' },
+        { OID: 0, Name: '10/2026' },
+      ]);
+      expect(built.IndAllFacilities).toBeFalse();
+      expect(built.IndicatorFacilities).toEqual([{ OID: 5, Name: 'Main', Code: 'M' }]);
+      expect(built.ParameterType).toBe('Indicator');
+    });
+
+    it('posts IndAllFacilities with no facility list when All facilities is checked', () => {
+      arrange({ '7_start': '10/2026', '7_end': '10/2026' });
+      component.allFacilitiesMap = { '7': true };
+      component.multiDictEntries['7'] = [{ OID: 5, Name: 'Main', Code: 'M' }];
+
+      const built = component.buildPayload().parameters[0];
+
+      expect(built.IndAllFacilities).toBeTrue();
+      expect(built.IndicatorFacilities).toEqual([]);
+    });
+
+    it('toggleAllFacilities clears and locks the facility list, and unlocks it again', () => {
+      const field = arrange({ '7_start': '10/2026', '7_end': '10/2026' });
+      component.multiDictEntries['7'] = [{ OID: 5, Name: 'Main', Code: 'M' }];
+
+      component.toggleAllFacilities('7', true, field);
+      expect(component.allFacilitiesMap['7']).toBeTrue();
+      expect(component.multiDictEntries['7']).toEqual([]);
+      expect(field.props?.disabled).toBeTrue();
+
+      component.toggleAllFacilities('7', false, field);
+      expect(component.allFacilitiesMap['7']).toBeFalse();
+      expect(field.props?.disabled).toBeFalse();
+    });
+
+    it('round-trips allFacilitiesMap through the snapshot', () => {
+      component.allFacilitiesMap = { '7': true };
+      const snap = component.buildSnapshot();
+      expect(snap.allFacilitiesMap).toEqual({ '7': true });
+
+      component.allFacilitiesMap = {};
+      (component as unknown as { applySnapshot(s: SelectionCriteriaSnapshot): void }).applySnapshot(snap);
+      expect(component.allFacilitiesMap).toEqual({ '7': true });
+    });
+
+    it('validates and posts a group item indicator from that item\'s own state', () => {
+      const field = indicatorField();
+      fixture.componentRef.setInput('reportType', 'ReporTrack Group');
+      component.groupItems.set([
+        {
+          reportOID: 1,
+          reportName: 'R1',
+          currentParameters: [indicatorParam],
+          predefinedSelectionCriteria: [],
+          selectionCriteriaFields: [field],
+          selectionCriteriaModel: { '7_start': '02/2026', '7_end': '03/2026' },
+          multiTextEntries: {},
+          multiDictEntries: {},
+          allFacilitiesMap: {},
+          resolvedDictionaryKeys: new Set<string>(),
+          showSelectionCriteria: true,
+        },
+      ]);
+      expect(component.isValid()).toBeFalse();
+
+      component.toggleGroupItemAllFacilities(component.groupItems()[0], '7', true, field);
+      expect(component.isValid()).toBeTrue();
+
+      const built = component.buildPayload().groupItems?.[0].parameters[0];
+      expect(built?.PredicateValues).toEqual([
+        { OID: 0, Name: '2/2026' },
+        { OID: 0, Name: '3/2026' },
+      ]);
+      expect(built?.IndAllFacilities).toBeTrue();
     });
   });
 });

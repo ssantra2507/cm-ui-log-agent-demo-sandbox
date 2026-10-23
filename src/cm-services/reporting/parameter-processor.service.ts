@@ -9,6 +9,7 @@ import {
 } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { indicatorHasMonthRange } from 'src/cm-services/reporting/month-format';
 
 @Injectable({
   providedIn: 'root',
@@ -58,6 +59,13 @@ export class ParameterProcessorService {
     const clone: ExtendedFormlyFieldConfig = { ...field, hooks: undefined };
     if (field.fieldGroup) {
       clone.fieldGroup = field.fieldGroup.map((child) => this.cloneFieldConfig(child));
+    }
+    // Indicator month pair lives in data.rangeConfig — clone it for the same reason.
+    if (field.data?.rangeConfig) {
+      clone.data = {
+        ...field.data,
+        rangeConfig: this.cloneFieldConfig(field.data.rangeConfig as ExtendedFormlyFieldConfig),
+      };
     }
     return clone;
   }
@@ -205,17 +213,18 @@ export class ParameterProcessorService {
     const isDate = param.DataType === 'Date' || param.DataType === 'DateTime' || param.DataType === 'Moment';
     const isNumeric = param.DataType === 'Integer' || param.DataType === 'Numeric';
 
-    // Indicator parameters are always month-based date ranges (from indicator-criterion-modal.component.ts)
-    // They don't have DataType set but conceptually represent dates (startMonth/endMonth).
-    const isIndicator = param.ParameterType === 'Indicator';
+    // Indicator — Start/End month + facilities, as legacy ParameterAsk. Must be first: the Operator is 'Between'.
+    if (this.isIndicatorParam(param)) {
+      return this.buildIndicatorField(config, param);
+    }
 
     // IsEntered/IsNotEntered - No input needed
     if (operator === 'IsEntered' || operator === 'IsNotEntered') {
       return this.buildNoInputField(config, param);
     }
 
-    // Date Range (Between/NotBetween with Date/DateTime/Moment or Indicator) - 2 date fields
-    if ((operator === 'Between' || operator === 'NotBetween') && (isDate || isIndicator)) {
+    // Date Range (Between/NotBetween with Date/DateTime/Moment) - 2 date fields
+    if ((operator === 'Between' || operator === 'NotBetween') && isDate) {
       return this.buildDateRangeField(config, param);
     }
 
@@ -544,6 +553,82 @@ export class ParameterProcessorService {
 
   isIndicatorParam(param: ReporTrackReportParameter): boolean {
     return param.ParameterType === 'Indicator';
+  }
+
+  /**
+   * Indicator prompt — legacy Report Data Transfer: Start/End month (`data.rangeConfig`) plus a Facilities
+   * multi-dictionary with an "All facilities" option, filtered like the design-time indicator criterion.
+   */
+  private buildIndicatorField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-dictionary';
+    config.wrappers = ['form-field'];
+    config.className = 'col-12 mb-3 d-block';
+
+    const indicatorName =
+      param.SmarTrackIndicator?.Name || (param.DisplayName ?? '').replace(/^Ind\.\s*-\s*/, '').trim();
+
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      field: null,
+      model: null,
+      fieldType: 'IndicatorFacilities',
+      rangeConfig: indicatorHasMonthRange(param.Operator)
+        ? this.buildIndicatorMonthRangeField(config.key as string, param)
+        : null,
+      indicatorName,
+    };
+
+    const facilityProps = {
+      label: 'Facilities',
+      dictionary: 'Facilities',
+      filter: 'FacilitiesForUser',
+      filterParameter: 'R',
+      required: false,
+      mandatory: true,
+      multiple: true,
+      indicatorParam: true,
+      disabled: !param.PromptForValues,
+    };
+    config.props = { ...config.props, ...facilityProps };
+    config.templateOptions = { ...config.templateOptions, ...facilityProps };
+
+    return config;
+  }
+
+  private buildIndicatorMonthRangeField(paramKey: string, param: ReporTrackReportParameter): ExtendedFormlyFieldConfig {
+    const monthField = (suffix: 'start' | 'end', label: string): ExtendedFormlyFieldConfig => {
+      const props = {
+        label,
+        required: false,
+        disabled: !param.PromptForValues,
+        dpConfig: { minMode: 'month', dateInputFormat: 'MM/YYYY' },
+      };
+      return {
+        key: `${paramKey}_${suffix}`,
+        type: 'cm-formly-date',
+        wrappers: ['form-field'],
+        className: 'col-md-6 date-required',
+        data: {
+          fieldID: `${paramKey}_${suffix}`,
+          inGrid: false,
+          fieldType: 'DateField',
+          fieldWidth: '100%',
+          field: null,
+          model: null,
+        },
+        props,
+        templateOptions: { ...props },
+      };
+    };
+
+    return {
+      className: 'col-12 d-block',
+      fieldGroup: [monthField('start', 'Start month'), monthField('end', 'End month')],
+      fieldGroupClassName: 'row',
+    };
   }
 
   isMultiTextParam(param: ReporTrackReportParameter): boolean {

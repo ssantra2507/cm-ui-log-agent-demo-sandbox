@@ -88,6 +88,19 @@
                   }}</span>
                   @if (!readOnly()) {
                     @if (formula) {
+                      <!-- Add to layout — legacy's double-click (`lstFormula_DoubleClick`), placing the formula on
+                           the canvas's active band the same way "+ Add field" does. -->
+                      <button
+                        type="button"
+                        class="icon-action"
+                        [attr.aria-label]="'Add ' + item.name + ' to layout'"
+                        [attr.data-testid]="testIds.use + '-' + i"
+                        (click)="addFormula.emit(formula)"
+                      >
+                        <sympl-icon name="si-plus" size="sm" aria-hidden="true">
+                          <sympl-tooltip text="Add to layout"></sympl-tooltip>
+                        </sympl-icon>
+                      </button>
                       <button
                         type="button"
                         class="icon-action"
@@ -119,6 +132,19 @@
                         </sympl-icon>
                       </button>
                     } @else if (collection) {
+                      <!-- Add to layout — same action as a formula row's `+`, placing the collection's `_COL`
+                           field on the canvas's active band. -->
+                      <button
+                        type="button"
+                        class="icon-action"
+                        [attr.aria-label]="'Add ' + item.name + ' to layout'"
+                        [attr.data-testid]="testIds.useCollection + '-' + i"
+                        (click)="addCollection.emit(collection)"
+                      >
+                        <sympl-icon name="si-plus" size="sm" aria-hidden="true">
+                          <sympl-tooltip text="Add to layout"></sympl-tooltip>
+                        </sympl-icon>
+                      </button>
                       <button
                         type="button"
                         class="icon-action"
@@ -130,18 +156,20 @@
                           <sympl-tooltip text="Edit"></sympl-tooltip>
                         </sympl-icon>
                       </button>
-                      <!-- Collection delete carries NO "used by" gate: legacy's collection branch has none
-                           (`FormulaLibrary.vb:1327-1348`) — any in-use refusal comes from the server, and the
-                           host reports it. -->
+                      <!-- Same "used here" gate as a formula's delete (`deletable` above) — legacy's own collection
+                           branch has none (`FormulaLibrary.vb:1327-1348`; any in-use refusal there comes from the
+                           server), but disabling the row keeps the two kinds consistent instead of only catching
+                           this one after the fact. -->
                       <button
                         type="button"
                         class="icon-action"
-                        [attr.aria-label]="'Delete ' + item.name"
+                        [disabled]="!deletableCollection(collection)"
+                        [attr.aria-label]="deletableCollection(collection) ? 'Delete ' + item.name : item.name + ' is used by a report and cannot be deleted'"
                         [attr.data-testid]="testIds.remove + '-' + i"
                         (click)="removeCollection.emit(collection)"
                       >
                         <sympl-icon name="si-trash-2" color="critical" size="xs" aria-hidden="true">
-                          <sympl-tooltip text="Delete"></sympl-tooltip>
+                          <sympl-tooltip [text]="deletableCollection(collection) ? 'Delete' : ''"></sympl-tooltip>
                         </sympl-icon>
                       </button>
                     }
