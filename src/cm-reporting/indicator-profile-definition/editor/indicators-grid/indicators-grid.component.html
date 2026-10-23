@@ -39,6 +39,9 @@
     styleClass="p-datatable-sm ipd-grid-table"
     [reorderableColumns]="false"
     (onRowReorder)="onRowReorder($event)"
+    scrollable="true"
+    scrollHeight="316px"
+    dataKey="IndicatorProfileDefinitionRow"
   >
     <ng-template pTemplate="header">
       <tr>
