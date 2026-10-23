@@ -49,12 +49,11 @@ export interface IndicatorHeaderDeps {
  * (BL-1). The same rules as the Count / Sum / Rate / Days At Risk editor's own checks
  * (`IndicatorDefinitionEditorComponent`), kept separate so Manual Entry does not change that editor.
  *
- * - **Name**: soft duplicate — Yes/No, No reverts (legacy `dicDesc_Validating`).
+ * - **Name**: soft duplicate — Yes/No, No clears the name (legacy `dicDesc_Validating`).
  * - **Code**: reserved pattern + duplicate are hard blocks; replacing the auto code cancels it.
  * - **Title**: duplicate is a hard block; blank is allowed.
  *
- * The `last*` values are what a check last accepted (legacy `msDescText` & co.) — a revert target and a
- * re-check guard. The allocated code must be released on every abandon exit ({@link releaseAutoCode}) and
+ * The `last*` values are what a check last accepted (legacy `msDescText` & co.) — a re-check guard. The allocated code must be released on every abandon exit ({@link releaseAutoCode}) and
  * committed once saved ({@link commitAutoCode}); the host calls {@link dispose} on teardown.
  */
 export class IndicatorHeaderChecks implements IndicatorHeaderState {
@@ -163,9 +162,10 @@ export class IndicatorHeaderChecks implements IndicatorHeaderState {
     return this.checkName().pipe(
       switchMap((nameOk) => (nameOk ? this.checkCode() : of(false))),
       switchMap((codeOk) => (codeOk ? this.checkTitle() : of(false))),
-      map(() => {
+      map((checksOk) => {
         this.deps.header().updateValueAndValidity();
-        return this.deps.header().valid;
+        // A declined check (No on the duplicate-name prompt) stops here even if the header is valid.
+        return checksOk && this.deps.header().valid;
       })
     );
   }
@@ -192,7 +192,9 @@ export class IndicatorHeaderChecks implements IndicatorHeaderState {
             this.allocateAutoCode();
           }
         } else {
-          control.setValue(this.lastName);
+          // No clears the name so the duplicate can't be saved.
+          this.lastName = '';
+          control.setValue('');
         }
         return accepted && !!this.lastName;
       })

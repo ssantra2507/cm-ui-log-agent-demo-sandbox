@@ -912,9 +912,10 @@ export class IndicatorDefinitionEditorComponent
     return this.checkName().pipe(
       switchMap((nameOk) => (nameOk ? this.checkCode() : of(false))),
       switchMap((codeOk) => (codeOk ? this.checkTitle() : of(false))),
-      map(() => {
+      map((checksOk) => {
         this.headerForm.updateValueAndValidity();
-        const ok = this.headerForm.valid;
+        // A declined check (No on the duplicate-name prompt) stops here even if the reverted header is valid.
+        const ok = checksOk && this.headerForm.valid;
         if (ok && !this.headerConfirmed()) {
           this.headerConfirmed.set(true);
           this.applyType();
@@ -935,7 +936,7 @@ export class IndicatorDefinitionEditorComponent
   }
 
   /**
-   * Name: soft duplicate — Yes/No, No reverts (legacy `dicDesc_Validating`). The popup is only raised when
+   * Name: soft duplicate — Yes/No, No clears the name (legacy `dicDesc_Validating`). The popup is only raised when
    * `prompt` is true (Confirm / Save); on blur a duplicate is just flagged inline.
    */
   private checkName(prompt = true): Observable<boolean> {
@@ -978,7 +979,9 @@ export class IndicatorDefinitionEditorComponent
             this.allocateAutoCode();
           }
         } else {
-          control.setValue(this.lastName);
+          // No clears the name (header or Details popup) so the duplicate can't go through.
+          this.lastName = '';
+          control.setValue('');
         }
         return accepted && !!this.lastName;
       })
@@ -1595,6 +1598,7 @@ export class IndicatorDefinitionEditorComponent
           typeLabel: this.typeLabel(),
           readOnly: this.isInquiryMode,
           errorFor: (name: string, label: string) => this.headerError(name, label),
+          nameBlur: () => this.onNameBlur(),
           save: () => this.confirmHeader(),
         },
         'modal-dialog-centered indicator-details-dialog'
@@ -1604,6 +1608,7 @@ export class IndicatorDefinitionEditorComponent
       this.detailsOpen = false;
       if (!modalRef.content?.saved) {
         this.headerForm.patchValue(snapshot.values);
+        this.duplicateName = '';
         this.lastName = snapshot.lastName;
         this.lastCode = snapshot.pendingAutoCode && !this.pendingAutoCode ? '' : snapshot.lastCode;
         this.lastTitle = snapshot.lastTitle;

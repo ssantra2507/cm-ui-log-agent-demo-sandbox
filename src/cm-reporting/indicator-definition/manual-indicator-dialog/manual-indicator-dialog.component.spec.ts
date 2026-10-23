@@ -699,6 +699,23 @@ describe('ManualIndicatorDialogComponent', () => {
         expect(el(ManualIndicatorDialogTestIds.displaySymbolError).textContent.trim()).toBe('Symbol error');
       });
 
+      it('should give each errored field the red invalid border, and only those', () => {
+        const cmclass = (testId: string): string => (el(testId) as unknown as { cmclass: string }).cmclass;
+        fixture.detectChanges();
+        expect(cmclass(ManualIndicatorDialogTestIds.name)).toBe('');
+        fixture.componentRef.setInput('errors', { name: 'Required', displaySymbol: 'Symbol error' });
+        fixture.detectChanges();
+        expect(cmclass(ManualIndicatorDialogTestIds.name)).toBe('form-icon-field-invalid');
+        expect(cmclass(ManualIndicatorDialogTestIds.displaySymbol)).toBe('form-icon-field-invalid');
+        expect(cmclass(ManualIndicatorDialogTestIds.code)).toBe('');
+        expect(cmclass(ManualIndicatorDialogTestIds.title)).toBe('');
+        fixture.componentRef.setInput('errors', { code: 'Code is required', title: 'Title error' });
+        fixture.detectChanges();
+        expect(cmclass(ManualIndicatorDialogTestIds.name)).toBe('');
+        expect(cmclass(ManualIndicatorDialogTestIds.code)).toBe('form-icon-field-invalid');
+        expect(cmclass(ManualIndicatorDialogTestIds.title)).toBe('form-icon-field-invalid');
+      });
+
       it('should leave the notes error to cm-comment, as the side panel does', () => {
         fixture.componentRef.setInput('errors', { notes: 'Notes error' });
         fixture.detectChanges();
