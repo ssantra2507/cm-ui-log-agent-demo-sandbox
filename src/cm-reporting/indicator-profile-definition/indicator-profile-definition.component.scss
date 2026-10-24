@@ -177,16 +177,6 @@ th.ipd-list__actions-col {
   text-align: left;
 }
 
-// Delete is the destructive action of the three — tinted from the existing danger alias, no new token
-// (RPTRK's own `.action-delete`, `report-document-list.component.scss`).
-sympl-tertiary-button.action-delete {
-  --alloy-alias-color-graphic-brand: var(--alloy-alias-color-graphic-danger, #da1e28);
-
-  ::ng-deep button {
-    color: var(--alloy-alias-color-graphic-danger, #da1e28);
-  }
-}
-
 // Real pagination now (RPTRK's own grid, not virtual scroll) — `pagedRows()` is already at most `PAGE_SIZE`
 // rows, so there is nothing left for a measurement-free virtual scroll to buy.
 ::ng-deep .ipd-list-grid {

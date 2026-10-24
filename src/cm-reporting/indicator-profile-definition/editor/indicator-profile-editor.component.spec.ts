@@ -549,6 +549,17 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['theForm'].get('Comments')?.value).toBe('Line1\nLine2\nLine3');
     });
 
+    it('should strip a trailing newline from Comments so a 240-char comment reloads as 240', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '7' : null));
+      const text = 'a'.repeat(240);
+      profileServiceMock.get.and.returnValue(
+        of({ OID: 7, LockID: 1, LockMessage: '', Name: 'X', Comments: `${text}\r\n` })
+      );
+      component.ngOnInit();
+      expect(component['theForm'].get('Comments')?.value).toBe(text);
+      expect(component['theForm'].get('Comments')?.hasError('maxlength')).toBeFalse();
+    });
+
     // IRIS prepends chr(4) to secure-comment values on load; stripping it on patch ensures the
     // character counter (cm-comment) and the maxlength validator agree on the length.
     it('should strip the leading chr(4) from Comments when patching a loaded profile', () => {
@@ -1861,6 +1872,27 @@ describe('IndicatorProfileEditorComponent', () => {
         loaded: false,
       } as never);
       expect(component['headerConfirmed']()).toBeFalse();
+    });
+
+    it('should store the indicator array error', () => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+      component['indicatorArrayError'].set('noIndicators');
+      expect(component['getDataToStore']().indicatorArrayError).toBe('noIndicators');
+    });
+
+    it('should restore a stored indicator array error', () => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+      component['assignDataFromStorage']({ indicatorArrayError: 'labelsOnly', loaded: false } as never);
+      expect(component['indicatorArrayError']()).toBe('labelsOnly');
+    });
+
+    it('should ignore an unknown stored indicator array error', () => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+      component['assignDataFromStorage']({ indicatorArrayError: 'bogus', loaded: false } as never);
+      expect(component['indicatorArrayError']()).toBe('');
     });
 
     it('should do nothing when assignDataFromStorage is given no stored data', () => {

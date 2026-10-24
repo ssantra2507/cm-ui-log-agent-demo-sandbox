@@ -536,6 +536,18 @@ describe('IndicatorProfileDefinitionComponent', () => {
         fixture.nativeElement.querySelectorAll('.ipd-list__row')[0].querySelectorAll('td')[2];
       expect(titleCell.textContent?.trim()).toBe('My Title');
     });
+
+    it('should render the row Delete action with the si-trash-2 icon', () => {
+      profileServiceMock.loadAllProfiles.and.returnValue(
+        of({ items: [{ OID: 3, Code: 'C3', Name: 'Del', Title: '', LastModified: '' }], truncated: false })
+      );
+      fixture.detectChanges();
+      const del: HTMLElement = fixture.nativeElement
+        .querySelectorAll('.ipd-list__row')[0]
+        .querySelector('sympl-tertiary-button[aria-label="Delete"]');
+      expect(del).toBeTruthy();
+      expect(del.getAttribute('icon')).toBe('si-trash-2');
+    });
   });
 
   // ---------------------------------------------------------------------------

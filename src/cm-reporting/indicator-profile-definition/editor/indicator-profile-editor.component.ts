@@ -548,11 +548,12 @@ export class IndicatorProfileEditorComponent
         Name: profile?.Name ?? '',
         Code: profile?.Code ?? '',
         ProfileTitle: profile?.ProfileTitle ?? '',
-        // Strip \r (Windows CRLF → LF so maxlength counts match what the user sees) and the
+        // Strip \r (Windows CRLF → LF so maxlength counts match what the user sees), any trailing
+        // newline returned on reload, and the
         // leading chr(4) IRIS prepends for secure comments — same operation as prepCommentForSave
         // on the save path, applied here on load so the counter and validator agree on length.
         Comments: ((s: string) => s.charCodeAt(0) === 4 ? s.substring(1) : s)(
-          (profile?.Comments ?? '').replace(/\r/g, '')
+          (profile?.Comments ?? '').replace(/\r/g, '').replace(/\n+$/, '')
         ),
         ShowConfidentialityStatement: profile?.ShowConfidentialityStatement === true,
       },
@@ -1883,11 +1884,6 @@ export class IndicatorProfileEditorComponent
     if (!realIndicators.length) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('labelsOnly');
-      this.toastService.genericToast(
-        'Cannot Save Form',
-        'Only labels have been entered in the profile. At least one indicator must be entered.',
-        'error'
-      );
       return;
     }
 
@@ -2314,6 +2310,7 @@ export class IndicatorProfileEditorComponent
       secureComments: this.secureComments,
       secureOverride: this.secureOverride,
       headerConfirmed: this.headerConfirmed(),
+      indicatorArrayError: this.indicatorArrayError(),
     } as IndicatorProfileDefinitionStorageEntity;
   }
 
@@ -2341,6 +2338,9 @@ export class IndicatorProfileEditorComponent
     }
     if (typeof stored.headerConfirmed === 'boolean') {
       this.headerConfirmed.set(stored.headerConfirmed);
+    }
+    if (stored.indicatorArrayError === 'noIndicators' || stored.indicatorArrayError === 'labelsOnly') {
+      this.indicatorArrayError.set(stored.indicatorArrayError);
     }
     if (this.loaded) {
       this.patchForm(stored.formValue);
