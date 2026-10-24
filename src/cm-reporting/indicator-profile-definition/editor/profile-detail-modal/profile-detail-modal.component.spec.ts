@@ -147,6 +147,16 @@ describe('ProfileDetailModalComponent', () => {
       expect(component['showError']('Name')).toBeTruthy();
       expect(component['errorText']('Name', 'Description')).not.toBe('');
     });
+
+    for (const field of ['Name', 'Code', 'ProfileTitle']) {
+      it(`should show the special-character error on ${field} immediately, before Apply`, () => {
+        component.ngOnInit();
+        component['form'].get(field)?.setValue('a~b');
+        expect(component['submittedInvalid']).toBeFalse();
+        expect(component['showError'](field)).toBeTruthy();
+        expect(component['errorText'](field, '')).toBe('Cannot contain ~');
+      });
+    }
   });
 
   // ---------------------------------------------------------------------------

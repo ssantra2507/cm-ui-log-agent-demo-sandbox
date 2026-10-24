@@ -201,20 +201,8 @@ export class IndicatorProfileEditorComponent
   protected readonly headerConfirmed = signal(true);
   /** Copy From picked in the *inline* (unconfirmed) header — applied on Confirm, not on pick. */
   protected readonly copyFromDraft = signal<DictTerm | null>(null);
-  /**
-   * The *inline* (unconfirmed) header's own `Code` editability. `Code` is editable, not permanently read-only
-   * (`MaintenanceBaseForm.vb:479` — unconditionally made writable once a description exists, for both new and
-   * existing records, as long as the form isn't read-only). The ONE case legacy keeps it locked is a live Copy
-   * From pick (`dicCopyFrom_Validated`, `:1476-1479`, "can edit entire form except Code" while a source is being
-   * copied in) — the inline header's own draft, or the route's `copyFromOID` for a Duplicate launched before
-   * Confirm (this template branch only renders pre-Confirm, so `copyFromOID` reading stale after Confirm is
-   * moot). The confirmed/compact header's own re-edit path is `profile-detail-modal`'s own `codeEditable()`.
-   */
-  protected readonly codeEditable = computed(() => {
-    this.formTick();
-    const hasName = !!`${this.theForm?.get('Name')?.value ?? ''}`.trim();
-    return hasName && !this.readOnly() && !this.copyFromDraft()?.OID && this.copyFromOID === 0;
-  });
+  /** Code is always editable unless the form is read-only — its validators (required, characters, duplicate) guard it. */
+  protected readonly codeEditable = computed(() => !this.readOnly());
   // `cm-dictionary`'s own `[dictionary]` input is the DictionaryEnum KEY name (CommonDictionaryComponent does
   // `dictionaryList[this.dictionary]`, i.e. `DictionaryEnum['IndicatorProfiles']`, to resolve the actual
   // `IndicatorProfiles_137` string the server needs) — passing `DictionaryEnum.IndicatorProfiles` itself hands
@@ -277,6 +265,28 @@ export class IndicatorProfileEditorComponent
     this.formTick();
     return !!this.theForm?.get('Code')?.invalid;
   });
+  protected readonly titleInvalid = computed(() => {
+    this.formTick();
+    return !!this.theForm?.get('ProfileTitle')?.invalid;
+  });
+
+  /** Special-character errors show while typing; Required still waits for a Confirm attempt. */
+  protected showHeaderError(field: 'Name' | 'Code' | 'ProfileTitle'): boolean {
+    this.formTick();
+    const ctrl = this.theForm?.get(field);
+    return !!ctrl?.hasError('invalidCacheCharacters') || (!!ctrl?.invalid && this.submittedInvalid);
+  }
+
+  protected headerFieldError(field: 'Name' | 'Code' | 'ProfileTitle'): string {
+    const errors = this.theForm?.get(field)?.errors;
+    if (errors?.required) {
+      return 'Required';
+    }
+    if (errors?.invalidCacheCharacters) {
+      return `Cannot contain ${errors.invalidCacheCharacters}`;
+    }
+    return '';
+  }
 
   /**
    * AB#1783026: whether the Code control's *current* value is actually flagged as a duplicate —
@@ -1526,8 +1536,10 @@ export class IndicatorProfileEditorComponent
     if (this.codeCheckInFlight()) {
       return;
     }
-    if (this.theForm.get('Name')?.invalid) {
-      this.theForm.get('Name')?.markAsTouched();
+    const headerFields = ['Name', 'Code', 'ProfileTitle'].map((f) => this.theForm.get(f));
+    const charsInvalid = headerFields.some((c) => c?.hasError('invalidCacheCharacters'));
+    if (this.theForm.get('Name')?.invalid || this.titleInvalid() || charsInvalid) {
+      headerFields.forEach((c) => c?.markAsTouched());
       this.submittedInvalid = true;
       this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       this.cd?.detectChanges();

@@ -613,6 +613,49 @@ describe('IndicatorProfileEditorComponent', () => {
       );
     });
 
+    for (const field of ['Name', 'Code', 'ProfileTitle'] as const) {
+      it(`should block Confirm and show the special-character message when ${field} contains ~`, () => {
+        component['theForm'].get('Name')?.setValue('Valid');
+        component['theForm'].get(field)?.setValue('bad~value');
+        component['confirmHeader']();
+        expect(component['headerConfirmed']()).toBeFalse();
+        expect(component['submittedInvalid']).toBeTrue();
+        expect(component['theForm'].get(field)?.touched).toBeTrue();
+        expect(component['headerFieldError'](field)).toBe('Cannot contain ~');
+      });
+    }
+
+    for (const field of ['Name', 'Code', 'ProfileTitle'] as const) {
+      it(`should show the special-character error on ${field} while typing, before Confirm`, () => {
+        component['theForm'].get(field)?.setValue('x\\y');
+        expect(component['submittedInvalid']).toBeFalse();
+        expect(component['showHeaderError'](field)).toBeTrue();
+        expect(component['headerFieldError'](field)).toBe('Cannot contain \\');
+      });
+    }
+
+    it('should not show Required on an empty Description until Confirm is clicked', () => {
+      component['theForm'].get('Name')?.setValue('');
+      expect(component['showHeaderError']('Name')).toBeFalse();
+      component['confirmHeader']();
+      expect(component['showHeaderError']('Name')).toBeTrue();
+    });
+
+    it('should mark all three header fields touched on a blocked Confirm', () => {
+      component['theForm'].get('Name')?.setValue('a^b');
+      component['confirmHeader']();
+      for (const field of ['Name', 'Code', 'ProfileTitle']) {
+        expect(component['theForm'].get(field)?.touched).toBeTrue();
+      }
+    });
+
+    it('should return Required for an empty Description and nothing for a valid field', () => {
+      component['theForm'].get('Name')?.setValue('');
+      component['theForm'].get('ProfileTitle')?.setValue('Fine');
+      expect(component['headerFieldError']('Name')).toBe('Required');
+      expect(component['headerFieldError']('ProfileTitle')).toBe('');
+    });
+
     // 50 max (D-13's corrected cap, down from the prototype's mismeasured 80).
     it('should reject a Description over 50 characters', () => {
       component['theForm'].get('Name')?.setValue('x'.repeat(51));
@@ -872,37 +915,29 @@ describe('IndicatorProfileEditorComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // codeEditable — corrected 2026-10-12: Code is editable in the inline header too, except read-only mode or
-  // a live Copy From (route-level Duplicate, or an inline draft pick).
+  // codeEditable — Code is always editable except in read-only mode.
   // ---------------------------------------------------------------------------
   describe('codeEditable', () => {
-    // Code stays locked until a Description exists (MaintenanceBaseForm.vb:470-479) — editable only once typed.
-    it('should be locked for a plain new record until a Description is entered', () => {
+    it('should be editable for a new record before any Description is entered', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
-      expect(component['codeEditable']()).toBeFalse();
-      component['theForm'].get('Name')?.setValue('My New Profile');
       expect(component['codeEditable']()).toBeTrue();
     });
 
-    it('should be locked for a Duplicate launched from the route (copyFromOID already set), even with a Description', () => {
+    it('should stay editable for a Duplicate launched from the route', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-1' : null));
       component.ngOnInit();
-      component['theForm'].get('Name')?.setValue('Copy of Source');
-      expect(component['codeEditable']()).toBeFalse();
-    });
-
-    it('should be locked once an inline Copy From draft is picked, and editable again once cleared', () => {
-      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
-      component.ngOnInit();
-      component['theForm'].get('Name')?.setValue('My New Profile');
-      component['onCopyFromDraftChange']({ OID: 42, Name: 'Source', Code: 'SRC' });
-      expect(component['codeEditable']()).toBeFalse();
-      component['onCopyFromDraftChange'](emptyTerm());
       expect(component['codeEditable']()).toBeTrue();
     });
 
-    it('should be locked while the form is read-only, even with a Description', () => {
+    it('should stay editable when an inline Copy From draft is picked', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+      component['onCopyFromDraftChange']({ OID: 42, Name: 'Source', Code: 'SRC' });
+      expect(component['codeEditable']()).toBeTrue();
+    });
+
+    it('should be locked while the form is read-only', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('My New Profile');
