@@ -654,7 +654,7 @@ describe('DictlookupSelectValueComponent', () => {
 
     it('should return correct height for desktop multiple', () => {
       component.selectionMode = 'multiple';
-      expect(component.getScrollHeight()).toBe('calc(100vh - 18.75rem)');
+      expect(component.getScrollHeight()).toBe('calc(100vh - 23.75rem)');
     });
 
     it('should return correct height for desktop paging', () => {
