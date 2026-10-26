@@ -41,7 +41,7 @@
     (click)="onHelp()"
   ></sympl-tertiary-button>
 
-  <!-- Filters (D-9): Type radios + Status dropdown. Choices are a draft; Done applies them (one re-query), Clear all resets the draft. -->
+  <!-- Filters (D-9): Type radios + Status dropdown (not for Rate / Manual, AB#1786742). Choices are a draft; Done applies them (one re-query), Clear all resets the draft. -->
   <div filters class="filters">
     <sympl-secondary-button
       type="button"
@@ -63,6 +63,7 @@
           [attr.data-testid]="testIds.filterType"
           (symplvalue)="onTypeFilter($event)"
         ></sympl-radio-group>
+        @if (showStatusFilter()) {
         <sympl-dropdown
           class="d-block mt-4"
           label="Status"
@@ -71,6 +72,7 @@
           [attr.data-testid]="testIds.filterStatus"
           (symplvalue)="onStatusFilter($event)"
         ></sympl-dropdown>
+        }
       </div>
       <div class="filters-footer d-flex align-items-center justify-content-between p-3">
         <sympl-tertiary-button
