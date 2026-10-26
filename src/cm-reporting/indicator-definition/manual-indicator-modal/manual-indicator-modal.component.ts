@@ -70,7 +70,7 @@ const DELETE_CONFIRM_MSG = 'Delete this indicator and all of its summary data?';
  * - **Save** with a blank or invalid field shows the inline errors and focuses the first; on success it
  *   emits `closed(true)`.
  * - **Cancel** / X / backdrop asks about unsaved changes, as `ModuleComponent.cancelForm` does.
- * - **Code**: allocated on open, released on every abandon ({@link discard}); a modal left open when its
+ * - **Code**: allocated once the name is accepted, released on every abandon ({@link discard}); a modal left open when its
  *   pill is switched away from keeps its code inside the {@link snapshot} the host stores.
  */
 @Component({
@@ -192,9 +192,9 @@ export class ManualIndicatorModalComponent implements OnInit {
       if (this.oid() > 0) {
         // 15.10b: an existing Manual Entry indicator opened from the listing (engg-task OQ-6).
         this.loadExisting(false);
-        return;
       }
-      this.checks.allocateAutoCode();
+      // A new indicator's code is auto-assigned only once its name is accepted (checkName → allocateAutoCode),
+      // as the other indicator types do.
       return;
     }
     this.form.patchValue(draft.formValue ?? {}, { emitEvent: false });
@@ -214,8 +214,12 @@ export class ManualIndicatorModalComponent implements OnInit {
       this.form.markAsDirty();
     }
     this.form.updateValueAndValidity({ emitEvent: false });
-    // The pill was switched away from before the code allocation came back: ask again.
-    if (!`${this.control('Header.Code')?.value ?? ''}`.trim() && !this.checks.pendingAutoCode) {
+    // The pill was switched away from before the code allocation came back: ask again (only once the name is accepted).
+    if (
+      this.checks.nameAccepted &&
+      !`${this.control('Header.Code')?.value ?? ''}`.trim() &&
+      !this.checks.pendingAutoCode
+    ) {
       this.checks.allocateAutoCode();
     }
   }
