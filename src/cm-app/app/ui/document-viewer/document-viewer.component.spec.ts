@@ -844,6 +844,15 @@ describe('DocumentViewerComponent', () => {
       expect(component.documents[1].id).toBe(2);
     });
 
+    it('should center the download popup in the viewport', () => {
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['A'])));
+      modalServiceMock.show.and.returnValue({ content: { submitClicked: new Subject<number[]>() } });
+
+      component.openDocumentListPopup('Select documents to download as PDF', 'Download selected documents', 'download');
+
+      expect(modalServiceMock.show.calls.mostRecent().args[1].class).toBe('modal-dialog-centered document-list-modal');
+    });
+
     it('should pass the display-field columns and values to the popup', () => {
       const popupModalRef = { content: { submitClicked: new Subject<number[]>() } };
       docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['Smith'])));
@@ -1072,6 +1081,11 @@ describe('DocumentViewerComponent', () => {
       expect(options.initialState.modalData.popupTitle).toBe('Select Document to Display - PC6');
       expect(options.initialState.modalData.selectionMode).toBe('single');
       expect(options.initialState.modalData.helpTopic).toBe('ReporTrack_WordDocumentChoose');
+    });
+
+    it('should center the popup in the viewport', () => {
+      component.openChooseDocument();
+      expect(modalServiceMock.show.calls.mostRecent().args[1].class).toBe('modal-dialog-centered document-list-modal');
     });
 
     it('should prefer the friendly name in the title', () => {
