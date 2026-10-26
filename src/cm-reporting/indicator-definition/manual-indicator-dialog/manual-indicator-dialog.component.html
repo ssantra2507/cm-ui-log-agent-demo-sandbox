@@ -56,6 +56,7 @@
             [maxlength]="65"
             [readonly]="readOnly()"
             placeholder="Enter indicator name…"
+            [cmclass]="errors().name ? 'form-icon-field-invalid' : ''"
             [attr.data-testid]="testIds.name"
             (onblur)="nameBlur.emit()"
           ></cm-text>
@@ -75,6 +76,7 @@
             [maxlength]="15"
             [readonly]="readOnly()"
             placeholder="e.g. IND-013"
+            [cmclass]="errors().code ? 'form-icon-field-invalid' : ''"
             [attr.data-testid]="testIds.code"
             (onblur)="codeBlur.emit()"
           ></cm-text>
@@ -90,6 +92,7 @@
             [maxlength]="60"
             [readonly]="readOnly()"
             placeholder="Enter indicator title…"
+            [cmclass]="errors().title ? 'form-icon-field-invalid' : ''"
             [attr.data-testid]="testIds.title"
             (onblur)="titleBlur.emit()"
           ></cm-text>
@@ -111,6 +114,7 @@
                 [maxlength]="5"
                 [readonly]="readOnly()"
                 placeholder="e.g. days"
+                [cmclass]="errors().displaySymbol ? 'form-icon-field-invalid' : ''"
                 [attr.data-testid]="testIds.displaySymbol"
               ></cm-text>
               @if (errors().displaySymbol; as err) {
