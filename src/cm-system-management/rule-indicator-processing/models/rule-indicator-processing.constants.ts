@@ -397,10 +397,15 @@ export const DEFAULT_MONTHS_TO_REFRESH_WEEKLY = '3';
 // Close gate (T6) — the same wording the PDM shell uses, so the two multi-tab shells read alike.
 // ---------------------------------------------------------------------------
 
-/** Names every tab the Unsaved-Changes modal's save would cover (user feedback — the generic base
- * message didn't say which tab(s), or how many, held changes). */
+/** Names every tab the Unsaved-Changes modal's save would cover — but only when there is more than one
+ * (user feedback): with a single dirty tab, which one it is is already obvious (it's the tab on screen),
+ * so naming it is redundant; the list only earns its place once the save is about to cover more than the
+ * one tab the user can see. When there's only one tab, omit "You have unsaved changes." since the modal
+ * title already says "Unsaved Changes". */
 export const unsavedChangesMessage = (tabNames: string[]): string =>
-  `You have unsaved changes in the following tab${tabNames.length > 1 ? 's' : ''}:\n${tabNames.join(', ')}\nWould you like to save your changes before closing this page?`;
+  tabNames.length > 1
+    ? `You have unsaved changes in the following tabs:\n${tabNames.join(', ')}\nWould you like to save your changes before closing this page?`
+    : `Would you like to save your changes before closing this page?`;
 
 /** Escapes a plain string for the modal's `[innerHTML]` sink, keeping its line breaks. */
 export const messageToHtml = (text: string): string =>
