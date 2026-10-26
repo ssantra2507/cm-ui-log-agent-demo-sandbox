@@ -42,8 +42,8 @@ type DateCell = 'start' | 'end';
  * blocked further Adds with no visible per-field cause); each required cell (term included) shows its own
  * inline `Required` message once it is touched *and* dirty (see `cellError()`/`termError()`), so a row the
  * user just added and hasn't gotten to yet stays quiet, while a forced sweep (tab switch, Process/Modify) in
- * `tab-actions.ts` still surfaces every unresolved cell at once. `addLookedUpTerms` still raises the shared
- * "Unresolved errors" modal if Add is clicked while a row is invalid. Remove is never disabled except in
+ * `tab-actions.ts` still surfaces every unresolved cell at once. `+ Add` does NOT reveal errors on existing
+ * rows (user feedback — showing errors when clicking Add was disruptive). Remove is never disabled except in
  * read-only mode — it is the escape hatch from an unfixable row.
  *
  * The term cell is `cm-dictionarylocal` (user feedback — same control the Encounter ID Numbers grid's
