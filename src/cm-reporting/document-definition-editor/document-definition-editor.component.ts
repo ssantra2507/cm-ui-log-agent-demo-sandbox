@@ -2642,7 +2642,7 @@ export class DocumentDefinitionEditorComponent
           nameLabel: 'Document Name',
           viewNameWarning: false,
         },
-        'report-definition-save-as-dialog'
+        'modal-dialog-centered report-definition-save-as-dialog'
       )
     );
     ref.content?.named?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((newName: string) => {
