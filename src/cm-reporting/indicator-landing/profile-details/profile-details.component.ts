@@ -10,12 +10,12 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { formatDate, NgStyle } from '@angular/common';
 import { UntypedFormBuilder } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { formatDate } from '@angular/common';
 import { EMPTY, forkJoin, map, Observable, of, switchMap, take } from 'rxjs';
 import {
   ConfidentialityStatement,
@@ -69,7 +69,7 @@ import { PillParameter } from 'src/cm-core/classes/opencomponent';
 @Component({
   selector: 'cm-app-profile-details',
   standalone: true,
-  imports: [CmCoreModule, NgxSpinnerModule, TableModule],
+  imports: [CmCoreModule, NgxSpinnerModule, TableModule, NgStyle],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './profile-details.component.html',
@@ -595,6 +595,7 @@ export class ProfileDetailsComponent
         benchMark: hasBenchMark ? ind.BenchMark || '' : undefined,
         values,
         color: ind.Color || undefined,
+        fontName: ind.FontName || undefined,
         fontStyle: ind.FontStyle || undefined,
         fontSize: ind.FontSize || undefined,
       });
@@ -1474,5 +1475,41 @@ export class ProfileDetailsComponent
       [`/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`],
       { state: { payload: result, ddi, drilldownContext } }
     );
+  }
+
+  getRowStyle(row: ProfileTableRow): Record<string, string | null> {
+    const fontStyle = (row.fontStyle || '').toLowerCase();
+    const decorations = [
+      fontStyle.includes('underline') ? 'underline' : '',
+      fontStyle.includes('strikethrough') ? 'line-through' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    return {
+      color: this.vbColorToCss(row.color),
+      'font-family': row.fontName || null,
+      'font-style': fontStyle.includes('italic') ? 'italic' : null,
+      'font-weight': fontStyle.includes('bold') ? 'bold' : null,
+      'font-size': row.fontSize ? `${row.fontSize}pt` : null,
+      'text-decoration': decorations || null,
+    };
+  }
+
+  /**
+   * Legacy VB color literals (e.g. "&HDF1111") encode a Long as 0xBBGGRR —
+   * the reverse byte order of a CSS hex color — so they must be re-packed
+   * into rgb() rather than passed straight through.
+   */
+  private vbColorToCss(vbColor?: string): string | null {
+    if (!vbColor) return null;
+    const hex = vbColor.replace(/^&h/i, '').padStart(6, '0');
+
+    const b = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const r = parseInt(hex.slice(4, 6), 16);
+    if (isNaN(r) || isNaN(g) || isNaN(b)) return null;
+
+    return `rgb(${r}, ${g}, ${b})`;
   }
 }
