@@ -815,9 +815,10 @@ export class RuleIndicatorProcessingComponent
   private closingAfterSequentialSave = false;
 
   /**
-   * The one gate every close goes through (footer Cancel, pill X — CF-005 — both route here). First,
-   * **reveal real errors** on every dirty tab (`revealErrors()`) and, if one is still showing a warning,
-   * focus it so it's visible underneath the dialog about to open (same `hasTabWarning()`/`focusTab()`
+   * The one gate every close goes through (footer Cancel, pill X — CF-005 — both route here). Checks for
+   * invalid dirty tabs but does NOT reveal inline errors (user feedback — showing errors when clicking
+   * Cancel/Close was disruptive). If a dirty tab has validation errors, focus it so the existing visible
+   * errors are on screen underneath the dialog about to open (same `hasTabWarning()`/`focusTab()`
    * convention used everywhere else on this page) — but this no longer blocks the dialog itself (user
    * feedback: `focusTab()` is a no-op when the invalid tab is already the active one, so Cancel appeared
    * to do nothing at all whenever that was the tab on screen). No tab dirty just closes immediately
@@ -843,7 +844,6 @@ export class RuleIndicatorProcessingComponent
       return;
     }
     const dirty = this.dirtyTabIds();
-    dirty.forEach((id) => this.errorRevealer(id)?.revealErrors());
     const invalid = dirty.find((id) => this.hasTabWarning(id));
     if (invalid) {
       this.focusTab(invalid);
