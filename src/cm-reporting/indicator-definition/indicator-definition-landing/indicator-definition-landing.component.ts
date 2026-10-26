@@ -61,6 +61,7 @@ import {
   INDICATOR_STATUS_FILTER_OPTIONS,
   INDICATOR_TYPE_FILTER_OPTIONS,
   indicatorListParameters,
+  indicatorTypeHasStatus,
   isManualIndicatorRow,
   IndicatorListFilters,
   stashIndicatorCopySource,
@@ -124,6 +125,8 @@ export class IndicatorDefinitionLandingComponent
   /** The popover's uncommitted choices; `filterType` / `filterStatus` hold what the list was queried with. */
   protected readonly draftType = signal('');
   protected readonly draftStatus = signal('');
+  /** The Status dropdown follows the draft Type: hidden for Rate and Manual. */
+  protected readonly showStatusFilter = computed(() => indicatorTypeHasStatus(this.draftType()));
   private readonly filters = computed<IndicatorListFilters>(() => ({
     type: this.filterType(),
     status: this.filterStatus(),
@@ -270,7 +273,7 @@ export class IndicatorDefinitionLandingComponent
     this.searchTerm.set(term);
     this.searchSeed.set(term);
     this.filterType.set(stored?.filterType ?? '');
-    this.filterStatus.set(stored?.filterStatus ?? '');
+    this.filterStatus.set(indicatorTypeHasStatus(this.filterType()) ? (stored?.filterStatus ?? '') : '');
     this.pageSize.set(stored?.pageSize || INDICATOR_LIST_DEFAULT_PAGE_SIZE);
     this.sort.set(stored?.sort ?? null);
     this.loadList(stored?.page || 1);
@@ -435,6 +438,10 @@ export class IndicatorDefinitionLandingComponent
   protected onTypeFilter(event: Event): void {
     const value = this.filterValue(event);
     this.draftType.set(value === ALL_TYPES_KEY ? '' : value);
+    // A hidden Status must not keep narrowing the list.
+    if (!indicatorTypeHasStatus(this.draftType())) {
+      this.draftStatus.set('');
+    }
   }
 
   protected onStatusFilter(event: Event): void {

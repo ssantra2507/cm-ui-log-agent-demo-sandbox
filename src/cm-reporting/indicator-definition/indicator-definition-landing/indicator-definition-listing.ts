@@ -72,6 +72,11 @@ export const INDICATOR_TYPE_FILTER_OPTIONS: ISymplRadioGroupOption[] = [
   { key: 'M', text: 'Manual' },
 ];
 
+/** Rate and Manual indicators show no status, so the Status filter is not offered for them (AB#1786742). */
+const STATUSLESS_INDICATOR_TYPES = ['R', 'M'];
+
+export const indicatorTypeHasStatus = (type: string): boolean => !STATUSLESS_INDICATOR_TYPES.includes(type);
+
 /** Alloy's dropdown shows no selection for an empty key, so "all" has a real key that maps to a blank `Status`. */
 export const ALL_STATUSES_KEY = SMARTRACK_ALL_STATUSES_KEY;
 

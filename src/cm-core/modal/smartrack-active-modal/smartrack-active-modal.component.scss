@@ -1,45 +1,16 @@
-// Spacing matches the prototype: 24px sides, 16px header/footer rows, 20px body rows, 12px between buttons.
-// Set here rather than via the template's Bootstrap utilities, which are a step off for the body and gap.
+@use 'src/cm-app/commonmixins' as *;
+
+// Same shell as the other confirmation modals (e.g. Duplicate Focus Study): borderless header, 1.5rem sides,
+// rule above a right-aligned Cancel (secondary) / action (primary) footer.
 .smartrack-active-modal {
-  .iam-header {
-    padding: 16px 24px !important;
-    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  padding: 0 1.5rem 0.5rem;
 
-    sympl-icon {
-      padding: 4px;
-      border-radius: 4px;
-      color: var(--alloy-alias-color-text-subtle);
-      cursor: pointer;
-      transition: background-color 0.15s;
-
-      &:hover {
-        background-color: var(--alloy-alias-color-background-subtle);
-      }
-    }
-  }
-
-  .iam-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--alloy-alias-color-text-strong);
+  .modal-header {
+    border: 0;
+    padding-left: 0;
   }
 
   .iam-message {
-    padding: 20px 24px !important;
-    font-size: 14px;
-    line-height: 1.625;
-    color: var(--alloy-alias-color-text-default);
-  }
-
-  .iam-footer {
-    padding: 16px 24px !important;
-    gap: 12px !important;
-    border-top: 1px solid var(--alloy-alias-color-border-subtle);
-
-    // The text spans are rendered by Alloy, so they don't carry this component's encapsulation attribute.
-    ::ng-deep .sympl-primary-button__text,
-    ::ng-deep .sympl-tertiary-button__text {
-      font-size: 13px;
-    }
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
   }
 }

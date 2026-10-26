@@ -132,6 +132,17 @@ cm-indicator-definition-editor {
     color: var(--alloy-alias-color-text-default);
   }
 
+  // The code column is narrow: a wrapped "already assigned" note would grow the row and push the code
+  // input out of line with its neighbours, so the note sits on one line and overflows the column instead.
+  .idd-field--code .idd-field-meta {
+    position: relative;
+
+    .idd-field-error {
+      position: absolute;
+      white-space: nowrap;
+    }
+  }
+
   .idd-field-meta {
     display: flex;
     justify-content: space-between;
