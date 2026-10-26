@@ -88,8 +88,13 @@ export interface WorklistRuleDefinitionStorageEntity extends PillEntity {
   duplicated?: boolean;
   settingsOpen?: boolean;
   summaryOpen?: boolean;
-  settingsTouched?: string[];
+  /** Control paths (`General.ElapsedTime`, `Assignee.Recipients.0.Recipient`, …) touched or edited — their errors stay shown. */
+  touchedControls?: string[];
   settingsDirty?: string[];
+  /** The condition builder's touched fields (its `touched` model). */
+  conditionTouchedPaths?: string[];
+  /** A Confirm or Save was tried on the header, so its errors show without the fields being touched. */
+  headerSubmitted?: boolean;
   activeTab?: string;
   moduleUi?: { appearMoreThanOnceLocked: boolean; accessFunctionFilter: string };
   secureInstructions?: boolean;

@@ -11,6 +11,7 @@ import {
 import { MonoTypeOperatorFunction, Observable, of, Subject, timer } from 'rxjs';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { DictTerm, SmarTrackRulesQualifyingConditions, SmarTrackVariableType } from 'projects/cm-midas-api';
+import { touchedControlPaths } from '../../classes/utilities';
 import { CMValidators } from '../../classes/validators';
 import { LogicTreeHost } from '../logic-tree/logic-tree-host';
 import {
@@ -87,7 +88,7 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
 
   /** Elapsed "draft" rows: the blank-or-half-typed row beside Add value. Not a value yet, so never read into the saved rows. */
   private readonly draftEntries = new WeakSet<AbstractControl>();
-  private readonly pendingDrafts = new WeakMap<AbstractControl, StValueEntry>();
+  private readonly pendingDrafts = new WeakMap<AbstractControl, { entry: StValueEntry; touched: string[] }>();
 
   isDraft(entry: AbstractControl): boolean {
     return this.draftEntries.has(entry);
@@ -102,14 +103,15 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
   }
 
   /** A draft restored with the pill, handed to the condition's block when it creates its draft row. */
-  setPendingDraft(leaf: AbstractControl, entry: StValueEntry): void {
-    this.pendingDrafts.set(leaf, entry);
+  setPendingDraft(leaf: AbstractControl, entry: StValueEntry, touched: string[] = []): void {
+    this.pendingDrafts.set(leaf, { entry, touched });
   }
 
-  takePendingDraft(leaf: AbstractControl): StValueEntry | undefined {
-    const entry = this.pendingDrafts.get(leaf);
+  /** The restored draft's values and the fields that were touched (re-marked so their errors stay shown). */
+  takePendingDraft(leaf: AbstractControl): { entry: StValueEntry; touched: string[] } | undefined {
+    const pending = this.pendingDrafts.get(leaf);
     this.pendingDrafts.delete(leaf);
-    return entry;
+    return pending;
   }
 
   /** One slot per condition (in `allLeaves` order): its half-typed elapsed draft, or null. */
@@ -121,7 +123,11 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
         return null;
       }
       const entry = { ...emptyValueEntry(), ...((draft as FormGroup).getRawValue() as StValueEntry) };
-      return `${entry.days ?? ''}`.trim() || `${entry.hours ?? ''}`.trim() ? { oid, entry } : null;
+      if (!`${entry.days ?? ''}`.trim() && !`${entry.hours ?? ''}`.trim()) {
+        return null;
+      }
+      const touched = touchedControlPaths(draft);
+      return touched.length ? { oid, entry, touched } : { oid, entry };
     });
   }
 

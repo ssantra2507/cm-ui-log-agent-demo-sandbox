@@ -44,7 +44,12 @@ import {
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { SmarTrackDefinitionHeaderChecks } from 'src/cm-core/classes/smartrack-definition-header-checks';
 import { askSmarTrackMessage } from 'src/cm-core/classes/smartrack-definition-listing';
-import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import {
+  markControlPathsTouched,
+  ModalResponseButton,
+  touchedControlPaths,
+  Utilities,
+} from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { fromFlat, StElapsedDraft, summarizeTree } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
@@ -231,6 +236,8 @@ export class WorklistRuleDefinitionEditorComponent
   protected readonly moduleOid = signal(0);
   protected readonly conditions = signal<SmarTrackRulesQualifyingConditions[]>([]);
   protected readonly conditionDrafts = signal<Array<StElapsedDraft | null>>([]);
+  /** The condition fields the user touched (the builder's `touched`), so their errors survive a pill switch. */
+  protected readonly conditionTouchedPaths = signal<string[]>([]);
   protected readonly copied = signal(false);
   protected readonly copiedFrom = signal('');
   /** Opened by the landing's Duplicate (not the empty state's Copy from) — the pill reads "Duplicate <type>". */
@@ -306,6 +313,8 @@ export class WorklistRuleDefinitionEditorComponent
   private detailsOpen = false;
   private settingsRevealTick = 0;
   private restoredTab: string | null = null;
+  /** The touched control paths a restored pill brought back, re-applied after the base view init. */
+  private restoredTouched: string[] | null = null;
 
   /**
    * The shared header checks (T3.0), Worklist configuration: the duplicate Name is a hard block (D-6), Title is
@@ -645,6 +654,12 @@ export class WorklistRuleDefinitionEditorComponent
 
   override ngAfterViewInit(): void {
     super.ngAfterViewInit();
+    // The base `setFormStatus` marks a pristine form untouched (every control): put the restored touched fields back.
+    if (this.restoredTouched?.length) {
+      markControlPathsTouched(this.theForm, this.restoredTouched);
+      this.cd?.detectChanges();
+    }
+    this.restoredTouched = null;
     if (this.restoredTab) {
       // CF-031: a restored pill lands back on the tab it was left on (sympl-tabs + the base setActiveTab).
       timer(0)
@@ -708,7 +723,36 @@ export class WorklistRuleDefinitionEditorComponent
     this.bump();
   }
 
+  /**
+   * `invalidTabAndFields` is a snapshot taken by `processInvalidSave`; drop the fields the user has since fixed
+   * so a tab's alert icon clears once its last invalid field is valid (new errors still wait for the next Save).
+   */
+  private pruneInvalidTabs(): void {
+    if (!(this.invalidTabAndFields instanceof Map) || !this.theForm) {
+      return;
+    }
+    const groups: Record<string, UntypedFormGroup> = {
+      [WorklistRuleDefinitionTab.General]: this.generalForm,
+      [WorklistRuleDefinitionTab.Assignee]: this.assigneeForm,
+    };
+    Object.entries(groups).forEach(([tab, group]) => {
+      const fields = this.invalidTabAndFields.get(tab);
+      if (!fields) {
+        return;
+      }
+      fields.forEach((name) => {
+        if (!group?.get(name)?.invalid) {
+          fields.delete(name);
+        }
+      });
+      if (!fields.size) {
+        this.invalidTabAndFields.delete(tab);
+      }
+    });
+  }
+
   private bump(): void {
+    this.pruneInvalidTabs();
     this.revision.update((v) => v + 1);
   }
 
@@ -969,6 +1013,7 @@ export class WorklistRuleDefinitionEditorComponent
     value.Recipients.forEach((row) =>
       this.recipients.push(newRecipientRow(row.Recipient, row.EmailOption), { emitEvent: false })
     );
+    this.conditionTouchedPaths.set([]);
     this.conditions.set([...(record?.QualifyingConditions ?? [])]);
     this.loadedConditions = JSON.parse(JSON.stringify(record?.QualifyingConditions ?? [])) as SmarTrackRulesQualifyingConditions[];
     this.conditionsTouched = false;
@@ -1229,6 +1274,7 @@ export class WorklistRuleDefinitionEditorComponent
     }
     this.conditions.set([]);
     this.conditionDrafts.set([]);
+    this.conditionTouchedPaths.set([]);
     this.conditionsTouched = true;
     // The builder is rebuilt (or gone, for Indicator): its last validity report no longer applies.
     this.conditionsValid = true;
@@ -2040,8 +2086,11 @@ export class WorklistRuleDefinitionEditorComponent
       duplicated: this.duplicated(),
       settingsOpen: this.settingsOpen(),
       summaryOpen: this.summaryOpen(),
-      settingsTouched: SETTINGS_CONTROLS.filter((name) => !!this.settingsForm?.get(name)?.touched),
+      // Every touched / edited field, so an inline error already shown is still shown when the pill comes back.
+      touchedControls: touchedControlPaths(this.theForm),
       settingsDirty: SETTINGS_CONTROLS.filter((name) => !!this.settingsForm?.get(name)?.dirty),
+      conditionTouchedPaths: this.conditionTouchedPaths(),
+      headerSubmitted: this.headerSubmitted,
       activeTab: this.activeTab(),
       moduleUi: this.moduleUi(),
       secureInstructions: this.secureInstructions(),
@@ -2096,30 +2145,45 @@ export class WorklistRuleDefinitionEditorComponent
     rows.forEach((row) =>
       this.recipients.push(newRecipientRow(row.Recipient, (row.EmailOption as RuleFormValue['SendEmail']) ?? ''), { emitEvent: false })
     );
-    // Drafts first: the builder reads them when the restored conditions rebuild its tree.
+    // Drafts and touched fields first: the builder reads them when the restored conditions rebuild its tree.
     this.conditionDrafts.set(stored.conditionDrafts ?? []);
+    this.conditionTouchedPaths.set(stored.conditionTouchedPaths ?? []);
     this.loadedConditions = stored.loadedConditions ?? [];
     this.conditionsTouched = stored.conditionsTouched === true;
     this.conditions.set(stored.conditions ?? []);
     this.conditionsControlSync();
     this.lastModuleOid = Number((value.General?.Module as DictValue)?.OID) || 0;
     this.headerConfirmed.set(stored.headerConfirmed === true);
-    this.headerSubmitted = this.headerConfirmed();
+    // A blocked Confirm / Save on a header that never got confirmed still shows its errors.
+    this.headerSubmitted = stored.headerSubmitted === true || this.headerConfirmed();
     this.copied.set(stored.copied === true);
     this.copiedFrom.set(this.copied() ? `${stored.copiedFrom ?? ''}` : '');
     this.duplicated.set(stored.duplicated === true);
     const settingsOpen = stored.settingsOpen === true && this.headerConfirmed();
     this.settingsOpen.set(settingsOpen);
     this.summaryOpen.set(!settingsOpen && stored.summaryOpen === true);
-    this.restoredTab = stored.activeTab === WorklistRuleDefinitionTab.Assignee ? WorklistRuleDefinitionTab.Assignee : null;
-    if (this.restoredTab) {
-      this.activeTab.set(WorklistRuleDefinitionTab.Assignee);
-    }
+    const tab = this.tabToRestore(stored);
+    this.restoredTab = tab === WorklistRuleDefinitionTab.Assignee ? WorklistRuleDefinitionTab.Assignee : null;
+    this.activeTab.set(tab);
+    this.selectedTab = tab;
     this.syncSignals();
     this.updateFormValidity(this.theForm);
     this.commitHeader();
-    (stored.settingsTouched ?? []).forEach((name) => this.settingsForm.get(name)?.markAsTouched());
+    this.restoredTouched = stored.touchedControls ?? [];
+    markControlPathsTouched(this.theForm, this.restoredTouched);
     (stored.settingsDirty ?? []).forEach((name) => this.settingsForm.get(name)?.markAsDirty());
     this.endPatch();
+  }
+
+  /**
+   * The tab a restored pill lands on: the one it was left on, unless a blocked Save left errors only on another
+   * tab — then the first tab with errors (`invalidTabAndFields`, restored before this runs), as `processInvalidSave`.
+   */
+  private tabToRestore(stored: WorklistRuleDefinitionStorageEntity): WorklistRuleDefinitionTab {
+    const left = stored.activeTab === WorklistRuleDefinitionTab.Assignee ? WorklistRuleDefinitionTab.Assignee : WorklistRuleDefinitionTab.General;
+    if (!this.submittedInvalid || !this.isTabValid(left)) {
+      return left;
+    }
+    return [WorklistRuleDefinitionTab.General, WorklistRuleDefinitionTab.Assignee].find((tab) => !this.isTabValid(tab)) ?? left;
   }
 }

@@ -55,6 +55,16 @@
   color: var(--alloy-alias-color-text-subtle);
 }
 
+// Override of Alloy internals: the "Assign to" radio circle sits off-centre from its text, and the
+// label's top padding pushes the text below it (same fix as the Indicator Definition sidebar).
+:host ::ng-deep .wrd-assign-kind .sympl-radio {
+  align-items: center;
+}
+
+:host ::ng-deep .wrd-assign-kind .sympl-radio__label {
+  padding-top: 0;
+}
+
 .form-icon-wrapper {
   position: relative;
 }

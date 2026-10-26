@@ -113,6 +113,10 @@ export class SmarTrackDefinitionSidebarComponent implements OnInit, OnDestroy {
     if (settings && name === 'ReferenceDateVar' && control.hasError('required')) {
       return settings.referenceDateRequiredMessage;
     }
+    // Worklist Rule Definition shows the short "Required" on every required field (WRD_REQUIRED_MSG).
+    if (!settings && control.hasError('required')) {
+      return 'Required';
+    }
     return `${Utilities.validationError(control, label, true) || ''}`;
   }
 

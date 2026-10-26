@@ -22,7 +22,12 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { filter, take } from 'rxjs/operators';
 import { MidasFunctions, SmarTrackRulesQualifyingConditions } from 'projects/cm-midas-api';
-import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import {
+  markControlPathsTouched,
+  ModalResponseButton,
+  touchedControlPaths,
+  Utilities,
+} from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { LOGIC_TREE_HOST } from '../logic-tree/logic-tree-host';
 import { LogicTreeComponent } from '../logic-tree/logic-tree.component';
@@ -53,6 +58,8 @@ const LEAVE_CUSTOM_CANCEL = 'cancel';
   providers: [SmartrackLogicTreeHost, { provide: LOGIC_TREE_HOST, useExisting: SmartrackLogicTreeHost }],
   templateUrl: './smartrack-condition-builder.component.html',
   styleUrls: ['./smartrack-condition-builder.component.scss'],
+  // A field is marked touched on blur: re-read the touched state once the blur handlers have run.
+  host: { '(focusout)': 'onFocusOut()' },
 })
 export class SmartrackConditionBuilderComponent {
   /** The flat legacy rows. Written back on every edit. */
@@ -62,6 +69,11 @@ export class SmartrackConditionBuilderComponent {
    * the saved rows: a host that restores a pill stores it beside `conditions` and hands it back.
    */
   readonly drafts = model<Array<StElapsedDraft | null>>([]);
+  /**
+   * The condition fields the user has touched or edited (control paths in the tree), so their inline errors are still
+   * shown when a pill is restored. Like `drafts`, a host stores it beside `conditions`; it is applied on the first build only.
+   */
+  readonly touched = model<string[]>([]);
   readonly functionCode = input.required<MidasFunctions>();
   readonly readOnly = input<boolean>(false);
   /** A blocked save on the host: reveal held-back errors. */
@@ -113,6 +125,9 @@ export class SmartrackConditionBuilderComponent {
   private lastEmittedJson = '';
   private lastDraftsJson = '';
   private lastValid: boolean | null = null;
+  private lastTouchedJson = '';
+  /** `touched` is restored onto the first tree only; a later rebuild is new conditions from the host. */
+  private touchedRestored = false;
   private rootSubscription: Subscription | null = null;
 
   constructor() {
@@ -308,7 +323,7 @@ export class SmartrackConditionBuilderComponent {
     const applied = this.host.allLeaves(root).map((leaf, i): StElapsedDraft | null => {
       const draft = storedDrafts[i];
       if (draft && draft.oid > 0 && draft.oid === (leaf.get('Row')?.value?.Variable?.OID ?? 0)) {
-        this.host.setPendingDraft(leaf, draft.entry);
+        this.host.setPendingDraft(leaf, draft.entry, draft.touched);
         return draft;
       }
       return null;
@@ -317,6 +332,11 @@ export class SmartrackConditionBuilderComponent {
     if (this.lastDraftsJson !== JSON.stringify(storedDrafts)) {
       this.drafts.set(applied);
     }
+    if (!this.touchedRestored) {
+      this.touchedRestored = true;
+      markControlPathsTouched(root, untracked(() => this.touched()));
+    }
+    this.syncTouchedPaths(root);
     this.root.set(root);
     this.count.set(conditionCount(tree));
     this.lastEmittedJson = JSON.stringify(toFlat(tree));
@@ -348,12 +368,8 @@ export class SmartrackConditionBuilderComponent {
       this.logicMode.set((root?.get('LogicalOperator')?.value || ST_AND) as StLogicMode);
       tree.mode = this.logicMode();
     }
-    const drafts = this.host.readDrafts(root);
-    const draftsJson = JSON.stringify(drafts);
-    if (draftsJson !== this.lastDraftsJson) {
-      this.lastDraftsJson = draftsJson;
-      this.drafts.set(drafts);
-    }
+    this.syncDrafts(root);
+    this.syncTouchedPaths(root);
     const flat = toFlat(tree);
     const json = JSON.stringify(flat);
     this.reportValidity();
@@ -366,6 +382,35 @@ export class SmartrackConditionBuilderComponent {
     if (userEdit) {
       this.edited.emit();
     }
+  }
+
+  private syncDrafts(root: FormGroup): void {
+    const drafts = this.host.readDrafts(root);
+    const draftsJson = JSON.stringify(drafts);
+    if (draftsJson !== this.lastDraftsJson) {
+      this.lastDraftsJson = draftsJson;
+      this.drafts.set(drafts);
+    }
+  }
+
+  /** Writes `touched` from the tree; the draft rows are left out (they ride `drafts`, not the saved rows). */
+  private syncTouchedPaths(root: FormGroup): void {
+    const touched = touchedControlPaths(root, (control) => this.host.isDraft(control));
+    const json = JSON.stringify(touched);
+    if (json !== this.lastTouchedJson) {
+      this.lastTouchedJson = json;
+      this.touched.set(touched);
+    }
+  }
+
+  protected onFocusOut(): void {
+    queueMicrotask(() => {
+      const root = this.root();
+      if (root) {
+        this.syncDrafts(root);
+        this.syncTouchedPaths(root);
+      }
+    });
   }
 
   private revalidateLeaves(): void {

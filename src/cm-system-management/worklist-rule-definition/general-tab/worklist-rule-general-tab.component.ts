@@ -63,6 +63,8 @@ export class WorklistRuleGeneralTabComponent {
 
   readonly conditions = model<SmarTrackRulesQualifyingConditions[]>([]);
   readonly drafts = model<Array<StElapsedDraft | null>>([]);
+  /** The touched condition fields (`cm-st-condition-builder` `touched`), stored with the pill. */
+  readonly touched = model<string[]>([]);
 
   readonly monitorSelected = output<MonitorKey>();
   readonly moduleChanged = output<DictTerm | null>();
