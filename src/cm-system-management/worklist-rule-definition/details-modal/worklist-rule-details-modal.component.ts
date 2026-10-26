@@ -28,6 +28,7 @@ export class WorklistRuleDetailsModalComponent implements OnInit {
   showTitle = false;
   readOnly = false;
   errorFor: (name: string, label: string) => string = () => '';
+  nameBlur: () => void = () => undefined;
   save: () => Observable<boolean> = () => of(true);
 
   saved = false;

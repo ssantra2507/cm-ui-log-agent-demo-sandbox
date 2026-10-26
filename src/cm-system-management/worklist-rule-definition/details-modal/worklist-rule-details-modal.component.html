@@ -33,6 +33,7 @@
         [readonly]="readOnly"
         [cmclass]="errorFor('Name', 'Rule name') ? 'form-icon-field-invalid' : 'form-icon-field'"
         [attr.data-testid]="testIds.name"
+        (onblur)="nameBlur()"
       ></cm-text>
       @if (errorFor('Name', 'Rule name'); as err) {
         <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.nameError">{{ err }}</div>

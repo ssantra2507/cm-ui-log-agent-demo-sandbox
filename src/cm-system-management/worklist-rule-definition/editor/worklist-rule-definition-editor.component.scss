@@ -153,10 +153,11 @@
 }
 
 .wrd-body {
-  padding: 0;
+  padding: 1rem;
 }
 
-// The tabs fill the card (CF-031 SCSS note: Alloy tabs handle their own invalid styling).
-sympl-tabs {
+.wrd-tabs {
   display: block;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
 }

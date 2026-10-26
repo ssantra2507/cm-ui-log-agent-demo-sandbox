@@ -89,13 +89,12 @@ export interface SmarTrackHeaderDeps {
  * (STDF, Manual Entry modal) and Worklist / Rule Definition (STDW). The server calls are injected so each
  * screen keeps its own function-code-gated controller (CF-002).
  *
- * - **Name**: soft duplicate — Yes/No, No reverts (legacy `dicDesc_Validating`); or a hard block when
+ * - **Name**: soft duplicate — Yes/No, No clears the name (legacy `dicDesc_Validating`); or a hard block when
  *   `nameDuplicateBlocks` is set.
  * - **Code**: reserved pattern + duplicate are hard blocks; replacing the auto code cancels it.
  * - **Title**: duplicate is a hard block; blank is allowed unless `titleRequired`.
  *
- * The `last*` values are what a check last accepted (legacy `msDescText` & co.) — a revert target and a
- * re-check guard. The allocated code must be released on every abandon exit ({@link releaseAutoCode}) and
+ * The `last*` values are what a check last accepted (legacy `msDescText` & co.) — a re-check guard. The allocated code must be released on every abandon exit ({@link releaseAutoCode}) and
  * committed once saved ({@link commitAutoCode}); the host calls {@link dispose} on teardown.
  */
 export class SmarTrackDefinitionHeaderChecks implements SmarTrackHeaderState {
@@ -215,9 +214,10 @@ export class SmarTrackDefinitionHeaderChecks implements SmarTrackHeaderState {
     return this.checkName().pipe(
       switchMap((nameOk) => (nameOk ? this.checkCode() : of(false))),
       switchMap((codeOk) => (codeOk ? this.checkTitle() : of(false))),
-      map(() => {
+      map((checksOk) => {
         this.deps.header().updateValueAndValidity();
-        return this.deps.header().valid;
+        // A declined check (No on the duplicate-name prompt) stops here even if the header is valid.
+        return checksOk && this.deps.header().valid;
       })
     );
   }
@@ -263,7 +263,9 @@ export class SmarTrackDefinitionHeaderChecks implements SmarTrackHeaderState {
             this.allocateAutoCode();
           }
         } else {
-          control.setValue(this.lastName);
+          // No clears the name so the duplicate can't be saved.
+          this.lastName = '';
+          control.setValue('');
         }
         return accepted && !!this.lastName;
       })

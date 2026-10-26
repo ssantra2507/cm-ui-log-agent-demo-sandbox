@@ -136,6 +136,18 @@ describe('WorklistRuleDetailsModalComponent', () => {
     expect(component.saved).toBeFalse();
   });
 
+  it('runs the name leave-check when the name loses focus', () => {
+    setup();
+    component.nameBlur = jasmine.createSpy('nameBlur');
+    el(WorklistRuleDetailsModalTestIds.name).dispatchEvent(new Event('onblur'));
+    expect(component.nameBlur).toHaveBeenCalled();
+  });
+
+  it('has a no-op name leave-check by default', () => {
+    setup();
+    expect(() => el(WorklistRuleDetailsModalTestIds.name).dispatchEvent(new Event('onblur'))).not.toThrow();
+  });
+
   it('hides OK when read-only', () => {
     setup({ readOnly: true });
     expect(el(WorklistRuleDetailsModalTestIds.save)).toBeNull();

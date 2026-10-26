@@ -475,6 +475,37 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
         expect(c().committedHeader().Name).toBe('Falls renamed');
       });
 
+      it('flags a duplicate name inline on blur in the modal, without a prompt', () => {
+        c().openDetails();
+        api.isNameDuplicate.and.returnValue(of(true));
+        h('Name').setValue('Dup');
+        initialState.nameBlur();
+        expect(h('Name').errors).toEqual({ customPattern: WRD_MESSAGES.nameDuplicateBlock });
+        expect(initialState.errorFor('Name', 'Rule name')).toBeTruthy();
+        expect(shown.length).toBe(0);
+      });
+
+      it('Cancel drops a duplicate name flagged on blur in the modal', () => {
+        c().openDetails();
+        api.isNameDuplicate.and.returnValue(of(true));
+        h('Name').setValue('Dup');
+        initialState.nameBlur();
+        hidden.next();
+        expect(h('Name').value).toBe('Falls');
+        expect(h('Name').valid).toBeTrue();
+      });
+
+      it('Cancel after OK was blocked by a duplicate name leaves the restored name valid', async () => {
+        c().openDetails();
+        api.isNameDuplicate.and.returnValue(of(true));
+        h('Name').setValue('Dup');
+        expect(await firstValueFrom(initialState.save())).toBeFalse();
+        hidden.next();
+        expect(h('Name').value).toBe('Falls');
+        expect(h('Name').valid).toBeTrue();
+        expect(c().committedHeader().Name).toBe('Falls');
+      });
+
       it('opens only once at a time', () => {
         c().openDetails();
         c().openDetails();
