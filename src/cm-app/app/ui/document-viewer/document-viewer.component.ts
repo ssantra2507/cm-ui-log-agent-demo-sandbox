@@ -842,7 +842,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             return;
           }
           const chooserRef = this.modalService.show(DocumentListPopupComponent, {
-            class: 'document-list-modal',
+            class: 'modal-dialog-centered document-list-modal',
             backdrop: true,
             keyboard: true,
             initialState: {
@@ -1151,7 +1151,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
       // OPEN POPUP WITH FILTERED DOCUMENTS
       this.popupRef = this.modalService.show(DocumentListPopupComponent, {
-        class: 'document-list-modal',
+        class: 'modal-dialog-centered document-list-modal',
         backdrop: true,
         keyboard: true,
         initialState: {
