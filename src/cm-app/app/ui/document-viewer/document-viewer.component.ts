@@ -68,13 +68,10 @@ interface InFlightDocumentJobState {
   statusMessage: string;
 }
 
-function isInFlightDocumentJobState(value: unknown): value is InFlightDocumentJobState {
-  return (
-    !!value &&
-    typeof (value as InFlightDocumentJobState).jobId === 'string' &&
-    typeof (value as InFlightDocumentJobState).documentName === 'string'
-  );
-}
+const isInFlightDocumentJobState = (value: unknown): value is InFlightDocumentJobState =>
+  !!value &&
+  typeof (value as InFlightDocumentJobState).jobId === 'string' &&
+  typeof (value as InFlightDocumentJobState).documentName === 'string';
 
 @Component({
   selector: 'cm-app-document-viewer',
