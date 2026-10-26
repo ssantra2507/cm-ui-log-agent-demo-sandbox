@@ -47,7 +47,9 @@ export const openTermLookup = (
   const emptyData: DictLookupResults = { Title: title, Results: [], ColumnHeaders: [], PageCount: 1 };
   const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
     {
-      ...(emptyResults ? { localDataSearch: true, data: emptyData } : { dictionary: spec.dictionary, filter: spec.filter }),
+      ...(emptyResults
+        ? { localDataSearch: true, data: emptyData }
+        : { dictionary: spec.dictionary, filter: spec.filter, functionCode: spec.functionCode }),
       title,
       lookuptitle: title,
       fieldLabelText: fieldLabel,

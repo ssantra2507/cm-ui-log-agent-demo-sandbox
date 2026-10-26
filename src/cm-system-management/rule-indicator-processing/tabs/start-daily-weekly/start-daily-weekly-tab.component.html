@@ -39,7 +39,14 @@
             <label class="form-check-label lh-lg pt-0 ps-2" for="rip-start-weekly">{{ labels.weekly }}</label>
           </div>
           <div class="d-flex align-items-center gap-2 ps-4">
-            <label class="rip-start__months-label p-0" [ngClass]="monthsBackError() ? 'mb-3' : 'mb-0'" for="rip-start-months-back">{{ labels.monthsBack }}</label>
+            <label
+              class="rip-start__months-label fw-normal p-0"
+              [ngClass]="monthsBackError() ? 'mb-3' : 'mb-0'"
+              [class.opacity-50]="jobType() === 'D'"
+              [class.opacity-100]="jobType() === 'W'"
+              for="rip-start-months-back"
+              >{{ labels.monthsBack }}</label
+            >
             <div class="rip-start__months form-icon-wrapper">
               <cm-text
                 id="rip-start-months-back"

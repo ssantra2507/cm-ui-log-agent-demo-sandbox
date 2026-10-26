@@ -44,9 +44,16 @@ export class SettingsPanelComponent {
     return this.form?.get('IndicatorRestrictions') as UntypedFormArray;
   }
 
+  /** Whether this panel has an unresolved inline error — the editor shell's own Settings toggle button
+   *  (`toggleSettings`) checks this too, so re-clicking it can't close over an error the header X is
+   *  already refusing to close over (AB#1783045). */
+  public hasErrors(): boolean {
+    return !!(this.restrictions?.invalid || this.form?.get('Comments')?.invalid);
+  }
+
   /** Apply is refused while a restriction row is a duplicate — the error is already on screen. */
   protected onApply(): void {
-    if (this.restrictions?.invalid || this.form?.get('Comments')?.invalid) {
+    if (this.hasErrors()) {
       this.restrictions?.markAllAsTouched();
       return;
     }
@@ -55,7 +62,7 @@ export class SettingsPanelComponent {
 
   /** The header X must not close over an unresolved inline error (AB#1783045) — same gate as {@link onApply}. */
   protected onClose(): void {
-    if (this.restrictions?.invalid || this.form?.get('Comments')?.invalid) {
+    if (this.hasErrors()) {
       this.restrictions?.markAllAsTouched();
       this.form?.get('Comments')?.markAsTouched();
       return;

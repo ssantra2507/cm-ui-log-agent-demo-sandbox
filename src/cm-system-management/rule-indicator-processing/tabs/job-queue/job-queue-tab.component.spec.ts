@@ -7,6 +7,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
   RuleIndicatorProcessingApiService,
@@ -32,6 +33,7 @@ describe('JobQueueTabComponent (T9)', () => {
   let queue: SmarTrackProcessing;
   let lookupResult: { OID: number; Code: string; Name: string }[];
   let lookupClosedByX: boolean;
+  let dictionaryService: jasmine.SpyObj<DictionaryService>;
 
   const term = (oid: number) => ({ OID: oid, Code: `C${oid}`, Name: `Term ${oid}` });
 
@@ -74,6 +76,8 @@ describe('JobQueueTabComponent (T9)', () => {
       return { content: {}, onHidden: of(undefined) };
     }) as never);
     toast = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+    dictionaryService = jasmine.createSpyObj('DictionaryService', ['getDictionary']);
+    dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [], ColumnHeaders: [], PageCount: 1 }));
 
     TestBed.configureTestingModule({
       imports: [JobQueueTabComponent],
@@ -82,6 +86,7 @@ describe('JobQueueTabComponent (T9)', () => {
         RuleIndicatorProcessingService,
         { provide: RuleIndicatorProcessingApiService, useValue: api },
         { provide: CoreService, useValue: jasmine.createSpyObj('CoreService', ['getSiteParameter']) },
+        { provide: DictionaryService, useValue: dictionaryService },
         { provide: BsModalService, useValue: modalService },
         { provide: ToastNotificationService, useValue: toast },
       ],
@@ -380,6 +385,25 @@ describe('JobQueueTabComponent (T9)', () => {
       expect(api.loadRules.calls.count()).toBe(callsBefore);
       expect(dialogs.some((d) => d.includes('is already queued to run tonight for all records'))).toBeTrue();
       expect(names('RunTonight')).toEqual(['I']);
+    });
+  });
+
+  describe('dictDataFor', () => {
+    it('fetches the current option/grid-index LOOKUP_SPECS dictionary via the service', (done) => {
+      create({ active: true });
+      dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [term(9)], ColumnHeaders: [], PageCount: 1 }));
+      component.dictDataFor(0).subscribe((result) => {
+        expect(dictionaryService.getDictionary).toHaveBeenCalledWith('WorklistRules', jasmine.objectContaining({ PageSize: 5000 }), false);
+        expect((result.Results as { Results: unknown }).Results).toEqual([term(9)]);
+        done();
+      });
+    });
+
+    it('passes emptyLookup through for Indicator-based Rules, same as + Add (never calls the server)', () => {
+      create({ active: true });
+      component.selectOption('IndicatorBased');
+      component.dictDataFor(0).subscribe();
+      expect(dictionaryService.getDictionary).not.toHaveBeenCalled();
     });
   });
 

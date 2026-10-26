@@ -1,13 +1,14 @@
 <div class="ipd-panel">
   <div class="ipd-panel__header d-flex align-items-center">
     <h3 class="ipd-panel__title mb-0">Display properties</h3>
-    <sympl-icon-button
-      class="ms-auto"
-      icon="si-x"
+    <sympl-icon
+      class="ms-auto cursor-pointer"
+      role="button"
+      name="si-x"
       size="sm"
       aria-label="Close display properties"
       (click)="onClose()"
-    ></sympl-icon-button>
+    ></sympl-icon>
   </div>
 
   <div class="ipd-panel__content" [formGroup]="form">

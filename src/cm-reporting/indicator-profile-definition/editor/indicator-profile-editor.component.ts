@@ -190,6 +190,10 @@ export class IndicatorProfileEditorComponent
 
   /** Only present while `openPanel() === 'crosstab-list'` — used to check its local free-text error state on close. */
   @ViewChild(CrosstabGridComponent) private crosstabGrid?: CrosstabGridComponent;
+  /** Only present while `openPanel() === 'settings'` — used to check its inline error state on toggle (AB#1783045). */
+  @ViewChild(SettingsPanelComponent) private settingsPanel?: SettingsPanelComponent;
+  /** Only present while `openPanel() === 'properties'` — used to check its inline error state on toggle (AB#1783045). */
+  @ViewChild(DisplayPropertiesPanelComponent) private displayPropertiesPanel?: DisplayPropertiesPanelComponent;
 
   protected readonly readOnly = signal(false);
   /**
@@ -201,20 +205,8 @@ export class IndicatorProfileEditorComponent
   protected readonly headerConfirmed = signal(true);
   /** Copy From picked in the *inline* (unconfirmed) header — applied on Confirm, not on pick. */
   protected readonly copyFromDraft = signal<DictTerm | null>(null);
-  /**
-   * The *inline* (unconfirmed) header's own `Code` editability. `Code` is editable, not permanently read-only
-   * (`MaintenanceBaseForm.vb:479` — unconditionally made writable once a description exists, for both new and
-   * existing records, as long as the form isn't read-only). The ONE case legacy keeps it locked is a live Copy
-   * From pick (`dicCopyFrom_Validated`, `:1476-1479`, "can edit entire form except Code" while a source is being
-   * copied in) — the inline header's own draft, or the route's `copyFromOID` for a Duplicate launched before
-   * Confirm (this template branch only renders pre-Confirm, so `copyFromOID` reading stale after Confirm is
-   * moot). The confirmed/compact header's own re-edit path is `profile-detail-modal`'s own `codeEditable()`.
-   */
-  protected readonly codeEditable = computed(() => {
-    this.formTick();
-    const hasName = !!`${this.theForm?.get('Name')?.value ?? ''}`.trim();
-    return hasName && !this.readOnly() && !this.copyFromDraft()?.OID && this.copyFromOID === 0;
-  });
+  /** Code is always editable unless the form is read-only — its validators (required, characters, duplicate) guard it. */
+  protected readonly codeEditable = computed(() => !this.readOnly());
   // `cm-dictionary`'s own `[dictionary]` input is the DictionaryEnum KEY name (CommonDictionaryComponent does
   // `dictionaryList[this.dictionary]`, i.e. `DictionaryEnum['IndicatorProfiles']`, to resolve the actual
   // `IndicatorProfiles_137` string the server needs) — passing `DictionaryEnum.IndicatorProfiles` itself hands
@@ -277,6 +269,28 @@ export class IndicatorProfileEditorComponent
     this.formTick();
     return !!this.theForm?.get('Code')?.invalid;
   });
+  protected readonly titleInvalid = computed(() => {
+    this.formTick();
+    return !!this.theForm?.get('ProfileTitle')?.invalid;
+  });
+
+  /** Special-character errors show while typing; Required still waits for a Confirm attempt. */
+  protected showHeaderError(field: 'Name' | 'Code' | 'ProfileTitle'): boolean {
+    this.formTick();
+    const ctrl = this.theForm?.get(field);
+    return !!ctrl?.hasError('invalidCacheCharacters') || (!!ctrl?.invalid && this.submittedInvalid);
+  }
+
+  protected headerFieldError(field: 'Name' | 'Code' | 'ProfileTitle'): string {
+    const errors = this.theForm?.get(field)?.errors;
+    if (errors?.required) {
+      return 'Required';
+    }
+    if (errors?.invalidCacheCharacters) {
+      return `Cannot contain ${errors.invalidCacheCharacters}`;
+    }
+    return '';
+  }
 
   /**
    * AB#1783026: whether the Code control's *current* value is actually flagged as a duplicate —
@@ -548,11 +562,12 @@ export class IndicatorProfileEditorComponent
         Name: profile?.Name ?? '',
         Code: profile?.Code ?? '',
         ProfileTitle: profile?.ProfileTitle ?? '',
-        // Strip \r (Windows CRLF → LF so maxlength counts match what the user sees) and the
+        // Strip \r (Windows CRLF → LF so maxlength counts match what the user sees), any trailing
+        // newline returned on reload, and the
         // leading chr(4) IRIS prepends for secure comments — same operation as prepCommentForSave
         // on the save path, applied here on load so the counter and validator agree on length.
         Comments: ((s: string) => s.charCodeAt(0) === 4 ? s.substring(1) : s)(
-          (profile?.Comments ?? '').replace(/\r/g, '')
+          (profile?.Comments ?? '').replace(/\r/g, '').replace(/\n+$/, '')
         ),
         ShowConfidentialityStatement: profile?.ShowConfidentialityStatement === true,
       },
@@ -608,7 +623,12 @@ export class IndicatorProfileEditorComponent
 
     this.initializePageTracking();
 
-    this.subSink.sink = this.theForm.valueChanges.subscribe(() => this.formTick.update((n) => n + 1));
+    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
+      this.formTick.update((n) => n + 1);
+      if (this.indicatorArrayError() && this.hasRealIndicator()) {
+        this.indicatorArrayError.set('');
+      }
+    });
 
     // `txtCode_Validated` (`MaintenanceBaseForm.vb:542-554`): editing Code away from the auto-assigned value
     // frees that reservation server-side. Legacy's own comment calls repeated cancels harmless ("does not
@@ -1365,11 +1385,16 @@ export class IndicatorProfileEditorComponent
   // Panels
   // ---------------------------------------------------------------------------
 
+  /** The Settings toolbar button toggles the panel — but must not close it over an unresolved inline
+   *  error (AB#1783045), same gate as the panel's own header X ({@link SettingsPanelComponent.onClose}). */
   protected toggleSettings(): void {
     if (!this.headerConfirmed()) {
       return;
     }
     if (this.openPanel() === 'settings') {
+      if (this.settingsPanel?.hasErrors()) {
+        return;
+      }
       this.closePanel();
       return;
     }
@@ -1377,13 +1402,18 @@ export class IndicatorProfileEditorComponent
     this.openPanel.set('settings');
   }
 
-  /** Row click on an indicator — opens its Display properties. Clicking the same row again closes it. */
+  /** Row click on an indicator — opens its Display properties. Clicking the same row again closes it, unless
+   *  that panel has an unresolved inline error (AB#1783045), same gate as its own header X
+   *  ({@link DisplayPropertiesPanelComponent.onClose}). */
   protected openDisplayProperties(index: number): void {
     const row = this.indicators.at(index) as UntypedFormGroup;
     if (!row) {
       return;
     }
     if (this.openPanel() === 'properties' && this.panelRow() === row) {
+      if (this.displayPropertiesPanel?.hasErrors()) {
+        return;
+      }
       this.closePanel();
       return;
     }
@@ -1399,7 +1429,8 @@ export class IndicatorProfileEditorComponent
    */
   protected openCrosstabVariablesList(): void {
     if (this.openPanel() === 'crosstab-list') {
-      this.closePanel();
+      // Same gate as the panel's own header X ({@link closeCrosstabList}) — AB#1783045.
+      this.closeCrosstabList();
       return;
     }
     this.panelRow.set(null);
@@ -1525,8 +1556,10 @@ export class IndicatorProfileEditorComponent
     if (this.codeCheckInFlight()) {
       return;
     }
-    if (this.theForm.get('Name')?.invalid) {
-      this.theForm.get('Name')?.markAsTouched();
+    const headerFields = ['Name', 'Code', 'ProfileTitle'].map((f) => this.theForm.get(f));
+    const charsInvalid = headerFields.some((c) => c?.hasError('invalidCacheCharacters'));
+    if (this.theForm.get('Name')?.invalid || this.titleInvalid() || charsInvalid) {
+      headerFields.forEach((c) => c?.markAsTouched());
       this.submittedInvalid = true;
       this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       this.cd?.detectChanges();
@@ -1722,6 +1755,10 @@ export class IndicatorProfileEditorComponent
     if (result.code !== this.theForm.get('Code')?.value) {
       this.theForm.get('Code')?.setValue(result.code);
       this.theForm.get('Code')?.markAsDirty();
+      // After setValue, so any older reservation is released first; the editor then owns the dialog's one.
+      if (result.reservedCode) {
+        this.reservedCode = result.reservedCode;
+      }
     }
   }
 
@@ -1854,6 +1891,10 @@ export class IndicatorProfileEditorComponent
     if (!this.indicators.controls.some((row) => this.rowHasContent(row))) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('noIndicators');
+      // An empty grid gets only the inline message; added (but empty) rows also get the toast.
+      if (this.indicators.length > 0) {
+        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      }
       return;
     }
 
@@ -1877,17 +1918,10 @@ export class IndicatorProfileEditorComponent
       return;
     }
 
-    const realIndicators = this.indicators.controls.filter(
-      (row) => row.get('__isLabel')?.value !== true && Number(row.get('Indicator')?.value?.OID ?? 0) > 0
-    );
-    if (!realIndicators.length) {
+    if (!this.hasRealIndicator()) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('labelsOnly');
-      this.toastService.genericToast(
-        'Cannot Save Form',
-        'Only labels have been entered in the profile. At least one indicator must be entered.',
-        'error'
-      );
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       return;
     }
 
@@ -2126,6 +2160,12 @@ export class IndicatorProfileEditorComponent
     return payload;
   }
 
+  private hasRealIndicator(): boolean {
+    return (this.indicators?.controls ?? []).some(
+      (row) => row.get('__isLabel')?.value !== true && Number(row.get('Indicator')?.value?.OID ?? 0) > 0
+    );
+  }
+
   private rowHasContent(row: AbstractControl): boolean {
     return row.get('__isLabel')?.value === true
       ? `${row.get('LabelText')?.value ?? ''}`.trim() !== ''
@@ -2314,6 +2354,7 @@ export class IndicatorProfileEditorComponent
       secureComments: this.secureComments,
       secureOverride: this.secureOverride,
       headerConfirmed: this.headerConfirmed(),
+      indicatorArrayError: this.indicatorArrayError(),
     } as IndicatorProfileDefinitionStorageEntity;
   }
 
@@ -2341,6 +2382,9 @@ export class IndicatorProfileEditorComponent
     }
     if (typeof stored.headerConfirmed === 'boolean') {
       this.headerConfirmed.set(stored.headerConfirmed);
+    }
+    if (stored.indicatorArrayError === 'noIndicators' || stored.indicatorArrayError === 'labelsOnly') {
+      this.indicatorArrayError.set(stored.indicatorArrayError);
     }
     if (this.loaded) {
       this.patchForm(stored.formValue);

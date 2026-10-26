@@ -375,6 +375,28 @@ describe('CrosstabGridComponent', () => {
       expect(component['freeTextError'](term(1))).toBe('Duplicate entries found');
     });
 
+    it('should clear duplicate error when input value changes to a non-duplicate value', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['Existing'] })]);
+      const control = component['getFreeTextControl'](term(1));
+      control.setValue('existing');
+      component['addFreeTextValue'](term(1));
+      expect(component['freeTextError'](term(1))).toBe('Duplicate entries found');
+      // Change to a different non-duplicate value
+      control.setValue('Different Value');
+      expect(component['freeTextError'](term(1))).toBe('');
+    });
+
+    it('should clear duplicate error when input is cleared', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['Existing'] })]);
+      const control = component['getFreeTextControl'](term(1));
+      control.setValue('existing');
+      component['addFreeTextValue'](term(1));
+      expect(component['freeTextError'](term(1))).toBe('Duplicate entries found');
+      // Clear the input
+      control.setValue('');
+      expect(component['freeTextError'](term(1))).toBe('');
+    });
+
     it('should clear a prior error once a valid value is added', () => {
       component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['Existing'] })]);
       component['getFreeTextControl'](term(1)).setValue('existing');

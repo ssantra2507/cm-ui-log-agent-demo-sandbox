@@ -10,7 +10,15 @@ import { DictRef } from '../models/rule-indicator-processing-tab';
 import { DELETE_GRIDS } from '../models/rule-indicator-processing.constants';
 import { SelectionFailure } from '../models/rule-indicator-processing.validation';
 import { buildTermArray, TermRowArray } from '../shared/term-grid/term-row-form';
-import { addLookedUpTerms, AddTermsContext, RIP_CHECK_TITLE, screenTerms, surfaceSelectionFailure, SurfaceFailureContext, touchAllRows } from './tab-actions';
+import {
+  addLookedUpTerms,
+  AddTermsContext,
+  RIP_CHECK_TITLE,
+  screenTerms,
+  surfaceSelectionFailure,
+  SurfaceFailureContext,
+  touchAllRows,
+} from './tab-actions';
 
 describe('tab-actions (T12)', () => {
   let cv: CMValidators;
@@ -182,14 +190,14 @@ describe('tab-actions (T12)', () => {
       expect(modalService.show).not.toHaveBeenCalled();
     });
 
-    it('still opens the lookup and dirties every row inline when the array is already invalid', () => {
+    it('opens the lookup without dirtying existing rows when the array is already invalid (user feedback — clicking Add should not reveal errors)', () => {
       const array = buildTermArray(cv, 'date', [{ term: term(1), start: '', end: '04/01/2026', monthsBack: '' }]);
       lookupResult = [];
       addLookedUpTerms(ctxFor(array));
       expect(modalService.show).toHaveBeenCalled();
       const row = array.at(0);
-      expect(row.controls.start.touched).toBeTrue();
-      expect(row.controls.start.dirty).toBeTrue();
+      expect(row.controls.start.touched).toBeFalse();
+      expect(row.controls.start.dirty).toBeFalse();
     });
 
     it('adds nothing when the lookup resolves with no terms (closed by X)', () => {
@@ -234,6 +242,7 @@ describe('tab-actions (T12)', () => {
         expect(row.controls.start.dirty).toBeTrue();
         expect(row.controls.end.dirty).toBeTrue();
         expect(row.controls.monthsBack.dirty).toBeTrue();
+        expect(row.controls.term.dirty).toBeTrue();
       }
     });
   });

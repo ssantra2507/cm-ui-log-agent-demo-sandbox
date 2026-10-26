@@ -316,14 +316,14 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       const process = emptyProcessState('Focus');
       process.rowsByOption.Focus = [{ term: { OID: 2, Code: 'F', Name: 'F' }, start: '02/01/2026', end: '02/28/2026', monthsBack: '' }];
       component.onProcessStateChange(process);
-      component.onStartStateChange({ jobType: 'W', monthsBack: '4' });
+      component.onStartStateChange({ jobType: 'W', monthsBack: '4', monthsBackSubmitted: false });
       const stored = (component as unknown as { getDataToStore(): RuleIndicatorProcessingStorageEntity }).getDataToStore();
 
       create();
       (component as unknown as { assignDataFromStorage(s: RuleIndicatorProcessingStorageEntity): void }).assignDataFromStorage(stored);
       expect(component.restoredProcessState.selectedOption).toBe('Focus');
       expect(component.restoredProcessState.rowsByOption.Focus.length).toBe(1);
-      expect(component.restoredStartState).toEqual({ jobType: 'W', monthsBack: '4' });
+      expect(component.restoredStartState).toEqual({ jobType: 'W', monthsBack: '4', monthsBackSubmitted: false });
     });
 
     it('rejects a stored tab the user cannot see (STP-only user, stored Delete Entries)', () => {
@@ -342,7 +342,7 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
         theData: { OID: 0, start: { jobType: 'Z', monthsBack: '77' }, deleteEntries: { selectedOption: 'Bad', rowsByOption: { Focus: [{ OID: 'x' }] } } },
         activeTabId: 'Nope',
       });
-      expect(component.restoredStartState).toEqual({ jobType: 'D', monthsBack: '' });
+      expect(component.restoredStartState).toEqual({ jobType: 'D', monthsBack: '', monthsBackSubmitted: false });
       expect(component.restoredDeleteState.selectedOption).toBe('Worklists');
       expect(component.restoredDeleteState.rowsByOption.Focus).toEqual([]);
     });
@@ -361,7 +361,7 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
 
     it('counts Modify edits and Delete rows but never the Start tab', () => {
       create();
-      component.onStartStateChange({ jobType: 'W', monthsBack: '3' });
+      component.onStartStateChange({ jobType: 'W', monthsBack: '3', monthsBackSubmitted: false });
       expect(component.isDirty).toBeFalse();
       const queue = emptyJobQueueState();
       queue.editedOptions = ['Focus'];
@@ -498,14 +498,16 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       expect(ripService.clearCaches).toHaveBeenCalled();
     });
 
-    it('names the one dirty tab in the base Unsaved-Changes modal', () => {
+    it('does not name the tab in the base Unsaved-Changes modal when only one tab is dirty (user feedback — the tab is already the one on screen)', () => {
       create();
       const process = emptyProcessState();
       process.indicatorRows = [{ term: { OID: 4, Code: '', Name: 'I' }, start: '', end: '', monthsBack: '' }];
       component.onProcessStateChange(process);
       component.onCancel();
       const options = modalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
-      expect(options.initialState.message).toContain('Process');
+      expect(options.initialState.message).not.toContain('Process');
+      expect(options.initialState.message).not.toContain('You have unsaved changes.');
+      expect(options.initialState.message).toContain('Would you like to save your changes before closing this page?');
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
@@ -532,6 +534,67 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       create();
       pillCloseEvent.next({ id: 0 });
       expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('still shows the Unsaved-Changes modal when the dirty tab is already showing a warning (user feedback — focusTab() alone is a no-op on the already-active tab, so Cancel used to do nothing)', () => {
+      create(); // defaults to the Process tab active (per the "tab/code mapping" suite below)
+      spyOn(component as never, 'processTab').and.returnValue({
+        hasValidationError: () => true,
+        revealErrors: () => undefined,
+      } as never);
+      const process = emptyProcessState();
+      process.rowsByOption.Worklists = [{ term: { OID: 1, Code: '', Name: 'W' }, start: '', end: '', monthsBack: '' }];
+      component.onProcessStateChange(process);
+      component.onCancel();
+      expect(modalService.show).toHaveBeenCalled();
+      const [type, options] = modalService.show.calls.mostRecent().args as [unknown, { initialState: { message: string } }];
+      expect(type).toBe(MessageComponent);
+      expect(options.initialState.message).not.toContain('Process');
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('Save Changes submits nothing and does not close the pill while a dirty tab is still invalid', () => {
+      create();
+      const submitDirect = jasmine.createSpy('submitDirect');
+      spyOn(component as never, 'processTab').and.returnValue({
+        hasValidationError: () => true,
+        revealErrors: () => undefined,
+        submitDirect,
+      } as never);
+      modalService.show.and.returnValue({
+        content: { formsaved: true, value: 'save' },
+        hide: () => undefined,
+        onHidden: of(undefined),
+      } as unknown as BsModalRef);
+      const process = emptyProcessState();
+      process.rowsByOption.Worklists = [{ term: { OID: 1, Code: '', Name: 'W' }, start: '', end: '', monthsBack: '' }];
+      component.onProcessStateChange(process);
+      component.onCancel();
+      expect(submitDirect).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(ripService.clearCaches).not.toHaveBeenCalled();
+    });
+
+    it('Save Changes submits every dirty tab and closes the pill once every dirty tab is valid', () => {
+      create();
+      const submitDirect = jasmine.createSpy('submitDirect').and.callFake(() => component.onTabSettled());
+      spyOn(component as never, 'processTab').and.returnValue({
+        hasValidationError: () => false,
+        revealErrors: () => undefined,
+        submitDirect,
+      } as never);
+      modalService.show.and.returnValue({
+        content: { formsaved: true, value: 'save' },
+        hide: () => undefined,
+        onHidden: of(undefined),
+      } as unknown as BsModalRef);
+      const process = emptyProcessState();
+      process.rowsByOption.Worklists = [{ term: { OID: 1, Code: '', Name: 'W' }, start: '', end: '', monthsBack: '' }];
+      component.onProcessStateChange(process);
+      component.onCancel();
+      expect(submitDirect).toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
+      expect(ripService.clearCaches).toHaveBeenCalled();
     });
   });
 

@@ -31,12 +31,12 @@
                   formControlName="Name"
                   [maxlength]="50"
                   placeholder="Profile name"
-                  [cmclass]="nameInvalid() && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [cmclass]="showHeaderError('Name') ? 'form-icon-field-invalid' : 'form-icon-field'"
                   (onblur)="onDescriptionBlur()"
                 ></cm-text>
                 <div class="d-flex justify-content-between align-items-baseline ipd-inline-header__counter-row">
-                  @if (nameInvalid() && submittedInvalid) {
-                  <span class="text-invalid ipd-inline-header__error">Required</span>
+                  @if (showHeaderError('Name')) {
+                  <span class="text-invalid ipd-inline-header__error">{{ headerFieldError('Name') }}</span>
                   } @else {
                   <span></span>
                   }
@@ -57,7 +57,7 @@
                   [maxlength]="15"
                   [readonly]="!codeEditable()"
                   [cmclass]="
-                    (codeInvalid() && submittedInvalid) || codeHasDuplicateError()
+                    showHeaderError('Code') || codeHasDuplicateError()
                       ? 'form-icon-field-invalid'
                       : 'form-icon-field'
                   "
@@ -71,8 +71,8 @@
                      different, valid Code back from the "Indicator profile detail" modal's own Apply. -->
                 @if (codeHasDuplicateError()) {
                 <span class="text-invalid d-block ipd-inline-header__error">Code already exists</span>
-                } @else if (codeInvalid() && submittedInvalid) {
-                <span class="text-invalid d-block ipd-inline-header__error">Required</span>
+                } @else if (showHeaderError('Code')) {
+                <span class="text-invalid d-block ipd-inline-header__error">{{ headerFieldError('Code') }}</span>
                 }
               </div>
               <div class="d-flex flex-column ipd-inline-header__divider-wrap">
@@ -88,8 +88,16 @@
                   formControlName="ProfileTitle"
                   [maxlength]="60"
                   placeholder="Title shown on reports"
+                  [cmclass]="showHeaderError('ProfileTitle') ? 'form-icon-field-invalid' : 'form-icon-field'"
                 ></cm-text>
-                <span class="ipd-inline-header__counter">{{ profileTitleLength() }}/60</span>
+                <div class="d-flex justify-content-between align-items-baseline ipd-inline-header__counter-row">
+                  @if (showHeaderError('ProfileTitle')) {
+                  <span class="text-invalid ipd-inline-header__error">{{ headerFieldError('ProfileTitle') }}</span>
+                  } @else {
+                  <span></span>
+                  }
+                  <span class="ipd-inline-header__counter">{{ profileTitleLength() }}/60</span>
+                </div>
               </div>
               <div class="d-flex flex-column ipd-inline-header__divider-wrap">
                 <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
@@ -146,8 +154,11 @@
                 (click)="openHelp()"
               ></sympl-tertiary-button>
               <span class="ipd-tool-sep" aria-hidden="true"></span>
-              <sympl-tertiary-button text="Delete" class="mirror-sympl-tools-menu ipd-delete-tool" [disabled]="true">
-                <sympl-icon name="si-trash-2" color="critical" aria-label="critical"></sympl-icon
+              <sympl-tertiary-button
+                icon="si-trash-2"
+                text="Delete"
+                class="mirror-sympl-tools-menu"
+                [disabled]="true"
               ></sympl-tertiary-button>
               <span class="ipd-tool-sep" aria-hidden="true"></span>
               <sympl-tertiary-button
@@ -200,12 +211,11 @@
                      pre-save state and a lock-driven read-only toggle. -->
                 <span class="ipd-tool-sep" aria-hidden="true"></span>
                 <sympl-tertiary-button
+                  icon="si-trash-2"
                   text="Delete"
-                  class="mirror-sympl-tools-menu ipd-delete-tool"
+                  class="mirror-sympl-tools-menu"
                   [disabled]="!showDeleteButton()"
                   (click)="deleteProfile()"
-                >
-                  <sympl-icon name="si-trash-2" color="critical" aria-label="critical"></sympl-icon
                 ></sympl-tertiary-button>
                 <span class="ipd-tool-sep" aria-hidden="true"></span>
                 <sympl-tertiary-button
@@ -339,7 +349,7 @@
       <div class="ipd-crosstab-list-panel">
         <div class="d-flex align-items-center justify-content-between ipd-crosstab-list-panel__header">
           <span class="ipd-crosstab-list-panel__title">Crosstab variables</span>
-          <button type="button" class="btn-close" aria-label="Close" (click)="closeCrosstabList()"></button>
+          <sympl-icon class="cursor-pointer" name="si-x" size="sm" role="button" aria-label="Close crosstab variables" (click)="closeCrosstabList()"></sympl-icon>
         </div>
         <sympl-separator type="horizontal"></sympl-separator>
         <cm-crosstab-grid

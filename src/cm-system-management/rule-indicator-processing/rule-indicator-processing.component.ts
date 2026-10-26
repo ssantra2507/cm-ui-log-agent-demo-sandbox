@@ -815,20 +815,25 @@ export class RuleIndicatorProcessingComponent
   private closingAfterSequentialSave = false;
 
   /**
-   * The one gate every close goes through (footer Cancel, pill X — CF-005 — both route here). First,
-   * **validate every dirty tab**: reveal real errors (`revealErrors()`) and, if any tab is still showing
-   * one, navigate to it and stop — same `hasTabWarning()`/`focusTab()` convention used everywhere else on
-   * this page; no modal for this step, the warning icon + the field's own inline error is the message.
-   * No tab dirty just closes immediately (`leavePage` → `cleanupPage`, nothing to ask about). Once every
-   * dirty tab is confirmed valid, shows this shell's own Unsaved-Changes modal (`openRipDialog`, the same
+   * The one gate every close goes through (footer Cancel, pill X — CF-005 — both route here). Does NOT
+   * reveal inline errors when opening the modal (user feedback — showing errors when clicking Cancel/Close
+   * was disruptive). No tab dirty just closes immediately (`leavePage` → `cleanupPage`, nothing to ask
+   * about). Otherwise this shell's own Unsaved-Changes modal (`openRipDialog`, the same
    * `MessageComponent`/button shape System Security's reference and this page's own `sectionSwitchMessage`
-   * dialog both use) naming every changed tab, with **Cancel / Discard Changes / Save Changes**: **Save
-   * Changes** calls `submitAllTabsDirect()` (submits every changed tab's API, no per-tab confirm, then
-   * closes); **Discard Changes** calls `discardAllTabsDirect()` (clears every changed tab's drafts with
-   * **no** API call at all, then closes — user feedback explicitly reversed an earlier instruction that
-   * Discard should also submit); **Cancel** (or a dismiss) just closes the dialog, nothing changes. This
-   * is why the base `ModuleComponent.cancelForm()` modal isn't reused here even though its button shape
-   * matches — this page's own Save/Discard button bodies both diverge from its hard-coded behaviour.
+   * dialog both use) always shows, naming every changed tab — invalid or not — with **Cancel / Discard
+   * Changes / Save Changes**:
+   *
+   * - **Cancel** (or a dismiss) just closes the dialog, nothing changes.
+   * - **Discard Changes** calls `discardAllTabsDirect()` (clears every changed tab's drafts, invalid ones
+   *   included, with **no** API call at all, then closes — user feedback explicitly reversed an earlier
+   *   instruction that Discard should also submit).
+   * - **Save Changes** reveals errors on all dirty tabs, finds the first invalid tab, and switches to it.
+   *   If any tab is invalid, submission is blocked and the pill stays open so the user can see and fix
+   *   errors. Only once every dirty tab is valid does it call `submitAllTabsDirt()` (submits every
+   *   changed tab's API, no per-tab confirm, then closes).
+   *
+   * This is why the base `ModuleComponent.cancelForm()` modal isn't reused here even though its button
+   * shape matches — this page's own Save/Discard button bodies both diverge from its hard-coded behaviour.
    */
   private closeShell(closeDirtyForm: boolean): void {
     if (closeDirtyForm) {
@@ -836,12 +841,6 @@ export class RuleIndicatorProcessingComponent
       return;
     }
     const dirty = this.dirtyTabIds();
-    dirty.forEach((id) => this.errorRevealer(id)?.revealErrors());
-    const invalid = dirty.find((id) => this.hasTabWarning(id));
-    if (invalid) {
-      this.focusTab(invalid);
-      return;
-    }
     if (!dirty.length) {
       this.leavePage(this.theData, this.accessLog);
       return;
@@ -866,6 +865,16 @@ export class RuleIndicatorProcessingComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((choice) => {
         if (choice === 'save') {
+          // Reveal errors on all dirty tabs so the user can see what needs to be fixed
+          dirty.forEach((id) => this.errorRevealer(id)?.revealErrors());
+          // Re-check for invalid tabs after revealing errors
+          const invalidTab = dirty.find((id) => this.hasTabWarning(id));
+          if (invalidTab) {
+            // Switch to the first invalid tab so errors are visible
+            this.focusTab(invalidTab);
+            // Don't submit or close - user needs to fix errors first
+            return;
+          }
           this.submitAllTabsDirect(dirty);
         } else if (choice === 'discard') {
           this.discardAllTabsDirect(dirty);

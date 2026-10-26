@@ -22,6 +22,7 @@
         [spec]="spec()"
         [rows]="gridArray(selectedOption())"
         [readOnly]="readOnly()"
+        [dictData]="dictDataFor() | async"
         testId="rip-delete-grid-0"
         (add)="onAdd()"
         (remove)="onRemove($event)"

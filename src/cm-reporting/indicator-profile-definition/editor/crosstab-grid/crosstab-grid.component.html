@@ -87,7 +87,7 @@
         @if (hasSelectedValues(term)) {
         <ul class="ipd-xtab__selected-list mb-0">
           @for (value of selectedValuesFor(term); track value; let valIndex = $index) {
-          <li [title]="value" class="d-flex align-items-center justify-content-between">
+          <li class="d-flex align-items-center justify-content-between">
             <span class="sympl-tooltip" [tooltip]="value" container="body" triggers="mouseenter:mouseleave">{{ value }}</span>
             @if (!isInquiry) {
             <sympl-icon

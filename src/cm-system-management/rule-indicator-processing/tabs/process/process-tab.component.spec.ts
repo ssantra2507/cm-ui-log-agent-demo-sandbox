@@ -7,6 +7,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuleIndicatorProcessingApiService } from 'src/cm-services/system-management/rule-indicator-processing-api.service';
 import { RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
@@ -27,6 +28,7 @@ describe('ProcessTabComponent (T8)', () => {
   let dialogValue: string | null;
   let dialogs: { title: string; message: string }[];
   let lookupResult: { OID: string | number; Code: string; Name: string }[];
+  let dictionaryService: jasmine.SpyObj<DictionaryService>;
 
   const term = (oid: number) => ({ OID: oid, Code: `C${oid}`, Name: `Term ${oid}` });
 
@@ -59,6 +61,8 @@ describe('ProcessTabComponent (T8)', () => {
       return { content: {}, onHidden: of(undefined) };
     }) as never);
     toast = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+    dictionaryService = jasmine.createSpyObj('DictionaryService', ['getDictionary']);
+    dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [], ColumnHeaders: [], PageCount: 1 }));
 
     TestBed.configureTestingModule({
       imports: [ProcessTabComponent],
@@ -67,6 +71,7 @@ describe('ProcessTabComponent (T8)', () => {
         RuleIndicatorProcessingService,
         { provide: RuleIndicatorProcessingApiService, useValue: api },
         { provide: CoreService, useValue: jasmine.createSpyObj('CoreService', ['getSiteParameter']) },
+        { provide: DictionaryService, useValue: dictionaryService },
         { provide: BsModalService, useValue: modalService },
         { provide: ToastNotificationService, useValue: toast },
       ],
@@ -197,7 +202,7 @@ describe('ProcessTabComponent (T8)', () => {
       expect(dialogs.some((d) => d.message.includes('already in the list'))).toBeTrue();
     });
 
-    it('still opens the lookup while a row is invalid (CF-021), and shows the inline Required error, not a popup (user feedback)', () => {
+    it('still opens the lookup while a row is invalid (CF-021), without showing inline errors (user feedback — clicking Add should not reveal errors)', () => {
       create();
       component.gridArray('Worklists', 0).push(buildTermRow(TestBed.inject(CMValidators), 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
       lookupResult = [];
@@ -205,8 +210,8 @@ describe('ProcessTabComponent (T8)', () => {
       expect(modalService.show).toHaveBeenCalledWith(DictlookupSelectValueComponent, jasmine.anything());
       expect(dialogs.length).toBe(0);
       const row = component.gridArray('Worklists', 0).at(0);
-      expect(row.controls.start.touched).toBeTrue();
-      expect(row.controls.start.dirty).toBeTrue();
+      expect(row.controls.start.touched).toBeFalse();
+      expect(row.controls.start.dirty).toBeFalse();
       expect(row.controls.start.hasError('required')).toBeTrue();
     });
   });
@@ -226,7 +231,8 @@ describe('ProcessTabComponent (T8)', () => {
       expect(dialogs[0]).toBeUndefined();
       component.onProcess();
       expect(dialogs[0].title).toBe('Confirm Worklist Rules Process');
-      expect(dialogs[0].message).toBe('Submit the entries from Worklists, Focus Entries for processing?');
+      // AB#1787294: each option's own Run mode is named — both default to Tonight here.
+      expect(dialogs[0].message).toBe('Submit the entries from Worklists (Tonight), Focus Entries (Tonight) for processing?');
       expect(api.process).toHaveBeenCalledTimes(1);
       const body = api.process.calls.mostRecent().args[0];
       expect(body.FunctionCode).toBe(MidasFunctions.STPW);
@@ -238,13 +244,36 @@ describe('ProcessTabComponent (T8)', () => {
       expect(succeeded).toBe(1);
     });
 
+    // AB#1787294 (Issue 1): a mixed batch shows each option's own Run mode — restoring the prior fix's
+    // "name every option" guarantee while resolving the ambiguity that made it drop Run mode entirely
+    // (a single claimed mode could misattribute one option's choice to another).
+    it("shows each option's own Run mode in the confirm message, not one mode for the whole batch", () => {
+      create();
+      fillWorklistsAndFocus();
+      component.onRunModeChange('NOW'); // Worklists is the selected option by default
+      component.onProcess();
+      expect(dialogs[0].message).toBe('Submit the entries from Worklists (Now), Focus Entries (Tonight) for processing?');
+    });
+
+    // AB#1787294 (Issue 2): legacy's ClearProcDependentGrids() resets the Tag (Now/Tonight) back to
+    // "LATER" on every successful Process; discardSection() must do the same for runModes.
+    it('resets the Run mode back to Tonight after a successful Process', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      component.onRunModeChange('NOW');
+      expect(component.runMode()).toBe('NOW');
+      component.onProcess();
+      expect(component.runMode()).toBe('LATER');
+    });
+
     it('only names and sends the options that actually hold rows, not the whole section', () => {
       create();
       const cv = TestBed.inject(CMValidators);
       component.gridArray('Focus', 0).push(buildTermRow(cv, 'date', { term: term(2), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
       component.selectOption('Focus', true);
       component.onProcess();
-      expect(dialogs[0].message).toBe('Submit the entries from Focus Entries for processing?');
+      expect(dialogs[0].message).toBe('Submit the entries from Focus Entries (Tonight) for processing?');
       const body = api.process.calls.mostRecent().args[0];
       expect(body.Processing.Worklists).toEqual([]);
       expect(body.Processing.Focus.length).toBe(1);
@@ -484,6 +513,27 @@ describe('ProcessTabComponent (T8)', () => {
     });
   });
 
+  describe('dictDataFor', () => {
+    it('fetches the current option/grid-index LOOKUP_SPECS dictionary via the service', (done) => {
+      create();
+      dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [term(1)], ColumnHeaders: [], PageCount: 1 }));
+      component.dictDataFor(0).subscribe((result) => {
+        expect(dictionaryService.getDictionary).toHaveBeenCalledWith('WorklistRules', jasmine.objectContaining({ PageSize: 5000 }), false);
+        expect((result.Results as { Results: unknown }).Results).toEqual([term(1)]);
+        done();
+      });
+    });
+
+    it('re-keys the fetch by the selected option', (done) => {
+      create();
+      component.selectOption('Focus');
+      component.dictDataFor(0).subscribe(() => {
+        expect(dictionaryService.getDictionary).toHaveBeenCalledWith('FocusRules', jasmine.anything(), false);
+        done();
+      });
+    });
+  });
+
   describe('onRemove', () => {
     it('removes the row at the given index of the current option', () => {
       create();
@@ -567,7 +617,7 @@ describe('ProcessTabComponent (T8)', () => {
       component.gridArray('Focus', 0).push(buildTermRow(cv, 'date', { term: term(2), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
       component.submitPending();
       expect(component.selectedOption()).toBe('Focus');
-      expect(dialogs[0]?.message).toBe('Submit the entries from Focus Entries for processing?');
+      expect(dialogs[0]?.message).toBe('Submit the entries from Focus Entries (Tonight) for processing?');
     });
 
     it('does nothing when no option anywhere holds rows', () => {

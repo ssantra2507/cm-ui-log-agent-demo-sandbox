@@ -549,6 +549,17 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['theForm'].get('Comments')?.value).toBe('Line1\nLine2\nLine3');
     });
 
+    it('should strip a trailing newline from Comments so a 240-char comment reloads as 240', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '7' : null));
+      const text = 'a'.repeat(240);
+      profileServiceMock.get.and.returnValue(
+        of({ OID: 7, LockID: 1, LockMessage: '', Name: 'X', Comments: `${text}\r\n` })
+      );
+      component.ngOnInit();
+      expect(component['theForm'].get('Comments')?.value).toBe(text);
+      expect(component['theForm'].get('Comments')?.hasError('maxlength')).toBeFalse();
+    });
+
     // IRIS prepends chr(4) to secure-comment values on load; stripping it on patch ensures the
     // character counter (cm-comment) and the maxlength validator agree on the length.
     it('should strip the leading chr(4) from Comments when patching a loaded profile', () => {
@@ -600,6 +611,49 @@ describe('IndicatorProfileEditorComponent', () => {
         'One or more problems found',
         'error'
       );
+    });
+
+    for (const field of ['Name', 'Code', 'ProfileTitle'] as const) {
+      it(`should block Confirm and show the special-character message when ${field} contains ~`, () => {
+        component['theForm'].get('Name')?.setValue('Valid');
+        component['theForm'].get(field)?.setValue('bad~value');
+        component['confirmHeader']();
+        expect(component['headerConfirmed']()).toBeFalse();
+        expect(component['submittedInvalid']).toBeTrue();
+        expect(component['theForm'].get(field)?.touched).toBeTrue();
+        expect(component['headerFieldError'](field)).toBe('Cannot contain ~');
+      });
+    }
+
+    for (const field of ['Name', 'Code', 'ProfileTitle'] as const) {
+      it(`should show the special-character error on ${field} while typing, before Confirm`, () => {
+        component['theForm'].get(field)?.setValue('x\\y');
+        expect(component['submittedInvalid']).toBeFalse();
+        expect(component['showHeaderError'](field)).toBeTrue();
+        expect(component['headerFieldError'](field)).toBe('Cannot contain \\');
+      });
+    }
+
+    it('should not show Required on an empty Description until Confirm is clicked', () => {
+      component['theForm'].get('Name')?.setValue('');
+      expect(component['showHeaderError']('Name')).toBeFalse();
+      component['confirmHeader']();
+      expect(component['showHeaderError']('Name')).toBeTrue();
+    });
+
+    it('should mark all three header fields touched on a blocked Confirm', () => {
+      component['theForm'].get('Name')?.setValue('a^b');
+      component['confirmHeader']();
+      for (const field of ['Name', 'Code', 'ProfileTitle']) {
+        expect(component['theForm'].get(field)?.touched).toBeTrue();
+      }
+    });
+
+    it('should return Required for an empty Description and nothing for a valid field', () => {
+      component['theForm'].get('Name')?.setValue('');
+      component['theForm'].get('ProfileTitle')?.setValue('Fine');
+      expect(component['headerFieldError']('Name')).toBe('Required');
+      expect(component['headerFieldError']('ProfileTitle')).toBe('');
     });
 
     // 50 max (D-13's corrected cap, down from the prototype's mismeasured 80).
@@ -861,37 +915,29 @@ describe('IndicatorProfileEditorComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // codeEditable — corrected 2026-10-12: Code is editable in the inline header too, except read-only mode or
-  // a live Copy From (route-level Duplicate, or an inline draft pick).
+  // codeEditable — Code is always editable except in read-only mode.
   // ---------------------------------------------------------------------------
   describe('codeEditable', () => {
-    // Code stays locked until a Description exists (MaintenanceBaseForm.vb:470-479) — editable only once typed.
-    it('should be locked for a plain new record until a Description is entered', () => {
+    it('should be editable for a new record before any Description is entered', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
-      expect(component['codeEditable']()).toBeFalse();
-      component['theForm'].get('Name')?.setValue('My New Profile');
       expect(component['codeEditable']()).toBeTrue();
     });
 
-    it('should be locked for a Duplicate launched from the route (copyFromOID already set), even with a Description', () => {
+    it('should stay editable for a Duplicate launched from the route', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-1' : null));
       component.ngOnInit();
-      component['theForm'].get('Name')?.setValue('Copy of Source');
-      expect(component['codeEditable']()).toBeFalse();
-    });
-
-    it('should be locked once an inline Copy From draft is picked, and editable again once cleared', () => {
-      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
-      component.ngOnInit();
-      component['theForm'].get('Name')?.setValue('My New Profile');
-      component['onCopyFromDraftChange']({ OID: 42, Name: 'Source', Code: 'SRC' });
-      expect(component['codeEditable']()).toBeFalse();
-      component['onCopyFromDraftChange'](emptyTerm());
       expect(component['codeEditable']()).toBeTrue();
     });
 
-    it('should be locked while the form is read-only, even with a Description', () => {
+    it('should stay editable when an inline Copy From draft is picked', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+      component['onCopyFromDraftChange']({ OID: 42, Name: 'Source', Code: 'SRC' });
+      expect(component['codeEditable']()).toBeTrue();
+    });
+
+    it('should be locked while the form is read-only', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('My New Profile');
@@ -1630,8 +1676,7 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(profileServiceMock.deletedIndicators).not.toHaveBeenCalled();
     });
 
-    // No toast — the inline grid message (indicatorArrayError) already carries the detail.
-    it('should block the save with no indicators at all without showing a toast', () => {
+    it('should block the save with no rows at all, showing only the inline message and no toast', () => {
       toastServiceMock.genericToast.calls.reset();
       component.saveForm();
       expect(component['indicatorArrayError']()).toBe('noIndicators');
@@ -1669,8 +1714,48 @@ describe('IndicatorProfileEditorComponent', () => {
       // The label needs real text to pass the earlier "at least one row has content" gate (rowHasContent) —
       // an empty label row would be caught by that gate first, reporting 'noIndicators' instead.
       component['indicators'].at(0).get('LabelText')?.setValue('Section heading');
+      toastServiceMock.genericToast.calls.reset();
       component.saveForm();
       expect(component['indicatorArrayError']()).toBe('labelsOnly');
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+    });
+
+    it('should clear the "no indicators" message once an indicator is added', () => {
+      component.saveForm();
+      expect(component['indicatorArrayError']()).toBe('noIndicators');
+      component['indicators'].push(component['buildIndicatorRow']({ Indicator: { OID: 1, Name: 'Falls', Code: 'F' } }));
+      expect(component['indicatorArrayError']()).toBe('');
+    });
+
+    it('should clear the "labels only" message once an indicator is added', () => {
+      component['addLabelRow']();
+      component['indicators'].at(0).get('LabelText')?.setValue('Section heading');
+      component.saveForm();
+      expect(component['indicatorArrayError']()).toBe('labelsOnly');
+      component['indicators'].push(component['buildIndicatorRow']({ Indicator: { OID: 1, Name: 'Falls', Code: 'F' } }));
+      expect(component['indicatorArrayError']()).toBe('');
+    });
+
+    it('should keep the message while only labels or empty rows are added', () => {
+      component.saveForm();
+      component['addLabelRow']();
+      expect(component['indicatorArrayError']()).toBe('noIndicators');
+    });
+
+    it('should toast along with the inline error when an empty indicator is the only row', () => {
+      component['addIndicatorRow']();
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(component['indicatorArrayError']()).toBe('noIndicators');
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+    });
+
+    it('should toast along with the inline error when an empty label is the only row', () => {
+      component['addLabelRow']();
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(component['indicatorArrayError']()).toBe('noIndicators');
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
     });
 
     it('should warn about an empty crosstab row before proceeding', () => {
@@ -1861,6 +1946,27 @@ describe('IndicatorProfileEditorComponent', () => {
         loaded: false,
       } as never);
       expect(component['headerConfirmed']()).toBeFalse();
+    });
+
+    it('should store the indicator array error', () => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+      component['indicatorArrayError'].set('noIndicators');
+      expect(component['getDataToStore']().indicatorArrayError).toBe('noIndicators');
+    });
+
+    it('should restore a stored indicator array error', () => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+      component['assignDataFromStorage']({ indicatorArrayError: 'labelsOnly', loaded: false } as never);
+      expect(component['indicatorArrayError']()).toBe('labelsOnly');
+    });
+
+    it('should ignore an unknown stored indicator array error', () => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+      component['assignDataFromStorage']({ indicatorArrayError: 'bogus', loaded: false } as never);
+      expect(component['indicatorArrayError']()).toBe('');
     });
 
     it('should do nothing when assignDataFromStorage is given no stored data', () => {

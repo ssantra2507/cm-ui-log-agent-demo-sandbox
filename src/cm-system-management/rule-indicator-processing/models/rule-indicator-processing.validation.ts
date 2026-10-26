@@ -27,6 +27,11 @@ export const parseCellDate = (text: string, kind: TermGridKind): Date | null => 
     }
     const month = Number(m[1]);
     const year = Number(m[2]);
+    // AB#1787288: the submit gate must enforce the same legacy [1800, 2700) year range the inline
+    // `CMValidators.monthYearValidator()` does, or Process/Modify can be confirmed on an invalid date.
+    if (year < 1800 || year >= 2700) {
+      return null;
+    }
     return month >= 1 && month <= 12 ? new Date(year, month - 1, 1) : null;
   }
   if (kind === 'date') {
@@ -37,6 +42,11 @@ export const parseCellDate = (text: string, kind: TermGridKind): Date | null => 
     const month = Number(m[1]);
     const day = Number(m[2]);
     const year = Number(m[3]);
+    // AB#1787288: same legacy [1800, 2700) range the inline `CMValidators.dateSyntaxValidator()` already
+    // enforces — applies to Worklists/Focus Entries/Patient Tracking's Start/End Date cells.
+    if (year < 1800 || year >= 2700) {
+      return null;
+    }
     const date = new Date(year, month - 1, day);
     return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
   }
@@ -103,7 +113,7 @@ export const ripMonthsBackValidator =
   };
 
 /** The cell that failed, so the caller can surface it inline and focus it (CF-001). */
-export type SelectionControl = 'start' | 'end' | 'monthsBack';
+export type SelectionControl = 'start' | 'end' | 'monthsBack' | 'term';
 
 export type SelectionValidationResult =
   | { ok: true }
@@ -126,21 +136,26 @@ export const isSelectionFailure = (result: SelectionValidationResult): result is
 
 /** One grid of the selection under test. */
 export interface SelectionGrid {
-  spec: Pick<TermGridSpec, 'kind' | 'startLabel' | 'endLabel'>;
+  spec: Pick<TermGridSpec, 'kind' | 'startLabel' | 'endLabel' | 'termLabel'>;
   rows: DraftRow[];
 }
 
 /**
  * The action gate (legacy all-rows gate, T0.10): every row of every grid of the **selected option** is
  * checked, in grid → row → column order (legacy checks the grids in turn and stops at the first failure).
- * A row reaches the grid only through the lookup, so its term column is always present — the date /
- * Months Back cells are what can be missing.
+ * The term column is checked first on every row: a row reaches the grid only through the lookup, but
+ * `term-grid.component.ts`'s own cell is an editable `cm-dictionarylocal`, not just a `+ Add` destination
+ * (`term-row-form.ts`), so a term picked at add-time can be cleared back to empty afterward without the
+ * row leaving the grid — the date / Months Back cells are what the rest of this gate covers.
  */
 export const validateSelection = (grids: SelectionGrid[], monthsBackMin = 0): SelectionValidationResult => {
   for (let gridIndex = 0; gridIndex < grids.length; gridIndex++) {
     const { spec, rows } = grids[gridIndex];
     for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
       const row = rows[rowIndex];
+      if (!row.term || Number(row.term.OID) === 0) {
+        return { ok: false, reason: 'mandatory', field: spec.termLabel, gridIndex, rowIndex, control: 'term' };
+      }
       if (spec.kind === 'monthsBack') {
         if ((row.monthsBack ?? '').trim() === '') {
           return { ok: false, reason: 'mandatory', field: MONTHS_BACK_LABEL, gridIndex, rowIndex, control: 'monthsBack' };

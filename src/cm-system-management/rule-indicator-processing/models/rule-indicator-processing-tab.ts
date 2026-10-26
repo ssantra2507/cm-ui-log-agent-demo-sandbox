@@ -59,6 +59,9 @@ export interface ProcessState {
   rowsByOption: Record<WorklistOption, DraftRow[]>;
   indicatorRows: DraftRow[];
   profileRows: DraftRow[];
+  /** Whether a prior Process attempt (or the shell's Cancel) had already revealed inline errors — carried
+   * across a pill round-trip (Home and back) so those errors stay visible instead of resetting silently. */
+  errorsRevealed: boolean;
 }
 
 /** The two grids of a Modify option. Worklist-type options use `primary` only. */
@@ -72,6 +75,9 @@ export interface JobQueueState {
   selectedOption: QueueOption;
   editedOptions: QueueOption[];
   draftsByOption: Partial<Record<QueueOption, QueueDraft>>;
+  /** Whether a prior Modify attempt (or the shell's Cancel) had already revealed inline errors — carried
+   * across a pill round-trip (Home and back) so those errors stay visible instead of resetting silently. */
+  errorsRevealed: boolean;
 }
 
 /** Delete Entries restorable state. */
@@ -84,6 +90,9 @@ export interface DeleteState {
 export interface StartState {
   jobType: StartJobType;
   monthsBack: string;
+  /** Whether a prior Start Job attempt had already revealed the Months Back inline error — carried across
+   * a pill round-trip (Home and back) so the error stays visible instead of resetting silently. */
+  monthsBackSubmitted: boolean;
 }
 
 /** The `theData` of the shell. */
@@ -189,12 +198,14 @@ export const emptyProcessState = (selectedOption: ProcessOption = 'Worklists'): 
   rowsByOption: emptyWorklistRows<DraftRow[]>(() => []),
   indicatorRows: [],
   profileRows: [],
+  errorsRevealed: false,
 });
 
 export const emptyJobQueueState = (selectedOption: QueueOption = 'Worklists'): JobQueueState => ({
   selectedOption,
   editedOptions: [],
   draftsByOption: {},
+  errorsRevealed: false,
 });
 
 export const emptyDeleteState = (): DeleteState => ({
@@ -203,13 +214,15 @@ export const emptyDeleteState = (): DeleteState => ({
 });
 
 /** T0.7: one view, default Daily (legacy `rbDaily` Checked=True). */
-export const emptyStartState = (): StartState => ({ jobType: 'D', monthsBack: '' });
+export const emptyStartState = (): StartState => ({ jobType: 'D', monthsBack: '', monthsBackSubmitted: false });
 
 // ---------------------------------------------------------------------------
 // Coercion — session storage is client-writable, so everything restored is untrusted.
 // ---------------------------------------------------------------------------
 
 const asString = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+const asBoolean = (value: unknown): boolean => value === true;
 
 const asNumber = (value: unknown): number => {
   const n = Number(value);
@@ -258,6 +271,7 @@ export const coerceProcessState = (value: unknown, fallbackOption: ProcessOption
   }
   state.indicatorRows = coerceRows(v.indicatorRows);
   state.profileRows = coerceRows(v.profileRows);
+  state.errorsRevealed = asBoolean(v.errorsRevealed);
   return state;
 };
 
@@ -273,6 +287,7 @@ export const coerceJobQueueState = (value: unknown, fallbackOption: QueueOption)
       state.draftsByOption[option] = { primary: coerceRows(draft.primary), secondary: coerceRows(draft.secondary) };
     }
   }
+  state.errorsRevealed = asBoolean(v.errorsRevealed);
   return state;
 };
 
@@ -291,5 +306,9 @@ export const coerceStartState = (value: unknown): StartState => {
   const v = (value ?? {}) as Record<string, unknown>;
   const jobType = pick<StartJobType>(v.jobType, ['D', 'W'], 'D');
   // Daily clears the field (legacy L4278-4295), so a stored Daily never carries a months-back value.
-  return { jobType, monthsBack: jobType === 'W' ? asString(v.monthsBack).slice(0, 2) : '' };
+  return {
+    jobType,
+    monthsBack: jobType === 'W' ? asString(v.monthsBack).slice(0, 2) : '',
+    monthsBackSubmitted: jobType === 'W' && asBoolean(v.monthsBackSubmitted),
+  };
 };

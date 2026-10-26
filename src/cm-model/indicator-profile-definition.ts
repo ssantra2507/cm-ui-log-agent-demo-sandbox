@@ -77,4 +77,5 @@ export interface IndicatorProfileDefinitionStorageEntity extends PillEntity {
   secureOverride?: boolean;
   /** False only for an unconfirmed new/duplicate record — survives a pill round-trip mid-edit. */
   headerConfirmed?: boolean;
+  indicatorArrayError?: '' | 'noIndicators' | 'labelsOnly';
 }
