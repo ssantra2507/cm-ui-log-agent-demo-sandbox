@@ -202,7 +202,7 @@ describe('ProcessTabComponent (T8)', () => {
       expect(dialogs.some((d) => d.message.includes('already in the list'))).toBeTrue();
     });
 
-    it('still opens the lookup while a row is invalid (CF-021), and shows the inline Required error, not a popup (user feedback)', () => {
+    it('still opens the lookup while a row is invalid (CF-021), without showing inline errors (user feedback — clicking Add should not reveal errors)', () => {
       create();
       component.gridArray('Worklists', 0).push(buildTermRow(TestBed.inject(CMValidators), 'date', { term: term(1), start: '', end: '', monthsBack: '' }));
       lookupResult = [];
@@ -210,8 +210,8 @@ describe('ProcessTabComponent (T8)', () => {
       expect(modalService.show).toHaveBeenCalledWith(DictlookupSelectValueComponent, jasmine.anything());
       expect(dialogs.length).toBe(0);
       const row = component.gridArray('Worklists', 0).at(0);
-      expect(row.controls.start.touched).toBeTrue();
-      expect(row.controls.start.dirty).toBeTrue();
+      expect(row.controls.start.touched).toBeFalse();
+      expect(row.controls.start.dirty).toBeFalse();
       expect(row.controls.start.hasError('required')).toBeTrue();
     });
   });
