@@ -87,6 +87,10 @@ export interface IndicatorDefinitionStorageEntity extends PillEntity {
   lastTitle?: string;
   codeServerError?: string;
   titleServerError?: string;
+  /** Name / Code / Title error state — the blur-time duplicate flag, a failed Confirm, and which fields were touched. */
+  duplicateName?: string;
+  headerSubmitted?: boolean;
+  headerTouched?: string[];
   /** Copy From is one-shot; a restored pill keeps the lookup locked. */
   copied?: boolean;
   /** A Settings / Summary panel left open when the pill was switched away from — reopened on return. */

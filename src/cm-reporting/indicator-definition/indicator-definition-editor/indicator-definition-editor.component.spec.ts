@@ -2873,6 +2873,55 @@ describe('IndicatorDefinitionEditorComponent', () => {
         expect(c().settingsOpen()).toBeFalse();
         tick();
       }));
+
+      it('keeps the Name / Code / Title errors of an unconfirmed header', fakeAsync(() => {
+        c().assignDataFromStorage({
+          formValue: { Header: { Name: 'Falls', Code: 'K', Title: 'T' }, Body: {} },
+          duplicateName: 'Falls',
+          codeServerError: 'Code taken',
+          titleServerError: 'Title taken',
+          headerSubmitted: true,
+          headerTouched: ['Name', 'Code', 'Title', 'Bogus'],
+        });
+        expect(c().headerConfirmed()).toBeFalse();
+        expect(c().headerSubmitted).toBeTrue();
+        expect(h('Name').touched).toBeTrue();
+        expect(h('Code').touched).toBeTrue();
+        expect(h('Title').touched).toBeTrue();
+        expect(c().headerError('Name', 'Indicator name')).toBeTruthy();
+        expect(c().headerError('Code', 'Code')).toBeTruthy();
+        expect(c().headerError('Title', 'Title')).toBeTruthy();
+        tick();
+      }));
+
+      it('drops a stored duplicate-name flag that no longer matches the restored Name', fakeAsync(() => {
+        c().assignDataFromStorage({
+          formValue: { Header: { Name: 'Falls 2', Code: 'K' }, Body: {} },
+          duplicateName: 'Falls',
+          headerTouched: ['Name'],
+        });
+        expect(c().duplicateName).toBe('');
+        expect(c().headerError('Name', 'Indicator name')).toBe('');
+        tick();
+      }));
+
+      it('keeps a required header error after a failed Confirm', fakeAsync(() => {
+        c().assignDataFromStorage({ formValue: { Header: { Name: '', Code: '' }, Body: {} }, headerSubmitted: true });
+        expect(c().headerError('Name', 'Indicator name')).toBeTruthy();
+        expect(c().headerError('Code', 'Code')).toBeTruthy();
+        tick();
+      }));
+    });
+
+    it('getDataToStore captures the header error state', () => {
+      init();
+      c().headerSubmitted = true;
+      c().duplicateName = 'Falls';
+      h('Code').markAsTouched();
+      const data = c().getDataToStore();
+      expect(data.headerSubmitted).toBeTrue();
+      expect(data.duplicateName).toBe('Falls');
+      expect(data.headerTouched).toEqual(['Code']);
     });
   });
 });
