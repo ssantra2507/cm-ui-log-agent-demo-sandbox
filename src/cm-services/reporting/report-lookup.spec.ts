@@ -1,6 +1,10 @@
+import { of, throwError } from 'rxjs';
 import { MidasFunctions } from 'projects/cm-midas-api';
+import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { episodeLabelFor, reportLookupFunction } from './report-lookup';
+import { FeatureLevel } from 'src/cm-model/classes/care-management-functions';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { episodeLabelFor, reportLookupFunction, reportLookupLevel, ReportLookupLevel } from './report-lookup';
 
 describe('report-lookup', () => {
   describe('reportLookupFunction (legacy PatientLookup.SetupReportingConfig)', () => {
@@ -71,6 +75,77 @@ describe('report-lookup', () => {
 
     it('offers no Non-Patient dictionary for a function without one', () => {
       expect(build('EE', false, false, true).LookupOptions.NonPatientDictionary).toBeUndefined();
+    });
+  });
+
+  describe('reportLookupLevel (legacy FunctionInfo + PatientLookupSupport.DoPatientLookup)', () => {
+    let coreService: jasmine.SpyObj<CoreService>;
+
+    const levelOf = (functionCode: string, featureLevel?: FeatureLevel): ReportLookupLevel => {
+      let result: ReportLookupLevel | undefined;
+      reportLookupLevel(coreService, functionCode, featureLevel).subscribe((level) => (result = level));
+      return result as ReportLookupLevel;
+    };
+
+    beforeEach(() => {
+      coreService = jasmine.createSpyObj<CoreService>('CoreService', ['getFunctionDefn']);
+    });
+
+    it('opens the episode picker only when the server definition allows selecting episodes', () => {
+      coreService.getFunctionDefn.and.returnValue(of({ Level: 'Encounter', AllowSelectEpisode: true } as FunctionDefn));
+      expect(levelOf('RE', FeatureLevel.Encounter)).toEqual({ isEpisodeLevel: true, isPatientLevel: false });
+
+      coreService.getFunctionDefn.and.returnValue(of({ Level: 'Encounter', AllowSelectEpisode: false } as FunctionDefn));
+      expect(levelOf('URAD', FeatureLevel.Episode)).toEqual({ isEpisodeLevel: false, isPatientLevel: false });
+    });
+
+    it('uses patient form level when the server definition is patient level', () => {
+      coreService.getFunctionDefn.and.returnValue(of({ Level: 'Patient', AllowSelectEpisode: false } as FunctionDefn));
+      expect(levelOf('REG', FeatureLevel.Episode)).toEqual({ isEpisodeLevel: false, isPatientLevel: true });
+    });
+
+    it('reads the EE definition for HCM Concurrent Review (URE) and CDI (CDIE), as legacy re-maps them', () => {
+      coreService.getFunctionDefn.and.returnValue(of({ Level: 'Encounter', AllowSelectEpisode: false } as FunctionDefn));
+      ['URE', ' URE ', 'CDIE'].forEach((code) => {
+        expect(levelOf(code, FeatureLevel.Episode))
+          .withContext(code)
+          .toEqual({ isEpisodeLevel: false, isPatientLevel: false });
+        expect(coreService.getFunctionDefn).withContext(code).toHaveBeenCalledWith(MidasFunctions.EE);
+      });
+    });
+
+    it('reads the function own definition when legacy does not re-map it', () => {
+      coreService.getFunctionDefn.and.returnValue(of({ Level: 'Encounter', AllowSelectEpisode: true } as FunctionDefn));
+      levelOf(' QAE ', FeatureLevel.Episode);
+      expect(coreService.getFunctionDefn).toHaveBeenCalledWith('QAE' as MidasFunctions);
+    });
+
+    it('keeps the client level for focus functions (FEE/FPE) without reading a definition', () => {
+      ['FEE', 'FPE'].forEach((code) =>
+        expect(levelOf(code, FeatureLevel.Episode))
+          .withContext(code)
+          .toEqual({ isEpisodeLevel: true, isPatientLevel: false })
+      );
+      expect(coreService.getFunctionDefn).not.toHaveBeenCalled();
+    });
+
+    it('keeps the client level for the prompt-field lookups (CMDL) and an empty code', () => {
+      expect(levelOf('CMDL', FeatureLevel.Patient)).toEqual({ isEpisodeLevel: false, isPatientLevel: true });
+      expect(levelOf('', undefined)).toEqual({ isEpisodeLevel: false, isPatientLevel: false });
+      expect(coreService.getFunctionDefn).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the client level when the definition is missing or fails', () => {
+      coreService.getFunctionDefn.and.returnValue(of(null as unknown as FunctionDefn));
+      expect(levelOf('RE', FeatureLevel.Episode)).toEqual({ isEpisodeLevel: true, isPatientLevel: false });
+
+      coreService.getFunctionDefn.and.returnValue(throwError(() => new Error('boom')));
+      expect(levelOf('REG', FeatureLevel.Patient)).toEqual({ isEpisodeLevel: false, isPatientLevel: true });
+    });
+
+    it('defaults the client level from the function list when the caller passes none', () => {
+      coreService.getFunctionDefn.and.returnValue(throwError(() => new Error('boom')));
+      expect(levelOf('URE')).toEqual({ isEpisodeLevel: true, isPatientLevel: false });
     });
   });
 
