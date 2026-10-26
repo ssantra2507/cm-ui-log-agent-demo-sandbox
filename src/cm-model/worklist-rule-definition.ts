@@ -84,6 +84,8 @@ export interface WorklistRuleDefinitionStorageEntity extends PillEntity {
   copied?: boolean;
   /** The name of the rule copied from, for the "Copied from …" note. */
   copiedFrom?: string;
+  /** Opened by the landing's Duplicate — the pill reads "Duplicate <type>" until the first save. */
+  duplicated?: boolean;
   settingsOpen?: boolean;
   summaryOpen?: boolean;
   settingsTouched?: string[];

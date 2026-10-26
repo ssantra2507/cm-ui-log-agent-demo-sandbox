@@ -234,6 +234,8 @@ export class WorklistRuleDefinitionEditorComponent
   protected readonly conditionDrafts = signal<Array<StElapsedDraft | null>>([]);
   protected readonly copied = signal(false);
   protected readonly copiedFrom = signal('');
+  /** Opened by the landing's Duplicate (not the empty state's Copy from) — the pill reads "Duplicate <type>". */
+  protected readonly duplicated = signal(false);
   protected readonly settingsOpen = signal(false);
   protected readonly summaryOpen = signal(false);
   protected readonly activeTab = signal<WorklistRuleDefinitionTab>(WorklistRuleDefinitionTab.General);
@@ -251,7 +253,9 @@ export class WorklistRuleDefinitionEditorComponent
     const type = this.ruleType();
     return type ? RULE_TYPE_LABEL[type] : '';
   });
-  protected readonly pageTitle = computed(() => this.savedName() || `New ${this.typeLabel()}`);
+  protected readonly pageTitle = computed(
+    () => this.savedName() || `${this.duplicated() ? 'Duplicate' : 'New'} ${this.typeLabel()}`
+  );
   /** Delete: a saved rule that is not read-only (engg-task tools table; legacy `btnDeleteRule.Enabled`). */
   protected readonly showDeleteButton = computed(() => this.isSaved() && !this.readOnly());
   protected readonly canDelete = computed(() => this.showDeleteButton() && !this.saveInFlight());
@@ -636,7 +640,9 @@ export class WorklistRuleDefinitionEditorComponent
     // Code is auto-assigned only after the rule name is accepted (checkName → allocateAutoCode), as Indicator Definition.
     const copy = takeWorklistRuleCopy(this.nonce);
     if (copy?.source) {
+      this.duplicated.set(true);
       this.applyCopy(copy.source, copy.from);
+      this.updateMyFooter({ description: this.pageTitle() });
     } else {
       this.applyRecord(null);
       this.resetPristine();
@@ -1861,7 +1867,8 @@ export class WorklistRuleDefinitionEditorComponent
     this.conditionsTouched = false;
     this.theData = { ...this.theData, OID: this.oid, Code: payload.Code, Name: payload.Name };
     this.savedName.set(`${payload.Name ?? ''}`);
-    this.copied.set(false);
+    // As Indicator Definition: `copied` outlives the save, so "Copied from …" stays — across pill switches too —
+    // until the rule is reopened from the landing.
     if (!saveAndClose) {
       this.rewriteURL();
       if (wasNew) {
@@ -2035,6 +2042,7 @@ export class WorklistRuleDefinitionEditorComponent
       headerState: this.headerChecks.snapshot() as Record<string, unknown>,
       copied: this.copied(),
       copiedFrom: this.copiedFrom(),
+      duplicated: this.duplicated(),
       settingsOpen: this.settingsOpen(),
       summaryOpen: this.summaryOpen(),
       settingsTouched: SETTINGS_CONTROLS.filter((name) => !!this.settingsForm?.get(name)?.touched),
@@ -2104,6 +2112,7 @@ export class WorklistRuleDefinitionEditorComponent
     this.headerSubmitted = this.headerConfirmed();
     this.copied.set(stored.copied === true);
     this.copiedFrom.set(this.copied() ? `${stored.copiedFrom ?? ''}` : '');
+    this.duplicated.set(stored.duplicated === true);
     const settingsOpen = stored.settingsOpen === true && this.headerConfirmed();
     this.settingsOpen.set(settingsOpen);
     this.summaryOpen.set(!settingsOpen && stored.summaryOpen === true);

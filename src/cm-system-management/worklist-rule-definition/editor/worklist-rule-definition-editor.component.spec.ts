@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Location } from '@angular/common';
 import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { UntypedFormBuilder } from '@angular/forms';
 import { ActivatedRoute, DefaultUrlSerializer, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -32,7 +32,7 @@ import { SmarTrackDefinitionAccessLogService } from 'src/cm-services/smartrack/s
 import { WorklistRuleDefinitionApiService } from 'src/cm-services/system-management/worklist-rule-definition-api.service';
 import { newRecipientRow } from '../assignee-tab/worklist-rule-assignee-tab.component';
 import { WorklistRuleDetailsModalComponent } from '../details-modal/worklist-rule-details-modal.component';
-import { stashWorklistRulePreLoad } from '../landing/worklist-rule-definition-listing';
+import { stashWorklistRuleCopy, stashWorklistRulePreLoad } from '../landing/worklist-rule-definition-listing';
 import { WRD_MESSAGES } from '../models/worklist-rule-definition.constants';
 import { WorklistRuleDefinitionEditorComponent } from './worklist-rule-definition-editor.component';
 
@@ -325,6 +325,76 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       init('new-PatientTrackingList-7');
       c().revalidate();
       expect(s('AccessFunction').valid).toBeTrue();
+    });
+  });
+
+  describe('pill description', () => {
+    const duplicateSource = { TypeOfRule: 'Worklist', Name: 'Falls' } as SmarTrackRules;
+
+    it('reads "New <type>" for a new rule', () => {
+      init();
+      expect(c().pageTitle()).toBe('New Worklist Rule');
+    });
+
+    it("reads \"Duplicate <type>\" for a rule opened from the landing's Duplicate", () => {
+      stashWorklistRuleCopy(5, duplicateSource, { OID: 9, Name: 'Falls' });
+      init();
+      expect(c().duplicated()).toBeTrue();
+      expect(c().pageTitle()).toBe('Duplicate Worklist Rule');
+      expect(c().updateMyFooter).toHaveBeenCalledWith({ description: 'Duplicate Worklist Rule' });
+    });
+
+    it("keeps \"New <type>\" after the empty state's Copy from", fakeAsync(() => {
+      api.copyRule.and.returnValue(of(duplicateSource));
+      init();
+      tick(); // endPatch releases `patching` on the next macrotask
+      c().onCopyFromSelected({ OID: 9, Name: 'Falls' });
+      tick();
+      expect(c().copied()).toBeTrue();
+      expect(c().pageTitle()).toBe('New Worklist Rule');
+    }));
+
+    it('still reads "Duplicate <type>" after a pill switch', () => {
+      stashWorklistRuleCopy(5, duplicateSource, { OID: 9, Name: 'Falls' });
+      init();
+      const stored = c().getDataToStore();
+      init();
+      c().assignDataFromStorage(stored);
+      expect(c().pageTitle()).toBe('Duplicate Worklist Rule');
+    });
+
+    it('reads the saved name once the duplicate is saved', () => {
+      stashWorklistRuleCopy(5, duplicateSource, { OID: 9, Name: 'Falls' });
+      init();
+      c().savedName.set('Falls follow-up');
+      expect(c().pageTitle()).toBe('Falls follow-up');
+    });
+
+    it('As Indicator Definition: "Copied from …" survives the save and a pill switch after it', async () => {
+      const source = {
+        ...duplicateSource,
+        MonitorType: 'MonitorEncounters',
+        TargetTable: { OID: 116 },
+        SampleRate: '100',
+        DefaultFunction: { OID: 8, Name: 'Risk' },
+        Reviewer: { OID: 21, Name: 'Adams, S' },
+      } as SmarTrackRules;
+      stashWorklistRuleCopy(5, source, { OID: 9, Name: 'Falls' });
+      api.getRule.and.returnValue(of({ OID: 42, LockID: 900 }));
+      init();
+      c().patching = false; // endPatch releases it on the next macrotask
+      h('Name').setValue('Falls follow-up');
+      h('Title').setValue('Falls');
+      c().onConfirmHeader();
+      c().syncSignals();
+      await c().runSave(false);
+      expect(c().isSaved()).toBeTrue();
+      expect(c().copiedFrom()).toBe('Falls');
+      const stored = c().getDataToStore();
+      init();
+      c().assignDataFromStorage(stored);
+      expect(c().copiedFrom()).toBe('Falls');
+      expect(c().canCopy()).toBeFalse();
     });
   });
 
