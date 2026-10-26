@@ -7,6 +7,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   inject,
   input,
+  OnInit,
   output,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -72,7 +73,7 @@ export const newRecipientRow = (
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class WorklistRuleAssigneeTabComponent {
+export class WorklistRuleAssigneeTabComponent implements OnInit {
   /** Test IDs for e2e testing */
   public readonly testIds = WorklistRuleAssigneeTabTestIds;
   protected readonly sendEmailOptions = SEND_EMAIL_OPTIONS;
@@ -105,6 +106,14 @@ export class WorklistRuleAssigneeTabComponent {
   private readonly recipientOid = new WeakMap<AbstractControl, number>();
   private lastAssignTo = 0;
   private lastProvider = 0;
+
+  /**
+   * The lookups echo their first value as `(changed)` when they render; seeding the last-checked OIDs first
+   * keeps a loaded assignee / recipient from being re-checked and reported as a user edit.
+   */
+  ngOnInit(): void {
+    this.primeLoadedValues();
+  }
 
   protected control(name: string): AbstractControl | null {
     return this.form()?.get(name) ?? null;

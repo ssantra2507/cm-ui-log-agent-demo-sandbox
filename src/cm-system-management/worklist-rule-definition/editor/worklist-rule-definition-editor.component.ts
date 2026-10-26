@@ -998,7 +998,8 @@ export class WorklistRuleDefinitionEditorComponent
       this.ruleType.set(type);
     }
     this.applyRecord(base);
-    this.headerForm.patchValue({ Name: keepName || (from?.Name ? `Copy of ${from.Name}` : ''), Code: keepCode, Title: '' });
+    // As Indicator Definition: the name stays as typed (blank for the landing's Duplicate), never "Copy of …".
+    this.headerForm.patchValue({ Name: keepName, Code: keepCode, Title: '' });
     this.headerChecks.resetTitle();
     this.copied.set(true);
     this.copiedFrom.set(`${from?.Name ?? ''}`);
@@ -1417,6 +1418,10 @@ export class WorklistRuleDefinitionEditorComponent
   }
 
   protected onAssigneeEdited(): void {
+    // The tab's lookups echo a programmatic patch as `(changed)` on render — not a user edit.
+    if (this.patching) {
+      return;
+    }
     this.theForm.markAsDirty();
     this.bump();
   }
@@ -2029,6 +2034,7 @@ export class WorklistRuleDefinitionEditorComponent
       conditionsTouched: this.conditionsTouched,
       headerState: this.headerChecks.snapshot() as Record<string, unknown>,
       copied: this.copied(),
+      copiedFrom: this.copiedFrom(),
       settingsOpen: this.settingsOpen(),
       summaryOpen: this.summaryOpen(),
       settingsTouched: SETTINGS_CONTROLS.filter((name) => !!this.settingsForm?.get(name)?.touched),
@@ -2097,6 +2103,7 @@ export class WorklistRuleDefinitionEditorComponent
     this.headerConfirmed.set(stored.headerConfirmed === true);
     this.headerSubmitted = this.headerConfirmed();
     this.copied.set(stored.copied === true);
+    this.copiedFrom.set(this.copied() ? `${stored.copiedFrom ?? ''}` : '');
     const settingsOpen = stored.settingsOpen === true && this.headerConfirmed();
     this.settingsOpen.set(settingsOpen);
     this.summaryOpen.set(!settingsOpen && stored.summaryOpen === true);

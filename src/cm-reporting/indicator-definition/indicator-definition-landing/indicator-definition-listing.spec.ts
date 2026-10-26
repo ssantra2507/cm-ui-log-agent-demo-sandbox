@@ -98,8 +98,13 @@ describe('indicator-definition-listing', () => {
         FilterParameter: '^',
         DisplayFields: DictDisplayFields.IndicatorDefnList,
         Input: '[fall',
+        SearchIndices: 'NameCode',
         PageSize: 25,
       });
+    });
+
+    it('should search by Name when the input is blank', () => {
+      expect(indicatorListParameters('', 25).SearchIndices).toBe('Name');
     });
 
     it('should add MaxToReturn and the filters when given', () => {

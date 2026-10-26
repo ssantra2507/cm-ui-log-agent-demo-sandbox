@@ -82,6 +82,8 @@ export interface WorklistRuleDefinitionStorageEntity extends PillEntity {
   /** The shared header checks' state (`SmarTrackHeaderState`). */
   headerState?: Record<string, unknown>;
   copied?: boolean;
+  /** The name of the rule copied from, for the "Copied from …" note. */
+  copiedFrom?: string;
   settingsOpen?: boolean;
   summaryOpen?: boolean;
   settingsTouched?: string[];
