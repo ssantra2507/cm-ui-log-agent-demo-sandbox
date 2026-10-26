@@ -1,10 +1,11 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ReportChosenPatient } from 'projects/cm-midas-api/model/reportChosenPatient';
 import { ReporTrackDocumentFunction } from 'projects/cm-midas-api/model/reporTrackDocumentFunction';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
   ReportSelectionCriteriaComponent,
   SelectionCriteriaSnapshot,
@@ -48,8 +49,8 @@ export class DocumentEpisodesModalComponent implements OnDestroy {
   readonly confirmed = new EventEmitter<DocumentEpisodesChoice>();
 
   readonly submitted = signal(false);
-  readonly invalid = signal(false);
   private readonly criteria = viewChild(ReportSelectionCriteriaComponent);
+  private readonly toastService = inject(ToastNotificationService);
 
   constructor(public bsModalRef: BsModalRef) {}
 
@@ -57,15 +58,12 @@ export class DocumentEpisodesModalComponent implements OnDestroy {
     this.confirmed.complete();
   }
 
-  onValidityChanged(valid: boolean): void {
-    this.invalid.set(!valid);
-  }
-
   ok(): void {
     this.submitted.set(true);
     const criteria = this.criteria();
     if (!criteria?.isValid()) {
-      this.invalid.set(true);
+      // Field errors show under each field; summary toast as criterion-modal.component.ts:704.
+      this.toastService.genericToast('Cannot Generate Document', 'One or more problems found', 'error');
       return;
     }
     const payload = criteria.buildPayload();

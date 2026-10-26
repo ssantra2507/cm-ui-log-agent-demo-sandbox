@@ -257,7 +257,8 @@ export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
     if (this.submitted() && !(control.value ?? '').trim()) {
       return field === 'start' ? 'Start month is required' : 'End month is required';
     }
-    return this.submitted() && monthValue(control.value ?? '') === null ? 'Invalid date' : '';
+    const text = (control.value ?? '').trim();
+    return text && monthValue(text) === null ? 'Invalid date' : '';
   }
 
   save(): void {

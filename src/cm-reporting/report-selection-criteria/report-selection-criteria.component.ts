@@ -21,6 +21,7 @@ import { DictTerm, MidasFunctions, ReporTrackReport, ReporTrackReportParameter }
 import { ReporTrackDocumentFunction } from 'projects/cm-midas-api/model/reporTrackDocumentFunction';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { PatientLookupDetails } from 'src/cm-model/patient';
@@ -154,6 +155,7 @@ export class ReportSelectionCriteriaComponent {
   private coreService = inject(CoreService);
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
+  private customValidators = inject(CMValidators);
 
   public parameters = input<ReporTrackReportParameter[]>([]);
   public reportType = input<string>('');
@@ -541,6 +543,7 @@ export class ReportSelectionCriteriaComponent {
                 };
               }
             });
+          this.attachDateValidators(fields);
           this.addSelectionCriteriaControls();
           const snap = this.initialSnapshot();
           if (snap?.allFacilitiesMap) this.allFacilitiesMap = { ...snap.allFacilitiesMap };
@@ -618,6 +621,7 @@ export class ReportSelectionCriteriaComponent {
                 };
               }
             });
+          this.attachDateValidators(fields);
           this.groupItems.update((items) =>
             items.map((item) =>
               item.reportOID === g.reportOID
@@ -1238,6 +1242,33 @@ export class ReportSelectionCriteriaComponent {
     return false;
   }
 
+  /** Date syntax/bounds as standard-report-tab.component.ts:808-811; cm-formly-date shows it once the value commits (tab-out). */
+  private attachDateValidators(fields: FormlyFieldConfig[]): void {
+    this.dateSubFields(fields).forEach((f) => {
+      const onInit = f.hooks?.onInit;
+      f.hooks = {
+        ...f.hooks,
+        onInit: (field) => {
+          onInit?.(field);
+          field.formControl.addValidators(this.customValidators.dateSyntaxValidator());
+          field.formControl.updateValueAndValidity({ emitEvent: false });
+          field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.emitValidity());
+        },
+      };
+    });
+  }
+
+  /** Non-Moment cm-formly-date fields, including range children. */
+  private dateSubFields(fields: FormlyFieldConfig[]): FormlyFieldConfig[] {
+    return fields
+      .flatMap((f) => [f, ...(f.fieldGroup ?? [])])
+      .filter((f) => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment);
+  }
+
+  private hasInvalidDate(fields: FormlyFieldConfig[]): boolean {
+    return this.dateSubFields(fields).some((f) => f.formControl?.invalid && !!f.formControl.value);
+  }
+
   public addDictEntryFromField(field: FormlyFieldConfig): void {
     const fieldKey = field.key.toString();
     const value: DictTerm = field.formControl.value;
@@ -1258,6 +1289,7 @@ export class ReportSelectionCriteriaComponent {
 
   private hasEmptyRequiredSelectionCriteria(): boolean {
     if (!this.criteriaFieldsVisible()) return false;
+    if (this.hasInvalidDate(this.selectionCriteriaFields())) return true;
     for (const field of this.selectionCriteriaFields()) {
       if (this.isIndicatorField(field) && (this.indicatorRangeError(field) || this.indicatorFacilityError(field))) {
         return true;
@@ -1291,6 +1323,7 @@ export class ReportSelectionCriteriaComponent {
     if (!this.groupCriteriaVisible()) return false;
     for (const g of this.groupItems()) {
       if (!g.showSelectionCriteria) continue;
+      if (this.hasInvalidDate(g.selectionCriteriaFields)) return true;
       for (const field of g.selectionCriteriaFields) {
         if (this.isIndicatorField(field)) {
           if (

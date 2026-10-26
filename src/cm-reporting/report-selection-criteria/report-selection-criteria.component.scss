@@ -45,7 +45,7 @@ fieldset.mb-3 {
   }
 }
 
-.invalid-feedback {
+.text-invalid {
   margin-bottom: 0.5rem;
 }
 
@@ -82,6 +82,15 @@ fieldset.mb-3 {
     border-color: var(--alloy-alias-color-status-critical-strong) !important;
   }
 
+  // Error text sits right under the control (pt-1), not below the field's bottom margin.
+  .date-error,
+  .dict-error {
+    formly-field,
+    formly-wrapper-form-field > div {
+      margin-bottom: 0 !important;
+    }
+  }
+
   .is-invalid .sympl-input-field,
   .has-error .sympl-input-field,
   .is-invalid .form-control,
@@ -107,6 +116,11 @@ fieldset.mb-3 {
   }
 
   app-user-fields-date .col-3 {
+    display: none !important;
+  }
+
+  // app-user-fields-date already renders its own error; drop the formly wrapper's duplicate.
+  formly-wrapper-form-field:has(app-user-fields-date) .invalid-feedback {
     display: none !important;
   }
 

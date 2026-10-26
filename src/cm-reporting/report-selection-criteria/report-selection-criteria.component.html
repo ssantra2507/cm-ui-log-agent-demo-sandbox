@@ -32,7 +32,7 @@
           [class]="'cmDict' + (compileAttempted() && !selectedEpisodes().length ? ' is-invalid' : '')"
         ></cm-dictionary>
         @if (compileAttempted() && !selectedEpisodes().length) {
-          <div class="invalid-feedback d-block">{{ episodeLabel() }} is required</div>
+          <span class="text-invalid pt-1 d-block">Required</span>
         }
       </section>
 
@@ -237,7 +237,7 @@
                 <formly-form [form]="criteriaForm" [fields]="[rangeConfig]" [model]="selectionCriteriaModel"></formly-form>
               </div>
               @if (rangeError) {
-                <div class="invalid-feedback d-block">{{ rangeError }}</div>
+                <span class="text-invalid pt-1 d-block">{{ rangeError }}</span>
               }
             }
             <div class="d-flex align-items-center justify-content-between mt-2 mb-1">
@@ -256,7 +256,7 @@
               <formly-form [form]="criteriaForm" [fields]="[field]" [model]="selectionCriteriaModel"></formly-form>
             </div>
             @if (facilityError) {
-              <div class="invalid-feedback d-block">{{ facilityError }}</div>
+              <span class="text-invalid pt-1 d-block">{{ facilityError }}</span>
             }
             @if (!allFacilitiesMap[field.key.toString()] && multiDictEntries[field.key.toString()]?.length > 0) {
               <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected facilities for ' + getIndicatorName(field)">
@@ -291,10 +291,10 @@
             <formly-form [form]="criteriaForm" [fields]="[field]" [model]="selectionCriteriaModel"></formly-form>
           </div>
           @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)) {
-            <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+            <span class="text-invalid pt-1 d-block">Required</span>
           }
           @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
-            <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+            <span class="text-invalid pt-1 d-block">Required</span>
           }
           @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
             <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
@@ -351,7 +351,7 @@
           [class]="'cmDict' + (compileAttempted() && !groupSelectedEpisodes().length ? ' is-invalid' : '')"
         ></cm-dictionary>
         @if (compileAttempted() && !groupSelectedEpisodes().length) {
-          <div class="invalid-feedback d-block">{{ groupEpisodeLabel() }} is required</div>
+          <span class="text-invalid pt-1 d-block">Required</span>
         }
       </section>
 
@@ -572,7 +572,7 @@
                     <formly-form [form]="criteriaForm" [fields]="[rangeConfig]" [model]="gItem.selectionCriteriaModel"></formly-form>
                   </div>
                   @if (rangeError) {
-                    <div class="invalid-feedback d-block">{{ rangeError }}</div>
+                    <span class="text-invalid pt-1 d-block">{{ rangeError }}</span>
                   }
                 }
                 <div class="d-flex align-items-center justify-content-between mt-2 mb-1">
@@ -591,7 +591,7 @@
                   <formly-form [form]="criteriaForm" [fields]="[field]" [model]="gItem.selectionCriteriaModel"></formly-form>
                 </div>
                 @if (facilityError) {
-                  <div class="invalid-feedback d-block">{{ facilityError }}</div>
+                  <span class="text-invalid pt-1 d-block">{{ facilityError }}</span>
                 }
                 @if (!gItem.allFacilitiesMap[field.key.toString()] && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
                   <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected facilities for ' + getIndicatorName(field)">
@@ -626,10 +626,10 @@
                 <formly-form [form]="criteriaForm" [fields]="[field]" [model]="gItem.selectionCriteriaModel"></formly-form>
               </div>
               @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field, gItem.selectionCriteriaModel)) {
-                <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                <span class="text-invalid pt-1 d-block">Required</span>
               }
               @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries)) {
-                <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                <span class="text-invalid pt-1 d-block">Required</span>
               }
               @if (isDictionaryField(field) && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
                 <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">

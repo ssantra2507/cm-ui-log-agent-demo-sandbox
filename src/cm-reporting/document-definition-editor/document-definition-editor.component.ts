@@ -353,6 +353,8 @@ export class DocumentDefinitionEditorComponent
   readonly activePanel = signal<DocumentRailPanel | null>(null);
   readonly fieldsOpen = signal(false);
   readonly scheduleDefinition = signal<ReporTrackReport | null>(null);
+  /** "Use Record Selection Parameters" when a criterion asks at runtime, as user-report-processing.component.ts:1076-1077. */
+  readonly scheduleHasPrompts = computed(() => !!this.scheduleDefinition()?.Parameters?.some((p) => p.PromptForValues));
   readonly scheduleDocuments = signal<ReporTrackDocument[]>([]);
   private readonly scheduleReportRef = viewChild<ScheduleReportComponent>('scheduleReport');
   /** The Schedule drawer's own in-progress inputs, captured just before a pill switch (`captureScheduleState`). */
