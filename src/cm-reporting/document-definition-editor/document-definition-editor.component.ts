@@ -346,6 +346,13 @@ export class DocumentDefinitionEditorComponent
   private pendingBody = '';
   /** Last body captured from the page — pill restore and the reopen after a refused load. */
   private lastBody = '';
+  /**
+   * Resolves once the iframe has confirmed the most recently queued body (`rtd:open`) — a pill switch
+   * reuses the same iframe and swaps its body asynchronously, so `bridge.ready()` alone stays true straight
+   * through the swap. Anything that reads the LIVE document (the schedule/save field guard) awaits this
+   * first, or it can race a just-switched pill's body and see the PREVIOUS pill's content.
+   */
+  private bodyOpenPromise: Promise<void> = Promise.resolve();
   /** U-7: the first `_COL` insert on an envelope / labels already warned. */
   private collectionWarned = false;
 
@@ -393,6 +400,16 @@ export class DocumentDefinitionEditorComponent
   );
   readonly outputDisabled = computed(() => !(this.confirmed() && this.hasSources()));
   readonly functionCount = computed(() => this.functions().length);
+
+  /**
+   * Schedule stays disabled until the document has been saved at least once — legacy's Schedule button only
+   * enables after a successful Save (`ReporTrack.vb`), unlike Export/Generate/Record selection, which only need
+   * a confirmed name and a source. A plain method, not `computed()`: `theData.OID` is a plain field, not a
+   * signal, so a `computed()` would never see it change and would cache the pre-save `false` forever.
+   */
+  scheduleDisabled(): boolean {
+    return this.outputDisabled() || !((this.theData?.OID ?? 0) > 0);
+  }
 
   // ---- Export ▾ / Generate ▾
   readonly exportMenuOpen = signal(false);
@@ -456,7 +473,7 @@ export class DocumentDefinitionEditorComponent
     // Open the waiting body once the page reports `rtd:ready`.
     toObservable(this.bridge.ready)
       .pipe(filter((ready) => ready), takeUntilDestroyed())
-      .subscribe(() => void this.openPendingBody());
+      .subscribe(() => { this.bodyOpenPromise = this.openPendingBody(); });
     // Page edits dirty the form and refresh the captured body (pill restore).
     toObservable(this.bridge.changes)
       .pipe(
@@ -960,7 +977,7 @@ export class DocumentDefinitionEditorComponent
     this.pendingBody = docxBase64 ?? '';
     this.lastBody = this.pendingBody;
     if (this.bridge.ready()) {
-      void this.openPendingBody();
+      this.bodyOpenPromise = this.openPendingBody();
     }
   }
 
@@ -1287,6 +1304,10 @@ export class DocumentDefinitionEditorComponent
       this.closePanel();
       return;
     }
+    // Switching directly to another rail panel bypasses `closePanel()` (the drawer stays mounted, just under a
+    // different panel), so the schedule drawer's own state capture needs to run here too — otherwise it is lost
+    // when the next panel's `@switch` arm destroys the `<schedule-report>` instance.
+    this.captureScheduleState();
     this.activePanel.set(panel);
     // Fields renders inline in the editor card, so it does not claim the page rail.
     this.sidebarCommentService.setScheduleSidebarStatus(panel !== 'fields');
@@ -1321,12 +1342,19 @@ export class DocumentDefinitionEditorComponent
     this.sidebarCommentService.setScheduleSidebarStatus(false);
   }
 
-  openSchedule(): void {
+  async openSchedule(): Promise<void> {
     if (this.activePanel() === 'schedule') {
       this.closePanel();
       return;
     }
-    if (this.outputDisabled()) {
+    if (this.scheduleDisabled()) {
+      return;
+    }
+    // Without this guard, a document with no fields schedules and runs fine, silently producing an empty
+    // rendered document every cycle.
+    const fieldError = await this.scheduleFieldError();
+    if (fieldError) {
+      this.toastService.ErrorToast('Unable to schedule', fieldError);
       return;
     }
     const report = this.reportPayload();
@@ -1334,6 +1362,42 @@ export class DocumentDefinitionEditorComponent
     this.scheduleDocuments.set([DocumentDefinitionEditorService.buildDocument(report, this.currentExtras())]);
     this.togglePanel('schedule');
   }
+
+  /**
+   * Null when the document still has at least one field, else the field-guard message. Shared by
+   * `openSchedule` (gates opening the drawer), `guardSavable` (Save) and `scheduleFieldsValidator` (re-run
+   * by the drawer's OWN "Schedule report" button — `openSchedule`'s check is a stale snapshot the instant
+   * the drawer stays open and the user clears the layout afterward).
+   *
+   * `theData.ReportItems` is checked FIRST and trusted on its own when it says there is no field — a brand
+   * new/never-filled document needs no live round trip. Only when `theData` claims a field do we also
+   * confirm it against the live editor (`syncedReport`): a field deleted directly in the DevExpress editor
+   * is never echoed back to `theData.ReportItems`, so that half needs the live check to catch it. That live
+   * check first awaits `bodyOpenPromise` (a pill switch reuses the same iframe and swaps its body
+   * asynchronously, so `bridge.ready()` alone does not mean THIS pill's body has loaded yet) and, if the
+   * two still disagree, retries once after a short beat — the DocViewer page's own insert/open handling can
+   * settle a moment after it replies, so an immediate query can still catch a field mid-insert.
+   */
+  private async scheduleFieldError(): Promise<string | null> {
+    const guardMessage = (): string => {
+      const noun = FIELD_GUARD_NOUN[this.documentStyle() as DocumentStyle] ?? 'document';
+      return `The ${noun} must contain at least one field.  Operation aborted.`;
+    };
+    if (!hasAnyDocumentField(this.theData)) {
+      return guardMessage();
+    }
+    await this.bodyOpenPromise.catch(() => undefined);
+    let liveData = await firstValueFrom(this.syncedReport());
+    if (!hasAnyDocumentField(liveData)) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 400));
+      liveData = await firstValueFrom(this.syncedReport());
+    }
+    return hasAnyDocumentField(liveData) ? null : guardMessage();
+  }
+
+  /** Passed to `<schedule-report>` as `validateFieldsBeforeSubmit` — an arrow field so `this` stays bound
+   *  when the drawer calls it as a plain function reference. */
+  readonly scheduleFieldsValidator = (): Promise<string | null> => this.scheduleFieldError();
 
   /** Captures the schedule drawer's current state (dates, recipients, recurrence, etc.) into pendingScheduleState. */
   private captureScheduleState(): void {
@@ -2695,6 +2759,13 @@ export class DocumentDefinitionEditorComponent
     }
     if (!this.bridge.ready()) {
       this.toastService.ErrorToast('Cannot Save Document Definition', 'The document editor is still loading.');
+      return false;
+    }
+    // Same field guard as `requestGenerate`/`openSchedule`. Checked on every save, not just on first
+    // creation, so clearing the last field and saving again still catches it.
+    const fieldError = await this.scheduleFieldError();
+    if (fieldError) {
+      this.toastService.ErrorToast('Unable to save the document', fieldError);
       return false;
     }
     this.submittedInvalid = false;

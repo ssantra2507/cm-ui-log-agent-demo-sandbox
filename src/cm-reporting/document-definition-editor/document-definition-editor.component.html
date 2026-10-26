@@ -89,7 +89,7 @@
           <sympl-tertiary-button
             icon="si-calendar-clock"
             text="Schedule"
-            [attr.disabled]="outputDisabled() ? '' : null"
+            [attr.disabled]="scheduleDisabled() ? '' : null"
             [class.action-active]="activePanel() === 'schedule'"
             [attr.aria-pressed]="activePanel() === 'schedule'"
             [attr.data-testid]="testIds.actionSchedule"
@@ -353,6 +353,7 @@
             [initialReportName]="documentName()"
             [restoredState]="pendingScheduleStateForTemplate()"
             [selectionSnapshot]="pendingScheduleSelectionSnapshotForTemplate()"
+            [validateFieldsBeforeSubmit]="scheduleFieldsValidator"
             [attr.data-testid]="testIds.schedulePanel"
             (closeSidebarEvent)="closePanel()"
             (scheduled)="closePanel()"

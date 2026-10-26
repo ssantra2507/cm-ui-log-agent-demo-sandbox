@@ -114,6 +114,19 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
 
   const addSource = (ds: ReporTrackDataSource): void => component['addSources']([ds]);
 
+  /** Puts one Details data item on `theData` directly — the field guard's "has a field" case, without going
+   *  through `onFieldChosen`'s editor round trip. */
+  const addSqlDetailField = (name = 'Last Name'): void => {
+    const details = detailsSection(component['theData']);
+    component['theData'] = {
+      ...component['theData'],
+      ReportItems: [
+        ...component['theData'].ReportItems,
+        { OID: -9, Type: ReportItemType.SqlDataField, DisplayName: name, ContainerReportItemOID: details.OID },
+      ],
+    };
+  };
+
   const fieldChoice = (displayName = 'Last Name'): Extract<AddFieldChoice, { kind: 'field' }> => ({
     kind: 'field',
     sourceData: ['CSQL.Patient.LASTNAME'],
@@ -456,10 +469,12 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
         (component as unknown as Record<string, unknown>)[key] = () => value;
       };
 
-      beforeEach(() => {
+      beforeEach(async () => {
         confirmDoc();
         addSource(patientDs);
-        component.openSchedule();
+        addSqlDetailField();
+        component['theData'] = { ...component['theData'], OID: 1 }; // Saved — Schedule now enables.
+        await component.openSchedule();
       });
 
       // Closing the drawer captures its inputs and criteria snapshot for the pill — the gap that let a
@@ -540,19 +555,26 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       expect(component.activePanel()).toBeNull();
     });
 
-    it('openSchedule is blocked until confirmed with a source, then toggles the schedule panel', () => {
-      component.openSchedule();
+    it('openSchedule is blocked until confirmed with a source, a field, and the document is saved', async () => {
+      await component.openSchedule();
       expect(component.activePanel()).toBeNull();
       confirmDoc();
       component.closePanel();
-      component.openSchedule();
+      await component.openSchedule();
       expect(component.activePanel()).toBeNull();
       addSource(patientDs);
       component.closePanel();
-      component.openSchedule();
+      await component.openSchedule();
+      expect(component.activePanel()).toBeNull();
+      addSqlDetailField();
+      component.closePanel();
+      await component.openSchedule();
+      expect(component.activePanel()).toBeNull();
+      component['theData'] = { ...component['theData'], OID: 1 }; // Saved — Schedule now enables.
+      await component.openSchedule();
       expect(component.activePanel()).toBe('schedule');
       expect(component.scheduleDefinition()).not.toBeNull();
-      component.openSchedule();
+      await component.openSchedule();
       expect(component.activePanel()).toBeNull();
     });
   });
@@ -1206,7 +1228,11 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       afterSave = spyOn(component, 'afterSuccessfulSave');
       spyOrReset(component['location'], 'replaceState').and.stub();
       bridge.request.and.callFake(async (type: string) =>
-        type === 'rtd:getBody' ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' } : { type: 'rtd:ok', v: 1 }
+        type === 'rtd:getBody'
+          ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' }
+          : type === 'rtd:findMergeFields'
+            ? { type: 'rtd:found', v: 1, hits: [{ subDocument: 'body', count: 1, excerpt: '', index: 0 }] }
+            : { type: 'rtd:ok', v: 1 }
       );
     });
 
@@ -1234,6 +1260,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('routes an invalid form to processInvalidSave', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       const invalid = spyOn(component, 'processInvalidSave');
       component['theForm'].controls.Name.setValue('');
       await component.saveForm();
@@ -1244,6 +1271,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('blocks the save until a linked Focus function has a focus chosen', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       component.functions.set([{ FunctionName: 'Focus Letter' }] as never);
       await component.saveForm();
       expect(component.functionLinksSubmitted()).toBeTrue();
@@ -1256,6 +1284,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('a Focus function with a focus chosen does not block', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       component.functions.set([{ FunctionName: 'Focus Letter', FocusOID: 4 }] as never);
       await component.saveForm();
       expect(editorService.save).toHaveBeenCalledTimes(1);
@@ -1264,6 +1293,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('blocks the save on a Focus function picked but not yet resolved (AB#1783061 follow-up)', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       component.pendingFocusFunctions.set([{ OID: 50054, Name: 'Focus Patient Entry' }]);
       await component.saveForm();
       expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save form', 'One or more problems found', 'error');
@@ -1273,6 +1303,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('an envelope with collection items asks before saving; Cancel stops it', async () => {
       confirmDoc('Env', '3');
       bridge.ready.set(true);
+      addSqlDetailField();
       const details = detailsSection(component['theData']);
       component['theData'] = {
         ...component['theData'],
@@ -1298,6 +1329,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('does not start a second save while one is in flight', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       component.saving.set(true);
       await component.saveForm();
       expect(editorService.save).not.toHaveBeenCalled();
@@ -1306,6 +1338,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('saves with the body, clears the dirty state and runs the post-save path', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       await component.saveForm(false);
       const request = editorService.save.calls.mostRecent().args[0];
       expect(request.BodyDocxBase64).toBe('QUJD');
@@ -1326,6 +1359,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('does not flag the list for a plain in-place save of an already-existing document', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       await component.saveForm(false); // First save: brand new, OID 0 -> 77. Flags the list (asserted above).
       reportingService.reportDocumentListDirty.set(false); // The list already consumed that one.
       await component.saveForm(false); // Second save: same name, already-saved OID -> no rename, no new row.
@@ -1335,6 +1369,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('Save & close does not keep the editor open', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       await component.saveForm(true);
       expect(afterSave).toHaveBeenCalledWith(true, false, false, null, {
         header: 'Save Success!',
@@ -1345,6 +1380,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('shows the server message when the save is refused', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       editorService.save.and.returnValue(of({ Saved: false, Message: 'Bad definition.' } as never));
       await component.saveForm();
       expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to save the document', 'Bad definition.');
@@ -1355,6 +1391,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('falls back to a generic message for a refused save and for a failed call', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       editorService.save.and.returnValue(of({ Saved: false } as never));
       await component.saveForm();
       expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to save the document', 'MY_DOC has NOT been saved.');
@@ -1366,7 +1403,12 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('stops without saving when the body cannot be read', async () => {
       confirmDoc();
       bridge.ready.set(true);
-      bridge.request.and.resolveTo({ type: 'rtd:body', v: 1 });
+      addSqlDetailField();
+      bridge.request.and.callFake(async (type: string) =>
+        type === 'rtd:findMergeFields'
+          ? { type: 'rtd:found', v: 1, hits: [{ subDocument: 'body', count: 1, excerpt: '', index: 0 }] }
+          : { type: 'rtd:body', v: 1 }
+      );
       await component.saveForm();
       expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to save the document', 'The document editor returned no body.');
       expect(editorService.save).not.toHaveBeenCalled();
@@ -1375,6 +1417,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('re-posts with the warnings confirmed on Yes', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       editorService.save.and.returnValues(
         of({ ConfirmationMessage: 'Continue?' } as never),
         of({ Saved: true, OID: 77 } as never)
@@ -1391,6 +1434,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('No on the server confirmation stops the save', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       editorService.save.and.returnValue(of({ ConfirmationMessage: 'Continue?' } as never));
       const ref = answer('No');
       const pending = component.saveForm();
@@ -1404,6 +1448,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('falls back to the not-saved message when the failed call has no text body', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       editorService.save.and.returnValue(throwError(() => new Error('x')));
       await component.saveForm();
       expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to save the document', 'MY_DOC has NOT been saved.');
@@ -1420,6 +1465,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('flags the list when an existing document saves a changed Tracer', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       component['theData'] = { ...component['theData'], OID: 5, Tracer: 'OLD' };
       component['theForm'].controls.Tracer.setValue('NEW');
       await component.saveForm(false);
@@ -1430,6 +1476,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('adopts the document the server returns after a save', async () => {
       confirmDoc();
       bridge.ready.set(true);
+      addSqlDetailField();
       editorService.save.and.returnValue(
         of({
           Saved: true,
@@ -2527,9 +2574,17 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(el.querySelector('cm-app-rde-field-navigator')).not.toBeNull();
     });
 
-    it('renders the schedule panel once a schedule is opened', () => {
+    it('renders the schedule panel once a schedule is opened', async () => {
       create('doc1');
-      component.openSchedule();
+      component['theData'] = {
+        ...component['theData'],
+        OID: 1, // Schedule stays disabled until the document has been saved once.
+        ReportItems: [
+          { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+          { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+        ],
+      };
+      await component.openSchedule();
       fixture.detectChanges();
       expect(component.activePanel()).toBe('schedule');
       const el = fixture.nativeElement as HTMLElement;
@@ -3629,11 +3684,23 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       beforeEach(() => {
         spyOn(component, 'afterSuccessfulSave');
         bridge.request.and.callFake(async (type: string) =>
-          type === 'rtd:getBody' ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' } : { type: 'rtd:ok', v: 1 }
+          type === 'rtd:getBody'
+          ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' }
+          : type === 'rtd:findMergeFields'
+            ? { type: 'rtd:found', v: 1, hits: [{ subDocument: 'body', count: 1, excerpt: '', index: 0 }] }
+            : { type: 'rtd:ok', v: 1 }
         );
         confirmDoc();
         bridge.ready.set(true);
         bridge.isProtected.set(true);
+        const details = detailsSection(component['theData']);
+        component['theData'] = {
+          ...component['theData'],
+          ReportItems: [
+            ...component['theData'].ReportItems,
+            { OID: -9, Type: ReportItemType.SqlDataField, DisplayName: 'Last Name', ContainerReportItemOID: details.OID },
+          ],
+        };
       });
 
       it('cancelling the save password aborts the save', fakeAsync(() => {
@@ -3843,10 +3910,22 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     beforeEach(async () => {
       afterSave = spyOn(component, 'afterSuccessfulSave');
       bridge.request.and.callFake(async (type: string) =>
-        type === 'rtd:getBody' ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' } : { type: 'rtd:ok', v: 1 }
+        type === 'rtd:getBody'
+          ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' }
+          : type === 'rtd:findMergeFields'
+            ? { type: 'rtd:found', v: 1, hits: [{ subDocument: 'body', count: 1, excerpt: '', index: 0 }] }
+            : { type: 'rtd:ok', v: 1 }
       );
       confirmDoc();
       bridge.ready.set(true);
+      const details = detailsSection(component['theData']);
+      component['theData'] = {
+        ...component['theData'],
+        ReportItems: [
+          ...component['theData'].ReportItems,
+          { OID: -9, Type: ReportItemType.SqlDataField, DisplayName: 'Last Name', ContainerReportItemOID: details.OID },
+        ],
+      };
     });
 
     it('Changed names who changed it and offers Keep editing and Save as new only', async () => {
@@ -4219,6 +4298,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
     if (opts.criteria !== false) {
       setParams([dataParam(-1, 'Age')]);
     }
+    component['theData'] = { ...component['theData'], OID: 1 }; // Saved — Schedule now enables.
     modalService.show.calls.reset();
   };
 
@@ -4269,6 +4349,10 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
     beforeEach(() => {
       openSpy = spyOn(window, 'open').and.returnValue(null);
       storageSet = spyOn(Storage.prototype, 'setItem').and.callThrough();
+      // `bridge.ready` stays false in this describe, so `findMergeFields` is never reached through the
+      // live-sync field guard — but `collectPromptAnswers` DOES call it directly (unconditionally, to check
+      // for `Prompt_*` fields), so it must NOT get a fake hit here, or it shows an unexpected "No Prompt
+      // Data Is Set" modal none of these tests answer.
       bridge.request.and.callFake((type: string) =>
         Promise.resolve(type === 'rtd:getBody' ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' } : { type: 'rtd:ok', v: 1 })
       );
@@ -4838,32 +4922,52 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
   });
 
   describe('schedule panel', () => {
-    it('does not open while output is disabled', () => {
-      component.openSchedule();
+    it('does not open while output is disabled', async () => {
+      await component.openSchedule();
       expect(component.activePanel()).toBeNull();
       expect(component.scheduleDefinition()).toBeNull();
     });
 
-    it('opens with the current report and document payload', () => {
+    it('does not open before the document has been saved', async () => {
+      confirmDoc();
+      addSource(patientDs);
+      addDetailField();
+      setParams([dataParam(-1, 'Age')]);
+      await component.openSchedule();
+      expect(component.activePanel()).not.toBe('schedule');
+      expect(component.scheduleDefinition()).toBeNull();
+    });
+
+    it('opens with the current report and document payload', async () => {
       prepare();
-      component.openSchedule();
+      await component.openSchedule();
       expect(component.activePanel()).toBe('schedule');
       expect(component.scheduleDefinition()?.Name).toBe('MY_DOC');
       expect(component.scheduleDocuments().length).toBe(1);
       expect(component.scheduleDocuments()[0].Report?.Name).toBe('MY_DOC');
     });
 
-    it('passes the linked functions in the document payload', () => {
+    // Without this guard, a document with no fields scheduled fine and ran on every cycle, silently
+    // producing an empty rendered document (same field guard as `requestGenerate`).
+    it('refuses to open for a document with no field', async () => {
+      prepare({ field: false });
+      await component.openSchedule();
+      expect(component.activePanel()).not.toBe('schedule');
+      expect(component.scheduleDefinition()).toBeNull();
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to schedule', 'The document must contain at least one field.  Operation aborted.');
+    });
+
+    it('passes the linked functions in the document payload', async () => {
       prepare();
       component.functions.set([{ FunctionName: 'Letter', FunctionCode: 'ABC' }] as never);
-      component.openSchedule();
+      await component.openSchedule();
       expect(component.scheduleDocuments()[0].Functions?.length).toBe(1);
     });
 
-    it('a second click closes the panel and clears the definition', () => {
+    it('a second click closes the panel and clears the definition', async () => {
       prepare();
-      component.openSchedule();
-      component.openSchedule();
+      await component.openSchedule();
+      await component.openSchedule();
       expect(component.activePanel()).toBeNull();
       expect(component.scheduleDefinition()).toBeNull();
     });
@@ -4886,7 +4990,11 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       logAdd = spyOn(component, 'accessLogAdd');
       spyOrReset(component['location'], 'replaceState').and.stub();
       bridge.request.and.callFake((type: string) =>
-        Promise.resolve(type === 'rtd:getBody' ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' } : { type: 'rtd:ok', v: 1 })
+        Promise.resolve(type === 'rtd:getBody'
+          ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' }
+          : type === 'rtd:findMergeFields'
+            ? { type: 'rtd:found', v: 1, hits: [{ subDocument: 'body', count: 1, excerpt: '', index: 0 }] }
+            : { type: 'rtd:ok', v: 1 })
       );
       bridge.ready.set(true);
     });
@@ -4918,6 +5026,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('opens the Save As dialog and saves nothing when it is cancelled', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       named();
       void component.saveAs();
       settle();
@@ -4929,6 +5038,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('AB#1786237: centers the Save Document As dialog in the viewport', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       named();
       void component.saveAs();
       settle();
@@ -4939,6 +5049,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('AB#1785311: opens Save Document As without the >20-character view warning', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       named();
       void component.saveAs();
       settle();
@@ -4947,6 +5058,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('saves a copy under the new name as a fresh Create', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       component['theData'] = { ...component['theData'], OID: 41 };
       component['concurrencyToken'] = 'old-token';
       component['keyFields'] = [{ ReportName: 'MY_DOC_KEYFIELDS' }] as never;
@@ -4973,6 +5085,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('warns that title data is not carried over and saves once the warning closes', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       component['theForm'].controls['FriendlyName'].setValue('My Title');
       const emitter = new Subject<string>();
       const saveAsRef = modalRef({ named: emitter });
@@ -4992,6 +5105,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('clears the surfaced tracer and title after the copy is saved', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       component['theForm'].controls['Tracer'].setValue('TR');
       const emitter = new Subject<string>();
       const saveAsRef = modalRef({ named: emitter });
@@ -5009,6 +5123,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('tolerates a Save As dialog that exposes no named emitter', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       modalService.show.and.returnValue(modalRef() as never);
       void component.saveAs();
       settle();
