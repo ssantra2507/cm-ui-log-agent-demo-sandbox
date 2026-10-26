@@ -36,6 +36,9 @@ import { SmarTrackRulesDetail } from './worklist-rule-definition-api.service';
 export interface LookupSpec {
   dictionary: Dictionary;
   filter?: DictFilter;
+  /** Forwarded to `DictLookupExecute` as `FunctionCode` (legacy `IndicatorProc.vb` always sends the
+   * screen's own function on every dictionary lookup, not just on submit). */
+  functionCode?: MidasFunctions;
 }
 
 /** Lookup keys: `<tab>.<option>.<grid index>`. */
@@ -85,10 +88,13 @@ export const LOOKUP_SPECS: Readonly<Record<LookupKey, LookupSpec>> = {
   'queue.ScheduleDaily.1': { dictionary: 'IndicatorProfiles_137' },
   'queue.ScheduleWeekly.0': { dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingIndicator' },
   'queue.ScheduleWeekly.1': { dictionary: 'IndicatorProfiles_137' },
-  'delete.Worklists.0': { dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingWorklist' },
-  'delete.Focus.0': { dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingFocus' },
-  'delete.PatientTracking.0': { dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingPatientTrack' },
-  'delete.IndicatorBased.0': { dictionary: 'MonitorIndicatorRules' },
+  // Delete Entries is a STPW-only tab (legacy removes it entirely for STP, L3597-3598), so every option's
+  // lookup — including Indicator-based's MonitorIndicatorRules, still filed under DeleteOption = DW — sends
+  // FunctionCode: STPW.
+  'delete.Worklists.0': { dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingWorklist', functionCode: MidasFunctions.STPW },
+  'delete.Focus.0': { dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingFocus', functionCode: MidasFunctions.STPW },
+  'delete.PatientTracking.0': { dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingPatientTrack', functionCode: MidasFunctions.STPW },
+  'delete.IndicatorBased.0': { dictionary: 'MonitorIndicatorRules', functionCode: MidasFunctions.STPW },
 };
 
 /** Legacy run-flag literals (`SetNowTonight`, L4091; Modify forces LATER, L4949-4958). */
@@ -218,10 +224,12 @@ export class RuleIndicatorProcessingService {
       const lookup = LOOKUP_SPECS[key];
       const source: Observable<DictLookupAndLookupResults> = emptyLookup
         ? of({ Results: empty })
-        : this.dictionaryService.getDictionary(lookup.dictionary, { Filter: lookup.filter, PageSize: 5000 }, false).pipe(
-            map((results) => ({ Results: results }) as DictLookupAndLookupResults),
-            catchError(() => of({ Results: empty }))
-          );
+        : this.dictionaryService
+            .getDictionary(lookup.dictionary, { Filter: lookup.filter, FunctionCode: lookup.functionCode, PageSize: 5000 }, false)
+            .pipe(
+              map((results) => ({ Results: results }) as DictLookupAndLookupResults),
+              catchError(() => of({ Results: empty }))
+            );
       this.dictDataCache.set(key, source.pipe(shareReplay(1)));
     }
     return this.dictDataCache.get(key) as Observable<DictLookupAndLookupResults>;
