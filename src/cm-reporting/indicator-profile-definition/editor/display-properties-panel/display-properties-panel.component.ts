@@ -140,9 +140,16 @@ export class DisplayPropertiesPanelComponent implements OnChanges {
     return `${Utilities.validationError(this.form.get(name), label, true) || ''}`;
   }
 
+  /** Whether this panel has an unresolved inline error — the editor shell's own row-click toggle
+   *  (`openDisplayProperties`) checks this too, so re-clicking the same row can't close over an error the
+   *  header X is already refusing to close over (AB#1783045). */
+  public hasErrors(): boolean {
+    return this.form.invalid;
+  }
+
   /** The header X must not close over an unresolved inline error (AB#1783045). */
   protected onClose(): void {
-    if (this.form.invalid) {
+    if (this.hasErrors()) {
       this.form.markAllAsTouched();
       return;
     }

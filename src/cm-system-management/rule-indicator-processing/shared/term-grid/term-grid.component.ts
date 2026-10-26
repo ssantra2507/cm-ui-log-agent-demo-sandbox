@@ -31,10 +31,10 @@ import { rowHasVisibleError, TermRowArray, TermRowGroup } from './term-row-form'
 type DateCell = 'start' | 'end';
 
 /**
- * One editable processing grid (`cm-rip-term-grid`): a dictionary term picked through `+ Add` (and, on
- * `editableTerm()` grids, re-picked per row through the term cell's own lookup field), plus Start / End
- * (date or MM/YYYY month) or Months Back, plus a per-row Remove. Local to the feature — a cm-core
- * promotion candidate, not moved without confirmation.
+ * One editable processing grid (`cm-rip-term-grid`): a dictionary term picked through `+ Add` (and
+ * re-picked per row through the term cell's own `cm-dictionarylocal`), plus Start / End (date or
+ * MM/YYYY month) or Months Back, plus a per-row Remove. Local to the feature — a cm-core promotion
+ * candidate, not moved without confirmation.
  *
  * A flat, always-editable `p-table` rather than `cm-app-grid`'s expandable rows: each row carries at most two
  * editable data cells next to the term, which is the prototype's inline layout (directional) and legacy's
@@ -47,24 +47,24 @@ type DateCell = 'start' | 'end';
  * read-only mode — it is the escape hatch from an unfixable row.
  *
  * The term cell is `cm-dictionarylocal` (user feedback — same control the Encounter ID Numbers grid's
- * `Type` column uses), bound `formControlName="term"` like any other reactive-forms control, not
- * `cm-dictionary`: `cm-dictionary` resolves its `[dictionary]` input through this codebase's own
- * `DictionaryEnum` map, whose key names don't line up 1:1 with the `Dictionary` string values
- * `LOOKUP_SPECS` already carries (e.g. `IndicatorProfiles_137` vs the enum key `IndicatorProfiles`) — a
- * CF-015-shaped wrong-term-set risk `cm-dictionarylocal` sidesteps entirely. Each grid's full term list is
- * fetched once (`RuleIndicatorProcessingService.loadTermDictData`, by the host tab) and handed down as
- * `dictData()`, bound with `[forceLocalLookup]="true"` — the control's own typeahead *and* its "deeper
- * search" popup (`openDictionarySearch()`) both then search only that preloaded set, so the numeric
- * `DictNum` it would otherwise escalate to the server with is never actually used (`localDataSearch: true`
- * short-circuits that path) — the same reason this is safe despite the four session-scoped dictionaries
+ * `Type` column uses, on every consumer: Process, Modify Job Queue *and* Delete Entries alike), bound
+ * `formControlName="term"` like any other reactive-forms control, not `cm-dictionary`: `cm-dictionary`
+ * resolves its `[dictionary]` input through this codebase's own `DictionaryEnum` map, whose key names
+ * don't line up 1:1 with the `Dictionary` string values `LOOKUP_SPECS` already carries (e.g.
+ * `IndicatorProfiles_137` vs the enum key `IndicatorProfiles`) — a CF-015-shaped wrong-term-set risk
+ * `cm-dictionarylocal` sidesteps entirely. Each grid's full term list is fetched once
+ * (`RuleIndicatorProcessingService.loadTermDictData`, by the host tab) and handed down as `dictData()`,
+ * bound with `[forceLocalLookup]="true"` — the control's own typeahead *and* its "deeper search" popup
+ * (`openDictionarySearch()`) both then search only that preloaded set, so the numeric `DictNum` it would
+ * otherwise escalate to the server with is never actually used (`localDataSearch: true` short-circuits
+ * that path) — the same reason this is safe despite the four session-scoped dictionaries
  * (`WorklistRules`/`FocusRules`/`PatientTrackingRules`/`MonitorIndicatorRules`) having no fixed numeric id
  * of their own. Picking a value in the popup closes it and writes straight onto `term` (the control's own
- * `ControlValueAccessor`) — no custom lookup-opening code needed here any more. Per-row duplicate
- * prevention (D-33) is `[dictionaryFilter]="otherTerms(i)"`: the control's own built-in exclusion list,
- * fed every *other* row's current term, rather than a post-pick rejection. `editableTerm()` is `false`
- * only for Delete Entries, which keeps its original plain-text term column unchanged. Long term names
- * truncate with a tooltip (CF-022). Rows are user-added, so the grid is bounded by a fixed scroll height
- * with no virtual scroll (CF-036).
+ * `ControlValueAccessor`) — no custom lookup-opening code needed here. Per-row duplicate prevention
+ * (D-33) is `[dictionaryFilter]="otherTerms(i)"`: the control's own built-in exclusion list, fed every
+ * *other* row's current term, rather than a post-pick rejection. Long term names truncate with a tooltip
+ * (CF-022). Rows are user-added, so the grid is bounded by a fixed scroll height with no virtual scroll
+ * (CF-036).
  */
 @Component({
   selector: 'cm-rip-term-grid',
@@ -80,11 +80,8 @@ export class RipTermGridComponent {
   readonly rows = input.required<TermRowArray>();
   /** Read-only (T0.14): no Add, no Remove, rows disabled. */
   readonly readOnly = input<boolean>(false);
-  /** Delete Entries (T10) keeps the term column as plain read-only text — no change to its existing flow.
-   * Every other consumer (Process, Modify Job Queue) gets the `cm-dictionarylocal` field by default. */
-  readonly editableTerm = input<boolean>(true);
   /** This grid's full term list (`RuleIndicatorProcessingService.loadTermDictData`), preloaded by the host
-   * tab and shared by every row's `cm-dictionarylocal`. Unused when `editableTerm()` is `false`. */
+   * tab and shared by every row's `cm-dictionarylocal`. */
   readonly dictData = input<DictLookupAndLookupResults | null>(null);
   /** Stable hook for specs / e2e. */
   readonly testId = input<string>('rip-term-grid');

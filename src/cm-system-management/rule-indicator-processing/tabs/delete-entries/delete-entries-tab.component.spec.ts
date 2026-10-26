@@ -24,6 +24,7 @@ describe('DeleteEntriesTabComponent (T10)', () => {
   let dialogValue: string | null;
   let dialogs: string[];
   let lookupResult: { OID: number; Code: string; Name: string }[];
+  let dictionaryService: jasmine.SpyObj<DictionaryService>;
 
   beforeEach(() => {
     api = jasmine.createSpyObj('RuleIndicatorProcessingApiService', ['deleteItems']);
@@ -43,6 +44,8 @@ describe('DeleteEntriesTabComponent (T10)', () => {
       return { content: {}, onHidden: of(undefined) };
     }) as never);
     toast = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+    dictionaryService = jasmine.createSpyObj('DictionaryService', ['getDictionary']);
+    dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [], ColumnHeaders: [], PageCount: 1 }));
 
     TestBed.configureTestingModule({
       imports: [DeleteEntriesTabComponent],
@@ -51,7 +54,7 @@ describe('DeleteEntriesTabComponent (T10)', () => {
         RuleIndicatorProcessingService,
         { provide: RuleIndicatorProcessingApiService, useValue: api },
         { provide: CoreService, useValue: jasmine.createSpyObj('CoreService', ['getSiteParameter']) },
-        { provide: DictionaryService, useValue: jasmine.createSpyObj('DictionaryService', ['getDictionary']) },
+        { provide: DictionaryService, useValue: dictionaryService },
         { provide: BsModalService, useValue: modalService },
         { provide: ToastNotificationService, useValue: toast },
       ],
@@ -127,6 +130,27 @@ describe('DeleteEntriesTabComponent (T10)', () => {
     expect(component.rowCount()).toBe(1);
   });
 
+  it('blocks Delete when a row was added then cleared back to an empty term, with no confirm dialog (AB — matches Process/Modify)', () => {
+    create(withRows('Worklists', [5]));
+    // The term cell is its own editable cm-dictionarylocal — clearing it in place (not removing the row)
+    // is the repro: the row stays in the grid, but its only mandatory column is now empty.
+    component.gridArray('Worklists').at(0).get('term').setValue({ OID: 0, Code: '', Name: '' });
+    component.onDelete();
+    expect(dialogs.length).toBe(0);
+    expect(api.deleteItems).not.toHaveBeenCalled();
+    expect(component.rowCount()).toBe(1);
+  });
+
+  it('submitDirect (Unsaved-Changes "Save Changes") also blocks on an empty-term row and still settles', () => {
+    create(withRows('Worklists', [5]));
+    component.gridArray('Worklists').at(0).get('term').setValue({ OID: 0, Code: '', Name: '' });
+    let settled = 0;
+    component.settled.subscribe(() => settled++);
+    component.submitDirect();
+    expect(api.deleteItems).not.toHaveBeenCalled();
+    expect(settled).toBe(1);
+  });
+
   it('shows the server message (BR-14) as a toast when there is one, otherwise the count toast', () => {
     create(withRows('Worklists', [1]));
     api.deleteItems.and.returnValue(of('12 entries were deleted.'));
@@ -165,5 +189,28 @@ describe('DeleteEntriesTabComponent (T10)', () => {
     component.onDelete();
     expect(component.rowCount()).toBe(1);
     expect(api.deleteItems).not.toHaveBeenCalled();
+  });
+
+  describe('dictDataFor', () => {
+    it('fetches the current option’s LOOKUP_SPECS dictionary via the service', (done) => {
+      create();
+      dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [{ OID: 1, Code: 'C1', Name: 'W' }], ColumnHeaders: [], PageCount: 1 }));
+      component.dictDataFor().subscribe((result) => {
+        expect(dictionaryService.getDictionary).toHaveBeenCalledWith(
+          'SmarTrackRules_136',
+          jasmine.objectContaining({ Filter: 'SmarTrackProcessingWorklist', PageSize: 5000 }),
+          false
+        );
+        expect((result.Results as { Results: unknown }).Results).toEqual([{ OID: 1, Code: 'C1', Name: 'W' }]);
+        done();
+      });
+    });
+
+    it('re-keys the fetch by the selected option (Indicator-based → MonitorIndicatorRules)', () => {
+      create();
+      component.selectOption('IndicatorBased');
+      component.dictDataFor().subscribe();
+      expect(dictionaryService.getDictionary).toHaveBeenCalledWith('MonitorIndicatorRules', jasmine.anything(), false);
+    });
   });
 });
