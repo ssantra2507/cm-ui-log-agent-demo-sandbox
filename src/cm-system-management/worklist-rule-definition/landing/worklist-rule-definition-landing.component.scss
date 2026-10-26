@@ -102,28 +102,3 @@
   border-top: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
-// Explicitly requested override of Alloy internals: sympl-radio-group's vertical layout leaves the circle above
-// its text, so centre them against each other (same approach as report-quick-menu's vertical-radio-group).
-:host ::ng-deep .filter-type-group .sympl-radio {
-  align-items: center;
-}
-
-// The label carries top padding that pushes its text below the circle's centre (same fix as the
-// Indicator Definition sidebar's `.idsb-display`).
-:host ::ng-deep .filter-type-group .sympl-radio__label {
-  padding-top: 0;
-}
-
-// Long rule names / codes: cm-listing-page's in-row link (an inline-block `<button>`) and plain-text cell
-// (`.listing-cell-text` span) sit inside the cell template's own wrapper, so dx's cell-level ellipsis never reaches
-// their text and it is clipped mid-character (e.g. a 15-character Code). Truncate on the element itself, for this
-// grid only; the full value already rides the element's tooltip (CF-022).
-:host ::ng-deep cm-listing-page .listing-link,
-:host ::ng-deep cm-listing-page .listing-cell-text {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-

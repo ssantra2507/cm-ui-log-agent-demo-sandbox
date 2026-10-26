@@ -35,19 +35,6 @@
   padding-top: 0;
 }
 
-// Long indicator names / codes: cm-listing-page's in-row link (an inline-block `<button>`) and plain-text cell
-// (`.listing-cell-text` span) sit inside the cell template's own wrapper, so dx's cell-level ellipsis never reaches
-// their text and it is clipped mid-character (e.g. a 15-character Code). Truncate on the element itself, for this
-// grid only; the full value already rides the element's tooltip (CF-022).
-:host ::ng-deep cm-listing-page .listing-link,
-:host ::ng-deep cm-listing-page .listing-cell-text {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 // Applied-filter chips row (projected into cm-listing-page's activeFilters slot). Own markup only; Alloy tokens for colour.
 .active-filters {
   display: flex;
