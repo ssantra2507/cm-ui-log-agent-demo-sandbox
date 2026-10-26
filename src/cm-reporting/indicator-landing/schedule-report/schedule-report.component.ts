@@ -130,6 +130,14 @@ export class ScheduleReportComponent {
   public reportDefinition = input<ReporTrackReport | null>(null);
   public stdReportDefinition = input<StdReport | null>(null);
   public documentResponses = input<ReporTrackDocument[]>([]);
+  /**
+   * Host-owned "does the layout still have at least one field" recheck, run right when "Schedule report" is
+   * actually clicked — `reportDefinition`/`documentResponses` are a snapshot taken when the drawer opened, so
+   * they never see a field removed afterward while the drawer stays open. Resolves to an error message to
+   * show (and block the submit) or `null` when the layout still has a field; `null` input means no host check
+   * applies (indicator graphs/profiles/standard reports have no such guard).
+   */
+  public validateFieldsBeforeSubmit = input<(() => Promise<string | null>) | null>(null);
   public initialReportName = input<string>('');
   public reportType = input<string>('');
   public groupName = input<string>('');
@@ -1733,6 +1741,26 @@ export class ScheduleReportComponent {
       return;
     }
 
+    // Re-check the host's own layout right now — the drawer's own inputs are a stale snapshot from
+    // when it opened, so this is what actually catches a field removed while it stayed open. Chained
+    // with `.then()` rather than `await` so the (far more common) no-validator path stays fully
+    // synchronous — every other caller/test relies on that.
+    const validateFields = this.validateFieldsBeforeSubmit();
+    if (validateFields) {
+      validateFields().then((fieldError) => {
+        if (fieldError) {
+          this.toastService.ErrorToast('Unable to schedule', fieldError);
+          return;
+        }
+        this.submitSchedule();
+      });
+      return;
+    }
+    this.submitSchedule();
+  }
+
+  /** The actual submit, past every pre-flight guard (settings, recurrence, date params, host field check). */
+  private submitSchedule(): void {
     const recipients = this.validRecipients();
 
     // Legacy CheckParamsForDates workflow - validate and prepare date parameters

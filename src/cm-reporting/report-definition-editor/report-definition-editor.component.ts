@@ -358,8 +358,16 @@ export class ReportDefinitionEditorComponent
 
   readonly formulasDisabled = computed(() => !this.hasSources());
   readonly recordSelectionDisabled = computed(() => !(this.confirmed() && this.hasSources()));
-  /** Nothing to schedule until there is a source to compile against (prototype: `!confirmed || !hasSources`). */
-  readonly scheduleDisabled = computed(() => !(this.confirmed() && this.hasSources()));
+  /**
+   * Nothing to schedule until there is a source to compile against (prototype: `!confirmed || !hasSources`),
+   * AND the report has been saved at least once — legacy's Schedule button only enables after a successful
+   * Save (`ReporTrack.vb`), unlike Compile/Preview, which only need a confirmed name and a source. A plain
+   * method, not `computed()`: `theData.OID` is a plain field, not a signal, so a `computed()` would never see
+   * it change and would cache the pre-save `false` forever.
+   */
+  scheduleDisabled(): boolean {
+    return !(this.confirmed() && this.hasSources() && (this.theData?.OID ?? 0) > 0);
+  }
 
   /**
    * `sympl-split-button` forbids `secondaryText` on menu items (§5.2, D-35), so Auto view's disabled reason rides on a
@@ -1137,6 +1145,10 @@ export class ReportDefinitionEditorComponent
       this.closePanel();
       return;
     }
+    // Switching directly to another rail panel bypasses `closePanel()` (the drawer stays mounted, just under a
+    // different panel), so the schedule drawer's own state capture needs to run here too — otherwise it is lost
+    // when the next panel's `@switch` arm destroys the `<schedule-report>` instance.
+    this.captureScheduleState();
     this.activePanel.set(panel);
     // Part 1 — claim; this is what closes an open Favorites rail.
     this.sidebarCommentService.setScheduleSidebarStatus(true);
@@ -1203,10 +1215,32 @@ export class ReportDefinitionEditorComponent
     if (this.scheduleDisabled()) {
       return;
     }
+    // Same field guard as `requestCompile`/`requestPreview` — without it, a report with no detail field
+    // schedules and runs fine, silently producing an empty rendered report every cycle.
+    const fieldError = this.scheduleFieldError();
+    if (fieldError) {
+      this.toastService.ErrorToast('Unable to schedule', fieldError);
+      return;
+    }
     this.scheduleDefinition.set(this.compilePayload());
     this.togglePanel('schedule');
     // Note: togglePanel already calls saveDataToSessionStorage, so no need to call it again here
   }
+
+  /**
+   * Null when the report still has a detail field, else the field-guard message. Shared by `openSchedule`
+   * (gates opening the drawer) and `scheduleFieldsValidator` (re-run by the drawer's OWN "Schedule report"
+   * button — `openSchedule`'s check is a stale snapshot the instant the drawer stays open and the user
+   * clears the canvas afterward).
+   */
+  private scheduleFieldError(): string | null {
+    return hasDetailField(this.theData) ? null : 'The report must contain at least one field. Operation aborted.';
+  }
+
+  /** Passed to `<schedule-report>` as `validateFieldsBeforeSubmit` — an arrow field so `this` stays bound
+   *  when the drawer calls it as a plain function reference. Wrapped in a resolved Promise: the drawer's
+   *  input type is shared with the document editor, whose own check is genuinely async. */
+  readonly scheduleFieldsValidator = (): Promise<string | null> => Promise.resolve(this.scheduleFieldError());
 
   override ngOnDestroy(): void {
     // IMPORTANT: Do NOT clear activePanel before super.ngOnDestroy() - the base class
@@ -2577,6 +2611,13 @@ export class ReportDefinitionEditorComponent
     }
     if (recordSelectionCacheError(this.parameters()) || this.recordSelectionPanel()?.hasPendingEdit()) {
       this.toastService.genericToast('Cannot Save Report Definition', 'One or more problems found', 'error');
+      return false;
+    }
+    // Same field guard as `requestCompile`/`requestPreview`/`openSchedule` — checked on every save, not just
+    // on first creation, so clearing the last field and saving again still catches it.
+    const fieldError = this.scheduleFieldError();
+    if (fieldError) {
+      this.toastService.ErrorToast('Unable to save the report', fieldError);
       return false;
     }
     this.submittedInvalid = false;
