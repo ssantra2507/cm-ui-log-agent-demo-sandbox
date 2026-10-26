@@ -230,6 +230,29 @@ describe('RipTermGridComponent', () => {
       const row = buildTermRow(cv, 'date', { term: term(1), start: '01/01/2026', end: '02/01/2026', monthsBack: '' });
       expect(component.cellError(row, 'start')).toBe('');
     });
+
+    // AB#1787288: the legacy year-range messages take priority over the generic format text, on both
+    // kinds of grid (Worklists/Focus/Patient Tracking use 'date'; Indicator Summaries/Indicator-based
+    // Rules use 'month').
+    it('shows the yearTooHigh message ahead of the generic format text, for both kinds', () => {
+      setUp(spec('date'), buildTermArray(cv, 'date', []));
+      const dateRow = buildTermRow(cv, 'date', { term: term(1), start: '01/01/2700', end: '01/01/2701', monthsBack: '' });
+      expect(component.cellError(dateRow, 'start')).toBe('Must be before 2700');
+
+      setUp(spec('month'), buildTermArray(cv, 'month', []));
+      const monthRow = buildTermRow(cv, 'month', { term: term(1), start: '04/3345', end: '05/2026', monthsBack: '' });
+      expect(component.cellError(monthRow, 'start')).toBe('Must be before 2700');
+    });
+
+    it('shows the yearTooLow message ahead of the generic format text, for both kinds', () => {
+      setUp(spec('date'), buildTermArray(cv, 'date', []));
+      const dateRow = buildTermRow(cv, 'date', { term: term(1), start: '01/01/1799', end: '02/01/1800', monthsBack: '' });
+      expect(component.cellError(dateRow, 'start')).toBe('Date cannot be before 1/1/1800.');
+
+      setUp(spec('month'), buildTermArray(cv, 'month', []));
+      const monthRow = buildTermRow(cv, 'month', { term: term(1), start: '01/1123', end: '02/2026', monthsBack: '' });
+      expect(component.cellError(monthRow, 'start')).toBe('Date cannot be before 1/1/1800.');
+    });
   });
 
   describe('cellClass', () => {
