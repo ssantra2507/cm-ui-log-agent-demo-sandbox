@@ -156,7 +156,7 @@ describe('ModuleComponent', () => {
     ], {
       accessArray: [],
       pillCloseEvent: new Subject(),
-      loadAction: '',
+      pendingCancelPillIndex: null,
     });
 
     customValidators = jasmine.createSpyObj('CMValidators', ['dictionaryRequiredValidator']);
@@ -1387,15 +1387,36 @@ describe('ModuleComponent', () => {
       expect(component.theData).toBe(newData);
     });
 
-    it('should call cancelForm when loadAction is C', () => {
+    it('should call cancelForm when pendingCancelPillIndex matches footerItemIndex', () => {
       spyOn(component, 'setFormStatus');
       spyOn(component, 'selectTab');
       spyOn(component, 'cancelForm');
-      Object.defineProperty(openItemsService, 'loadAction', { get: () => 'C', configurable: true });
+      const setSpy = jasmine.createSpy('pendingCancelPillIndex setter');
+      Object.defineProperty(openItemsService, 'pendingCancelPillIndex', {
+        get: () => component.footerItemIndex,
+        set: setSpy,
+        configurable: true,
+      });
 
       component.ngAfterViewInit();
 
       expect(component.cancelForm).toHaveBeenCalled();
+      expect(setSpy).toHaveBeenCalledWith(null);
+    });
+
+    it('should not call cancelForm when pendingCancelPillIndex does not match footerItemIndex', () => {
+      spyOn(component, 'setFormStatus');
+      spyOn(component, 'selectTab');
+      spyOn(component, 'cancelForm');
+      Object.defineProperty(openItemsService, 'pendingCancelPillIndex', {
+        get: () => component.footerItemIndex + 1,
+        set: () => {},
+        configurable: true,
+      });
+
+      component.ngAfterViewInit();
+
+      expect(component.cancelForm).not.toHaveBeenCalled();
     });
 
     it('should call cancelForm and nullify functionCode when loggingOut', () => {

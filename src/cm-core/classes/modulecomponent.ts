@@ -862,11 +862,18 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (theData) {
       this.theData = theData;
     }
-    // theForm/theDate overload is pending a refactor.
-    if (this.openItemsService.loadAction === 'C' || this.authenticationService.loggingOut) {
+    this.checkPendingCancel();
+  }
+
+  /** Consumes a pending close-while-dirty signal left by the footer for this exact pill (see
+   * `OpenitemsService.pendingCancelPillIndex`). Pulled out of `ngAfterViewInit` so subclasses that
+   * override that lifecycle hook without calling `super` can still opt into this check on its own. */
+  protected checkPendingCancel(): void {
+    if (this.openItemsService.pendingCancelPillIndex === this.footerItemIndex || this.authenticationService.loggingOut) {
       if (this.authenticationService.loggingOut) {
         this.functionCode = null;
       }
+      this.openItemsService.pendingCancelPillIndex = null;
       this.cancelForm(this.theForm, this.theData, this.accessLog);
     }
   }
