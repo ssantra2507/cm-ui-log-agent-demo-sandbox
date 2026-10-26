@@ -38,6 +38,17 @@ describe('term-lookup', () => {
       expect(options.initialState?.localDataSearch).toBeUndefined();
     });
 
+    it('passes the functionCode through to the lookup modal when the spec carries one', () => {
+      openTermLookup(
+        modalService,
+        { dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingWorklist', functionCode: 'STPW' },
+        'Title',
+        'Field'
+      ).subscribe();
+      const options = modalService.show.calls.mostRecent().args[1] as { initialState?: { functionCode?: string } };
+      expect(options.initialState?.functionCode).toBe('STPW');
+    });
+
     it('passes an empty local dataset instead of a dictionary when emptyResults is true', () => {
       openTermLookup(modalService, spec, 'Empty Title', 'Field', true).subscribe();
       const options = modalService.show.calls.mostRecent().args[1] as {

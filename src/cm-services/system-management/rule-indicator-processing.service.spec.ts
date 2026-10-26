@@ -99,14 +99,28 @@ describe('RuleIndicatorProcessingService', () => {
         expect(LOOKUP_SPECS[`queue.${option}.0`]).toEqual({ dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingIndicator' });
         expect(LOOKUP_SPECS[`queue.${option}.1`]).toEqual({ dictionary: 'IndicatorProfiles_137' });
       }
-      expect(LOOKUP_SPECS['delete.Worklists.0']).toEqual({ dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingWorklist' });
-      expect(LOOKUP_SPECS['delete.Focus.0']).toEqual({ dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingFocus' });
+      // Delete Entries is STPW-only (legacy removes the tab entirely for STP), so every delete.* lookup
+      // also carries FunctionCode: STPW on top of its dictionary/filter.
+      expect(LOOKUP_SPECS['delete.Worklists.0']).toEqual({
+        dictionary: 'SmarTrackRules_136',
+        filter: 'SmarTrackProcessingWorklist',
+        functionCode: MidasFunctions.STPW,
+      });
+      expect(LOOKUP_SPECS['delete.Focus.0']).toEqual({
+        dictionary: 'SmarTrackRules_136',
+        filter: 'SmarTrackProcessingFocus',
+        functionCode: MidasFunctions.STPW,
+      });
       expect(LOOKUP_SPECS['delete.PatientTracking.0']).toEqual({
         dictionary: 'SmarTrackRules_136',
         filter: 'SmarTrackProcessingPatientTrack',
+        functionCode: MidasFunctions.STPW,
       });
       // T0.12b
-      expect(LOOKUP_SPECS['delete.IndicatorBased.0']).toEqual({ dictionary: 'MonitorIndicatorRules' });
+      expect(LOOKUP_SPECS['delete.IndicatorBased.0']).toEqual({
+        dictionary: 'MonitorIndicatorRules',
+        functionCode: MidasFunctions.STPW,
+      });
     });
   });
 
@@ -345,7 +359,7 @@ describe('RuleIndicatorProcessingService', () => {
       service.loadTermDictData('process.Worklists.0').subscribe((r) => (result = r));
       expect(dictionaryService.getDictionary).toHaveBeenCalledWith(
         'WorklistRules',
-        { Filter: undefined, PageSize: 5000 },
+        { Filter: undefined, FunctionCode: undefined, PageSize: 5000 },
         false
       );
       expect(result?.Results?.Results).toEqual([t(1)]);
@@ -356,7 +370,17 @@ describe('RuleIndicatorProcessingService', () => {
       service.loadTermDictData('queue.Focus.0').subscribe();
       expect(dictionaryService.getDictionary).toHaveBeenCalledWith(
         'SmarTrackRules_136',
-        { Filter: 'SmarTrackProcessingFocus', PageSize: 5000 },
+        { Filter: 'SmarTrackProcessingFocus', FunctionCode: undefined, PageSize: 5000 },
+        false
+      );
+    });
+
+    it('passes the functionCode through for a delete.* LOOKUP_SPECS entry (STPW-only tab)', () => {
+      dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [], ColumnHeaders: [], PageCount: 1 }));
+      service.loadTermDictData('delete.Worklists.0').subscribe();
+      expect(dictionaryService.getDictionary).toHaveBeenCalledWith(
+        'SmarTrackRules_136',
+        { Filter: 'SmarTrackProcessingWorklist', FunctionCode: MidasFunctions.STPW, PageSize: 5000 },
         false
       );
     });

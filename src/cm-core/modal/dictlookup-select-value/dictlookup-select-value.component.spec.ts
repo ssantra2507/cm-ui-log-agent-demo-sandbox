@@ -154,6 +154,34 @@ describe('DictlookupSelectValueComponent', () => {
       expect(component.isLoaded).toBeTrue();
     }));
 
+    it('should drop duplicate OID rows from the server so a selected row cannot be silently unselected (AB#1786837)', fakeAsync(() => {
+      const response = {
+        Title: 'Test Dict',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: {
+          Dict: [
+            { OID: '4280', Description: 'Worklist 4280', Code: '4280' },
+            { OID: '4280', Description: 'Worklist 4280', Code: '4280' },
+            { OID: '4272', Description: 'Worklist 4272', Code: '4272' },
+          ],
+        },
+        PageCount: 1,
+        NumResults: 3,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      mockDictionaryService.getDictionary.and.returnValue(of(response));
+      component.localDataSearch = false;
+      component.ignoreList = [];
+
+      component.loadDictionaryData({});
+      tick();
+
+      expect(component.rowData.length).toBe(2);
+      expect(component.rowData.map((r) => r.OID)).toEqual(['4280', '4272'] as any);
+    }));
+
     it('should handle no Results in response', fakeAsync(() => {
       const response = {
         Title: 'Empty',
