@@ -175,6 +175,32 @@ describe('CollectionModalComponent (17.10, legacy ColumnCollections.vb)', () => 
     SQLCCColumn1Name: name,
   });
 
+  describe('required labels', () => {
+    const labels = (): { text: string; required: boolean }[] =>
+      Array.from<HTMLLabelElement>(fixture.nativeElement.querySelectorAll('.dialog-body label.field-label')).map((l) => ({
+        text: l.textContent?.trim() ?? '',
+        required: l.classList.contains('required'),
+      }));
+
+    it('marks Name, Parent and Child table with a leading-asterisk label on a new collection', () => {
+      create();
+      expect(labels().slice(0, 4)).toEqual([
+        { text: 'Name', required: true },
+        { text: 'Description', required: false },
+        { text: 'Parent table', required: true },
+        { text: 'Child table', required: true },
+      ]);
+    });
+
+    it('leaves the Alloy fields without their own trailing-asterisk label', () => {
+      create();
+      fixture.nativeElement.querySelectorAll('.dialog-body sympl-text-field, .dialog-body sympl-dropdown').forEach((el: Element) => {
+        expect(el.hasAttribute('label')).toBeFalse();
+        expect(el.hasAttribute('required')).toBeFalse();
+      });
+    });
+  });
+
   describe('onFieldsChanged (cm-dictionarymultr output)', () => {
     it('adds every newly-picked row, fetching indirect fields for a link column', () => {
       component.onParent(detail('1'));

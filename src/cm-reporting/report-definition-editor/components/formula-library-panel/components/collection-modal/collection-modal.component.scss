@@ -41,6 +41,12 @@
     margin-bottom: 0.25rem;
   }
 
+  // Global `.required::before` (cm-core/styles/controls.scss:12) hangs the "*" 0.625rem left of the label;
+  // reset so it sits at the column edge, as more-report-data-modal.component.scss does.
+  .required.field-label::before {
+    margin-left: 0;
+  }
+
   .pane-empty {
     @include typography-content('bodysm', --alloy-alias-color-text-subtle);
     margin: 0;
