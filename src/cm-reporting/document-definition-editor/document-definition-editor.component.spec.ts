@@ -35,7 +35,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DocumentDefinitionEditorTestIds } from './document-definition-editor.testids';
 import { ReporTrackDocumentFunction } from 'projects/cm-midas-api/model/reporTrackDocumentFunction';
 import { SqlDataType } from '../report-definition-editor/services/canvas-rules';
-import { DocumentEpisodesChoice } from './components/document-episodes-modal/document-episodes-modal.component';
+import {
+  DocumentEpisodesChoice,
+  DocumentEpisodesModalComponent,
+} from './components/document-episodes-modal/document-episodes-modal.component';
 import { FORMULA_DELETE_FAILED_MESSAGE, FORMULA_LOCKED_MESSAGE } from '../report-definition-editor/services/formula-rules';
 import { AccessLogAction } from 'projects/cm-midas-api/model/accessLogAction';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
@@ -4479,6 +4482,37 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
         expect(request['UseRecordSelection']).toBeFalse();
         expect(request['SelectedPatients']).toEqual([]);
         expect('SelectionCriteria' in request).toBeFalse();
+      }));
+
+      it('opens the dialog so an outside click cannot close it (AB#1786124)', fakeAsync(() => {
+        episodes();
+        void component.requestGenerate('View');
+        settle();
+        expect(lastModal()).toBe(DocumentEpisodesModalComponent);
+        const options = modalService.show.calls.mostRecent().args[1] as {
+          ignoreBackdropClick?: boolean;
+          keyboard?: boolean;
+          class?: string;
+        };
+        expect(options.ignoreBackdropClick).toBeTrue();
+        expect(options.keyboard).toBeTrue();
+        expect(options.class).toBe('modal-dialog-centered dde-document-episodes-dialog');
+      }));
+
+      it('keeps the chosen episodes until OK, since only Close or OK ends the dialog (AB#1786124)', fakeAsync(() => {
+        const { emitter, ref } = episodes();
+        void component.requestGenerate('View');
+        settle();
+        expect(openSpy).not.toHaveBeenCalled();
+        emitter.next({
+          functionCode: 'ABC',
+          useRecordSelection: false,
+          selectedPatients: [{ PatientOID: 1, EncounterOID: 2, EpisodeOID: 0 }],
+          selectionCriteria: [],
+        });
+        ref.onHidden.next();
+        settle();
+        expect(viewerRequest()['SelectedPatients']).toEqual([{ PatientOID: 1, EncounterOID: 2, EpisodeOID: 0 }]);
       }));
 
       it('OK with record-selection answers sends the criteria', fakeAsync(() => {

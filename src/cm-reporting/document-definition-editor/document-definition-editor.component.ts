@@ -2442,19 +2442,19 @@ export class DocumentDefinitionEditorComponent
     const name = this.theData?.FriendlyName || this.theData?.Name || this.documentName();
     return new Promise((resolve) => {
       let chosen: DocumentEpisodesChoice | null = null;
-      const ref = this.modalService.show(
-        DocumentEpisodesModalComponent,
-        Utilities.getModalOptions<DocumentEpisodesModalComponent>(
-          {
-            title: `ReporTrack Document - ${name}`,
-            functionList,
-            functionDetails: this.functions(),
-            parameters: this.parameters(),
-            initialSnapshot: { documentFunction: functionList[0].key },
-          },
-          'modal-dialog-centered dde-document-episodes-dialog'
-        )
+      const modalOptions = Utilities.getModalOptions<DocumentEpisodesModalComponent>(
+        {
+          title: `ReporTrack Document - ${name}`,
+          functionList,
+          functionDetails: this.functions(),
+          parameters: this.parameters(),
+          initialSnapshot: { documentFunction: functionList[0].key },
+        },
+        'modal-dialog-centered dde-document-episodes-dialog'
       );
+      // Legacy LetterEpisodes closes only on Cancel / X; an outside click must not drop the chosen episodes.
+      modalOptions.ignoreBackdropClick = true;
+      const ref = this.modalService.show(DocumentEpisodesModalComponent, modalOptions);
       ref.content?.confirmed?.pipe(take(1)).subscribe((value: DocumentEpisodesChoice) => (chosen = value));
       ref.onHidden?.pipe(take(1)).subscribe(() => resolve(chosen));
     });
