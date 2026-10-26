@@ -1676,8 +1676,7 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(profileServiceMock.deletedIndicators).not.toHaveBeenCalled();
     });
 
-    // No toast — the inline grid message (indicatorArrayError) already carries the detail.
-    it('should block the save with no indicators at all without showing a toast', () => {
+    it('should block the save with no rows at all, showing only the inline message and no toast', () => {
       toastServiceMock.genericToast.calls.reset();
       component.saveForm();
       expect(component['indicatorArrayError']()).toBe('noIndicators');
@@ -1715,8 +1714,48 @@ describe('IndicatorProfileEditorComponent', () => {
       // The label needs real text to pass the earlier "at least one row has content" gate (rowHasContent) —
       // an empty label row would be caught by that gate first, reporting 'noIndicators' instead.
       component['indicators'].at(0).get('LabelText')?.setValue('Section heading');
+      toastServiceMock.genericToast.calls.reset();
       component.saveForm();
       expect(component['indicatorArrayError']()).toBe('labelsOnly');
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+    });
+
+    it('should clear the "no indicators" message once an indicator is added', () => {
+      component.saveForm();
+      expect(component['indicatorArrayError']()).toBe('noIndicators');
+      component['indicators'].push(component['buildIndicatorRow']({ Indicator: { OID: 1, Name: 'Falls', Code: 'F' } }));
+      expect(component['indicatorArrayError']()).toBe('');
+    });
+
+    it('should clear the "labels only" message once an indicator is added', () => {
+      component['addLabelRow']();
+      component['indicators'].at(0).get('LabelText')?.setValue('Section heading');
+      component.saveForm();
+      expect(component['indicatorArrayError']()).toBe('labelsOnly');
+      component['indicators'].push(component['buildIndicatorRow']({ Indicator: { OID: 1, Name: 'Falls', Code: 'F' } }));
+      expect(component['indicatorArrayError']()).toBe('');
+    });
+
+    it('should keep the message while only labels or empty rows are added', () => {
+      component.saveForm();
+      component['addLabelRow']();
+      expect(component['indicatorArrayError']()).toBe('noIndicators');
+    });
+
+    it('should toast along with the inline error when an empty indicator is the only row', () => {
+      component['addIndicatorRow']();
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(component['indicatorArrayError']()).toBe('noIndicators');
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+    });
+
+    it('should toast along with the inline error when an empty label is the only row', () => {
+      component['addLabelRow']();
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(component['indicatorArrayError']()).toBe('noIndicators');
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
     });
 
     it('should warn about an empty crosstab row before proceeding', () => {
