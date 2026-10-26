@@ -326,6 +326,7 @@ export class SupportServicesEntryComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     setTimeout(() => {
       this.registerForSidebarDocument();
       this.sidebarCommentService?.setDocumentSidebarStatus(false);

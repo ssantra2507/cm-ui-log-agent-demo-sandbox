@@ -412,6 +412,7 @@ export class DischargeComponent
     };
   }
   ngAfterViewInit() {
+    this.checkPendingCancel();
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(true);
