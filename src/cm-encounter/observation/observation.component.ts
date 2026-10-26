@@ -248,6 +248,7 @@ export class ObservationComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);

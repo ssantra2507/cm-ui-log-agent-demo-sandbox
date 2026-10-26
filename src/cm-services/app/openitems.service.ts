@@ -43,8 +43,14 @@ export class OpenitemsService implements OnDestroy {
   midasUserCode: string;
   /** traversal is set when the application is traversing from certain features that support it. Represents the open item index. */
   private traversal = -1;
-  /** loadAction the action of the next loaded component into OpenItems service. Currently only supports 'C' for Close / Cancel. */
-  private pLoadAction: 'C' | '' = '';
+  /** pendingCancelPillIndex: when the footer closes an inactive, dirty pill, it stores that pill's own
+   * `footerItemIndex` here before navigating to remount it, so only the one component actually being
+   * remounted (the one whose `ngAfterViewInit` matches this index) treats itself as cancelled and shows
+   * the Unsaved Changes dialog. An unrelated component's `ngAfterViewInit` running in between must leave
+   * this untouched (not clear it) — that's what AB#689801 hit with the old global `loadAction` flag, where
+   * whichever component happened to run `ngAfterViewInit` next consumed it, regardless of which pill the
+   * close was actually for. Cleared only by the matching consumer (see `ModuleComponent.ngAfterViewInit`). */
+  public pendingCancelPillIndex: number | null = null;
   /** stores state of objects with circular references */
   private objectState = {};
   /** Emits function code when navigating to an already-open pill to signal tab switch */
@@ -78,24 +84,6 @@ export class OpenitemsService implements OnDestroy {
   /** on destroy function call for some cleanup duties */
   ngOnDestroy() {
     this.notifyPillEvent.unsubscribe();
-  }
-
-  /** loadAction Setter.
-   *  @param value - string - The value to set the loadAction to
-   */
-  set loadAction(value: 'C' | '') {
-    this.pLoadAction = value;
-  }
-
-  /** loadAction Getter.
-   *  Returns the action of the next loaded component and resets to empty string.
-   *  Needed to prevent modals popping up when closing application.
-   *  @return string - The value to set the loadAction to ('C' or '')
-   */
-  get loadAction(): 'C' | '' {
-    const returnValue = this.pLoadAction;
-    this.pLoadAction = '';
-    return returnValue;
   }
 
   /** Close All Pills - unlocks all forms and re-directs user to /home
