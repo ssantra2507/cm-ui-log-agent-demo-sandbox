@@ -42,12 +42,8 @@ interface InFlightJobState {
   statusMessage: string;
 }
 
-function isInFlightJobState(value: unknown): value is InFlightJobState {
-  return (
-    !!value &&
-    typeof (value as InFlightJobState).jobId === 'string'
-  );
-}
+const isInFlightJobState = (value: unknown): value is InFlightJobState =>
+  !!value && typeof (value as InFlightJobState).jobId === 'string';
 
 @Component({
   selector: 'cm-app-report-compile-viewer',
