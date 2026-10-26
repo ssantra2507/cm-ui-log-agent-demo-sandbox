@@ -498,14 +498,16 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       expect(ripService.clearCaches).toHaveBeenCalled();
     });
 
-    it('names the one dirty tab in the base Unsaved-Changes modal', () => {
+    it('does not name the tab in the base Unsaved-Changes modal when only one tab is dirty (user feedback — the tab is already the one on screen)', () => {
       create();
       const process = emptyProcessState();
       process.indicatorRows = [{ term: { OID: 4, Code: '', Name: 'I' }, start: '', end: '', monthsBack: '' }];
       component.onProcessStateChange(process);
       component.onCancel();
       const options = modalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
-      expect(options.initialState.message).toContain('Process');
+      expect(options.initialState.message).not.toContain('Process');
+      expect(options.initialState.message).not.toContain('You have unsaved changes.');
+      expect(options.initialState.message).toContain('Would you like to save your changes before closing this page?');
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
@@ -547,7 +549,7 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       expect(modalService.show).toHaveBeenCalled();
       const [type, options] = modalService.show.calls.mostRecent().args as [unknown, { initialState: { message: string } }];
       expect(type).toBe(MessageComponent);
-      expect(options.initialState.message).toContain('Process');
+      expect(options.initialState.message).not.toContain('Process');
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
