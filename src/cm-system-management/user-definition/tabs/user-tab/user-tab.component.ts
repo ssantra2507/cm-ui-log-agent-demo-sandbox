@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef,
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { TypeaheadModule, TypeaheadMatch } from 'ngx-bootstrap/typeahead';
-import { Observable, Subject, of } from 'rxjs';
+import { Observable, ReplaySubject, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -92,8 +92,14 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
    * into the tens of thousands of rows, so filtering happens server-side per typed term (same shape as
    * `cpms-mapping.component.ts`'s `facilitySearch$`) rather than caching everything on focus and scanning
    * it in JS on every keystroke.
+   *
+   * ReplaySubject(1), not Subject: ngx-bootstrap's typeahead directive only subscribes to `networkUsers$`
+   * lazily, from its own deferred (`setTimeout`) focus handling. On the very first focus our synchronous
+   * `next('')` below would otherwise fire before that subscription exists and be lost silently, leaving
+   * the dropdown empty until a second focus. Replaying the last term means a late subscriber still
+   * receives it.
    */
-  private readonly networkUserSearch$ = new Subject<string>();
+  private readonly networkUserSearch$ = new ReplaySubject<string>(1);
 
   ngOnInit(): void {
     super.ngOnInit();
