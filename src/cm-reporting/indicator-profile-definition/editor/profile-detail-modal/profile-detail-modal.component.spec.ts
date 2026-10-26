@@ -13,10 +13,15 @@ describe('ProfileDetailModalComponent', () => {
   const profileServiceMock = {
     nameDuplicate: jasmine.createSpy('nameDuplicate').and.returnValue(of('')),
     codeDuplicate: jasmine.createSpy('codeDuplicate').and.returnValue(of('')),
+    reserveCode: jasmine.createSpy('reserveCode').and.returnValue(of('AUTO1')),
+    cancelReservedCode: jasmine.createSpy('cancelReservedCode').and.returnValue(of('')),
   };
 
   beforeEach(async () => {
     modalRefMock.hide.calls.reset();
+    profileServiceMock.reserveCode.calls.reset();
+    profileServiceMock.reserveCode.and.returnValue(of('AUTO1'));
+    profileServiceMock.cancelReservedCode.calls.reset();
     profileServiceMock.nameDuplicate.calls.reset();
     profileServiceMock.nameDuplicate.and.returnValue(of(''));
     profileServiceMock.codeDuplicate.calls.reset();
@@ -572,6 +577,82 @@ describe('ProfileDetailModalComponent', () => {
       component.isInquiry = true;
       component.ngOnInit();
       expect(component['codeEditable']()).toBeFalse();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // onNameBlur — Code auto-assign on Description tab-out
+  // ---------------------------------------------------------------------------
+  describe('onNameBlur', () => {
+    it('should auto-assign a Code when Description is filled and Code is empty', () => {
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('New profile');
+      component['onNameBlur']();
+      expect(profileServiceMock.reserveCode).toHaveBeenCalledTimes(1);
+      expect(component['form'].get('Code')?.value).toBe('AUTO1');
+    });
+
+    it('should not reserve when Code already has a value', () => {
+      component.code = 'MINE';
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('New profile');
+      component['onNameBlur']();
+      expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
+    });
+
+    it('should not reserve when Description is blank or in inquiry mode', () => {
+      component.ngOnInit();
+      component['onNameBlur']();
+      component.isInquiry = true;
+      component['form'].get('Name')?.setValue('x');
+      component['onNameBlur']();
+      expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
+    });
+
+    it('should hand the reservation back to the editor on Apply', () => {
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('New profile');
+      component['onNameBlur']();
+      component['finish']('New profile');
+      expect(component.result?.code).toBe('AUTO1');
+      expect(component.result?.reservedCode).toBe('AUTO1');
+      expect(profileServiceMock.cancelReservedCode).not.toHaveBeenCalled();
+    });
+
+    it('should release the reservation when Code was edited away before Apply', () => {
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('New profile');
+      component['onNameBlur']();
+      component['form'].get('Code')?.setValue('OTHER');
+      component['finish']('New profile');
+      expect(component.result?.reservedCode).toBeUndefined();
+      expect(profileServiceMock.cancelReservedCode).toHaveBeenCalledWith('AUTO1');
+    });
+
+    it('should release the reservation on Cancel', () => {
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('New profile');
+      component['onNameBlur']();
+      component['close']();
+      expect(profileServiceMock.cancelReservedCode).toHaveBeenCalledWith('AUTO1');
+      expect(component.result).toBeNull();
+    });
+
+    it('should release an unused reservation when the dialog is destroyed (Esc / backdrop)', () => {
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('New profile');
+      component['onNameBlur']();
+      component.ngOnDestroy();
+      expect(profileServiceMock.cancelReservedCode).toHaveBeenCalledOnceWith('AUTO1');
+    });
+
+    it('should not release on destroy once the reservation was handed back on Apply', () => {
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('New profile');
+      component['onNameBlur']();
+      component['finish']('New profile');
+      component.ngOnDestroy();
+      expect(profileServiceMock.cancelReservedCode).not.toHaveBeenCalled();
     });
   });
 });

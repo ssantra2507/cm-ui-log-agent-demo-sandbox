@@ -1,7 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Directive, forwardRef, NO_ERRORS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { UntypedFormArray, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import {
+  ControlValueAccessor,
+  NG_VALUE_ACCESSOR,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+  Validators,
+} from '@angular/forms';
 import { SettingsPanelComponent } from './settings-panel.component';
 
 /** Minimal form shape the panel reads: `IndicatorRestrictions` (FormArray) + `Comments` (FormControl). */
@@ -159,4 +167,47 @@ describe('SettingsPanelComponent', () => {
     });
   });
 
+});
+
+/** Stands in for cm-* / sympl-* form controls so the real template renders without CmCoreModule. */
+@Directive({
+  selector: '[formControlName]:not(input):not(select):not(textarea)',
+  standalone: true,
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubValueAccessor), multi: true }],
+})
+class StubValueAccessor implements ControlValueAccessor {
+  writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+}
+
+describe('SettingsPanelComponent real template', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [SettingsPanelComponent] })
+      .overrideComponent(SettingsPanelComponent, {
+        set: { imports: [CommonModule, ReactiveFormsModule, StubValueAccessor], schemas: [NO_ERRORS_SCHEMA] },
+      })
+      .compileComponents();
+  });
+
+  it('should render the header close as the shared si-x sympl-icon and call onClose on click', () => {
+    const fixture = TestBed.createComponent(SettingsPanelComponent);
+    const component = fixture.componentInstance;
+    const form = buildForm();
+    form.addControl('ShowConfidentialityStatement', new UntypedFormControl(false));
+    fixture.componentRef.setInput('form', form);
+    const onClose = spyOn(component as unknown as { onClose: () => void }, 'onClose');
+    fixture.detectChanges();
+
+    const header: HTMLElement = fixture.nativeElement.querySelector('.ipd-panel__header');
+    const close: HTMLElement = header.querySelector('sympl-icon[name="si-x"]');
+    expect(header.querySelector('sympl-icon-button')).toBeNull();
+    expect(close).not.toBeNull();
+    expect(close.getAttribute('size')).toBe('sm');
+    expect(close.getAttribute('role')).toBe('button');
+    expect(close.classList).toContain('cursor-pointer');
+
+    close.click();
+    expect(onClose).toHaveBeenCalled();
+  });
 });

@@ -623,7 +623,12 @@ export class IndicatorProfileEditorComponent
 
     this.initializePageTracking();
 
-    this.subSink.sink = this.theForm.valueChanges.subscribe(() => this.formTick.update((n) => n + 1));
+    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
+      this.formTick.update((n) => n + 1);
+      if (this.indicatorArrayError() && this.hasRealIndicator()) {
+        this.indicatorArrayError.set('');
+      }
+    });
 
     // `txtCode_Validated` (`MaintenanceBaseForm.vb:542-554`): editing Code away from the auto-assigned value
     // frees that reservation server-side. Legacy's own comment calls repeated cancels harmless ("does not
@@ -1750,6 +1755,10 @@ export class IndicatorProfileEditorComponent
     if (result.code !== this.theForm.get('Code')?.value) {
       this.theForm.get('Code')?.setValue(result.code);
       this.theForm.get('Code')?.markAsDirty();
+      // After setValue, so any older reservation is released first; the editor then owns the dialog's one.
+      if (result.reservedCode) {
+        this.reservedCode = result.reservedCode;
+      }
     }
   }
 
@@ -1882,6 +1891,10 @@ export class IndicatorProfileEditorComponent
     if (!this.indicators.controls.some((row) => this.rowHasContent(row))) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('noIndicators');
+      // An empty grid gets only the inline message; added (but empty) rows also get the toast.
+      if (this.indicators.length > 0) {
+        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      }
       return;
     }
 
@@ -1905,12 +1918,10 @@ export class IndicatorProfileEditorComponent
       return;
     }
 
-    const realIndicators = this.indicators.controls.filter(
-      (row) => row.get('__isLabel')?.value !== true && Number(row.get('Indicator')?.value?.OID ?? 0) > 0
-    );
-    if (!realIndicators.length) {
+    if (!this.hasRealIndicator()) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('labelsOnly');
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       return;
     }
 
@@ -2147,6 +2158,12 @@ export class IndicatorProfileEditorComponent
     delete payload.DateLastUpdate;
     delete payload.UpdateBy;
     return payload;
+  }
+
+  private hasRealIndicator(): boolean {
+    return (this.indicators?.controls ?? []).some(
+      (row) => row.get('__isLabel')?.value !== true && Number(row.get('Indicator')?.value?.OID ?? 0) > 0
+    );
   }
 
   private rowHasContent(row: AbstractControl): boolean {
