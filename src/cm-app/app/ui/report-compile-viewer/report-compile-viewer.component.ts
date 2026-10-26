@@ -42,9 +42,11 @@ interface InFlightJobState {
   statusMessage: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function isInFlightJobState(value: any): value is InFlightJobState {
-  return !!value && typeof value.jobId === 'string';
+function isInFlightJobState(value: unknown): value is InFlightJobState {
+  return (
+    !!value &&
+    typeof (value as InFlightJobState).jobId === 'string'
+  );
 }
 
 @Component({
