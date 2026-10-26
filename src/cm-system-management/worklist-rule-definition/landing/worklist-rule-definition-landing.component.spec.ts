@@ -151,6 +151,8 @@ describe('WorklistRuleDefinitionLandingComponent', () => {
       FilterParameter: '^',
       DisplayFields: 'WorklistDefnList',
       Input: '?',
+      // An unsearched list reads the Name index only; the server default returns every rule twice (71af37efa).
+      SearchIndices: 'Name',
       PageSize: 25,
       MaxToReturn: 1000,
     });
@@ -180,9 +182,10 @@ describe('WorklistRuleDefinitionLandingComponent', () => {
     expect(dictionaryService.getDictionary.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ Input: '[ash' }));
   });
 
-  it('has no Assignee column (dropped with the custom list endpoint)', () => {
+  it('shows the Assignee column between Type and Monitoring (the assignee filter, 71af37efa)', () => {
     create();
-    expect((component as unknown as { columns: Array<{ field: string }> }).columns.map((c) => c.field)).not.toContain('Assignee');
+    const fields = (component as unknown as { columns: Array<{ field: string }> }).columns.map((c) => c.field);
+    expect(fields.slice(fields.indexOf('Type'), fields.indexOf('Monitoring') + 1)).toEqual(['Type', 'Assignee', 'Monitoring']);
   });
 
   it('CF-024: Open takes the lock with the real OID before navigating, and stashes it for the editor', () => {

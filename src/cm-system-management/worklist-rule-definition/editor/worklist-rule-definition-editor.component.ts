@@ -1381,6 +1381,10 @@ export class WorklistRuleDefinitionEditorComponent
   protected onConditionsValidity(valid: boolean): void {
     this.conditionsValid = valid;
     this.conditionsControlSync();
+    // The silent sync raises no form event, so the OnPush General tab would keep a fixed rule's
+    // "Correct the highlighted condition errors." until some other field changed: announce the status.
+    this.generalForm?.get('Conditions')?.updateValueAndValidity();
+    this.bump();
   }
 
   protected onConditionsEdited(): void {

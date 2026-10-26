@@ -7,7 +7,7 @@ import { ActivatedRoute, DefaultUrlSerializer, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { BehaviorSubject, EMPTY, firstValueFrom, of, Subject } from 'rxjs';
+import { BehaviorSubject, EMPTY, firstValueFrom, of, Subject, throwError } from 'rxjs';
 
 import { MidasFunctions, SmarTrackRules } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -713,6 +713,94 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(g('Module').value).toBeNull();
       expect(c().conditions()).toEqual([]);
       expect(s('AppearMoreThanOnce').value).toBeFalse();
+    });
+  });
+
+  describe('conditions validity', () => {
+    it('announces a fixed condition to the OnPush General tab (no stale "Correct the highlighted condition errors.")', () => {
+      validWorklist();
+      c().onConditionsValidity(false);
+      expect(g('Conditions').invalid).toBeTrue();
+      let events = 0;
+      const sub = c().generalForm.events.subscribe(() => events++);
+      c().onConditionsValidity(true);
+      sub.unsubscribe();
+      expect(g('Conditions').valid).toBeTrue();
+      expect(events).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Delete (D-35, legacy btnDeleteRule_Click L3424-3457)', () => {
+    const savedRule = (): void => {
+      const rule = { OID: 9, TypeOfRule: 'Worklist', Name: 'W1', Code: 'W1', WorklistText: 'T', MonitorType: 'MonitorEncounters', TargetTable: { OID: 116 }, SampleRate: '100' } as SmarTrackRules;
+      stashWorklistRulePreLoad(9, { lockId: 55, rule, readOnly: false });
+      init('9');
+      spyOn(c(), 'purgeSelf');
+    };
+    const router = (): { navigate: jasmine.Spy } => TestBed.inject(Router) as unknown as { navigate: jasmine.Spy };
+
+    it('is not offered, and does nothing, for an unsaved rule', async () => {
+      validWorklist();
+      expect(c().showDeleteButton()).toBeFalse();
+      await c().onDelete();
+      expect(shown.length).toBe(0);
+      expect(api.deleteRule).not.toHaveBeenCalled();
+    });
+
+    it('Cancel on the confirm deletes nothing', async () => {
+      savedRule();
+      answers.push('cancel');
+      await c().onDelete();
+      expect(api.deleteRule).not.toHaveBeenCalled();
+      expect(lockingService.removeLock).not.toHaveBeenCalled();
+    });
+
+    it('deletes, releases the lock with its id and returns to the landing', async () => {
+      savedRule();
+      answers.push('delete');
+      await c().onDelete();
+      expect(api.deleteRule).toHaveBeenCalledWith(9, false);
+      expect(lockingService.removeLock).toHaveBeenCalledWith(55);
+      expect(router().navigate).toHaveBeenCalledWith(['/worklist-rule-definition/STDW']);
+      expect(c().saveInFlight()).toBeFalse();
+    });
+
+    it('runs the server confirm loop: NeedsConfirmation → Yes → confirmed=true', async () => {
+      savedRule();
+      api.deleteRule.and.returnValues(of({ NeedsConfirmation: true, ConfirmationMessage: 'Entries exist. Delete?' }), of({}));
+      answers.push('delete', 'yes');
+      await c().onDelete();
+      expect(api.deleteRule.calls.argsFor(1)).toEqual([9, true]);
+      expect(lockingService.removeLock).toHaveBeenCalledWith(55);
+    });
+
+    it('No on the server confirmation keeps the rule and the page', async () => {
+      savedRule();
+      api.deleteRule.and.returnValue(of({ NeedsConfirmation: true, ConfirmationMessage: 'Entries exist. Delete?' }));
+      answers.push('delete', 'no');
+      await c().onDelete();
+      expect(api.deleteRule).toHaveBeenCalledTimes(1);
+      expect(router().navigate).not.toHaveBeenCalled();
+      expect(c().saveInFlight()).toBeFalse();
+    });
+
+    it('CannotBeProcessed shows the server message and keeps the page and its lock', async () => {
+      savedRule();
+      api.deleteRule.and.returnValue(of({ CannotBeProcessed: true, ConfirmationMessage: 'Rule is in use.' }));
+      answers.push('delete');
+      await c().onDelete();
+      expect(shown.some((m) => m.message.includes('Rule is in use.'))).toBeTrue();
+      expect(lockingService.removeLock).not.toHaveBeenCalled();
+      expect(router().navigate).not.toHaveBeenCalled();
+    });
+
+    it('a failed request keeps the page and re-enables the tools', async () => {
+      savedRule();
+      api.deleteRule.and.returnValue(throwError(() => new Error('500')));
+      answers.push('delete');
+      await c().onDelete();
+      expect(router().navigate).not.toHaveBeenCalled();
+      expect(c().saveInFlight()).toBeFalse();
     });
   });
 

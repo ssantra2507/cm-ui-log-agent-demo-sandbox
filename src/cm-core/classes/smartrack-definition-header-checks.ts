@@ -6,8 +6,8 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { Observable, of, Subscription } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { Observable, of, ReplaySubject, Subscription } from 'rxjs';
+import { catchError, defaultIfEmpty, finalize, map, switchMap } from 'rxjs/operators';
 
 import { Dictionary } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -107,6 +107,8 @@ export class SmarTrackDefinitionHeaderChecks implements SmarTrackHeaderState {
   nameServerError = '';
 
   private readonly subscriptions = new Subscription();
+  /** Emits once the in-flight {@link allocateAutoCode} request settles; `null` when none is pending. */
+  private allocation: ReplaySubject<void> | null = null;
 
   constructor(private readonly deps: SmarTrackHeaderDeps) {}
 
@@ -161,16 +163,36 @@ export class SmarTrackDefinitionHeaderChecks implements SmarTrackHeaderState {
   // ---------------------------------------------------------------------------
 
   allocateAutoCode(): void {
-    if (this.deps.oid() > 0) {
+    if (this.deps.oid() > 0 || this.allocation) {
       return;
     }
+    const allocation = new ReplaySubject<void>(1);
+    this.allocation = allocation;
     this.subscriptions.add(
       this.deps.dictionaryService
         .getAutoAssignCode(Dictionary.SmarTrackRules136)
-        .pipe(catchError(() => of('')))
+        .pipe(
+          catchError(() => of('')),
+          defaultIfEmpty(''),
+          finalize(() => {
+            // Settled (or disposed): a waiting checkCode resumes.
+            if (this.allocation === allocation) {
+              this.allocation = null;
+            }
+            allocation.next();
+            allocation.complete();
+          })
+        )
         .subscribe((code) => {
           const value = `${code ?? ''}`.trim();
           if (!value) {
+            return;
+          }
+          if (`${this.control('Code')?.value ?? ''}`.trim()) {
+            // The user typed a code while the request was in flight: theirs wins, the reserved one goes back.
+            this.deps.dictionaryService
+              .cancelAutoAssignCode(Dictionary.SmarTrackRules136, value)
+              .subscribe({ error: () => undefined });
             return;
           }
           this.pendingAutoCode = value;
@@ -273,6 +295,11 @@ export class SmarTrackDefinitionHeaderChecks implements SmarTrackHeaderState {
   }
 
   checkCode(): Observable<boolean> {
+    if (this.allocation) {
+      // The name was just accepted and its code is still being reserved: check the code once it lands, not the
+      // empty field (which would block the first Confirm / Save with "Required").
+      return this.allocation.pipe(switchMap(() => this.checkCode()));
+    }
     const control = this.control('Code');
     const code = `${control?.value ?? ''}`.trim();
     if (code !== `${control?.value ?? ''}`) {

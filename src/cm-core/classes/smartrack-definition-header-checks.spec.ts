@@ -235,6 +235,26 @@ describe('SmarTrackDefinitionHeaderChecks', () => {
     });
   });
 
+  describe('allocateAutoCode while in flight', () => {
+    it('does not request a second code while one is being reserved', () => {
+      dictionaryService.getAutoAssignCode.and.returnValue(new Subject<string>());
+      checks.allocateAutoCode();
+      checks.allocateAutoCode();
+      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a code the user typed meanwhile and cancels the late reserved one', () => {
+      const code = new Subject<string>();
+      dictionaryService.getAutoAssignCode.and.returnValue(code);
+      checks.allocateAutoCode();
+      ctrl('Code').setValue('MINE');
+      code.next('IND7');
+      expect(ctrl('Code').value).toBe('MINE');
+      expect(checks.pendingAutoCode).toBe('');
+      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136, 'IND7');
+    });
+  });
+
   describe('dispose', () => {
     it('drops an in-flight auto code request', () => {
       const code = new Subject<string>();
@@ -536,6 +556,31 @@ describe('SmarTrackDefinitionHeaderChecks', () => {
     it('reports the whole header validity after the checks', () => {
       indicatorService.indicatorDefnTitleCheck.and.returnValue(of(true));
       expect(result(checks.checkAll())).toBeFalse();
+    });
+
+    it('waits for the code a just-accepted name is reserving instead of failing on the empty Code', () => {
+      const code = new Subject<string>();
+      dictionaryService.getAutoAssignCode.and.returnValue(code);
+      ctrl('Code').setValue('');
+      let outcome: boolean | undefined;
+      checks.checkAll().subscribe((ok) => (outcome = ok));
+      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledTimes(1);
+      expect(outcome).toBeUndefined();
+      code.next('IND7');
+      code.complete();
+      expect(ctrl('Code').value).toBe('IND7');
+      expect(indicatorService.indicatorDefnCodeCheck).toHaveBeenCalledWith('IND7', 0);
+      expect(outcome).toBeTrue();
+    });
+
+    it('still fails on a blank Code once a failed reservation settles', () => {
+      const code = new Subject<string>();
+      dictionaryService.getAutoAssignCode.and.returnValue(code);
+      ctrl('Code').setValue('');
+      let outcome: boolean | undefined;
+      checks.checkAll().subscribe((ok) => (outcome = ok));
+      code.error(new Error('down'));
+      expect(outcome).toBeFalse();
     });
   });
 
