@@ -2894,6 +2894,17 @@ describe('IndicatorDefinitionEditorComponent', () => {
         tick();
       }));
 
+      it('drops a stored duplicate-name flag that no longer matches the restored Name', fakeAsync(() => {
+        c().assignDataFromStorage({
+          formValue: { Header: { Name: 'Falls 2', Code: 'K' }, Body: {} },
+          duplicateName: 'Falls',
+          headerTouched: ['Name'],
+        });
+        expect(c().duplicateName).toBe('');
+        expect(c().headerError('Name', 'Indicator name')).toBe('');
+        tick();
+      }));
+
       it('keeps a required header error after a failed Confirm', fakeAsync(() => {
         c().assignDataFromStorage({ formValue: { Header: { Name: '', Code: '' }, Body: {} }, headerSubmitted: true });
         expect(c().headerError('Name', 'Indicator name')).toBeTruthy();

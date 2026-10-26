@@ -2439,12 +2439,14 @@ export class IndicatorDefinitionEditorComponent
     this.lastTitle = stored.lastTitle ?? '';
     this.codeServerError = stored.codeServerError ?? '';
     this.titleServerError = stored.titleServerError ?? '';
-    this.duplicateName = stored.duplicateName ?? '';
     if (!this.isNewRecord) {
       this.savedName.set(stored.baseRecord?.Name ?? '');
     }
 
     const value = (stored.formValue ?? {}) as IndicatorStoredFormValue;
+    // The blur-time duplicate flag only applies to the name it was raised for; drop it if the stored Name moved on.
+    const storedName = `${value.Header?.Name ?? ''}`.trim();
+    this.duplicateName = stored.duplicateName && stored.duplicateName === storedName ? stored.duplicateName : '';
     const body = (value.Body ?? {}) as Record<string, unknown>;
     this.patching = true;
     try {
