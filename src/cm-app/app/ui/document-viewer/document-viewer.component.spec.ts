@@ -135,6 +135,7 @@ describe('DocumentViewerComponent', () => {
   }
 
   beforeEach(async () => {
+    localStorage.clear();
     notificationsSubject = new Subject<NotificationMessage>();
     onHideSubject = new Subject<void>();
 
@@ -3530,6 +3531,121 @@ describe('DocumentViewerComponent', () => {
       (component as any).startDefinitionJob(5);
 
       expect(component.isDefinitionPreview).toBeTrue();
+    });
+
+    it('should persist job state once startDocumentDefinitionGenerate returns a JobId', () => {
+      useDefinitionParams();
+      spyOn(localStorage, 'getItem').and.returnValue(JSON.stringify({ request: { Document: { Report: {} } }, reportStyle: 2 }));
+      reportingServiceMock.startDocumentDefinitionGenerate.and.returnValue(of({ JobId: 'def-job-1' }));
+      const setItemSpy = spyOn(localStorage, 'setItem');
+
+      (component as any).startDefinitionJob(5);
+
+      expect(setItemSpy).toHaveBeenCalledWith('dde-key', jasmine.stringMatching(/"jobId":"def-job-1"/));
+      expect(component['jobID']).toBe('def-job-1');
+    });
+
+    it('should NOT remove the storage key after a successful job start (needed for a later refresh to resume)', () => {
+      useDefinitionParams();
+      spyOn(localStorage, 'getItem').and.returnValue(JSON.stringify({ request: { Document: { Report: {} } }, reportStyle: 2 }));
+      reportingServiceMock.startDocumentDefinitionGenerate.and.returnValue(of({ JobId: 'def-job-1' }));
+      const removeSpy = spyOn(localStorage, 'removeItem');
+
+      (component as any).startDefinitionJob(5);
+
+      expect(removeSpy).not.toHaveBeenCalledWith('dde-key');
+    });
+
+    it('should reattach to an in-flight job instead of re-posting D7 when resuming after a refresh', () => {
+      useDefinitionParams();
+      spyOn(localStorage, 'getItem').and.returnValue(
+        JSON.stringify({ jobId: 'def-job-resumed', documentName: 'Draft', progress: 55, statusMessage: 'Working...' })
+      );
+
+      (component as any).startDefinitionJob(5);
+
+      expect(reportingServiceMock.startDocumentDefinitionGenerate).not.toHaveBeenCalled();
+      expect(component['jobID']).toBe('def-job-resumed');
+      expect(component.progress).toBe(55);
+      expect(component.statusMessage).toBe('Working...');
+      expect(signalRServiceMock.startConnection).toHaveBeenCalled();
+    });
+
+    it('should show "Failed to fetch document" when the storage key is missing (not resumable, no raw data)', () => {
+      useDefinitionParams();
+      spyOn(localStorage, 'getItem').and.returnValue(null);
+      const errorSpy = spyOn<any>(component, 'showDefinitionError');
+
+      (component as any).startDefinitionJob(5);
+
+      expect(errorSpy).toHaveBeenCalledWith('Failed to fetch document');
+    });
+  });
+
+  describe('tryResumeDocumentJob (private) - regular document path refresh recovery', () => {
+    function useRegularDocParams(overrides: Record<string, string | null> = {}) {
+      const map: Record<string, string | null> = {
+        name: 'MyDoc',
+        storageKey: 'doc-key',
+        functionCode: null,
+        outputOption: null,
+        userId: '7',
+        sessionID: '123',
+        type: null,
+        ...overrides,
+      };
+      const paramMap = { get: (key: string) => map[key] ?? null };
+      component['route'] = { queryParamMap: of(paramMap), snapshot: { queryParamMap: paramMap } } as any;
+      return paramMap;
+    }
+
+    it('should return false and not connect SignalR when no job state is stored', () => {
+      useRegularDocParams();
+      spyOn(localStorage, 'getItem').and.returnValue(null);
+
+      const resumed = (component as any).tryResumeDocumentJob(7);
+
+      expect(resumed).toBeFalse();
+      expect(signalRServiceMock.startConnection).not.toHaveBeenCalled();
+    });
+
+    it('should return false when the stored documentName does not match the current document', () => {
+      useRegularDocParams();
+      spyOn(localStorage, 'getItem').and.returnValue(
+        JSON.stringify({ jobId: 'job-x', documentName: 'SomeOtherDoc', progress: 10, statusMessage: '' })
+      );
+
+      const resumed = (component as any).tryResumeDocumentJob(7);
+
+      expect(resumed).toBeFalse();
+    });
+
+    it('should reattach to the in-flight job and restore progress/status when resumable', () => {
+      useRegularDocParams();
+      spyOn(localStorage, 'getItem').and.returnValue(
+        JSON.stringify({ jobId: 'job-resumed', documentName: 'MyDoc', progress: 70, statusMessage: 'Almost done...' })
+      );
+
+      const resumed = (component as any).tryResumeDocumentJob(7);
+
+      expect(resumed).toBeTrue();
+      expect(component['jobID']).toBe('job-resumed');
+      expect(component.progress).toBe(70);
+      expect(component.statusMessage).toBe('Almost done...');
+      expect(signalRServiceMock.startConnection).toHaveBeenCalled();
+    });
+
+    it('should be used by ngOnInit instead of re-fetching/re-compiling when a job is already in flight', () => {
+      useRegularDocParams();
+      spyOn(localStorage, 'getItem').and.returnValue(
+        JSON.stringify({ jobId: 'job-resumed', documentName: 'MyDoc', progress: 70, statusMessage: 'Almost done...' })
+      );
+
+      component.ngOnInit();
+
+      expect(docViewerServiceMock.getDocument).not.toHaveBeenCalled();
+      expect(reportServiceMock.apiReporTrackCompilePost).not.toHaveBeenCalled();
+      expect(signalRServiceMock.startConnection).toHaveBeenCalledWith(jasmine.anything(), 'job-resumed');
     });
   });
 

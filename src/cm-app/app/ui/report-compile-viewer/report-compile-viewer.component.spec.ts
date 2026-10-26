@@ -33,6 +33,7 @@ describe('ReportCompileViewerComponent', () => {
   let cdMock: any;
 
   beforeEach(async () => {
+    localStorage.clear();
     queryParams$ = new BehaviorSubject(convertToParamMap({ output: 'pdf', userId: 'user1', name: 'TestReport' }));
     notifications$ = new Subject<NotificationMessage>();
     onHide$ = new Subject<void>();
@@ -244,6 +245,38 @@ describe('ReportCompileViewerComponent', () => {
 
       expect(getItemSpy).toHaveBeenCalledWith('report-compile-data');
     });
+
+    it('should show error and not throw when stored value is invalid JSON', () => {
+      createComponent();
+      spyOn(localStorage, 'getItem').and.returnValue('not-json{');
+      const removeSpy = spyOn(localStorage, 'removeItem');
+      const showErrorSpy = spyOn<any>(component, 'showError');
+
+      expect(() => component.ngOnInit()).not.toThrow();
+      expect(removeSpy).toHaveBeenCalledWith('report-compile-data');
+      expect(showErrorSpy).toHaveBeenCalledWith('Missing compilation data. Please try again.');
+    });
+
+    describe('resuming an in-flight job (e.g. after a page refresh)', () => {
+      it('should reattach to the existing job instead of starting a new compile', () => {
+        createComponent();
+        spyOn(localStorage, 'getItem').and.returnValue(
+          JSON.stringify({ jobId: 'job-resumed', progress: 42, statusMessage: 'Processing section 1...' })
+        );
+        const removeSpy = spyOn(localStorage, 'removeItem');
+        const startSpy = spyOn<any>(component, 'startCompilation');
+        const connectSpy = spyOn<any>(component, 'connectSignalR');
+
+        component.ngOnInit();
+
+        expect(startSpy).not.toHaveBeenCalled();
+        expect(removeSpy).not.toHaveBeenCalled();
+        expect(connectSpy).toHaveBeenCalledWith('job-resumed');
+        expect(component['jobID']).toBe('job-resumed');
+        expect(component.progress).toBe(42);
+        expect(component.statusMessage).toBe('Processing section 1...');
+      });
+    });
   });
 
   describe('ngOnDestroy', () => {
@@ -329,6 +362,18 @@ describe('ReportCompileViewerComponent', () => {
 
       expect(component['jobID']).toBe('job-123');
       expect(connectSpy).toHaveBeenCalledWith('job-123');
+    });
+
+    it('should persist job state to localStorage once the jobID is known', () => {
+      createComponent();
+      spyOn<any>(component, 'connectSignalR');
+      const setItemSpy = spyOn(localStorage, 'setItem');
+      component['startCompilation']({ reportId: 1 });
+
+      expect(setItemSpy).toHaveBeenCalledWith(
+        'report-compile-data',
+        jasmine.stringMatching(/"jobId":"job-123"/)
+      );
     });
 
     it('should not call connectSignalR when jobId is null', () => {
@@ -684,6 +729,15 @@ describe('ReportCompileViewerComponent', () => {
       expect(openSpy).toHaveBeenCalledWith('/path/to/report.pdf');
     });
 
+    it('should clear the persisted job state once output is successfully retrieved', () => {
+      component['output'] = 'standard';
+      spyOn<any>(component, 'openPdfViewer');
+      const removeSpy = spyOn(localStorage, 'removeItem');
+      component['retrieveCompiledOutput']();
+
+      expect(removeSpy).toHaveBeenCalledWith('report-compile-data');
+    });
+
     it('should call downloadFile for "excel" output with xlsx extension', () => {
       component['output'] = 'excel';
       component.reportName = 'TestReport';
@@ -857,6 +911,13 @@ describe('ReportCompileViewerComponent', () => {
     it('should hide spinner', () => {
       component['showError']('test error');
       expect(spinnerMock.hide).toHaveBeenCalled();
+    });
+
+    it('should clear the persisted job state so a later refresh cannot resume a dead job', () => {
+      const removeSpy = spyOn(localStorage, 'removeItem');
+      component['showError']('test error');
+
+      expect(removeSpy).toHaveBeenCalledWith('report-compile-data');
     });
 
     it('should call openMessage with error icon and OK button', () => {
