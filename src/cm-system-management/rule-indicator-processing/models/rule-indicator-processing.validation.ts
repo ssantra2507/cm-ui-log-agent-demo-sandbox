@@ -27,6 +27,11 @@ export const parseCellDate = (text: string, kind: TermGridKind): Date | null => 
     }
     const month = Number(m[1]);
     const year = Number(m[2]);
+    // AB#1787288: the submit gate must enforce the same legacy [1800, 2700) year range the inline
+    // `CMValidators.monthYearValidator()` does, or Process/Modify can be confirmed on an invalid date.
+    if (year < 1800 || year >= 2700) {
+      return null;
+    }
     return month >= 1 && month <= 12 ? new Date(year, month - 1, 1) : null;
   }
   if (kind === 'date') {
@@ -37,6 +42,11 @@ export const parseCellDate = (text: string, kind: TermGridKind): Date | null => 
     const month = Number(m[1]);
     const day = Number(m[2]);
     const year = Number(m[3]);
+    // AB#1787288: same legacy [1800, 2700) range the inline `CMValidators.dateSyntaxValidator()` already
+    // enforces — applies to Worklists/Focus Entries/Patient Tracking's Start/End Date cells.
+    if (year < 1800 || year >= 2700) {
+      return null;
+    }
     const date = new Date(year, month - 1, day);
     return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
   }

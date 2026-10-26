@@ -535,7 +535,9 @@ export class CMValidators {
    * @returns a JSON object with the validation error ({pattern: true}) or null
    */
   monthYearValidator() {
-    return (control: AbstractControl): { invalidMonthYear: boolean } | null => {
+    return (
+      control: AbstractControl
+    ): { invalidMonthYear: boolean; yearTooLow?: boolean } | { yearTooHigh: boolean } | null => {
       if (!control) {
         return null;
       }
@@ -545,15 +547,25 @@ export class CMValidators {
       if (control.value === '') {
         return null;
       }
-      let ok = false;
       let current = '';
       if (control.value) {
         current = control.value;
       }
-      if (RegExp('^(1[0-2]|0[1-9]|[0-9])[/](20[0-9]{2}|19[0-9]{2}|0(?!0)[0-9]|[1-9][0-9])$').test(current)) {
-        ok = true;
+      // AB#1787288: accept any 4-digit year syntactically (the old regex only matched 19xx/20xx, which
+      // rejected legitimate legacy years like 1850 or 2200), then apply the same [1800, 2700) legacy
+      // business rule `dateSyntaxValidator()` already enforces for full dates below.
+      const match = RegExp('^(1[0-2]|0[1-9]|[0-9])[/]([0-9]{4}|0(?!0)[0-9]|[1-9][0-9])$').exec(current);
+      if (!match) {
+        return { invalidMonthYear: true };
       }
-      return ok ? null : { invalidMonthYear: true };
+      const year = this.yearAdjust(Number(match[2]));
+      if (year >= 2700) {
+        return { yearTooHigh: true };
+      }
+      if (year < 1800) {
+        return { invalidMonthYear: true, yearTooLow: true };
+      }
+      return null;
     };
   }
 
@@ -596,7 +608,7 @@ export class CMValidators {
     return (
       control: AbstractControl
     ):
-      | { dateSyntax: boolean; fieldDisplayName?: string }
+      | { dateSyntax: boolean; yearTooLow?: boolean; fieldDisplayName?: string }
       | { yearTooHigh: boolean; fieldDisplayName?: string }
       | null => {
       if (!control) {
@@ -671,8 +683,11 @@ export class CMValidators {
         if (month < 1 || month > 12) {
           ok = false;
         }
+        // AB#1787288: `yearTooLow` is additive alongside the existing `dateSyntax` key (never replaces
+        // it), so every pre-existing `hasError('dateSyntax')` consumer app-wide keeps working unchanged;
+        // only a caller that also checks the new key gets the more specific message.
         if (year < 1800) {
-          ok = false;
+          return { dateSyntax: true, yearTooLow: true, fieldDisplayName };
         }
         if (year >= 2700) {
           ok = false;

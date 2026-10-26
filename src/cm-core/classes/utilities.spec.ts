@@ -368,6 +368,20 @@ describe('Utilities', () => {
       expect(Utilities.validationError(ctrl)).toEqual('Invalid date');
     });
 
+    // AB#1787288: yearTooLow is checked ahead of the generic dateSyntax fallback above, even though a
+    // real too-low-year error carries both keys at once (see CMValidators.dateSyntaxValidator).
+    it('should return yearTooLow message with fieldDisplayName, taking priority over dateSyntax', () => {
+      const ctrl = new UntypedFormControl('');
+      ctrl.setErrors({ dateSyntax: true, yearTooLow: true, fieldDisplayName: 'Start Date' });
+      expect(Utilities.validationError(ctrl)).toEqual('Start Date cannot be before 1/1/1800');
+    });
+
+    it('should return yearTooLow message without fieldDisplayName', () => {
+      const ctrl = new UntypedFormControl('');
+      ctrl.setErrors({ dateSyntax: true, yearTooLow: true });
+      expect(Utilities.validationError(ctrl)).toEqual('Date cannot be before 1/1/1800.');
+    });
+
     it('should return yearTooHigh message with fieldDisplayName', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ yearTooHigh: true, fieldDisplayName: 'Date' });
