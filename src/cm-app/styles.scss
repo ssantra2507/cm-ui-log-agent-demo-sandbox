@@ -42,16 +42,11 @@ body {
   );
 }
 
-// Size the dialog itself (not just its content) so Bootstrap's `margin: auto` centers it; a wider
-// `.modal-content` nudged back with a fixed `left` offset sat off-center (AB#1786237).
-.modal-dialog.document-list-modal {
-  max-width: min(55rem, calc(100vw - 2rem));
-}
-
 .document-list-modal .modal-content {
-  width: 100% !important;
+  width: 55rem !important;
   resize: none;
   border: none;
+  left: -11.375rem;
   border-radius: 0px 0px 0 / 0px 0px 0px;
 }
 
@@ -78,6 +73,13 @@ body .sidebar-section-visible .lower-button-bar {
 
 /* DocumentViewer Select Document list popup modal adjustment for iPad Air - portrait */
 @media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
+  .document-list-modal .modal-content {
+    width: calc(100% - -15rem) !important;
+    resize: none;
+    border: none;
+    left: -7.5rem;
+    border-radius: 0px 0px 0 / 0px 0px 0px;
+  }
   #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
     position: relative;
     top: 0.625rem;
