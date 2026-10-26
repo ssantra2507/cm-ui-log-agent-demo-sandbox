@@ -297,7 +297,10 @@ export class IndicatorDefinitionEditorComponent
   protected readonly summaryOpen = signal(false);
 
   protected readonly typeLabel = computed(() => indicatorTypeLabel(this.ruleType()));
-  protected readonly pageTitle = computed(() => this.savedName() || `New ${this.typeLabel()} Indicator`);
+  protected readonly pageTitle = computed(
+    () =>
+      this.savedName() || `${this.copied() ? 'Duplicate' : 'New'} ${this.typeLabel()} Indicator`
+  );
   protected readonly fields = computed(() => new Set(TYPE_FIELDS[this.ruleType()] ?? []));
   protected readonly copyFromParam = computed(() => COPY_FROM_PARAM[this.ruleType()] ?? '');
   protected readonly isModuleMonitor = computed(
@@ -1224,6 +1227,7 @@ export class IndicatorDefinitionEditorComponent
       }
     }
     this.copied.set(true);
+    this.updateMyFooter({ description: this.pageTitle() });
     this.header('Title').setValue('');
     this.lastTitle = '';
     this.titleServerError = '';
