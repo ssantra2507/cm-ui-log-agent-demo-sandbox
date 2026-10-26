@@ -55,6 +55,16 @@ describe('RecordSelectionPanelComponent (§6 Phase 5, nested-group right rail)',
     fixture = TestBed.createComponent(RecordSelectionPanelComponent);
   });
 
+  it('renders the remove icons as si-trash-2 at sm in the default tint, not critical red', () => {
+    create([group(1), field(2, { ContainerParameterOID: 1 }), field(3)]);
+    const icons: Element[] = Array.from(fixture.nativeElement.querySelectorAll('sympl-icon[name="si-trash-2"]'));
+    expect(icons.length).toBeGreaterThan(0);
+    icons.forEach((icon) => {
+      expect(icon.getAttribute('size')).toBe('sm');
+      expect(icon.hasAttribute('color')).toBeFalse();
+    });
+  });
+
   it('builds the tree and flags presence of a group / indicator', () => {
     component = create([field(1), group(2)]);
     expect(component.tree().length).toBe(2);

@@ -137,7 +137,7 @@
                 [attr.data-testid]="testIds.ungroup + '-' + node.parameter.OID"
                 (click)="ungrouped.emit(node.parameter)"
               >
-                <sympl-icon name="si-trash-2" color="critical" size="xs" aria-hidden="true">
+                <sympl-icon name="si-trash-2" size="sm" aria-hidden="true">
                   <sympl-tooltip text="Remove group"></sympl-tooltip>
                 </sympl-icon>
               </button>
@@ -219,7 +219,7 @@
               <sympl-icon name="si-pencil" size="xs" aria-hidden="true"><sympl-tooltip text="Edit"></sympl-tooltip></sympl-icon>
             </button>
             <button type="button" class="icon-action" [attr.aria-label]="'Remove ' + node.parameter.DisplayName" [attr.data-testid]="testIds.remove + '-' + node.parameter.OID" (click)="remove.emit(node.parameter)">
-              <sympl-icon name="si-trash-2" color="critical" size="xs" aria-hidden="true"><sympl-tooltip text="Remove"></sympl-tooltip></sympl-icon>
+              <sympl-icon name="si-trash-2" size="sm" aria-hidden="true"><sympl-tooltip text="Remove"></sympl-tooltip></sympl-icon>
             </button>
           </span>
         }

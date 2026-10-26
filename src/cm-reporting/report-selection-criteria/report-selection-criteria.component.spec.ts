@@ -92,6 +92,17 @@ describe('ReportSelectionCriteriaComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('required marker', () => {
+    it('puts the asterisk before the episode label (app convention, as `.required::before`)', () => {
+      fixture.componentRef.setInput('reportType', 'ReporTrack Document');
+      fixture.componentRef.setInput('functionList', [{ key: 'CMDL', text: 'CCM Episode Entry' }]);
+      fixture.detectChanges();
+      const label: HTMLElement | null = fixture.nativeElement.querySelector('label.form-label');
+      expect(label?.firstElementChild?.classList.contains('required-marker')).toBeTrue();
+      expect(label?.textContent?.trim().startsWith('*')).toBeTrue();
+    });
+  });
+
   describe('openEpisodeLookup', () => {
     it('uses the live documentFunction() signal value over initialSnapshot()', () => {
       fixture.componentRef.setInput('initialSnapshot', {

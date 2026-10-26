@@ -2,8 +2,10 @@
   display: block;
 }
 
+// Leads the label, as the app's global `.required::before` does (cm-core/styles/controls.scss).
 .required-marker {
   color: var(--alloy-alias-color-status-critical-strong);
+  padding-right: 0.313rem;
 }
 
 .scrollable-entry-list {
