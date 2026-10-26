@@ -39,6 +39,19 @@ describe('FormulaLibraryPanelComponent (§6 Phase 10, legacy FormulaLibrary.vb)'
     fixture = TestBed.createComponent(FormulaLibraryPanelComponent);
   });
 
+  it('renders the row delete as si-trash-2 at sm in the default tint, not critical red', () => {
+    component = create([formula(1)], [collection(2)]);
+    const icons: Element[] = Array.from(
+      fixture.nativeElement.querySelectorAll(`[data-testid^="${component.testIds.remove}-"] sympl-icon`)
+    );
+    expect(icons.length).toBe(2);
+    icons.forEach((icon) => {
+      expect(icon.getAttribute('name')).toBe('si-trash-2');
+      expect(icon.getAttribute('size')).toBe('sm');
+      expect(icon.hasAttribute('color')).toBeFalse();
+    });
+  });
+
   it('sorts formulas by display name, A→Z by default', () => {
     component = create([formula(2, { DisplayName: 'Bravo' }), formula(1, { DisplayName: 'Alpha' })]);
     expect(component.sorted().map((f) => f.DisplayName)).toEqual(['Alpha', 'Bravo']);

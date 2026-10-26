@@ -124,10 +124,10 @@
                         [attr.data-testid]="testIds.remove + '-' + i"
                         (click)="remove.emit(formula)"
                       >
-                        <!-- `si-trash-2`, `critical` colour and `xs` size match the prototype and record-selection-panel.
-                             Tooltip text blanks out when the action is unavailable, as those usages do — the
+                        <!-- `si-trash-2` at `sm` in the default tint, matching the Report & Document list's row delete
+                             (report-document-list.component.html). Tooltip text blanks out when the action is unavailable, as those usages do — the
                              reason itself stays on `aria-label`. -->
-                        <sympl-icon name="si-trash-2" color="critical" size="xs" aria-hidden="true">
+                        <sympl-icon name="si-trash-2" size="sm" aria-hidden="true">
                           <sympl-tooltip [text]="deletable(formula) ? 'Delete' : ''"></sympl-tooltip>
                         </sympl-icon>
                       </button>
@@ -168,7 +168,7 @@
                         [attr.data-testid]="testIds.remove + '-' + i"
                         (click)="removeCollection.emit(collection)"
                       >
-                        <sympl-icon name="si-trash-2" color="critical" size="xs" aria-hidden="true">
+                        <sympl-icon name="si-trash-2" size="sm" aria-hidden="true">
                           <sympl-tooltip [text]="deletableCollection(collection) ? 'Delete' : ''"></sympl-tooltip>
                         </sympl-icon>
                       </button>
