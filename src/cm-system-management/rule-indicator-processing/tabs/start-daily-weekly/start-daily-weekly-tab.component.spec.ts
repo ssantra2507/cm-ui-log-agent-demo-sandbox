@@ -4,6 +4,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, throwError } from 'rxjs';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuleIndicatorProcessingApiService } from 'src/cm-services/system-management/rule-indicator-processing-api.service';
 import { RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
@@ -50,6 +51,7 @@ describe('StartDailyWeeklyTabComponent (T11)', () => {
         RuleIndicatorProcessingService,
         { provide: RuleIndicatorProcessingApiService, useValue: api },
         { provide: CoreService, useValue: core },
+        { provide: DictionaryService, useValue: jasmine.createSpyObj('DictionaryService', ['getDictionary']) },
         { provide: BsModalService, useValue: modalService },
         { provide: ToastNotificationService, useValue: toast },
       ],
@@ -86,7 +88,7 @@ describe('StartDailyWeeklyTabComponent (T11)', () => {
   });
 
   it('coerces a tampered restore (Daily never carries months back)', () => {
-    create({ restored: { jobType: 'D', monthsBack: '7' } });
+    create({ restored: { jobType: 'D', monthsBack: '7', monthsBackSubmitted: false } });
     expect(component.monthsBack.value).toBe('');
     create({ restored: { jobType: 'X', monthsBack: '' } as unknown as StartState });
     expect(component.jobType()).toBe('D');
@@ -108,7 +110,7 @@ describe('StartDailyWeeklyTabComponent (T11)', () => {
     component.onJobTypeChange('W');
     expect(component.monthsBack.enabled).toBeTrue();
     expect(component.monthsBack.value).toBe('3');
-    expect(emitted[emitted.length - 1]).toEqual({ jobType: 'W', monthsBack: '3' });
+    expect(emitted[emitted.length - 1]).toEqual({ jobType: 'W', monthsBack: '3', monthsBackSubmitted: false });
     component.onJobTypeChange('D');
     expect(component.monthsBack.value).toBe('');
     expect(component.monthsBack.disabled).toBeTrue();

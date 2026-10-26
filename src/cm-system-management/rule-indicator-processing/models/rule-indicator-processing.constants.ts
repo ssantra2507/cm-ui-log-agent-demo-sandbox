@@ -4,6 +4,7 @@ import {
   QueueOption,
   RailGroup,
   RipGroup,
+  RunMode,
   TermGridKind,
   WorklistOption,
 } from './rule-indicator-processing-tab';
@@ -263,6 +264,11 @@ export const confirmProcessMessage = (optionLabels: string[]): string =>
 export const confirmModifyMessage = (optionLabels: string[]): string =>
   `Submit the entries from ${optionLabels.join(', ')} for modifying?`;
 
+/** Display words for Run Now/Tonight (AB#1787294) — the same text the `rip-process-run-now`/`-tonight`
+ * radio labels already show (`process-tab.component.html:41,54`), reused so the confirm dialog can state
+ * which was chosen per option without claiming one mode for an entire mixed-mode batch. */
+export const RUN_MODE_LABELS: Record<RunMode, string> = { NOW: 'Now', LATER: 'Tonight' };
+
 /**
  * User feedback: the title named only the action ("Confirm Process"), not which section's rows it covers.
  * `group` is the section actually being submitted (always a single one — see `sectionSwitchMessage`'s own
@@ -299,10 +305,15 @@ export const SECTION_SWITCH_TITLE = 'Unsaved Changes';
 export const sectionSwitchMessage = (optionLabels: string[], actionLabel: string): string =>
   `You have unprocessed entries under ${optionLabels.join(', ')}.\nDiscard the changes, or ${actionLabel} them before continuing?`;
 
-/** T0.9 (D-14/D-29): destructive confirm. BR-4/BR-5 text, never "cannot be undone". */
+/**
+ * T0.9 (D-14/D-29): destructive confirm. BR-4/BR-5 text, never "cannot be undone". User feedback: the
+ * three sentences used to run together as one paragraph — broken onto their own line each (`\n`,
+ * rendered via `messageToHtml()`'s `<br>` substitution, same as every other multi-line RIP dialog body)
+ * so the popup reads as three distinct points instead of a wall of text.
+ */
 export const CONFIRM_DELETE_TITLE = 'Delete Entries';
 export const CONFIRM_DELETE_MESSAGE =
-  'Delete the entries created by the selected rule(s)? Entries placed by Hospital Case Management or Community Case Management are not deleted. To restore entries deleted by mistake, process the rule again.';
+  'Delete the entries created by the selected rule(s)?\nEntries placed by Hospital Case Management or Community Case Management are not deleted.\nTo restore entries deleted by mistake, process the rule again.';
 
 /** T0.9 + BR-13. */
 export const CONFIRM_START_JOB_TITLE = 'Start Job';
@@ -392,10 +403,15 @@ export const DEFAULT_MONTHS_TO_REFRESH_WEEKLY = '3';
 // Close gate (T6) — the same wording the PDM shell uses, so the two multi-tab shells read alike.
 // ---------------------------------------------------------------------------
 
-/** Names every tab the Unsaved-Changes modal's save would cover (user feedback — the generic base
- * message didn't say which tab(s), or how many, held changes). */
+/** Names every tab the Unsaved-Changes modal's save would cover — but only when there is more than one
+ * (user feedback): with a single dirty tab, which one it is is already obvious (it's the tab on screen),
+ * so naming it is redundant; the list only earns its place once the save is about to cover more than the
+ * one tab the user can see. When there's only one tab, omit "You have unsaved changes." since the modal
+ * title already says "Unsaved Changes". */
 export const unsavedChangesMessage = (tabNames: string[]): string =>
-  `You have unsaved changes in the following tab${tabNames.length > 1 ? 's' : ''}:\n${tabNames.join(', ')}\nWould you like to save your changes before closing this page?`;
+  tabNames.length > 1
+    ? `You have unsaved changes in the following tabs:\n${tabNames.join(', ')}\nWould you like to save your changes before closing this page?`
+    : `Would you like to save your changes before closing this page?`;
 
 /** Escapes a plain string for the modal's `[innerHTML]` sink, keeping its line breaks. */
 export const messageToHtml = (text: string): string =>

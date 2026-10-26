@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { of, throwError } from 'rxjs';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import {
   DraftRow,
   emptyJobQueueState,
@@ -35,6 +36,7 @@ describe('RuleIndicatorProcessingService', () => {
   let service: RuleIndicatorProcessingService;
   let api: jasmine.SpyObj<RuleIndicatorProcessingApiService>;
   let core: jasmine.SpyObj<CoreService>;
+  let dictionaryService: jasmine.SpyObj<DictionaryService>;
 
   const fresh = (): SmarTrackProcessing => ({
     Worklists: [{ Worklist: { OID: 1, Name: 'W1' }, StartDate: '1/5/2026', EndDate: '1/31/2026' }],
@@ -63,11 +65,13 @@ describe('RuleIndicatorProcessingService', () => {
       'ruleDetail',
     ]);
     core = jasmine.createSpyObj('CoreService', ['getSiteParameter']);
+    dictionaryService = jasmine.createSpyObj('DictionaryService', ['getDictionary']);
     TestBed.configureTestingModule({
       providers: [
         RuleIndicatorProcessingService,
         { provide: RuleIndicatorProcessingApiService, useValue: api },
         { provide: CoreService, useValue: core },
+        { provide: DictionaryService, useValue: dictionaryService },
       ],
     });
     service = TestBed.inject(RuleIndicatorProcessingService);
@@ -95,14 +99,28 @@ describe('RuleIndicatorProcessingService', () => {
         expect(LOOKUP_SPECS[`queue.${option}.0`]).toEqual({ dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingIndicator' });
         expect(LOOKUP_SPECS[`queue.${option}.1`]).toEqual({ dictionary: 'IndicatorProfiles_137' });
       }
-      expect(LOOKUP_SPECS['delete.Worklists.0']).toEqual({ dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingWorklist' });
-      expect(LOOKUP_SPECS['delete.Focus.0']).toEqual({ dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingFocus' });
+      // Delete Entries is STPW-only (legacy removes the tab entirely for STP), so every delete.* lookup
+      // also carries FunctionCode: STPW on top of its dictionary/filter.
+      expect(LOOKUP_SPECS['delete.Worklists.0']).toEqual({
+        dictionary: 'SmarTrackRules_136',
+        filter: 'SmarTrackProcessingWorklist',
+        functionCode: MidasFunctions.STPW,
+      });
+      expect(LOOKUP_SPECS['delete.Focus.0']).toEqual({
+        dictionary: 'SmarTrackRules_136',
+        filter: 'SmarTrackProcessingFocus',
+        functionCode: MidasFunctions.STPW,
+      });
       expect(LOOKUP_SPECS['delete.PatientTracking.0']).toEqual({
         dictionary: 'SmarTrackRules_136',
         filter: 'SmarTrackProcessingPatientTrack',
+        functionCode: MidasFunctions.STPW,
       });
       // T0.12b
-      expect(LOOKUP_SPECS['delete.IndicatorBased.0']).toEqual({ dictionary: 'MonitorIndicatorRules' });
+      expect(LOOKUP_SPECS['delete.IndicatorBased.0']).toEqual({
+        dictionary: 'MonitorIndicatorRules',
+        functionCode: MidasFunctions.STPW,
+      });
     });
   });
 
@@ -298,8 +316,14 @@ describe('RuleIndicatorProcessingService', () => {
     });
 
     it('Daily sends no months back; Weekly sends the field', () => {
-      expect(service.toStartJobPayload({ jobType: 'D', monthsBack: '5' })).toEqual({ StartOption: 'D', StartMonthsBack: '' });
-      expect(service.toStartJobPayload({ jobType: 'W', monthsBack: ' 4 ' })).toEqual({ StartOption: 'W', StartMonthsBack: '4' });
+      expect(service.toStartJobPayload({ jobType: 'D', monthsBack: '5', monthsBackSubmitted: false })).toEqual({
+        StartOption: 'D',
+        StartMonthsBack: '',
+      });
+      expect(service.toStartJobPayload({ jobType: 'W', monthsBack: ' 4 ', monthsBackSubmitted: false })).toEqual({
+        StartOption: 'W',
+        StartMonthsBack: '4',
+      });
     });
   });
 
@@ -331,6 +355,69 @@ describe('RuleIndicatorProcessingService', () => {
       expect(service.isQueuedForTonight(5, fresh(), true)).toBeTrue();
       expect(service.isQueuedForTonight(99, fresh())).toBeFalse();
       expect(service.isQueuedForTonight(4, null)).toBeFalse();
+    });
+  });
+
+  describe('loadTermDictData (the term cell\'s own cm-dictionarylocal preload)', () => {
+    it('fetches the LOOKUP_SPECS dictionary/filter for the key, with the 5000 PageSize convention', () => {
+      dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [t(1)], ColumnHeaders: ['Name'], PageCount: 1 }));
+      let result: { Results?: { Results?: unknown } } | undefined;
+      service.loadTermDictData('process.Worklists.0').subscribe((r) => (result = r));
+      expect(dictionaryService.getDictionary).toHaveBeenCalledWith(
+        'WorklistRules',
+        { Filter: undefined, FunctionCode: undefined, PageSize: 5000 },
+        false
+      );
+      expect(result?.Results?.Results).toEqual([t(1)]);
+    });
+
+    it('passes the filter through for a filtered LOOKUP_SPECS entry', () => {
+      dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [], ColumnHeaders: [], PageCount: 1 }));
+      service.loadTermDictData('queue.Focus.0').subscribe();
+      expect(dictionaryService.getDictionary).toHaveBeenCalledWith(
+        'SmarTrackRules_136',
+        { Filter: 'SmarTrackProcessingFocus', FunctionCode: undefined, PageSize: 5000 },
+        false
+      );
+    });
+
+    it('passes the functionCode through for a delete.* LOOKUP_SPECS entry (STPW-only tab)', () => {
+      dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [], ColumnHeaders: [], PageCount: 1 }));
+      service.loadTermDictData('delete.Worklists.0').subscribe();
+      expect(dictionaryService.getDictionary).toHaveBeenCalledWith(
+        'SmarTrackRules_136',
+        { Filter: 'SmarTrackProcessingWorklist', FunctionCode: MidasFunctions.STPW, PageSize: 5000 },
+        false
+      );
+    });
+
+    it('never calls the server for an emptyLookup key (Modify Indicator-based Rules)', () => {
+      let result: { Results?: { Results?: unknown[] } } | undefined;
+      service.loadTermDictData('queue.IndicatorBased.0', true).subscribe((r) => (result = r));
+      expect(dictionaryService.getDictionary).not.toHaveBeenCalled();
+      expect(result?.Results?.Results).toEqual([]);
+    });
+
+    it('resolves to an empty result rather than erroring when the fetch fails', () => {
+      dictionaryService.getDictionary.and.returnValue(throwError(() => new Error('boom')));
+      let result: { Results?: { Results?: unknown[] } } | undefined;
+      service.loadTermDictData('process.Focus.0').subscribe((r) => (result = r));
+      expect(result?.Results?.Results).toEqual([]);
+    });
+
+    it('caches by key — a second call for the same key does not re-fetch', () => {
+      dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [t(1)], ColumnHeaders: [], PageCount: 1 }));
+      service.loadTermDictData('process.Worklists.0').subscribe();
+      service.loadTermDictData('process.Worklists.0').subscribe();
+      expect(dictionaryService.getDictionary).toHaveBeenCalledTimes(1);
+    });
+
+    it('fetches again after clearCaches()', () => {
+      dictionaryService.getDictionary.and.returnValue(of({ Title: '', Results: [], ColumnHeaders: [], PageCount: 1 }));
+      service.loadTermDictData('process.Worklists.0').subscribe();
+      service.clearCaches();
+      service.loadTermDictData('process.Worklists.0').subscribe();
+      expect(dictionaryService.getDictionary).toHaveBeenCalledTimes(2);
     });
   });
 

@@ -172,6 +172,13 @@ export class StartDailyWeeklyTabComponent implements OnInit {
     const restored = this.restoredState();
     const state = restored ? coerceStartState(restored) : emptyStartState();
     this.applyJobType(state.jobType, state.monthsBack, false);
+    // A pill round-trip (Home and back) re-creates this component from scratch; restore the inline Months
+    // Back error revealed by an earlier Start Job attempt instead of letting it silently disappear.
+    if (state.monthsBackSubmitted) {
+      this.monthsBackSubmitted.set(true);
+      this.monthsBack.markAsTouched();
+      this.monthsBack.updateValueAndValidity();
+    }
     this.initialized.set(true);
     this.emitState();
   }
@@ -308,7 +315,11 @@ export class StartDailyWeeklyTabComponent implements OnInit {
   }
 
   private buildState(): StartState {
-    return { jobType: this.jobType(), monthsBack: this.jobType() === 'W' ? this.monthsBack.getRawValue() : '' };
+    return {
+      jobType: this.jobType(),
+      monthsBack: this.jobType() === 'W' ? this.monthsBack.getRawValue() : '',
+      monthsBackSubmitted: this.jobType() === 'W' && this.monthsBackSubmitted(),
+    };
   }
 
   private emitState(): void {

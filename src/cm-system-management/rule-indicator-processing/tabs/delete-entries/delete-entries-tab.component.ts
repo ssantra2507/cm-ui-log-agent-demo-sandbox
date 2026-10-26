@@ -5,6 +5,7 @@ import {
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  ElementRef,
   inject,
   input,
   OnInit,
@@ -13,8 +14,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { EMPTY, merge } from 'rxjs';
+import { EMPTY, merge, Observable } from 'rxjs';
 import { finalize, switchMap, tap } from 'rxjs/operators';
+import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -40,13 +42,14 @@ import {
   TOAST_UNABLE_TO_DELETE,
   WORKLIST_OPTION_LABELS,
 } from '../../models/rule-indicator-processing.constants';
+import { isSelectionFailure, SelectionValidationResult, validateSelection } from '../../models/rule-indicator-processing.validation';
 import { RipNoteComponent } from '../../shared/note/note.component';
 import { RipOptionRailComponent } from '../../shared/option-rail/option-rail.component';
 import { openRipDialog, showRipMessage } from '../../shared/rip-dialogs';
 import { RipTermGridComponent } from '../../shared/term-grid/term-grid.component';
 import { arrayHasVisibleError, buildTermArray, rowsFromArray, TermRowArray } from '../../shared/term-grid/term-row-form';
 import { processingErrorText } from '../../shared/term-lookup';
-import { addLookedUpTerms, RIP_CHECK_TITLE, touchAllRows } from '../tab-actions';
+import { addLookedUpTerms, RIP_CHECK_TITLE, surfaceSelectionFailure, touchAllRows } from '../tab-actions';
 
 /**
  * Tab 3 — **Delete Entries** (legacy `tpDelete` "Delete", `IndicatorProc.vb:2431-2432`; handler
@@ -87,6 +90,7 @@ export class DeleteEntriesTabComponent implements OnInit {
   private readonly modalService = inject(BsModalService);
   private readonly toastService = inject(ToastNotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject(ElementRef<HTMLElement>);
 
   readonly optionLabels = WORKLIST_OPTION_LABELS;
   readonly focusNote = DELETE_FOCUS_NOTE;
@@ -183,6 +187,13 @@ export class DeleteEntriesTabComponent implements OnInit {
     }
   }
 
+  /** This grid's full term list for its own `cm-dictionarylocal` term cells (user feedback — the same
+   * dictionary `+ Add` already uses for this option), mirroring Process/Modify Job Queue's own
+   * `dictDataFor()`. */
+  dictDataFor(): Observable<DictLookupAndLookupResults> {
+    return this.service.loadTermDictData(`delete.${this.selectedOption()}.0` as LookupKey);
+  }
+
   /**
    * Footer `Delete` (destructive): confirm → `POST delete` (`DeleteItems[]`, `DeleteOption`). A cancelled
    * confirm returns `EMPTY` (CF-008). The server's result message — how many entries were deleted (BR-14) —
@@ -192,6 +203,11 @@ export class DeleteEntriesTabComponent implements OnInit {
    *
    * User feedback: clicking Delete with no rows in the grid used to no-op silently — now names the
    * on-screen option in an info popup instead, mirroring the Process tab's own empty-grid message.
+   *
+   * The term cell is its own editable `cm-dictionarylocal` (`term-grid.component.ts`), so a row added
+   * with a term can be cleared back to empty afterward without leaving the grid — `validateOption()`
+   * (the same `validateSelection` gate Process/Modify Job Queue already run) catches that before the
+   * confirm dialog opens, mirroring their own `onProcess()`/`onModify()`.
    */
   onDelete(): void {
     const option = this.selectedOption();
@@ -201,6 +217,11 @@ export class DeleteEntriesTabComponent implements OnInit {
     }
     if (!rows.length) {
       showRipMessage(this.modalService, RIP_CHECK_TITLE, addToGridMessage(WORKLIST_OPTION_LABELS[option]), MessageIcon.info).subscribe();
+      return;
+    }
+    const failure = this.validateOption(option);
+    if (isSelectionFailure(failure)) {
+      this.surfaceFailure(option, failure);
       return;
     }
     const payload = this.service.toDeletePayload(option, rows);
@@ -258,6 +279,12 @@ export class DeleteEntriesTabComponent implements OnInit {
       this.settled.emit();
       return;
     }
+    const failure = this.validateOption(option);
+    if (isSelectionFailure(failure)) {
+      this.surfaceFailure(option, failure);
+      this.settled.emit();
+      return;
+    }
     const payload = this.service.toDeletePayload(option, rows);
     this.busy.set(true);
     this.service
@@ -287,13 +314,37 @@ export class DeleteEntriesTabComponent implements OnInit {
     this.cancelled.emit();
   }
 
-  /** Parity with Process/Modify Job Queue's `revealErrors()` — a no-op in effect today (a Delete Entries
-   * row has no mandatory sub-fields to fail, `selectOption()` above), but kept so the shell's multi-tab
-   * Cancel path (`closeShell()`) can call it on every dirty tab uniformly without special-casing this one. */
+  /** Parity with Process/Modify Job Queue's `revealErrors()` — touches every row of every option so a
+   * blank term (the row's only mandatory column — `validateOption()` below) shows its own inline error at
+   * once, kept so the shell's multi-tab Cancel path (`closeShell()`) can call it on every dirty tab
+   * uniformly without special-casing this one. */
   revealErrors(): void {
     for (const option of WORKLIST_OPTIONS) {
       touchAllRows([this.gridArray(option)]);
     }
+  }
+
+  /** The action gate (`onDelete()`/`submitDirect()`): the same `validateSelection` Process/Modify Job
+   * Queue already run, scoped to this tab's one grid per option (`DELETE_GRIDS`, `kind: 'none'` — only
+   * the term column is checked; there are no date/Months Back cells here). */
+  private validateOption(option: WorklistOption): SelectionValidationResult {
+    return validateSelection([{ spec: DELETE_GRIDS[option], rows: rowsFromArray(this.gridArray(option)) }]);
+  }
+
+  /** Surfaces a failed `validateOption()` the same way Process/Modify Job Queue's own `surfaceFailure()`
+   * does: touch the option's row(s) so the inline error renders, then focus the failing cell. */
+  private surfaceFailure(option: WorklistOption, result: SelectionValidationResult): void {
+    if (!isSelectionFailure(result)) {
+      return;
+    }
+    touchAllRows([this.gridArray(option)]);
+    surfaceSelectionFailure({
+      toastService: this.toastService,
+      host: this.host.nativeElement,
+      array: this.gridArray(option),
+      result,
+      gridTestId: 'rip-delete-grid-0',
+    });
   }
 
   /**

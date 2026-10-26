@@ -22,9 +22,7 @@
     </div>
   </div>
 
-  @if (hasHiddenInvalidRow() && (submittedInvalid || blockedRowErrors)) {
-  <span class="text-invalid d-block pb-1">{{ hiddenInvalidRowMessage }}</span>
-  } @if (arrayError === 'noIndicators') {
+  @if (arrayError === 'noIndicators') {
   <span class="text-invalid d-block pb-1">
     A response is required in the indicator field. At least one indicator must be entered.
   </span>
@@ -39,6 +37,9 @@
     styleClass="p-datatable-sm ipd-grid-table"
     [reorderableColumns]="false"
     (onRowReorder)="onRowReorder($event)"
+    scrollable="true"
+    scrollHeight="316px"
+    dataKey="IndicatorProfileDefinitionRow"
   >
     <ng-template pTemplate="header">
       <tr>
@@ -108,7 +109,7 @@
         </td>
         }
 
-        <td class="ipd-grid__skip-col" (click)="stop($event)">
+        <td class="ipd-grid__skip-col form-icon-wrapper" (click)="stop($event)">
           <cm-text
             formControlName="LinesToSkip"
             [readonly]="isInquiry"

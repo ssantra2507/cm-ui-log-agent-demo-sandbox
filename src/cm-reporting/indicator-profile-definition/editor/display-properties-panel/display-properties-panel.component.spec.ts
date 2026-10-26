@@ -1,5 +1,13 @@
-import { SimpleChanges } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { Directive, forwardRef, NO_ERRORS_SCHEMA, SimpleChanges } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import {
+  ControlValueAccessor,
+  NG_VALUE_ACCESSOR,
+  ReactiveFormsModule,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { DEFAULT_TEXT_COLOR } from '../indicator-profile-format';
 import { DisplayPropertiesPanelComponent } from './display-properties-panel.component';
 
@@ -360,5 +368,46 @@ describe('DisplayPropertiesPanelComponent', () => {
       expect(payload.colorChanged).toBeFalse();
       expect(payload.fontChanged).toBeFalse();
     });
+  });
+});
+
+/** Stands in for cm-* form controls so the real template renders without CmCoreModule's service chain. */
+@Directive({
+  selector: '[formControlName]:not(input):not(select):not(textarea)',
+  standalone: true,
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubValueAccessor), multi: true }],
+})
+class StubValueAccessor implements ControlValueAccessor {
+  writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+}
+
+describe('DisplayPropertiesPanelComponent template', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [DisplayPropertiesPanelComponent] })
+      .overrideComponent(DisplayPropertiesPanelComponent, {
+        set: { imports: [CommonModule, ReactiveFormsModule, StubValueAccessor], schemas: [NO_ERRORS_SCHEMA] },
+      })
+      .compileComponents();
+  });
+
+  it('should render the header close as the shared si-x sympl-icon and call onClose on click', () => {
+    const fixture = TestBed.createComponent(DisplayPropertiesPanelComponent);
+    const component = fixture.componentInstance;
+    fixture.componentRef.setInput('row', buildRow({ indicatorName: 'Falls' }));
+    const onClose = spyOn(component as unknown as { onClose: () => void }, 'onClose');
+    fixture.detectChanges();
+
+    const header: HTMLElement = fixture.nativeElement.querySelector('.ipd-panel__header');
+    const close: HTMLElement = header.querySelector('sympl-icon[name="si-x"]');
+    expect(header.querySelector('sympl-icon-button')).toBeNull();
+    expect(close).not.toBeNull();
+    expect(close.getAttribute('size')).toBe('sm');
+    expect(close.getAttribute('role')).toBe('button');
+    expect(close.classList).toContain('cursor-pointer');
+
+    close.click();
+    expect(onClose).toHaveBeenCalled();
   });
 });

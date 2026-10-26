@@ -107,6 +107,16 @@
 
 /* Table header band — the verified grid tokens (common-grid-pattern.md §1). */
 :host ::ng-deep .ipd-grid-table {
+  /*
+   * AB#1783028: caps the grid at a fixed height with its own internal scrollbar once indicators overflow
+   * it, instead of growing unbounded and handing the scrollbar up to the page. `.p-datatable-wrapper`
+   * already carries `overflow: auto` by default (PrimeNG's own base styles) — this only needs to bound its
+   * height. 316px = 19.75rem (316 / 16).
+   */
+  .p-datatable-wrapper {
+    max-height: 19.75rem;
+  }
+
   .p-datatable-thead > tr > th {
     background: var(--alloy-comp-color-table-background-light);
     border-bottom: 1px solid var(--alloy-comp-color-table-border-default);

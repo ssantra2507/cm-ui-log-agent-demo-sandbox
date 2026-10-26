@@ -942,22 +942,174 @@ describe('ProfileDetailsComponent', () => {
       expect(component.rows().find((r) => r.indicator === 'Ind').benchMark).toBe('95%');
     });
 
-    it('should set color, fontStyle, fontSize from indicator', () => {
+    it('should set color, fontName, fontStyle, fontSize from indicator', () => {
       component['payload'] = { NoofComparisonPeriods: 0, Trend: 'Monthly' } as any;
       const results: any = {
         ProfileTitle: '',
         Labels: [],
         IndicatorResults: {
           Indicators: [
-            { Indicator: { Name: 'Ind', OID: 1 }, Values: [], Facility: { OID: 0, Name: '' }, Color: 'red', FontStyle: 'bold', FontSize: '12' },
+            {
+              Indicator: { Name: 'Ind', OID: 1 },
+              Values: [],
+              Facility: { OID: 0, Name: '' },
+              Color: '&hdf1111',
+              FontName: 'Tahoma',
+              FontStyle: 'Bold',
+              FontSize: '15',
+            },
           ],
         },
       };
       component['buildTableData'](results);
       const row = component.rows().find((r) => r.indicator === 'Ind');
-      expect(row.color).toBe('red');
-      expect(row.fontStyle).toBe('bold');
-      expect(row.fontSize).toBe('12');
+      expect(row.color).toBe('&hdf1111');
+      expect(row.fontName).toBe('Tahoma');
+      expect(row.fontStyle).toBe('Bold');
+      expect(row.fontSize).toBe('15');
+    });
+
+    it('should leave color, fontName, fontStyle, fontSize undefined when API sends no data', () => {
+      component['payload'] = { NoofComparisonPeriods: 0, Trend: 'Monthly' } as any;
+      const results: any = {
+        ProfileTitle: '',
+        Labels: [],
+        IndicatorResults: {
+          Indicators: [{ Indicator: { Name: 'Ind', OID: 1 }, Values: [], Facility: { OID: 0, Name: '' } }],
+        },
+      };
+      component['buildTableData'](results);
+      const row = component.rows().find((r) => r.indicator === 'Ind');
+      expect(row.color).toBeUndefined();
+      expect(row.fontName).toBeUndefined();
+      expect(row.fontStyle).toBeUndefined();
+      expect(row.fontSize).toBeUndefined();
+    });
+  });
+
+  describe('getRowStyle', () => {
+    it('should convert a VB6 "&H" BGR color literal to a CSS rgb() value', () => {
+      const style = component.getRowStyle({ color: '&hdf1111' } as any);
+      expect(style.color).toBe('rgb(17, 17, 223)');
+    });
+
+    it('should be case-insensitive for the "&h" prefix', () => {
+      const style = component.getRowStyle({ color: '&HFFFFFF' } as any);
+      expect(style.color).toBe('rgb(255, 255, 255)');
+    });
+
+    it('should pad short hex values before converting', () => {
+      const style = component.getRowStyle({ color: '&hFF' } as any);
+      expect(style.color).toBe('rgb(255, 0, 0)');
+    });
+
+    it('should return null color when no color is provided', () => {
+      const style = component.getRowStyle({} as any);
+      expect(style.color).toBeNull();
+    });
+
+    it('should return null color for a non-hex value', () => {
+      const style = component.getRowStyle({ color: 'not-a-color' } as any);
+      expect(style.color).toBeNull();
+    });
+
+    it('should apply font-weight bold and no italic for FontStyle "Bold"', () => {
+      const style = component.getRowStyle({ fontStyle: 'Bold' } as any);
+      expect(style['font-weight']).toBe('bold');
+      expect(style['font-style']).toBeNull();
+    });
+
+    it('should apply font-style italic and no bold for FontStyle "Italic"', () => {
+      const style = component.getRowStyle({ fontStyle: 'Italic' } as any);
+      expect(style['font-style']).toBe('italic');
+      expect(style['font-weight']).toBeNull();
+    });
+
+    it('should apply both bold and italic for compound FontStyle "Bold Italic"', () => {
+      const style = component.getRowStyle({ fontStyle: 'Bold Italic' } as any);
+      expect(style['font-weight']).toBe('bold');
+      expect(style['font-style']).toBe('italic');
+    });
+
+    it('should be case-insensitive when matching FontStyle tokens', () => {
+      const style = component.getRowStyle({ fontStyle: 'bold italic' } as any);
+      expect(style['font-weight']).toBe('bold');
+      expect(style['font-style']).toBe('italic');
+    });
+
+    it('should apply neither bold nor italic for FontStyle "Regular"', () => {
+      const style = component.getRowStyle({ fontStyle: 'Regular' } as any);
+      expect(style['font-weight']).toBeNull();
+      expect(style['font-style']).toBeNull();
+    });
+
+    it('should apply underline text-decoration for FontStyle "Underline"', () => {
+      const style = component.getRowStyle({ fontStyle: 'Underline' } as any);
+      expect(style['text-decoration']).toBe('underline');
+    });
+
+    it('should apply line-through text-decoration for FontStyle "Strikethrough"', () => {
+      const style = component.getRowStyle({ fontStyle: 'Strikethrough' } as any);
+      expect(style['text-decoration']).toBe('line-through');
+    });
+
+    it('should combine underline and strikethrough text-decoration', () => {
+      const style = component.getRowStyle({ fontStyle: 'Underline Strikethrough' } as any);
+      expect(style['text-decoration']).toBe('underline line-through');
+    });
+
+    it('should return null text-decoration when neither underline nor strikethrough is present', () => {
+      const style = component.getRowStyle({ fontStyle: 'Bold' } as any);
+      expect(style['text-decoration']).toBeNull();
+    });
+
+    it('should map fontName to font-family', () => {
+      const style = component.getRowStyle({ fontName: 'Tahoma' } as any);
+      expect(style['font-family']).toBe('Tahoma');
+    });
+
+    it('should return null font-family when fontName is not provided', () => {
+      const style = component.getRowStyle({} as any);
+      expect(style['font-family']).toBeNull();
+    });
+
+    it('should append pt unit to fontSize', () => {
+      const style = component.getRowStyle({ fontSize: '15' } as any);
+      expect(style['font-size']).toBe('15pt');
+    });
+
+    it('should return null font-size when fontSize is not provided', () => {
+      const style = component.getRowStyle({} as any);
+      expect(style['font-size']).toBeNull();
+    });
+
+    it('should return all nulls (falling back to existing CSS) when the row has no style data from the API', () => {
+      const style = component.getRowStyle({ indicator: 'Ind', values: {} } as any);
+      expect(style).toEqual({
+        color: null,
+        'font-family': null,
+        'font-style': null,
+        'font-weight': null,
+        'font-size': null,
+        'text-decoration': null,
+      });
+    });
+
+    it('should map a full VB6 API response (Color, FontName, FontSize, FontStyle) to CSS', () => {
+      const style = component.getRowStyle({
+        color: '&hdf1111',
+        fontName: 'Tahoma',
+        fontStyle: 'Regular',
+        fontSize: '15',
+      } as any);
+      expect(style).toEqual({
+        color: 'rgb(17, 17, 223)',
+        'font-family': 'Tahoma',
+        'font-style': null,
+        'font-weight': null,
+        'font-size': '15pt',
+        'text-decoration': null,
+      });
     });
   });
 

@@ -130,34 +130,31 @@ export const screenTerms = (ctx: AddTermsContext, terms: DictRef[]): Observable<
   );
 };
 
-/** Marks a row's data cells dirty (`markAsTouched()` alone — what `revalidateRow` already does — isn't
+/** Marks a row's cells dirty (`markAsTouched()` alone — what `revalidateRow` already does — isn't
  * enough: the inline `Required` message only renders once a cell is both touched *and* dirty, so a row
- * just added via `+ Add` and never typed into stays quiet). The term cell carries no such message. */
+ * just added via `+ Add` and never typed into stays quiet). `term` is included so a blank term — the
+ * term cell is its own editable `cm-dictionarylocal`, so a row added with a term can be cleared back to
+ * empty afterward — surfaces its own inline `Required` the same way on a forced sweep. */
 const markRowDirty = (row: TermRowGroup): void => {
+  row.controls.term.markAsDirty();
   row.controls.start.markAsDirty();
   row.controls.end.markAsDirty();
   row.controls.monthsBack.markAsDirty();
 };
 
 /**
- * `+ Add` for one grid: the dictionary lookup now always opens, even while an existing row in the grid is
- * still invalid (user feedback — a blocked Add used to silently swallow the click with only an inline
- * `Required` message on the offending row as the signal, and no way to tell the popup hadn't opened). Any
- * invalid row is still revealed inline the same way (`markRowDirty()` + `revalidateRow()`, the same helper
- * `touchAllRows()` below uses, since `revalidateRow()` alone only marks the row touched and the term-grid's
- * inline message needs touched *and* dirty — see `cellError()`), but that no longer stops the lookup from
- * opening — then the per-term checks, and the accepted rows appended with the legacy row copy. Any
- * rejection / warning text is shown once, after the rows are added.
+ * `+ Add` for one grid: the dictionary lookup always opens when clicking "+ Add", even while an existing row
+ * in the grid is still invalid (user feedback — a blocked Add used to silently swallow the click with only
+ * an inline `Required` message on the offending row as the signal, and no way to tell the popup hadn't
+ * opened). Clicking "+ Add" does NOT reveal inline errors on existing rows (user feedback — showing errors
+ * when clicking Add was disruptive). Errors are only revealed during explicit validation actions (tab switch,
+ * Process/Modify attempts via `touchAllRows()` and `surfaceSelectionFailure()`). The per-term checks run on
+ * accepted terms, which are appended with the legacy row copy. Any rejection / warning text is shown once,
+ * after the rows are added.
  */
 export const addLookedUpTerms = (ctx: AddTermsContext): void => {
   if (!ctx.array) {
     return;
-  }
-  if (ctx.array.invalid) {
-    ctx.array.controls.forEach((row) => {
-      markRowDirty(row);
-      revalidateRow(row);
-    });
   }
   const lookup = LOOKUP_SPECS[ctx.lookupKey];
   openTermLookup(ctx.modalService, lookup, ctx.spec.lookupTitle, ctx.spec.termLabel, ctx.emptyLookup)

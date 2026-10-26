@@ -17,6 +17,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
 import { merge } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
+import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictRef } from '../../models/rule-indicator-processing-tab';
 import {
@@ -30,24 +31,40 @@ import { rowHasVisibleError, TermRowArray, TermRowGroup } from './term-row-form'
 type DateCell = 'start' | 'end';
 
 /**
- * One editable processing grid (`cm-rip-term-grid`): a dictionary term picked through `+ Add`, plus Start /
- * End (date or MM/YYYY month) or Months Back, plus a per-row Remove. Local to the feature — a cm-core
- * promotion candidate, not moved without confirmation.
+ * One editable processing grid (`cm-rip-term-grid`): a dictionary term picked through `+ Add` (and
+ * re-picked per row through the term cell's own `cm-dictionarylocal`), plus Start / End (date or
+ * MM/YYYY month) or Months Back, plus a per-row Remove. Local to the feature — a cm-core promotion
+ * candidate, not moved without confirmation.
  *
  * A flat, always-editable `p-table` rather than `cm-app-grid`'s expandable rows: each row carries at most two
- * editable cells next to a read-only term, which is the prototype's inline layout (directional) and
- * legacy's flat `MGrid`. `+ Add` is never disabled by row validity (user feedback — a blank just-added row
- * instantly blocked further Adds with no visible per-field cause); each required date/month cell shows its
- * own inline `Required` message once it is touched *and* dirty (see `cellError()`), so a row the user just
- * added and hasn't gotten to yet stays quiet, while a forced sweep (tab switch, Process/Modify) in
- * `tab-actions.ts` still surfaces every unresolved cell at once. `addLookedUpTerms` still raises the shared
- * "Unresolved errors" modal if Add is clicked while a row is invalid. Remove is never disabled except in
+ * editable data cells next to the term, which is the prototype's inline layout (directional) and legacy's
+ * flat `MGrid`. `+ Add` is never disabled by row validity (user feedback — a blank just-added row instantly
+ * blocked further Adds with no visible per-field cause); each required cell (term included) shows its own
+ * inline `Required` message once it is touched *and* dirty (see `cellError()`/`termError()`), so a row the
+ * user just added and hasn't gotten to yet stays quiet, while a forced sweep (tab switch, Process/Modify) in
+ * `tab-actions.ts` still surfaces every unresolved cell at once. `+ Add` does NOT reveal errors on existing
+ * rows (user feedback — showing errors when clicking Add was disruptive). Remove is never disabled except in
  * read-only mode — it is the escape hatch from an unfixable row.
  *
- * The term column is filled only from the lookup and is never typed, so it has no `cm-dictionary` (and no
- * CF-011 header risk); each `cm-date` sits in a `td.form-icon-wrapper` (CF-012). Long term names truncate
- * with a tooltip on the cell value (CF-022). Rows are user-added, so the grid is bounded by a fixed
- * scroll height with no virtual scroll (CF-036).
+ * The term cell is `cm-dictionarylocal` (user feedback — same control the Encounter ID Numbers grid's
+ * `Type` column uses, on every consumer: Process, Modify Job Queue *and* Delete Entries alike), bound
+ * `formControlName="term"` like any other reactive-forms control, not `cm-dictionary`: `cm-dictionary`
+ * resolves its `[dictionary]` input through this codebase's own `DictionaryEnum` map, whose key names
+ * don't line up 1:1 with the `Dictionary` string values `LOOKUP_SPECS` already carries (e.g.
+ * `IndicatorProfiles_137` vs the enum key `IndicatorProfiles`) — a CF-015-shaped wrong-term-set risk
+ * `cm-dictionarylocal` sidesteps entirely. Each grid's full term list is fetched once
+ * (`RuleIndicatorProcessingService.loadTermDictData`, by the host tab) and handed down as `dictData()`,
+ * bound with `[forceLocalLookup]="true"` — the control's own typeahead *and* its "deeper search" popup
+ * (`openDictionarySearch()`) both then search only that preloaded set, so the numeric `DictNum` it would
+ * otherwise escalate to the server with is never actually used (`localDataSearch: true` short-circuits
+ * that path) — the same reason this is safe despite the four session-scoped dictionaries
+ * (`WorklistRules`/`FocusRules`/`PatientTrackingRules`/`MonitorIndicatorRules`) having no fixed numeric id
+ * of their own. Picking a value in the popup closes it and writes straight onto `term` (the control's own
+ * `ControlValueAccessor`) — no custom lookup-opening code needed here. Per-row duplicate prevention
+ * (D-33) is `[dictionaryFilter]="otherTerms(i)"`: the control's own built-in exclusion list, fed every
+ * *other* row's current term, rather than a post-pick rejection. Long term names truncate with a tooltip
+ * (CF-022). Rows are user-added, so the grid is bounded by a fixed scroll height with no virtual scroll
+ * (CF-036).
  */
 @Component({
   selector: 'cm-rip-term-grid',
@@ -63,6 +80,9 @@ export class RipTermGridComponent {
   readonly rows = input.required<TermRowArray>();
   /** Read-only (T0.14): no Add, no Remove, rows disabled. */
   readonly readOnly = input<boolean>(false);
+  /** This grid's full term list (`RuleIndicatorProcessingService.loadTermDictData`), preloaded by the host
+   * tab and shared by every row's `cm-dictionarylocal`. */
+  readonly dictData = input<DictLookupAndLookupResults | null>(null);
   /** Stable hook for specs / e2e. */
   readonly testId = input<string>('rip-term-grid');
 
@@ -136,6 +156,29 @@ export class RipTermGridComponent {
     this.details.emit(row.controls.term.value);
   }
 
+  /** Every *other* row's current term (D-33) — bound as this row's `cm-dictionarylocal`'s own
+   * `[dictionaryFilter]`, so a term already picked elsewhere in the grid is excluded from both its inline
+   * typeahead and its popup search, rather than being pickable and then rejected after the fact. */
+  otherTerms(index: number): DictRef[] {
+    return this.controls()
+      .filter((_, i) => i !== index)
+      .map((row) => row.controls.term.value)
+      .filter((term): term is DictRef => !!term && term.OID > 0);
+  }
+
+  /** Mirrors `cellError()`'s touched-and-dirty gate for the term cell's own `Required` message. */
+  termError(row: TermRowGroup): string {
+    const control = row.controls.term;
+    if (!control?.hasError('required')) {
+      return '';
+    }
+    return control.touched && control.dirty ? this.requiredMessage : '';
+  }
+
+  termClass(row: TermRowGroup): string {
+    return this.termError(row) ? 'form-icon-field-invalid' : 'form-icon-field';
+  }
+
   markEdited(row: TermRowGroup, cell: DateCell): void {
     this.lastEdited.set(row, cell);
   }
@@ -165,6 +208,15 @@ export class RipTermGridComponent {
     }
     if (cell === 'monthsBack') {
       return this.monthsBackInvalid;
+    }
+    // AB#1787288: the legacy-specific messages take priority over the generic format text below, for
+    // every grid in Worklist Rules (Worklists/Focus/Patient Tracking: `kind: 'date'`, Indicator-based
+    // Rules and Indicator Summaries: `kind: 'month'`) — exactly one message renders per cell.
+    if (control.hasError('yearTooHigh')) {
+      return 'Must be before 2700';
+    }
+    if (control.hasError('yearTooLow')) {
+      return 'Date cannot be before 1/1/1800.';
     }
     return this.spec().kind === 'month' ? 'Enter a month as MM/YYYY.' : 'Invalid date';
   }
