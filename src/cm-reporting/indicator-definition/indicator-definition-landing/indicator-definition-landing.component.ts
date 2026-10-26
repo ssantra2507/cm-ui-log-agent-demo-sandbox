@@ -47,7 +47,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AuthenticationService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
-import { IndicatorAccessLogService, IndicatorAccessSession } from '../indicator-access-log.service';
+import { SmarTrackDefinitionAccessLogService, SmarTrackDefinitionAccessSession } from 'src/cm-services/smartrack/smartrack-definition-access-log.service';
 import { ManualIndicatorModalComponent } from '../manual-indicator-modal/manual-indicator-modal.component';
 import {
   ALL_STATUSES_KEY,
@@ -214,7 +214,7 @@ export class IndicatorDefinitionLandingComponent
   private readonly dictionaryService = inject(DictionaryService);
   private readonly indicatorService = inject(IndicatorDefinitionService);
   private readonly lockingService = inject(LockingService);
-  private readonly indicatorAccessLog = inject(IndicatorAccessLogService);
+  private readonly indicatorAccessLog = inject(SmarTrackDefinitionAccessLogService);
   private readonly toastService = inject(ToastNotificationService);
   private readonly helpService = inject(HelpService);
   private readonly listRequest$ = new Subject<ListRequest>();
@@ -222,7 +222,7 @@ export class IndicatorDefinitionLandingComponent
   private deleting = false;
   /** Set once the pill is closing: its state is purged and must not be written back. */
   private closing = false;
-  private accessSession: IndicatorAccessSession | null = null;
+  private accessSession: SmarTrackDefinitionAccessSession | null = null;
 
   /**
    * Per-click nonce for a new editor pill. Static so it survives this component being recreated, and
@@ -257,7 +257,7 @@ export class IndicatorDefinitionLandingComponent
     });
     const stored = fromStorage ? this.getStoredData() : null;
     this.accessSession =
-      this.indicatorAccessLog.takeHandOff() ??
+      this.indicatorAccessLog.takeHandOff(this.functionCode) ??
       this.indicatorAccessLog.restore(this.footerItemIndex, this.functionCode, stored?.accessLogId ?? 0) ??
       this.indicatorAccessLog.open(this.functionCode);
     this.indicatorAccessLog.attach(this.footerItemIndex, this.accessSession);
@@ -826,7 +826,7 @@ export class IndicatorDefinitionLandingComponent
   }
 
   private handOffAccess(): void {
-    this.indicatorAccessLog.handOff(this.accessSession);
+    this.indicatorAccessLog.handOff(this.functionCode, this.accessSession);
     this.accessSession = null;
   }
 

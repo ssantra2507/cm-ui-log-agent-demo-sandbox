@@ -1,0 +1,182 @@
+@if (loadError()) {
+  <sympl-message-bar
+    lang="en"
+    icon-style="standard"
+    message-bar-type="error"
+    overlay="false"
+    life=""
+    persistent="true"
+    [attr.message]="loadError()"
+    [attr.data-testid]="testIds.listError"
+  ></sympl-message-bar>
+}
+
+<!-- common-layout §8 Exception B: a list-driven screen — cm-listing-page is the shell; Delete is per row. -->
+<cm-listing-page
+  [pageTitle]="title"
+  [resultCount]="resultCount()"
+  [subtitle]="subtitle()"
+  [columns]="columns"
+  [rows]="rows()"
+  rowKey="OID"
+  [search]="search()"
+  [rowMenu]="rowMenu"
+  rowActionMode="icons"
+  [rowDblClickActivate]="true"
+  [paging]="paging()"
+  [loading]="loading()"
+  [sort]="sort()"
+  (searchChange)="onSearch($event)"
+  (sortChange)="onSort($event)"
+  (pageChange)="onPage($event)"
+  (rowActivate)="onRowActivate($event)"
+  (rowMenuInvoke)="onRowMenu($event)"
+  [attr.data-testid]="testIds.landing"
+>
+  <sympl-tertiary-button
+    titleActions
+    icon="si-help-circle"
+    text="Help"
+    [attr.data-testid]="testIds.helpBtn"
+    (click)="onHelp()"
+  ></sympl-tertiary-button>
+
+  <div filters class="d-flex align-items-end gap-3">
+    <!-- Search by assignee: typeahead on the WorklistAssignees lookup; the picked OID rides FilterParameter piece 3. -->
+    <div class="assignee-search" #assigneeBox>
+      <sympl-search-box
+        autofocus="false"
+        disabled="false"
+        show-icon="true"
+        name="assigneeSearch"
+        label="Search by assignee"
+        placeholder="Filter by assignee"
+        [class.filter-active]="!!filterAssignee()"
+        [value]="assigneeText()"
+        [attr.data-testid]="testIds.assigneeSearch"
+        (symplFocus)="onAssigneeFocus()"
+        (symplvalue)="onAssigneeInput($event)"
+        (clear)="onAssigneeClear()"
+        (escape)="onAssigneeEscape()"
+      ></sympl-search-box>
+      @if (assigneeOpen()) {
+        <div class="assignee-popover" [attr.data-testid]="testIds.assigneePopover">
+          @if (assigneeOptions().length) {
+            <div class="assignee-list" role="listbox" aria-label="Assignees" [attr.data-testid]="testIds.assigneeList">
+              @for (option of assigneeOptions(); track option.assignee.OID) {
+                <button
+                  type="button"
+                  role="option"
+                  class="assignee-option"
+                  [class.selected]="option.assignee.OID === filterAssignee()?.OID"
+                  [attr.aria-selected]="option.assignee.OID === filterAssignee()?.OID"
+                  [attr.data-testid]="testIds.assigneeOption + '-' + option.assignee.OID"
+                  (click)="onAssigneeSelect(option.assignee)"
+                >
+                  <span class="assignee-name" [title]="option.assignee.Name">{{ option.assignee.Name }}</span>
+                  <span class="assignee-rules">{{ option.rulesText }}</span>
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="assignee-empty m-0 p-3" [attr.data-testid]="testIds.assigneeEmpty">
+              {{ assigneeLoading() ? 'Loading assignees…' : 'No assignees found' }}
+            </p>
+          }
+        </div>
+      }
+    </div>
+    <!-- Type radios + Status dropdown. Choices are a draft; Done applies them (one re-query), Clear all resets the draft. -->
+    <div class="filters" #filtersBox>
+      <sympl-secondary-button
+        type="button"
+        text="Filters"
+        icon="si-sliders-horizontal"
+        [class.filter-active]="filterCount() > 0"
+        [count]="filterCount() || undefined"
+        aria-haspopup="true"
+        [attr.data-testid]="testIds.filtersBtn"
+        (click)="toggleFilters()"
+      ></sympl-secondary-button>
+      @if (filtersOpen()) {
+        <div class="filters-popover" role="dialog" aria-label="Filters" [attr.data-testid]="testIds.filtersPopover">
+          <div class="filters-section">
+            <sympl-radio-group
+              label="Type"
+              inline="false"
+              class="filter-type-group"
+              [options]="typeOptions"
+              [value]="draftType() || allTypesKey"
+              [attr.data-testid]="testIds.filterType"
+              (symplvalue)="onTypeFilter($event)"
+            ></sympl-radio-group>
+            <sympl-dropdown
+              class="d-block mt-4"
+              label="Status"
+              [options]="statusOptions"
+              [value]="draftStatus() || allStatusesKey"
+              [attr.data-testid]="testIds.filterStatus"
+              (symplvalue)="onStatusFilter($event)"
+            ></sympl-dropdown>
+          </div>
+          <div class="filters-footer d-flex align-items-center justify-content-between p-3">
+            <sympl-tertiary-button
+              text="Clear all"
+              [attr.data-testid]="testIds.filtersClearBtn"
+              (click)="clearFilters()"
+            ></sympl-tertiary-button>
+            <sympl-primary-button
+              type="button"
+              text="Done"
+              [attr.data-testid]="testIds.filtersDoneBtn"
+              (click)="applyFilters()"
+            ></sympl-primary-button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (activeFilterChips().length) {
+    <div activeFilters class="active-filters d-flex align-items-center flex-wrap gap-2" [attr.data-testid]="testIds.activeFilters">
+      <span class="active-filters-label">Active filters:</span>
+      @for (chip of activeFilterChips(); track chip.id) {
+        <sympl-chip
+          size="sm"
+          [text]="chip.text"
+          [attr.data-testid]="testIds.activeFilterChip + '-' + chip.id"
+          (dismiss)="removeFilter(chip.id)"
+        ></sympl-chip>
+      }
+      <sympl-tertiary-button
+        text="Clear all"
+        size="sm"
+        [attr.data-testid]="testIds.activeFiltersClearAll"
+        (click)="clearAllFilters()"
+      ></sympl-tertiary-button>
+    </div>
+  }
+
+  <ng-container toolbarActions>
+    <sympl-primary-button
+      #createBtn
+      type="button"
+      text="Create"
+      icon="si-chevron-down"
+      [iconPosition]="'right'"
+      aria-haspopup="true"
+      [attr.data-testid]="testIds.createBtn"
+      (click)="menuOpen.set(!menuOpen())"
+    ></sympl-primary-button>
+    <sympl-contextual-menu
+      aria-label="Create rule"
+      [attr.data-testid]="testIds.createMenu"
+      [items]="createItems"
+      directional-hint="bottom-end"
+      [target]="createBtn"
+      [visible]="menuOpen()"
+      (menuClose)="menuOpen.set(false)"
+      (selected)="menuOpen.set(false); onCreate($event)"
+    ></sympl-contextual-menu>
+  </ng-container>
+</cm-listing-page>

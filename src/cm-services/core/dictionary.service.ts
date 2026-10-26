@@ -317,6 +317,10 @@ export class DictionaryService {
             ) {
               item[label] = 'Indicators';
             }
+            // CF-037: the Cache FunctionList caption is "Worklist/Rule Definition"; the migrated screen is labelled with spaces.
+            if (item[code] === MidasFunctions.STDW) {
+              item[label] = 'Worklist / Rule Definition';
+            }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists

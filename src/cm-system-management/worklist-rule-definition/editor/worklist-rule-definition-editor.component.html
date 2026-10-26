@@ -1,0 +1,249 @@
+<ngx-spinner type="ball-clip-rotate" size="medium" [fullScreen]="true"></ngx-spinner>
+<form
+  class="worklist-rule-definition-editor fill-available"
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  [(appSelectFirstInvalid)]="focusInvalidField"
+  [attr.data-testid]="testIds.form"
+>
+  <div class="wrd-main scrollbar">
+    <div class="wrd-content">
+      <!-- Header card: the reference editor's inline-edit header (D-2), then the confirmed heading. -->
+      <div
+        class="form-area wrd-header"
+        formGroupName="Header"
+        [class.wrd-header--confirmed]="headerConfirmed()"
+        [attr.data-testid]="testIds.header"
+      >
+        <div class="wrd-header-row">
+          @if (!headerConfirmed()) {
+            <div class="wrd-field wrd-field--name">
+              <label for="wrdRuleName" class="wrd-label required">Rule name</label>
+              <cm-text
+                formControlName="Name"
+                id="wrdRuleName"
+                placeholder="New rule name"
+                [maxlength]="maxLength.description"
+                [readonly]="readOnly()"
+                [cmclass]="headerErrors().Name ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [attr.data-testid]="testIds.name"
+                (onblur)="onNameBlur()"
+              ></cm-text>
+              @if (headerErrors().Name; as err) {
+                <span class="hasTexError text-invalid" [attr.data-testid]="testIds.nameError">{{ err }}</span>
+              }
+            </div>
+
+            <span class="wrd-divider"></span>
+            <span class="wrd-type" [attr.data-testid]="testIds.type">{{ typeLabel() }}</span>
+            <span class="wrd-divider"></span>
+
+            <div class="wrd-field wrd-field--code">
+              <label for="wrdRuleCode" class="wrd-label required">Code</label>
+              <cm-text
+                formControlName="Code"
+                id="wrdRuleCode"
+                [maxlength]="maxLength.code"
+                [readonly]="readOnly()"
+                [cmclass]="headerErrors().Code ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [attr.data-testid]="testIds.code"
+                (onblur)="onCodeBlur()"
+              ></cm-text>
+              @if (headerErrors().Code; as err) {
+                <span class="hasTexError text-invalid" [attr.data-testid]="testIds.codeError">{{ err }}</span>
+              }
+            </div>
+
+            @if (isWorklist()) {
+              <span class="wrd-divider"></span>
+              <div class="wrd-field wrd-field--title">
+                <label for="wrdRuleTitle" class="wrd-label required">Worklist title</label>
+                <cm-text
+                  formControlName="Title"
+                  id="wrdRuleTitle"
+                  [maxlength]="maxLength.title"
+                  [readonly]="readOnly()"
+                  [cmclass]="headerErrors().Title ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.title"
+                  (onblur)="onTitleBlur()"
+                ></cm-text>
+                @if (headerErrors().Title; as err) {
+                  <span class="hasTexError text-invalid" [attr.data-testid]="testIds.titleError">{{ err }}</span>
+                }
+              </div>
+            }
+
+            <div class="wrd-confirm">
+              <sympl-primary-button
+                type="button"
+                text="Confirm"
+                [attr.disabled]="canConfirm() ? null : true"
+                [attr.data-testid]="testIds.headerConfirm"
+                (click)="onConfirmHeader()"
+              ></sympl-primary-button>
+              <sympl-secondary-button
+                type="button"
+                text="Cancel"
+                [attr.data-testid]="testIds.headerCancel"
+                (click)="onCancel()"
+              ></sympl-secondary-button>
+            </div>
+          } @else {
+            <div class="wrd-heading" [attr.data-testid]="testIds.heading">
+              <span class="wrd-heading-name" [attr.data-testid]="testIds.headingName">{{ committedHeader().Name }}</span>
+              <sympl-tag size="md" severity="draft" [text]="typeLabel()" [attr.data-testid]="testIds.headingType"></sympl-tag>
+              <!-- PO-2 / D-16: Active / Inactive on saved rules only — no Draft. -->
+              @if (isSaved()) {
+                <sympl-tag
+                  size="md"
+                  [severity]="active() ? 'success' : 'draft'"
+                  [text]="active() ? 'Active' : 'Inactive'"
+                  [attr.data-testid]="testIds.headingStatus"
+                ></sympl-tag>
+              }
+              @if (committedHeader().Code) {
+                <span class="wrd-heading-separator">&middot;</span>
+                <span class="wrd-heading-label">Code</span>
+                <span class="wrd-heading-value" [attr.data-testid]="testIds.headingCode">{{ committedHeader().Code }}</span>
+              }
+              @if (isWorklist() && committedHeader().Title) {
+                <span class="wrd-heading-separator">&middot;</span>
+                <span class="wrd-heading-label">Worklist title</span>
+                <span class="wrd-heading-value" [attr.data-testid]="testIds.headingTitle">{{ committedHeader().Title }}</span>
+              }
+            </div>
+          }
+
+          <div class="wrd-tools">
+            @if (headerConfirmed()) {
+              <sympl-tertiary-button
+                type="button"
+                text="Rule details"
+                icon="si-pencil"
+                [attr.data-testid]="testIds.detailsOpen"
+                (click)="openDetails()"
+              ></sympl-tertiary-button>
+              <span class="wrd-tool-divider"></span>
+            }
+            <sympl-tertiary-button
+              type="button"
+              text="Help"
+              icon="si-help-circle"
+              [attr.data-testid]="testIds.help"
+              (click)="openHelp()"
+            ></sympl-tertiary-button>
+            @if (headerConfirmed()) {
+              <span class="wrd-tool-divider"></span>
+              @if (showDeleteButton()) {
+                <sympl-tertiary-button
+                  type="button"
+                  text="Delete"
+                  icon="si-trash"
+                  class="wrd-tool--critical"
+                  [attr.disabled]="canDelete() ? null : true"
+                  [attr.data-testid]="testIds.delete"
+                  (click)="onDelete()"
+                ></sympl-tertiary-button>
+              }
+              <sympl-tertiary-button
+                type="button"
+                text="Settings"
+                icon="si-settings"
+                [class.wrd-tool--invalid]="submitted() && settingsInvalid()"
+                [class.wrd-tool--active]="settingsOpen()"
+                [attr.data-testid]="testIds.settingsOpen"
+                (click)="toggleSettings()"
+              ></sympl-tertiary-button>
+              <sympl-tertiary-button
+                type="button"
+                [text]="active() ? 'Deactivate' : 'Activate'"
+                [icon]="active() ? 'si-pause' : 'si-play'"
+                [attr.disabled]="readOnly() ? true : null"
+                [attr.data-testid]="testIds.active"
+                (click)="toggleActive()"
+              ></sympl-tertiary-button>
+            }
+          </div>
+        </div>
+      </div>
+
+      @if (headerConfirmed()) {
+        <div class="form-area wrd-body" [attr.data-testid]="testIds.body">
+          <sympl-tabs
+            class="wrd-tabs"
+            has-separator="true"
+            active-index="0"
+            has-extended-separator="false"
+            #cmAlloyTabs
+            (selectedTabWithInfo)="onTabChanged($event)"
+            [attr.data-testid]="testIds.tabs"
+          >
+            <sympl-tab
+              [name]="Tab.General"
+              disabled="false"
+              [icon]="tabValid().General ? '' : 'si-alert-triangle'"
+              selected="false"
+            >
+              <cm-app-worklist-rule-general-tab
+                [form]="generalForm"
+                [matrix]="matrix()"
+                [functionCode]="functionCode"
+                [monitor]="monitor()"
+                [readOnly]="readOnly()"
+                [submittedInvalid]="submitted()"
+                [focusFilterParameter]="focusFilterParameter()"
+                [elapsedLookupId]="elapsedLookupId()"
+                [copyFromParameter]="copyFromParameter()"
+                [canCopy]="canCopy()"
+                [copiedFromName]="copiedFrom()"
+                [summaryOpen]="summaryOpen()"
+                [(conditions)]="conditions"
+                [(drafts)]="conditionDrafts"
+                (conditionsChange)="onConditionsChange($event)"
+                (monitorSelected)="onMonitorSelected($event)"
+                (moduleChanged)="onModuleChanged($event)"
+                (copyFromSelected)="onCopyFromSelected($event)"
+                (conditionsValidity)="onConditionsValidity($event)"
+                (conditionsEdited)="onConditionsEdited()"
+                (summaryRequested)="toggleSummary()"
+                (indicatorDetailsRequested)="openIndicatorDetails()"
+                [attr.data-testid]="testIds.generalTab"
+              ></cm-app-worklist-rule-general-tab>
+            </sympl-tab>
+            @if (matrix().assigneeTabVisible) {
+              <sympl-tab
+                [name]="Tab.Assignee"
+                disabled="false"
+                [icon]="tabValid().Assignee ? '' : 'si-alert-triangle'"
+                selected="false"
+              >
+                <cm-app-worklist-rule-assignee-tab
+                  [form]="assigneeForm"
+                  [matrix]="matrix()"
+                  [functionCode]="functionCode"
+                  [readOnly]="readOnly()"
+                  [submittedInvalid]="submitted()"
+                  [vwlEnabled]="vwlEnabled()"
+                  (virtualWorklistChanged)="onVirtualWorklistChanged($event)"
+                  (edited)="onAssigneeEdited()"
+                  [attr.data-testid]="testIds.assigneeTab"
+                ></cm-app-worklist-rule-assignee-tab>
+              </sympl-tab>
+            }
+          </sympl-tabs>
+        </div>
+      }
+    </div>
+  </div>
+</form>
+
+<cm-form-footer
+  [mode]="readOnly() ? 'inquiry' : 'edit'"
+  [disabled]="saveInFlight()"
+  (save)="onSave($event)"
+  (cancelled)="onCancel()"
+  [attr.data-testid]="testIds.formFooter"
+></cm-form-footer>

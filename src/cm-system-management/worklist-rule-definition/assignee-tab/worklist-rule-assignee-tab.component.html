@@ -1,0 +1,176 @@
+<div class="wrd-assignee" [formGroup]="form()" [attr.data-testid]="testIds.tab">
+  <div class="wrd-section">
+    <span class="wrd-section-title">Primary assignee</span>
+    <div class="row">
+      <div class="col-md-3 mb-3">
+        <sympl-radio-group
+          label="Assign to"
+          inline="true"
+          [options]="assignKindOptions"
+          [value]="kind()"
+          [attr.disabled]="readOnly() ? true : null"
+          [attr.data-testid]="testIds.assignKind"
+          (symplvalue)="onKindChange($event)"
+        ></sympl-radio-group>
+      </div>
+      <div class="col-md-4 mb-3">
+        @if (kind() === 'Employee') {
+          <label class="wrd-label" for="wrdAssignTo">Employee</label>
+          <div class="form-icon-wrapper">
+            <cm-dictionary
+              id="wrdAssignTo"
+              formControlName="AssignTo"
+              dictionary="Employees"
+              [functionCode]="functionCode()"
+              [readonly]="readOnly()"
+              fieldLabelText="Employee"
+              lookuptitle="Employee"
+              [attr.data-testid]="testIds.assignTo"
+              (changed)="onAssignToChanged($event)"
+            ></cm-dictionary>
+          </div>
+        } @else {
+          <label class="wrd-label" for="wrdProvider">Provider</label>
+          <div class="form-icon-wrapper">
+            <cm-dictionary
+              id="wrdProvider"
+              formControlName="ProviderAssignTo"
+              dictionary="Providers"
+              [functionCode]="functionCode()"
+              [readonly]="readOnly()"
+              fieldLabelText="Provider"
+              lookuptitle="Provider"
+              [attr.data-testid]="testIds.provider"
+              (changed)="onProviderChanged($event)"
+            ></cm-dictionary>
+          </div>
+        }
+      </div>
+      <div class="col-md-3 mb-3">
+        <label class="wrd-label" for="wrdSendEmail">Send email</label>
+        <cm-staticdropdown
+          Id="wrdSendEmail"
+          [optionList]="$any(sendEmailOptions)"
+          [value]="sendEmailValue()"
+          [Isdisabled]="readOnly() || matrix().sendEmailDisabled"
+          [attr.data-testid]="testIds.sendEmail"
+          (dropdownValueChanged)="onSendEmailChanged($event)"
+        ></cm-staticdropdown>
+      </div>
+    </div>
+    <p class="wrd-help" [attr.data-testid]="testIds.assigneeHelp">If left blank, this worklist appears for all worklist users.</p>
+  </div>
+
+  <div class="wrd-section">
+    <span class="wrd-section-title">Virtual worklist target</span>
+    <div class="row">
+      <div class="col-md-4">
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            formControlName="VirtualWorklist"
+            dictionary="VirtualWorklistTarget"
+            filter="VirtualWorklistType"
+            [functionCode]="functionCode()"
+            [readonly]="vwlReadonly()"
+            fieldLabelText="Virtual worklist target"
+            lookuptitle="Virtual worklist target"
+            [attr.data-testid]="testIds.vwl"
+            (changed)="onVirtualWorklist($event)"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrd-section" formArrayName="Recipients">
+    <div class="wrd-section-header-inline">
+      <span class="wrd-section-title">Other email recipients</span>
+      @if (recipientsEditable()) {
+        <div class="d-flex align-items-center gap-2">
+          @if (hasInvalidRow()) {
+            <!-- CF-021 path 3: a disabled Add explains itself. -->
+            <span class="wrd-help" [attr.data-testid]="testIds.invalidRowHint">{{ invalidRowHint }}</span>
+          }
+          <sympl-tertiary-button
+            size="sm"
+            type="button"
+            icon="si-plus"
+            text="Add"
+            [attr.disabled]="canAddRecipient() ? null : true"
+            [attr.data-testid]="testIds.addRecipient"
+            (click)="addRecipient()"
+          ></sympl-tertiary-button>
+        </div>
+      }
+    </div>
+    @if (recipients().controls.length) {
+      <!-- A table so the global `.invalid-row > td:first-child` marker (styles.scss) draws on an invalid row. -->
+      <table class="wrd-recipients" [attr.data-testid]="testIds.recipientsTable">
+        <thead>
+          <tr>
+            <th class="required">Recipient</th>
+            <th class="required">Send email</th>
+            <th><span class="visually-hidden">Remove</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of recipients().controls; track row; let i = $index) {
+            <tr
+              [formGroupName]="i"
+              [class.invalid-row]="rowErrors()[i]?.invalid"
+              [attr.data-testid]="testIds.recipientRow + '-' + i"
+            >
+              <td>
+                <div class="form-icon-wrapper">
+                  <cm-dictionary
+                    [id]="'wrdRecipient' + i"
+                    formControlName="Recipient"
+                    dictionary="Employees"
+                    [functionCode]="functionCode()"
+                    [readonly]="readOnly() || !recipientsEditable()"
+                    fieldLabelText="Recipient"
+                    lookuptitle="Recipient"
+                    [cmclass]="rowErrors()[i]?.Recipient ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    [attr.data-testid]="testIds.recipient + '-' + i"
+                    (changed)="onRecipientChanged(row, $event)"
+                  ></cm-dictionary>
+                </div>
+                @if (rowErrors()[i]?.Recipient; as err) {
+                  <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.recipientError + '-' + i">{{ err }}</div>
+                }
+              </td>
+              <td>
+                <cm-staticdropdown
+                  [Id]="'wrdRecipientOption' + i"
+                  [optionList]="$any(recipientOptions)"
+                  [value]="row.get('EmailOption')?.value"
+                  [Isdisabled]="readOnly() || !recipientsEditable()"
+                  [attr.data-testid]="testIds.recipientOption + '-' + i"
+                  (dropdownValueChanged)="onRecipientOption(row, $event)"
+                ></cm-staticdropdown>
+                @if (rowErrors()[i]?.EmailOption; as err) {
+                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                }
+              </td>
+              <td class="wrd-recipient-remove">
+                @if (!readOnly()) {
+                  <sympl-icon-button
+                    icon="si-x"
+                    size="sm"
+                    [attr.aria-label]="'Remove recipient ' + (i + 1)"
+                    [attr.data-testid]="testIds.removeRecipient + '-' + i"
+                    (click)="removeRecipient(i)"
+                  ></sympl-icon-button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="wrd-help" [attr.data-testid]="testIds.recipientsEmpty">
+        No additional recipients. Use this for notification-only contacts.
+      </p>
+    }
+  </div>
+</div>

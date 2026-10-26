@@ -34,6 +34,7 @@ import { RiskService } from './api/risk.service';
 import { ScheduleReportingService } from './api/scheduleReporting.service';
 import { StandardReportService } from './api/standardReport.service';
 import { WorklistService } from './api/worklist.service';
+import { WorklistRuleDefinitionService } from './api/worklistRuleDefinition.service';
 
 @NgModule({
   imports:      [],
@@ -70,7 +71,8 @@ import { WorklistService } from './api/worklist.service';
     RiskService,
     ScheduleReportingService,
     StandardReportService,
-    WorklistService ]
+    WorklistService,
+    WorklistRuleDefinitionService ]
 })
 export class ApiModule {
     public static forRoot(configurationFactory: () => Configuration): ModuleWithProviders<ApiModule> {

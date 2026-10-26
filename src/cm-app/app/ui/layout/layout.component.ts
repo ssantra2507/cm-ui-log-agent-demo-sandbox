@@ -48,7 +48,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public interQualEnabled: boolean = false;
 
-  private indicatorDefinitionEnabled: boolean = false;
+  private smartrackDefinitionEnabled: boolean = false;
 
   private pendingFavouritesOpen: boolean = false;
 
@@ -266,10 +266,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     // toggler opens the bar up front, so `!status && !sidebarPrevEnabled` is already false by the
     // time the panel reports closed and the bar stays open with Favorites in it.
     this.subSink.sink = this.sidebarCommentService
-      ?.getIndicatorDefinitionSidebarStatus()
+      ?.getSmarTrackDefinitionSidebarStatus()
       ?.pipe(
         map((status: boolean) => {
-          this.indicatorDefinitionEnabled = status;
+          this.smartrackDefinitionEnabled = status;
           if (!status && !this.sidebarPrevEnabled) {
             this.authenticationService.setSideBarState(false, false);
             this.sidebarPrevEnabled = false;
@@ -394,7 +394,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       // invalid, so this close is always safe to issue directly.
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.setInterQualSidebarStatus(false);
-    } else if (this.indicatorDefinitionEnabled) {
+    } else if (this.smartrackDefinitionEnabled) {
       // Same shape as the Comments/Document branches above: open the bar first, then close the
       // panel, so Favorites is showing on the very first click. Routed through the editor's own
       // 'close' action (the same one the sidebar X button raises) because the editor owns
@@ -405,7 +405,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.sidebarPrevEnabled = true;
         this.authenticationService.setSideBarState(true, false);
       }
-      this.sidebarCommentService.requestIndicatorDefinitionAction({ type: 'close' });
+      this.sidebarCommentService.requestSmarTrackDefinitionAction({ type: 'close' });
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;
