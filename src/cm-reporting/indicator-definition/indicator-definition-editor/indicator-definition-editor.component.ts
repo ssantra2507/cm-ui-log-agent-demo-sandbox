@@ -173,6 +173,9 @@ const SETTINGS_CONTROLS = [
   'DisplaySymbolWhere', 'Notes',
 ];
 
+/** Header fields whose touched state rides the pill, so their inline errors survive a pill switch. */
+const HEADER_CONTROLS = ['Name', 'Code', 'Title'];
+
 const SHORT_REQUIRED_BODY = ['SumVariable', 'DaysAtRiskVariable'];
 
 const BODY_CONTROLS = [
@@ -2401,6 +2404,9 @@ export class IndicatorDefinitionEditorComponent
       lastTitle: this.lastTitle,
       codeServerError: this.codeServerError,
       titleServerError: this.titleServerError,
+      duplicateName: this.duplicateName,
+      headerSubmitted: this.headerSubmitted,
+      headerTouched: HEADER_CONTROLS.filter((name) => !!this.header(name)?.touched),
       copied: this.copied(),
       settingsOpen: this.settingsOpen(),
       summaryOpen: this.summaryOpen(),
@@ -2433,6 +2439,7 @@ export class IndicatorDefinitionEditorComponent
     this.lastTitle = stored.lastTitle ?? '';
     this.codeServerError = stored.codeServerError ?? '';
     this.titleServerError = stored.titleServerError ?? '';
+    this.duplicateName = stored.duplicateName ?? '';
     if (!this.isNewRecord) {
       this.savedName.set(stored.baseRecord?.Name ?? '');
     }
@@ -2466,7 +2473,7 @@ export class IndicatorDefinitionEditorComponent
         })
       );
       this.headerConfirmed.set(stored.headerConfirmed === true);
-      this.headerSubmitted = this.headerConfirmed();
+      this.headerSubmitted = this.headerConfirmed() || stored.headerSubmitted === true;
       this.copied.set(stored.copied === true);
       // Settings needs a confirmed header (openSettings); the ngOnInit restore branch shows the sidebar.
       const settingsOpen = stored.settingsOpen === true && this.headerConfirmed();
@@ -2475,6 +2482,7 @@ export class IndicatorDefinitionEditorComponent
       this.applyType();
       this.headerForm.updateValueAndValidity({ emitEvent: false });
       this.commitHeader();
+      (stored.headerTouched ?? []).forEach((name) => this.header(name)?.markAsTouched());
       (stored.settingsTouched ?? []).forEach((name) => this.body(name)?.markAsTouched());
       (stored.settingsDirty ?? []).forEach((name) => this.body(name)?.markAsDirty());
     } finally {
