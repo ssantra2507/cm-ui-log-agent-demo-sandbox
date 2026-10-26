@@ -1,6 +1,8 @@
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { MidasFunctions, ReporTrackDocumentFunction } from 'projects/cm-midas-api';
-import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { catchError, map, Observable, of } from 'rxjs';
+import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
+import { CoreService } from 'src/cm-services/core/core.service';
 
 /** The reporting screen hosting the lookup — legacy `PatientLookup.SetupReportingConfig` (`PatientLookup.vb:2064-2117`). */
 export type ReportLookupHost = 'ReporTrack' | 'User Report Processing';
@@ -22,7 +24,49 @@ const LOOKUP_LEVEL_OVERRIDES: Partial<Record<string, 'Patient' | 'Encounter'>> =
   FPE: 'Patient',
 };
 
+/** Function definition the lookup is driven by (`LetterEpisodes.vb:903-907`). */
+const LOOKUP_DEFINITION_CODES: Partial<Record<string, MidasFunctions>> = {
+  URE: MidasFunctions.EE,
+  CDIE: MidasFunctions.EE,
+};
+
+/** Focus functions keep the episode step: legacy follows the lookup with its focus-episode picker (`LetterEpisodes.vb:935-1057`). */
+const FOCUS_EPISODE_FUNCTIONS: readonly string[] = ['FEE', 'FPE'];
+
+export interface ReportLookupLevel {
+  isEpisodeLevel: boolean;
+  isPatientLevel: boolean;
+}
+
 const cmFunctions = new CareManagementFunctions();
+
+/**
+ * Lookup level for a reporting episode lookup, as legacy `FunctionInfo` (`FunctionInfo.vb:50-71`) + `DoPatientLookup`
+ * (`PatientLookupSupport.vb:117`): episode picker only when the server definition has `AllowSelectEpisode`, patient form
+ * level when its `Level` is Patient. The client `FeatureLevel` is only the fallback (no code, CMDL, focus, definition error).
+ */
+export const reportLookupLevel = (
+  coreService: CoreService,
+  functionCode: string,
+  featureLevel: FeatureLevel | undefined = cmFunctions.getFunctionFromFunctionCode(
+    (functionCode ?? '').trim() as MidasFunctions
+  )?.FeatureLevel
+): Observable<ReportLookupLevel> => {
+  const code = (functionCode ?? '').trim();
+  const fallback: ReportLookupLevel = {
+    isEpisodeLevel: featureLevel === FeatureLevel.Episode,
+    isPatientLevel: featureLevel === FeatureLevel.Patient,
+  };
+  if (!code || code === MidasFunctions.CMDL || FOCUS_EPISODE_FUNCTIONS.includes(code)) {
+    return of(fallback);
+  }
+  return coreService.getFunctionDefn(LOOKUP_DEFINITION_CODES[code] ?? (code as MidasFunctions)).pipe(
+    map((defn) =>
+      defn ? { isEpisodeLevel: !!defn.AllowSelectEpisode, isPatientLevel: defn.Level === 'Patient' } : fallback
+    ),
+    catchError(() => of(fallback))
+  );
+};
 
 /**
  * The patient lookup `CMFunction` for a reporting lookup. Titled as legacy: "Patient lookup", "Encounter lookup" or

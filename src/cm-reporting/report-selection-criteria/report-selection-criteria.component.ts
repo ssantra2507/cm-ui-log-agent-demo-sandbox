@@ -22,13 +22,18 @@ import { ReporTrackDocumentFunction } from 'projects/cm-midas-api/model/reporTra
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
-import { CareManagementFunctions, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
+import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { PatientLookupDetails } from 'src/cm-model/patient';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { indicatorPromptValues, monthValue } from 'src/cm-services/reporting/month-format';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
-import { episodeLabelFor, ReportLookupHost, reportLookupFunction } from 'src/cm-services/reporting/report-lookup';
+import {
+  episodeLabelFor,
+  ReportLookupHost,
+  reportLookupFunction,
+  reportLookupLevel,
+} from 'src/cm-services/reporting/report-lookup';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 
 export interface SelectionCriteriaEpisode {
@@ -359,8 +364,16 @@ export class ReportSelectionCriteriaComponent {
     if (this.lookupFieldActive) return;
     const functionCode = (this.groupFunctionCode() || 'CMDL') as MidasFunctions;
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
-    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
-    const isPatientLevel = featureLevel === FeatureLevel.Patient;
+    this.lookupFieldActive = '__group__';
+    reportLookupLevel(this.coreService, functionCode, featureLevel)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ isEpisodeLevel, isPatientLevel }) => {
+        this.lookupFieldActive = null;
+        this.showGroupEpisodeLookup(functionCode, isEpisodeLevel, isPatientLevel);
+      });
+  }
+
+  private showGroupEpisodeLookup(functionCode: MidasFunctions, isEpisodeLevel: boolean, isPatientLevel: boolean): void {
     const cmFunction = reportLookupFunction({
       functionCode,
       isEpisodeLevel,
@@ -411,25 +424,12 @@ export class ReportSelectionCriteriaComponent {
     if (this.lookupFieldActive) return;
     const functionCode = (functionCodeStr || 'CMDL') as MidasFunctions;
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
-    if (featureLevel || !functionCodeStr) {
-      this.openPatientLookup(functionCode, featureLevel === FeatureLevel.Episode, featureLevel === FeatureLevel.Patient, onResult);
-      return;
-    }
-    // A function the client has not migrated yet: take its level from the server definition, as legacy's
-    // FunctionInfo does (Globals/FunctionInfo.vb:50-55 — episodes when EpisodeLURef is set).
     this.lookupFieldActive = '__episode__';
-    this.coreService
-      .getFunctionDefn(functionCode)
+    reportLookupLevel(this.coreService, functionCode, featureLevel)
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (defn) => {
-          this.lookupFieldActive = null;
-          this.openPatientLookup(functionCode, !!defn?.EpisodeLURef, defn?.Level === 'Patient', onResult);
-        },
-        error: () => {
-          this.lookupFieldActive = null;
-          this.openPatientLookup(functionCode, false, false, onResult);
-        },
+      .subscribe(({ isEpisodeLevel, isPatientLevel }) => {
+        this.lookupFieldActive = null;
+        this.openPatientLookup(functionCode, isEpisodeLevel, isPatientLevel, onResult);
       });
   }
 
