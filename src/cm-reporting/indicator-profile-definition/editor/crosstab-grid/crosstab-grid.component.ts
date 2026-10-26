@@ -180,6 +180,31 @@ export class CrosstabGridComponent {
     if (!control) {
       control = new UntypedFormControl('', this.cv.noInvalidCacheCharacters());
       this.freeTextControls.set(oid, control);
+
+      // Clear error when input value changes and is no longer a duplicate
+      control.valueChanges.subscribe((value) => {
+        const trimmedValue = `${value ?? ''}`.trim();
+        if (!trimmedValue) {
+          // Clear error when input is empty
+          this.freeTextErrors.delete(oid);
+          return;
+        }
+
+        // Check if the new value is still a duplicate
+        const array = this.valuesArrayFor(term);
+        if (!array) {
+          return;
+        }
+
+        const isDuplicate = (array.getRawValue() as Array<{ TextValue: string }>).some(
+          (entry) => `${entry?.TextValue ?? ''}`.toLowerCase() === trimmedValue.toLowerCase()
+        );
+
+        // Clear error if value is no longer a duplicate
+        if (!isDuplicate) {
+          this.freeTextErrors.delete(oid);
+        }
+      });
     }
     return control;
   }

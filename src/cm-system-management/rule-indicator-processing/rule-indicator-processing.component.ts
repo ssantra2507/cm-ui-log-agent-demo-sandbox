@@ -815,27 +815,25 @@ export class RuleIndicatorProcessingComponent
   private closingAfterSequentialSave = false;
 
   /**
-   * The one gate every close goes through (footer Cancel, pill X — CF-005 — both route here). First,
-   * **reveal real errors** on every dirty tab (`revealErrors()`) and, if one is still showing a warning,
-   * focus it so it's visible underneath the dialog about to open (same `hasTabWarning()`/`focusTab()`
-   * convention used everywhere else on this page) — but this no longer blocks the dialog itself (user
-   * feedback: `focusTab()` is a no-op when the invalid tab is already the active one, so Cancel appeared
-   * to do nothing at all whenever that was the tab on screen). No tab dirty just closes immediately
-   * (`leavePage` → `cleanupPage`, nothing to ask about). Otherwise this shell's own
-   * Unsaved-Changes modal (`openRipDialog`, the same `MessageComponent`/button shape System Security's
-   * reference and this page's own `sectionSwitchMessage` dialog both use) always shows, naming every
-   * changed tab — invalid or not — with **Cancel / Discard Changes / Save Changes**: **Save Changes**
-   * re-uses the same `invalid` check this gate already ran — a still-invalid tab submits nothing and
-   * does not close the pill (user feedback: `submitAllTabsDirect()`'s per-tab `submitDirect()` already
-   * skips its own POST on a validation failure, but the sequencer used to march on and close the pill
-   * regardless once the queue drained — the error was revealed, then the whole page closed anyway); only
-   * once every dirty tab is valid does it call `submitAllTabsDirect()` (submits every changed tab's API,
-   * no per-tab confirm, then closes). **Discard Changes** calls `discardAllTabsDirect()` (clears every
-   * changed tab's drafts, invalid ones included, with **no** API call at all, then closes — user
-   * feedback explicitly reversed an earlier instruction that Discard should also submit). **Cancel** (or
-   * a dismiss) just closes the dialog, nothing changes. This is why the base `ModuleComponent.cancelForm()`
-   * modal isn't reused here even though its button shape matches — this page's own Save/Discard button
-   * bodies both diverge from its hard-coded behaviour.
+   * The one gate every close goes through (footer Cancel, pill X — CF-005 — both route here). Does NOT
+   * reveal inline errors when opening the modal (user feedback — showing errors when clicking Cancel/Close
+   * was disruptive). No tab dirty just closes immediately (`leavePage` → `cleanupPage`, nothing to ask
+   * about). Otherwise this shell's own Unsaved-Changes modal (`openRipDialog`, the same
+   * `MessageComponent`/button shape System Security's reference and this page's own `sectionSwitchMessage`
+   * dialog both use) always shows, naming every changed tab — invalid or not — with **Cancel / Discard
+   * Changes / Save Changes**:
+   *
+   * - **Cancel** (or a dismiss) just closes the dialog, nothing changes.
+   * - **Discard Changes** calls `discardAllTabsDirect()` (clears every changed tab's drafts, invalid ones
+   *   included, with **no** API call at all, then closes — user feedback explicitly reversed an earlier
+   *   instruction that Discard should also submit).
+   * - **Save Changes** reveals errors on all dirty tabs, finds the first invalid tab, and switches to it.
+   *   If any tab is invalid, submission is blocked and the pill stays open so the user can see and fix
+   *   errors. Only once every dirty tab is valid does it call `submitAllTabsDirt()` (submits every
+   *   changed tab's API, no per-tab confirm, then closes).
+   *
+   * This is why the base `ModuleComponent.cancelForm()` modal isn't reused here even though its button
+   * shape matches — this page's own Save/Discard button bodies both diverge from its hard-coded behaviour.
    */
   private closeShell(closeDirtyForm: boolean): void {
     if (closeDirtyForm) {
@@ -843,11 +841,6 @@ export class RuleIndicatorProcessingComponent
       return;
     }
     const dirty = this.dirtyTabIds();
-    dirty.forEach((id) => this.errorRevealer(id)?.revealErrors());
-    const invalid = dirty.find((id) => this.hasTabWarning(id));
-    if (invalid) {
-      this.focusTab(invalid);
-    }
     if (!dirty.length) {
       this.leavePage(this.theData, this.accessLog);
       return;
@@ -872,14 +865,14 @@ export class RuleIndicatorProcessingComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((choice) => {
         if (choice === 'save') {
-          // `invalid` was already found (and, if so, focused) above — re-used rather than re-checked, so
-          // Save Changes agrees exactly with what was just revealed/focused. A still-invalid tab must not
-          // submit anything and must not close the pill (user feedback: `submitAllTabsDirect()` used to
-          // march through the whole queue and close unconditionally once it drained, even when an earlier
-          // tab's `submitDirect()` had silently skipped its own POST on a validation failure) — the error
-          // is already visible on screen; dismissing this dialog (which `openRipDialog` does on every
-          // button, including this one) is the only effect.
-          if (invalid) {
+          // Reveal errors on all dirty tabs so the user can see what needs to be fixed
+          dirty.forEach((id) => this.errorRevealer(id)?.revealErrors());
+          // Re-check for invalid tabs after revealing errors
+          const invalidTab = dirty.find((id) => this.hasTabWarning(id));
+          if (invalidTab) {
+            // Switch to the first invalid tab so errors are visible
+            this.focusTab(invalidTab);
+            // Don't submit or close - user needs to fix errors first
             return;
           }
           this.submitAllTabsDirect(dirty);
