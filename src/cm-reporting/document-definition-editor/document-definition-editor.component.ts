@@ -2534,7 +2534,7 @@ export class DocumentDefinitionEditorComponent
         UserpromptsComponent,
         Utilities.getModalOptions<UserpromptsComponent>(
           { title: 'Insert Text', prompts: labels, functionCode: this.functionCode, answers: current },
-          'change-password-modal'
+          'modal-dialog-centered change-password-modal'
         )
       );
       ref.content?.save?.pipe(take(1)).subscribe((value: Record<string, string>) => (saved = value ?? {}));
@@ -2942,9 +2942,13 @@ export class DocumentDefinitionEditorComponent
     buttons: { text: string; value: string; buttonType: MessageButtonType; action: MessageAction }[],
     onClose?: (value: string) => void
   ): void {
+    // `modal-dialog-centered` centers the box in the viewport (Export / Generate warnings), as the Report Definition editor's.
     const ref = this.modalService.show(
       MessageComponent,
-      Utilities.getModalOptions<MessageComponent>({ title: 'Midas', message, icon: MessageIcon.warning, responseButtons: buttons }, 'message-dialog')
+      Utilities.getModalOptions<MessageComponent>(
+        { title: 'Midas', message, icon: MessageIcon.warning, responseButtons: buttons },
+        'modal-dialog-centered message-dialog'
+      )
     );
     // CF-008 — `value` is unset on a dismiss; callers act only on their affirmative value.
     ref.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => onClose?.(ref?.content?.value));

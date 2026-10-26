@@ -4330,6 +4330,15 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(component.activePanel()).not.toBe('recordSelection');
     }));
 
+    it('centers the no-criteria warning in the viewport (Export > PDF)', fakeAsync(() => {
+      prepare({ criteria: false });
+      answer('Cancel');
+      void component.requestGenerate('Pdf');
+      settle();
+      const options = modalService.show.calls.mostRecent().args[1] as { class: string };
+      expect(options.class).toBe('modal-dialog-centered message-dialog');
+    }));
+
     it('"Record selection" opens that panel and abandons the generate', fakeAsync(() => {
       prepare({ criteria: false });
       const ref = answer('Criteria');
@@ -4612,6 +4621,9 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
         settle();
         expect(lastInitialState()['prompts']).toEqual(['Name']);
         expect(lastInitialState()['title']).toBe('Insert Text');
+        expect((modalService.show.calls.mostRecent().args[1] as { class: string }).class).toBe(
+          'modal-dialog-centered change-password-modal'
+        );
         save.next({ Name: 'Bob' });
         ref.onHidden.next();
         settle();
