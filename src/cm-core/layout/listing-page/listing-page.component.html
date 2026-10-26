@@ -306,10 +306,16 @@
   <!-- footer -->
   @if (paging(); as pagingConfig) {
   <div class="listing-footer">
+    <!--
+      Binding order matters: Angular sets these in template order, and the paginator clamps `current` to the
+      page count it knows *at that moment*. A restored page arriving with its first total (back from another
+      pill: total 0 → N and page 1 → 3 in one pass) set `current` first was clamped to 0 pages, so no page
+      was highlighted. `pageSize` and `total` go first so `current` is checked against the new page count.
+    -->
     <sympl-paginator
-      [current]="pagingConfig.currentPage || 1"
       [pageSize]="pagingConfig.pageSize"
       [total]="pagingConfig.total"
+      [current]="pagingConfig.currentPage || 1"
       [showTotal]="!!pagingConfig.showTotal"
       [showSizeChanger]="true"
       (paginate)="onPaginate($event)"

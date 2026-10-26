@@ -74,12 +74,16 @@
           <cm-date
             [formControl]="dateDraft"
             [readonly]="readOnly"
+            [cmclass]="dateDraftError ? 'form-icon-field-invalid' : ''"
             [attr.data-testid]="testIds.valueText + path"
           ></cm-date>
           @if (selectedSummary && !dateFocused && !dateDraft.value) {
             <span class="st-cb-date-summary" [attr.data-testid]="testIds.valueText + path + '-summary'">{{ selectedSummary }}</span>
           }
         </div>
+        @if (dateDraftError) {
+          <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path + '-date'">{{ dateDraftError }}</span>
+        }
       </div>
     } @else if (row && showValues) {
       <div class="st-cb-values" [class.st-cb-values-elapsed]="isElapsed" formArrayName="Values">

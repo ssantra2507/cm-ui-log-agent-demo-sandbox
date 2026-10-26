@@ -19,6 +19,7 @@ import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { DictFilter, DictTerm, Dictionary, MidasFunctions, SmarTrackRulesQualifyingConditions, SmarTrackVariableType } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
@@ -186,13 +187,35 @@ export class StConditionBlockComponent implements OnInit {
   /** The "N selected" overlay steps aside while the date box is focused, so typing is not drawn over it. */
   dateFocused = false;
 
-  /** A typed date emits as it is keyed; only a complete `mm/dd/yyyy` joins the table. */
+  /** Set when a complete `mm/dd/yyyy` was typed but is not a valid date; it stays in the box and does not join the table. */
+  dateDraftError = '';
+
+  /** A typed date emits as it is keyed; only a complete, valid `mm/dd/yyyy` joins the table. */
   private onDateDrafted(value: string | null): void {
-    if (!this.usesDateList || this.readOnly || !/^\d{1,2}\/\d{1,2}\/\d{4}(\s.*)?$/.test(`${value ?? ''}`.trim())) {
+    this.dateDraftError = '';
+    const text = `${value ?? ''}`.trim();
+    if (!this.usesDateList || this.readOnly || !/^\d{1,2}\/\d{1,2}\/\d{4}(\s.*)?$/.test(text)) {
       return;
     }
-    this.addSelected([{ Name: `${value}`.trim() } as DictTerm]);
+    this.dateDraftError = StConditionBlockComponent.dateError(text.split(/\s/)[0]);
+    if (this.dateDraftError) {
+      return;
+    }
+    this.addSelected([{ Name: text } as DictTerm]);
     this.dateDraft.setValue('', { emitEvent: false });
+  }
+
+  /**
+   * A complete `mm/dd/yyyy` checked as every date field is: a real calendar date in 1800-2699 (legacy `validate.vb`
+   * `CheckMinDate` / `MaxMinDateChecks` — dates before 1800 break Cache). The year is always four digits here, so it
+   * is read literally: `dateSyntaxValidator` alone would take 0010-0099 as 20xx.
+   */
+  private static dateError(date: string): string {
+    const control = new FormControl(date, { validators: [new CMValidators().dateSyntaxValidator()] });
+    if (control.invalid) {
+      return `${Utilities.validationError(control, '', true) || 'Invalid date'}`;
+    }
+    return +date.split('/')[2] < 1800 ? 'Invalid date' : '';
   }
 
   /**
