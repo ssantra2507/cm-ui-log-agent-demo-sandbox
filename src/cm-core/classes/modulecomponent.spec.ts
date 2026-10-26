@@ -1431,6 +1431,24 @@ describe('ModuleComponent', () => {
       expect(component.cancelForm).toHaveBeenCalled();
     });
 
+    it('should not clear a non-matching pendingCancelPillIndex when loggingOut', () => {
+      spyOn(component, 'setFormStatus');
+      spyOn(component, 'selectTab');
+      spyOn(component, 'cancelForm');
+      Object.defineProperty(authenticationService, 'loggingOut', { get: () => true, configurable: true });
+      const setSpy = jasmine.createSpy('pendingCancelPillIndex setter');
+      Object.defineProperty(openItemsService, 'pendingCancelPillIndex', {
+        get: () => component.footerItemIndex + 1,
+        set: setSpy,
+        configurable: true,
+      });
+
+      component.ngAfterViewInit();
+
+      expect(component.cancelForm).toHaveBeenCalled();
+      expect(setSpy).not.toHaveBeenCalled();
+    });
+
     it('should trigger child processOnSaveRules when submittedInvalid and rulesService', fakeAsync(() => {
       component.submittedInvalid = true;
       const mockChild = {
