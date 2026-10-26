@@ -504,13 +504,27 @@ describe('ManualIndicatorModalComponent', () => {
       expect(control('Header.Name').value).toBe('Falls');
     });
 
-    it('should revert a duplicate name on No', () => {
+    it('should clear a duplicate name on No', () => {
       indicatorService.indicatorDefnNameCheck.and.returnValue(of('Falls'));
       answers = ['no'];
       control('Header.Name').setValue('Falls');
       call('onNameBlur');
       expect(component['checks'].lastName).toBe('');
       expect(control('Header.Name').value).toBe('');
+    });
+
+    it('should clear the name on No even after an earlier name was accepted, and show it as required', () => {
+      control('Header.Name').setValue('Unique');
+      call('onNameBlur');
+      expect(component['checks'].lastName).toBe('Unique');
+      indicatorService.indicatorDefnNameCheck.and.returnValue(of('Falls'));
+      answers = ['no'];
+      control('Header.Name').setValue('Falls');
+      control('Header.Name').markAsTouched();
+      call('onNameBlur');
+      expect(control('Header.Name').value).toBe('');
+      expect(component['checks'].lastName).toBe('');
+      expect(call<{ name: string }>('errors').name).toBeTruthy();
     });
 
     it('should show a duplicate code under Code', () => {
