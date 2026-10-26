@@ -1126,6 +1126,7 @@ export class WorklistRuleDefinitionEditorComponent
           showTitle: this.isWorklist(),
           readOnly: this.readOnly(),
           errorFor: (name: string, label: string) => this.headerError(name, label),
+          nameBlur: () => this.onNameBlur(),
           save: () => this.confirmHeader(),
         },
         'modal-dialog-centered worklist-rule-details-dialog'
@@ -1137,12 +1138,12 @@ export class WorklistRuleDefinitionEditorComponent
         return;
       }
       const released = !!snapshot.checks.pendingAutoCode && !this.headerChecks.snapshot().pendingAutoCode;
-      this.headerForm.patchValue(snapshot.values);
       this.headerChecks.restore({
         ...snapshot.checks,
         pendingAutoCode: this.headerChecks.snapshot().pendingAutoCode,
         lastCode: released ? '' : snapshot.checks.lastCode,
       });
+      this.headerForm.patchValue(snapshot.values);
       this.headerForm.updateValueAndValidity();
       if (snapshot.pristine) {
         this.headerForm.markAsPristine();
