@@ -111,8 +111,8 @@ describe('SidebarComponent', () => {
 
   const openitemsServiceMock = {};
 
-  const commentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
-  const commentDetailsSubject = new Subject<any>();
+  let commentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  let commentDetailsSubject = new Subject<any>();
   const documentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const documentDetailsSubject = new Subject<any>();
   const doclistCommentsSubject = new BehaviorSubject<boolean>(null);
@@ -293,6 +293,11 @@ describe('SidebarComponent', () => {
     Object.values(toastNotificationServiceMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
     // rendererSpies will be set up after fixture creation
 
+    commentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+    commentDetailsSubject = new Subject<any>();
+    sidebarCommentsServiceMock.getCommentSidebarStatus.and.returnValue(commentSidebarStatusSubject.asObservable());
+    sidebarCommentsServiceMock.getCommentDetails.and.returnValue(commentDetailsSubject.asObservable());
+
     authServiceMock.getUser.and.returnValue(mockMidasUser);
     authServiceMock.isAppModeCM.and.returnValue(true);
     menuServiceMock.checkFooterTabsItem.and.returnValue(true);
@@ -351,6 +356,13 @@ describe('SidebarComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('renders the Comments drawer heading before its payload arrives', () => {
+    commentSidebarStatusSubject.next(true);
+    fixture.detectChanges();
+    expect(component.commentsDetails).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('.review-comments')?.textContent).toContain('Review Comments');
   });
 
   // ════════════════════════════════════════════

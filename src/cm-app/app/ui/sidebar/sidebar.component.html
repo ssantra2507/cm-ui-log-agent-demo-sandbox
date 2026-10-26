@@ -312,7 +312,7 @@
       <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
         <div class="col px-0 pb-1">
           <div class="body-lg--bold mb-0 review-comments" [class.required]="commentsDetails?.isMandatory">
-            {{ commentsDetails.label ? commentsDetails.label : 'Review Comments' }}
+            {{ commentsDetails?.label || 'Review Comments' }}
           </div>
         </div>
         <div class="col-auto pe-0 pb-1 popout-section">
