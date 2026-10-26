@@ -57,12 +57,15 @@ export const ALL_TYPES_KEY = SMARTRACK_ALL_TYPES_KEY;
 export const ALL_STATUSES_KEY = SMARTRACK_ALL_STATUSES_KEY;
 export const WORKLIST_RULE_STATUS_FILTER_OPTIONS = SMARTRACK_STATUS_FILTER_OPTIONS;
 
-/** The Type filter's radio buttons, hard-coded per US 1776379 ("W = Worklist, F = Focus, P = Patient Tracking"). */
+/**
+ * The Type filter's radio buttons, keys hard-coded per US 1776379 ("W = Worklist, F = Focus, P = Patient Tracking");
+ * the text matches the Type column's wording (`ruleTypeText`).
+ */
 export const WORKLIST_RULE_TYPE_FILTER_OPTIONS: ISymplRadioGroupOption[] = [
   { key: ALL_TYPES_KEY, text: 'All types' },
-  { key: 'W', text: 'Worklist' },
-  { key: 'F', text: 'Focus' },
-  { key: 'P', text: 'Patient Tracking' },
+  { key: 'W', text: 'Worklist rule' },
+  { key: 'F', text: 'Focus rule' },
+  { key: 'P', text: 'Patient tracking list' },
 ];
 
 export const NO_WORKLIST_RULE_FILTERS: WorklistRuleListFilters = { type: '', status: '' };
@@ -185,11 +188,11 @@ export const ruleTypeText = (value: unknown): string => {
  * The `AutocompleteWL` flag as Yes / No. IRIS leaves the flag blank on a rule never saved with the box ticked, so a
  * blank on a Worklist rule is No (the editor reads it the same way, `!!rule.AutocompleteWL`). Focus / Patient Tracking
  * rules have no such setting (`showAutoComplete: isWorklist`) and always show a dash, even when the lookup sends a
- * flag for them. Anything else shows verbatim.
+ * flag for them — as does a blank or unknown type, since the setting only exists on Worklist rules. Any other flag
+ * value on a Worklist rule shows verbatim.
  */
 export const autoCompleteText = (value: unknown, type?: unknown): string => {
-  const ruleType = `${type ?? ''}`.trim().toLowerCase();
-  if (ruleType && ruleType !== 'worklist') {
+  if (`${type ?? ''}`.trim().toLowerCase() !== 'worklist') {
     return '—';
   }
   const text = `${value ?? ''}`.trim();
@@ -200,10 +203,7 @@ export const autoCompleteText = (value: unknown, type?: unknown): string => {
   if (['0', 'n', 'no', 'false'].includes(flag)) {
     return 'No';
   }
-  if (!text) {
-    return ruleType === 'worklist' ? 'No' : '—';
-  }
-  return text;
+  return text || 'No';
 };
 
 /** The landing columns: Name, Code, Type, Assignee, Monitoring, Auto-complete, Status, Last Modified (US 1776379 response + the assignee filter's column). */

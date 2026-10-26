@@ -62,7 +62,7 @@ describe('worklist-rule-definition-listing', () => {
 
   it('hard-codes the Type filter keys W / F / P (US 1776379)', () => {
     expect(WORKLIST_RULE_TYPE_FILTER_OPTIONS.map((o) => o.key)).toEqual(['all', 'W', 'F', 'P']);
-    expect(WORKLIST_RULE_TYPE_FILTER_OPTIONS.map((o) => o.text)).toEqual(['All types', 'Worklist', 'Focus', 'Patient Tracking']);
+    expect(WORKLIST_RULE_TYPE_FILTER_OPTIONS.map((o) => o.text)).toEqual(['All types', 'Worklist rule', 'Focus rule', 'Patient tracking list']);
   });
 
   it('shows Name, Code, Type, Assignee, Monitoring, Auto-complete, Status, Last Modified (the Assignee column rides the assignee filter)', () => {
@@ -91,10 +91,20 @@ describe('worklist-rule-definition-listing', () => {
   });
 
   describe('Auto-complete column', () => {
-    it('words the AutocompleteWL flag as Yes / No', () => {
-      expect(['1', 'Y', 'Yes', 'true'].map((v) => autoCompleteText(v))).toEqual(['Yes', 'Yes', 'Yes', 'Yes']);
-      expect(['0', 'N', 'No', 'false'].map((v) => autoCompleteText(v))).toEqual(['No', 'No', 'No', 'No']);
-      expect(autoCompleteText('Other')).toBe('Other');
+    it('words the AutocompleteWL flag as Yes / No on a Worklist rule', () => {
+      expect(['1', 'Y', 'Yes', 'true'].map((v) => autoCompleteText(v, 'Worklist'))).toEqual(['Yes', 'Yes', 'Yes', 'Yes']);
+      expect(['0', 'N', 'No', 'false'].map((v) => autoCompleteText(v, 'Worklist'))).toEqual(['No', 'No', 'No', 'No']);
+      expect(autoCompleteText('Other', 'Worklist')).toBe('Other');
+    });
+
+    it('a blank or unknown type shows a dash whatever the flag (the setting only exists on Worklist rules)', () => {
+      const column = WORKLIST_RULE_LIST_COLUMNS.find((c) => c.field === 'AutoComplete');
+      for (const flag of ['', 'No', 'Yes', '1']) {
+        expect(column?.value?.({ Type: '', AutoComplete: flag })).withContext(`blank type, ${flag}`).toBe('—');
+        expect(column?.value?.({ AutoComplete: flag })).withContext(`no type, ${flag}`).toBe('—');
+        expect(column?.value?.({ Type: 'Something Else', AutoComplete: flag })).withContext(`unknown type, ${flag}`).toBe('—');
+      }
+      expect(autoCompleteText('Yes')).toBe('—');
     });
 
     it('a blank flag is No on a Worklist rule (box never ticked), a dash on Focus / Patient Tracking (no such setting)', () => {
@@ -118,7 +128,10 @@ describe('worklist-rule-definition-listing', () => {
 
     it('maps the header however the lookup spells it', () => {
       for (const header of ['Auto Complete', 'AutoComplete', 'Auto-complete', 'AutocompleteWL']) {
-        const response = { ColumnHeaders: ['Name', header], Results: { Dict: [{ OID: '1', Name: 'R1', [header]: '1' }] } } as unknown as DictLookupResults;
+        const response = {
+          ColumnHeaders: ['Name', 'Type', header],
+          Results: { Dict: [{ OID: '1', Name: 'R1', Type: 'Worklist', [header]: '1' }] },
+        } as unknown as DictLookupResults;
         const [row] = toWorklistRuleRows(response);
         expect(row.AutoComplete).withContext(header).toBe('1');
         expect(WORKLIST_RULE_LIST_COLUMNS.find((c) => c.field === 'AutoComplete')?.value?.(row)).withContext(header).toBe('Yes');
