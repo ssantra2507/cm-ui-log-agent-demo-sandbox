@@ -2338,7 +2338,7 @@ export class DocumentDefinitionEditorComponent
   // Protection (U-4, legacy HandleProtection / SaveProtection)
   // -------------------------------------------------------------------------------------------------------------
 
-  /** `HandleProtection` (`ReporTrack.vb:7458-7485`): confirm, try the stored password silently, then prompt. */
+  /** `HandleProtection` (`ReporTrack.vb:7458-7485`): confirm, then prompt — legacy clears the stored password first (`:7466-7468`), so unlocking always asks. */
   private async ensureEditable(): Promise<boolean> {
     if (this.readOnly()) {
       return false;
@@ -2349,12 +2349,18 @@ export class DocumentDefinitionEditorComponent
     const yes = await new Promise<boolean>((resolve) =>
       this.showEditorMessage(UNPROTECT_PROMPT, [this.noButton(), this.yesButton()], (value) => resolve(value === 'Yes'))
     );
-    if (!yes) {
-      return false;
+    return yes && (await this.promptUnprotect());
+  }
+
+  /** Unprotect — the strip's explicit form of `HandleProtection`: no "Remove protection?" confirm, straight to the password. */
+  async unprotectDocument(): Promise<void> {
+    if (!this.readOnly() && this.bridge.isProtected()) {
+      await this.promptUnprotect();
     }
-    if (this.theData?.ProtectPassword && (await this.tryUnprotect(this.theData.ProtectPassword))) {
-      return true;
-    }
+  }
+
+  /** `GetProtectionPassword` loop (`MWord.vb:2379-2392`): prompt until the password unprotects; cancel stops. */
+  private async promptUnprotect(): Promise<boolean> {
     let errorText = '';
     for (;;) {
       const password = await this.askPassword('Password Entry', 'Enter Password:', errorText);
@@ -2393,13 +2399,46 @@ export class DocumentDefinitionEditorComponent
     });
   }
 
-  /** `SaveProtection` (`ReporTrack.vb:7435-7457`): protected → password onto the definition, else both cleared. */
+  /** Check-only — never unprotects. A body the page cannot check (no hash, or no reply) is `unverified`. */
+  private async checkProtectPassword(password: string): Promise<'valid' | 'invalid' | 'unverified'> {
+    try {
+      const reply = await this.bridge.request('rtd:checkProtectionPassword', { password }, 5000);
+      if (reply.verifiable === false || typeof reply.valid !== 'boolean') {
+        return 'unverified';
+      }
+      return reply.valid ? 'valid' : 'invalid';
+    } catch {
+      return 'unverified';
+    }
+  }
+
+  /**
+   * `SaveProtection` (`ReporTrack.vb:7435-7457`) → `GetProtectionPassword` (`MWord.vb:2361-2392`): the stored password
+   * silently, else prompt until it verifies; protected → password onto the definition, else both cleared.
+   * A password that cannot be verified blocks the save.
+   */
   private async resolveProtection(report: ReporTrackReport): Promise<ReporTrackReport | null> {
     if (!this.bridge.isProtected()) {
       return { ...report, IsProtected: false, ProtectPassword: '' };
     }
-    const password = await this.askPassword('Password Entry', SAVE_PASSWORD_PROMPT);
-    return password === null ? null : { ...report, IsProtected: true, ProtectPassword: password };
+    let password = report.ProtectPassword ?? '';
+    let errorText = '';
+    for (;;) {
+      const result = await this.checkProtectPassword(password);
+      if (result === 'valid') {
+        return { ...report, IsProtected: true, ProtectPassword: password };
+      }
+      if (result === 'unverified') {
+        this.toastService.ErrorToast('Cannot Save Document Definition', 'The protection password of this document cannot be verified.');
+        return null;
+      }
+      const entered = await this.askPassword('Password Entry', SAVE_PASSWORD_PROMPT, errorText);
+      if (entered === null) {
+        return null;
+      }
+      password = entered;
+      errorText = 'Password is not correct.';
+    }
   }
 
   // -------------------------------------------------------------------------------------------------------------

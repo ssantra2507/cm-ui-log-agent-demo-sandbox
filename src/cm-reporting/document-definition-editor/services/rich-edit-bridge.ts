@@ -21,6 +21,9 @@ export interface RtdReply {
   docxBase64?: string;
   dirty?: boolean;
   isProtected?: boolean;
+  /** `rtd:protectionPassword`: the password matches / the body carries a hash the page can check. */
+  valid?: boolean;
+  verifiable?: boolean;
   reason?: string;
   hits?: MergeFieldHit[];
   inHeaderFooter?: boolean;

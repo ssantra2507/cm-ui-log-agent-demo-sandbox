@@ -3634,22 +3634,14 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
         expect(modalService.show).toHaveBeenCalledTimes(1);
       }));
 
-      it('the stored password unprotects silently and the dialog opens', fakeAsync(() => {
+      it('prompts even with a stored password (legacy clears it) and the dialog opens', fakeAsync(() => {
         component['theData'] = { ...component['theData'], ProtectPassword: 'good' };
-        scripted(messageStep('Yes'), { content: { applied: new Subject() } });
-        settle(component.openLabelOptions());
-        expect(modalService.show).toHaveBeenCalledTimes(2);
-        expect(bridge.request).toHaveBeenCalledWith('rtd:unprotect', { password: 'good' });
-        expect(component['theForm'].dirty).toBeTrue();
-      }));
-
-      it('a wrong stored password falls through to the prompt', fakeAsync(() => {
-        component['theData'] = { ...component['theData'], ProtectPassword: 'stale' };
         scripted(messageStep('Yes'), passwordStep('good'), { content: { applied: new Subject() } });
         settle(component.openLabelOptions());
         expect(modalService.show).toHaveBeenCalledTimes(3);
         expect(initialStateOf(1)['title']).toBe('Password Entry');
         expect(initialStateOf(1)['errorText']).toBe('');
+        expect(component['theForm'].dirty).toBeTrue();
       }));
 
       it('retries after a wrong password and shows the error text', fakeAsync(() => {
@@ -3673,6 +3665,23 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
         expect(initialStateOf(2)['errorText']).toBe('Password is not correct.');
       }));
 
+      it('Unprotect goes straight to the password (no confirm) and unprotects', fakeAsync(() => {
+        scripted(passwordStep('bad'), passwordStep('good'));
+        settle(component.unprotectDocument());
+        expect(modalService.show).toHaveBeenCalledTimes(2);
+        expect(initialStateOf(0)['title']).toBe('Password Entry');
+        expect(initialStateOf(1)['errorText']).toBe('Password is not correct.');
+        expect(bridge.request).toHaveBeenCalledWith('rtd:unprotect', { password: 'good' });
+        expect(component['theForm'].dirty).toBeTrue();
+      }));
+
+      it('Unprotect does nothing when the document is not protected', fakeAsync(() => {
+        bridge.isProtected.set(false);
+        settle(component.unprotectDocument());
+        expect(modalService.show).not.toHaveBeenCalled();
+        expect(bridge.request).not.toHaveBeenCalled();
+      }));
+
       it('openEnvelopeOptions shares the same guard', fakeAsync(() => {
         scripted(messageStep('No'));
         settle(component.openEnvelopeOptions());
@@ -3683,8 +3692,10 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     describe('saving a protected document', () => {
       beforeEach(() => {
         spyOn(component, 'afterSuccessfulSave');
-        bridge.request.and.callFake(async (type: string) =>
-          type === 'rtd:getBody'
+        bridge.request.and.callFake(async (type: string, payload?: { password?: string }) =>
+          type === 'rtd:checkProtectionPassword'
+          ? { type: 'rtd:protectionPassword', v: 1, verifiable: true, valid: payload?.password === 'pw' }
+          : type === 'rtd:getBody'
           ? { type: 'rtd:body', v: 1, docxBase64: 'QUJD' }
           : type === 'rtd:findMergeFields'
             ? { type: 'rtd:found', v: 1, hits: [{ subDocument: 'body', count: 1, excerpt: '', index: 0 }] }

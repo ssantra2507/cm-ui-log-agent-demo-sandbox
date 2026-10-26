@@ -218,6 +218,7 @@
             [fieldsOpen]="fieldsOpen()"
             [fullScreen]="fullScreen()"
             [editorReady]="editorReady()"
+            [isProtected]="bridge.isProtected()"
             (orderBy)="openOrderBy()"
             (headerFooter)="openHeaderFooter()"
             (prompts)="onPromptsClicked()"
@@ -227,6 +228,7 @@
             (labelOptions)="openLabelOptions()"
             (envelopeOptions)="openEnvelopeOptions()"
             (protect)="protectDocument()"
+            (unprotect)="unprotectDocument()"
             (toggleFullScreen)="toggleFullScreen()"
           ></cm-app-dde-editor-strip>
           <!-- Fields opens inline beside the body (DDP:942-1065), not in the page rail; still one panel at a time (CF-033). -->
