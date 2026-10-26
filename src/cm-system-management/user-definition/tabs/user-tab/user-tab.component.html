@@ -36,7 +36,7 @@
         <span class="text-invalid pt-1">{{ validationError(theForm.get('EMailAddress'), 'E-mail Address') }}</span>
         }
       </div>
-      @if (isNetworkAuthEnabled) {
+      @if (!isNetworkAuthEnabled) {
       <div class="col-md-3 form-icon-wrapper">
         <label for="networkId" class="pb-1">Network ID</label>
         <div class="position-relative">
