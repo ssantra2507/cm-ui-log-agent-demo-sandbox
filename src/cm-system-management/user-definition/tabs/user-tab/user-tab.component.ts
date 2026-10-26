@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Input, ViewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Input, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { TypeaheadModule, TypeaheadMatch } from 'ngx-bootstrap/typeahead';
-import { Observable, of } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import { Observable, ReplaySubject, of } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { UserDefinitionLookup, UserDefinitionLookupItem, UserDefnRecord } from 'src/cm-model/user-definition';
@@ -43,7 +43,7 @@ import { AccessGridComponent } from '../../shared-components/access-grid/access-
   imports: [CommonModule, FormsModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule, TypeaheadModule, AccessGridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRecord> {
+export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRecord> implements OnInit {
   readonly testIds = UserDefinitionTestIds.userTab;
   private userDefinitionService = inject(UserDefinitionService);
 
@@ -74,11 +74,56 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
   /** Selected dashboard OIDs - reactive signal from parent for OnPush change detection. Used in BOTH contexts. */
   @Input() selectedDashboardOIDs: number[] = [];
 
-  /** Network users Observable for typeahead - calls the LDAP lookup via UserDefinition endpoint */
+  /**
+   * Network users stream for the typeahead, bound ONCE to the template and never reassigned. ngx-bootstrap's
+   * typeahead directive re-evaluates its `[typeahead]` binding on its own cadence (independent of our
+   * debounce) every time the bound value changes, so reassigning this property per keystroke made it
+   * resubscribe to a stale/previous cold Observable — causing duplicate calls and calls whose `search` was
+   * still the previous (often empty) term. Deriving it from `networkUserSearch$` via `switchMap` keeps a
+   * single long-lived, debounced pipeline: every emission cancels any in-flight request for the prior term.
+   */
   protected networkUsers$: Observable<UserDefinitionLookupItem[]>;
 
-  /** Cached list of valid network users for validation on blur */
+  /** Cached list of valid network users for validation on blur - always the most recently fetched page */
   private validNetworkUsers: UserDefinitionLookupItem[] = [];
+
+  /**
+   * Debounced keystroke search. At a large-AD-population site the full `NetworkUsers` lookup can run
+   * into the tens of thousands of rows, so filtering happens server-side per typed term (same shape as
+   * `cpms-mapping.component.ts`'s `facilitySearch$`) rather than caching everything on focus and scanning
+   * it in JS on every keystroke.
+   *
+   * ReplaySubject(1), not Subject: ngx-bootstrap's typeahead directive only subscribes to `networkUsers$`
+   * lazily, from its own deferred (`setTimeout`) focus handling. On the very first focus our synchronous
+   * `next('')` below would otherwise fire before that subscription exists and be lost silently, leaving
+   * the dropdown empty until a second focus. Replaying the last term means a late subscriber still
+   * receives it.
+   */
+  private readonly networkUserSearch$ = new ReplaySubject<string>(1);
+
+  ngOnInit(): void {
+    super.ngOnInit();
+    this.networkUsers$ = this.networkUserSearch$.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap((searchTerm) =>
+        this.userDefinitionService.getLookup(UserDefinitionLookup.NetworkUsers, searchTerm).pipe(
+          catchError(() => of([]))
+        )
+      ),
+      // Cache the results for validation on blur
+      tap((users) => {
+        this.validNetworkUsers = users;
+      }),
+      // refCount: true (not plain shareReplay(1)) - the typeahead directive drops and re-establishes its
+      // subscription on every focus/keystroke cycle. With a persistent buffer, re-subscribing after a blur
+      // instantly replayed the PREVIOUS search's stale results (e.g. a typed "Type2" list) before the new
+      // focus search resolved, producing a visible flash of stale data. refCount: true discards the buffer
+      // once subscribers drop to zero, so a later re-subscription re-runs the pipeline from the latest
+      // pushed term instead of replaying a stale cached list.
+      shareReplay({ bufferSize: 1, refCount: true })
+    );
+  }
 
   /** Flag to show "No results found" message when typeahead search returns empty */
   protected noNetworkUserResult = false;
@@ -97,39 +142,29 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
   }
 
   /**
-   * Handles Network ID search input - called by typeahead on user input
-   * Filters by "contains" logic on both Name and Code fields
+   * Handles Network ID search input - called by typeahead on user input.
+   * Pushes the typed term onto the debounced `networkUserSearch$` pipeline instead of filtering an
+   * already-cached list, so matching happens server-side (LDAP/AD can hold 35k+ users).
    */
   protected onNetworkUserSearch(event: Event): void {
-    const searchTerm = ((event.target as HTMLInputElement)?.value || '').toLowerCase();
+    const searchTerm = (event.target as HTMLInputElement)?.value || '';
 
     // Reset no results flag when user types
     this.noNetworkUserResult = false;
 
-    // Filter the cached users by searching both Name and Code with "contains" logic
-    this.networkUsers$ = of(this.validNetworkUsers.filter(user =>
-      user.Name.toLowerCase().includes(searchTerm) ||
-      user.Code.toLowerCase().includes(searchTerm)
-    ));
+    this.networkUserSearch$.next(searchTerm);
   }
 
   /**
-   * Handles Network ID field focus - loads all network users to show as dropdown options
-   * This makes it behave like a dropdown select showing all available options
+   * Handles Network ID field focus - loads the first page of network users to show as dropdown options.
+   * This makes it behave like a dropdown select showing available options, capped server-side
+   * (`UserDefinitionController.GetLookup`'s `NetworkUsers` branch) rather than the whole directory.
    */
   protected onNetworkUserFocus(): void {
     // Reset no results flag on focus
     this.noNetworkUserResult = false;
 
-    // Load all network users when field is focused (empty search = all results)
-    // This triggers the typeahead dropdown to open immediately
-    this.networkUsers$ = this.userDefinitionService.getLookup(UserDefinitionLookup.NetworkUsers, '').pipe(
-      catchError(() => of([])),
-      // Cache the results for validation on blur
-      tap(users => {
-        this.validNetworkUsers = users;
-      })
-    );
+    this.networkUserSearch$.next('');
   }
 
   /**
