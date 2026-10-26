@@ -168,6 +168,7 @@
             <label class="idsb-section-heading pb-0 pt-0" for="idsbNotes">Notes</label>
             <cm-comment
               id="idsbNotes"
+              class="idsb-notes"
               formControlName="Notes"
               [secure]="false"
               [override]="false"
@@ -388,6 +389,7 @@
             <!-- CF-006: the SMARTRACKRULES.INSTRUCTIONS secure-comment flag + ESCM override; CF-014: viewonly / inquire. -->
             <cm-comment
               id="wrdInstructions"
+              class="idsb-notes"
               formControlName="Instructions"
               [secure]="w.secureInstructions"
               [override]="w.secureOverride"
@@ -407,6 +409,7 @@
           <!-- D-15 / T-4: not secured, exactly as the Indicator Definition Settings Notes. -->
           <cm-comment
             id="wrdNotes"
+            class="idsb-notes"
             formControlName="Notes"
             [secure]="false"
             [override]="false"

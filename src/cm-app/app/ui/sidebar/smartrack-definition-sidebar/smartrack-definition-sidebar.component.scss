@@ -86,7 +86,22 @@
   }
 }
 
-:host ::ng-deep #idsbNotes textarea {
+:host ::ng-deep sympl-check-box .sympl-checkbox {
+  align-items: center;
+}
+
+:host ::ng-deep sympl-check-box .sympl-checkbox__label {
+  padding-top: 0;
+}
+
+:host ::ng-deep sympl-check-box .sympl-checkbox--hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin-right: 0 !important;
+}
+
+:host ::ng-deep .idsb-notes textarea {
   height: 8.5rem;
   min-height: 8.5rem;
   max-height: 8.5rem;
@@ -95,7 +110,7 @@
 }
 
 // Positioned, cm-comment's anchor paints over the fixed form footer's top border.
-:host ::ng-deep #idsbNotes .anchor {
+:host ::ng-deep .idsb-notes .anchor {
   position: static;
 }
 

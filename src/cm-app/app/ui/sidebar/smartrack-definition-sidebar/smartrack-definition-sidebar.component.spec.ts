@@ -613,6 +613,52 @@ describe('SmarTrackDefinitionSidebarComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="worklist-rule-notes"]')).not.toBeNull();
   });
 
+  it('gives the worklist Instructions and Notes the same box as the Indicator Notes', () => {
+    details$.next(settingsDetails());
+    render();
+    expect(query('indicator-definition-settings-notes').classList).toContain('idsb-notes');
+
+    const form = new FormGroup({
+      AccessFunction: new FormControl(null),
+      ReferenceDate: new FormControl(null),
+      FollowupDays: new FormControl(''),
+      FollowupAttribute: new FormControl(''),
+      SampleRate: new FormControl('100'),
+      AllowRemove: new FormControl(true),
+      AppearMoreThanOnce: new FormControl(false),
+      AutoComplete: new FormControl(false),
+      Instructions: new FormControl(''),
+      Notes: new FormControl(''),
+    });
+    const settings = {
+      form,
+      functionCode: 'STDW',
+      readOnly: false,
+      showErrors: false,
+      revealTick: 0,
+      showAccessFunction: false,
+      showReferenceDate: false,
+      showFollowup: false,
+      followupAttributeOptions: [],
+      followupAttribute: '',
+      showAutoComplete: false,
+      showInstructions: true,
+      secureInstructions: false,
+      secureOverride: false,
+      notesMaxLength: 32500,
+      instructionsMaxLength: 32500,
+    };
+    details$.next({ view: 'worklist-settings', title: 'Settings', settings } as any);
+    render();
+
+    for (const testId of ['worklist-rule-instructions', 'worklist-rule-notes']) {
+      const box = query(testId) as any;
+      expect(box.classList).toContain('idsb-notes');
+      expect(box.commentRows).toBe(4);
+      expect(box.getAttribute('commentsCSS') ?? box.commentsCSS).toBe('form-control');
+    }
+  });
+
   it('stops listening on destroy', () => {
     fixture.destroy();
     details$.next(summaryDetails);
