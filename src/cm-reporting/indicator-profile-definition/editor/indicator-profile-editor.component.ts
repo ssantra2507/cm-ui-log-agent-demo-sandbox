@@ -190,6 +190,10 @@ export class IndicatorProfileEditorComponent
 
   /** Only present while `openPanel() === 'crosstab-list'` — used to check its local free-text error state on close. */
   @ViewChild(CrosstabGridComponent) private crosstabGrid?: CrosstabGridComponent;
+  /** Only present while `openPanel() === 'settings'` — used to check its inline error state on toggle (AB#1783045). */
+  @ViewChild(SettingsPanelComponent) private settingsPanel?: SettingsPanelComponent;
+  /** Only present while `openPanel() === 'properties'` — used to check its inline error state on toggle (AB#1783045). */
+  @ViewChild(DisplayPropertiesPanelComponent) private displayPropertiesPanel?: DisplayPropertiesPanelComponent;
 
   protected readonly readOnly = signal(false);
   /**
@@ -1376,11 +1380,16 @@ export class IndicatorProfileEditorComponent
   // Panels
   // ---------------------------------------------------------------------------
 
+  /** The Settings toolbar button toggles the panel — but must not close it over an unresolved inline
+   *  error (AB#1783045), same gate as the panel's own header X ({@link SettingsPanelComponent.onClose}). */
   protected toggleSettings(): void {
     if (!this.headerConfirmed()) {
       return;
     }
     if (this.openPanel() === 'settings') {
+      if (this.settingsPanel?.hasErrors()) {
+        return;
+      }
       this.closePanel();
       return;
     }
@@ -1388,13 +1397,18 @@ export class IndicatorProfileEditorComponent
     this.openPanel.set('settings');
   }
 
-  /** Row click on an indicator — opens its Display properties. Clicking the same row again closes it. */
+  /** Row click on an indicator — opens its Display properties. Clicking the same row again closes it, unless
+   *  that panel has an unresolved inline error (AB#1783045), same gate as its own header X
+   *  ({@link DisplayPropertiesPanelComponent.onClose}). */
   protected openDisplayProperties(index: number): void {
     const row = this.indicators.at(index) as UntypedFormGroup;
     if (!row) {
       return;
     }
     if (this.openPanel() === 'properties' && this.panelRow() === row) {
+      if (this.displayPropertiesPanel?.hasErrors()) {
+        return;
+      }
       this.closePanel();
       return;
     }
@@ -1410,7 +1424,8 @@ export class IndicatorProfileEditorComponent
    */
   protected openCrosstabVariablesList(): void {
     if (this.openPanel() === 'crosstab-list') {
-      this.closePanel();
+      // Same gate as the panel's own header X ({@link closeCrosstabList}) — AB#1783045.
+      this.closeCrosstabList();
       return;
     }
     this.panelRow.set(null);

@@ -176,5 +176,24 @@ describe('rule-indicator-processing validation (T12)', () => {
       expect(validateSelection([{ spec: PROCESS_GRIDS.Worklists[0], rows: [] }])).toEqual({ ok: true });
       expect(validateSelection([{ spec: PROCESS_GRIDS.Worklists[0], rows: [row('09/01/2026', '09/30/2026')] }])).toEqual({ ok: true });
     });
+
+    it('reports the term column mandatory when a row was added, then cleared back to empty (AB — Process/Modify/Delete Confirm must not bypass this)', () => {
+      const noTerm = { ...row('09/01/2026', '09/30/2026'), term: { OID: 0, Code: '', Name: '' } };
+      expect(validateSelection([{ spec: PROCESS_GRIDS.Worklists[0], rows: [noTerm] }])).toEqual({
+        ok: false,
+        reason: 'mandatory',
+        field: PROCESS_GRIDS.Worklists[0].termLabel,
+        gridIndex: 0,
+        rowIndex: 0,
+        control: 'term',
+      });
+    });
+
+    it('checks the term column even on a `none`-kind grid (Delete Entries has no date/Months Back cells)', () => {
+      const noTerm = { term: { OID: 0, Code: '', Name: '' }, start: '', end: '', monthsBack: '' };
+      expect(validateSelection([{ spec: { kind: 'none', termLabel: 'Worklists', startLabel: '', endLabel: '' }, rows: [noTerm] }])).toEqual(
+        jasmine.objectContaining({ ok: false, reason: 'mandatory', field: 'Worklists', control: 'term' })
+      );
+    });
   });
 });

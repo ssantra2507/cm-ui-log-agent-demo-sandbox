@@ -78,7 +78,3 @@ input[type=radio]:checked {
   background: radial-gradient(circle,var(--alloy-alias-color-text-primary-default) 40%,var(--alloy-alias-color-background-light) 50%);
   border-color: var(--alloy-alias-color-text-primary-default);
 }
-
-input[type=radio]:checked + .form-check-label {
-  font-weight: 700;
-}

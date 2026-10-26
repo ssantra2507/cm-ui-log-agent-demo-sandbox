@@ -23,11 +23,10 @@ describe('RipTermGridComponent', () => {
     lookupTitle: 'Worklist Rules',
   });
 
-  const setUp = (gridSpec: TermGridSpec, rows: TermRowArray, readOnly = false, editableTerm = true): void => {
+  const setUp = (gridSpec: TermGridSpec, rows: TermRowArray, readOnly = false): void => {
     fixture.componentRef.setInput('spec', gridSpec);
     fixture.componentRef.setInput('rows', rows);
     fixture.componentRef.setInput('readOnly', readOnly);
-    fixture.componentRef.setInput('editableTerm', editableTerm);
     // Flushes the constructor's toObservable(rows) effect, so it actually subscribes to THIS array's
     // valueChanges/statusChanges before a test pushes/edits a row.
     fixture.detectChanges();
@@ -78,11 +77,10 @@ describe('RipTermGridComponent', () => {
     });
 
     it('controls() reflects the current rows and bumps on a push', () => {
-      // Starts empty: a non-empty rows() input with editableTerm() true would render a real
-      // cm-dictionarylocal per row on the setUp() detectChanges() below, which this spec does not
-      // provide the deep DI for (DictionaryService/AuthenticationService/etc.) — rows pushed
-      // afterwards are read only through the signal, never re-rendered (OnPush, no further
-      // detectChanges() call), so they stay safe to push.
+      // Starts empty: a non-empty rows() input would render a real cm-dictionarylocal per row on the
+      // setUp() detectChanges() below, which this spec does not provide the deep DI for
+      // (DictionaryService/AuthenticationService/etc.) — rows pushed afterwards are read only through
+      // the signal, never re-rendered (OnPush, no further detectChanges() call), so they stay safe to push.
       const rows = buildTermArray(cv, 'none', []);
       setUp(spec('none'), rows);
       expect(component.controls().length).toBe(0);

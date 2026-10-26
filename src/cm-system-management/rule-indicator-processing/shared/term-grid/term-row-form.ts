@@ -17,8 +17,8 @@ export type TermRowArray = FormArray<TermRowGroup>;
 /**
  * Builds one row. Validators follow the grid kind — every cell is mandatory (legacy `.resx` piece 19):
  * - `term`: `cv.dictionaryRequiredValidator()` on every kind, including `none` (Delete) — the dictionary
- *   lookup column is mandatory on every legacy grid alike; harmless on Delete, where the term is still
- *   only ever populated via `+ Add` and the grid's own term cell isn't rendered as an editable lookup.
+ *   lookup column is mandatory on every legacy grid alike, and every grid's term cell (Delete included)
+ *   is its own editable `cm-dictionarylocal` lookup, not just a `+ Add` destination.
  * - `date`: `required` + `dateSyntaxValidator()`; `month`: `required` + `monthYearValidator()` (D-25,
  *   codebase standard), plus the row-level legacy date-order validator.
  * - `monthsBack`: `required` + non-negative integer, no upper bound (BR-12 — legacy's rule name is
