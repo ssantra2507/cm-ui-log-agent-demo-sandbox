@@ -4927,6 +4927,16 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(editorService.save).not.toHaveBeenCalled();
     }));
 
+    it('AB#1786237: centers the Save Document As dialog in the viewport', fakeAsync(() => {
+      confirmDoc();
+      named();
+      void component.saveAs();
+      settle();
+      expect((modalService.show.calls.mostRecent().args[1] as { class: string }).class).toBe(
+        'modal-dialog-centered report-definition-save-as-dialog'
+      );
+    }));
+
     it('AB#1785311: opens Save Document As without the >20-character view warning', fakeAsync(() => {
       confirmDoc();
       named();

@@ -236,7 +236,8 @@ modal-container .document-details {
 .dde-label-information-dialog .modal-content,
 .dde-envelope-options-dialog .modal-content,
 .dde-user-prompts-dialog .modal-content,
-.dde-prompt-usage-dialog .modal-content {
+.dde-prompt-usage-dialog .modal-content,
+.report-definition-save-as-dialog .modal-content {
   min-height: auto;
 }
 
@@ -515,6 +516,25 @@ cm-core-grid-comment {
 
 // Layout settings: content height capped at 80vh until user resizes (resize writes inline height), then body fills it.
 .rde-layout-settings-dialog .modal-content {
+  display: flex;
+  flex-direction: column;
+  min-height: unset;
+  max-height: 100vh;
+  overflow: hidden;
+
+  // Matches a bare `height` declaration only, not `min-height`/`max-height`/`line-height`.
+  &:not([style^='height']):not([style*=' height']):not([style*=';height']) {
+    max-height: 80vh;
+  }
+}
+
+// Document list popup (document viewer): same pattern as Layout settings above. The dialog itself is
+// sized so `margin: auto` centers it; content capped at 80vh until the user resizes, then the body fills it.
+.modal-dialog.document-list-modal {
+  max-width: min(55rem, calc(100vw - 2rem));
+}
+
+.document-list-modal .modal-content {
   display: flex;
   flex-direction: column;
   min-height: unset;

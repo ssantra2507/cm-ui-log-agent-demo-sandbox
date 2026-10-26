@@ -14,8 +14,9 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { Configuration } from 'projects/cm-midas-api/configuration';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
@@ -129,6 +130,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   outputOption: string | null;
   private reportingService = inject(ReportingService);
   private titleService = inject(Title);
+  /** For `downloadMergedPdf()` — see the comment there for why the generated client is bypassed. */
+  private httpClient = inject(HttpClient);
+  private configuration = inject(Configuration, { optional: true });
   /** Report FriendlyName — legacy preview/chooser captions use it before the report name (WordDocumentPreview.vb:987-1008). */
   friendlyName: string | null = null;
   private compileDataStorageKey: string | null;
@@ -838,7 +842,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             return;
           }
           const chooserRef = this.modalService.show(DocumentListPopupComponent, {
-            class: 'document-list-modal',
+            class: 'modal-dialog-centered document-list-modal',
             backdrop: true,
             keyboard: true,
             initialState: {
@@ -1147,7 +1151,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
       // OPEN POPUP WITH FILTERED DOCUMENTS
       this.popupRef = this.modalService.show(DocumentListPopupComponent, {
-        class: 'document-list-modal',
+        class: 'modal-dialog-centered document-list-modal',
         backdrop: true,
         keyboard: true,
         initialState: {
@@ -1369,7 +1373,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         JobId: this.jobID,
       };
 
-      this.reporTrackService.apiReporTrackMergedocxtopdfPost(request).subscribe({
+      // The endpoint returns the merged PDF as a raw binary stream, but the generated
+      // `apiReporTrackMergedocxtopdfPost` has no `responseType: 'blob'` (unlike its sibling blob
+      // endpoints), so Angular tries to JSON-parse the PDF body and the call always errors. Bypassed
+      // with a direct `HttpClient` call instead, same pattern as `CrystalReportFileService.fileGet()`.
+      const url = `${this.configuration?.basePath ?? ''}/api/ReporTrack/mergedocxtopdf`;
+      this.httpClient.post(url, request, { responseType: 'blob' }).subscribe({
         next: (blob) => {
           saveAs(blob, `${this.buildFileName('pdf')}`);
           this.spinner.hide();

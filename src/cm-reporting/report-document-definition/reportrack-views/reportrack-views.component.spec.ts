@@ -7,6 +7,7 @@ import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReporTrackViewRow, ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ReporTrackViewsComponent } from './reportrack-views.component';
+import { ReporTrackViewsTestIds } from './reportrack-views.testids';
 
 describe('ReporTrackViewsComponent', () => {
   let component: ReporTrackViewsComponent;
@@ -272,6 +273,14 @@ describe('ReporTrackViewsComponent', () => {
 
   describe('onDelete', () => {
     const row: ReporTrackViewRow = { oid: 1, name: 'View_1' };
+
+    it('renders the row delete with the same si-trash-2 icon as the Report & Document list', () => {
+      create(makeRows(2));
+      fixture.detectChanges();
+      const buttons = fixture.nativeElement.querySelectorAll(`[data-testid="${ReporTrackViewsTestIds.rowDelete}"]`);
+      expect(buttons.length).toBe(2);
+      buttons.forEach((button: Element) => expect(button.getAttribute('icon')).toBe('si-trash-2'));
+    });
 
     it('does nothing when deletion is not permitted', () => {
       create(makeRows(1), false);

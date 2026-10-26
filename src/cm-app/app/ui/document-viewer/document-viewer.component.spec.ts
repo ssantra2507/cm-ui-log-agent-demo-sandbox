@@ -1,5 +1,6 @@
 import { NO_ERRORS_SCHEMA, ChangeDetectorRef, ElementRef, EventEmitter } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -51,6 +52,12 @@ describe('DocumentViewerComponent', () => {
     show: jasmine.createSpy('show'),
     hide: jasmine.createSpy('hide'),
     getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({})),
+  };
+
+  // `downloadMergedPdf()` bypasses `ReporTrackService.apiReporTrackMergedocxtopdfPost` (it has no
+  // `responseType: 'blob'`) with a direct `HttpClient` call — see the comment on that method.
+  const httpClientMock = {
+    post: jasmine.createSpy('post').and.returnValue(of(new Blob(['pdf']))),
   };
 
   const defaultParamMap = {
@@ -194,10 +201,14 @@ describe('DocumentViewerComponent', () => {
 
     spyOn(fileSaver, 'saveAs');
 
+    httpClientMock.post.calls.reset();
+    httpClientMock.post.and.returnValue(of(new Blob(['pdf'])));
+
     await TestBed.configureTestingModule({
       imports: [DocumentViewerComponent],
       providers: [
         { provide: ChangeDetectorRef, useValue: cdMock },
+        { provide: HttpClient, useValue: httpClientMock },
         // DomSanitizer removed - use real implementation to avoid security validation errors
         { provide: EnvironmentService, useValue: envServiceMock },
         { provide: BsModalService, useValue: modalServiceMock },
@@ -844,6 +855,15 @@ describe('DocumentViewerComponent', () => {
       expect(component.documents[1].id).toBe(2);
     });
 
+    it('should center the download popup in the viewport', () => {
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['A'])));
+      modalServiceMock.show.and.returnValue({ content: { submitClicked: new Subject<number[]>() } });
+
+      component.openDocumentListPopup('Select documents to download as PDF', 'Download selected documents', 'download');
+
+      expect(modalServiceMock.show.calls.mostRecent().args[1].class).toBe('modal-dialog-centered document-list-modal');
+    });
+
     it('should pass the display-field columns and values to the popup', () => {
       const popupModalRef = { content: { submitClicked: new Subject<number[]>() } };
       docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['Smith'])));
@@ -1072,6 +1092,11 @@ describe('DocumentViewerComponent', () => {
       expect(options.initialState.modalData.popupTitle).toBe('Select Document to Display - PC6');
       expect(options.initialState.modalData.selectionMode).toBe('single');
       expect(options.initialState.modalData.helpTopic).toBe('ReporTrack_WordDocumentChoose');
+    });
+
+    it('should center the popup in the viewport', () => {
+      component.openChooseDocument();
+      expect(modalServiceMock.show.calls.mostRecent().args[1].class).toBe('modal-dialog-centered document-list-modal');
     });
 
     it('should prefer the friendly name in the title', () => {
@@ -3257,9 +3282,6 @@ describe('DocumentViewerComponent', () => {
     beforeEach(() => {
       component.files = ['f0', 'f1', 'f2'];
       component.documentName = 'Doc';
-      reportServiceMock.apiReporTrackMergedocxtopdfPost = jasmine
-        .createSpy('apiReporTrackMergedocxtopdfPost')
-        .and.returnValue(of(new Blob(['pdf'])));
     });
 
     it('should call downloadMergedPdf when outputOption is pdf in select mode', fakeAsync(() => {
@@ -3270,11 +3292,11 @@ describe('DocumentViewerComponent', () => {
       component.downloadMultipleDocsSequential([1, 2], 'select');
       tick();
 
-      expect(reportServiceMock.apiReporTrackMergedocxtopdfPost).toHaveBeenCalledWith({
-        FilePaths: ['f0', 'f1'],
-        OutputFileName: 'Doc',
-        JobId: 'job-111',
-      });
+      expect(httpClientMock.post).toHaveBeenCalledWith(
+        jasmine.stringMatching(/\/api\/ReporTrack\/mergedocxtopdf$/),
+        { FilePaths: ['f0', 'f1'], OutputFileName: 'Doc', JobId: 'job-111' },
+        { responseType: 'blob' }
+      );
     }));
 
     it('should call downloadMergedPdf when outputOption is pdf in all mode', fakeAsync(() => {
@@ -3285,11 +3307,11 @@ describe('DocumentViewerComponent', () => {
       component.downloadMultipleDocsSequential(['f0', 'f1', 'f2'], 'all');
       tick();
 
-      expect(reportServiceMock.apiReporTrackMergedocxtopdfPost).toHaveBeenCalledWith({
-        FilePaths: ['f0', 'f1', 'f2'],
-        OutputFileName: 'Doc',
-        JobId: 'job-111',
-      });
+      expect(httpClientMock.post).toHaveBeenCalledWith(
+        jasmine.stringMatching(/\/api\/ReporTrack\/mergedocxtopdf$/),
+        { FilePaths: ['f0', 'f1', 'f2'], OutputFileName: 'Doc', JobId: 'job-111' },
+        { responseType: 'blob' }
+      );
     }));
 
     it('should NOT call downloadMergedPdf when outputOption is not pdf', fakeAsync(() => {
@@ -3299,7 +3321,7 @@ describe('DocumentViewerComponent', () => {
       component.downloadMultipleDocsSequential(['f0'], 'all');
       tick();
 
-      expect(reportServiceMock.apiReporTrackMergedocxtopdfPost).not.toHaveBeenCalled();
+      expect(httpClientMock.post).not.toHaveBeenCalled();
     }));
   });
 
@@ -3307,9 +3329,6 @@ describe('DocumentViewerComponent', () => {
     beforeEach(() => {
       component.documentName = 'TestReport';
       component.jobID = 'job-111';
-      reportServiceMock.apiReporTrackMergedocxtopdfPost = jasmine
-        .createSpy('apiReporTrackMergedocxtopdfPost')
-        .and.returnValue(of(new Blob(['pdf'])));
     });
 
     it('should post success to BroadcastChannel when downloadId is present', fakeAsync(() => {
@@ -3341,7 +3360,7 @@ describe('DocumentViewerComponent', () => {
     }));
 
     it('should handle error and show toast', fakeAsync(() => {
-      reportServiceMock.apiReporTrackMergedocxtopdfPost.and.returnValue(throwError(() => new Error('pdf fail')));
+      httpClientMock.post.and.returnValue(throwError(() => new Error('pdf fail')));
 
       let rejected = false;
       component['downloadMergedPdf'](['f1']).catch(() => (rejected = true));

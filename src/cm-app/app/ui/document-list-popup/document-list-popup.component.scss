@@ -1,14 +1,28 @@
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
 
+// Fill the resizable .modal-content (height capped in cm-core/styles/modal.scss); only the grid scrolls.
+// Encapsulation is None, so the host is matched by element name instead of `:host-context`.
+.document-list-modal cm-app-document-list-popup {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
 #documentListPopupScreen {
   @include padding-marginStyles(padding spaceVal('sm'));
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   box-sizing: border-box;
+  overflow: hidden;
 
   .popup-header {
     @include commonStyles(display flex, align-items start, justify-content space-between);
+    flex-shrink: 0;
     .mainTitle {
       font-size: 1.125rem !important;
       @include typography-content(headingsm, --alloy-alias-color-text-strong);
@@ -24,20 +38,37 @@
   }
 
   .document-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
     width: calc(100% - 0rem) !important;
     margin-top: 0.625rem !important;
     margin-left: 0 !important;
+
+    // `scrollHeight="flex"` grid: the table fills the body and its wrapper scrolls under a fixed header.
+    p-table {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
   }
 
   .document-paging {
+    flex-shrink: 0;
     margin-left: -0.75rem !important;
   }
 
   .bottom-border-align {
+    flex-shrink: 0;
     margin-top: 0.625rem;
   }
 
   .popup-footer {
+    flex-shrink: 0;
     display: flex;
     justify-content: flex-end;
     padding: 0.3rem 0 0 0;
@@ -105,138 +136,8 @@
   }
 }
 
-.modal:has(#documentListPopupScreen),
-.modal.show:has(#documentListPopupScreen) {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 1rem !important;
-  overflow: visible !important;
-  height: auto !important;
-  min-height: 0 !important;
-}
-
-.modal:has(#documentListPopupScreen) .modal-dialog,
-.modal-dialog:has(#documentListPopupScreen) {
-  display: inline-block !important;
-  vertical-align: middle !important;
-  margin: 0 !important;
-  width: 55vw !important;
-  max-width: calc(100% - 2rem) !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: calc(100vh - 2.5rem) !important;
-  overflow: visible !important;
-  transform: none !important;
-}
-
-.modal:has(#documentListPopupScreen) .modal-content {
-  width: auto !important;
-  max-width: 100% !important;
-  height: auto !important;
-  min-height: 0 !important;
-  overflow: visible !important;
-  box-sizing: border-box;
-  left: 0;
-  top: 2.5rem;
-}
-
 #documentListPopupScreen .p-datatable-wrapper,
 #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
-  position: static;
-  max-height: 36rem;
   overflow-y: auto !important;
   overflow-x: hidden;
-  width: auto !important;
-}
-
-body.modal-open {
-  overflow: hidden !important;
-}
-
-/* --- iPad adjustments for Document List Popup --- */
-/* iPad Pro - Portrait */
-@media only screen and (min-device-width: 1024px) and (orientation: portrait) and (-webkit-device-pixel-ratio: 2) {
-  .modal:has(#documentListPopupScreen) .modal-dialog,
-  .modal-dialog:has(#documentListPopupScreen) {
-    margin-top: 9rem !important;
-    width: 85vw !important;
-    max-width: calc(100% - 2rem) !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: calc(100vh - 2.5rem) !important;
-    transform: none !important;
-  }
-  #documentListPopupScreen .p-datatable-wrapper,
-  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
-    position: static;
-    max-height: 38rem;
-    overflow-y: auto !important;
-    overflow-x: hidden;
-    width: auto !important;
-  }
-}
-/* iPad Pro - landscape */
-@media only screen and (max-device-width: 1366px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
-  .modal:has(#documentListPopupScreen) .modal-dialog,
-  .modal-dialog:has(#documentListPopupScreen) {
-    margin-top: 4rem !important;
-    width: 70vw !important;
-    max-width: calc(100% - 2rem) !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: calc(100vh - 2.5rem) !important;
-    transform: none !important;
-  }
-  #documentListPopupScreen .p-datatable-wrapper,
-  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
-    position: static;
-    max-height: 30rem;
-    overflow-y: auto !important;
-    overflow-x: hidden;
-    width: auto !important;
-  }
-}
-
-/* iPad Air - Portrait */
-@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
-  .modal:has(#documentListPopupScreen) .modal-dialog,
-  .modal-dialog:has(#documentListPopupScreen) {
-    margin-top: 7rem !important;
-    width: 85vw !important;
-    max-width: calc(100% - 2rem) !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: calc(100vh - 2.5rem) !important;
-    transform: none !important;
-  }
-  #documentListPopupScreen .p-datatable-wrapper,
-  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
-    position: static;
-    max-height: 38rem;
-    overflow-y: auto !important;
-    overflow-x: hidden;
-    width: auto !important;
-  }
-}
-/* iPad Air - landscape */
-@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
-  .modal:has(#documentListPopupScreen) .modal-dialog,
-  .modal-dialog:has(#documentListPopupScreen) {
-    margin-top: 0 !important;
-    width: 70vw !important;
-    max-width: calc(100% - 2rem) !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: calc(100vh - 2.5rem) !important;
-    transform: none !important;
-  }
-  #documentListPopupScreen .p-datatable-wrapper,
-  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
-    position: static;
-    max-height: 27rem;
-    overflow-y: auto !important;
-    overflow-x: hidden;
-    width: auto !important;
-  }
 }

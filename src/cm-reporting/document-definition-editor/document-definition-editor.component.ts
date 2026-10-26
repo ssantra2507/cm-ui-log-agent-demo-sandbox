@@ -1831,6 +1831,11 @@ export class DocumentDefinitionEditorComponent
       )
     );
     ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe(() => {
+      // A new/edited collection is a field on an ALREADY-loaded tree, so `loadSourceTrees`'s "missing" filter
+      // would skip it; clearing the cache first forces a re-fetch that picks up the collection (`ReporTrack.vb:4532`
+      // re-reads the tree on every open — legacy never caches it across a collection save).
+      this.sourceTrees.set(new Map());
+      this.loadSourceTrees();
       this.loadFormulaLibrary(true);
       this.toastService.successToast('Save Success!', 'Collection Saved Successfully');
     });
@@ -2642,7 +2647,7 @@ export class DocumentDefinitionEditorComponent
           nameLabel: 'Document Name',
           viewNameWarning: false,
         },
-        'report-definition-save-as-dialog'
+        'modal-dialog-centered report-definition-save-as-dialog'
       )
     );
     ref.content?.named?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((newName: string) => {
