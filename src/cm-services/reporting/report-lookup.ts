@@ -22,6 +22,9 @@ const LOOKUP_LEVEL_OVERRIDES: Partial<Record<string, 'Patient' | 'Encounter'>> =
   FPE: 'Patient',
 };
 
+/** Episode resolved from the chosen encounter, no episode picker (`LetterEpisodes.vb:1067-1076`, `SetDataSource.cs:526-531`). */
+const ENCOUNTER_RESOLVED_EPISODES: readonly string[] = ['URE'];
+
 const cmFunctions = new CareManagementFunctions();
 
 /**
@@ -40,7 +43,10 @@ export const reportLookupFunction = (opts: ReportLookupFunctionOptions): CMFunct
     : undefined;
   return {
     FunctionCode: functionCode,
-    ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
+    ClickAction:
+      isEpisodeLevel && !ENCOUNTER_RESOLVED_EPISODES.includes(functionCode?.trim())
+        ? 'reportEpisodeLookup'
+        : 'reportEncounterLookup',
     DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
     LookupOptions: {
       FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
