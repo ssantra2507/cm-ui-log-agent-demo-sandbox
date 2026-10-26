@@ -1,8 +1,10 @@
 import { DictLookupResults, WorklistRuleDefinitionService } from 'projects/cm-midas-api';
 import {
   assigneeRulesText,
+  autoCompleteText,
   buildWorklistRuleFilterParameter,
   isActiveWorklistRuleRow,
+  ruleTypeText,
   stashWorklistRuleCopy,
   stashWorklistRulePreLoad,
   takeWorklistRuleCopy,
@@ -63,16 +65,65 @@ describe('worklist-rule-definition-listing', () => {
     expect(WORKLIST_RULE_TYPE_FILTER_OPTIONS.map((o) => o.text)).toEqual(['All types', 'Worklist', 'Focus', 'Patient Tracking']);
   });
 
-  it('shows Name, Code, Type, Assignee, Monitoring, Status, Last Modified (the Assignee column rides the assignee filter)', () => {
+  it('shows Name, Code, Type, Assignee, Monitoring, Auto-complete, Status, Last Modified (the Assignee column rides the assignee filter)', () => {
     expect(WORKLIST_RULE_LIST_COLUMNS.map((c) => c.header)).toEqual([
       'Name',
       'Code',
       'Type',
       'Assignee',
       'Monitoring',
+      'Auto-complete',
       'Status',
       'Last Modified',
     ]);
+  });
+
+  it('shows the Type column as Worklist Rule / Focus Rule / Patient Tracking List', () => {
+    const type = WORKLIST_RULE_LIST_COLUMNS.find((c) => c.field === 'Type');
+    expect(['Worklist', 'Focus', 'Patient Tracking', 'WORKLIST', ''].map((t) => type?.value?.({ Type: t }))).toEqual([
+      'Worklist Rule',
+      'Focus Rule',
+      'Patient Tracking List',
+      'Worklist Rule',
+      '',
+    ]);
+    expect(ruleTypeText(undefined)).toBe('');
+  });
+
+  describe('Auto-complete column', () => {
+    it('words the AutocompleteWL flag as Yes / No', () => {
+      expect(['1', 'Y', 'Yes', 'true'].map((v) => autoCompleteText(v))).toEqual(['Yes', 'Yes', 'Yes', 'Yes']);
+      expect(['0', 'N', 'No', 'false'].map((v) => autoCompleteText(v))).toEqual(['No', 'No', 'No', 'No']);
+      expect(autoCompleteText('Other')).toBe('Other');
+    });
+
+    it('a blank flag is No on a Worklist rule (box never ticked), a dash on Focus / Patient Tracking (no such setting)', () => {
+      const column = WORKLIST_RULE_LIST_COLUMNS.find((c) => c.field === 'AutoComplete');
+      expect(column?.value?.({ Type: 'Worklist', AutoComplete: '' })).toBe('No');
+      expect(column?.value?.({ Type: 'Worklist' })).toBe('No');
+      expect(column?.value?.({ Type: 'Focus', AutoComplete: '' })).toBe('—');
+      expect(column?.value?.({ Type: 'Patient Tracking', AutoComplete: '' })).toBe('—');
+      expect(autoCompleteText(undefined)).toBe('—');
+    });
+
+    it('Focus / Patient Tracking rules show a dash even when the lookup sends a flag for them', () => {
+      const column = WORKLIST_RULE_LIST_COLUMNS.find((c) => c.field === 'AutoComplete');
+      for (const flag of ['No', '0', 'Yes', '1']) {
+        expect(column?.value?.({ Type: 'Focus', AutoComplete: flag })).withContext(`Focus ${flag}`).toBe('—');
+        expect(column?.value?.({ Type: 'Patient Tracking', AutoComplete: flag })).withContext(`PT ${flag}`).toBe('—');
+      }
+      expect(column?.value?.({ Type: 'Worklist', AutoComplete: 'Yes' })).toBe('Yes');
+      expect(column?.value?.({ Type: 'Worklist', AutoComplete: 'No' })).toBe('No');
+    });
+
+    it('maps the header however the lookup spells it', () => {
+      for (const header of ['Auto Complete', 'AutoComplete', 'Auto-complete', 'AutocompleteWL']) {
+        const response = { ColumnHeaders: ['Name', header], Results: { Dict: [{ OID: '1', Name: 'R1', [header]: '1' }] } } as unknown as DictLookupResults;
+        const [row] = toWorklistRuleRows(response);
+        expect(row.AutoComplete).withContext(header).toBe('1');
+        expect(WORKLIST_RULE_LIST_COLUMNS.find((c) => c.field === 'AutoComplete')?.value?.(row)).withContext(header).toBe('Yes');
+      }
+    });
   });
 
   describe('assignee filter', () => {
@@ -127,7 +178,7 @@ describe('worklist-rule-definition-listing', () => {
       },
     } as unknown as DictLookupResults;
     expect(toWorklistRuleRows(response)).toEqual([
-      { OID: 209125, Name: 'ASHMEDWORK', Code: '2414', Type: 'Worklist', Assignee: 'ash,emp', Monitoring: 'Module', Status: 'Active', LastModified: '9/28/2026' },
+      { OID: 209125, Name: 'ASHMEDWORK', Code: '2414', Type: 'Worklist', Assignee: 'ash,emp', Monitoring: 'Module', AutoComplete: '', Status: 'Active', LastModified: '9/28/2026' },
     ]);
   });
 
