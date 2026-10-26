@@ -115,7 +115,13 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
       tap((users) => {
         this.validNetworkUsers = users;
       }),
-      shareReplay(1)
+      // refCount: true (not plain shareReplay(1)) - the typeahead directive drops and re-establishes its
+      // subscription on every focus/keystroke cycle. With a persistent buffer, re-subscribing after a blur
+      // instantly replayed the PREVIOUS search's stale results (e.g. a typed "Type2" list) before the new
+      // focus search resolved, producing a visible flash of stale data. refCount: true discards the buffer
+      // once subscribers drop to zero, so a later re-subscription re-runs the pipeline from the latest
+      // pushed term instead of replaying a stale cached list.
+      shareReplay({ bufferSize: 1, refCount: true })
     );
   }
 
