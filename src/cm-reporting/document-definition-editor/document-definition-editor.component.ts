@@ -242,6 +242,10 @@ export interface DocumentDefinitionEditorPillState extends PillEntity {
    *  term each was picked with (so distinct picks never collide), must survive a pill switch, not just a
    *  rail panel switch, or the pick vanishes the moment the user backgrounds this pill. */
   pendingFocusFunctions?: DictTerm[];
+  /** Whether the Function links panel has shown its validation once (a blocked Save with a missing Focus
+   *  Name) — must survive a pill switch too, or the "A focus must be chosen for ..." error vanishes while
+   *  the unresolved pick it is reporting on is still there. */
+  functionLinksSubmitted?: boolean;
 }
 
 /** Legacy protection prompts (`ReporTrack.vb:7458-7485`, `:7435-7457`). */
@@ -656,6 +660,7 @@ export class DocumentDefinitionEditorComponent
       scheduleState: this.pendingScheduleState,
       scheduleSelectionSnapshot: this.pendingScheduleSelectionSnapshot,
       pendingFocusFunctions: this.pendingFocusFunctions(),
+      functionLinksSubmitted: this.functionLinksSubmitted(),
     };
   }
 
@@ -781,6 +786,7 @@ export class DocumentDefinitionEditorComponent
     };
     this.functions.set([...(document?.Functions ?? [])]);
     this.pendingFocusFunctions.set([]);
+    this.functionLinksSubmitted.set(false);
     this.concurrencyToken = token ?? null;
     this.documentStyle.set(report.ReportStyle ?? DocumentStyle.WordDocument);
     this.confirmed.set(true);
@@ -826,6 +832,7 @@ export class DocumentDefinitionEditorComponent
     this.isDirty = false;
     this.theForm.markAsUntouched();
     this.theForm.enable({ emitEvent: false });
+    this.functionLinksSubmitted.set(false);
     this.refreshDerivedState();
   }
 
@@ -845,6 +852,7 @@ export class DocumentDefinitionEditorComponent
     this.extras = stored.extras ?? this.extras;
     this.functions.set([...(stored.extras?.Functions ?? [])]);
     this.pendingFocusFunctions.set([...(stored.pendingFocusFunctions ?? [])]);
+    this.functionLinksSubmitted.set(!!stored.functionLinksSubmitted);
     this.keyFields = stored.keyFields ?? [];
     this.defaultFields = stored.defaultFields ?? [];
     this.concurrencyToken = stored.concurrencyToken ?? null;
