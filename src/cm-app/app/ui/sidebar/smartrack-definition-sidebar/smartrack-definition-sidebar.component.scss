@@ -52,6 +52,10 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--alloy-alias-color-text-subtle);
+
+  &.required {
+    padding-left: 0.625rem;
+  }
 }
 
 .idsb-label {
