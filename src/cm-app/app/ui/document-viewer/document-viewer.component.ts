@@ -60,6 +60,22 @@ import { UserpromptsComponent } from '../../userprompts/userprompts.component';
 /** The job's temp data (display values, tracking data) is gone — the viewer has been open past its lifetime. */
 const DOCUMENT_DATA_EXPIRED = 'Document data is no longer available. Please regenerate the document.';
 
+/** Persisted once a job is in flight, so a page refresh can reconnect instead of re-fetching/re-compiling. */
+interface InFlightDocumentJobState {
+  jobId: string;
+  documentName: string;
+  progress: number;
+  statusMessage: string;
+}
+
+function isInFlightDocumentJobState(value: unknown): value is InFlightDocumentJobState {
+  return (
+    !!value &&
+    typeof (value as InFlightDocumentJobState).jobId === 'string' &&
+    typeof (value as InFlightDocumentJobState).documentName === 'string'
+  );
+}
+
 @Component({
   selector: 'cm-app-document-viewer',
   templateUrl: './document-viewer.component.html',
@@ -292,6 +308,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         });
     } else if (this.route.snapshot.queryParamMap.get('kind') === 'definition') {
       this.startDefinitionJob(userId);
+    } else if (this.tryResumeDocumentJob(userId)) {
+      // Refresh/reload mid-generation: reattached to the existing job in tryResumeDocumentJob.
     } else {
       this.route.queryParamMap
         .pipe(
@@ -512,8 +530,27 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.functionCode = params.get('functionCode');
     this.outputOption = params.get('outputOption') || null;
     const key = params.get('storageKey') ?? '';
+    this.compileDataStorageKey = key || null;
     const stored = key ? localStorage.getItem(key) : null;
-    const data = stored ? (JSON.parse(stored) as { request: DocumentGenerateRequest; reportStyle: number }) : null;
+
+    let parsed: unknown;
+    try {
+      parsed = stored ? JSON.parse(stored) : null;
+    } catch {
+      parsed = null;
+    }
+
+    if (isInFlightDocumentJobState(parsed) && parsed.documentName === this.documentName) {
+      // Refresh/reload mid-generation: reattach to the existing job instead of re-posting D7.
+      this.jobID = parsed.jobId;
+      this.lastProgress.set(this.jobID, parsed.progress);
+      this.progress = parsed.progress;
+      this.statusMessage = parsed.statusMessage;
+      this.followDocumentJob(this.jobID, userId);
+      return;
+    }
+
+    const data = parsed as { request: DocumentGenerateRequest; reportStyle: number } | null;
     if (!data?.request) {
       this.showDefinitionError('Failed to fetch document');
       return;
@@ -538,9 +575,48 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           this.showDefinitionError(result.Message || 'Failed to compile documents');
           return;
         }
-        localStorage.removeItem(key);
         this.followDocumentJob(result.JobId, userId);
       });
+  }
+
+  /** Refresh/reload mid-generation on the regular (non-definition) document path: reattach instead of re-fetching/re-compiling. */
+  private tryResumeDocumentJob(userId: number): boolean {
+    const params = this.route.snapshot.queryParamMap;
+    const key = params.get('storageKey') || 'document-compile-data';
+    const stored = localStorage.getItem(key);
+    if (!stored) return false;
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(stored);
+    } catch {
+      return false;
+    }
+
+    const name = params.get('name');
+    if (!isInFlightDocumentJobState(parsed) || parsed.documentName !== name) return false;
+
+    this.compileDataStorageKey = key;
+    this.documentName = name;
+    this.functionCode = params.get('functionCode');
+    this.outputOption = params.get('outputOption');
+    this.jobID = parsed.jobId;
+    this.lastProgress.set(this.jobID, parsed.progress);
+    this.progress = parsed.progress;
+    this.statusMessage = parsed.statusMessage;
+    this.followDocumentJob(this.jobID, userId);
+    return true;
+  }
+
+  private persistDocumentJobState(): void {
+    if (!this.jobID || !this.compileDataStorageKey) return;
+    const state: InFlightDocumentJobState = {
+      jobId: this.jobID,
+      documentName: this.documentName,
+      progress: this.progress,
+      statusMessage: this.statusMessage,
+    };
+    localStorage.setItem(this.compileDataStorageKey, JSON.stringify(state));
   }
 
   private showDefinitionError(message: string): void {
@@ -562,6 +638,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           if (jobId) {
             this.signalRService.startConnection(`${this.envService.HubURL}`, jobId);
             this.jobID = jobId;
+            this.persistDocumentJobState();
 
             // Join SignalR group for this jobId
             //this.signalRService.joinGroup(this.jobID);
@@ -577,6 +654,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                   // Update percentage
                   this.percentageProgressUpdate(this.progress, incomingPercent);
                   this.lastProgress.set(this.jobID, Math.max(prevPercent, incomingPercent));
+                  this.persistDocumentJobState();
 
                   if (notif.status === 'Completed') {
                     if (this.completionDone) return;
@@ -612,6 +690,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                           })
                         )
                         .subscribe((response) => {
+                          this.cleanupDocumentCompileData();
                           this.files = response;
                           this.filePath = this.files[0];
                           this.numOfDocuments = response?.length;
@@ -680,6 +759,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                         }, 1000);
                       }
                     } else {
+                      this.cleanupDocumentCompileData();
                       this.statusMessage = `Report generation failed: ${notif.message}`;
                       this.openMessage(
                         '',
