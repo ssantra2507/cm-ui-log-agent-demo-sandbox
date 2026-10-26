@@ -1,4 +1,4 @@
-@if (details(); as d) {
+@if (details; as d) {
   <div class="indicator-definition-sidebar" data-testid="indicator-definition-sidebar">
     <div class="idsb-heading">
       <span class="idsb-title" data-testid="indicator-definition-sidebar-title">{{ d.title }}</span>
@@ -11,7 +11,7 @@
       ></sympl-tertiary-button>
     </div>
 
-    @if (settings(); as s) {
+    @if (settings; as s) {
       <form
         class="idsb-body"
         [formGroup]="s.form"
@@ -182,7 +182,7 @@
           </div>
         }
       </form>
-    } @else if (rule(); as r) {
+    } @else if (rule; as r) {
       <div class="idsb-body idsb-rule" data-testid="indicator-definition-rule-summary">
         @if (r.summary.items.length) {
           <p class="idsb-rule-hint">Click any condition to navigate to it in the editor.</p>
@@ -247,7 +247,7 @@
           </p>
         }
       </div>
-    } @else if (worklistSettings(); as w) {
+    } @else if (worklistSettings; as w) {
       <!-- Worklist / Rule Definition (STDW) Settings: live edit against the editor's Settings group, no Apply / Cancel
            (D-38); the close icon closes. Sections per the engg-task Settings table (D-10 to D-13, D-15, D-25). -->
       <form
@@ -424,8 +424,8 @@
       </form>
     } @else {
       <div class="idsb-body" data-testid="indicator-definition-summary">
-        @for (section of sections(); track $index; let i = $index) {
-          @if (i > 0 && i > dividedAfter() + 1 && dividedAfter() >= 0) {
+        @for (section of sections; track $index; let i = $index) {
+          @if (i > 0 && i > dividedAfter + 1 && dividedAfter >= 0) {
             <sympl-separator type="horizontal" class="idsb-separator"></sympl-separator>
           }
           <div class="idsb-section">
@@ -438,7 +438,7 @@
               <p class="idsb-help">{{ section.emptyText }}</p>
             }
           </div>
-          @if (i === dividedAfter()) {
+          @if (i === dividedAfter) {
             <div class="idsb-divided" aria-hidden="true">
               <span class="idsb-divided-line"></span>
               <span class="idsb-divided-symbol">÷</span>

@@ -49,16 +49,6 @@ describe('SmarTrackActiveModalComponent', () => {
     expect(el(SmarTrackActiveModalTestIds.confirm).classList).not.toContain('iam-confirm--warning');
   });
 
-  it('merges a copy override over the defaults', () => {
-    fixture = TestBed.createComponent(SmarTrackActiveModalComponent);
-    component = fixture.componentInstance;
-    component.activate = true;
-    component.copy = { activate: { message: 'Custom message.' } };
-    fixture.detectChanges();
-    expect(el(SmarTrackActiveModalTestIds.message).textContent).toContain('Custom message.');
-    expect(el(SmarTrackActiveModalTestIds.title).textContent).toContain('Activate rule');
-  });
-
   it('confirms and hides on the confirm button', () => {
     setup(true);
     el(SmarTrackActiveModalTestIds.confirm).click();

@@ -138,10 +138,10 @@ describe('SmarTrackDefinitionSidebarComponent', () => {
   });
 
   it('renders nothing until details arrive', () => {
-    expect(component.details()).toBeNull();
-    expect(component.settings()).toBeNull();
-    expect(component.sections()).toEqual([]);
-    expect(component.dividedAfter()).toBe(-1);
+    expect(component.details).toBeNull();
+    expect(component.settings).toBeNull();
+    expect(component.sections).toEqual([]);
+    expect(component.dividedAfter).toBe(-1);
     expect(query('indicator-definition-sidebar')).toBeNull();
   });
 
@@ -150,9 +150,9 @@ describe('SmarTrackDefinitionSidebarComponent', () => {
     details$.next(details);
     render();
 
-    expect(component.settings()).toBe((details as any).settings);
-    expect(component.sections()).toEqual([]);
-    expect(component.dividedAfter()).toBe(-1);
+    expect(component.settings).toBe((details as any).settings);
+    expect(component.sections).toEqual([]);
+    expect(component.dividedAfter).toBe(-1);
     expect(query('indicator-definition-sidebar-title')?.textContent?.trim()).toBe('Settings');
     expect(query('indicator-definition-settings')).not.toBeNull();
     expect(query('indicator-definition-restriction-multiselect')).not.toBeNull();
@@ -247,9 +247,9 @@ describe('SmarTrackDefinitionSidebarComponent', () => {
     details$.next(summaryDetails);
     render();
 
-    expect(component.settings()).toBeNull();
-    expect(component.sections()).toBe((summaryDetails as any).sections);
-    expect(component.dividedAfter()).toBe(0);
+    expect(component.settings).toBeNull();
+    expect(component.sections).toBe((summaryDetails as any).sections);
+    expect(component.dividedAfter).toBe(0);
     expect(query('indicator-definition-summary').textContent).toContain('Line 1');
     expect(query('indicator-definition-summary').textContent).toContain('No denominator');
     expect(fixture.nativeElement.querySelector('.idsb-divided')).not.toBeNull();
@@ -283,8 +283,8 @@ describe('SmarTrackDefinitionSidebarComponent', () => {
       render();
 
       const first = query('indicator-definition-rule-summary-item-0');
-      expect(component.rule()).not.toBeNull();
-      expect(component.sections()).toEqual([]);
+      expect(component.rule).not.toBeNull();
+      expect(component.sections).toEqual([]);
       expect(first.querySelector('.idsb-chip--field').textContent.trim()).toBe('Encounter: Event type');
       expect(first.querySelector('.idsb-chip--verb').textContent.trim()).toBe('has a value of');
       expect(first.querySelectorAll('.idsb-chip-or').length).toBe(1);
@@ -602,10 +602,10 @@ describe('SmarTrackDefinitionSidebarComponent', () => {
     };
     details$.next({ view: 'worklist-settings', title: 'Settings', settings } as any);
     render();
-    expect(component.worklistSettings()?.form).toBe(form);
-    expect(component.settings()).toBeNull();
-    expect(component.rule()).toBeNull();
-    expect(component.sections()).toEqual([]);
+    expect(component.worklistSettings?.form).toBe(form);
+    expect(component.settings).toBeNull();
+    expect(component.rule).toBeNull();
+    expect(component.sections).toEqual([]);
     expect(fixture.nativeElement.querySelector('[data-testid="indicator-definition-summary"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="indicator-definition-settings"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="worklist-rule-settings"]')).not.toBeNull();
@@ -663,6 +663,6 @@ describe('SmarTrackDefinitionSidebarComponent', () => {
     fixture.destroy();
     details$.next(summaryDetails);
 
-    expect(component.details()).toBeNull();
+    expect(component.details).toBeNull();
   });
 });

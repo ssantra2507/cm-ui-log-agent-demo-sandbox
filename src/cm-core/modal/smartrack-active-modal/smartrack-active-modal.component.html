@@ -1,6 +1,6 @@
 <div class="smartrack-active-modal" [attr.data-testid]="testIds.modal">
   <div class="iam-header d-flex align-items-center justify-content-between px-4 py-3">
-    <span class="heading-xsmall iam-title" [attr.data-testid]="testIds.title">{{ text().title }}</span>
+    <span class="heading-xsmall iam-title" [attr.data-testid]="testIds.title">{{ copy.title }}</span>
     <sympl-icon
       name="si-x"
       size="md"
@@ -14,7 +14,7 @@
     ></sympl-icon>
   </div>
 
-  <div class="iam-message px-4 py-3" [attr.data-testid]="testIds.message">{{ text().message }}</div>
+  <div class="iam-message px-4 py-3" [attr.data-testid]="testIds.message">{{ copy.message }}</div>
 
   <div class="iam-footer d-flex justify-content-end gap-2 px-4 py-3">
     <sympl-tertiary-button
@@ -25,7 +25,7 @@
     ></sympl-tertiary-button>
     <sympl-primary-button
       type="button"
-      [text]="text().button"
+      [text]="copy.button"
       [attr.data-testid]="testIds.confirm"
       (click)="onConfirm()"
     ></sympl-primary-button>

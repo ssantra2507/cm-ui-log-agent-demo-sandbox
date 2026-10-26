@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
@@ -18,23 +17,14 @@ import {
   WorklistSettingsSidebarDetails,
 } from 'src/cm-model/smartrack-definition';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { SubSink } from 'subsink';
 
-/**
- * The SmarTrack definition panel of the global sidebar — the Settings and Rule summary views of Indicator
- * Definition (STDF) and Worklist / Rule Definition (STDW). The active editor publishes what to show through
- * `SidebarCommentsService.setSmarTrackDefinitionDetails`; the panel edits the editor's own form group live and
- * reports its actions back through `requestSmarTrackDefinitionAction`.
- */
 @Component({
   selector: 'cm-app-smartrack-definition-sidebar',
   standalone: true,
-  // OnPush: everything the template reads arrives through the `details` signal; form edits re-render from
-  // their own DOM events. The editors publish a fresh details object whenever their errors change.
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    // CF-003: the Worklist Settings check boxes bind through formControlName.
     AlloyFormsModule,
     CmCoreModule,
     RestrictionMultiselectComponent,
@@ -45,47 +35,46 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
   templateUrl: './smartrack-definition-sidebar.component.html',
   styleUrl: './smartrack-definition-sidebar.component.scss',
 })
-export class SmarTrackDefinitionSidebarComponent {
-  readonly details = signal<SmarTrackDefinitionSidebarDetails | null>(null);
+export class SmarTrackDefinitionSidebarComponent implements OnInit, OnDestroy {
+  public details: SmarTrackDefinitionSidebarDetails | null = null;
   protected readonly notesMaxLength = INDICATOR_NOTES_MAX;
   protected readonly selectInvalidField = signal(false);
 
-  readonly settings = computed<IndicatorSettingsSidebarDetails | null>(() => {
-    const details = this.details();
-    return details?.view === 'settings' ? details.settings : null;
-  });
-
-  readonly worklistSettings = computed<WorklistSettingsSidebarDetails | null>(() => {
-    const details = this.details();
-    return details?.view === 'worklist-settings' ? details.settings : null;
-  });
-
-  readonly rule = computed<Extract<SmarTrackDefinitionSidebarDetails, { view: 'rule' }> | null>(() => {
-    const details = this.details();
-    return details?.view === 'rule' ? details : null;
-  });
-
-  readonly sections = computed<SmarTrackSummarySection[]>(() => {
-    const details = this.details();
-    return details?.view === 'summary' ? details.sections : [];
-  });
-
-  readonly dividedAfter = computed<number>(() => {
-    const details = this.details();
-    return details?.view === 'summary' ? details.dividedAfter : -1;
-  });
-
+  private readonly subSink = new SubSink();
   private readonly sidebarCommentStatus = inject(SidebarCommentsService);
   private lastRevealTick = 0;
 
-  constructor() {
-    this.sidebarCommentStatus
+  ngOnInit(): void {
+    this.subSink.sink = this.sidebarCommentStatus
       .getSmarTrackDefinitionDetails()
-      .pipe(takeUntilDestroyed())
       .subscribe((details: SmarTrackDefinitionSidebarDetails | null) => {
-        this.details.set(details);
+        this.details = details;
         this.scheduleReveal();
       });
+  }
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
+
+  get settings(): IndicatorSettingsSidebarDetails | null {
+    return this.details?.view === 'settings' ? this.details.settings : null;
+  }
+
+  get worklistSettings(): WorklistSettingsSidebarDetails | null {
+    return this.details?.view === 'worklist-settings' ? this.details.settings : null;
+  }
+
+  get rule(): Extract<SmarTrackDefinitionSidebarDetails, { view: 'rule' }> | null {
+    return this.details?.view === 'rule' ? this.details : null;
+  }
+
+  get sections(): SmarTrackSummarySection[] {
+    return this.details?.view === 'summary' ? this.details.sections : [];
+  }
+
+  get dividedAfter(): number {
+    return this.details?.view === 'summary' ? this.details.dividedAfter : -1;
   }
 
   act(action: SmarTrackDefinitionSidebarAction): void {
@@ -109,11 +98,6 @@ export class SmarTrackDefinitionSidebarComponent {
     this.act({ type: 'restrictionsChanged', value: restrictions });
   }
 
-  /** The active Settings view's form group (Indicator or Worklist). */
-  private activeForm(): { form: UntypedFormGroup; showErrors: boolean } | null {
-    return this.settings() ?? this.worklistSettings();
-  }
-
   hasError(name: string): boolean {
     const settings = this.activeForm();
     const control = settings?.form?.get(name);
@@ -125,15 +109,19 @@ export class SmarTrackDefinitionSidebarComponent {
       return '';
     }
     const control = this.activeForm().form.get(name);
-    const settings = this.settings();
+    const settings = this.settings;
     if (settings && name === 'ReferenceDateVar' && control.hasError('required')) {
       return settings.referenceDateRequiredMessage;
     }
     return `${Utilities.validationError(control, label, true) || ''}`;
   }
 
+  private activeForm(): { form: UntypedFormGroup; showErrors: boolean } | null {
+    return this.settings ?? this.worklistSettings;
+  }
+
   private scheduleReveal(): void {
-    const tick = (this.settings() ?? this.worklistSettings())?.revealTick ?? 0;
+    const tick = (this.settings ?? this.worklistSettings)?.revealTick ?? 0;
     if (tick === this.lastRevealTick) {
       return;
     }
