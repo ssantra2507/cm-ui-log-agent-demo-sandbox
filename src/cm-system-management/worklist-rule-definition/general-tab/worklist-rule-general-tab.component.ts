@@ -11,15 +11,12 @@ import {
 } from '@angular/core';
 import { AbstractControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { of } from 'rxjs';
-import { map, startWith, switchMap } from 'rxjs/operators';
 import { DictTerm, MidasFunctions, SmarTrackRulesQualifyingConditions } from 'projects/cm-midas-api';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { StElapsedDraft } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { SmartrackConditionBuilderComponent } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.component';
-import { MAX_LENGTH, MONITOR_HELP, MonitorKey, WRD_REQUIRED_MSG } from '../models/worklist-rule-definition.constants';
+import { MAX_LENGTH, MONITOR_HELP, MonitorKey } from '../models/worklist-rule-definition.constants';
+import { formEventTick, inlineError } from '../models/worklist-rule-definition.form-state';
 import { RuleMatrix } from '../models/worklist-rule-definition.matrix';
 import { WorklistRuleGeneralTabTestIds } from './worklist-rule-general-tab.testids';
 
@@ -86,14 +83,7 @@ export class WorklistRuleGeneralTabComponent {
    * Bumps on every value / status / touched event of the group (Angular's unified `AbstractControl.events`), so the
    * computed errors below follow the reactive form without template-bound methods.
    */
-  private readonly formTick = toSignal(
-    toObservable(this.form).pipe(
-      switchMap((form) => (form ? form.events.pipe(startWith(null)) : of(null))),
-      map(() => ++this.tickCount)
-    ),
-    { initialValue: 0 }
-  );
-  private tickCount = 0;
+  private readonly formTick = formEventTick(this.form);
 
   protected readonly monitorHelp = computed(() => {
     const monitor = this.monitor();
@@ -107,17 +97,7 @@ export class WorklistRuleGeneralTabComponent {
   protected readonly errors = computed(() => {
     this.formTick();
     const submitted = this.submittedInvalid();
-    const error = (name: string, label: string): string => {
-      const control = this.control(name);
-      if (!control || control.valid || control.disabled) {
-        return '';
-      }
-      const requiredOnly = control.hasError('required') && Object.keys(control.errors ?? {}).length === 1;
-      if (!(requiredOnly ? submitted : control.touched || submitted)) {
-        return '';
-      }
-      return control.hasError('required') ? WRD_REQUIRED_MSG : `${Utilities.validationError(control, label, true) || ''}`;
-    };
+    const error = (name: string, label: string): string => inlineError(this.control(name), label, submitted);
     return {
       Monitor: error('Monitor', 'Monitor level'),
       Module: error('Module', this.matrix().moduleLabel),

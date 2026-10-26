@@ -819,7 +819,7 @@ export class IndicatorDefinitionLandingComponent
   }
 
   private handOffAccess(): void {
-    this.indicatorAccessLog.handOff(this.accessSession);
+    this.indicatorAccessLog.handOff(this.functionCode, this.accessSession);
     this.accessSession = null;
   }
 

@@ -12,6 +12,7 @@
             [id]="'wrd-monitor-' + option.key"
             [value]="option.key"
             [checked]="monitor() === option.key"
+            [class.radio-invalid]="!!errors().Monitor"
             [disabled]="readOnly()"
             [attr.data-testid]="testIds.monitor + '-' + option.key"
             (change)="onMonitor(option.key)"

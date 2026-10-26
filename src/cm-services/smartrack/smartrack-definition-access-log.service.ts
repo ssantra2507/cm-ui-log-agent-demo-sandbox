@@ -94,10 +94,12 @@ export class SmarTrackDefinitionAccessLogService {
   }
 
   /** Hands a session to the next page of the same function code (landing → editor pill). */
-  handOff(session: SmarTrackDefinitionAccessSession | null): void {
+  handOff(functionCode: MidasFunctions, session: SmarTrackDefinitionAccessSession | null): void {
     this.forget(session);
     if (session) {
-      this.handedOff.set(session.functionCode, session);
+      this.handedOff.set(functionCode, session);
+    } else {
+      this.handedOff.delete(functionCode);
     }
   }
 

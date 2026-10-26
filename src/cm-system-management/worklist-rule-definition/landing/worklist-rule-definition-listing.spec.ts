@@ -25,15 +25,20 @@ describe('worklist-rule-definition-listing', () => {
   });
 
   describe('worklistRuleListParameters', () => {
-    it('sends the verified payload: WorklistDefnList filter and display fields, TypeCode^Status, MaxToReturn 1000', () => {
-      expect(worklistRuleListParameters('falls', 25, { type: 'W', status: 'Active' })).toEqual({
+    it('sends the verified payload: WorklistDefnList filter and display fields, TypeCode^Status, the configured MaxToReturn', () => {
+      expect(worklistRuleListParameters('falls', 25, { type: 'W', status: 'Active' }, 500)).toEqual({
         Filter: 'WorklistDefnList',
         FilterParameter: 'W^Active',
         DisplayFields: 'WorklistDefnList',
         Input: '[falls',
         PageSize: 25,
-        MaxToReturn: 1000,
+        MaxToReturn: 500,
       });
+    });
+
+    it('omits MaxToReturn when none is configured, as Indicator Definition', () => {
+      expect('MaxToReturn' in worklistRuleListParameters('falls', 25)).toBeFalse();
+      expect('MaxToReturn' in worklistRuleListParameters('falls', 25, undefined, 0)).toBeFalse();
     });
 
     it('lists everything for a blank term and no filters (Input "?", FilterParameter "^")', () => {

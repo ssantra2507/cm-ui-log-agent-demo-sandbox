@@ -829,7 +829,7 @@ export class IndicatorDefinitionEditorComponent
   }
 
   private handBackAccess(): void {
-    this.indicatorAccessLog.handOff(this.accessSession);
+    this.indicatorAccessLog.handOff(this.functionCode, this.accessSession);
     this.accessSession = null;
   }
 

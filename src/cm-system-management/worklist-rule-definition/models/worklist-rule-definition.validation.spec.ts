@@ -1,9 +1,8 @@
-import { FormControl } from '@angular/forms';
+import { FormControl, Validators } from '@angular/forms';
 import { WRD_MESSAGES } from './worklist-rule-definition.constants';
 import { emptyRuleFormValue, RuleFormValue } from './worklist-rule-definition.model';
 import {
   appearMoreThanOnceChanged,
-  dictionaryRequired,
   elapsedTimeError,
   focusCheckDue,
   focusCheckMonitor,
@@ -42,15 +41,9 @@ describe('worklist-rule-definition.validation', () => {
     });
   });
 
-  it('dictionaryRequired treats null and OID 0 as missing', () => {
-    expect(dictionaryRequired(new FormControl(null))).toEqual({ required: true });
-    expect(dictionaryRequired(new FormControl({ OID: 0, Name: '' }))).toEqual({ required: true });
-    expect(dictionaryRequired(new FormControl({ OID: 3, Name: 'X' }))).toBeNull();
-  });
-
   it('when() runs the validator only while active', () => {
     let active = false;
-    const validator = when(() => active, dictionaryRequired);
+    const validator = when(() => active, Validators.required);
     expect(validator(new FormControl(null))).toBeNull();
     active = true;
     expect(validator(new FormControl(null))).toEqual({ required: true });

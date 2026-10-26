@@ -5,7 +5,7 @@ import { Dictionary } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import {
-  INDICATOR_HEADER_MSG as HEADER_MSG,
+  SMARTRACK_HEADER_MSG as HEADER_MSG,
   patternValidator,
   SmarTrackDefinitionHeaderChecks,
   SmarTrackHeaderDeps,

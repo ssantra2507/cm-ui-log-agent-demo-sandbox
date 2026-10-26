@@ -20,7 +20,7 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AuthenticationService, LockingService } from 'src/cm-services/public-api';
 import { ManualIndicatorDraft } from 'src/cm-model/indicator-definition';
-import { INDICATOR_HEADER_MSG as HEADER_MSG } from 'src/cm-core/classes/smartrack-definition-header-checks';
+import { SMARTRACK_HEADER_MSG as HEADER_MSG } from 'src/cm-core/classes/smartrack-definition-header-checks';
 import { ManualIndicatorModalComponent } from './manual-indicator-modal.component';
 import { ManualIndicatorModalTestIds } from './manual-indicator-modal.testids';
 

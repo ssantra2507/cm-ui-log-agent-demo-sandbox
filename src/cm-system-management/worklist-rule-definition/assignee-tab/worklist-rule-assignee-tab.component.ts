@@ -14,12 +14,9 @@ import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, MidasFunctions, SmarTrackEmail } from 'projects/cm-midas-api';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { firstValueFrom, of } from 'rxjs';
-import { map, startWith, switchMap } from 'rxjs/operators';
+import { firstValueFrom } from 'rxjs';
 import { askSmarTrackMessage } from 'src/cm-core/classes/smartrack-definition-listing';
 import { HIDDEN_INVALID_ROW_MESSAGE, revalidateRow, showUnresolvedErrorsModal } from 'src/cm-core/classes/grid-messages';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MessageAction, MessageButtonType } from 'src/cm-core/modal/message/message.component';
 import { WorklistRuleDefinitionApiService } from 'src/cm-services/system-management/worklist-rule-definition-api.service';
@@ -28,8 +25,8 @@ import {
   SEND_EMAIL_OPTIONS,
   WRD_DIALOG_TITLE,
   WRD_MESSAGES,
-  WRD_REQUIRED_MSG,
 } from '../models/worklist-rule-definition.constants';
+import { formEventTick, inlineError } from '../models/worklist-rule-definition.form-state';
 import { RuleMatrix } from '../models/worklist-rule-definition.matrix';
 import { AssignKind, DictValue, hasTerm } from '../models/worklist-rule-definition.model';
 import { WorklistRuleAssigneeTabTestIds } from './worklist-rule-assignee-tab.testids';
@@ -127,14 +124,7 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
    * Bumps on every value / status / touched event of the group (Angular's unified `AbstractControl.events`), so
    * the computed view state below follows the reactive form without template-bound methods.
    */
-  private readonly formTick = toSignal(
-    toObservable(this.form).pipe(
-      switchMap((form) => (form ? form.events.pipe(startWith(null)) : of(null))),
-      map(() => ++this.tickCount)
-    ),
-    { initialValue: 0 }
-  );
-  private tickCount = 0;
+  private readonly formTick = formEventTick(this.form);
 
   /** The kind currently selected. */
   protected readonly kind = computed<AssignKind>(() => {
@@ -176,10 +166,7 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
 
   private rowError(row: AbstractControl, name: keyof RecipientRowControls, label: string, submitted: boolean): string {
     const control = row?.get(name);
-    if (!control || control.valid || control.disabled || !(control.touched || submitted)) {
-      return '';
-    }
-    return control.hasError('required') ? WRD_REQUIRED_MSG : `${Utilities.validationError(control, label, true) || ''}`;
+    return inlineError(control, label, submitted || !!control?.touched);
   }
 
   // ---------------------------------------------------------------------------

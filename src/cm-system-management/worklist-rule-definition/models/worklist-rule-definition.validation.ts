@@ -1,10 +1,10 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { SmarTrackRules } from 'projects/cm-midas-api';
+import { RESERVED_CODE } from 'src/cm-core/classes/smartrack-definition-header-checks';
 import {
   ELAPSED_TIME_LABEL,
   ELAPSED_TIME_PATTERN,
   EditableRuleType,
-  RESERVED_CODE_PATTERN,
   TARGET_TABLE_ENCOUNTER,
   TARGET_TABLE_REGISTRANT,
   WRD_MESSAGES,
@@ -16,10 +16,6 @@ import { hasTerm, RuleFormValue } from './worklist-rule-definition.model';
  * (WorklistRuleDefn.vb `FormDataSave` L3625-3865 and the field `Validating` handlers).
  * The component runs them in the legacy order; this file only decides.
  */
-
-/** `required` for a `cm-dictionary` control: an empty term (`OID 0`) or `null` is missing. */
-export const dictionaryRequired: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
-  hasTerm(control?.value) ? null : { required: true };
 
 /** Wraps a validator so it only runs while `active()` is true (conditional mandatory fields). */
 export const when =
@@ -48,7 +44,7 @@ export const followupDaysValidator: ValidatorFn = (control: AbstractControl): Va
 };
 
 /** `txtCode_Validating` L2737: `true` when the code has the reserved `...:nnn...` system-rule shape. */
-export const isReservedCode = (code: string | null | undefined): boolean => RESERVED_CODE_PATTERN.test(code ?? '');
+export const isReservedCode = (code: string | null | undefined): boolean => RESERVED_CODE.test(code ?? '');
 
 /**
  * Elapsed-time check (`FormDataSave` L3701-3716, Worklist + Monitor = Elapsed Time only).

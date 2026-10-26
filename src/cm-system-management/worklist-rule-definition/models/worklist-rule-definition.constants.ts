@@ -1,4 +1,5 @@
 import { SmarTrackEmail, SmarTrackMonitorType, SmarTrackRuleType } from 'projects/cm-midas-api';
+import { SMARTRACK_HEADER_MSG } from 'src/cm-core/classes/smartrack-definition-header-checks';
 
 /*
  * Worklist / Rule Definition (14.4, STDW) — every legacy literal the editor shows, in one place.
@@ -116,9 +117,6 @@ export const AHRQ_PSO_ACUTE_CARE = 'Midas AHRQ PSO ACUTE CARE';
 /** Label of the elapsed-time text box, which the legacy messages are built from (L3703-3715). */
 export const ELAPSED_TIME_LABEL = 'Follow-up After';
 
-/** Reserved system code pattern (`txtCode_Validating`, L2737). */
-export const RESERVED_CODE_PATTERN = /^[A-Z0-9]*[:]\d{3}(.*)?$/;
-
 /** Elapsed Time text box (`FormDataSave`, L3704). */
 export const ELAPSED_TIME_PATTERN = /^[0-9]{0,}\.{0,1}[0-9]{0,2}$/;
 
@@ -147,22 +145,13 @@ export const SECURE_INSTRUCTIONS_ID = 'SMARTRACKRULES.INSTRUCTIONS';
 /** Comment-security override function (`Permissions.cs` ESCM). */
 export const SECURE_OVERRIDE_FUNCTION = 'ESCM';
 
-/** The short message every required field shows (as Indicator Definition's `INDICATOR_REQUIRED_MSG`). */
-export const WRD_REQUIRED_MSG = 'Required';
 
 export const WRD_MESSAGES = {
-  /** `Utilities.ErrorMessageStopSaveDisplay` L1114. */
-  stopSaveSuffix: 'Any changes made to the data on this form were not saved.',
-  /** L2763-2764 (legacy soft prompt; the target blocks instead — D-6). */
-  nameDuplicate: 'A term already exists with this name.\n\nProceed?',
-  /** D-6: the duplicate Name is a hard block shown inline on the field. */
-  nameDuplicateBlock: 'A term already exists with this name.',
-  /** L2729-2730. */
-  codeDuplicate: (holder: string): string => `This code is already assigned to ${holder}.`,
-  /** L2738. */
-  codeReserved: 'Codes of form "...:nnn..." are reserved for system rules. Use another pattern for your code.',
+  ...SMARTRACK_HEADER_MSG,
   /** L2679. */
   titleDuplicate: 'This worklist title already exists. Duplicate worklist titles are not allowed.',
+  /** `Utilities.ErrorMessageStopSaveDisplay` L1114. */
+  stopSaveSuffix: 'Any changes made to the data on this form were not saved.',
   /** The same text as L2700-2701 on one line, for the inline field error. */
   sampleRateInline: 'Sample rate must be greater than 0 and not greater than 100.',
   /** L3642-3644 (shown with the stop-save suffix). */

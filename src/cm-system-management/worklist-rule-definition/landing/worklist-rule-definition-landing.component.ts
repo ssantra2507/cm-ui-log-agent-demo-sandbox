@@ -77,7 +77,6 @@ import {
   toWorklistRuleRows,
   WORKLIST_RULE_LIST_COLUMNS,
   WORKLIST_RULE_LIST_DICT,
-  WORKLIST_RULE_LIST_MAX_TO_RETURN,
   worklistRuleListParameters,
 } from './worklist-rule-definition-listing';
 import { WorklistRuleDefinitionLandingTestIds } from './worklist-rule-definition-landing.testids';
@@ -370,7 +369,8 @@ export class WorklistRuleDefinitionLandingComponent
         }
         this.workId = response?.WorkID ?? this.workId;
         this.total.set(response?.NumResults ?? 0);
-        this.capped.set((response?.NumResults ?? 0) >= WORKLIST_RULE_LIST_MAX_TO_RETURN);
+        const maxToReturn = this.authenticationService.Config?.DictLookupMaxToReturn ?? 0;
+        this.capped.set(maxToReturn > 0 && (response?.NumResults ?? 0) >= maxToReturn);
         // The server may page differently from what was asked; the pager follows the server.
         if ((response?.PageSize ?? 0) > 0 && response.PageSize !== this.pageSize()) {
           this.pageSize.set(response.PageSize);
@@ -389,8 +389,13 @@ export class WorklistRuleDefinitionLandingComponent
     if (request.kind === 'page' && this.workId) {
       return this.dictionaryService.getBatch('page', this.workId, request.page);
     }
+    const maxToReturn = this.authenticationService.Config?.DictLookupMaxToReturn;
     return this.dictionaryService
-      .getDictionary(WORKLIST_RULE_LIST_DICT, worklistRuleListParameters(this.searchTerm(), this.pageSize(), this.filters()), true)
+      .getDictionary(
+        WORKLIST_RULE_LIST_DICT,
+        worklistRuleListParameters(this.searchTerm(), this.pageSize(), this.filters(), maxToReturn),
+        true
+      )
       .pipe(
         switchMap((first: DictLookupResults) => {
           const pages = first?.PageCount ?? 0;
@@ -835,7 +840,7 @@ export class WorklistRuleDefinitionLandingComponent
 
   /** Opens a new editor pill. The type and a per-click nonce ride the `:OID` path segment. */
   private openNew(type: EditableRuleType, nonce: number = ++WorklistRuleDefinitionLandingComponent.createNonce): void {
-    this.accessLog.handOff(this.accessSession);
+    this.accessLog.handOff(this.functionCode, this.accessSession);
     this.accessSession = null;
     this.navigateToEditor(`new-${type}-${nonce}`);
   }

@@ -9,6 +9,7 @@ import {
 } from 'projects/cm-midas-api';
 import {
   EditableRuleType,
+  isEditableRuleType,
   MONITOR_KEYS,
   MONITOR_TYPE_BY_KEY,
   MonitorKey,
@@ -47,7 +48,7 @@ export const monitorKeyOf = (type: SmarTrackMonitorType | null | undefined): Mon
 /** Rule type of a loaded rule, restricted to the three this editor builds. */
 export const editableRuleType = (rule: SmarTrackRules | null | undefined): EditableRuleType | null => {
   const type = rule?.TypeOfRule;
-  return type === 'Worklist' || type === 'Focus' || type === 'PatientTrackingList' ? type : null;
+  return isEditableRuleType(type) ? type : null;
 };
 
 /**

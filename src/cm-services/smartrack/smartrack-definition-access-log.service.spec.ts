@@ -113,7 +113,7 @@ describe('SmarTrackDefinitionAccessLogService', () => {
 
   it('should hand a session over exactly once', () => {
     const session = service.open(MidasFunctions.STDF);
-    service.handOff(session);
+    service.handOff(MidasFunctions.STDF, session);
     expect(service.takeHandOff(MidasFunctions.STDF)).toBe(session);
     expect(service.takeHandOff(MidasFunctions.STDF)).toBeNull();
   });
@@ -121,16 +121,26 @@ describe('SmarTrackDefinitionAccessLogService', () => {
   it('should hand a session over only to the same function code', () => {
     const indicator = service.open(MidasFunctions.STDF);
     const worklist = service.open(MidasFunctions.STDW);
-    service.handOff(indicator);
-    service.handOff(worklist);
+    service.handOff(MidasFunctions.STDF, indicator);
+    service.handOff(MidasFunctions.STDW, worklist);
     expect(service.takeHandOff(MidasFunctions.STDW)).toBe(worklist);
     expect(service.takeHandOff(MidasFunctions.STDW)).toBeNull();
     expect(service.takeHandOff(MidasFunctions.STDF)).toBe(indicator);
   });
 
+  it('should clear an earlier hand-off of the same function code when handed null', () => {
+    const indicator = service.open(MidasFunctions.STDF);
+    const worklist = service.open(MidasFunctions.STDW);
+    service.handOff(MidasFunctions.STDF, indicator);
+    service.handOff(MidasFunctions.STDW, worklist);
+    service.handOff(MidasFunctions.STDF, null);
+    expect(service.takeHandOff(MidasFunctions.STDF)).toBeNull();
+    expect(service.takeHandOff(MidasFunctions.STDW)).toBe(worklist);
+  });
+
   it('should not hand over a session that was closed in the meantime', () => {
     const session = service.open(MidasFunctions.STDF);
-    service.handOff(session);
+    service.handOff(MidasFunctions.STDF, session);
     service.close(session, false);
     expect(service.takeHandOff(MidasFunctions.STDF)).toBeNull();
   });
@@ -184,7 +194,7 @@ describe('SmarTrackDefinitionAccessLogService', () => {
     it('should forget a handed-off session, so closing the old pill does not close it', () => {
       const session = service.open(MidasFunctions.STDF);
       service.attach(7, session);
-      service.handOff(session);
+      service.handOff(MidasFunctions.STDF, session);
       service.detach(7);
       pillCloseEvent.emit({ id: 7, closeDirtyForm: true });
       expect(posted().length).toBe(1);
@@ -194,10 +204,10 @@ describe('SmarTrackDefinitionAccessLogService', () => {
 
   it('should produce the legacy rows for create, save, reopen and cancel', () => {
     const first = service.open(MidasFunctions.STDF);
-    service.handOff(first);
+    service.handOff(MidasFunctions.STDF, first);
     service.close(service.takeHandOff(MidasFunctions.STDF), true);
     const second = service.open(MidasFunctions.STDF);
-    service.handOff(second);
+    service.handOff(MidasFunctions.STDF, second);
     service.close(service.takeHandOff(MidasFunctions.STDF), false);
     service.open(MidasFunctions.STDF);
 

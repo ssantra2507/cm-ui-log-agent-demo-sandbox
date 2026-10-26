@@ -103,8 +103,8 @@ import {
   WRD_FORM_NAME,
   WRD_HELP_KEY,
   WRD_MESSAGES,
-  WRD_REQUIRED_MSG,
 } from '../models/worklist-rule-definition.constants';
+import { inlineError } from '../models/worklist-rule-definition.form-state';
 import {
   buildRulePayload,
   copyAsNewBase,
@@ -125,7 +125,6 @@ import {
 } from '../models/worklist-rule-definition.model';
 import {
   appearMoreThanOnceChanged,
-  dictionaryRequired,
   elapsedTimeError,
   focusCheckDue,
   focusCheckMonitor,
@@ -322,13 +321,7 @@ export class WorklistRuleDefinitionEditorComponent
     checkTitle: (title: string, oid: number) => (this.isWorklist() ? this.api.isTitleDuplicate(title, oid) : of(false)),
     dictionaryService: inject(DictionaryService),
     askYesNo: (message: string) => this.askYesNo(message),
-    messages: {
-      nameDuplicate: WRD_MESSAGES.nameDuplicate,
-      nameDuplicateBlock: WRD_MESSAGES.nameDuplicateBlock,
-      codeDuplicate: WRD_MESSAGES.codeDuplicate,
-      codeReserved: WRD_MESSAGES.codeReserved,
-      titleDuplicate: WRD_MESSAGES.titleDuplicate,
-    },
+    messages: WRD_MESSAGES,
     nameDuplicateBlocks: true,
     changed: () => this.bump(),
   });
@@ -420,6 +413,7 @@ export class WorklistRuleDefinitionEditorComponent
       return this.fb.group({});
     }
     const cv = this.customValidators;
+    const dictionaryRequired = Validators.compose([Validators.required, cv.dictionaryRequiredValidator()]);
     const m = (): ReturnType<typeof ruleMatrix> => this.matrix();
     return this.fb.group({
       Header: this.headerChecks.buildHeader(this.fb, cv, {
@@ -686,7 +680,7 @@ export class WorklistRuleDefinitionEditorComponent
   }
 
   private handBackAccess(): void {
-    this.accessLogSessions.handOff(this.accessSession);
+    this.accessLogSessions.handOff(this.functionCode, this.accessSession);
     this.accessSession = null;
   }
 
@@ -1165,16 +1159,7 @@ export class WorklistRuleDefinitionEditorComponent
   }
 
   private headerError(name: string, label: string): string {
-    const control = this.headerForm?.get(name);
-    if (!control || control.valid) {
-      return '';
-    }
-    const requiredOnly = control.hasError('required') && Object.keys(control.errors ?? {}).length === 1;
-    const show = requiredOnly ? this.headerSubmitted || this.submittedInvalid : control.touched || this.headerSubmitted;
-    if (!show) {
-      return '';
-    }
-    return control.hasError('required') ? WRD_REQUIRED_MSG : `${Utilities.validationError(control, label, true) || ''}`;
+    return inlineError(this.headerForm?.get(name), label, this.headerSubmitted || this.submittedInvalid);
   }
 
   /** The header's inline errors, re-derived on every form event / plain-state change (`revision`). */
@@ -1706,10 +1691,10 @@ export class WorklistRuleDefinitionEditorComponent
       form = this.formValue();
     }
 
-    // 4. UpdateData.
+    // 6. UpdateData.
     const payload = this.buildPayload();
 
-    // 5. Virtual worklist table check (not for Monitor = Indicator, L3800-3807).
+    // 7. Virtual worklist table check (not for Monitor = Indicator, L3800-3807).
     if (type === 'Worklist' && virtualWorklistCheckDue(form)) {
       const vwlMessage = await firstValueFrom(
         this.api.checkVirtualWorklist(Number(payload.TargetTable?.OID) || 0, Number(payload.VirtualWorklistTarget?.OID) || 0)
@@ -1719,14 +1704,14 @@ export class WorklistRuleDefinitionEditorComponent
         return;
       }
     }
-    // 6. AHRQ PSO forces Appear More Than Once (L3809-3818).
+    // 8. AHRQ PSO forces Appear More Than Once (L3809-3818).
     if (form.VirtualWorklist?.Name === AHRQ_PSO_ACUTE_CARE && !form.AppearMoreThanOnce) {
       await this.message(WRD_MESSAGES.ahrqPso);
       this.openSettings();
       return;
     }
 
-    // 7. The server confirm loop (L3819-3840). D-39: Save keeps the lock (saveOnly=1), Save & close releases it.
+    // 9. The server confirm loop (L3819-3840). D-39: Save keeps the lock (saveOnly=1), Save & close releases it.
     //    A new rule holds no lock yet, and `SaveOnly=1` would make IRIS take one whose id the save response does not
     //    return (an unreleasable lock). So a first save is `saveOnly=0`; the Get in acquireLockAfterFirstSave then
     //    takes the one lock this page owns, with its id.
@@ -1734,7 +1719,12 @@ export class WorklistRuleDefinitionEditorComponent
     let confirmed = false;
     let response: SmarTrackRulesSaveResponse = {};
     for (;;) {
-      response = (await firstValueFrom(this.api.save(payload, confirmed, saveOnly))) ?? {};
+      this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+      try {
+        response = (await firstValueFrom(this.api.save(payload, confirmed, saveOnly))) ?? {};
+      } finally {
+        this.spinner?.hide();
+      }
       const text = `${response.ConfirmationMessage ?? ''}`;
       if (response.CannotBeProcessed) {
         if (text) {

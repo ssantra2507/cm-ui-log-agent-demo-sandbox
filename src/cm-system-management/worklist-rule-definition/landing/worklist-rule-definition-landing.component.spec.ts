@@ -154,7 +154,6 @@ describe('WorklistRuleDefinitionLandingComponent', () => {
       // An unsearched list reads the Name index only; the server default returns every rule twice (71af37efa).
       SearchIndices: 'Name',
       PageSize: 25,
-      MaxToReturn: 1000,
     });
     expect(read<Array<{ Name: string }>>('rows').map((r) => r.Name)).toEqual(['ASHMEDWORK']);
     expect(read<number>('total')).toBe(528);

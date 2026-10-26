@@ -53,9 +53,6 @@ export const WORKLIST_RULE_LIST_DICT: Dictionary = Dictionary.SmarTrackRules136;
 export const WORKLIST_RULE_LIST_PAGE_SIZES = [10, 25, 50, 100];
 export const WORKLIST_RULE_LIST_DEFAULT_PAGE_SIZE = 25;
 
-/** Set above the expected count: the server default of 300 truncates silently (US 1776379). */
-export const WORKLIST_RULE_LIST_MAX_TO_RETURN = 1000;
-
 export const ALL_TYPES_KEY = SMARTRACK_ALL_TYPES_KEY;
 export const ALL_STATUSES_KEY = SMARTRACK_ALL_STATUSES_KEY;
 export const WORKLIST_RULE_STATUS_FILTER_OPTIONS = SMARTRACK_STATUS_FILTER_OPTIONS;
@@ -124,7 +121,7 @@ export const worklistRuleListParameters = (
   term: string,
   pageSize: number,
   filters: WorklistRuleListFilters = NO_WORKLIST_RULE_FILTERS,
-  maxToReturn: number = WORKLIST_RULE_LIST_MAX_TO_RETURN
+  maxToReturn?: number
 ): DictLookupParameters => {
   const input = buildSmarTrackSearch(term);
   return {
@@ -134,7 +131,7 @@ export const worklistRuleListParameters = (
     Input: input,
     ...(input === '?' ? { SearchIndices: DictSearchIndices.Name } : {}),
     PageSize: pageSize,
-    MaxToReturn: maxToReturn,
+    ...(maxToReturn ? { MaxToReturn: maxToReturn } : {}),
   };
 };
 

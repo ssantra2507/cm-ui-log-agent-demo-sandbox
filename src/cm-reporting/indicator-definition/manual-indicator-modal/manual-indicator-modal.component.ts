@@ -50,7 +50,7 @@ import {
   ManualIndicatorErrors,
 } from 'src/cm-model/indicator-definition';
 import {
-  INDICATOR_HEADER_MSG,
+  SMARTRACK_HEADER_MSG,
   patternValidator,
   SmarTrackDefinitionHeaderChecks,
 } from 'src/cm-core/classes/smartrack-definition-header-checks';
@@ -142,7 +142,7 @@ export class ManualIndicatorModalComponent implements OnInit {
     checkName: (name, oid) => this.indicatorService.indicatorDefnNameCheck(name, oid),
     checkCode: (code, oid) => this.indicatorService.indicatorDefnCodeCheck(code, oid),
     checkTitle: (title, oid) => this.indicatorService.indicatorDefnTitleCheck(title, oid),
-    messages: INDICATOR_HEADER_MSG,
+    messages: SMARTRACK_HEADER_MSG,
     dictionaryService: inject(DictionaryService),
     askYesNo: (message) => this.askYesNo(message),
     changed: () => this.cd.markForCheck(),

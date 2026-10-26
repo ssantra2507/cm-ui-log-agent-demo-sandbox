@@ -35,8 +35,8 @@ export interface SmarTrackHeaderMessages {
   titleDuplicate: string;
 }
 
-/** Indicator Definition (STDF) header messages, verbatim legacy (D-8). */
-export const INDICATOR_HEADER_MSG: SmarTrackHeaderMessages = {
+/** SmarTrack header messages, verbatim legacy (D-8). Another rule kind spreads them and overrides `titleDuplicate`. */
+export const SMARTRACK_HEADER_MSG: SmarTrackHeaderMessages = {
   nameDuplicate: 'A term already exists with this name.\n\nProceed?',
   nameDuplicateBlock: 'A term already exists with this name.',
   codeDuplicate: (holder: string) => `This code is already assigned to ${holder}.`,
