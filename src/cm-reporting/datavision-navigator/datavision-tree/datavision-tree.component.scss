@@ -11,7 +11,9 @@
   display: flex;
   flex-direction: column;
 }
-
+mark{
+  padding: 0;
+}
 .tree-node {
   display: flex;
   flex-direction: column;
@@ -32,13 +34,6 @@
     background: var(--alloy-alias-color-background-secondary-subtle);
   }
 
-  &.highlighted .node-content {
-    background-color: var(--alloy-alias-color-background-warning-subtle, #fff3cd);
-  }
-
-  &.selected.highlighted .node-content {
-    background: var(--alloy-alias-color-background-secondary-subtle);
-  }
 
   .expand-button {
     display: flex;
@@ -88,6 +83,12 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+
+      .node-text-match {
+        color: var(--alloy-alias-color-text-on-bold, #fff);
+        background-color:var(---alloy-alias-color-background-primary-strong, #007793);
+        
+      }
     }
   }
 

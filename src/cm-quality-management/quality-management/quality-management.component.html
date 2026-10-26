@@ -1,59 +1,63 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="d-flex flex-column scrollbar fill-available">
   <div class="flex-grow-1 d-flex flex-column">
-    <!-- top button bar -->
-    <div class="container-fluid form-top-bar">
-      <div class="row">
-        <div class="col-md-12">
-          <div class="button-section float-end qm-icon-align ipad-button-section">
-            <cm-app-generate-documents
-              [Inquiry]="isInquiryMode"
-              (isFormValid)="validateForm($event)"
-              [moduleInfo]="moduleInfo"
-              [GenerateDocument]="isInquiryMode"
-            >
-            </cm-app-generate-documents>
-            <sympl-tertiary-button
-              icon="si-folder-open"
-              [text]="'Document list (' + documentLength + ')'"
-              class="mirror-sympl-tools-menu"
-              (click)="documentListToast()"
-            >
-            </sympl-tertiary-button>
-            @if (hasDeletePermission()) {
-            <sympl-tertiary-button
-              icon="si-trash-2"
-              text="Delete"
-              class="mirror-sympl-tools-menu"
-              (click)="deleteEntry()"
-              [disabled]="isQMReviewExists"
-            >
-            </sympl-tertiary-button>
-            }
-            <sympl-tertiary-button
-              icon="si-message-square"
-              [text]="'Comments'"
-              class="mirror-sympl-tools-menu -mx-1"
-              (click)="toggleCommentSidebar()"
-              aria-label="Open Comments Panel"
-            >
-            </sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu"
-              (click)="loadHelpDocument()"
-            >
-            </sympl-tertiary-button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <!-- main form pane -->
     <div
       #mainform
       class="container-fluid no-padding fill-available alloybody form-background quality-mgmt-form ipad-container-padding"
     >
+      <!-- top button bar -->
+      <div class="container-fluid form-top-bar">
+        <div class="row">
+          <div class="col-md-12">
+            <div class="button-section float-end qm-icon-align ipad-button-section">
+              <cm-app-generate-documents
+                [Inquiry]="isInquiryMode"
+                (isFormValid)="validateForm($event)"
+                [moduleInfo]="moduleInfo"
+                [GenerateDocument]="isInquiryMode"
+                [attr.data-testid]="testIds.generateDocumentsBtn"
+              >
+              </cm-app-generate-documents>
+              <sympl-tertiary-button
+                icon="si-folder-open"
+                [text]="'Document list (' + documentLength + ')'"
+                class="mirror-sympl-tools-menu"
+                (click)="documentListToast()"
+                [attr.data-testid]="testIds.documentListBtn"
+              >
+              </sympl-tertiary-button>
+              @if (hasDeletePermission()) {
+              <sympl-tertiary-button
+                icon="si-trash-2"
+                text="Delete"
+                class="mirror-sympl-tools-menu"
+                (click)="deleteEntry()"
+                [disabled]="isQMReviewExists"
+                [attr.data-testid]="testIds.deleteBtn"
+              >
+              </sympl-tertiary-button>
+              }
+              <sympl-tertiary-button
+                icon="si-message-square"
+                [text]="'Comments'"
+                class="mirror-sympl-tools-menu -mx-1"
+                (click)="toggleCommentSidebar()"
+                aria-label="Open Comments Panel"
+                [attr.data-testid]="testIds.openCommentsPanelBtn"
+              >
+              </sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu"
+                (click)="loadHelpDocument()"
+                [attr.data-testid]="testIds.helpBtn"
+              >
+              </sympl-tertiary-button>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
         @if (displayTabs) {
@@ -95,6 +99,7 @@
                       (changed)="qmNoAutoAssign()"
                       ngDefaultControl
                       [readonly]="isInquiryMode"
+                      [attr.data-testid]="testIds.dateOfReference"
                     ></cm-date>
                     @if (hasError(qualityManagementForm.get('DateOfReference'))) {
                     <div
@@ -144,6 +149,7 @@
                       ngDefaultControl
                       maxlength="30"
                       [readonly]="!isQMAllowTOEdit || isInquiryMode"
+                      [attr.data-testid]="testIds.qmNo"
                     ></cm-text>
                     @if (hasError(qualityManagementForm.get('QMNo'))) {
                     <div
@@ -193,6 +199,9 @@
                   [surgeFlagStatus]="qmEventService.surgeFlagStatus"
                   [isNavigateToQR]="isNavigateToQR"
                   [IsDefaultPhysServiceAllowed]="qmEventService.IsDefaultPhysServiceAllowed"
+                  [showInterQualColumn]="qmEventService.isInterQualEnabled"
+                  (interQualClicked)="interQualClicked($event)"
+                  [attr.data-testid]="testIds.cmQualityManagementGeneral"
                 ></cm-quality-management-general>
               </div>
             </tab>
@@ -213,6 +222,7 @@
                   [isInquiry]="isInquiryMode || disableUserFieldsForm"
                   [deferRenderUntilSelected]="true"
                   [tabIsSelected]="activeTabHeading === 'User Fields'"
+                  [attr.data-testid]="testIds.cmTabUserFields"
                 ></cm-tab-user-fields>
                 }
               </div>
@@ -225,7 +235,6 @@
       </div>
     </div>
   </div>
-</div>
 <!-- bottom bar (save) -->
 <div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">
@@ -244,6 +253,7 @@
               class="text-nowrap button-pad float-end"
               (click)="saveForm({ savedStatus: false })"
               [hidden]="functionCode === 'QAI' || isNavigateToQR || isInquiryMode"
+              [attr.data-testid]="testIds.saveCloseBtn"
             ></sympl-primary-button>
             <sympl-secondary-button
               type="button"
@@ -251,6 +261,7 @@
               class="text-nowrap button-pad float-end"
               (click)="saveForm({ savedStatus: true })"
               [hidden]="functionCode === 'QAI' || isNavigateToQR || isInquiryMode"
+              [attr.data-testid]="testIds.saveBtn"
             ></sympl-secondary-button>
             <sympl-tertiary-button
               type="button"
@@ -258,6 +269,7 @@
               class="text-nowrap button-pad float-end"
               [hidden]="functionCode === 'QAI' || isNavigateToQR"
               (click)="cancelForm(qualityManagementForm, qmEvent, accessLog); onClosePillFromCancel(this.storageKey)"
+              [attr.data-testid]="testIds.cancelBtn"
             ></sympl-tertiary-button>
             <sympl-secondary-button
               type="button"
@@ -265,10 +277,12 @@
               class="text-nowrap button-pad float-end"
               [hidden]="!isInquiryMode"
               (click)="closeForm()"
+              [attr.data-testid]="testIds.closeBtn"
             ></sympl-secondary-button>
           </div>
         </div>
       </div>
     </div>
   </div>
+</div>
 </div>

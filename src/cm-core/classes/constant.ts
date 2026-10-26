@@ -227,6 +227,7 @@ export class warningMessages {
     ' has members associated with it. If you change the response type, the data in the Member Of column will be removed for each member.';
   static responseDeleteWarning =
     ' has members associated with it. If you delete it, the data in the Member Of column will be removed for each member.';
+  static rdeGridDeleteWarning = ' has members associated with it. If you delete it, each member will also be deleted.';
   static activeChangeWarning =
     ' has members associated with it. If you deactivate it, each of the  members will also be deactivated.';
   static computaionStart = 'Cannot enter a ';

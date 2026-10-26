@@ -40,6 +40,7 @@ import { QMEvent, QMEventTabs } from 'src/cm-model/public-api';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
 
 // Stub child components
 @Component({ selector: 'ngx-spinner', template: '', standalone: false })
@@ -79,6 +80,7 @@ class StubQMGeneralComponent {
   @Input() surgeFlagStatus: any;
   @Input() isNavigateToQR: any;
   @Input() IsDefaultPhysServiceAllowed: any;
+  @Input() showInterQualColumn: any;
 }
 
 @Component({ selector: 'cm-tab-user-fields', template: '', standalone: false })
@@ -115,6 +117,7 @@ describe('QualityManagementComponent', () => {
   let mockLocation: jasmine.SpyObj<Location>;
   let mockDocumentService: jasmine.SpyObj<DocumentService>;
   let mockSidebarCommentService: jasmine.SpyObj<SidebarCommentsService>;
+  let mockScriptLoaderService: jasmine.SpyObj<ScriptLoaderService>;
 
   const mockUser = {
     UserOID: 1,
@@ -228,9 +231,11 @@ describe('QualityManagementComponent', () => {
       'dictPropertyGet',
       'setCommonCodes',
       'cleanupSecureCommentsFrom',
+      'getSiteParameter',
     ]);
     mockCoreService.getSecureComment.and.returnValue(of({ Secured: false }));
     mockCoreService.dictPropertyGet.and.returnValue(of('Y'));
+    mockCoreService.getSiteParameter.and.returnValue(of('N'));
     mockCoreService.countOfDocument = signal(false);
     mockCoreService.listOfDocument = signal(false);
 
@@ -275,6 +280,7 @@ describe('QualityManagementComponent', () => {
     mockQMService.deletePatientQmEvent.and.returnValue(of(''));
     (mockQMService as any).surgeFlagStatus = {};
     (mockQMService as any).IsDefaultPhysServiceAllowed = false;
+    (mockQMService as any).isInterQualEnabled = false;
 
     mockRiskEventService = jasmine.createSpyObj('RiskEventService', [
       'notifyQM',
@@ -330,10 +336,23 @@ describe('QualityManagementComponent', () => {
       'getDocumentDetails',
       'setCrossTabSidebarStatus',
       'getCrossTabSidebarStatus',
+      'getInterQualSidebarStatus',
+      'setInterQualSidebarStatus',
+      'setInterQualDetails',
+      'isInterQualCommentInvalid',
     ]);
+    mockSidebarCommentService.isInterQualCommentInvalid.and.returnValue(false);
     mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(false));
     mockSidebarCommentService.getDocumentSidebarStatus.and.returnValue(of(false));
     mockSidebarCommentService.getCommentDetails.and.returnValue(of(''));
+    mockSidebarCommentService.getInterQualSidebarStatus.and.returnValue(of(false));
+    // interQualReviewSaved$ is a plain Observable property (not a spied method) on the real
+    // service - the InterQual review panel now lives in the shared app-sidebar and notifies QM
+    // through this instead of a template (reviewSaved) binding, so ngOnInit subscribes to it.
+    (mockSidebarCommentService as any).interQualReviewSaved$ = of();
+
+    mockScriptLoaderService = jasmine.createSpyObj('ScriptLoaderService', ['loadScript']);
+    mockScriptLoaderService.loadScript.and.returnValue(Promise.resolve());
 
     await TestBed.configureTestingModule({
       declarations: [
@@ -386,6 +405,7 @@ describe('QualityManagementComponent', () => {
         { provide: UIControlComponentService, useValue: mockUIControlComponentService },
         { provide: DocumentService, useValue: mockDocumentService },
         { provide: SidebarCommentsService, useValue: mockSidebarCommentService },
+        { provide: ScriptLoaderService, useValue: mockScriptLoaderService },
       ],
     }).compileComponents();
   });
@@ -849,6 +869,13 @@ describe('QualityManagementComponent', () => {
       expect((component as any).sidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
       expect((component as any).sidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(true);
     });
+
+    it('should do nothing when the InterQual sidebar has an invalid comment', () => {
+      mockSidebarCommentService.isInterQualCommentInvalid.and.returnValue(true);
+      component.toggleCommentSidebar();
+      expect((component as any).sidebarCommentService.setCommentSidebarStatus).not.toHaveBeenCalled();
+      expect((component as any).sidebarCommentService.setInterQualSidebarStatus).not.toHaveBeenCalled();
+    });
   });
 
   // === initializePageTracking ===
@@ -1213,6 +1240,41 @@ describe('QualityManagementComponent', () => {
       });
       fa.push(eventGroup);
       component.checkEvents().subscribe();
+      tick();
+      expect(mockModalService.show).toHaveBeenCalled();
+    }));
+  });
+
+  // === checkPhysicians ===
+  describe('checkPhysicians', () => {
+    it('should return of(true) when no cleared physician rows carry InterQual data', fakeAsync(() => {
+      let result: boolean | undefined;
+      component.checkPhysicians().subscribe((val) => (result = val));
+      tick();
+      expect(result).toBeTrue();
+    }));
+
+    it('should show modal when a cleared physician row still carries an InterQual review', fakeAsync(() => {
+      const fa = component.qualityManagementForm.get('Events') as UntypedFormArray;
+      const fb = TestBed.inject(UntypedFormBuilder);
+      fa.clear();
+      const eventGroup = fb.group({
+        Physicians: fb.array([
+          fb.group({
+            OriginalIndexValue: ['someValue'],
+            Physician: [{ OID: 0 }],
+            PhysType: [{ OID: 0 }],
+            ServiceCommittee: [{ OID: 0 }],
+            QMDisposition: [{ OID: 0 }],
+            Template: [{ OID: 0 }],
+            InterQualReviewID: ['abc123'],
+            InterQualComments: [''],
+          }),
+        ]),
+      });
+      fa.push(eventGroup);
+      let result: boolean | undefined;
+      component.checkPhysicians().subscribe((val) => (result = val));
       tick();
       expect(mockModalService.show).toHaveBeenCalled();
     }));
@@ -1593,6 +1655,136 @@ describe('QualityManagementComponent', () => {
   describe('ngAfterViewChecked', () => {
     it('should be callable without error', () => {
       expect(() => component.ngAfterViewChecked()).not.toThrow();
+    });
+  });
+
+  // === InterQual Integration ===
+  describe('InterQual integration', () => {
+    it('should have secureInterQualComments defaulting to false', () => {
+      expect(component.secureInterQualComments).toBeFalse();
+    });
+
+    it('should have interQualSidebarOpen signal defaulting to false', () => {
+      expect(component.interQualSidebarOpen()).toBeFalse();
+    });
+  });
+
+  // === setSecureComments - InterQual field ===
+  describe('setSecureComments - InterQual', () => {
+    it('should call getSecureComment for InterQual comments field', () => {
+      mockCoreService.getSecureComment.and.returnValue(of({ Secured: false }));
+      component.setSecureComments();
+      expect(mockCoreService.getSecureComment).toHaveBeenCalledWith(
+        'QUALITYMANAGEMENT_EVENT_PHYSICIAN.INTERQUALCOMMENTS'
+      );
+    });
+
+    it('should set secureInterQualComments from response', () => {
+      mockCoreService.getSecureComment.and.returnValue(of({ Secured: true }));
+      component.setSecureComments();
+      expect(component.secureInterQualComments).toBeTrue();
+    });
+  });
+
+  // === interQualClicked ===
+  describe('interQualClicked', () => {
+    it('should not throw when physicianGroup is not found', () => {
+      // qualityManagementForm has Events but physicians may not exist at that index
+      expect(() =>
+        component.interQualClicked({ eventIndex: 99, physicianIndex: 0, isOpenFlagExists: false })
+      ).not.toThrow();
+      expect(mockSidebarCommentService.setInterQualDetails).not.toHaveBeenCalled();
+    });
+
+    it('should push the physician group and QM context onto the sidebar service', () => {
+      component.interQualClicked({ eventIndex: 0, physicianIndex: 0, isOpenFlagExists: false });
+      expect(mockSidebarCommentService.setInterQualDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ id: 'sidebarInterQual', physicianGroup: jasmine.anything() })
+      );
+    });
+  });
+
+  // === onInterQualReviewSaved ===
+  describe('onInterQualReviewSaved', () => {
+    it('should call accessLogApi with Modify action', () => {
+      component.qmEvent = { OID: 100 } as any;
+      spyOn(component as any, 'accessLogApi');
+      component.onInterQualReviewSaved();
+      expect((component as any).accessLogApi).toHaveBeenCalledWith(AccessLogAction.Modify, 100);
+    });
+
+    it('should use null when qmEvent OID is not set', () => {
+      component.qmEvent = {} as any;
+      spyOn(component as any, 'accessLogApi');
+      component.onInterQualReviewSaved();
+      expect((component as any).accessLogApi).toHaveBeenCalledWith(AccessLogAction.Modify, null);
+    });
+  });
+
+  // === cleanUpInterQualCommentsBeforeSave ===
+  describe('cleanUpInterQualCommentsBeforeSave', () => {
+    it('should call prepCommentForSave on InterQualComments', () => {
+      component.qmEvent = {
+        Events: [
+          { Physicians: [{ InterQualComments: '\x04Some comment' }] },
+        ],
+      } as any;
+      spyOn(component as any, 'prepCommentForSave').and.returnValue('Some comment');
+      (component as any).cleanUpInterQualCommentsBeforeSave();
+      expect((component as any).prepCommentForSave).toHaveBeenCalledWith('\x04Some comment');
+      expect(component.qmEvent.Events[0].Physicians[0].InterQualComments).toBe('Some comment');
+    });
+
+    it('should skip physicians without InterQualComments', () => {
+      component.qmEvent = {
+        Events: [
+          { Physicians: [{ InterQualComments: '' }] },
+        ],
+      } as any;
+      spyOn(component as any, 'prepCommentForSave');
+      (component as any).cleanUpInterQualCommentsBeforeSave();
+      expect((component as any).prepCommentForSave).not.toHaveBeenCalled();
+    });
+
+    it('should handle null Events gracefully', () => {
+      component.qmEvent = { Events: null } as any;
+      expect(() => (component as any).cleanUpInterQualCommentsBeforeSave()).not.toThrow();
+    });
+
+    it('should handle null Physicians gracefully', () => {
+      component.qmEvent = {
+        Events: [{ Physicians: null }],
+      } as any;
+      expect(() => (component as any).cleanUpInterQualCommentsBeforeSave()).not.toThrow();
+    });
+  });
+
+  // === getDefaultQMForm - InterQual controls ===
+  describe('getDefaultQMForm - InterQual controls', () => {
+    it('should include InterQual form controls on physician group', () => {
+      const form = component.getDefaultQMForm();
+      const events = form.get('Events') as UntypedFormArray;
+      const eventGroup = events.at(0);
+      const physicians = eventGroup.get('Physicians') as UntypedFormArray;
+      const physicianGroup = physicians.at(0);
+      expect(physicianGroup.get('InterQualReviewID')).toBeTruthy();
+      expect(physicianGroup.get('InterQualCriteriaSubset')).toBeTruthy();
+      expect(physicianGroup.get('InterQualCriteriaStatus')).toBeTruthy();
+      expect(physicianGroup.get('InterQualComments')).toBeTruthy();
+      expect(physicianGroup.get('InterQualReviewResults')).toBeTruthy();
+      expect(physicianGroup.get('InterQualReviewStatus')).toBeTruthy();
+    });
+  });
+
+  // === getDataToStore - secureInterQualComments ===
+  describe('getDataToStore - InterQual', () => {
+    it('should include secureInterQualComments in stored data', () => {
+      component.qmEvent = { ...mockQMEvent, Events: [] } as any;
+      component.storageKey = 'testKey';
+      component.secureInterQualComments = true;
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue('{}');
+      const result = (component as any).getDataToStore();
+      expect(result.secureInterQualComments).toBeTrue();
     });
   });
 });

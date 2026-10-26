@@ -98,7 +98,7 @@ import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
 import { ManualEntryTabComponent } from './manual-entry-tab/manual-entry-tab.component';
 
-type TabKey = 'GraphTab' | 'ProfileTab' | 'ReportDataTransferTab';
+type TabKey = 'GraphTab' | 'ProfileTab' | 'Report_Data_Transfer';
 type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
 
 @Component({
@@ -185,6 +185,7 @@ export class IndicatorLandingComponent
     GraphTab: 'Indicators',
     ProfileTab: 'Indicators_Profile',
     ManualEntryTab: 'Manual_Entry',
+    Report_Data_Transfer: 'Report_Data_Transfer',
   };
   /**
    * Returns initial empty state for profile type storage
@@ -261,14 +262,14 @@ export class IndicatorLandingComponent
       service: new BehaviorSubject<string>(''),
       providerGroup: new BehaviorSubject<string>(''),
     },
-    ReportDataTransferTab: {},
+    Report_Data_Transfer: {},
   };
 
   // Count cache for all types
   allCountCacheMap: Record<TabKey, Partial<Record<DictItemType, number>>> = {
     GraphTab: {},
     ProfileTab: {},
-    ReportDataTransferTab: {},
+    Report_Data_Transfer: {},
   };
 
   // Counting flags for all types
@@ -326,7 +327,7 @@ export class IndicatorLandingComponent
     });
   }
 
-  activeTab: TabKey | 'ManualEntryTab' | 'ReportDataTransferTab' | null = 'GraphTab';
+  activeTab: TabKey | 'ManualEntryTab' | 'Report_Data_Transfer' | null = 'GraphTab';
 
   title: string = 'Indicator';
 
@@ -479,13 +480,13 @@ export class IndicatorLandingComponent
     const routerState = history.state;
     const hasRouterTabOverride =
       !!routerState?.activeTab &&
-      ['GraphTab', 'ProfileTab', 'ManualEntryTab', 'ReportDataTransferTab'].includes(routerState.activeTab);
+      ['GraphTab', 'ProfileTab', 'ManualEntryTab', 'Report_Data_Transfer'].includes(routerState.activeTab);
 
     if (hasRouterTabOverride) {
       this.activeTab = routerState.activeTab;
       this.updateMyFooter({ description: this.getTabDescription(routerState.activeTab) });
       // Capture the DataVision node for the embedded Report Data Transfer tab (used to pre-fill/lock the indicator)
-      if (routerState.activeTab === 'ReportDataTransferTab' && routerState.selectedNode) {
+      if (routerState.activeTab === 'Report_Data_Transfer' && routerState.selectedNode) {
         this.reportDataTransferNode = routerState.selectedNode as DatavisionNode;
         // Signal to the embedded component that this is a fresh DataVision redirect (not a tab switch)
         sessionStorage.setItem('ReportDataTransferFreshRedirect', '1');
@@ -528,10 +529,10 @@ export class IndicatorLandingComponent
     // Listen for router navigation to re-capture Report Data Transfer node when returning from DataVision
     this.subSink.sink = this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
       const updatedRouterState = history.state;
-      if (updatedRouterState?.activeTab === 'ReportDataTransferTab') {
+      if (updatedRouterState?.activeTab === 'Report_Data_Transfer') {
         // Update the active tab to Report Data Transfer
-        this.activeTab = 'ReportDataTransferTab';
-        this.updateMyFooter({ description: this.getTabDescription('ReportDataTransferTab') });
+        this.activeTab = 'Report_Data_Transfer';
+        this.updateMyFooter({ description: this.getTabDescription('Report_Data_Transfer') });
 
         // Always update the node if provided
         if (updatedRouterState?.selectedNode) {
@@ -585,7 +586,7 @@ export class IndicatorLandingComponent
         return 'Profile';
       case 'ManualEntryTab':
         return 'Manual Entry';
-      case 'ReportDataTransferTab':
+      case 'Report_Data_Transfer':
         return 'Report Data Transfer';
       default:
         return '';
@@ -603,7 +604,7 @@ export class IndicatorLandingComponent
       this.activeTab = 'ProfileTab';
       this.updateMyFooter({ description: 'Profile' });
     } else if (this.tabAccess.reportDataTransfer) {
-      this.activeTab = 'ReportDataTransferTab';
+      this.activeTab = 'Report_Data_Transfer';
       this.updateMyFooter({ description: 'Report Data Transfer' });
     } else {
       this.activeTab = null;
@@ -641,7 +642,7 @@ export class IndicatorLandingComponent
         }
         break;
       case 'report data transfer':
-        this.activeTab = 'ReportDataTransferTab';
+        this.activeTab = 'Report_Data_Transfer';
         this.updateMyFooter({ description: 'Report Data Transfer' });
         break;
       default:

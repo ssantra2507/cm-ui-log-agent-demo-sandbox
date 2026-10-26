@@ -19,6 +19,7 @@ import { Observable }                                        from 'rxjs';
 
 import { FileDictTerm } from '../model/fileDictTerm';
 import { FileDictTermArrayUserFormGetParamsTuple } from '../model/fileDictTermArrayUserFormGetParamsTuple';
+import { Focus } from '../model/focus';
 import { FocusCriteriaDefn } from '../model/focusCriteriaDefn';
 import { FocusCriteriaDefnDeleteIndicators } from '../model/focusCriteriaDefnDeleteIndicators';
 import { FocusCriteriaDefnList } from '../model/focusCriteriaDefnList';
@@ -27,7 +28,10 @@ import { FocusDefnCriteriaOrigin } from '../model/focusDefnCriteriaOrigin';
 import { FocusDefnType } from '../model/focusDefnType';
 import { FocusImportRequest } from '../model/focusImportRequest';
 import { FocusImportResult } from '../model/focusImportResult';
+import { FocusFieldValidateResult } from '../model/focusFieldValidateResult';
 import { FocusLookupByIDAllTypesResult } from '../model/focusLookupByIDAllTypesResult';
+import { FocusSetPayload } from '../model/focusSetPayload';
+import { FocusSetResult } from '../model/focusSetResult';
 import { ListOfUserFieldItems } from '../model/listOfUserFieldItems';
 import { ProcessFocusLUParams } from '../model/processFocusLUParams';
 import { ProcessFocusLUResults } from '../model/processFocusLUResults';
@@ -190,6 +194,138 @@ export class FocusService {
     /**
      * 
      * 
+     * @param workID 
+     * @param fieldID 
+     * @param value 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public focusFieldValidate(workID: number, fieldID: number, value?: string, observe?: 'body', reportProgress?: boolean): Observable<FocusFieldValidateResult>;
+    public focusFieldValidate(workID: number, fieldID: number, value?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusFieldValidateResult>>;
+    public focusFieldValidate(workID: number, fieldID: number, value?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusFieldValidateResult>>;
+    public focusFieldValidate(workID: number, fieldID: number, value?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (workID === null || workID === undefined) {
+            throw new Error('Required parameter workID was null or undefined when calling focusFieldValidate.');
+        }
+
+        if (fieldID === null || fieldID === undefined) {
+            throw new Error('Required parameter fieldID was null or undefined when calling focusFieldValidate.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (value !== undefined && value !== null) {
+            queryParameters = queryParameters.set('value', <any>value);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<FocusFieldValidateResult>('get',`${this.basePath}/api/Focus/record/fieldvalidate/${encodeURIComponent(String(workID))}/${encodeURIComponent(String(fieldID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param patOID 
+     * @param encOID 
+     * @param epOID 
+     * @param focOID 
+     * @param inquiryMode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public focusGet(patOID: number, encOID: number, epOID: number, focOID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<Focus>;
+    public focusGet(patOID: number, encOID: number, epOID: number, focOID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Focus>>;
+    public focusGet(patOID: number, encOID: number, epOID: number, focOID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Focus>>;
+    public focusGet(patOID: number, encOID: number, epOID: number, focOID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (patOID === null || patOID === undefined) {
+            throw new Error('Required parameter patOID was null or undefined when calling focusGet.');
+        }
+
+        if (encOID === null || encOID === undefined) {
+            throw new Error('Required parameter encOID was null or undefined when calling focusGet.');
+        }
+
+        if (epOID === null || epOID === undefined) {
+            throw new Error('Required parameter epOID was null or undefined when calling focusGet.');
+        }
+
+        if (focOID === null || focOID === undefined) {
+            throw new Error('Required parameter focOID was null or undefined when calling focusGet.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<Focus>('get',`${this.basePath}/api/Focus/record/${encodeURIComponent(String(patOID))}/${encodeURIComponent(String(encOID))}/${encodeURIComponent(String(epOID))}/${encodeURIComponent(String(focOID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param focusDate 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -339,6 +475,60 @@ export class FocusService {
         return this.httpClient.request<string>('get',`${this.basePath}/api/Focus/FocusQualifyingCriteria`,
             {
                 params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public focusSet(body?: FocusSetPayload, observe?: 'body', reportProgress?: boolean): Observable<FocusSetResult>;
+    public focusSet(body?: FocusSetPayload, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusSetResult>>;
+    public focusSet(body?: FocusSetPayload, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusSetResult>>;
+    public focusSet(body?: FocusSetPayload, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<FocusSetResult>('post',`${this.basePath}/api/Focus/record/set`,
+            {
+                body: body,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

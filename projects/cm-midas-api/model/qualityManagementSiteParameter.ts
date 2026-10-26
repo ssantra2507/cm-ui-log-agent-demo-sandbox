@@ -15,4 +15,5 @@ export interface QualityManagementSiteParameter {
     SurgicalProcedureDictionary?: Dictionary;
     CanUserEditQMNumber?: boolean;
     IsDefaultPhysServiceAllowed?: boolean;
+    IsInterQualEnabled?: boolean;
 }

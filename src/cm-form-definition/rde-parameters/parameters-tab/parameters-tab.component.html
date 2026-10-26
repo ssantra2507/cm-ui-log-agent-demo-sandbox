@@ -26,7 +26,7 @@
           [override]="false"
           [viewonly]="isInquiry"
           [commentRows]="3"
-          [showCounter]="false"
+          [maxCharacters]="descriptionMaxLength"
           [attr.data-testid]="testIds.riskDescription"
         ></cm-comment>
         @if (theForm.get('RDERiskDescription')?.hasError('maxlength')) {
@@ -54,7 +54,7 @@
           [override]="false"
           [viewonly]="isInquiry"
           [commentRows]="3"
-          [showCounter]="false"
+          [maxCharacters]="descriptionMaxLength"
           [attr.data-testid]="testIds.patrelDescription"
         ></cm-comment>
         @if (theForm.get('RDEPatrelDescription')?.hasError('maxlength')) {
@@ -83,7 +83,7 @@
           [override]="false"
           [viewonly]="isInquiry"
           [commentRows]="3"
-          [showCounter]="false"
+          [maxCharacters]="descriptionMaxLength"
           [attr.data-testid]="testIds.employeeDescription"
         ></cm-comment>
         @if (theForm.get('RDEEmployeeDescription')?.hasError('maxlength')) {

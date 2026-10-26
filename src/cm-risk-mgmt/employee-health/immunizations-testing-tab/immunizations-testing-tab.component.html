@@ -1,0 +1,216 @@
+<!-- Section 1: Medical Immunization (outer section-card, matches medical-tab's two-tier
+     section/grid structure per Figma — the outer section name/title layer was missing here). -->
+<div class="eh-section-card">
+  <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('medicalImmunization')">
+    <sympl-icon [name]="sectionExpanded.medicalImmunization ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('medicalImmunization')" [attr.data-testid]="testIds.medicalImmunizationChevron"></sympl-icon>
+    <header class="heading-small">Immunization</header>
+  </div>
+  @if (sectionExpanded.medicalImmunization) {
+  <!-- Immunizations (expandable-row grid, moved in verbatim from the Medical tab) -->
+  <cm-eh-expandable-grid
+    [theForm]="theForm"
+    arrayName="Immunizations"
+    [isInquiry]="isInquiry"
+    titleValue="Immunization history"
+    entityLabel="immunization"
+    addButtonText="Add immunization"
+    emptyMessage="No immunization information have been added."
+    [collapsible]="false"
+    [columnCount]="5"
+    fileTitle="Immunization"
+    [hasDuplicate]="true"
+    [tabIsSelected]="tabIsSelected"
+    [rowBuilder]="immunizationRowBuilder"
+    [headerTemplate]="immHeader"
+    [summaryTemplate]="immSummary"
+    [detailTemplate]="immDetail"
+    (blockedRowErrorsChange)="blockedRowErrors = $event"
+    [attr.data-testid]="testIds.immunizations"
+  ></cm-eh-expandable-grid>
+  }
+</div>
+
+<ng-template #immHeader>
+  <th>Test</th><th>Date</th><th>Follow-up Action</th><th>Follow-up Date</th>
+</ng-template>
+
+<ng-template #immSummary let-row let-i="i" let-expand="expand">
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('Immunization')?.value?.Name || row?.get('Immunization')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('Immunization')?.value?.Name || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('DateOfImmunization')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateOfImmunization')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('FollowUpAction')?.value?.Name || row?.get('FollowUpAction')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FollowUpAction')?.value?.Name || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('FollowUpDate')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FollowUpDate')?.value || '—' }}</td>
+</ng-template>
+
+<ng-template #immDetail let-row>
+  <form [formGroup]="row">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <!-- AB#1705157: field order now follows legacy exactly — the grid's own columns first (Immunization,
+           Date, Follow-up Action, Follow-up Date, EmplHealth.vb:1158/.resx:250), then the detail panel's
+           TabIndex order (AdministeredBy(3) → Route(4) → Site(5) → Manufacturer(6) → LotNo(7) →
+           ExpirationDate(8) → Comments(9), EmplHealth.vb:822-1103). Manufacturer/LotNo were previously
+           paired with Administered By/Route with no legacy basis, which is why they read as "dangling";
+           each row below is paired so plain DOM tab order reproduces the legacy TabIndex sequence exactly,
+           with no explicit [tabindex] needed. -->
+      <!-- AB#1705157: Immunization/Date of Immunization/Follow-up Action/Follow-up Date combined into a
+           single 4-up row (user request, 2026-08-02) — these are the grid's own columns (EmplHealth.vb:1158),
+           so keeping them together on one row reads as one unit before the detail-panel fields below. -->
+      <div class="row">
+        <div class="form-group col-md-3"><label>Immunization</label><cm-dictionary dictionary="EmpHlthImmunization" formControlName="Immunization" [readonly]="isInquiry" [attr.data-testid]="testIds.immunization"></cm-dictionary></div>
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label>Date of Immunization</label>
+          <cm-date
+            formControlName="DateOfImmunization"
+            [readonly]="isInquiry"
+            [currentDateError]="validationError(row?.get('DateOfImmunization'), 'Date of Immunization')"
+            [cmclass]="hasError(row?.get('DateOfImmunization')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfImmunization"
+          ></cm-date>
+          @if (hasError(row?.get('DateOfImmunization'))) {
+          <span class="text-invalid">{{ validationError(row?.get('DateOfImmunization'), 'Date of Immunization') }}</span>
+          }
+        </div>
+        <div class="form-group col-md-3"><label>Follow-up Action</label><cm-dictionary dictionary="EmpHlthActions" formControlName="FollowUpAction" fieldLabelText="Follow-up Action" [readonly]="isInquiry" [attr.data-testid]="testIds.followUpAction"></cm-dictionary></div>
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label>Follow-up Date</label>
+          <cm-date
+            formControlName="FollowUpDate"
+            [readonly]="isInquiry"
+            [currentDateError]="validationError(row?.get('FollowUpDate'), 'Follow-up Date')"
+            [cmclass]="hasError(row?.get('FollowUpDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.followUpDate"
+          ></cm-date>
+          @if (hasError(row?.get('FollowUpDate'))) {
+          <span class="text-invalid">{{ validationError(row?.get('FollowUpDate'), 'Follow-up Date') }}</span>
+          }
+        </div>
+      </div>
+      <div class="row">
+        <div class="form-group col-md-6"><label>Administered By</label><cm-dictionary dictionary="Employees" formControlName="AdministeredBy" fieldLabelText="Administered By" [functionCode]="functionCode" [readonly]="isInquiry" [attr.data-testid]="testIds.administeredBy"></cm-dictionary></div>
+        <div class="form-group col-md-6"><label>Route</label><cm-dictionary dictionary="MedicationRoute" formControlName="Route" fieldLabelText="Route" [readonly]="isInquiry" [attr.data-testid]="testIds.route"></cm-dictionary></div>
+      </div>
+      <div class="row">
+        <div class="form-group col-md-6"><label>Site</label><cm-dictionary dictionary="Site" formControlName="Site" fieldLabelText="Site" [readonly]="isInquiry" [attr.data-testid]="testIds.site"></cm-dictionary></div>
+        <div class="form-group col-md-6"><label>Manufacturer</label><cm-dictionary dictionary="DrugManufacturers" formControlName="Manufacturer" fieldLabelText="Manufacturer" [readonly]="isInquiry" [attr.data-testid]="testIds.manufacturer"></cm-dictionary></div>
+      </div>
+      <div class="row">
+        <div class="form-group col-md-6">
+          <label>Lot No.</label>
+          <cm-text
+            formControlName="LotNo"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(row?.get('LotNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.lotNo"
+          ></cm-text>
+          @if (hasError(row?.get('LotNo'))) {
+          <span class="text-invalid">{{ validationError(row?.get('LotNo'), 'Lot No.') }}</span>
+          }
+        </div>
+        <div class="form-group col-md-6 form-icon-wrapper">
+          <label>Expiration Date</label>
+          <cm-date
+            formControlName="ExpirationDate"
+            [readonly]="isInquiry"
+            [currentDateError]="validationError(row?.get('ExpirationDate'), 'Expiration Date')"
+            [cmclass]="hasError(row?.get('ExpirationDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.expirationDate"
+          ></cm-date>
+          @if (hasError(row?.get('ExpirationDate'))) {
+          <span class="text-invalid">{{ validationError(row?.get('ExpirationDate'), 'Expiration Date') }}</span>
+          }
+        </div>
+      </div>
+      <div class="row pt-2">
+        <cm-comment fullheight="true" formControlName="Comments" [secure]="secureImmunizationComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.immComments"></cm-comment>
+      </div>
+    </div>
+  </form>
+</ng-template>
+
+<!-- Section 2: Diagnostic Testing (outer section-card, same two-tier structure as Section 1). -->
+<div class="eh-section-card">
+  <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('diagnosticTesting')">
+    <sympl-icon [name]="sectionExpanded.diagnosticTesting ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('diagnosticTesting')" [attr.data-testid]="testIds.diagnosticTestingChevron"></sympl-icon>
+    <header class="heading-small">Diagnostic Testing</header>
+  </div>
+  @if (sectionExpanded.diagnosticTesting) {
+  <!-- Std Diagnostic Tests (expandable-row grid, unchanged component — tab renamed around it).
+       Reduced from 6 to 4 columns per the product-confirmed decision: Test, Date, Result (=FinalResult,
+       relabeled), Follow-up Date. Result Date and Follow-up Action are dropped entirely (see
+       employee-health-row-builders.ts's buildStdDxTestRow). -->
+  <cm-eh-expandable-grid
+    [theForm]="theForm"
+    arrayName="StdDxTests"
+    [isInquiry]="isInquiry"
+    entityLabel="test"
+    titleValue="Screens & tests performed"
+    addButtonText="Add test"
+    emptyMessage="No test information have been added."
+    [collapsible]="false"
+    [columnCount]="5"
+    fileTitle="Test"
+    [hasDuplicate]="true"
+    [tabIsSelected]="tabIsSelected"
+    [rowBuilder]="stdDxTestRowBuilder"
+    [headerTemplate]="stdHeader"
+    [summaryTemplate]="stdSummary"
+    [detailTemplate]="stdDetail"
+    (blockedRowErrorsChange)="blockedRowErrors = $event"
+    [attr.data-testid]="testIds.stdDiagnosticTests"
+  ></cm-eh-expandable-grid>
+  }
+</div>
+
+<ng-template #stdHeader>
+  <th>Test</th><th>Date</th><th>Result</th><th>Follow-up Date</th>
+</ng-template>
+
+<ng-template #stdSummary let-row let-i="i" let-expand="expand">
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('Test')?.value?.Name || row?.get('Test')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('Test')?.value?.Name || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('DateOfTest')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateOfTest')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('FinalResult')?.value?.Name || row?.get('FinalResult')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FinalResult')?.value?.Name || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('FollowUpDate')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FollowUpDate')?.value || '—' }}</td>
+</ng-template>
+
+<ng-template #stdDetail let-row>
+  <form [formGroup]="row">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <!-- Former collapsed-row columns — now editable here so they are not orphaned (r2 D3). -->
+      <div class="row">
+        <div class="form-group col-md-4"><label>Test</label><cm-dictionary dictionary="EmpHlthStdDxTests" formControlName="Test" fieldLabelText="Test" [readonly]="isInquiry" [attr.data-testid]="testIds.test"></cm-dictionary></div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Date</label>
+          <cm-date
+            formControlName="DateOfTest"
+            [readonly]="isInquiry"
+            [currentDateError]="validationError(row?.get('DateOfTest'), 'Date')"
+            [cmclass]="hasError(row?.get('DateOfTest')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfTest"
+          ></cm-date>
+          @if (hasError(row?.get('DateOfTest'))) {
+          <span class="text-invalid">{{ validationError(row?.get('DateOfTest'), 'Date') }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4"><label>Result</label><cm-dictionary dictionary="EmpHlthResults" formControlName="FinalResult" fieldLabelText="Result" [readonly]="isInquiry" [attr.data-testid]="testIds.finalResult"></cm-dictionary></div>
+      </div>
+      <div class="row pt-2">
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Follow-up Date</label>
+          <cm-date
+            formControlName="FollowUpDate"
+            [readonly]="isInquiry"
+            [currentDateError]="validationError(row?.get('FollowUpDate'), 'Follow-up Date')"
+            [cmclass]="hasError(row?.get('FollowUpDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.followUpDate2"
+          ></cm-date>
+          @if (hasError(row?.get('FollowUpDate'))) {
+          <span class="text-invalid">{{ validationError(row?.get('FollowUpDate'), 'Follow-up Date') }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4"><label>Anatomic Site</label><cm-dictionary dictionary="WorkAnatomicSite" formControlName="AnatomicSite" fieldLabelText="Anatomic Site" [readonly]="isInquiry" [attr.data-testid]="testIds.anatomicSite"></cm-dictionary></div>
+      </div>
+      <div class="row pt-2">
+        <cm-comment fullheight="true" formControlName="Comments" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.comments"></cm-comment>
+      </div>
+    </div>
+  </form>
+</ng-template>

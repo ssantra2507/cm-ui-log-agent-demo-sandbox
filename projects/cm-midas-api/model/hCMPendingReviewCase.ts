@@ -22,4 +22,5 @@ export interface HCMPendingReviewCase {
     ReviewSubOID?: number;
     EncounterOID?: number;
     Remove?: boolean;
+    PatientOID?:number;
 }
