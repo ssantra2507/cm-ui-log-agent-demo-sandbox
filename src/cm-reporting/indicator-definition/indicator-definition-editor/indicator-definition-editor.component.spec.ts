@@ -974,14 +974,15 @@ describe('IndicatorDefinitionEditorComponent', () => {
         expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
       });
 
-      it('reverts to the last accepted name on No', () => {
+      it('clears the name on No, even after an earlier name was accepted', () => {
         indicatorService.indicatorDefnNameCheck.and.returnValue(of('Other term'));
         c().lastName = 'Original';
         h('Name').setValue('Falls');
         let result: boolean;
         c().checkName().subscribe((v: boolean) => (result = v));
         answer('no');
-        expect(h('Name').value).toBe('Original');
+        expect(h('Name').value).toBe('');
+        expect(c().lastName).toBe('');
         expect(result).toBeFalse();
       });
 
@@ -1190,6 +1191,36 @@ describe('IndicatorDefinitionEditorComponent', () => {
         c().confirmHeader().subscribe((v: boolean) => (result = v));
         expect(result).toBeFalse();
         expect(indicatorService.indicatorDefnTitleCheck).not.toHaveBeenCalled();
+      });
+
+      it('does not confirm when No is answered to the duplicate-name prompt', () => {
+        init();
+        // A unique name was accepted on blur first, then replaced by a duplicate one.
+        h('Name').setValue('Unique');
+        c().onNameBlur();
+        indicatorService.indicatorDefnNameCheck.and.returnValue(of('Other term'));
+        h('Name').setValue('Falls');
+        c().onNameBlur();
+        h('Code').setValue('X1');
+        let result: boolean;
+        c().confirmHeader().subscribe((v: boolean) => (result = v));
+        answer('no');
+        expect(result).toBeFalse();
+        expect(c().headerConfirmed()).toBeFalse();
+        expect(h('Name').value).toBe('');
+        expect(b('MonitorType').disabled).toBeTrue();
+      });
+
+      it('clears the name and keeps the committed header when No is answered after Confirm', () => {
+        confirmNew();
+        indicatorService.indicatorDefnNameCheck.and.returnValue(of('Other term'));
+        h('Name').setValue('Dup');
+        let result: boolean;
+        c().confirmHeader().subscribe((v: boolean) => (result = v));
+        answer('no');
+        expect(result).toBeFalse();
+        expect(h('Name').value).toBe('');
+        expect(c().headerName).toBe('Falls');
       });
 
       it('re-commits the header when already confirmed', () => {
@@ -1886,6 +1917,38 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(h('Title').value).toBe('');
       expect(c().lastTitle).toBe('');
       expect(c().lastCode).toBe('IND-1');
+    });
+
+    it('flags a duplicate name inline on blur in the modal', () => {
+      confirmNew();
+      modalRef(null);
+      c().openDetails();
+      const { initialState } = modalService.show.calls.mostRecent().args[1];
+      indicatorService.indicatorDefnNameCheck.and.returnValue(of('Other term'));
+      h('Name').setValue('Dup');
+      initialState.nameBlur();
+      expect(initialState.errorFor('Name', 'Indicator name')).toBe('A term already exists with this name.');
+      expect(pending.length).toBe(0);
+    });
+
+    it('does not save the modal and clears the name when No is answered to the duplicate-name prompt', () => {
+      confirmNew();
+      const ref = modalRef({ saved: false });
+      c().openDetails();
+      const { initialState } = modalService.show.calls.mostRecent().args[1];
+      indicatorService.indicatorDefnNameCheck.and.returnValue(of('Other term'));
+      h('Name').setValue('Dup');
+      let saved: boolean;
+      initialState.save().subscribe((v: boolean) => (saved = v));
+      answer('no');
+      expect(saved).toBeFalse();
+      expect(h('Name').value).toBe('');
+      expect(c().headerName).toBe('Falls');
+      // Cancelling the modal afterwards brings back the confirmed name with no duplicate flag left over.
+      ref.onHidden.next();
+      expect(h('Name').value).toBe('Falls');
+      expect(c().lastName).toBe('Falls');
+      expect(c().duplicateName).toBe('');
     });
 
     it('forces a code re-check when the auto code was released inside the modal', () => {

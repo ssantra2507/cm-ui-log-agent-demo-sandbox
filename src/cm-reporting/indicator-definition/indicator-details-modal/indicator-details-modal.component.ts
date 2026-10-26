@@ -26,6 +26,8 @@ export class IndicatorDetailsModalComponent implements OnInit {
   typeLabel = '';
   readOnly = false;
   errorFor: (name: string, label: string) => string = () => '';
+  /** Name leave-check: a duplicate is flagged inline; the Yes/No prompt waits for OK. */
+  nameBlur: () => void = () => undefined;
   save: () => Observable<boolean> = () => of(true);
 
   saved = false;

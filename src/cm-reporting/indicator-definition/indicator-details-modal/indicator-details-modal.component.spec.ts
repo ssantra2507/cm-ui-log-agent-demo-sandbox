@@ -136,6 +136,18 @@ describe('IndicatorDetailsModalComponent', () => {
     expect(component.saved).toBeFalse();
   });
 
+  it('runs the name leave-check when the name loses focus', () => {
+    setup();
+    component.nameBlur = jasmine.createSpy('nameBlur');
+    el(IndicatorDetailsModalTestIds.name).dispatchEvent(new Event('onblur'));
+    expect(component.nameBlur).toHaveBeenCalled();
+  });
+
+  it('has a no-op name leave-check by default', () => {
+    setup();
+    expect(() => el(IndicatorDetailsModalTestIds.name).dispatchEvent(new Event('onblur'))).not.toThrow();
+  });
+
   it('hides Save in inquiry mode', () => {
     setup('Falls', true);
     expect(el(IndicatorDetailsModalTestIds.save)).toBeNull();

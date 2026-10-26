@@ -328,14 +328,15 @@ describe('IndicatorHeaderChecks', () => {
       expect(checks.lastName).toBe('Falls');
     });
 
-    it('reverts a duplicate name on No', () => {
+    it('clears a duplicate name on No, even after an earlier name was accepted', () => {
       indicatorService.indicatorDefnNameCheck.and.returnValue(of('Existing'));
       askYesNo.and.returnValue(of(false));
       checks.lastName = 'Old';
       ctrl('Name').setValue('Falls');
       expect(result(checks.checkName())).toBeFalse();
-      expect(ctrl('Name').value).toBe('Old');
-      expect(checks.lastName).toBe('Old');
+      expect(ctrl('Name').value).toBe('');
+      expect(ctrl('Name').hasError('required')).toBeTrue();
+      expect(checks.lastName).toBe('');
     });
   });
 
@@ -513,6 +514,14 @@ describe('IndicatorHeaderChecks', () => {
       indicatorService.indicatorDefnCodeCheck.and.returnValue(of('Other'));
       expect(result(checks.checkAll())).toBeFalse();
       expect(indicatorService.indicatorDefnTitleCheck).not.toHaveBeenCalled();
+    });
+
+    it('fails when No is answered to the duplicate-name prompt', () => {
+      indicatorService.indicatorDefnNameCheck.and.returnValue(of('Existing'));
+      askYesNo.and.returnValue(of(false));
+      expect(result(checks.checkAll())).toBeFalse();
+      expect(ctrl('Name').value).toBe('');
+      expect(indicatorService.indicatorDefnCodeCheck).not.toHaveBeenCalled();
     });
 
     it('reports the whole header validity after the checks', () => {
