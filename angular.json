@@ -193,6 +193,7 @@
               "../cm-reporting/file-structure-explorer/**/*.spec.ts",
               "../cm-reporting/indicator-profile-definition/**/*.spec.ts",
               "../cm-reporting/indicator-landing/crosstab-sidebar/**/*.spec.ts",
+              "../cm-reporting/indicator-landing/profile-details/**/*.spec.ts",
               "../cm-services/risk-mgmt/**/*.spec.ts",
               "../cm-services/claims-mgmt/**/*.spec.ts",
               "../cm-services/reporting/file-structure-explorer.service.spec.ts",
