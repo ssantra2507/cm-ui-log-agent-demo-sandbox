@@ -17,6 +17,7 @@
         formControlName="Name"
         [maxlength]="50"
         [cmclass]="showError('Name') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        (onblur)="onNameBlur()"
       ></cm-text>
       @if (showError('Name')) {
       <span class="text-invalid pt-1">{{ errorText('Name') }}</span>

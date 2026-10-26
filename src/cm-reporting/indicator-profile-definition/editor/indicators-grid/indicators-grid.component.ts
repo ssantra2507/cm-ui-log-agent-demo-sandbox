@@ -3,7 +3,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
-import { HIDDEN_INVALID_ROW_MESSAGE, hasInvalidRow, revalidateRow } from 'src/cm-core/classes/grid-messages';
+import { hasInvalidRow, revalidateRow } from 'src/cm-core/classes/grid-messages';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { decodeLegacyColor, isBold, parseFontSize } from '../indicator-profile-format';
@@ -49,8 +49,6 @@ export class IndicatorsGridComponent {
   @Output() readonly removeRow = new EventEmitter<number>();
   @Output() readonly rowSelected = new EventEmitter<number>();
   @Output() readonly reordered = new EventEmitter<{ dragIndex: number; dropIndex: number }>();
-
-  readonly hiddenInvalidRowMessage = HIDDEN_INVALID_ROW_MESSAGE;
 
   /** CF-021: set when Add is refused, so a lone `required` error renders without a save attempt. */
   protected blockedRowErrors = false;

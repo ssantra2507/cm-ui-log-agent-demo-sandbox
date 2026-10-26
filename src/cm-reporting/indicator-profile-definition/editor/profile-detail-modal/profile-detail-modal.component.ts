@@ -21,6 +21,8 @@ export interface ProfileDetailResult {
   name: string;
   code: string;
   title: string;
+  /** Code auto-assigned by this dialog and still in use — the editor takes over releasing it. */
+  reservedCode?: string;
 }
 
 /**
@@ -82,6 +84,8 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
    * error while the control's live value still matches this, so editing away from a flagged code clears
    * the error immediately rather than waiting for the next blur. */
   private lastCheckedCode = '';
+  /** Code this dialog reserved on Description blur; released here unless handed back on Apply. */
+  private reservedCode = '';
 
   protected readonly form = new UntypedFormGroup({
     Name: new UntypedFormControl('', [
@@ -117,6 +121,8 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // Esc / backdrop close skips close(); an unused reservation must still be handed back.
+    this.releaseReservedCode(this.reservedCode);
     this.subSink.unsubscribe();
   }
 
@@ -275,17 +281,54 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
         : null;
   }
 
+  /** Tab-out of Description auto-assigns a Code when Code is still empty, as the inline header does. */
+  protected onNameBlur(): void {
+    const name = `${this.form.get('Name')?.value ?? ''}`.trim();
+    const code = `${this.form.get('Code')?.value ?? ''}`.trim();
+    if (this.isInquiry || !name || code || this.reservedCode) {
+      return;
+    }
+    this.subSink.sink = this.profileService.reserveCode().subscribe({
+      next: (reserved) => {
+        if (!reserved || `${this.form.get('Code')?.value ?? ''}`.trim()) {
+          this.releaseReservedCode(reserved);
+          return;
+        }
+        this.reservedCode = reserved;
+        this.form.get('Code')?.setValue(reserved);
+      },
+    });
+  }
+
   protected close(): void {
+    this.releaseReservedCode(this.reservedCode);
     this.result = null;
     this.modalRef.hide();
   }
 
   private finish(name: string): void {
+    const code = `${this.form.get('Code')?.value ?? ''}`;
+    const keepsReservation = !!this.reservedCode && code === this.reservedCode;
+    if (!keepsReservation) {
+      this.releaseReservedCode(this.reservedCode);
+    }
     this.result = {
       name,
-      code: `${this.form.get('Code')?.value ?? ''}`,
+      code,
       title: `${this.form.get('ProfileTitle')?.value ?? ''}`,
+      ...(keepsReservation ? { reservedCode: this.reservedCode } : {}),
     };
+    this.reservedCode = '';
     this.modalRef.hide();
+  }
+
+  // Not added to subSink: the dialog is destroyed on hide, and unsubscribing would abort the release call.
+  private releaseReservedCode(code: string): void {
+    if (code) {
+      this.profileService.cancelReservedCode(code).subscribe({ error: () => undefined });
+    }
+    if (code === this.reservedCode) {
+      this.reservedCode = '';
+    }
   }
 }

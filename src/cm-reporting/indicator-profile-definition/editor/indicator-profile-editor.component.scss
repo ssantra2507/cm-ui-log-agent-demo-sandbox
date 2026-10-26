@@ -257,29 +257,6 @@
   flex-shrink: 0;
 }
 
-/*
- * Destructive tools-bar action. `color` has to land on the inner `<button class="sympl-tertiary-button--sm">`
- * that sympl-tertiary-button renders in its own (unencapsulated) markup — that element never picks up this
- * component's `_ngcontent` attribute, so a plain Angular-scoped selector like `.ipd-delete-tool .sympl-...`
- * never matches it; `::ng-deep` is required to reach in (same piercing pattern already used below for
- * cm-form-footer's `.form-top-bar`/`.position-absolute`). The inner button also sets its own explicit `color`
- * (from `--alloy-comp-color-action-tertiarycta-text-default`), so it won't inherit from the host either way.
- * The same CSS repaints a nested sympl-icon's mask via `.sympl-tertiary-button--sm .sympl-icon::before`, which
- * outranks the icon's own `color="critical"` rule (`.sympl-icon--critical::before`) — same issue already
- * solved for the Deactivate tool in user-definition.component.scss. `!important` guarantees both overrides
- * regardless of bundle load order.
- */
-.ipd-delete-tool {
-  ::ng-deep .sympl-tertiary-button--sm,
-  ::ng-deep .sympl-tertiary-button--sm:hover,
-  ::ng-deep .sympl-tertiary-button--sm:active {
-    color: var(--alloy-alias-color-status-critical-default) !important;
-  }
-
-  ::ng-deep .sympl-icon::before {
-    background-color: var(--alloy-alias-color-status-critical-default) !important;
-  }
-}
 
 .ipd-settings-tool__dot {
   position: absolute;
