@@ -57,12 +57,15 @@ export const ALL_TYPES_KEY = SMARTRACK_ALL_TYPES_KEY;
 export const ALL_STATUSES_KEY = SMARTRACK_ALL_STATUSES_KEY;
 export const WORKLIST_RULE_STATUS_FILTER_OPTIONS = SMARTRACK_STATUS_FILTER_OPTIONS;
 
-/** The Type filter's radio buttons, hard-coded per US 1776379 ("W = Worklist, F = Focus, P = Patient Tracking"). */
+/**
+ * The Type filter's radio buttons, keys hard-coded per US 1776379 ("W = Worklist, F = Focus, P = Patient Tracking");
+ * the text matches the Type column's wording (`ruleTypeText`).
+ */
 export const WORKLIST_RULE_TYPE_FILTER_OPTIONS: ISymplRadioGroupOption[] = [
   { key: ALL_TYPES_KEY, text: 'All types' },
-  { key: 'W', text: 'Worklist' },
-  { key: 'F', text: 'Focus' },
-  { key: 'P', text: 'Patient Tracking' },
+  { key: 'W', text: 'Worklist rule' },
+  { key: 'F', text: 'Focus rule' },
+  { key: 'P', text: 'Patient tracking list' },
 ];
 
 export const NO_WORKLIST_RULE_FILTERS: WorklistRuleListFilters = { type: '', status: '' };
@@ -142,6 +145,8 @@ const HEADER_FIELDS: Readonly<Record<string, keyof WorklistRuleListRow>> = {
   Type: 'Type',
   Assignee: 'Assignee',
   Monitoring: 'Monitoring',
+  // Matches `AutoComplete` / `Auto-complete` / `AutocompleteWL` too (normalized, prefix match).
+  'Auto Complete': 'AutoComplete',
   Status: 'Status',
   'Last Modified': 'LastModified',
 };
@@ -153,6 +158,7 @@ const emptyRow = (): WorklistRuleListRow => ({
   Type: '',
   Assignee: '',
   Monitoring: '',
+  AutoComplete: '',
   Status: '',
   LastModified: '',
 });
@@ -166,11 +172,52 @@ export const toWorklistRuleRows = (
 
 const dash = (value: unknown): string => `${value ?? ''}`.trim() || '—';
 
-/** The landing columns: Name, Code, Type, Assignee, Monitoring, Status, Last Modified (US 1776379 response + the assignee filter's column). */
+/** The Type column's wording for the lookup's Type value; anything else shows verbatim. */
+const TYPE_TEXT: Readonly<Record<string, string>> = {
+  worklist: 'Worklist Rule',
+  focus: 'Focus Rule',
+  'patient tracking': 'Patient Tracking List',
+};
+
+export const ruleTypeText = (value: unknown): string => {
+  const text = `${value ?? ''}`.trim();
+  return TYPE_TEXT[text.toLowerCase()] ?? text;
+};
+
+/**
+ * The `AutocompleteWL` flag as Yes / No. IRIS leaves the flag blank on a rule never saved with the box ticked, so a
+ * blank on a Worklist rule is No (the editor reads it the same way, `!!rule.AutocompleteWL`). Focus / Patient Tracking
+ * rules have no such setting (`showAutoComplete: isWorklist`) and always show a dash, even when the lookup sends a
+ * flag for them — as does a blank or unknown type, since the setting only exists on Worklist rules. Any other flag
+ * value on a Worklist rule shows verbatim.
+ */
+export const autoCompleteText = (value: unknown, type?: unknown): string => {
+  if (`${type ?? ''}`.trim().toLowerCase() !== 'worklist') {
+    return '—';
+  }
+  const text = `${value ?? ''}`.trim();
+  const flag = text.toLowerCase();
+  if (['1', 'y', 'yes', 'true'].includes(flag)) {
+    return 'Yes';
+  }
+  if (['0', 'n', 'no', 'false'].includes(flag)) {
+    return 'No';
+  }
+  return text || 'No';
+};
+
+/** The landing columns: Name, Code, Type, Assignee, Monitoring, Auto-complete, Status, Last Modified (US 1776379 response + the assignee filter's column). */
 export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
   { field: 'Name', header: 'Name', type: 'link', dataType: 'string' },
   { field: 'Code', header: 'Code', type: 'text', width: '10%', dataType: 'string' },
-  { field: 'Type', header: 'Type', type: 'text', width: '13%', dataType: 'string' },
+  {
+    field: 'Type',
+    header: 'Type',
+    type: 'text',
+    width: '13%',
+    dataType: 'string',
+    value: (row: unknown) => ruleTypeText((row as WorklistRuleListRow)?.Type),
+  },
   {
     field: 'Assignee',
     header: 'Assignee',
@@ -188,6 +235,14 @@ export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
     sortable: false,
     // Registrant / Encounter / Module / Multiples, or blank (IRIS lists Indicator / Elapsed Time rules blank).
     value: (row: unknown) => dash((row as WorklistRuleListRow)?.Monitoring),
+  },
+  {
+    field: 'AutoComplete',
+    header: 'Auto-complete',
+    type: 'text',
+    width: '10%',
+    sortable: false,
+    value: (row: unknown) => autoCompleteText((row as WorklistRuleListRow)?.AutoComplete, (row as WorklistRuleListRow)?.Type),
   },
   {
     field: 'Status',

@@ -1,4 +1,4 @@
-// Filters popover — as the reference landing (Indicator Definition): own wrapper only, no Alloy internals styled.
+// Filters popover — as the reference landing (Indicator Definition): own wrapper, plus the radio-alignment fix below.
 .filters {
   position: relative;
 }
@@ -100,5 +100,16 @@
 
 .filters-footer {
   border-top: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+// Explicitly requested override of Alloy internals (as the Indicator Definition landing): sympl-radio-group's vertical
+// layout leaves the circle above its text, so centre them against each other.
+:host ::ng-deep .filter-type-group .sympl-radio {
+  align-items: center;
+}
+
+// The label carries top padding that pushes its text below the circle's centre.
+:host ::ng-deep .filter-type-group .sympl-radio__label {
+  padding-top: 0;
 }
 
