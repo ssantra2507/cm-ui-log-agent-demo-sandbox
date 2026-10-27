@@ -65,6 +65,7 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DrilldownContext } from 'src/cm-model/indicator-drilldown';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
+import { decodeLegacyColor, parseFontSize, parseFontStyle } from '../../indicator-profile-definition/editor/indicator-profile-format';
 
 @Component({
   selector: 'cm-app-profile-details',
@@ -1477,39 +1478,27 @@ export class ProfileDetailsComponent
     );
   }
 
+  /**
+   * Shares `decodeLegacyColor`/`parseFontStyle`/`parseFontSize` with the Indicator Profile Definition
+   * editor's own grid preview (`indicators-grid.component.ts: rowStyle()`) rather than re-deriving the
+   * encoding here — legacy's `Color`/`FontStyle`/`FontSize` columns have exactly one correct decoding
+   * (`indicator-profile-format.ts`), and an earlier version of this method got it wrong (it treated
+   * `"&hRRGGBB"` as a VB6 `RGB()` Long — BGR byte order — when it is actually .NET's `Color.Name` with the
+   * alpha byte stripped, already in RGB order; swapping bytes rendered the wrong colour, AB#1785968).
+   */
   getRowStyle(row: ProfileTableRow): Record<string, string | null> {
-    const fontStyle = (row.fontStyle || '').toLowerCase();
-    const decorations = [
-      fontStyle.includes('underline') ? 'underline' : '',
-      fontStyle.includes('strikethrough') ? 'line-through' : '',
-    ]
+    const flags = parseFontStyle(row.fontStyle);
+    const decorations = [flags.has('Underline') ? 'underline' : '', flags.has('Strikeout') ? 'line-through' : '']
       .filter(Boolean)
       .join(' ');
 
     return {
-      color: this.vbColorToCss(row.color),
+      color: decodeLegacyColor(row.color),
       'font-family': row.fontName || null,
-      'font-style': fontStyle.includes('italic') ? 'italic' : null,
-      'font-weight': fontStyle.includes('bold') ? 'bold' : null,
-      'font-size': row.fontSize ? `${row.fontSize}pt` : null,
+      'font-style': flags.has('Italic') ? 'italic' : null,
+      'font-weight': flags.has('Bold') ? '700' : '400',
+      'font-size': `${parseFontSize(row.fontSize) * (4 / 3)}px`,
       'text-decoration': decorations || null,
     };
-  }
-
-  /**
-   * Legacy VB color literals (e.g. "&HDF1111") encode a Long as 0xBBGGRR —
-   * the reverse byte order of a CSS hex color — so they must be re-packed
-   * into rgb() rather than passed straight through.
-   */
-  private vbColorToCss(vbColor?: string): string | null {
-    if (!vbColor) return null;
-    const hex = vbColor.replace(/^&h/i, '').padStart(6, '0');
-
-    const b = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const r = parseInt(hex.slice(4, 6), 16);
-    if (isNaN(r) || isNaN(g) || isNaN(b)) return null;
-
-    return `rgb(${r}, ${g}, ${b})`;
   }
 }
