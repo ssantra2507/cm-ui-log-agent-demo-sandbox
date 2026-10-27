@@ -97,7 +97,7 @@
       <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} </label>
       <cm-dictionarymultr
         [dictionary]="dictionaryToSearch"
-        lookuptitle="Focus-Subcriteria"
+        [lookuptitle]="subCriteriaLookupTitle"
         fgName="SubCriteria"
         [templateItem]="SubCriteriaWithTemplate"
         [parentArray]="subCriteria"
@@ -121,7 +121,7 @@
               <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} Begin With</label>
               <cm-dictionarymultr
                 [dictionary]="dictionaryToSearch"
-                lookuptitle="Focus-Subcriteria"
+                [lookuptitle]="subCriteriaLookupTitle"
                 fgName="SubCriteriaBeginWith"
                 [templateItem]="subCriteriaBeginWithTemplate"
                 [parentArray]="subCriteriaBeginWith"
@@ -142,7 +142,7 @@
               <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} End With</label>
               <cm-dictionarymultr
                 [dictionary]="dictionaryToSearch"
-                lookuptitle="Focus-Subcriteria"
+                [lookuptitle]="subCriteriaLookupTitle"
                 fgName="SubCriteriaEndWith"
                 [templateItem]="subCriteriaEndWithTemplate"
                 [parentArray]="subCriteriaEndWith"

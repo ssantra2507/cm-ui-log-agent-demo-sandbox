@@ -1,7 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormArray, FormControl, FormGroup } from '@angular/forms';
-import { ChangeDetectorRef } from '@angular/core';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import {
+  ControlValueAccessor,
+  FormArray,
+  FormControl,
+  FormGroup,
+  NG_VALUE_ACCESSOR,
+  ReactiveFormsModule,
+} from '@angular/forms';
+import { ChangeDetectorRef, Component, EventEmitter, forwardRef, Input, Output } from '@angular/core';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -15,6 +23,7 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { AuthService, CoreService, FocusService, NeonatalService, QMService, RDEService } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { of, Subject, throwError } from 'rxjs';
 
 describe('ResponseSelectMultipleComponent', () => {
   let component: ResponseSelectMultipleComponent;
@@ -742,54 +751,182 @@ describe('ResponseSelectMultipleComponent', () => {
   });
 
   describe('procedureChanged', () => {
-    it('should set dictionaryToSearch with hyphen-separated name', () => {
-      const mockFormGroup = new FormGroup({
-        MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
-      });
+    let apiCoreService: CoreService;
 
-      component.definitionGridData = mockFormGroup;
-      component.procedureChanged();
-
-      expect(component.dictionaryToSearch).toBe('FocusSubcriteria');
+    beforeEach(() => {
+      apiCoreService = TestBed.inject(CoreService);
     });
 
-    it('should set dictionaryToSearch with space-separated name', () => {
-      const mockFormGroup = new FormGroup({
-        MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS SUBCRITERIA', Code: '' }),
+    const rowWith = (oid: number) =>
+      new FormGroup({
+        MidicDictionary: new FormControl({ OID: oid, Name: 'SURG-GROUPS OF SURGICAL PROCEDURES', Code: '' }),
       });
 
-      component.definitionGridData = mockFormGroup;
+    it('should resolve the dictionary from the term OID on the server and use its DictionaryEnum key', () => {
+      const lookup = spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(of('SurgGrpsSurgProcs_240') as never);
+      component.definitionGridData = rowWith(360);
+
       component.procedureChanged();
 
-      expect(component.dictionaryToSearch).toBe('FocusSubcriteria');
+      expect(lookup).toHaveBeenCalledWith(360);
+      expect(component.dictionaryToSearch).toBe('SurgGrpsSurgProcs');
     });
 
-    it('should set dictionaryToSearch with single word name', () => {
-      const mockFormGroup = new FormGroup({
-        MidicDictionary: new FormControl({ OID: 236, Name: 'DICTIONARY', Code: '' }),
-      });
+    it('should leave the lookup without a dictionary when the server names none', () => {
+      spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(of('None') as never);
+      component.definitionGridData = rowWith(99999);
 
-      component.definitionGridData = mockFormGroup;
       component.procedureChanged();
 
-      expect(component.dictionaryToSearch).toBe('Dictionary');
+      expect(component.dictionaryToSearch).toBeUndefined();
+    });
+
+    it('should leave the lookup without a dictionary when the call fails', () => {
+      spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(throwError(() => new Error('500')));
+      component.definitionGridData = rowWith(360);
+
+      component.procedureChanged();
+
+      expect(component.dictionaryToSearch).toBeUndefined();
+    });
+
+    const rowWithSubCriteria = (oid: number) =>
+      new FormGroup({
+        DictTermsToUse: new FormControl('Selected'),
+        MidicDictionary: new FormControl({ OID: oid, Name: 'ACTION', Code: '' }),
+        SubCriteria: new FormArray([
+          new FormGroup({ SubCriteria: new FormControl({ OID: 1, Code: 'A', Name: 'Alpha' }) }),
+          new FormGroup({ SubCriteria: new FormControl({ OID: 2, Code: 'B', Name: 'Beta' }) }),
+        ]),
+        SubCriteriaBeginWith: new FormArray([
+          new FormGroup({ SubCriteriaBeginWith: new FormControl({ OID: 3, Code: 'C', Name: 'Gamma' }) }),
+        ]),
+        SubCriteriaEndWith: new FormArray([
+          new FormGroup({ SubCriteriaEndWith: new FormControl({ OID: 4, Code: 'D', Name: 'Delta' }) }),
+        ]),
+      });
+
+    it('should clear every Subcriteria list when a different dictionary is picked', () => {
+      spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(of('SurgGrpsSurgProcs_240') as never);
+      const validateTab = spyOn(fieldTabService, 'validateTabOnChange');
+      const row = rowWithSubCriteria(236);
+      component.definitionGridData = row;
+      component['subCriteriaDictionaryOID'] = 236;
+
+      row.get('MidicDictionary').setValue({ OID: 360, Name: 'SURG-GROUPS OF SURGICAL PROCEDURES', Code: '' });
+      component.procedureChanged();
+
+      expect((row.get('SubCriteria') as FormArray).length).toBe(0);
+      expect((row.get('SubCriteriaBeginWith') as FormArray).length).toBe(0);
+      expect((row.get('SubCriteriaEndWith') as FormArray).length).toBe(0);
+      expect(component['subCriteria']).toEqual([]);
+      expect(component['subCriteriaBeginWith']).toEqual([]);
+      expect(component['subCriteriaEndWith']).toEqual([]);
+      expect(validateTab).toHaveBeenCalledWith(row);
+      expect(component['subCriteriaDictionaryOID']).toBe(360);
+    });
+
+    it('should clear the Subcriteria when the dictionary is cleared', () => {
+      const row = rowWithSubCriteria(236);
+      component.definitionGridData = row;
+      component['subCriteriaDictionaryOID'] = 236;
+
+      row.get('MidicDictionary').setValue({ OID: 0, Name: '', Code: '' });
+      component.procedureChanged();
+
+      expect((row.get('SubCriteria') as FormArray).length).toBe(0);
+      expect(component['subCriteriaDictionaryOID']).toBe(0);
+    });
+
+    it('should keep the Subcriteria when the lookup reports the same dictionary', () => {
+      spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(of('SurgGrpsSurgProcs_240') as never);
+      const validateTab = spyOn(fieldTabService, 'validateTabOnChange');
+      const row = rowWithSubCriteria(236);
+      component.definitionGridData = row;
+      component['subCriteriaDictionaryOID'] = 236;
+
+      component.procedureChanged();
+
+      expect((row.get('SubCriteria') as FormArray).length).toBe(2);
+      expect((row.get('SubCriteriaBeginWith') as FormArray).length).toBe(1);
+      expect((row.get('SubCriteriaEndWith') as FormArray).length).toBe(1);
+      expect(validateTab).not.toHaveBeenCalled();
+    });
+
+    it('should not clear saved Subcriteria when the panel opens', () => {
+      spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(of('Action_88') as never);
+      const row = rowWithSubCriteria(236);
+      component.definitionGridData = row;
+
+      component.ngOnInit();
+
+      expect(component['subCriteriaDictionaryOID']).toBe(236);
+      expect((row.get('SubCriteria') as FormArray).length).toBe(2);
+    });
+
+    it('should ask the generated client for the OID route and read its JSON answer', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      component.definitionGridData = rowWith(360);
+
+      component.procedureChanged();
+
+      const request = httpMock.expectOne((req) => req.url.endsWith('/api/Core/dictionary/oid/360'));
+      expect(request.request.method).toBe('GET');
+      // JSON is asked for, so the server's bare string comes back quoted and parses as a string.
+      expect(request.request.headers.get('Accept')).toBe('application/json');
+      request.flush('SurgGrpsSurgProcs_240');
+
+      expect(component.dictionaryToSearch).toBe('SurgGrpsSurgProcs');
+    });
+
+    it('should let a newer pick win over a slower, earlier answer', () => {
+      const answers = { 100: new Subject<string>(), 360: new Subject<string>() };
+      spyOn(apiCoreService, 'getDictionaryEnumByOID').and.callFake(((oid: number) => answers[oid]) as never);
+      const row = rowWith(100);
+      component.definitionGridData = row;
+
+      component.procedureChanged();
+      row.get('MidicDictionary').setValue({ OID: 360, Name: 'SURG-GROUPS OF SURGICAL PROCEDURES', Code: '' });
+      component.procedureChanged();
+      answers[360].next('SurgGrpsSurgProcs_240');
+      answers[100].next('FocusSubcriteria_144');
+
+      expect(component.dictionaryToSearch).toBe('SurgGrpsSurgProcs');
+    });
+
+    it('should leave the lookup without a dictionary when the server answers NotDefinedInEnum', () => {
+      spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(of('NotDefinedInEnum') as never);
+      component.definitionGridData = rowWith(500);
+
+      component.procedureChanged();
+
+      expect(component.dictionaryToSearch).toBeUndefined();
+    });
+
+    it('should not call the server for a cleared term', () => {
+      const lookup = spyOn(apiCoreService, 'getDictionaryEnumByOID');
+      component.definitionGridData = rowWith(0);
+
+      component.procedureChanged();
+
+      expect(lookup).not.toHaveBeenCalled();
+      expect(component.dictionaryToSearch).toBeUndefined();
     });
   });
 
-  describe('toTitleCase', () => {
-    it('should convert string to title case', () => {
-      const result = component.toTitleCase('FOCUS');
-      expect(result).toBe('Focus');
+  describe('subCriteriaLookupTitle', () => {
+    it('should name the dictionary picked for the row', () => {
+      component.definitionGridData = new FormGroup({
+        MidicDictionary: new FormControl({ OID: 360, Name: 'SURG-GROUPS OF SURGICAL PROCEDURES', Code: '' }),
+      });
+
+      expect(component.subCriteriaLookupTitle).toBe('SURG-GROUPS OF SURGICAL PROCEDURES');
     });
 
-    it('should handle lowercase string', () => {
-      const result = component.toTitleCase('focus');
-      expect(result).toBe('Focus');
-    });
+    it('should fall back to Focus Subcriteria when no dictionary is picked', () => {
+      component.definitionGridData = new FormGroup({ MidicDictionary: new FormControl('') });
 
-    it('should handle mixed case string', () => {
-      const result = component.toTitleCase('FoCuS');
-      expect(result).toBe('Focus');
+      expect(component.subCriteriaLookupTitle).toBe('Focus-Subcriteria');
     });
   });
 
@@ -897,5 +1034,114 @@ describe('ResponseSelectMultipleComponent', () => {
 
       expect(component.cdRef.detectChanges).toHaveBeenCalled();
     });
+  });
+});
+
+/** Stand-in for `cm-dictionary`: a value accessor whose `changed` the test fires, as a pick would. */
+@Component({
+  standalone: false,
+  selector: 'cm-dictionary',
+  template: '',
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DictionaryStubComponent), multi: true }],
+})
+class DictionaryStubComponent implements ControlValueAccessor {
+  @Input() dictionary;
+  @Input() filter;
+  @Input() name;
+  @Input() fieldLabelText;
+  @Input() detachFromBody;
+  @Input() readonly;
+  @Input() cmclass;
+  @Output() changed = new EventEmitter<void>();
+  writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+}
+
+/** Stand-in for `cm-dictionarymultr`, so the test can read what the panel binds into each Subcriteria grid. */
+@Component({ standalone: false, selector: 'cm-dictionarymultr', template: '' })
+class DictionaryMultrStubComponent {
+  @Input() dictionary: string;
+  @Input() lookuptitle: string;
+  @Input() fgName: string;
+  @Input() templateItem;
+  @Input() parentArray;
+  @Input() enableAddToDictionary;
+  @Output() changed = new EventEmitter<void>();
+}
+
+describe('ResponseSelectMultipleComponent (template)', () => {
+  let fixture: ComponentFixture<ResponseSelectMultipleComponent>;
+  let component: ResponseSelectMultipleComponent;
+  let apiCoreService: jasmine.SpyObj<CoreService>;
+  let row: FormGroup;
+
+  const multr = () =>
+    fixture.debugElement.query(By.directive(DictionaryMultrStubComponent)).componentInstance as DictionaryMultrStubComponent;
+  const picker = () =>
+    fixture.debugElement.query(By.directive(DictionaryStubComponent)).componentInstance as DictionaryStubComponent;
+
+  beforeEach(async () => {
+    apiCoreService = jasmine.createSpyObj<CoreService>('CoreService', ['getDictionaryEnumByOID']);
+    apiCoreService.getDictionaryEnumByOID.and.callFake(((oid: number) =>
+      of(oid === 360 ? 'SurgGrpsSurgProcs_240' : 'FocusSubcriteria_144')) as never);
+
+    await TestBed.configureTestingModule({
+      declarations: [ResponseSelectMultipleComponent, DictionaryStubComponent, DictionaryMultrStubComponent],
+      imports: [ReactiveFormsModule],
+      providers: [
+        { provide: BsModalService, useValue: {} },
+        {
+          provide: FieldTabService,
+          useValue: { applyDefaultDictionary: () => false, selectTerm: new Subject<boolean>(), validateTabOnChange: () => {} },
+        },
+        { provide: FormDefinitionService, useValue: {} },
+        { provide: CoreService, useValue: apiCoreService },
+      ],
+    }).compileComponents();
+
+    row = new FormGroup({
+      Criteria: new FormControl('Procedure'),
+      DictTermsToUse: new FormControl('All'),
+      MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
+      SubCriteria: new FormArray([new FormGroup({ SubCriteria: new FormControl({ OID: 1, Code: 'A', Name: 'Alpha' }) })]),
+      SubCriteriaBeginWith: new FormArray([]),
+      SubCriteriaEndWith: new FormArray([]),
+    });
+
+    fixture = TestBed.createComponent(ResponseSelectMultipleComponent);
+    component = fixture.componentInstance;
+    // MRS shows the one Subcriteria grid whatever Terms holds, which keeps the template to the parts under test.
+    component.isMrs = true;
+    component.definitionGridData = row;
+    fixture.detectChanges();
+  });
+
+  it('should title the Subcriteria lookup with the dictionary picked for the row', () => {
+    expect(multr().lookuptitle).toBe('FOCUS-SUBCRITERIA');
+  });
+
+  it('should point the Subcriteria grid at the dictionary the server resolved', () => {
+    expect(apiCoreService.getDictionaryEnumByOID).toHaveBeenCalledWith(236);
+    expect(multr().dictionary).toBe('FocusSubcriteria');
+  });
+
+  it('should retitle, re-point and clear the Subcriteria grid when another dictionary is picked', () => {
+    row.get('MidicDictionary').setValue({ OID: 360, Name: 'SURG-GROUPS OF SURGICAL PROCEDURES', Code: '' });
+    picker().changed.emit();
+    fixture.detectChanges();
+
+    expect(multr().lookuptitle).toBe('SURG-GROUPS OF SURGICAL PROCEDURES');
+    expect(multr().dictionary).toBe('SurgGrpsSurgProcs');
+    expect(multr().parentArray).toEqual([]);
+    expect((row.get('SubCriteria') as FormArray).length).toBe(0);
+  });
+
+  it('should keep the Subcriteria grid when the picker reports the same dictionary', () => {
+    picker().changed.emit();
+    fixture.detectChanges();
+
+    expect((row.get('SubCriteria') as FormArray).length).toBe(1);
+    expect(multr().lookuptitle).toBe('FOCUS-SUBCRITERIA');
   });
 });
