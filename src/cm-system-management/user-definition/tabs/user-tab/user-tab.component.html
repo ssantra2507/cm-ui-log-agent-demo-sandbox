@@ -50,6 +50,8 @@
             [readonly]="isInquiry"
             [typeahead]="networkUsers$"
             [typeaheadAsync]="true"
+            [typeaheadOptionField]="'Code'"
+            [container]="'body'"
             [typeaheadOptionsLimit]="50"
             [typeaheadMinLength]="0"
             [typeaheadItemTemplate]="networkUserTemplate"
