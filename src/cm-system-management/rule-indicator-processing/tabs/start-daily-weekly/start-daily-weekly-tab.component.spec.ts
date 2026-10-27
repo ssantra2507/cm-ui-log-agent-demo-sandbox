@@ -88,7 +88,7 @@ describe('StartDailyWeeklyTabComponent (T11)', () => {
   });
 
   it('coerces a tampered restore (Daily never carries months back)', () => {
-    create({ restored: { jobType: 'D', monthsBack: '7' } });
+    create({ restored: { jobType: 'D', monthsBack: '7', monthsBackSubmitted: false } });
     expect(component.monthsBack.value).toBe('');
     create({ restored: { jobType: 'X', monthsBack: '' } as unknown as StartState });
     expect(component.jobType()).toBe('D');
@@ -110,7 +110,7 @@ describe('StartDailyWeeklyTabComponent (T11)', () => {
     component.onJobTypeChange('W');
     expect(component.monthsBack.enabled).toBeTrue();
     expect(component.monthsBack.value).toBe('3');
-    expect(emitted[emitted.length - 1]).toEqual({ jobType: 'W', monthsBack: '3' });
+    expect(emitted[emitted.length - 1]).toEqual({ jobType: 'W', monthsBack: '3', monthsBackSubmitted: false });
     component.onJobTypeChange('D');
     expect(component.monthsBack.value).toBe('');
     expect(component.monthsBack.disabled).toBeTrue();

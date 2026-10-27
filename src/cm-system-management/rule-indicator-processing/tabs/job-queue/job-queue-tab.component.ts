@@ -242,6 +242,13 @@ export class JobQueueTabComponent implements OnInit {
     }
 
     this.initialized.set(true);
+
+    // A pill round-trip (Home and back) re-creates this component from scratch; restore inline errors
+    // revealed by an earlier Modify attempt instead of letting them silently disappear.
+    if (state.errorsRevealed) {
+      this.revealErrors();
+    }
+
     this.emitState();
   }
 
@@ -673,6 +680,7 @@ export class JobQueueTabComponent implements OnInit {
         secondary: rowsFromArray(this.gridArray(option, 1)),
       };
     }
+    state.errorsRevealed = this.errorsRevealed();
     return state;
   }
 

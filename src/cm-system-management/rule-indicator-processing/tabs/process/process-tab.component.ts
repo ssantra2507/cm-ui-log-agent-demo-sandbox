@@ -49,6 +49,7 @@ import {
   RIP_INDICATOR_BASED_TOOLTIP,
   RIP_NOTE_FOCUS_PAIRING,
   RIP_NOTE_FOCUS_STUDY_RULES,
+  RUN_MODE_LABELS,
   SECTION_SWITCH_TITLE,
   sectionSwitchMessage,
   TermGridSpec,
@@ -208,6 +209,12 @@ export class ProcessTabComponent implements OnInit {
         this.revision.update((n) => n + 1);
         this.emitState();
       });
+
+    // A pill round-trip (Home and back) re-creates this component from scratch; restore inline errors
+    // revealed by an earlier Process attempt instead of letting them silently disappear.
+    if (state.errorsRevealed) {
+      this.revealErrors();
+    }
 
     this.emitState();
   }
@@ -425,7 +432,10 @@ export class ProcessTabComponent implements OnInit {
       return;
     }
     const payload = this.service.toSectionProcessPayload(this.buildState(), group);
-    const optionLabels = sectionOptions.map((option) => PROCESS_OPTION_LABELS[option]);
+    // AB#1787294: each option's own Run mode, not one claimed for the whole batch (see discardSection()).
+    const optionLabels = sectionOptions.map(
+      (option) => `${PROCESS_OPTION_LABELS[option]} (${RUN_MODE_LABELS[this.runModes()[option]]})`
+    );
     this.busy.set(true);
     openRipDialog(this.modalService, confirmActionTitle(group, 'Process'), confirmProcessMessage(optionLabels), MessageIcon.info, [
       { text: 'Cancel', value: 'cancel', role: 'cancel', type: MessageButtonType.tertiary },
@@ -566,10 +576,20 @@ export class ProcessTabComponent implements OnInit {
     }
   }
 
+  /** AB#1787294: also resets each cleared option's Run mode back to its default — legacy's own
+   * `ClearProcDependentGrids()` resets `.Tag` back to `"LATER"` on the same success path
+   * (`IndicatorProc.vb:3780-3785`, called from `btnProcess_Click:4978`); this only ever cleared rows. */
   private discardSection(group: RipGroup): void {
     for (const option of this.sectionOptions(group)) {
       PROCESS_GRIDS[option].forEach((_, index) => this.gridArray(option, index)?.clear());
     }
+    this.runModes.update((modes) => {
+      const next = { ...modes };
+      for (const option of this.sectionOptions(group)) {
+        next[option] = DEFAULT_RUN_MODES[option];
+      }
+      return next;
+    });
   }
 
   /**
@@ -623,6 +643,7 @@ export class ProcessTabComponent implements OnInit {
     }
     state.indicatorRows = rowsFromArray(this.gridArray('IndicatorSummaries', 0));
     state.profileRows = rowsFromArray(this.gridArray('IndicatorSummaries', 1));
+    state.errorsRevealed = this.errorsRevealed();
     return state;
   }
 

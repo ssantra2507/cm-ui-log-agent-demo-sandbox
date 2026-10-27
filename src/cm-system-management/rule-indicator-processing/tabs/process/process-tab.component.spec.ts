@@ -231,7 +231,8 @@ describe('ProcessTabComponent (T8)', () => {
       expect(dialogs[0]).toBeUndefined();
       component.onProcess();
       expect(dialogs[0].title).toBe('Confirm Worklist Rules Process');
-      expect(dialogs[0].message).toBe('Submit the entries from Worklists, Focus Entries for processing?');
+      // AB#1787294: each option's own Run mode is named — both default to Tonight here.
+      expect(dialogs[0].message).toBe('Submit the entries from Worklists (Tonight), Focus Entries (Tonight) for processing?');
       expect(api.process).toHaveBeenCalledTimes(1);
       const body = api.process.calls.mostRecent().args[0];
       expect(body.FunctionCode).toBe(MidasFunctions.STPW);
@@ -243,13 +244,36 @@ describe('ProcessTabComponent (T8)', () => {
       expect(succeeded).toBe(1);
     });
 
+    // AB#1787294 (Issue 1): a mixed batch shows each option's own Run mode — restoring the prior fix's
+    // "name every option" guarantee while resolving the ambiguity that made it drop Run mode entirely
+    // (a single claimed mode could misattribute one option's choice to another).
+    it("shows each option's own Run mode in the confirm message, not one mode for the whole batch", () => {
+      create();
+      fillWorklistsAndFocus();
+      component.onRunModeChange('NOW'); // Worklists is the selected option by default
+      component.onProcess();
+      expect(dialogs[0].message).toBe('Submit the entries from Worklists (Now), Focus Entries (Tonight) for processing?');
+    });
+
+    // AB#1787294 (Issue 2): legacy's ClearProcDependentGrids() resets the Tag (Now/Tonight) back to
+    // "LATER" on every successful Process; discardSection() must do the same for runModes.
+    it('resets the Run mode back to Tonight after a successful Process', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      component.onRunModeChange('NOW');
+      expect(component.runMode()).toBe('NOW');
+      component.onProcess();
+      expect(component.runMode()).toBe('LATER');
+    });
+
     it('only names and sends the options that actually hold rows, not the whole section', () => {
       create();
       const cv = TestBed.inject(CMValidators);
       component.gridArray('Focus', 0).push(buildTermRow(cv, 'date', { term: term(2), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
       component.selectOption('Focus', true);
       component.onProcess();
-      expect(dialogs[0].message).toBe('Submit the entries from Focus Entries for processing?');
+      expect(dialogs[0].message).toBe('Submit the entries from Focus Entries (Tonight) for processing?');
       const body = api.process.calls.mostRecent().args[0];
       expect(body.Processing.Worklists).toEqual([]);
       expect(body.Processing.Focus.length).toBe(1);
@@ -593,7 +617,7 @@ describe('ProcessTabComponent (T8)', () => {
       component.gridArray('Focus', 0).push(buildTermRow(cv, 'date', { term: term(2), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
       component.submitPending();
       expect(component.selectedOption()).toBe('Focus');
-      expect(dialogs[0]?.message).toBe('Submit the entries from Focus Entries for processing?');
+      expect(dialogs[0]?.message).toBe('Submit the entries from Focus Entries (Tonight) for processing?');
     });
 
     it('does nothing when no option anywhere holds rows', () => {

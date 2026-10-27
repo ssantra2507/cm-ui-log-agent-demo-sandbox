@@ -316,8 +316,14 @@ describe('RuleIndicatorProcessingService', () => {
     });
 
     it('Daily sends no months back; Weekly sends the field', () => {
-      expect(service.toStartJobPayload({ jobType: 'D', monthsBack: '5' })).toEqual({ StartOption: 'D', StartMonthsBack: '' });
-      expect(service.toStartJobPayload({ jobType: 'W', monthsBack: ' 4 ' })).toEqual({ StartOption: 'W', StartMonthsBack: '4' });
+      expect(service.toStartJobPayload({ jobType: 'D', monthsBack: '5', monthsBackSubmitted: false })).toEqual({
+        StartOption: 'D',
+        StartMonthsBack: '',
+      });
+      expect(service.toStartJobPayload({ jobType: 'W', monthsBack: ' 4 ', monthsBackSubmitted: false })).toEqual({
+        StartOption: 'W',
+        StartMonthsBack: '4',
+      });
     });
   });
 

@@ -4,6 +4,7 @@ import {
   QueueOption,
   RailGroup,
   RipGroup,
+  RunMode,
   TermGridKind,
   WorklistOption,
 } from './rule-indicator-processing-tab';
@@ -262,6 +263,11 @@ export const confirmProcessMessage = (optionLabels: string[]): string =>
   `Submit the entries from ${optionLabels.join(', ')} for processing?`;
 export const confirmModifyMessage = (optionLabels: string[]): string =>
   `Submit the entries from ${optionLabels.join(', ')} for modifying?`;
+
+/** Display words for Run Now/Tonight (AB#1787294) — the same text the `rip-process-run-now`/`-tonight`
+ * radio labels already show (`process-tab.component.html:41,54`), reused so the confirm dialog can state
+ * which was chosen per option without claiming one mode for an entire mixed-mode batch. */
+export const RUN_MODE_LABELS: Record<RunMode, string> = { NOW: 'Now', LATER: 'Tonight' };
 
 /**
  * User feedback: the title named only the action ("Confirm Process"), not which section's rows it covers.

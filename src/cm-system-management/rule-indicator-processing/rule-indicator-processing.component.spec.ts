@@ -316,14 +316,14 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       const process = emptyProcessState('Focus');
       process.rowsByOption.Focus = [{ term: { OID: 2, Code: 'F', Name: 'F' }, start: '02/01/2026', end: '02/28/2026', monthsBack: '' }];
       component.onProcessStateChange(process);
-      component.onStartStateChange({ jobType: 'W', monthsBack: '4' });
+      component.onStartStateChange({ jobType: 'W', monthsBack: '4', monthsBackSubmitted: false });
       const stored = (component as unknown as { getDataToStore(): RuleIndicatorProcessingStorageEntity }).getDataToStore();
 
       create();
       (component as unknown as { assignDataFromStorage(s: RuleIndicatorProcessingStorageEntity): void }).assignDataFromStorage(stored);
       expect(component.restoredProcessState.selectedOption).toBe('Focus');
       expect(component.restoredProcessState.rowsByOption.Focus.length).toBe(1);
-      expect(component.restoredStartState).toEqual({ jobType: 'W', monthsBack: '4' });
+      expect(component.restoredStartState).toEqual({ jobType: 'W', monthsBack: '4', monthsBackSubmitted: false });
     });
 
     it('rejects a stored tab the user cannot see (STP-only user, stored Delete Entries)', () => {
@@ -342,7 +342,7 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
         theData: { OID: 0, start: { jobType: 'Z', monthsBack: '77' }, deleteEntries: { selectedOption: 'Bad', rowsByOption: { Focus: [{ OID: 'x' }] } } },
         activeTabId: 'Nope',
       });
-      expect(component.restoredStartState).toEqual({ jobType: 'D', monthsBack: '' });
+      expect(component.restoredStartState).toEqual({ jobType: 'D', monthsBack: '', monthsBackSubmitted: false });
       expect(component.restoredDeleteState.selectedOption).toBe('Worklists');
       expect(component.restoredDeleteState.rowsByOption.Focus).toEqual([]);
     });
@@ -361,7 +361,7 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
 
     it('counts Modify edits and Delete rows but never the Start tab', () => {
       create();
-      component.onStartStateChange({ jobType: 'W', monthsBack: '3' });
+      component.onStartStateChange({ jobType: 'W', monthsBack: '3', monthsBackSubmitted: false });
       expect(component.isDirty).toBeFalse();
       const queue = emptyJobQueueState();
       queue.editedOptions = ['Focus'];
