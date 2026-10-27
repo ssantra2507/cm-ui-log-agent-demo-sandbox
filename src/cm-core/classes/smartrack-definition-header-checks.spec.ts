@@ -650,6 +650,24 @@ describe('SmarTrackDefinitionHeaderChecks', () => {
     });
   });
 
+  describe('checkName(false), the blur check', () => {
+    beforeEach(() => create(true));
+
+    it('flags a duplicate name inline without prompting, then the next prompting check asks', () => {
+      indicatorService.indicatorDefnNameCheck.and.returnValue(of('Existing'));
+      ctrl('Name').setValue('Falls');
+      expect(result(checks.checkName(false))).toBeFalse();
+      expect(askYesNo).not.toHaveBeenCalled();
+      expect(ctrl('Name').errors).toEqual({ customPattern: HEADER_MSG.nameDuplicateBlock });
+
+      askYesNo.and.returnValue(of(true));
+      expect(result(checks.checkName())).toBeTrue();
+      expect(askYesNo).toHaveBeenCalledWith(HEADER_MSG.nameDuplicate);
+      expect(ctrl('Name').valid).toBeTrue();
+      expect(checks.lastName).toBe('Falls');
+    });
+  });
+
   describe('nameDuplicateBlocks (D-6)', () => {
     beforeEach(() => create(true, { nameDuplicateBlocks: true }));
 
