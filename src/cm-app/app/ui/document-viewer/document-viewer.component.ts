@@ -692,14 +692,22 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                           this.filePath = this.files[0];
                           this.numOfDocuments = response?.length;
                           if (response && response.length > 0) {
-                            // If output option is 'pdf', show document selection popup
-                            if (this.outputOption === 'pdf') {
+                            // A multi-episode WORD EXPORT (not a plain View, which still pages through the
+                            // iframe below) needs the picker too, same as pdf — without it, it silently
+                            // downloaded only `files[0]` and dropped the rest.
+                            if (this.outputOption === 'pdf' || (this.outputOption === 'word' && response.length > 1)) {
                               this.loading = false;
                               this.spinner.hide();
                               this.openDocumentListPopup(
-                                'Select documents to download as PDF',
+                                this.outputOption === 'pdf'
+                                  ? 'Select documents to download as PDF'
+                                  : 'Select documents to download as Word',
                                 'Download selected documents',
-                                'download'
+                                'download',
+                                // Word has no merge-to-one-docx step (unlike pdf, which always merges the
+                                // selection into a single file) — multiple .docx picks would otherwise
+                                // download as separate files, which read as broken/confusing.
+                                this.outputOption === 'word'
                               );
                             } else if (!this.isDocTypeWordDocument) {
                               this.loading = false;
@@ -1206,7 +1214,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     });
   }
 
-  openDocumentListPopup(title: string, buttonText: string, action: string) {
+  openDocumentListPopup(title: string, buttonText: string, action: string, restrictToOneDocument = false) {
     // pdf output has no viewer behind the popup: a load failure closes the window with the message
     const documentList$ = this.documentViewerService
       .documentSelectList(this.jobID)
@@ -1239,6 +1247,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             docAddedList: this.docAddedList,
             action,
             columns: grid.columns,
+            restrictToOneDocument,
+            restrictionMessage: restrictToOneDocument ? 'Please select only one document to download.' : undefined,
           },
         },
       });
@@ -1262,8 +1272,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         }
       });
 
-      // If output option is pdf, close window only when modal is hidden WITHOUT download (cancel button clicked)
-      if (this.outputOption === 'pdf') {
+      // Export popups (pdf, and now word) have no viewer behind them: close the window when the modal is
+      // hidden WITHOUT a download (Cancel or the X), or Cancel leaves this same empty tab behind.
+      if (this.outputOption === 'pdf' || this.outputOption === 'word') {
         this.popupRef.onHidden.subscribe(() => {
           if (!downloadInitiated) {
             window.close();
@@ -1435,6 +1446,18 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           const fileName = `${this.documentName}_${index + 1}.docx`;
           await this.downloadSelectedDocx(docAdd[index], fileName); // ✅ waits before next
         }
+      }
+      // A Word EXPORT's popup is a one-shot download window, same as pdf's — close it once the download
+      // completes instead of leaving the empty viewer behind. (The "download selected" menu inside an
+      // actively-open VIEW session reaches this too, but `outputOption` is not 'word' there, so it is
+      // unaffected and the window stays open as before.)
+      if (this.outputOption === 'word') {
+        if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
+          const channel = new BroadcastChannel(this.downloadId);
+          channel.postMessage('success');
+          channel.close();
+        }
+        window.close();
       }
     }
   }
