@@ -51,9 +51,13 @@
     text-align: right;
   }
 
+  // Scrolls internally so a long restriction list doesn't balloon `.ipd-panel__content` (settings-panel's
+  // own scroll container) and drag Comments/Confidentiality Statement below it out of their fixed spot.
   &__list {
     list-style: none;
     padding: 0;
+    max-height: 10rem;
+    overflow-y: auto;
 
     li {
       display: flex;
