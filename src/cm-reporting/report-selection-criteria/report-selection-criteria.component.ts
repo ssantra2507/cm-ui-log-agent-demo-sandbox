@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { filter, skip, take, takeUntil } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -320,11 +320,18 @@ export class ReportSelectionCriteriaComponent {
   public isValid(): boolean {
     if (this.isGroupReport()) {
       if (this.groupHasFunction() && !this.groupRecordSelection() && !this.groupSelectedEpisodes().length) return false;
+      if (
+        this.groupCriteriaVisible() &&
+        this.visibleGroupItems().some((g) => this.hasInvalidNumber(g.selectionCriteriaFields, `group_${g.reportOID}_`))
+      ) {
+        return false;
+      }
       return !this.hasEmptyGroupItemSelectionCriteria();
     }
     if (this.isDocumentReport() && this.functionList().length > 0 && !this.recordSelection()) {
       if (!this.selectedEpisodes().length) return false;
     }
+    if (this.criteriaFieldsVisible() && this.hasInvalidNumber(this.selectionCriteriaFields())) return false;
     if (this.questions().length) return !this.hasEmptyRequiredQuestionCriteria();
     return !this.hasEmptyRequiredSelectionCriteria();
   }
@@ -344,6 +351,44 @@ export class ReportSelectionCriteriaComponent {
       }
       return false;
     });
+  }
+
+  /** Error text for a numeric criteria control holding a non-number, or '' when valid / untouched. */
+  public numberError(controlKey: string): string {
+    const control = this.criteriaForm.get(controlKey);
+    if (!control?.touched) return '';
+    if (control.hasError('integer')) return 'Enter an integer';
+    if (control.hasError('invalidNumber')) return 'Enter a number';
+    return '';
+  }
+
+  /**
+   * Checks only the given fields' controls, so stale controls from another report path can't block Run.
+   * Formly-rendered fields own `field.formControl` (keyed without the group prefix); multi-numeric
+   * inputs bind the prefixed control directly.
+   */
+  private hasInvalidNumber(fields: FormlyFieldConfig[], prefix = ''): boolean {
+    return fields.some((field) => {
+      if (field.fieldGroup?.length) return this.hasInvalidNumber(field.fieldGroup, prefix);
+      const control = field.formControl ?? (field.key ? this.criteriaForm.get(prefix + field.key.toString()) : null);
+      return !!control && (control.hasError('integer') || control.hasError('invalidNumber'));
+    });
+  }
+
+  /**
+   * Multi-numeric controls are only an entry buffer (their model holds the added array), so the
+   * field's validator runs on Add rather than on the control. Errors clear on the next keystroke.
+   */
+  private rejectInvalidNumber(fields: FormlyFieldConfig[], fieldKey: string, control: AbstractControl): boolean {
+    const field = fields.find((f) => f.key?.toString() === fieldKey);
+    const validators = ((field?.validators?.validation ?? []) as unknown[]).filter(
+      (v): v is ValidatorFn => typeof v === 'function'
+    );
+    const errors = Validators.compose(validators)?.(control);
+    if (!errors) return false;
+    control.setErrors(errors);
+    control.markAsTouched();
+    return true;
   }
 
   public criteriaFieldsVisible(): boolean {
@@ -845,6 +890,7 @@ export class ReportSelectionCriteriaComponent {
     const control = this.criteriaForm.get(fieldKey);
     const value = control?.value;
     if (value === null || value === undefined || value === '') return;
+    if (this.rejectInvalidNumber(this.selectionCriteriaFields(), fieldKey, control)) return;
     if (!this.multiTextEntries[fieldKey]) this.multiTextEntries[fieldKey] = [];
     const numStr = value.toString();
     if (this.multiTextEntries[fieldKey].includes(numStr)) return;
@@ -948,6 +994,7 @@ export class ReportSelectionCriteriaComponent {
     const control = this.criteriaForm.get(prefix + fieldKey);
     const value = control?.value;
     if (value === null || value === undefined || value === '') return;
+    if (this.rejectInvalidNumber(g.selectionCriteriaFields, fieldKey, control)) return;
     const existing = g.multiTextEntries[fieldKey] || [];
     const numStr = value.toString();
     if (existing.includes(numStr)) return;

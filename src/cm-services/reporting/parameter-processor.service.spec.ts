@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { FormControl, ValidatorFn } from '@angular/forms';
 import { of, throwError } from 'rxjs';
 import { ParameterProcessorService } from './parameter-processor.service';
 import { CoreService, ReporTrackReportParameter, ReporTrackService } from 'projects/cm-midas-api';
@@ -1673,23 +1674,41 @@ describe('ParameterProcessorService', () => {
   // ── applyFieldType - Integer type input ───────────────────────────
 
   describe('applyFieldType - Integer type input', () => {
-    it('should set type to "number" when DataType is Integer', () => {
+    const errorsFor = (field: ExtendedFormlyFieldConfig, value: string) =>
+      (field.validators!.validation[0] as ValidatorFn)(new FormControl(value));
+
+    it('should render Integer as a text input with an integer validator (rejects "e45")', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 300, DisplayName: 'Count', Operator: 'EqualTo', DataType: 'Integer', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['type']).toBe('number');
-      expect(result[0].templateOptions!['type']).toBe('number');
+      expect(result[0].props!['type']).toBe('text');
+      expect(result[0].templateOptions!['type']).toBe('text');
+      expect(errorsFor(result[0], 'e45')).toEqual({ integer: true });
+      expect(errorsFor(result[0], '1.5')).toEqual({ integer: true });
+      expect(errorsFor(result[0], '45')).toBeNull();
     });
 
-    it('should set type to "number" for Between with DataType Integer', () => {
+    it('should render Numeric with a number validator that accepts decimals', () => {
+      const params: ReporTrackReportParameter[] = [
+        { OID: 302, DisplayName: 'Amount', Operator: 'EqualTo', DataType: 'Numeric', Mandatory: false, PromptForValues: true },
+      ];
+      const result = resolveSync(service.processParameters(params));
+      expect(result[0].props!['type']).toBe('text');
+      expect(errorsFor(result[0], 'e45')).toEqual({ invalidNumber: true });
+      expect(errorsFor(result[0], '1.5')).toBeNull();
+    });
+
+    it('should validate both sub-fields for Between with DataType Integer', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 301, DisplayName: 'Range', Operator: 'Between', DataType: 'Integer', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
       const group = result[0].fieldGroup!;
-      expect(group[1].props!['type']).toBe('number');
-      expect(group[2].props!['type']).toBe('number');
+      expect(group[1].props!['type']).toBe('text');
+      expect(group[2].props!['type']).toBe('text');
+      expect(errorsFor(group[1], 'e45')).toEqual({ integer: true });
+      expect(errorsFor(group[2], 'e45')).toEqual({ integer: true });
     });
   });
 
