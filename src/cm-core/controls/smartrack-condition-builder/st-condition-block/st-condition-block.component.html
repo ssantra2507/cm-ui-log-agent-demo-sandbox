@@ -50,6 +50,7 @@
             type="text"
             placeholder="Select values"
             [value]="selectedSummary"
+            [readonly]="readOnly"
             [attr.data-testid]="testIds.valuePicker + path"
             cmclass="form-icon-field"
             (click)="openValuePicker()"
