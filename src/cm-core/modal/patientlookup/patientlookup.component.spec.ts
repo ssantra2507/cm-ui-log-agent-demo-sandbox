@@ -5263,6 +5263,73 @@ describe('PatientlookupComponent', () => {
     });
   });
 
+  describe('openEncounterOrFocus - reportEpisodeLookup ClickAction', () => {
+    const setupReportEpisodeLookup = (allowNoEpisode: boolean) => {
+      const coreService = TestBed.inject(CoreService);
+      component.cmFunction = {
+        FunctionCode: 'URE',
+        ClickAction: 'reportEpisodeLookup',
+        LookupOptions: { AllowNoEpisode: allowNoEpisode },
+      } as any;
+      component.entryFunctionCode = 'URE' as any;
+      component.inquiryFunctionCode = 'URI' as any;
+      component.selectedPatient = { OID: 1, Name: 'Test' } as any;
+      component.selectedEncounter = { OID: 2, FacilityName: 'TestFac' } as any;
+      const th = new TestHarness();
+      const mUser = th.getDefaultUser();
+      component.authservice.setUser(mUser);
+      spyOn(coreService, 'userHasSecurityForEncounter').and.returnValue(of({} as any));
+      // isFacilityRestricted() looks up the facility dictionary first; an empty result means no
+      // matching facility OID, which resolves it to "not restricted" without a further security call.
+      const dictService = TestBed.inject(DictionaryService);
+      spyOn(dictService, 'getDictionary').and.returnValue(of({ Results: { Dict: [] } } as any));
+      return coreService;
+    };
+
+    it('should open episode selection when episodes exist', () => {
+      const coreService = setupReportEpisodeLookup(false);
+      spyOn(coreService, 'getEpisodes').and.returnValue(of({ Episodes: [{ OID: 1 }] } as any));
+      const openEpisodeSpy = spyOn(component, 'openEpisodeSelection').and.callFake(() => {});
+      component.openEncounterOrFocus(false, true, false);
+      expect(openEpisodeSpy).toHaveBeenCalled();
+    });
+
+    it('should show the no-episode warning and not report anything back when AllowNoEpisode is not set', () => {
+      const coreService = setupReportEpisodeLookup(false);
+      spyOn(coreService, 'getEpisodes').and.returnValue(of({ Episodes: [] } as any));
+      const toastService = TestBed.inject(ToastNotificationService);
+      spyOn(toastService, 'genericToast').and.callFake(() => {});
+      const nextSpy = spyOn(patientservice.patientLookupDetails, 'next').and.callFake(() => {});
+      component.opening = true;
+      component.openEncounterOrFocus(false, true, false);
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'No episode available for this patient/encounter',
+        '',
+        'warning'
+      );
+      expect(component.opening).toBeFalse();
+      expect(nextSpy).not.toHaveBeenCalled();
+    });
+
+    it('should report the encounter back with no episode when AllowNoEpisode is set and there are none', () => {
+      const coreService = setupReportEpisodeLookup(true);
+      spyOn(coreService, 'getEpisodes').and.returnValue(of({ Episodes: [] } as any));
+      const closeSpy = spyOn(component, 'close').and.callFake(() => {});
+      const nextSpy = spyOn(patientservice.patientLookupDetails, 'next').and.callFake(() => {});
+      component.opening = true;
+      component.openEncounterOrFocus(false, true, false);
+      expect(closeSpy).toHaveBeenCalled();
+      expect(component.opening).toBeFalse();
+      expect(nextSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          OID: 1,
+          SelectedEncounter: component.selectedEncounter,
+          SelectedEpisodeOID: 0,
+        })
+      );
+    });
+  });
+
   describe('openEncounterOrFocus - URSI with episodes from getHCMSupport no AllowSelectEpisode', () => {
     it('should open module with HCM episode for URSI inquiry with no entry and no AllowSelectEpisode', () => {
       const coreService = TestBed.inject(CoreService);

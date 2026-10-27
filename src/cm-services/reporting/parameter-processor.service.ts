@@ -6,6 +6,9 @@ import {
   ReporTrackService,
   UserReportDefnUserQuestions,
   CoreService,
+  DictDisplayFields,
+  DictFilter,
+  DictSearchIndices,
 } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -820,7 +823,8 @@ export class ParameterProcessorService {
       let dict: string;
       if (parts.length === 1) {
         if (parts[0] === 'CRED') {
-          dict = 'Providers';
+          // CRED is a special case: the legacy VB code hardcodes this to "Credentialing" rather than using the LookupDictionary from the DataSourceField.
+          dict = 'Credentialing';
         } else if (parts[0] === 'ENC') {
           dict = 'Encounter';
         } else if (parts[0] === 'PAT') {
@@ -969,6 +973,18 @@ export class ParameterProcessorService {
       dictionary,
       multiple,
     };
+
+    // Special case for CRED (Providers) dictionary: add ProviderLookupBoth filter and requestDisplayFields
+    if (param.DataType === 'CRED') {
+      const providerLookup = {
+        filter: DictFilter.ProviderLookupBoth,
+        filterParameter: '^~~^N',
+        requestDisplayFields: DictDisplayFields.ProviderLookup,
+        searchIndices: DictSearchIndices.Name,
+      };
+      config.props = { ...config.props, ...providerLookup };
+      config.templateOptions = { ...config.templateOptions, ...providerLookup };
+    }
     return config;
   }
 

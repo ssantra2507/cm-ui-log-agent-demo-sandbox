@@ -1,0 +1,143 @@
+<div class="container-fluid py-3">
+  <!-- Whether the tab defines assignments by review-criteria rules or by encounter field is the site's
+       decision, not the user's: the `HCM - PRIORITY RULE ASSIGNMENT` site parameter picks one. Nothing
+       is rendered until the parameter has been read, so the tab does not open on one mode and swap to
+       the other. See `assignmentModeResolved`. -->
+  @if (assignmentToggleVisible) {
+    <div class="assignment-mode-row mb-3">
+      <sympl-toggle
+        lang="en"
+        class="mirror-sympl-toggle"
+        aria-label="Multiple Facility Assignments"
+        text-on="Multiple Facility Assignments"
+        text-off="Multiple Facility Assignments"
+        [value]="multipleFacilityAssignments"
+        (symplvalue)="onMultipleFacilityAssignmentsChange($event)"
+      ></sympl-toggle>
+    </div>
+  }
+
+  @if (sharedConfigurationVisible) {
+    <cm-shared-assignment-configuration></cm-shared-assignment-configuration>
+  }
+
+  @if (facilityAssignmentVisible) {
+    <cm-facility-assignment-definition
+      [restoreState]="facilityAssignmentRestoreState"
+    ></cm-facility-assignment-definition>
+  }
+
+  @if (facilityRulesVisible) {
+  <form [formGroup]="theForm" autocomplete="off">
+
+    <!-- Facility name filter. Laid out with flex rather than a bootstrap row, whose negative gutter
+         would pull the search box left of the table below it. -->
+    <div class="facility-toolbar mb-3">
+      <div class="facility-filter-field">
+        <sympl-search-box
+          autofocus="false"
+          disabled="false"
+          label="Filter"
+          max-results="null"
+          pre-filter=""
+          placeholder="Facility name..."
+          show-icon="false"
+          [value]="filterText"
+          (symplvalue)="onFilterChange($event?.detail)"
+        ></sympl-search-box>
+      </div>
+    </div>
+
+    <!-- Facility table -->
+    <div class="facility-table-container">
+      <table class="table table-borderless mb-0">
+        <colgroup>
+          <col />
+          <col class="facility-rules-col" />
+          <col class="facility-actions-col" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="facility-table-header" [attr.aria-sort]="sortDirection('facility')">
+              <button type="button" class="facility-sort-button" (click)="toggleSort('facility')">
+                Facility
+                <sympl-icon [name]="sortIcon('facility')" size="sm"></sympl-icon>
+              </button>
+            </th>
+            <th class="facility-table-header" [attr.aria-sort]="sortDirection('rules')">
+              <button type="button" class="facility-sort-button" (click)="toggleSort('rules')">
+                Rules applied
+                <sympl-icon [name]="sortIcon('rules')" size="sm"></sympl-icon>
+              </button>
+            </th>
+            <th class="facility-table-header">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (totalCount === 0) {
+            <tr>
+              <td colspan="3" class="p-0">
+                @if (getFacilitiesControls().length === 0) {
+                  <div class="facility-empty-state">
+                   <div class="facility-empty-state-title">No facilities match your filter</div>
+                    <div class="facility-empty-state-subtitle">Try a different name.</div>
+                  </div>
+                } @else {
+                  <div class="facility-empty-state">
+                    <div class="facility-empty-state-title">No facilities match your filter</div>
+                    <div class="facility-empty-state-subtitle">Try a different name.</div>
+                  </div>
+                }
+              </td>
+            </tr>
+          } @else {
+            @for (row of pagedFacilityRows; track row.oid) {
+              <tr
+                class="facility-table-row"
+                [class.facility-row-selected]="selectedFacilityIndex === row.index"
+                id="FacilityGrid{{ row.oid }}"
+                (click)="selectFacility(row.index)"
+                role="button"
+              >
+                <td class="facility-table-cell">{{ row.name }}</td>
+                <td class="facility-table-cell facility-rules-cell">
+                  @if (row.ruleCount === 0) {
+                    <span class="facility-no-rules">No rules setup</span>
+                  } @else {
+                    <span
+                      class="facility-rule-count"
+                      [attr.aria-label]="row.ruleCount + (row.ruleCount === 1 ? ' rule applied' : ' rules applied')"
+                    >{{ row.ruleCount }}</span>
+                  }
+                </td>
+                <td class="facility-table-cell facility-actions-cell" (click)="$event.stopPropagation()">
+                  <button
+                    type="button"
+                    class="btn-edit-rules"
+                    [attr.aria-label]="'Edit rules for ' + row.name"
+                    (click)="selectFacility(row.index)"
+                  >
+                    Edit rules
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (totalCount > pageSize) {
+      <sympl-paginator
+        class="pt-2"
+        [current]="currentPage"
+        [pageSize]="pageSize"
+        [total]="totalCount"
+        [showSizeChanger]="false"
+        (paginate)="onPageChange($event)"
+      ></sympl-paginator>
+    }
+
+  </form>
+  }
+</div>

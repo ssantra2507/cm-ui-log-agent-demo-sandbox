@@ -1,0 +1,227 @@
+// Bounds the page to the viewport (mirrors indicator-landing's layout wrapper) so the content area
+// scrolls internally instead of growing the whole document — keeps the white card's bottom edge
+// visible right above the action bar instead of trailing off past it.
+.indicator-layout-container {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - 48px); // Account for header
+  min-height: 100%;
+}
+
+.indicator-content-area {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+}
+
+// Outer scrollable wrapper for the form — mirrors .ind-scrollbar in the other case-management-settings
+// pages (e.g. system-rule-function-definition-page). The page scrolls normally here; padding-bottom
+// reserves room so the last table row isn't hidden behind the fixed action bar / footer pill below.
+.ind-scrollbar {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  min-height: auto;
+  max-height: calc(100dvh - 7rem);
+  padding-bottom: 5rem;
+}
+
+// White card container matching prototype
+.rca-white-card {
+  background: white;
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 4px;
+  padding: 1.5rem;
+  margin-bottom: 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+// Instruction text
+.rca-instruction-text {
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle);
+  margin: 0;
+  line-height: 1.5;
+}
+
+// Field label
+.rca-field-label {
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--alloy-alias-color-text-strong);
+  margin-bottom: 0.25rem;
+  display: block;
+}
+
+// Empty state
+.rca-empty-state {
+  border: 1px dashed var(--alloy-comp-color-table-border-default);
+  border-radius: 8px;
+  padding: 3.5rem 1rem;
+  text-align: center;
+}
+
+.rca-empty-state-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--alloy-alias-color-text-default);
+  margin-bottom: 0.25rem;
+}
+
+.rca-empty-state-subtitle {
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// Table container — capped to 10 rows (~45px each) + header height, matching the assignment-definition
+// facility table (.facility-table-container), so both tables occupy the same footprint on screen.
+.rca-table-container {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 4px;
+  max-height: calc(10 * 45px + 45px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: block;
+}
+
+.rca-table-container table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.rca-table-container thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--alloy-comp-color-table-background-subtle);
+}
+
+.rca-table-container tbody {
+  display: table-row-group;
+}
+
+// Table
+.rca-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+}
+
+// Table headers
+.rca-table-header {
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--alloy-comp-color-table-strong);
+  background: var(--alloy-comp-color-table-background-subtle);
+  border-right: 1px solid var(--alloy-comp-color-table-border-light);
+  text-align: left;
+  white-space: nowrap;
+
+  &.rca-th-checkbox {
+    width: 140px;
+    text-align: center;
+  }
+
+  &.rca-th-last {
+    border-right: none;
+  }
+}
+
+// Table rows
+.rca-table-row {
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  background: white;
+  transition: background-color 0.15s;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover:not(.rca-row-selected) {
+    background: var(--alloy-comp-color-table-background-light);
+  }
+
+  &.rca-row-selected {
+    background: var(--alloy-comp-color-table-background-light) !important;
+
+    td {
+      background: var(--alloy-comp-color-table-background-light) !important;
+    }
+  }
+}
+
+// Table cells
+.rca-table-cell {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-default);
+  vertical-align: middle;
+  background: transparent;
+  transition: background-color 0.15s;
+
+  &.rca-checkbox-cell {
+    text-align: center;
+  }
+
+  &.rca-cell-bordered {
+    border-left: 1px solid var(--alloy-comp-color-table-border-light);
+  }
+}
+
+// Checkbox styling
+.rca-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  margin: 0;
+}
+
+// Action bar — fixed just above the footer pill bar, matching the sticky PageActions in the prototype
+// and .bottom-buttons in the other case-management-settings pages, so it stays visible while the page
+// content scrolls beneath it.
+.rca-action-bar {
+  position: fixed !important;
+  bottom: 2.375rem;
+  left: 0;
+  width: 100%;
+  z-index: 10;
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-default);
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+
+  // The action bar is a sibling of the .ind-scrollbar form, not a descendant, so its own container-fluid
+  // padding (0.75rem) only matches the form's outer padding, not the reserved scrollbar-gutter the table
+  // sits behind. Rather than guess that gutter's width as a pixel constant - real scrollbar width varies
+  // by OS/browser and was the cause of the drift reported here - this bar declares the same
+  // `overflow-y: auto; scrollbar-gutter: stable` as .ind-scrollbar, so the browser reserves an identical
+  // gutter on both and their right edges land in the same place regardless of actual scrollbar width.
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+
+  // The remaining, deterministic offset is .rca-white-card's own 1.5rem padding - the table sits that
+  // much further right, inside the card, than the form's container-fluid edge the bar's own padding
+  // already lines up with.
+  .rca-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding-right: -1.5rem;
+  }
+}
+
+.button-pad {
+  margin-right: 0.7rem !important;
+}
+
+// Legacy styles (keep for compatibility)
+.form-indicator {
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+  min-height: calc(100vh - 17.5rem);
+}

@@ -3,6 +3,8 @@ import { SelectFromListComponent } from './select-from-list.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { FormlyModule, FormlyFieldConfig } from '@ngx-formly/core';
+import { NgSelectComponent, NgSelectModule } from '@ng-select/ng-select';
+import { By } from '@angular/platform-browser';
 import { BehaviorSubject, of, Subject } from 'rxjs';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -303,6 +305,68 @@ describe('SelectFromListComponent', () => {
     it('should not throw when fieldData.onChange is not defined', () => {
       (component.field as any).data.onChange = undefined;
       expect(() => component.onChange()).not.toThrow();
+    });
+  });
+
+  describe('clearable binding', () => {
+    // Uses the component's real template (outer suite overrides it with a stub div),
+    // so this block gets its own TestBed to assert the [clearable] input actually reaches ng-select.
+    let realFixture: ComponentFixture<SelectFromListComponent>;
+    let realComponent: SelectFromListComponent;
+
+    beforeEach(async () => {
+      await TestBed.resetTestingModule()
+        .configureTestingModule({
+          declarations: [SelectFromListComponent],
+          imports: [ReactiveFormsModule, FormlyModule.forRoot(), NgSelectModule],
+          providers: [
+            { provide: RulesService, useValue: mockRulesService },
+            { provide: FieldRulesService, useValue: mockFieldRulesService },
+            { provide: DictionaryService, useValue: mockDictionaryService },
+          ],
+          schemas: [NO_ERRORS_SCHEMA],
+        })
+        .compileComponents();
+
+      realFixture = TestBed.createComponent(SelectFromListComponent);
+      realComponent = realFixture.componentInstance;
+      realComponent.field = {
+        key: 'testSelectList',
+        formControl: new FormControl(''),
+        templateOptions: {
+          label: 'Test Select From List',
+          required: false,
+          options: [],
+        },
+        data: {
+          fieldID: 'testSelectList',
+          fieldType: 'SelectSingleFromList',
+          fieldWidth: '210px',
+          promptWidth: 'col-2',
+          field: { Column: 0 },
+        },
+      } as FormlyFieldConfig;
+    });
+
+    afterEach(() => {
+      realComponent.ngOnDestroy();
+      realFixture.destroy();
+    });
+
+    it('should default clearable to true when to.clearable is not set', () => {
+      realComponent.field.templateOptions.clearable = undefined;
+      realFixture.detectChanges();
+      const select = realFixture.debugElement.query(By.directive(NgSelectComponent))
+        .componentInstance as NgSelectComponent;
+      expect(select.clearable()).toBe(true);
+    });
+
+    it('should set clearable to true when to.clearable is explicitly true', () => {
+      realComponent.field.templateOptions.clearable = true;
+      realFixture.detectChanges();
+      const select = realFixture.debugElement.query(By.directive(NgSelectComponent))
+        .componentInstance as NgSelectComponent;
+      expect(select.clearable()).toBe(true);
     });
   });
 });

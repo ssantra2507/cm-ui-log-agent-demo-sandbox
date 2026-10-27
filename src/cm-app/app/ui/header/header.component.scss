@@ -507,6 +507,10 @@ a.app-title:hover {
   padding-left: 10px;
 }
 
+:host ::ng-deep .sm-mega-menu .p-megamenu-grid [class^='p-megamenu-col-'] {
+  width: calc(100% / 3);
+}
+
 .header-text {
   font-size: 0.9rem;
   cursor: pointer;

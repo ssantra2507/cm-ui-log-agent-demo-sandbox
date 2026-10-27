@@ -97,6 +97,12 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
   private messageRef: BsModalRef<MessageComponent> | null = null;
   private closeRequestSub: Subscription;
+  /**
+   * The in-flight recurrence lookup that gates the recipient-selection modal. Held so a rapid
+   * second editReport() cancels the previous lookup before starting its own — otherwise both
+   * would resolve and each open a modal.
+   */
+  private editRecurrenceSub?: Subscription;
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
   private openItemsService = inject(OpenitemsService);
@@ -119,6 +125,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.closeRequestSub.unsubscribe();
+    this.editRecurrenceSub?.unsubscribe();
     document.body.classList.remove('timeline-sidebar-open');
     if (this.activePortal) {
       this.activePortal.host.appendChild(this.activePortal.menu);
@@ -274,6 +281,19 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   private openRecipientSelectionForEdit(report: SidebarReportDetail): void {
+    // The "Unselected recipients will be overridden" note is only relevant when the report
+    // has future/recurring occurrences — resolve that first, then open the modal. Cancel any
+    // in-flight lookup so a rapid re-invocation can't open two modals.
+    this.editRecurrenceSub?.unsubscribe();
+    this.editRecurrenceSub = this.scheduledReportService
+      .hasFutureOccurrences(report.recurrencePatternOID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((hasFutureOccurrences) => {
+        this.showRecipientSelectionModal(report, hasFutureOccurrences);
+      });
+  }
+
+  private showRecipientSelectionModal(report: SidebarReportDetail, hasFutureOccurrences: boolean): void {
     const reportName = report.userReportName || report.reportName;
     const recipients = report.items.map((item) => ({
       oid: item.oid,
@@ -289,6 +309,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         modalData: {
           title: `Edit scheduled report for ${reportName}`,
           description: 'Select the recipient(s) whose report you want to edit.',
+          descriptionNote: hasFutureOccurrences
+            ? 'Warning: Changes apply only to the recipients you select. Unselected recipients will be overridden.'
+            : undefined,
           submitLabel: 'Edit',
           reportName,
           reportDate: report.compiledLocalDate ?? report.scheduledStart,
@@ -314,7 +337,26 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
         if (result) {
-          this.editReportClicked.emit({ report, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList, selectedOids });
+          const recipientList: RecipientDetail[] = selectedOids.map((oid) => {
+            const item = report.items.find((i) => i.oid === oid);
+            // item.oid is now the per-recipient SchedReportID (see buildRecipientItems), so locate the
+            // source record by the recipientList entry that owns that SchedReportID — not by r.oid,
+            // which is the shared series OID and would match every recipient of the occurrence.
+            const sourceReport =
+              this.allReports.find((r) => (r.recipientList ?? []).some((rd) => rd.SchedReportID === oid)) ??
+              this.allReports.find((r) => r.oid === oid);
+            const detail = (sourceReport?.recipientList ?? []).find((r) => r.SchedReportID === oid);
+            const recipientOID = detail?.Recipient?.OID ?? (sourceReport?.recipientOID ? parseInt(sourceReport.recipientOID, 10) : 0);
+            const fallbackFromApi = result.recipientList?.find((r) => r.Recipient?.OID === recipientOID);
+            return {
+              Recipient: {
+                OID: recipientOID,
+                Name: detail?.Recipient?.Name ?? item?.recipientName ?? sourceReport?.recipientName ?? '',
+              },
+              MailAlert: detail?.MailAlert ?? fallbackFromApi?.MailAlert ?? false,
+            };
+          });
+          this.editReportClicked.emit({ report: { ...report, lockID: result.lockID }, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList, selectedOids });
         }
       });
   }
@@ -499,7 +541,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((successfulOids) => {
           if (successfulOids.length > 0) {
-            this.onMaintenanceDeleteSuccess(report, successfulOids);
+            this.onMaintenanceDeleteSuccess(report, successfulOids, oidsToDelete);
           }
         });
     } else {
@@ -509,16 +551,31 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   /**
    * View-specific cleanup after a maintenance-mode delete succeeds: refresh the calendar/
-   * timeline via reportsDeleted, then remove the sidebar card if all of its instances were
-   * deleted. The success/failure toast itself is raised inside the shared service flow.
+   * timeline via reportsDeleted, then update the sidebar card — remove it if all of its
+   * instances were deleted, or strip the deleted recipient(s) if only some were. The
+   * success/failure toast itself is raised inside the shared service flow.
+   *
+   * Mirrors the non-maintenance deleteMultipleReportInstances() card handling: without the
+   * partial branch a multi-recipient card would keep showing a recipient that was already
+   * deleted (the table view is immune because its parent refetches the page).
    */
-  private onMaintenanceDeleteSuccess(report: SidebarReportDetail, successfulOids: string[]): void {
-    // Emit the successfully deleted OIDs so timeline/calendar can refresh.
+  private onMaintenanceDeleteSuccess(
+    report: SidebarReportDetail,
+    successfulOids: string[],
+    selectedOids: string[]
+  ): void {
+    // Emit the successfully deleted OIDs so timeline/calendar can refresh from the server.
     this.reportsDeleted.emit(successfulOids);
 
-    // Remove the card from the sidebar if all of its instances were deleted.
-    const remainingItems = report.items.filter((item) => !successfulOids.includes(item.oid));
+    // Strip the card by the SELECTED per-recipient OIDs (report.items[].oid === recipientList
+    // SchedReportID), NOT successfulOids. In the all-future case successfulOids are the shared
+    // future *series* OIDs returned by schedReportsInFuture — they never match the current
+    // occurrence's per-recipient item OIDs, so matching against them would leave every deleted
+    // recipient still showing on the card. A non-empty successfulOids means the delete succeeded
+    // for the selected recipients, so those items are the ones to remove.
+    const remainingItems = report.items.filter((item) => !selectedOids.includes(item.oid));
     if (remainingItems.length === 0) {
+      // All instances deleted → remove the card entirely.
       this.sidebarReports = this.sidebarReports.filter((r) => r.oid !== report.oid);
       this.rebuildMenuCache();
       this.recalculateTotalRecipientsCount();
@@ -526,6 +583,35 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       if (this.sidebarReports.length === 0) {
         this.closeSidebar();
       }
+    } else {
+      // Partial deletion → update the card's items/recipient list in place so the deleted
+      // recipient no longer shows.
+      // Use the SAME separator groupReportsByName uses when it first builds recipientName,
+      // otherwise the display format silently changes (comma-separated) after a partial delete.
+      const updatedRecipientName = remainingItems.map((i) => i.recipientName).join('   ');
+      const reportIndex = this.sidebarReports.findIndex((r) => r === report);
+      if (reportIndex !== -1) {
+        this.sidebarReports[reportIndex] = {
+          ...this.sidebarReports[reportIndex],
+          items: remainingItems,
+          recipientName: updatedRecipientName,
+        };
+        // New array reference so change detection picks up the mutation.
+        this.sidebarReports = [...this.sidebarReports];
+        this.rebuildMenuCache();
+        this.cdr.detectChanges();
+      }
+
+      // If the originally-clicked recipient was among those deleted, clear the selection.
+      if (
+        this.activeRecipientName &&
+        !remainingItems.find((item) => item.recipientName === this.activeRecipientName)
+      ) {
+        this.activeRecipientName = null;
+        this.selectionCleared.emit();
+      }
+
+      this.recalculateTotalRecipientsCount();
     }
   }
 
@@ -914,25 +1000,62 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     ).size;
   }
 
+  /**
+   * Build the per-recipient delete items for a feed record — the OIDs that schedReportMaint must
+   * delete. Mirrors the working table view (report-table.buildRecipientItems): the deletable key is
+   * recipientList[].SchedReportID, NOT the record's own OID.
+   *
+   * In maintenance mode (future occurrences) the record's own OID (r.oid) is the SHARED series OID —
+   * every recipient of the occurrence carries the identical r.oid — while the distinct per-recipient
+   * key lives in recipientList[].SchedReportID. Emitting one item per recipientList entry keeps those
+   * keys distinct; resolving a single OID per record and falling back to list[0] instead collapsed
+   * multiple recipients onto ONE SchedReportID, which (a) deleted the wrong recipient server-side and
+   * (b) made onMaintenanceDeleteSuccess strip every same-OID item, vanishing the whole card.
+   *
+   * Fall back to the record's own OID + name when no recipientList is present (completed/non-maintenance
+   * reports, where r.oid already is the per-recipient OID) so that flow is unchanged.
+   */
+  private buildRecipientItems(r: ReportItem): Array<{ oid: string; recipientName: string }> {
+    const list = (r.recipientList ?? [])
+      .map((rd) => ({
+        oid: rd.SchedReportID ?? '',
+        recipientName: rd.Recipient?.Name?.trim() ?? '',
+      }))
+      .filter((rd) => rd.oid && rd.recipientName);
+    if (list.length === 0) {
+      return [{ oid: r.oid, recipientName: r.recipientName }];
+    }
+    return list;
+  }
+
   private groupReportsByName(reports: ReportItem[]): SidebarReportDetail[] {
     const grouped = new Map<string, SidebarReportDetail>();
     for (const r of reports) {
       const compiledKey = Math.floor(r.scheduledStart.getTime() / 60000);
       const serverKey = r.processingStarted ? Math.floor(r.processingStarted.getTime() / 60000) : 0;
       const key = `${r.userReportName || r.reportName}|${r.reportType}|${compiledKey}|${serverKey}`;
+      // Expand this record's recipientList into distinct per-recipient items (SchedReportID), not the
+      // shared series OID (r.oid). Mirrors the working table view. See buildRecipientItems.
+      const recipientItems = this.buildRecipientItems(r);
       const existing = grouped.get(key);
       if (existing) {
-        existing.items.push({ oid: r.oid, recipientName: r.recipientName });
-        if (!existing.recipientName.includes(r.recipientName)) {
-          existing.recipientName += '   ' + r.recipientName;
+        // Union across records, deduped by delete OID: the unpaged feed can return one record per
+        // recipient (each carrying either its own or the full recipientList), so the same SchedReportID
+        // may appear on more than one grouped record — never push it twice.
+        for (const item of recipientItems) {
+          if (existing.items.some((i) => i.oid === item.oid)) continue;
+          existing.items.push(item);
+          if (!existing.recipientName.includes(item.recipientName)) {
+            existing.recipientName += '   ' + item.recipientName;
+          }
         }
       } else {
         grouped.set(key, {
           oid: r.oid,
-          items: [{ oid: r.oid, recipientName: r.recipientName }],
+          items: recipientItems,
           reportName: r.reportName,
           userReportName: r.userReportName,
-          recipientName: r.recipientName,
+          recipientName: recipientItems.map((i) => i.recipientName).join('   '),
           recipientOID: r.recipientOID,
           scheduledStart: r.scheduledStart,
           processingStarted: r.processingStarted,

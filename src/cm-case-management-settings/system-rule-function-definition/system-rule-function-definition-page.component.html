@@ -1,0 +1,53 @@
+<div class="position-relative HCM-Maintenance ind-scrollbar">
+  <div class="container-fluid py-3 pt-0 flex-grow-1 overflow-y-auto">
+    <div class="container-fluid no-padding form-background pb-3">
+      <div class="d-flex flex-column pt-4 pb-1">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="form-header page-title">{{ title }}</div>
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            aria-label="Open Help Document"
+            class="mirror-sympl-tools-menu srfd-help"
+            (click)="loadHelpDocument()"
+          >
+          </sympl-tertiary-button>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border form-section mb-4">
+        <div class="pt-3 pb-3 px-3">
+          <cm-system-rule-function-definition
+            (lockAcquired)="onLockAcquired($event)"
+          ></cm-system-rule-function-definition>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid bottom-buttons global-actions lower-button-bar">
+    <div class="col-md-12 lower-btn-row d-flex align-items-center form-lower-button-row">
+      <div class="button-section ms-auto float-end lower-btn-section padding-right">
+        <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          [disabled]="!srfChild?.isDirty()"
+          (click)="saveAndCloseForm()"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad float-end"
+          [disabled]="!srfChild?.isDirty()"
+          (click)="saveForm()"
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad float-end"
+          (click)="cancelForm()"
+        ></sympl-tertiary-button>
+      </div>
+    </div>
+  </div>
+</div>
