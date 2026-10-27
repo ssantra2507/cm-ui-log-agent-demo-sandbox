@@ -12,6 +12,7 @@ import {
 } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { indicatorHasMonthRange } from 'src/cm-services/reporting/month-format';
 
 @Injectable({
@@ -26,6 +27,8 @@ export class ParameterProcessorService {
   );
 
   private readonly processedCache = new Map<string, Observable<ExtendedFormlyFieldConfig[]>>();
+
+  private readonly cmValidators = new CMValidators();
 
   /**
    * Convert ReporTrackReportParameter[] to FormlyFieldConfig[].
@@ -402,7 +405,7 @@ export class ParameterProcessorService {
     const paramKey = param.OID?.toString() || param.DisplayName;
     const displayName = config.props.label;
     const groupLabel = `${displayName} is ${param.Operator}`;
-    const inputType = param.DataType === 'Integer' ? 'number' : 'text';
+    const validators = this.numericValidators(param);
 
     const startTextField: ExtendedFormlyFieldConfig = {
       key: `${paramKey}_start`,
@@ -419,16 +422,18 @@ export class ParameterProcessorService {
       },
       props: {
         label: 'Start',
-        type: inputType,
+        type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label: 'Start',
-        type: inputType,
+        type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
+      validators,
+      ...(validators && { validation: this.inlineNumberMessages() }),
     };
 
     const endTextField: ExtendedFormlyFieldConfig = {
@@ -446,16 +451,18 @@ export class ParameterProcessorService {
       },
       props: {
         label: 'End',
-        type: inputType,
+        type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label: 'End',
-        type: inputType,
+        type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
+      validators,
+      ...(validators && { validation: this.inlineNumberMessages() }),
     };
 
     const groupLabelField: ExtendedFormlyFieldConfig = {
@@ -705,17 +712,34 @@ export class ParameterProcessorService {
       model: null,
     };
 
+    // Plain text + validator: a native number input accepts exponent notation ("e45") and
+    // reports it as an empty value, so the bad entry would be silently dropped on Run.
     config.props = {
       ...config.props,
-      type: 'number',
-      step: param.DataType === 'Integer' ? 1 : 0.01,
+      type: 'text',
     };
     config.templateOptions = {
       ...config.templateOptions,
-      type: 'number',
-      step: param.DataType === 'Integer' ? 1 : 0.01,
+      type: 'text',
     };
+    config.validators = this.numericValidators(param);
+    config.validation = this.inlineNumberMessages();
     return config;
+  }
+
+  /** Integer params must be whole numbers; Numeric params accept decimals. */
+  private numericValidators(param: ReporTrackReportParameter): ExtendedFormlyFieldConfig['validators'] {
+    if (param.DataType === 'Integer') return { validation: [this.cmValidators.integer()] };
+    if (param.DataType === 'Numeric') return { validation: [this.cmValidators.validNumber()] };
+    return undefined;
+  }
+
+  /**
+   * cm-formly-text already shows number errors inline (as on user fields, where the wrapper defers
+   * real-time errors to it); blank the form-field wrapper's copy so the message isn't repeated.
+   */
+  private inlineNumberMessages(): ExtendedFormlyFieldConfig['validation'] {
+    return { messages: { integer: () => '', invalidNumber: () => '' } };
   }
 
   private buildNoInputField(
@@ -771,6 +795,7 @@ export class ParameterProcessorService {
       model: null,
       fieldType: 'MultiNumeric',
     };
+    config.validators = this.numericValidators(param);
     return config;
   }
 

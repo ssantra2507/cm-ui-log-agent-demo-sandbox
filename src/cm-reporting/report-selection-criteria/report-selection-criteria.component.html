@@ -186,7 +186,7 @@
             <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add numbers for ' + field.props?.label">
               <div class="col px-0 pe-2">
                 <cm-text
-                  type="number"
+                  type="text"
                   [formControl]="criteriaForm.get(field.key.toString())"
                   [attr.aria-label]="'Enter number for ' + field.props?.label"
                   autocomplete="off"
@@ -206,6 +206,9 @@
                 ></sympl-secondary-button>
               </div>
             </div>
+            @if (numberError(field.key.toString()); as error) {
+              <span class="text-invalid">{{ error }}</span>
+            }
             @if (multiTextEntries[field.key.toString()]?.length > 0) {
               <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Numbers for ' + field.props?.label">
                 @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
@@ -521,7 +524,7 @@
                 <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add numbers for ' + field.props?.label">
                   <div class="col px-0 pe-2">
                     <cm-text
-                      type="number"
+                      type="text"
                       [formControl]="criteriaForm.get('group_' + gItem.reportOID + '_' + field.key.toString())"
                       [attr.aria-label]="'Enter number for ' + field.props?.label"
                       autocomplete="off"
@@ -541,6 +544,9 @@
                     ></sympl-secondary-button>
                   </div>
                 </div>
+                @if (numberError('group_' + gItem.reportOID + '_' + field.key.toString()); as error) {
+                  <span class="text-invalid">{{ error }}</span>
+                }
                 @if (gItem.multiTextEntries[field.key.toString()]?.length > 0) {
                   <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Numbers for ' + field.props?.label">
                     @for (entry of gItem.multiTextEntries[field.key.toString()]; track entry; let i = $index) {
