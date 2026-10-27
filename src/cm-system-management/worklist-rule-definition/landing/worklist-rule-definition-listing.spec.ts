@@ -33,6 +33,7 @@ describe('worklist-rule-definition-listing', () => {
         FilterParameter: 'W^Active',
         DisplayFields: 'WorklistDefnList',
         Input: '[falls',
+        SearchIndices: 'NameCode',
         PageSize: 25,
         MaxToReturn: 500,
       });
@@ -49,10 +50,10 @@ describe('worklist-rule-definition-listing', () => {
       expect(p.FilterParameter).toBe('^');
     });
 
-    it('sends the Name index for an unsearched list (the default index returns every rule twice) and none for a typed term', () => {
+    it('sends the Name index for an unsearched list (the default index returns every rule twice) and NameCode for a typed term', () => {
       expect(worklistRuleListParameters('', 25).SearchIndices).toBe('Name');
       expect(worklistRuleListParameters('?', 25).SearchIndices).toBe('Name');
-      expect('SearchIndices' in worklistRuleListParameters('falls', 25)).toBeFalse();
+      expect(worklistRuleListParameters('falls', 25).SearchIndices).toBe('NameCode');
     });
 
     it('never sends a FunctionCode (it made the server return the default columns)', () => {
