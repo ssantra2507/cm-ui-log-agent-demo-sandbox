@@ -378,28 +378,38 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
           (result: DictTerm[]) => {
             this.searching = false;
             if (result) {
-              /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
+              /**
+               * The "Favorites" search runs server-side against Cache's own, often pre-rename
+               * FunctionList caption — a search for a function's *new* label can come back empty
+               * even though the function is favoritable, because the server only ever matched the
+               * old caption. Re-search once with the known legacy term and merge, deduped by
+               * `Code`, before the rename below relabels everything for display.
+               * See `DictionaryService.getFavoritesSearchFallbackTerm`.
+               */
               if (this.dictionary === 'Favorites') {
-                result = this.dictionaryService.updateFavoriteList(result, 'Code', 'Name');
-              }
-              /**End */
-              if (this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
-                result = result.map((item) => ({
-                  ...item,
-                  OriginalName: item.Name,
-                  Name: item.Name?.replace(/\s+(Entry|Inquiry)$/i, '')?.trim(),
-                }));
-              }
-              if (this.setValueAfterSearch) {
-                if (result.length === 1) {
-                  this.onSelect({ item: result[0] });
-                  throw new Error();
-                } else {
-                  this.openDictionarySearch(null, null, latestSearch);
+                const fallbackTerm = this.dictionaryService.getFavoritesSearchFallbackTerm(latestSearch);
+                if (fallbackTerm) {
+                  this.getDictionaryAsObservable(fallbackTerm).subscribe(
+                    (fallbackResult: DictTerm[]) => {
+                      const merged = [...result];
+                      (fallbackResult ?? []).forEach((item) => {
+                        if (!merged.some((existing) => existing.Code === item.Code)) {
+                          merged.push(item);
+                        }
+                      });
+                      this.emitFavoritesResult(merged, latestSearch, observer);
+                    },
+                    () => {
+                      // The fallback re-search is a bonus, not the primary result — if it fails,
+                      // fall back to what the primary search already found instead of hanging.
+                      this.searching = false;
+                      this.emitFavoritesResult(result, latestSearch, observer);
+                    }
+                  );
+                  return;
                 }
-              } else {
-                observer.next(result);
               }
+              this.emitFavoritesResult(result, latestSearch, observer);
             } else {
               observer.next([]);
             }
@@ -411,6 +421,39 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
         );
       }
     });
+  }
+
+  /**
+   * The rest of the "Favorites" dictionary search's result handling — the `CareManagementDocFunctions`
+   * rename, the single-result auto-select, and the final emit — shared between the plain-result path
+   * and the fallback-merged path above, so neither duplicates it.
+   */
+  private emitFavoritesResult(
+    result: DictTerm[],
+    latestSearch: string,
+    observer: { next: (value: DictTerm[]) => void }
+  ): void {
+    let finalResult = result;
+    if (this.dictionary === 'Favorites') {
+      finalResult = this.dictionaryService.updateFavoriteList(finalResult, 'Code', 'Name');
+    }
+    if (this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
+      finalResult = finalResult.map((item) => ({
+        ...item,
+        OriginalName: item.Name,
+        Name: item.Name?.replace(/\s+(Entry|Inquiry)$/i, '')?.trim(),
+      }));
+    }
+    if (this.setValueAfterSearch) {
+      if (finalResult.length === 1) {
+        this.onSelect({ item: finalResult[0] });
+        throw new Error();
+      } else {
+        this.openDictionarySearch(null, null, latestSearch);
+      }
+    } else {
+      observer.next(finalResult);
+    }
   }
 
   public abstract onSelect(event: { item: DictTerm }, control?: AbstractControl): void;

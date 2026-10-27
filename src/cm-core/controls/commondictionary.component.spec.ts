@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictLookupParameters, DictLookupResults, DictTerm } from 'projects/cm-midas-api';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { Dictionaries } from '../classes/dictionaries';
 import { CommonDictionaryComponent } from './commondictionary.component';
@@ -20,12 +20,19 @@ describe('CommonDictionaryComponent', () => {
   let mockDictionaryService: jasmine.SpyObj<DictionaryService>;
 
   beforeEach(() => {
-    mockDictionaryService = jasmine.createSpyObj('DictionaryService', ['getDictionary', 'updateFavoriteList']);
+    mockDictionaryService = jasmine.createSpyObj('DictionaryService', [
+      'getDictionary',
+      'updateFavoriteList',
+      'getFavoritesSearchFallbackTerm',
+    ]);
     mockDictionaryService.getDictionary.and.returnValue(of({
       ColumnHeaders: ['Name'],
       ColumnWidths: [100],
       Results: { Dict: [] }
     } as DictLookupResults));
+    // Defaults to "no fallback term" so every pre-existing test keeps exercising the plain,
+    // single-search path unless a test opts into the fallback explicitly.
+    mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue(null);
 
     TestBed.configureTestingModule({
       declarations: [TestDictionaryComponent],
@@ -865,6 +872,115 @@ describe('CommonDictionaryComponent', () => {
         expect(mockDictionaryService.updateFavoriteList).toHaveBeenCalledWith(
           jasmine.any(Array), 'Code', 'Name'
         );
+        done();
+      });
+    });
+
+    it('should call getFavoritesSearchFallbackTerm when dictionary is Favorites', (done) => {
+      component.dictionary = 'Favorites';
+      component.valueName = 'QM';
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Fav1', Code: 'F1' } as DictTerm,
+      ]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+      mockDictionaryService.updateFavoriteList.and.returnValue([
+        { OID: 1, Name: 'Fav1', Code: 'F1' } as DictTerm,
+      ]);
+
+      component.dictData.subscribe(() => {
+        expect(mockDictionaryService.getFavoritesSearchFallbackTerm).toHaveBeenCalledWith('QM');
+        done();
+      });
+    });
+
+    it('should not call getFavoritesSearchFallbackTerm for a non-Favorites dictionary', (done) => {
+      component.dictionary = 'Parameters';
+      component.valueName = 'QM';
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Term 1' } as DictTerm,
+      ]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      component.dictData.subscribe(() => {
+        expect(mockDictionaryService.getFavoritesSearchFallbackTerm).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
+    it('should re-search and merge results when a fallback term is found', (done) => {
+      component.dictionary = 'Favorites';
+      component.valueName = 'QM';
+      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Quality Review Template Definition');
+      mockDictionaryService.updateFavoriteList.and.callFake((arr) => arr);
+
+      let callCount = 0;
+      spyOn(Dictionaries, 'parseDictionary').and.callFake(() => {
+        callCount++;
+        return callCount === 1
+          ? [{ OID: 1, Name: 'Primary Term', Code: 'P1' } as DictTerm]
+          : [{ OID: 2, Name: 'QM Review Templates', Code: 'QART' } as DictTerm];
+      });
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      component.dictData.subscribe((result) => {
+        expect(result.length).toBe(2);
+        expect(result.some((r) => r.Code === 'QART')).toBe(true);
+        expect(result.some((r) => r.Code === 'P1')).toBe(true);
+        done();
+      });
+    });
+
+    it('should dedupe merged results by Code when primary and fallback overlap', (done) => {
+      component.dictionary = 'Favorites';
+      component.valueName = 'QM';
+      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Quality Review Template Definition');
+      mockDictionaryService.updateFavoriteList.and.callFake((arr) => arr);
+
+      spyOn(Dictionaries, 'parseDictionary').and.callFake(() => [
+        { OID: 1, Name: 'QM Review Templates', Code: 'QART' } as DictTerm,
+      ]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      component.dictData.subscribe((result) => {
+        expect(result.length).toBe(1);
+        done();
+      });
+    });
+
+    it('should fall back to the primary results and clear searching when the fallback re-search errors', (done) => {
+      component.dictionary = 'Favorites';
+      component.valueName = 'QM';
+      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Quality Review Template Definition');
+      mockDictionaryService.updateFavoriteList.and.callFake((arr) => arr);
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Primary Term', Code: 'P1' } as DictTerm,
+      ]);
+      // First call (primary search) succeeds; second call (fallback re-search) errors.
+      mockDictionaryService.getDictionary.and.returnValues(
+        of({ ColumnHeaders: ['Name'], ColumnWidths: [100], Results: { Dict: [] } } as DictLookupResults),
+        throwError(() => new Error('fallback search failed'))
+      );
+
+      component.dictData.subscribe((result) => {
+        expect(result.length).toBe(1);
+        expect(result[0].Code).toBe('P1');
+        expect((component as any).searching).toBe(false);
         done();
       });
     });
