@@ -71,6 +71,9 @@
     </p-table>
   </div>
   } @else {
+  @if (modalData.restrictToOneDocument && modalData.restrictionMessage) {
+  <div class="restriction-message mt-2 me-3" role="alert">{{ modalData.restrictionMessage }}</div>
+  }
   <div class="document-body ms-3 mt-1 me-3">
     <p-table
       #documentsTable
@@ -84,6 +87,7 @@
       <ng-template pTemplate="header">
         <tr class="document-table-header-row">
           <th class="col-check" scope="col">
+            @if (!modalData.restrictToOneDocument) {
             <input
               class="check-box"
               type="checkbox"
@@ -91,6 +95,7 @@
               [indeterminate]="isIndeterminate()"
               (change)="toggleSelectAll($event)"
             />
+            }
           </th>
           <!-- show original ID -->
           <th class="col-no sortable-header" scope="col" (click)="sortBy('id')">

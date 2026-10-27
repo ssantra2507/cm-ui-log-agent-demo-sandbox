@@ -34,6 +34,12 @@ export interface modalData {
   /** 'single' = "Select Document to Display" (WordDocumentChoose UseCase.DocumentToDisplay). */
   selectionMode?: 'single' | 'multiple';
   helpTopic?: string;
+  /** Checkbox grid stays, but only one row may be checked at a time (e.g. a multi-episode Word export,
+   *  which can only download one document at a time until merge-to-one-docx exists). Picking a new row
+   *  un-checks whichever one was checked before, same as a radio group. */
+  restrictToOneDocument?: boolean;
+  /** Shown above the grid when `restrictToOneDocument` is set, explaining the limit. */
+  restrictionMessage?: string;
 }
 
 @Component({
@@ -156,6 +162,9 @@ export class DocumentListPopupComponent implements OnInit {
   }
 
   toggleSelectAll(event: Event): void {
+    if (this.modalData.restrictToOneDocument) {
+      return;
+    }
     const isChecked = (event.target as HTMLInputElement).checked;
 
     if (isChecked) {
@@ -180,6 +189,10 @@ export class DocumentListPopupComponent implements OnInit {
     if (this.selectedRowsSet.has(document.id)) {
       this.selectedRowsSet.delete(document.id);
     } else {
+      // Radio-group behaviour: picking a new row un-checks whichever one was checked before.
+      if (this.modalData.restrictToOneDocument) {
+        this.selectedRowsSet.clear();
+      }
       this.selectedRowsSet.add(document.id);
     }
 

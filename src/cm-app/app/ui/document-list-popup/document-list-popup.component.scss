@@ -37,6 +37,12 @@
     width: 3rem !important;
   }
 
+  .restriction-message {
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-subtle, #6b7280);
+  }
+
   .document-body {
     display: flex;
     flex-direction: column;

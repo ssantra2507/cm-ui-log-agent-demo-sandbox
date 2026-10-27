@@ -2951,7 +2951,8 @@ describe('DocumentViewerComponent', () => {
       expect(component.openDocumentListPopup).toHaveBeenCalledWith(
         'Select documents to download as PDF',
         'Download selected documents',
-        'download'
+        'download',
+        false
       );
       expect(component.loading).toBeFalse();
     }));
