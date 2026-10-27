@@ -155,7 +155,6 @@
                 text="Settings"
                 icon="si-settings"
                 [class.wrd-tool--invalid]="submitted() && settingsInvalid()"
-                [class.wrd-tool--active]="settingsOpen()"
                 [attr.data-testid]="testIds.settingsOpen"
                 (click)="toggleSettings()"
               ></sympl-tertiary-button>
@@ -212,7 +211,6 @@
                 (conditionsValidity)="onConditionsValidity($event)"
                 (conditionsEdited)="onConditionsEdited()"
                 (summaryRequested)="toggleSummary()"
-                (indicatorDetailsRequested)="openIndicatorDetails()"
                 [attr.data-testid]="testIds.generalTab"
               ></cm-app-worklist-rule-general-tab>
             </sympl-tab>

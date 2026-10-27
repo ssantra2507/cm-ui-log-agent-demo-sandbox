@@ -182,6 +182,8 @@ export const WRD_MESSAGES = {
   elapsedDecimals: (label: string): string => `The ${label} number cannot have more than two decimal places.`,
   /** L3711. */
   elapsedPositive: (label: string): string => `The ${label} must be greater than 0`,
+  positiveNumber: 'Enter a positive number',
+  positiveInteger: 'Enter a positive integer',
   /** L3727-3729. */
   noPrimaryAssignee:
     'There is no Primary Assignee. This worklist\nwill appear for all worklist users.\n\nSave without Primary Assignee?',

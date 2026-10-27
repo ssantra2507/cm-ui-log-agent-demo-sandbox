@@ -55,7 +55,6 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { fromFlat, StElapsedDraft, summarizeTree } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { FormFooterComponent } from 'src/cm-core/layout/public_api';
-import { IndicatordetailsComponent } from 'src/cm-core/modal/dictlookup/indicatordetails/indicatordetails.component';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { SmarTrackActiveModalComponent } from 'src/cm-core/modal/smartrack-active-modal/smartrack-active-modal.component';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -135,6 +134,7 @@ import {
   focusCheckMonitor,
   followupDaysValidator,
   followupError,
+  hasInvalidCacheCharacters,
   monitorTableChanged,
   noPrimaryAssignee,
   sampleRateValidator,
@@ -317,7 +317,7 @@ export class WorklistRuleDefinitionEditorComponent
   private restoredTouched: string[] | null = null;
 
   /**
-   * The shared header checks (T3.0), Worklist configuration: the duplicate Name is a hard block (D-6), Title is
+   * The shared header checks (T3.0), Worklist configuration: a duplicate Name asks to proceed on Confirm / Save, Title is
    * mandatory and unique for Worklist rules only (L5393, L2678-2693), and the reserved `…:nnn` code pattern and
    * code duplicate are hard blocks (L2728-2738). Lengths 65 / 15 / 60 (D-4, D-5).
    */
@@ -331,7 +331,6 @@ export class WorklistRuleDefinitionEditorComponent
     dictionaryService: inject(DictionaryService),
     askYesNo: (message: string) => this.askYesNo(message),
     messages: WRD_MESSAGES,
-    nameDuplicateBlocks: true,
     changed: () => this.bump(),
   });
 
@@ -448,7 +447,9 @@ export class WorklistRuleDefinitionEditorComponent
             when(
               () => m().elapsedVisible,
               (control: AbstractControl) =>
-                `${control.value ?? ''}` === '' ? null : pattern(elapsedTimeError(`${control.value ?? ''}`))
+                `${control.value ?? ''}` === '' || hasInvalidCacheCharacters(`${control.value ?? ''}`)
+                  ? null
+                  : pattern(elapsedTimeError(`${control.value ?? ''}`))
             ),
           ],
         ],
@@ -1117,7 +1118,7 @@ export class WorklistRuleDefinitionEditorComponent
   // ---------------------------------------------------------------------------
 
   protected onNameBlur(): void {
-    this.headerChecks.checkName().pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.bump());
+    this.headerChecks.checkName(false).pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.bump());
   }
 
   protected onCodeBlur(): void {
@@ -1430,21 +1431,6 @@ export class WorklistRuleDefinitionEditorComponent
     control?.updateValueAndValidity({ emitEvent: false });
   }
 
-  protected openIndicatorDetails(): void {
-    const term = this.generalForm.get('Module')?.value as DictValue;
-    if (!hasTerm(term)) {
-      return;
-    }
-    this.modalService.show(
-      IndicatordetailsComponent,
-      Utilities.getModalOptions<IndicatordetailsComponent>(
-        { indicatorName: term.Name ?? '', code: term.Code ?? '', oid: Number(term.OID) },
-        'dictionary-lookup-modal',
-        false
-      )
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // Assignee tab events
   // ---------------------------------------------------------------------------
@@ -1506,7 +1492,7 @@ export class WorklistRuleDefinitionEditorComponent
 
   protected toggleSettings(): void {
     if (this.settingsOpen()) {
-      this.hideSettings();
+      this.closeSettingsPanel();
       return;
     }
     this.openSettings();
@@ -1521,10 +1507,36 @@ export class WorklistRuleDefinitionEditorComponent
     this.showSidebar();
   }
 
+  private closeSettingsPanel(): void {
+    if (this.settingsCloseBlocked()) {
+      return;
+    }
+    this.hideSettings();
+  }
+
+  private settingsCloseBlocked(): boolean {
+    if (!this.settingsShowingError()) {
+      return false;
+    }
+    this.settingsRevealTick++;
+    this.refreshSidebar();
+    return true;
+  }
+
+  private settingsShowingError(): boolean {
+    return SETTINGS_CONTROLS.some((name) => {
+      const control = this.settingsForm?.get(name);
+      return !!control && control.enabled && !!Utilities.hasError(control, this.submittedInvalid);
+    });
+  }
+
   protected toggleSummary(): void {
     if (this.summaryOpen()) {
       this.summaryOpen.set(false);
       this.hideSidebar();
+      return;
+    }
+    if (this.settingsOpen() && this.settingsCloseBlocked()) {
       return;
     }
     this.settingsOpen.set(false);
@@ -1546,7 +1558,7 @@ export class WorklistRuleDefinitionEditorComponent
     switch (action.type) {
       case 'close':
         if (this.settingsOpen()) {
-          this.hideSettings();
+          this.closeSettingsPanel();
         } else {
           this.summaryOpen.set(false);
           this.hideSidebar();
@@ -1582,6 +1594,7 @@ export class WorklistRuleDefinitionEditorComponent
       return;
     }
     this.sidebarShown = false;
+    this.sidebarCommentService.setSmarTrackDefinitionCloseBlocked(false);
     this.sidebarCommentService.setSmarTrackDefinitionDetails(null);
     this.sidebarCommentService.setSmarTrackDefinitionSidebarStatus(false);
   }
@@ -1590,6 +1603,7 @@ export class WorklistRuleDefinitionEditorComponent
     if (!this.sidebarShown) {
       return;
     }
+    this.sidebarCommentService.setSmarTrackDefinitionCloseBlocked(this.settingsOpen() && this.settingsShowingError());
     this.sidebarCommentService.setSmarTrackDefinitionDetails(
       this.settingsOpen() ? this.settingsDetails() : this.summaryDetails()
     );

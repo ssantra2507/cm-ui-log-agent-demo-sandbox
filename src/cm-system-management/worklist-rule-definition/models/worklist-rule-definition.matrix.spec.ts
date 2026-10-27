@@ -27,7 +27,6 @@ describe('worklist-rule-definition.matrix', () => {
     expect(m.vwlDisabled).toBeTrue();
     expect(m.removeDisabled).toBeTrue();
     expect(m.recipientsAllowed).toBeFalse();
-    expect(m.indicatorDetailsVisible).toBeTrue();
   });
 
   it('Elapsed Time shows Date/Time + Follow-up after only once a module is chosen', () => {

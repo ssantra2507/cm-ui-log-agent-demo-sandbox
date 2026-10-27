@@ -72,11 +72,54 @@ describe('WorklistRuleGeneralTabComponent', () => {
     expect(emitted).toEqual(['Module']);
   });
 
+  it('keeps the current monitor radio checked until the editor accepts the change (declined confirmation)', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [WorklistRuleGeneralTabComponent] }).overrideComponent(WorklistRuleGeneralTabComponent, {
+      set: {
+        imports: [],
+        schemas: [NO_ERRORS_SCHEMA],
+        template: `@for (key of ['Registrant', 'Module']; track key) {
+          <input #monitorRadio type="radio" name="wrd-monitor" [value]="key" [checked]="monitor() === key" (change)="onMonitor(key)" />
+        }`,
+      },
+    });
+    const radioFixture = TestBed.createComponent(WorklistRuleGeneralTabComponent);
+    radioFixture.componentRef.setInput('form', form);
+    radioFixture.componentRef.setInput('matrix', ruleMatrix('Worklist', 'Registrant', false));
+    radioFixture.componentRef.setInput('functionCode', 'STDW');
+    radioFixture.componentRef.setInput('monitor', 'Registrant');
+    radioFixture.detectChanges();
+    const [registrant, module] = Array.from(radioFixture.nativeElement.querySelectorAll('input') as NodeListOf<HTMLInputElement>);
+
+    module.click();
+    radioFixture.detectChanges();
+    expect(registrant.checked).toBeTrue();
+    expect(module.checked).toBeFalse();
+
+    radioFixture.componentRef.setInput('monitor', 'Module');
+    radioFixture.detectChanges();
+    expect(registrant.checked).toBeFalse();
+    expect(module.checked).toBeTrue();
+  });
+
   it('raises Copy from only for a real term', () => {
     const copied: unknown[] = [];
     component.copyFromSelected.subscribe((term) => copied.push(term));
     call('onCopyFrom', { OID: 0, Name: '' });
     call('onCopyFrom', { OID: 9, Name: 'Src' });
     expect(copied).toEqual([{ OID: 9, Name: 'Src' }]);
+  });
+
+  it('raises Rule summary and lets go of the button focus, so no focus border stays behind', () => {
+    let requested = 0;
+    component.summaryRequested.subscribe(() => requested++);
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    call('onRuleSummary');
+    expect(requested).toBe(1);
+    expect(document.activeElement).not.toBe(button);
+    button.remove();
   });
 });

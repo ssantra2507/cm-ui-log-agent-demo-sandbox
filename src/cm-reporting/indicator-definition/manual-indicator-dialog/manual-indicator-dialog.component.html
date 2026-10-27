@@ -49,7 +49,7 @@
       <!-- Indicator name + Type, then Code + Indicator title -->
       <div class="row g-3" formGroupName="Header">
         <div class="col-8">
-          <label class="pb-1 d-block required-after">Indicator name</label>
+          <label class="pb-1 d-block required">Indicator name</label>
           <cm-text
             formControlName="Name"
             id="indicatorName"
@@ -69,7 +69,7 @@
           <cm-text [formControl]="typeDisplay" [readonly]="true" [attr.data-testid]="testIds.type"></cm-text>
         </div>
         <div class="col-4">
-          <label class="pb-1 d-block required-after">Code</label>
+          <label class="pb-1 d-block required">Code</label>
           <cm-text
             formControlName="Code"
             id="indicatorCode"

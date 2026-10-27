@@ -6,7 +6,6 @@ export const WorklistRuleGeneralTabTestIds = {
   monitorError: 'worklist-rule-monitor-error',
   module: 'worklist-rule-module',
   moduleError: 'worklist-rule-module-error',
-  indicatorDetails: 'worklist-rule-indicator-details',
   focus: 'worklist-rule-focus',
   focusError: 'worklist-rule-focus-error',
   elapsedField: 'worklist-rule-elapsed-field',
