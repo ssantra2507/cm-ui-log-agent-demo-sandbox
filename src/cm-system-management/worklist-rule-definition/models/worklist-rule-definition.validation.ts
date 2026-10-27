@@ -42,7 +42,9 @@ export const sampleRateValidator: ValidatorFn = (control: AbstractControl): Vali
 /** Follow-up Date `Days` is numeric with at most 3 digits (resx `grdFollowupDate`: Numeric, 3). */
 export const followupDaysValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const text = `${control?.value ?? ''}`.trim();
-  return text === '' || hasInvalidCacheCharacters(text) || /^\d{1,3}$/.test(text) ? null : { integer: true };
+  return text === '' || hasInvalidCacheCharacters(text) || /^\d{1,3}$/.test(text)
+    ? null
+    : { customPattern: WRD_MESSAGES.positiveInteger };
 };
 
 /** `txtCode_Validating` L2737: `true` when the code has the reserved `...:nnn...` system-rule shape. */
@@ -55,7 +57,7 @@ export const isReservedCode = (code: string | null | undefined): boolean => RESE
 export const elapsedTimeError = (text: string | null | undefined): string | null => {
   const value = text ?? '';
   if (!/^\d*\.?\d*$/.test(value)) {
-    return WRD_MESSAGES.elapsedNotNumber;
+    return WRD_MESSAGES.positiveNumber;
   }
   if (!ELAPSED_TIME_PATTERN.test(value)) {
     return WRD_MESSAGES.elapsedDecimals(ELAPSED_TIME_LABEL);

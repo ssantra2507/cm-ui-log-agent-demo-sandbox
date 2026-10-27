@@ -52,8 +52,9 @@ describe('worklist-rule-definition.validation', () => {
 
   it('follow-up days are numeric, 3 digits (resx Numeric, 3)', () => {
     expect(followupDaysValidator(new FormControl('12'))).toBeNull();
-    expect(followupDaysValidator(new FormControl('1234'))).toEqual({ integer: true });
-    expect(followupDaysValidator(new FormControl('x'))).toEqual({ integer: true });
+    expect(followupDaysValidator(new FormControl('1234'))).toEqual({ customPattern: 'Enter a positive integer' });
+    expect(followupDaysValidator(new FormControl('x'))).toEqual({ customPattern: 'Enter a positive integer' });
+    expect(followupDaysValidator(new FormControl('1.5'))).toEqual({ customPattern: 'Enter a positive integer' });
   });
 
   it('leaves ~, \\ and ^ to the "Cannot contain" check, so Sample rate and Follow-up days show one message', () => {
