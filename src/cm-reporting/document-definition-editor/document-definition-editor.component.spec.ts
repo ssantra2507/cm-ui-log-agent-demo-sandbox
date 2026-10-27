@@ -4952,6 +4952,16 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
   });
 
   describe('schedule panel', () => {
+    it('scheduleHasPrompts is true only when a criterion asks for values at runtime', () => {
+      expect(component.scheduleHasPrompts()).toBeFalse();
+      component.scheduleDefinition.set({ Name: 'X' } as never);
+      expect(component.scheduleHasPrompts()).toBeFalse();
+      component.scheduleDefinition.set({ Name: 'X', Parameters: [{ PromptForValues: false }] } as never);
+      expect(component.scheduleHasPrompts()).toBeFalse();
+      component.scheduleDefinition.set({ Name: 'X', Parameters: [{ PromptForValues: false }, { PromptForValues: true }] } as never);
+      expect(component.scheduleHasPrompts()).toBeTrue();
+    });
+
     it('does not open while output is disabled', async () => {
       await component.openSchedule();
       expect(component.activePanel()).toBeNull();

@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReportSelectionCriteriaComponent } from '../../../report-selection-criteria/report-selection-criteria.component';
 import { DocumentEpisodesChoice, DocumentEpisodesModalComponent } from './document-episodes-modal.component';
 import { DocumentEpisodesModalTestIds } from './document-episodes-modal.testids';
@@ -22,6 +23,7 @@ describe('DocumentEpisodesModalComponent (legacy LetterEpisodes)', () => {
   let component: DocumentEpisodesModalComponent;
   let modalRef: jasmine.SpyObj<BsModalRef>;
   let criteria: { isValid: jasmine.Spy; buildPayload: jasmine.Spy };
+  let toastService: jasmine.SpyObj<ToastNotificationService>;
 
   const el = (): HTMLElement => fixture.nativeElement;
   const byId = (id: string): HTMLElement | null => el().querySelector(`[data-testid="${id}"]`);
@@ -42,10 +44,14 @@ describe('DocumentEpisodesModalComponent (legacy LetterEpisodes)', () => {
   beforeEach(async () => {
     modalRef = jasmine.createSpyObj('BsModalRef', ['hide']);
     criteria = { isValid: jasmine.createSpy('isValid').and.returnValue(true), buildPayload: jasmine.createSpy('buildPayload') };
+    toastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
 
     await TestBed.configureTestingModule({
       imports: [DocumentEpisodesModalComponent],
-      providers: [{ provide: BsModalRef, useValue: modalRef }],
+      providers: [
+        { provide: BsModalRef, useValue: modalRef },
+        { provide: ToastNotificationService, useValue: toastService },
+      ],
     })
       .overrideComponent(DocumentEpisodesModalComponent, {
         remove: { imports: [ReportSelectionCriteriaComponent] },
@@ -55,39 +61,38 @@ describe('DocumentEpisodesModalComponent (legacy LetterEpisodes)', () => {
     component = create();
   });
 
-  it('starts with default title, not submitted and valid', () => {
+  it('starts with default title, not submitted and no error', () => {
     expect(component.title).toBe('ReporTrack Document');
     expect(component.submitted()).toBeFalse();
-    expect(component.invalid()).toBeFalse();
     expect(byId(DocumentEpisodesModalTestIds.error)).toBeNull();
-  });
-
-  it('onValidityChanged inverts validity into invalid', () => {
-    component.onValidityChanged(false);
-    expect(component.invalid()).toBeTrue();
-    component.onValidityChanged(true);
-    expect(component.invalid()).toBeFalse();
+    expect(toastService.genericToast).not.toHaveBeenCalled();
   });
 
   describe('ok', () => {
-    it('submits, flags invalid and does not emit or hide when criteria are invalid', () => {
+    it('submits, shows the error toast and does not emit or hide when criteria are invalid', () => {
       criteria.isValid.and.returnValue(false);
       const spy = jasmine.createSpy('confirmed');
       component.confirmed.subscribe(spy);
       component.ok();
       fixture.detectChanges();
       expect(component.submitted()).toBeTrue();
-      expect(component.invalid()).toBeTrue();
+      expect(toastService.genericToast).toHaveBeenCalledOnceWith('Cannot Generate Document', 'One or more problems found', 'error');
       expect(spy).not.toHaveBeenCalled();
       expect(modalRef.hide).not.toHaveBeenCalled();
-      expect(byId(DocumentEpisodesModalTestIds.error)?.textContent).toContain('Complete the required selections.');
+      expect(byId(DocumentEpisodesModalTestIds.error)).toBeNull();
     });
 
     it('treats a missing criteria component as invalid', () => {
       (component as unknown as { criteria: () => unknown }).criteria = () => undefined;
       component.ok();
-      expect(component.invalid()).toBeTrue();
+      expect(toastService.genericToast).toHaveBeenCalledOnceWith('Cannot Generate Document', 'One or more problems found', 'error');
       expect(modalRef.hide).not.toHaveBeenCalled();
+    });
+
+    it('does not show the error toast when criteria are valid', () => {
+      criteria.buildPayload.and.returnValue({ parameters: [], predefined: [] });
+      component.ok();
+      expect(toastService.genericToast).not.toHaveBeenCalled();
     });
 
     it('emits the chosen episodes mapped to ReportChosenPatient with 0 defaults', () => {

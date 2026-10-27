@@ -305,11 +305,16 @@ describe('IndicatorCriterionModalComponent (legacy ReporTrackIndCriterion.vb)', 
         expect(component.fieldError('end')).toBe('Invalid date');
       });
 
-      it('after Save, rejects a value that passes syntax but is not M/yyyy', () => {
+      it('rejects a value that passes syntax but is not M/yyyy live, before and after Save', () => {
         component.startMonth.setValue('1-2024');
-        expect(component.fieldError('start')).toBe('');
+        expect(component.fieldError('start')).toBe('Invalid date');
         component.submitted.set(true);
         expect(component.fieldError('start')).toBe('Invalid date');
+      });
+
+      it('an empty month shows no format error before Save', () => {
+        component.startMonth.setValue('');
+        expect(component.fieldError('start')).toBe('');
       });
 
       it('accepts a valid month after Save', () => {

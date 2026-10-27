@@ -665,6 +665,77 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
         expect(component.valueError('value1')).toBe('');
         expect(component.validationError()).toBe('');
       });
+
+      describe('errors on tab-out, before Save', () => {
+        it('shows a date format error once the value is tabbed out of', () => {
+          component.onDate('value1', '10/14/1700');
+          expect(component.valueError('value1')).toBe('');
+          component.markBlurred('value1');
+          expect(component.valueError('value1')).toBe('Invalid date');
+        });
+
+        it('shows "Must be before 2700" on tab-out', () => {
+          component.onDate('value1', '01/01/2800');
+          component.markBlurred('value1');
+          expect(component.valueError('value1')).toBe('Must be before 2700');
+        });
+
+        it('keeps Required submit-only: an empty tabbed-out value shows nothing until Save', () => {
+          component.markBlurred('value1');
+          expect(component.valueError('value1')).toBe('');
+          component.submitted.set(true);
+          expect(component.valueError('value1')).toBe('Required');
+        });
+
+        it('only flags the value that was tabbed out of', () => {
+          op('Between');
+          component.onDate('value1', '10/14/1700');
+          component.onDate('value2', '10/14/1700');
+          component.markBlurred('value1');
+          expect(component.valueError('value1')).toBe('Invalid date');
+          expect(component.valueError('value2')).toBe('');
+        });
+
+        it('onValueBlur marks the value blurred, so invalid characters show', () => {
+          pick(lastName);
+          component.onMode('now');
+          component.onText('value1', detail('~'));
+          expect(component.valueError('value1')).toBe('');
+          component.onValueBlur('value1');
+          expect(component.blurred().has('value1')).toBeTrue();
+          expect(component.valueError('value1')).toBe('Cannot contain ~');
+        });
+
+        it('onListBlur marks the list blurred, so a bad row shows its date error', () => {
+          op('InList');
+          component.addListValue();
+          component.onListDate(1, '10/01/1700');
+          component.onListBlur(1);
+          expect(component.blurred().has('list')).toBeTrue();
+          expect(component.valueError('list', 0)).toBe('');
+          expect(component.valueError('list', 1)).toBe('Invalid date');
+        });
+
+        it('an all-empty list shows Required on the first row only after Save', () => {
+          op('InList');
+          component.onListBlur(0);
+          expect(component.valueError('list', 0)).toBe('');
+          component.submitted.set(true);
+          expect(component.valueError('list', 0)).toBe('Required');
+        });
+
+        it('a new field pick, formula pick or kind switch clears the tab-out state', () => {
+          component.markBlurred('value1');
+          pick(dateField);
+          expect(component.blurred().size).toBe(0);
+          component.markBlurred('value1');
+          component.onFormulaPicked({ OID: 5, DisplayName: 'Admit', ResultDataType: 'Date' });
+          expect(component.blurred().size).toBe(0);
+          component.markBlurred('value1');
+          component.onKind(component.fieldSource() === 'field' ? 'formula' : 'field');
+          expect(component.blurred().size).toBe(0);
+        });
+      });
     });
 
     describe('lookups that only allow report-time values', () => {

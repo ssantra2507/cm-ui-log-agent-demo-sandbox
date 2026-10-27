@@ -152,6 +152,7 @@ interface GroupItemRuntime {
   standalone: true,
   imports: [ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [CMValidators],
   templateUrl: './report-selection-criteria.component.html',
   styleUrl: './report-selection-criteria.component.scss',
 })
