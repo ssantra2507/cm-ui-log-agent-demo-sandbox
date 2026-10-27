@@ -88,6 +88,7 @@ export class StConditionBlockComponent implements OnInit {
       .subscribe((term: DictTerm) => this.onFieldChosen(term));
     this.ensureElapsedDraft();
     this.refreshSelectedValues();
+    this.valuesSortOrder = this.sortOrderOfValues();
     this.dateDraft.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => this.onDateDrafted(v));
     this.node?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshSelectedValues());
     // A loaded definition arrives with its row already set
@@ -197,11 +198,12 @@ export class StConditionBlockComponent implements OnInit {
     if (!this.usesDateList || this.readOnly || !/^\d{1,2}\/\d{1,2}\/\d{4}(\s.*)?$/.test(text)) {
       return;
     }
-    this.dateDraftError = StConditionBlockComponent.dateError(text.split(/\s/)[0]);
+    const date = text.split(/\s/)[0];
+    this.dateDraftError = StConditionBlockComponent.dateError(date);
     if (this.dateDraftError) {
       return;
     }
-    this.addSelected([{ Name: text } as DictTerm]);
+    this.addSelected([{ Name: date } as DictTerm]);
     this.dateDraft.setValue('', { emitEvent: false });
   }
 
@@ -224,6 +226,13 @@ export class StConditionBlockComponent implements OnInit {
    * (and its remove button) between mouse-down and mouse-up, so the click is lost.
    */
   selectedValues: Array<{ index: number; text: string; term: DictTerm | null; sortKey: string | number }> = [];
+
+  /**
+   * The Value column sort: 1 ascending, -1 descending, 0 as entered. It reorders `Values` itself rather than only the
+   * table rows, so the chosen order is what is saved and survives the block re-rendering; values added later take
+   * their sorted place.
+   */
+  valuesSortOrder: 0 | 1 | -1 = 0;
 
   /** The elapsed draft row: the one being typed into, beside Add value. Completed rows are the table. */
   private get elapsedDraft(): FormGroup | null {
@@ -267,7 +276,7 @@ export class StConditionBlockComponent implements OnInit {
             this.host.isDraft(entry) || (!days && !hours)
               ? ''
               : [raw.attr ?? '', days ? `${days} Days` : '', hours ? `${hours} Hours` : ''].filter((p) => !!p).join(' ');
-          return { index, text: caption, term: null, sortKey: index };
+          return { index, text: caption, term: null, sortKey: caption.toLowerCase() };
         }
         const text = this.isDictionary ? `${raw.term?.Name ?? ''}` : `${raw.text ?? ''}`.trim();
         // Dates sort chronologically, not as `mm/dd/yyyy` strings
@@ -275,6 +284,55 @@ export class StConditionBlockComponent implements OnInit {
         return { index, text, term: raw.term, sortKey: Number.isNaN(time) ? text.toLowerCase() : time };
       })
       .filter((v) => !!v.text);
+    if (this.valuesSortOrder) {
+      const order = this.valuesSortOrder;
+      this.selectedValues.sort((a, b) => order * StConditionBlockComponent.compareSortKeys(a.sortKey, b.sortKey));
+    }
+  }
+
+  private static compareSortKeys(a: string | number, b: string | number): number {
+    return typeof a === 'number' && typeof b === 'number' ? a - b : `${a}`.localeCompare(`${b}`);
+  }
+
+  /**
+   * The direction the values are already stored in, so a re-rendered or reopened block shows the sort it was left with
+   * (the direction itself is not saved, only the order it produced). 0 when unsorted or too few values to tell.
+   */
+  private sortOrderOfValues(): 0 | 1 | -1 {
+    const keys = this.selectedValues.map((v) => v.sortKey);
+    const steps = keys.slice(1).map((key, i) => Math.sign(StConditionBlockComponent.compareSortKeys(keys[i], key)));
+    if (!steps.some((s) => s !== 0)) {
+      return 0;
+    }
+    if (steps.every((s) => s <= 0)) {
+      return 1;
+    }
+    return steps.every((s) => s >= 0) ? -1 : 0;
+  }
+
+  /** Value column header: toggles ascending / descending. */
+  sortValues(): void {
+    this.valuesSortOrder = this.valuesSortOrder === 1 ? -1 : 1;
+    this.refreshSelectedValues();
+    this.applyValuesSort();
+  }
+
+  /** Moves the listed values into the displayed order; unlisted entries (the elapsed draft, blanks) stay after them. */
+  private applyValuesSort(): void {
+    if (!this.valuesSortOrder || this.readOnly || !this.values) {
+      return;
+    }
+    const listed = new Set(this.selectedValues.map((v) => v.index));
+    const controls = [
+      ...this.selectedValues.map((v) => this.values.at(v.index)),
+      ...this.values.controls.filter((_, i) => !listed.has(i)),
+    ];
+    if (controls.every((control, i) => control === this.values.at(i))) {
+      return;
+    }
+    controls.forEach((control, i) => this.values.setControl(i, control, { emitEvent: false }));
+    this.node.updateValueAndValidity();
+    this.node.markAsDirty();
   }
 
   /** Joins the listed values, worded as legacy's row captions: Has value matches any of them ("Or"); Does not have value excludes all of them ("Nor"). */
@@ -460,6 +518,7 @@ export class StConditionBlockComponent implements OnInit {
     this.values.push(next);
     this.node.updateValueAndValidity();
     this.node.markAsDirty();
+    this.applyValuesSort();
     this.cd.markForCheck();
   }
 
@@ -503,6 +562,7 @@ export class StConditionBlockComponent implements OnInit {
     });
     this.node.updateValueAndValidity();
     this.node.markAsDirty();
+    this.applyValuesSort();
     this.cd.markForCheck();
   }
 

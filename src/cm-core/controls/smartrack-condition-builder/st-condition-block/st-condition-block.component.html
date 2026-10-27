@@ -241,18 +241,25 @@
 
   @if (row && usesValueTable && selectedValues.length) {
     <div class="st-cb-selected">
-      <p-table #valuesTable [value]="selectedValues" dataKey="index" [attr.data-testid]="testIds.valuesTable + path">
+      <p-table [value]="selectedValues" dataKey="index" [attr.data-testid]="testIds.valuesTable + path">
         <ng-template pTemplate="header">
           <tr>
             <th class="st-cb-selected-op"></th>
-            <th pSortableColumn="sortKey">
+            <!-- Sorted by the component, not p-table, so the order lands in Values and is retained -->
+            <th
+              class="p-sortable-column"
+              tabindex="0"
+              [attr.aria-sort]="valuesSortOrder === 1 ? 'ascending' : valuesSortOrder === -1 ? 'descending' : 'none'"
+              (click)="sortValues()"
+              (keydown.enter)="sortValues()"
+            >
               Value
               <i
                 class="si-sm float-end"
                 [ngClass]="{
-                  'si-arrow-up-down': valuesTable.sortField !== 'sortKey' || !valuesTable.sortOrder,
-                  'si-arrow-up': valuesTable.sortField === 'sortKey' && valuesTable.sortOrder === 1,
-                  'si-arrow-down': valuesTable.sortField === 'sortKey' && valuesTable.sortOrder === -1
+                  'si-arrow-up-down': !valuesSortOrder,
+                  'si-arrow-up': valuesSortOrder === 1,
+                  'si-arrow-down': valuesSortOrder === -1
                 }"
               ></i>
             </th>
