@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictLookupParameters, DictLookupResults, DictTerm } from 'projects/cm-midas-api';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { Dictionaries } from '../classes/dictionaries';
 import { CommonDictionaryComponent } from './commondictionary.component';
@@ -959,6 +959,28 @@ describe('CommonDictionaryComponent', () => {
 
       component.dictData.subscribe((result) => {
         expect(result.length).toBe(1);
+        done();
+      });
+    });
+
+    it('should fall back to the primary results and clear searching when the fallback re-search errors', (done) => {
+      component.dictionary = 'Favorites';
+      component.valueName = 'QM';
+      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Quality Review Template Definition');
+      mockDictionaryService.updateFavoriteList.and.callFake((arr) => arr);
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Primary Term', Code: 'P1' } as DictTerm,
+      ]);
+      // First call (primary search) succeeds; second call (fallback re-search) errors.
+      mockDictionaryService.getDictionary.and.returnValues(
+        of({ ColumnHeaders: ['Name'], ColumnWidths: [100], Results: { Dict: [] } } as DictLookupResults),
+        throwError(() => new Error('fallback search failed'))
+      );
+
+      component.dictData.subscribe((result) => {
+        expect(result.length).toBe(1);
+        expect(result[0].Code).toBe('P1');
+        expect((component as any).searching).toBe(false);
         done();
       });
     });

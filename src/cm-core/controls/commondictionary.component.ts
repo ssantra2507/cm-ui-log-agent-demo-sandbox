@@ -389,15 +389,23 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
               if (this.dictionary === 'Favorites') {
                 const fallbackTerm = this.dictionaryService.getFavoritesSearchFallbackTerm(latestSearch);
                 if (fallbackTerm) {
-                  this.getDictionaryAsObservable(fallbackTerm).subscribe((fallbackResult: DictTerm[]) => {
-                    const merged = [...result];
-                    (fallbackResult ?? []).forEach((item) => {
-                      if (!merged.some((existing) => existing.Code === item.Code)) {
-                        merged.push(item);
-                      }
-                    });
-                    this.emitFavoritesResult(merged, latestSearch, observer);
-                  });
+                  this.getDictionaryAsObservable(fallbackTerm).subscribe(
+                    (fallbackResult: DictTerm[]) => {
+                      const merged = [...result];
+                      (fallbackResult ?? []).forEach((item) => {
+                        if (!merged.some((existing) => existing.Code === item.Code)) {
+                          merged.push(item);
+                        }
+                      });
+                      this.emitFavoritesResult(merged, latestSearch, observer);
+                    },
+                    () => {
+                      // The fallback re-search is a bonus, not the primary result — if it fails,
+                      // fall back to what the primary search already found instead of hanging.
+                      this.searching = false;
+                      this.emitFavoritesResult(result, latestSearch, observer);
+                    }
+                  );
                   return;
                 }
               }
