@@ -2031,8 +2031,26 @@ describe('ProfileDetailsComponent', () => {
   describe('applyExcelRowFormatting (AB#1785968 follow-up — Export to Excel mirrors Display Properties)', () => {
     const makeWorksheet = (rowsByIndex: Record<number, { font?: unknown }>): any => ({
       getRow: (n: number) => ({
-        eachCell: (cb: (cell: { font?: unknown }) => void) => cb(rowsByIndex[n]),
+        eachCell: (_opt: { includeEmpty: boolean }, cb: (cell: { font?: unknown }) => void) => cb(rowsByIndex[n]),
       }),
+    });
+
+    it('calls eachCell with includeEmpty: true so a blank-valued cell still gets the row font (ExcelJS skips null cells by default)', () => {
+      const cell: { font?: unknown } = {};
+      let capturedOpt: unknown;
+      const worksheet: any = {
+        getRow: () => ({
+          eachCell: (opt: unknown, cb: (cell: { font?: unknown }) => void) => {
+            capturedOpt = opt;
+            cb(cell);
+          },
+        }),
+      };
+
+      component['applyExcelRowFormatting'](worksheet, [{ indicator: 'Ind', values: {} } as any]);
+
+      expect(capturedOpt).toEqual({ includeEmpty: true });
+      expect(cell.font).toBeDefined();
     });
 
     it('applies legacy defaults (Tahoma, 8.25pt, black, Regular) when a row has no style data from the API', () => {
