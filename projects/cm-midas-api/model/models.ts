@@ -276,6 +276,7 @@ export * from './hCMDischPlanningSDOHTerm';
 export * from './hCMFilterAgency';
 export * from './hCMFilterAgencyExtendedData';
 export * from './hCMGetOIDs';
+export * from './hCMMissingDataScan';
 export * from './hCMPendingReview';
 export * from './hCMPendingReviewAddCase';
 export * from './hCMPendingReviewCase';
