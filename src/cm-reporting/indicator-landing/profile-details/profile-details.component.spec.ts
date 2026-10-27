@@ -988,58 +988,61 @@ describe('ProfileDetailsComponent', () => {
   });
 
   describe('getRowStyle', () => {
-    it('should convert a VB6 "&H" BGR color literal to a CSS rgb() value', () => {
+    // AB#1785968: legacy's "&hRRGGBB" is .NET's Color.Name with the alpha byte stripped — already RGB
+    // order, never a VB6 RGB() Long (which would be BGR). decodeLegacyColor must be used as-is, with no
+    // byte-order swap, so the rendered colour matches exactly what was picked in Display Properties.
+    it('should decode a legacy "&H" colour straight through, with no byte-order swap', () => {
       const style = component.getRowStyle({ color: '&hdf1111' } as any);
-      expect(style.color).toBe('rgb(17, 17, 223)');
+      expect(style.color).toBe('#df1111');
     });
 
     it('should be case-insensitive for the "&h" prefix', () => {
       const style = component.getRowStyle({ color: '&HFFFFFF' } as any);
-      expect(style.color).toBe('rgb(255, 255, 255)');
+      expect(style.color).toBe('#ffffff');
     });
 
     it('should pad short hex values before converting', () => {
       const style = component.getRowStyle({ color: '&hFF' } as any);
-      expect(style.color).toBe('rgb(255, 0, 0)');
+      expect(style.color).toBe('#0000ff');
     });
 
-    it('should return null color when no color is provided', () => {
+    it('should default to legacy black when no color is provided', () => {
       const style = component.getRowStyle({} as any);
-      expect(style.color).toBeNull();
+      expect(style.color).toBe('#000000');
     });
 
-    it('should return null color for a non-hex value', () => {
+    it('should default to legacy black for an unrecognized (non-hex, non-named) value', () => {
       const style = component.getRowStyle({ color: 'not-a-color' } as any);
-      expect(style.color).toBeNull();
+      expect(style.color).toBe('#000000');
     });
 
-    it('should apply font-weight bold and no italic for FontStyle "Bold"', () => {
+    it('should apply font-weight 700 and no italic for FontStyle "Bold"', () => {
       const style = component.getRowStyle({ fontStyle: 'Bold' } as any);
-      expect(style['font-weight']).toBe('bold');
+      expect(style['font-weight']).toBe('700');
       expect(style['font-style']).toBeNull();
     });
 
-    it('should apply font-style italic and no bold for FontStyle "Italic"', () => {
+    it('should apply font-style italic and font-weight 400 for FontStyle "Italic"', () => {
       const style = component.getRowStyle({ fontStyle: 'Italic' } as any);
       expect(style['font-style']).toBe('italic');
-      expect(style['font-weight']).toBeNull();
+      expect(style['font-weight']).toBe('400');
     });
 
-    it('should apply both bold and italic for compound FontStyle "Bold Italic"', () => {
-      const style = component.getRowStyle({ fontStyle: 'Bold Italic' } as any);
-      expect(style['font-weight']).toBe('bold');
+    it('should apply both bold and italic for the comma-joined legacy FontStyle "Bold, Italic"', () => {
+      const style = component.getRowStyle({ fontStyle: 'Bold, Italic' } as any);
+      expect(style['font-weight']).toBe('700');
       expect(style['font-style']).toBe('italic');
     });
 
-    it('should be case-insensitive when matching FontStyle tokens', () => {
-      const style = component.getRowStyle({ fontStyle: 'bold italic' } as any);
-      expect(style['font-weight']).toBe('bold');
+    it('should be case-insensitive when matching FontStyle flags', () => {
+      const style = component.getRowStyle({ fontStyle: 'bold, italic' } as any);
+      expect(style['font-weight']).toBe('700');
       expect(style['font-style']).toBe('italic');
     });
 
     it('should apply neither bold nor italic for FontStyle "Regular"', () => {
       const style = component.getRowStyle({ fontStyle: 'Regular' } as any);
-      expect(style['font-weight']).toBeNull();
+      expect(style['font-weight']).toBe('400');
       expect(style['font-style']).toBeNull();
     });
 
@@ -1048,17 +1051,17 @@ describe('ProfileDetailsComponent', () => {
       expect(style['text-decoration']).toBe('underline');
     });
 
-    it('should apply line-through text-decoration for FontStyle "Strikethrough"', () => {
-      const style = component.getRowStyle({ fontStyle: 'Strikethrough' } as any);
+    it('should apply line-through text-decoration for the legacy "Strikeout" flag', () => {
+      const style = component.getRowStyle({ fontStyle: 'Strikeout' } as any);
       expect(style['text-decoration']).toBe('line-through');
     });
 
-    it('should combine underline and strikethrough text-decoration', () => {
-      const style = component.getRowStyle({ fontStyle: 'Underline Strikethrough' } as any);
+    it('should combine underline and strikeout text-decoration', () => {
+      const style = component.getRowStyle({ fontStyle: 'Underline, Strikeout' } as any);
       expect(style['text-decoration']).toBe('underline line-through');
     });
 
-    it('should return null text-decoration when neither underline nor strikethrough is present', () => {
+    it('should return null text-decoration when neither underline nor strikeout is present', () => {
       const style = component.getRowStyle({ fontStyle: 'Bold' } as any);
       expect(style['text-decoration']).toBeNull();
     });
@@ -1073,29 +1076,29 @@ describe('ProfileDetailsComponent', () => {
       expect(style['font-family']).toBeNull();
     });
 
-    it('should append pt unit to fontSize', () => {
+    it('should convert fontSize points to pixels (legacy pt * 4/3)', () => {
       const style = component.getRowStyle({ fontSize: '15' } as any);
-      expect(style['font-size']).toBe('15pt');
+      expect(style['font-size']).toBe('20px');
     });
 
-    it('should return null font-size when fontSize is not provided', () => {
+    it('should fall back to legacy default font size (8.25pt) when fontSize is not provided', () => {
       const style = component.getRowStyle({} as any);
-      expect(style['font-size']).toBeNull();
+      expect(style['font-size']).toBe('11px');
     });
 
-    it('should return all nulls (falling back to existing CSS) when the row has no style data from the API', () => {
+    it('should return legacy defaults (black, Regular, 8.25pt) when the row has no style data from the API', () => {
       const style = component.getRowStyle({ indicator: 'Ind', values: {} } as any);
       expect(style).toEqual({
-        color: null,
+        color: '#000000',
         'font-family': null,
         'font-style': null,
-        'font-weight': null,
-        'font-size': null,
+        'font-weight': '400',
+        'font-size': '11px',
         'text-decoration': null,
       });
     });
 
-    it('should map a full VB6 API response (Color, FontName, FontSize, FontStyle) to CSS', () => {
+    it('should map a full legacy row (Color, FontName, FontSize, FontStyle) to CSS', () => {
       const style = component.getRowStyle({
         color: '&hdf1111',
         fontName: 'Tahoma',
@@ -1103,11 +1106,11 @@ describe('ProfileDetailsComponent', () => {
         fontSize: '15',
       } as any);
       expect(style).toEqual({
-        color: 'rgb(17, 17, 223)',
+        color: '#df1111',
         'font-family': 'Tahoma',
         'font-style': null,
-        'font-weight': null,
-        'font-size': '15pt',
+        'font-weight': '400',
+        'font-size': '20px',
         'text-decoration': null,
       });
     });
@@ -1997,6 +2000,114 @@ describe('ProfileDetailsComponent', () => {
       component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
       component.exportToExcel();
       expect((Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[1]).toBe('Profile');
+    });
+
+    it('should pass an empty boldRows array', () => {
+      component.columns.set([{ Label: 'Jan' }] as any[]);
+      component.rows.set([{ indicator: 'Ind', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '1' } } as any]);
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.exportToExcel();
+      expect((Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[2]).toEqual([]);
+    });
+
+    it('should pass a customizeFn that applies per-row formatting using the same exportable rows (skipping subheading/spacer/labelText)', () => {
+      spyOn(component as any, 'applyExcelRowFormatting');
+      component.columns.set([{ Label: 'Jan' }] as any[]);
+      const realRow = { indicator: 'Real', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '1' } };
+      component.rows.set([
+        { indicator: 'Section', isSubHeading: true, isSpacer: false, isLabelTextRow: false, values: {} } as any,
+        realRow as any,
+      ]);
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.exportToExcel();
+
+      const customizeFn = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[3];
+      const fakeWorksheet = {} as any;
+      customizeFn(fakeWorksheet);
+      expect(component['applyExcelRowFormatting']).toHaveBeenCalledWith(fakeWorksheet, [realRow as any]);
+    });
+  });
+
+  describe('applyExcelRowFormatting (AB#1785968 follow-up — Export to Excel mirrors Display Properties)', () => {
+    const makeWorksheet = (rowsByIndex: Record<number, { font?: unknown }>): any => ({
+      getRow: (n: number) => ({
+        eachCell: (_opt: { includeEmpty: boolean }, cb: (cell: { font?: unknown }) => void) => cb(rowsByIndex[n]),
+      }),
+    });
+
+    it('calls eachCell with includeEmpty: true so a blank-valued cell still gets the row font (ExcelJS skips null cells by default)', () => {
+      const cell: { font?: unknown } = {};
+      let capturedOpt: unknown;
+      const worksheet: any = {
+        getRow: () => ({
+          eachCell: (opt: unknown, cb: (cell: { font?: unknown }) => void) => {
+            capturedOpt = opt;
+            cb(cell);
+          },
+        }),
+      };
+
+      component['applyExcelRowFormatting'](worksheet, [{ indicator: 'Ind', values: {} } as any]);
+
+      expect(capturedOpt).toEqual({ includeEmpty: true });
+      expect(cell.font).toBeDefined();
+    });
+
+    it('applies legacy defaults (Tahoma, 8.25pt, black, Regular) when a row has no style data from the API', () => {
+      const cell: { font?: unknown } = {};
+      const worksheet = makeWorksheet({ 2: cell });
+
+      component['applyExcelRowFormatting'](worksheet, [{ indicator: 'Ind', values: {} } as any]);
+
+      expect(cell.font).toEqual({
+        name: 'Tahoma',
+        size: 8.25,
+        bold: false,
+        italic: false,
+        underline: false,
+        strike: false,
+        color: { argb: 'FF000000' },
+      });
+    });
+
+    it('decodes a legacy "&H" colour (straight RGB, no byte swap) and every FontStyle flag onto the cell font', () => {
+      const cell: { font?: unknown } = {};
+      const worksheet = makeWorksheet({ 2: cell });
+
+      component['applyExcelRowFormatting'](worksheet, [
+        {
+          indicator: 'Ind',
+          values: {},
+          color: '&hdf1111',
+          fontName: 'Arial',
+          fontStyle: 'Bold, Italic, Underline, Strikeout',
+          fontSize: '15',
+        } as any,
+      ]);
+
+      expect(cell.font).toEqual({
+        name: 'Arial',
+        size: 15,
+        bold: true,
+        italic: true,
+        underline: true,
+        strike: true,
+        color: { argb: 'FFDF1111' },
+      });
+    });
+
+    it('offsets data rows past the header row (ExcelJS row 1 is the header, data starts at row 2)', () => {
+      const cell1: { font?: unknown } = {};
+      const cell2: { font?: unknown } = {};
+      const worksheet = makeWorksheet({ 2: cell1, 3: cell2 });
+
+      component['applyExcelRowFormatting'](worksheet, [
+        { indicator: 'First', values: {} } as any,
+        { indicator: 'Second', values: {}, fontStyle: 'Bold' } as any,
+      ]);
+
+      expect((cell1.font as any).bold).toBe(false);
+      expect((cell2.font as any).bold).toBe(true);
     });
   });
 

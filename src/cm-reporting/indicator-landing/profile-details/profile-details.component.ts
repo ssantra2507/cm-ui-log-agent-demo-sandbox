@@ -65,6 +65,13 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DrilldownContext } from 'src/cm-model/indicator-drilldown';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
+import type { Worksheet } from 'exceljs';
+import {
+  DEFAULT_FONT_NAME,
+  decodeLegacyColor,
+  parseFontSize,
+  parseFontStyle,
+} from '../../indicator-profile-definition/editor/indicator-profile-format';
 
 @Component({
   selector: 'cm-app-profile-details',
@@ -1328,23 +1335,54 @@ export class ProfileDetailsComponent
       headerRow[col.Label] = col.Label;
     });
 
-    const dataRows = rows
-      .filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow)
-      .map((row) => {
-        const obj: Record<string, string> = { Indicator: row.indicator };
-        if (this.showFacilityColumn()) {
-          obj.Facility = row.facility || '';
-        }
-        if (this.showBenchMark()) {
-          obj['Bench Mark'] = row.benchMark || '';
-        }
-        columns.forEach((col) => {
-          obj[col.Label] = row.values[col.Label] || '';
-        });
-        return obj;
+    const exportableRows = rows.filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow);
+    const dataRows = exportableRows.map((row) => {
+      const obj: Record<string, string> = { Indicator: row.indicator };
+      if (this.showFacilityColumn()) {
+        obj.Facility = row.facility || '';
+      }
+      if (this.showBenchMark()) {
+        obj['Bench Mark'] = row.benchMark || '';
+      }
+      columns.forEach((col) => {
+        obj[col.Label] = row.values[col.Label] || '';
       });
+      return obj;
+    });
 
-    Utilities.exportToExcelFile([headerRow, ...dataRows], this.profileTitle() || 'Profile');
+    Utilities.exportToExcelFile([headerRow, ...dataRows], this.profileTitle() || 'Profile', [], (worksheet) =>
+      this.applyExcelRowFormatting(worksheet as Worksheet, exportableRows)
+    );
+  }
+
+  /**
+   * Mirrors each row's on-screen formatting (`getRowStyle`, same Color/FontName/FontStyle/FontSize legacy
+   * columns) onto the exported workbook — legacy's Export to Excel carries the indicator's Display
+   * Properties through, so a row customized there keeps its look in the spreadsheet (AB#1785968 follow-up).
+   * ExcelJS font size is already in points, so unlike the on-screen CSS px conversion, `parseFontSize` is
+   * used directly. Row 1 is the header; data rows start at ExcelJS's 1-based row 2.
+   *
+   * `eachCell` is called with `{ includeEmpty: true }` — without it, ExcelJS's default `eachCell` skips
+   * any cell whose value is `null`/`undefined` (`row.js: eachCell()`), so a blank value cell (e.g. a column
+   * with no value for this indicator) would be left with no font at all, visibly breaking the uniform
+   * row-level look `getRowStyle` guarantees on screen.
+   */
+  private applyExcelRowFormatting(worksheet: Worksheet, exportableRows: ProfileTableRow[]): void {
+    exportableRows.forEach((row, index) => {
+      const flags = parseFontStyle(row.fontStyle);
+      const argb = `FF${decodeLegacyColor(row.color).replace('#', '').toUpperCase()}`;
+      worksheet.getRow(index + 2).eachCell({ includeEmpty: true }, (cell) => {
+        cell.font = {
+          name: row.fontName || DEFAULT_FONT_NAME,
+          size: parseFontSize(row.fontSize),
+          bold: flags.has('Bold'),
+          italic: flags.has('Italic'),
+          underline: flags.has('Underline'),
+          strike: flags.has('Strikeout'),
+          color: { argb },
+        };
+      });
+    });
   }
 
   copyAsText(): void {
@@ -1477,39 +1515,27 @@ export class ProfileDetailsComponent
     );
   }
 
+  /**
+   * Shares `decodeLegacyColor`/`parseFontStyle`/`parseFontSize` with the Indicator Profile Definition
+   * editor's own grid preview (`indicators-grid.component.ts: rowStyle()`) rather than re-deriving the
+   * encoding here — legacy's `Color`/`FontStyle`/`FontSize` columns have exactly one correct decoding
+   * (`indicator-profile-format.ts`), and an earlier version of this method got it wrong (it treated
+   * `"&hRRGGBB"` as a VB6 `RGB()` Long — BGR byte order — when it is actually .NET's `Color.Name` with the
+   * alpha byte stripped, already in RGB order; swapping bytes rendered the wrong colour, AB#1785968).
+   */
   getRowStyle(row: ProfileTableRow): Record<string, string | null> {
-    const fontStyle = (row.fontStyle || '').toLowerCase();
-    const decorations = [
-      fontStyle.includes('underline') ? 'underline' : '',
-      fontStyle.includes('strikethrough') ? 'line-through' : '',
-    ]
+    const flags = parseFontStyle(row.fontStyle);
+    const decorations = [flags.has('Underline') ? 'underline' : '', flags.has('Strikeout') ? 'line-through' : '']
       .filter(Boolean)
       .join(' ');
 
     return {
-      color: this.vbColorToCss(row.color),
+      color: decodeLegacyColor(row.color),
       'font-family': row.fontName || null,
-      'font-style': fontStyle.includes('italic') ? 'italic' : null,
-      'font-weight': fontStyle.includes('bold') ? 'bold' : null,
-      'font-size': row.fontSize ? `${row.fontSize}pt` : null,
+      'font-style': flags.has('Italic') ? 'italic' : null,
+      'font-weight': flags.has('Bold') ? '700' : '400',
+      'font-size': `${parseFontSize(row.fontSize) * (4 / 3)}px`,
       'text-decoration': decorations || null,
     };
-  }
-
-  /**
-   * Legacy VB color literals (e.g. "&HDF1111") encode a Long as 0xBBGGRR —
-   * the reverse byte order of a CSS hex color — so they must be re-packed
-   * into rgb() rather than passed straight through.
-   */
-  private vbColorToCss(vbColor?: string): string | null {
-    if (!vbColor) return null;
-    const hex = vbColor.replace(/^&h/i, '').padStart(6, '0');
-
-    const b = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const r = parseInt(hex.slice(4, 6), 16);
-    if (isNaN(r) || isNaN(g) || isNaN(b)) return null;
-
-    return `rgb(${r}, ${g}, ${b})`;
   }
 }
