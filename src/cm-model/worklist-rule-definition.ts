@@ -47,6 +47,8 @@ export interface WorklistRuleListRow {
   Assignee: string;
   /** Registrant / Encounter / Module / Multiples / blank. */
   Monitoring: string;
+  /** The rule's `AutocompleteWL` flag as the lookup sends it (Yes / No / 1 / 0 / blank). */
+  AutoComplete: string;
   /** Active / Inactive / blank. */
   Status: string;
   /** `M/D/YYYY` or blank (column header `Last Modified`). */
