@@ -153,7 +153,18 @@ export class RipTermGridComponent {
   }
 
   onDetails(row: TermRowGroup): void {
+    if (!this.hasTerm(row)) {
+      return;
+    }
     this.details.emit(row.controls.term.value);
+  }
+
+  /** `View details` is only meaningful once a term is actually picked — user feedback: clearing the
+   * dictionary lookup (e.g. back to blank) used to leave the button clickable, opening the details modal
+   * with no OID (it then shows its own "could not be loaded" error instead of just staying disabled). */
+  hasTerm(row: TermRowGroup): boolean {
+    const term = row.controls.term.value;
+    return !!term && term.OID > 0;
   }
 
   /** Every *other* row's current term (D-33) — bound as this row's `cm-dictionarylocal`'s own
