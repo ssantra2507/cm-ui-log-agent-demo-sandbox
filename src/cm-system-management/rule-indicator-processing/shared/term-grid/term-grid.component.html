@@ -52,7 +52,7 @@
       <ng-template pTemplate="body" let-row let-i="rowIndex">
         <tr [formGroup]="row" [class.invalid-row]="rowInvalid(row)" [attr.data-testid]="testId() + '-row-' + i">
           <td class="rip-term-grid__term-col form-icon-wrapper">
-            <div class="d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-start justify-content-between gap-2">
               <div class="rip-term-grid__term-input flex-grow-1">
                 <cm-dictionarylocal
                   formControlName="term"
@@ -76,6 +76,7 @@
                   icon="si-eye"
                   text="View details"
                   class="text-nowrap"
+                  [disabled]="!hasTerm(row)"
                   (click)="onDetails(row)"
                   [attr.data-testid]="testId() + '-details-' + i"
                 ></sympl-tertiary-button>
