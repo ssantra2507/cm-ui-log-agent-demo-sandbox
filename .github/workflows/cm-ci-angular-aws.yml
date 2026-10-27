@@ -1,0 +1,222 @@
+# =============================================================================
+# CM-CICD-004 — Angular CI: Build, Zip, Upload to S3
+# =============================================================================
+# PURPOSE: This file belongs in grc-cm-ui-angular (app repo)
+#          at path: .github/workflows/cm-ci-angular-aws.yml
+#
+# Flow:
+#   1. npm qa-build  (Windows runner — same as existing cm-ci-angular.yml)
+#   2. Zip dist/caremanagement/browser output
+#   3. Upload to s3://symplr-cm-cicd-artifacts-{env}/angular/{env}-{yy}.{day}.{run}.zip
+#   4. Copy to {env}-latest.zip alias
+#
+# Branches → Environments:
+#   Feature_**/US*/BUG* → dev  |  develop → qa
+#
+# NOTE: Deploy is intentionally separate (cm-cd-angular-aws.yml).
+#       CI does NOT trigger CD.
+# =============================================================================
+
+name: 'CM Angular — CI (Build & Upload)'
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'Feature_**'
+      - 'US*'
+      - 'BUG*'
+      - develop
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - '.github/workflows/cm-ci-angular-aws.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION:    '${{ vars.AWS_REGION }}'
+  NODE_VERSION:  '22.12.0'
+  S3_PREFIX:     'angular'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  # ============================================================================
+  # PREFLIGHT — resolve environment name so build job can set environment:
+  # ============================================================================
+  preflight:
+    name: 'Preflight'
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.set-env.outputs.environment }}
+
+    steps:
+      - name: Set Environment
+        id: set-env
+        run: |
+          case "${{ github.ref_name }}" in
+            Feature_*|US*|BUG*) echo "environment=dev" >> $GITHUB_OUTPUT ;;
+            develop)            echo "environment=qa"  >> $GITHUB_OUTPUT ;;
+            *)
+              echo "ERROR: Branch '${{ github.ref_name }}' is not mapped to an environment."
+              echo "Allowed: Feature_*, US*, BUG*, develop"
+              exit 1
+              ;;
+          esac
+
+  # ============================================================================
+  # BUILD & UPLOAD
+  # ============================================================================
+  build:
+    name: 'Build & Upload'
+    runs-on: win-2022-net48
+    needs: preflight
+    environment: ${{ needs.preflight.outputs.environment }}
+    outputs:
+      s3_key: ${{ steps.upload.outputs.s3_key }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set Build Script
+        id: build-config
+        shell: pwsh
+        run: |
+          $ENV = "${{ needs.preflight.outputs.environment }}"
+          $script = switch ($ENV) {
+            "dev" { "dev-build" }
+            default { "qa-build" }
+          }
+          Write-Host "Environment: $ENV → npm run $script"
+          echo "build_script=$script" >> $env:GITHUB_OUTPUT
+
+      - name: Set Artifact Key
+        id: meta
+        shell: pwsh
+        run: |
+          $ENV  = "${{ needs.preflight.outputs.environment }}"
+          $date = Get-Date
+          $year = $date.ToString("yy")
+          $day  = $date.DayOfYear
+          $rev  = "${{ github.run_number }}"
+          $key  = "${ENV}-${year}.${day}.${rev}.zip"
+          Write-Host "Artifact key: $key"
+          echo "artifact_key=$key" >> $env:GITHUB_OUTPUT
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Clean npm cache
+        shell: cmd
+        run: npm cache clean --force
+
+      - name: Remove package-lock.json
+        shell: pwsh
+        run: |
+          if (Test-Path "package-lock.json") {
+            Remove-Item -Force "package-lock.json"
+            Write-Host "Removed package-lock.json"
+          }
+
+      - name: Authenticate npm for @symplr-ux packages
+        shell: pwsh
+        run: |
+          Set-Content .npmrc '@symplr-ux:registry=https://symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/'
+          Add-Content .npmrc 'always-auth=true'
+          Add-Content .npmrc '//symplr.pkgs.visualstudio.com/_packaging/symplr/npm/registry/:_authToken=${NPM_AUTH_TOKEN}'
+          Add-Content .npmrc '//symplr.pkgs.visualstudio.com/_packaging/symplr/npm/:_authToken=${NPM_AUTH_TOKEN}'
+          Write-Host ".npmrc configured"
+
+      - name: npm build (${{ steps.build-config.outputs.build_script }})
+        shell: cmd
+        env:
+          NPM_AUTH_TOKEN: ${{ secrets.SHARED_ORG_ADO_WRITE_PACKAGE_TOKEN }}
+        run: npm run ${{ steps.build-config.outputs.build_script }}
+
+      - name: Remove read-only attributes
+        shell: cmd
+        run: attrib -R /S *.json
+
+      - name: npm lint
+        shell: cmd
+        run: npm run lint
+
+      - name: Stage Artifact
+        shell: pwsh
+        run: |
+          $source = "dist\caremanagement\browser"
+          $target = "artifact\CMAngular"
+          New-Item -ItemType Directory -Path $target -Force | Out-Null
+
+          Get-ChildItem $source -Recurse | Where-Object {
+            -not $_.PSIsContainer -and
+            $_.Name -ne "distribution.production.js" -and
+            $_.Name -ne "distribution.development.js"
+          } | ForEach-Object {
+            $rel     = $_.FullName.Substring((Resolve-Path $source).Path.Length).TrimStart('\')
+            $dest    = Join-Path $target $rel
+            $destDir = Split-Path $dest
+            if ($destDir -and -not (Test-Path $destDir)) {
+              New-Item -ItemType Directory -Path $destDir -Force | Out-Null
+            }
+            Copy-Item $_.FullName $dest -Force
+          }
+          Write-Host "Staged: $((Get-ChildItem $target -Recurse -File).Count) files"
+
+      - name: Zip Artifact
+        shell: pwsh
+        run: |
+          $key = "${{ steps.meta.outputs.artifact_key }}"
+          Compress-Archive -Path "artifact\*" -DestinationPath $key -Force
+          Write-Host "Zip size: $([math]::Round((Get-Item $key).Length / 1MB, 2)) MB"
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActions-CM-Angular-CI-${{ needs.preflight.outputs.environment }}
+
+      - name: Upload to S3
+        id: upload
+        shell: pwsh
+        run: |
+          $ENV    = "${{ needs.preflight.outputs.environment }}"
+          $KEY    = "${{ env.S3_PREFIX }}/${{ steps.meta.outputs.artifact_key }}"
+          $BUCKET = "symplr-cm-cicd-artifacts-${ENV}"
+
+          aws s3 cp "${{ steps.meta.outputs.artifact_key }}" "s3://${BUCKET}/${KEY}"
+
+          # Update -latest alias
+          $LATEST = "${{ env.S3_PREFIX }}/${ENV}-latest.zip"
+          aws s3 cp "s3://${BUCKET}/${KEY}" "s3://${BUCKET}/${LATEST}"
+
+          echo "s3_key=$KEY" >> $env:GITHUB_OUTPUT
+          Write-Host "✅ Uploaded: s3://${BUCKET}/${KEY}"
+          Write-Host "✅ Latest:   s3://${BUCKET}/${LATEST}"
+
+      - name: Build Summary
+        shell: pwsh
+        run: |
+          $summary = @"
+          ## CI Build — ${{ needs.preflight.outputs.environment }}
+
+          | Field | Value |
+          |-------|-------|
+          | **Environment** | ${{ needs.preflight.outputs.environment }} |
+          | **S3 Key** | ``${{ steps.upload.outputs.s3_key }}`` |
+          | **Branch** | ${{ github.ref_name }} |
+          | **Commit** | ${{ github.sha }} |
+          | **Triggered by** | ${{ github.actor }} |
+
+          ▶️ Trigger **cm-cd-angular-aws** manually to deploy this artifact.
+          "@
+          $summary >> $env:GITHUB_STEP_SUMMARY

@@ -1,0 +1,243 @@
+// ── Assignment mode toggle ──
+// Sits above whichever assignment-field view it selects, with the same left edge as the card and the
+// table below it.
+.assignment-mode-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// ── Filter row ──
+// Flex rather than a bootstrap row: the row's negative gutter offset the search box from the table's
+// left edge, and `px-0` on the column only cancelled half of it.
+.facility-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.facility-filter-field {
+  width: 100%;
+  max-width: 420px;
+}
+
+// ── Facility table container ──
+.facility-table-container {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 4px;
+  max-height: calc(10 * 45px + 45px); // 10 rows (~45px each) + header height
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: block;
+}
+
+// Override any parent table overflow styles
+.facility-table-container table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.facility-table-container thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--alloy-comp-color-table-background-subtle);
+}
+
+.facility-table-container tbody {
+  display: table-row-group;
+}
+
+// ── Table headers ──
+.facility-table-header {
+  background: var(--alloy-comp-color-table-background-subtle);
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--alloy-comp-color-table-strong);
+  border-right: 1px solid var(--alloy-comp-color-table-border-light);
+
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.facility-rules-col {
+  width: 170px;
+}
+
+.facility-actions-col {
+  width: 160px;
+}
+
+// ── Sortable column header ──
+.facility-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  // `width: 100%` above spans the cell so `margin-left: auto` parks the arrow against the cell's
+  // trailing edge instead of sitting beside the label.
+  sympl-icon {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  &:hover {
+    color: var(--alloy-alias-color-text-primary-default);
+  }
+}
+
+// ── Table rows ──
+.facility-table-row {
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  cursor: pointer;
+  background-color: white;
+  transition: background-color 0.15s;
+
+  &:hover:not(.facility-row-selected) {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+
+  &.facility-row-selected {
+    background-color: var(--alloy-comp-color-table-background-light) !important;
+
+    td {
+      background-color: var(--alloy-comp-color-table-background-light) !important;
+    }
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+// ── Table cells ──
+.facility-table-cell {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-default);
+  vertical-align: middle;
+  background-color: transparent;
+  transition: background-color 0.15s;
+}
+
+.facility-rules-cell {
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.facility-actions-cell {
+  padding: 6px 12px;
+}
+
+// ── Text utilities ──
+.text-subtle {
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Empty state ── (matches review-criteria-assignment's .rca-empty-state)
+.facility-empty-state {
+  border: 1px dashed var(--alloy-comp-color-table-border-default);
+  border-radius: 8px;
+  padding: 3.5rem 1rem;
+  text-align: center;
+}
+
+.facility-empty-state-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--alloy-alias-color-text-default);
+  margin-bottom: 0.25rem;
+}
+
+.facility-empty-state-subtitle {
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Rules applied cell ──
+.facility-rule-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--alloy-alias-color-text-default);
+}
+
+.facility-no-rules {
+  font-style: italic;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Edit rules action ──
+.btn-edit-rules {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-primary-default);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+
+  // Alloy icons paint themselves with a masked ::before background, so `color`
+  // on the button alone leaves the pencil icon its default dark shade
+  --sympl-icon-color: currentColor;
+
+  ::ng-deep .sympl-icon::before {
+    background-color: currentColor;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// ── Legacy styles (disabled - use outer scroll only) ──
+.multi-height {
+  max-height: none !important; /* Remove inner scroll constraint */
+  overflow-y: visible !important; /* Let outer container handle scroll */
+  overflow-x: visible !important;
+}
+
+// Remove any table-specific scroll wrappers
+.table-overflow {
+  overflow: visible !important;
+  max-height: none !important;
+}
+
+.border-view {
+  overflow: visible !important;
+}
+
+.grid-row-selected {
+  background-color: var(--sympl-color-surface-selected, #e8f0fe);
+}
+
+.col-rules {
+  width: 5.5rem;
+  min-width: 5.5rem;
+  max-width: 5.5rem;
+}
+
+.col-actions {
+  width: 3rem;
+  min-width: 3rem;
+  max-width: 3rem;
+}

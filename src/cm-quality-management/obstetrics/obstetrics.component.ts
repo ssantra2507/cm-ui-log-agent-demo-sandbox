@@ -470,6 +470,7 @@ export class ObstetricsComponent
   public onTabSelect(event: { heading?: string }): void {
     if (event?.heading && !this.isRestoringTab) {
       this.selectedTab = event.heading;
+      this.activeTabHeading = event.heading;
     }
   }
 

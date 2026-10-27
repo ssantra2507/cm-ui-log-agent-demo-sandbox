@@ -101,7 +101,7 @@ function buildMocks() {
     'registerADUser',
     'registerCWUCUser',
     'generateToken',
-    'logoutOkta',
+    'LogoutSSO',
     'getHyperLinkFromEmailAccessToken',
     'getIsLoggedInFlag',
     'validateWinAuthToken',

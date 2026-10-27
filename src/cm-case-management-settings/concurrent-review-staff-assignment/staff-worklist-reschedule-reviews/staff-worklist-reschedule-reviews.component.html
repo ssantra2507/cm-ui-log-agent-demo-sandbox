@@ -1,0 +1,96 @@
+<div class="container-fluid py-3">
+
+  <!-- Grid heading + the route to add more reviews -->
+  <div class="swrr-header">
+    <h2 class="swrr-title">Scheduled Reviews</h2>
+    <sympl-primary-button
+      type="button"
+      text="Select Reviews"
+      class="text-nowrap"
+      [disabled]="option() !== 'ADD'"
+      (click)="selectReviews()"
+    ></sympl-primary-button>
+  </div>
+
+  <div class="swrr-table-container">
+    <table class="table table-borderless mb-0">
+      <colgroup>
+        <col />
+        <col class="swrr-encounter-col" />
+        <col />
+        <col class="swrr-date-col" />
+        <col class="swrr-status-col" />
+      </colgroup>
+      <thead>
+        <tr>
+          @for (column of sortableColumns; track column.key) {
+            <th
+              class="swrr-table-header"
+              [class.swrr-table-header-sortable]="hasRows()"
+              [attr.aria-sort]="hasRows() ? sortDirection(column.key) : null"
+              (click)="toggleSort(column.key)"
+            >
+              <!-- With no rows there is nothing to sort, so the header is plain text rather than a
+                   button offering an arrow that would do nothing. -->
+              @if (hasRows()) {
+                <button
+                  type="button"
+                  class="swrr-sort-button"
+                  (click)="$event.stopPropagation(); toggleSort(column.key)"
+                >
+                  <span class="swrr-sort-label">{{ column.label }}</span>
+                  <span class="visually-hidden">Sort {{ nextSortDirection(column.key) }}</span>
+                  <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
+                </button>
+              } @else {
+                {{ column.label }}
+              }
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @if (rows().length === 0) {
+          <tr>
+            <td colspan="5" class="text-center py-4 swrr-empty-state">
+              No scheduled reviews. Use "Select Reviews" to add encounters to the queue.
+            </td>
+          </tr>
+        } @else {
+          @for (view of pagedRows(); track view.group) {
+            <tr
+              class="swrr-table-row"
+              [class.swrr-row-selected]="selectedIndex() === view.index"
+              id="RescheduleGrid{{ view.index }}"
+              role="button"
+              (click)="selectRow(view.index)"
+            >
+              <td class="swrr-table-cell swrr-cell-truncate">{{ view.group.get('PatientName')?.value }}</td>
+              <td class="swrr-table-cell swrr-cell-truncate">{{ view.group.get('EncounterNumber')?.value }}</td>
+              <td class="swrr-table-cell swrr-cell-truncate">{{ assignedToName(view.group) }}</td>
+             <td class="swrr-table-cell">{{ effectiveReviewDate(view.group) }}</td>
+              <td class="swrr-table-cell">
+                @if (isRescheduled(view.group)) {
+                  <span class="swrr-status swrr-status-rescheduled">Rescheduled</span>
+                } @else {
+                  <span class="swrr-status swrr-status-pending">Pending</span>
+                }
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (rows().length > pageSize) {
+    <sympl-paginator
+      class="pt-2"
+      [current]="currentPage()"
+      [pageSize]="pageSize"
+      [total]="rows().length"
+      [showSizeChanger]="false"
+      (paginate)="onPageChange($event)"
+    ></sympl-paginator>
+  }
+</div>

@@ -25,9 +25,12 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { cmFormDefinitionModule } from 'src/cm-form-definition/cm-form-definition.module';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CmRdeModule } from 'src/cm-rde/cm-rde.module';
+import { CoreService } from 'src/cm-services/core/core.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { LoaderInterceptor } from 'src/cm-services/core/loader-interceptor.service';
 import { TokenInterceptorService } from 'src/cm-services/public-api';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { DashboardComponent } from 'src/cm-dashboard/dashboard/dashboard.component';
@@ -49,6 +52,19 @@ import { UserpromptsComponent } from './userprompts/userprompts.component';
 export function getRuntimeEnvironment(environmentService: EnvironmentService) {
   return (): Promise<void> => {
     return environmentService.buildEnvironmentConfiguration();
+  };
+}
+
+// Pre-fetch review criteria site parameters to avoid menu flicker
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function preloadReviewCriteriaParameters(coreService: CoreService) {
+  return (): Promise<void> => {
+    return forkJoin([
+      coreService.getSiteParameter('INTERQUALMRS?'),
+      coreService.getSiteParameter('MCG GUIDELINES?'),
+    ]).pipe(
+      catchError(() => of(null))
+    ).toPromise().then(() => undefined);
   };
 }
 
@@ -106,6 +122,7 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
   ],
   providers: [
     { provide: APP_INITIALIZER, useFactory: getRuntimeEnvironment, deps: [EnvironmentService], multi: true },
+    { provide: APP_INITIALIZER, useFactory: preloadReviewCriteriaParameters, deps: [CoreService], multi: true },
     {
       provide: Configuration,
       useFactory: () =>

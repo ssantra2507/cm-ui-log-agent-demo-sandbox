@@ -37,6 +37,9 @@ import { CoreService, QMService } from 'src/cm-services/public-api';
 import { Observable, of, Subscription } from 'rxjs';
 import { filter, switchMap, take, tap } from 'rxjs/operators';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { interQualFormControls } from '../interqual/interqual-form';
+import { GeneralTestIds } from './general.testids';
 @Component({
   standalone: false,
   selector: 'cm-quality-management-general',
@@ -47,6 +50,9 @@ export class GeneralComponent
   extends MidasTabComponent<QMEvent>
   implements OnInit, OnChanges, OnDestroy, AfterViewInit
 {
+  readonly testIds: Readonly<Record<string, string>> = GeneralTestIds;
+
+
   @HostListener('wheel')
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);
@@ -91,12 +97,19 @@ export class GeneralComponent
   @Input() IsDefaultPhysServiceAllowed: boolean;
   /** It will tell is QRPill is opened or not */
   @Input() isNavigateToQR: boolean;
+  /** Renders the InterQual column on the provider-attribution grid. False unless BOTH the QM
+   * IsInterQualEnabled site parameter and the system-wide INTERQUALMRS? parameter are set, so on an
+   * unlicensed site the column emits no markup at all rather than rendering disabled.
+   */
+  @Input() showInterQualColumn: boolean = false;
   /** Calling parent component save method from child */
   @Output() saveForm = new EventEmitter();
   /** Calling parent component open click method from child */
   @Output() openButtonClicked = new EventEmitter<OpenButtonDetails>();
   /** Calling parent component method createQmReview from child */
   @Output() updateEventObj = new EventEmitter();
+  /** Asks the parent to open the InterQual Criteria Review panel for a provider-attribution row. */
+  @Output() interQualClicked = new EventEmitter<OpenButtonDetails>();
   /** form group variable which points to the currently selected form group (Referral form object) */
   public currentFormGroup: UntypedFormGroup = null;
   /** hasValue component function: allow imported function to run from HTML Template. */
@@ -132,6 +145,13 @@ export class GeneralComponent
   public procedureDictionary: string;
   /** Subscription */
   public cancelSubscription: Subscription;
+
+  /** Physicians-row indexes (within the currently-selected Event) already warned about losing
+   * their InterQual review/comment - keyed by row index so clearing several rows in a row each
+   * gets its own popup instead of only the first, and re-populating a row clears its entry so a
+   * later re-clear can warn again. Scoped to the current event only, same as attributeErrorCheck's
+   * own row loop - reset implicitly since row indexes are re-evaluated fresh per event selection. */
+  private interQualClearWarnedRows = new Set<number>();
   /** Check if device is smaller than 1024px */
   public isSmallerDeviceWidth = false;
 
@@ -149,6 +169,7 @@ export class GeneralComponent
     QMDisposition: [''],
     ExpectedDate: ['', [this.customValidators.dateSyntaxValidator()]],
     Template: [''],
+    ...interQualFormControls(this.customValidators),
   };
 
   /** eventGridTemplate is the template to be used for a new Event */
@@ -172,7 +193,8 @@ export class GeneralComponent
     private coreService: CoreService,
     public utils: Utilities,
     private cdRef: ChangeDetectorRef,
-    private typeAh: TypeaheadService
+    private typeAh: TypeaheadService,
+    private sidebarCommentService: SidebarCommentsService
   ) {
     super(modalService);
   }
@@ -236,8 +258,8 @@ export class GeneralComponent
   public addRow(gridIndex: number, item: UntypedFormGroup): void {
     this.currentRow = gridIndex;
     const eventGrid = {
-      DateOfEvent: ['', [this.customValidators.dateSyntaxValidator(), this.customValidators.conditionallyRequired()]],
-      Event: ['', [this.customValidators.conditionallyRequired()]],
+      DateOfEvent: ['', [this.customValidators.dateSyntaxValidator(), this.customValidators.qmConditionallyRequired()]],
+      Event: ['', [this.customValidators.qmConditionallyRequired()]],
       Outcome: [''],
       QMReviewer: [''],
       Significance: [''],
@@ -427,6 +449,7 @@ export class GeneralComponent
     let refmsg = '';
     for (let i = 0; i < ref.length; i++) {
       const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
+      this.checkInterQualRowCleared(physiciansGroup, i);
       // doing this additional check not  to trigger conditionally required Validators (inline)
       // in case of Physician rows data being removed manually
       if (
@@ -486,6 +509,91 @@ export class GeneralComponent
     }
     ref.updateValueAndValidity();
     this.attributeErrorMsg = refmsg;
+  }
+
+  /** Warns immediately - at clear time, not deferred to Save - when a provider-attribution row's
+   * attribution fields have all been manually cleared while the row still carries an InterQual
+   * review/comment. There is no delete-row control for Physicians rows, so a user can clear several
+   * rows in a row before ever hitting Save; without a per-row warning they would not know each
+   * clear is about to drop that row's linked InterQual data until the Save-time checkPhysicians()
+   * gate fires for the whole grid at once.
+   * @param physiciansGroup the row's form group
+   * @param rowIndex the row's index within the current event's Physicians array
+   */
+  private checkInterQualRowCleared(physiciansGroup: UntypedFormGroup, rowIndex: number): void {
+    const row = physiciansGroup?.value;
+    if (!row) {
+      return;
+    }
+    const isRowCleared =
+      row?.Physician?.OID === 0 &&
+      row?.PhysType?.OID === 0 &&
+      row?.ServiceCommittee?.OID === 0 &&
+      row?.QMDisposition?.OID === 0 &&
+      (row?.Template?.OID === 0 || Object.values(row?.Template ?? {}).join('').length === 0);
+    const hasInterQualData = !!(row?.InterQualReviewID || row?.InterQualComments);
+
+    if (!isRowCleared || !hasInterQualData) {
+      // Row still has attribution data, or never carried InterQual data - either way it can warn
+      // again the next time it is cleared.
+      this.interQualClearWarnedRows.delete(rowIndex);
+      return;
+    }
+    if (this.interQualClearWarnedRows.has(rowIndex)) {
+      return;
+    }
+    this.interQualClearWarnedRows.add(rowIndex);
+    this.showInterQualRowClearedModal(physiciansGroup);
+  }
+
+  /** showInterQualRowClearedModal - acknowledgement-only (a single OK button, same shape as
+   * showPhysicianChangeModal above), but unlike that dialog this one is no longer purely
+   * informational: acknowledging it immediately clears the row's InterQual data rather than
+   * deferring that to Save, and closes the InterQual sidebar if it is currently showing this
+   * exact row - see removeInterQualData().
+   * @param physiciansGroup the row's form group, carried through so the OK handler knows which
+   * row to clear
+   */
+  private showInterQualRowClearedModal(physiciansGroup: UntypedFormGroup): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'InterQual Data Will Be Removed',
+        message:
+          'This row no longer has any provider attribution data.' +
+          '</br>' +
+          'Its linked InterQual review and comments will be removed.',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    this.modalService.onHidden.pipe(take(1)).subscribe(() => this.removeInterQualData(physiciansGroup));
+  }
+
+  /** Clears the row's six InterQual controls (review + comment) back to their initial `''` state
+   * and closes the InterQual sidebar if it currently has this exact row open - the sidebar would
+   * otherwise keep showing review/comment content that no longer exists on the row. Runs once the
+   * "InterQual Data Will Be Removed" warning is acknowledged (any dismissal - it carries only the
+   * one OK button).
+   * @param physiciansGroup the row's form group
+   */
+  private removeInterQualData(physiciansGroup: UntypedFormGroup): void {
+    if (this.sidebarCommentService.isInterQualSidebarOpenFor(physiciansGroup)) {
+      this.sidebarCommentService.setInterQualSidebarStatus(false);
+    }
+    physiciansGroup.patchValue({
+      InterQualReviewID: '',
+      InterQualCriteriaSubset: '',
+      InterQualCriteriaStatus: '',
+      InterQualComments: '',
+      InterQualReviewResults: '',
+      InterQualReviewStatus: '',
+    });
+    physiciansGroup.markAsDirty();
+    physiciansGroup.updateValueAndValidity();
   }
 
   /** on Interview changed runs a subscription event which subscribes to changes in the Interview form Array */
@@ -562,6 +670,69 @@ export class GeneralComponent
    */
   public openQrReview(isOpenFlagExists: boolean, physicianIndex: number): void {
     this.openButtonClicked.emit({ isOpenFlagExists, eventIndex: this.currentRow, physicianIndex });
+  }
+
+  /** Method for opening the InterQual Criteria Review panel for a provider-attribution row.
+   * @param physicianIndex is the current selected index of the physician grid
+   */
+  public openInterQualReview(physicianIndex: number): void {
+    this.interQualClicked.emit({ isOpenFlagExists: false, eventIndex: this.currentRow, physicianIndex });
+  }
+
+  /** True when the InterQual review CTA is available for the given row. A review is attached to a
+   * provider, so there has to be one on the row before a review can be generated.
+   * @param physiciansGroup the Events[].Physicians[] group for the row
+   */
+  public canOpenInterQual(physiciansGroup: UntypedFormGroup): boolean {
+    return !!physiciansGroup?.get('Physician')?.value?.OID;
+  }
+
+  /** Builds the row's `Actions` quick-menu items — "Open Quality Review" always, "Open Retrospective
+   * Review" only when the InterQual site-parameter gate (`showInterQualColumn`) is on. Per-item
+   * `disabled` carries forward the two CTAs' original, unchanged gating rules.
+   * @param physiciansGroup the Events[].Physicians[] group for the row
+   * @param eventIndex the Events[] index the row belongs to
+   * @param physicianIndex the row's index within Events[eventIndex].Physicians[]
+   */
+  public providerActionsMenu(
+    physiciansGroup: UntypedFormGroup,
+    eventIndex: number,
+    physicianIndex: number
+  ): Array<{ text: string; key: string; disabled: boolean }> {
+    const items = [
+      {
+        text: 'Open Quality Review',
+        key: 'OpenQualityReview',
+        disabled:
+          !(physiciansGroup.get('ServiceCommittee')?.value?.Name && this.eventsObj?.[eventIndex]?.[physicianIndex]) ||
+          this.isNavigateToQR,
+      },
+    ];
+    if (this.showInterQualColumn) {
+      items.push({
+        text: 'Open Retrospective Review',
+        key: 'OpenRetrospectiveReview',
+        disabled: !this.canOpenInterQual(physiciansGroup),
+      });
+    }
+    return items;
+  }
+
+  /** Routes an `Actions` quick-menu selection to the existing, unchanged CTA handlers.
+   * @param key the selected menu item's key
+   * @param eventIndex the Events[] index the row belongs to
+   * @param physicianIndex the row's index within Events[eventIndex].Physicians[]
+   */
+  public onProviderActionSelected(key: string, eventIndex: number, physicianIndex: number): void {
+    this.currentRow = eventIndex;
+    switch (key) {
+      case 'OpenQualityReview':
+        this.openQrReview(true, physicianIndex);
+        return;
+      case 'OpenRetrospectiveReview':
+        this.openInterQualReview(physicianIndex);
+        return;
+    }
   }
 
   /** Method for Checking review status Y or N Based on qmDisposion dictionary selected value  */
@@ -656,7 +827,7 @@ export class GeneralComponent
   private validateServiceCommitteeChanges(childi: number): void {
     const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as UntypedFormGroup;
     const newServiceCommitteeField = physiciansGroup?.get('ServiceCommittee');
-    const oldServiceCommitteeField = this.theModel?.Events[this.currentRow]?.Physicians[childi]?.ServiceCommittee;
+    const oldServiceCommitteeField = this.theModel?.Events?.[this.currentRow]?.Physicians?.[childi]?.ServiceCommittee;
     const qmDispositionOID = physiciansGroup.get('QMDisposition')?.value?.OID;
     if (
       newServiceCommitteeField !== undefined &&
@@ -774,8 +945,8 @@ export class GeneralComponent
     const serviceComField = physiciansGroup?.get('ServiceCommittee');
     const qmDispostionField = physiciansGroup?.get('QMDisposition');
 
-    let oldServiceCommitteeField = this.theModel?.Events[this.currentRow]?.Physicians[childi]?.ServiceCommittee;
-    const oldPhysician = this.theModel?.Events[this.currentRow]?.Physicians[childi]?.Physician;
+    let oldServiceCommitteeField = this.theModel?.Events?.[this.currentRow]?.Physicians?.[childi]?.ServiceCommittee;
+    const oldPhysician = this.theModel?.Events?.[this.currentRow]?.Physicians?.[childi]?.Physician;
     if (
       physician &&
       serviceComField.value !== '' &&
@@ -850,11 +1021,11 @@ export class GeneralComponent
   private validateQMDispositionChanges(childi: number): void {
     const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as UntypedFormGroup;
     const newQMDispositionField = physiciansGroup?.get('QMDisposition');
-    const oldQMDispositionField = this.theModel?.Events[this.currentRow]?.Physicians[childi]?.QMDisposition;
+    const oldQMDispositionField = this.theModel?.Events?.[this.currentRow]?.Physicians?.[childi]?.QMDisposition;
     const newServiceCommitteeField = physiciansGroup?.get('ServiceCommittee');
     if (
       newQMDispositionField?.value?.OID !== oldQMDispositionField?.OID &&
-      this.theModel?.Events[this.currentRow]?.Physicians[childi]?.ReviewsOID > 0
+      this.theModel?.Events?.[this.currentRow]?.Physicians?.[childi]?.ReviewsOID > 0
     ) {
       if (newServiceCommitteeField?.value?.OID > 0 && newQMDispositionField?.value?.OID) {
         this.coreService
@@ -954,6 +1125,17 @@ export class GeneralComponent
 
         if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'OK') {
           const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
+          // The event being deleted takes its Physicians rows with it - if the InterQual sidebar is
+          // currently open against one of them, close it first so it doesn't keep showing
+          // review/comment content for a row that no longer exists (same rule removeInterQualData()
+          // applies when a row is cleared instead of the whole event being deleted).
+          if (
+            this.getControls(this.currentFormGroup, 'Physicians').some((physiciansGroup: UntypedFormGroup) =>
+              this.sidebarCommentService.isInterQualSidebarOpenFor(physiciansGroup)
+            )
+          ) {
+            this.sidebarCommentService.setInterQualSidebarStatus(false);
+          }
           for (let i = 0; i < ref.length - 1; i++) {
             const physicianValue = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
             physicianValue.get('Physician').reset(null, { emitEvent: false });

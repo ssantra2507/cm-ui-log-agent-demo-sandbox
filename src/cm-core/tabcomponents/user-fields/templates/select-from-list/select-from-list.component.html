@@ -28,6 +28,7 @@
           [attr.grid-field-name]="fieldID"
           (change)="onChange()"
           [searchable]="false"
+          [clearable]="to.clearable ?? true"
           [disabled]="to.disabled"
           [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
           [tooltip]="this.field?.formControl?.value?.label"
@@ -73,6 +74,7 @@
   [attr.grid-field-name]="fieldID"
   (change)="onChange()"
   [searchable]="false"
+  [clearable]="to.clearable ?? true"
   [tooltip]="this.field?.formControl?.value?.label"
   [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
 ></ng-select>

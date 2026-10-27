@@ -1400,6 +1400,11 @@ div#form-def-tabpanel {
   width: 1.5rem !important;
 }
 
+.no-border-btn .sympl-icon-button__icon {
+  box-shadow: none !important;
+  background-color: transparent !important;
+}
+
 .form-def-view-Panel label {
   padding-top: 0.125rem;
   margin-bottom: 0.063rem;
@@ -2020,6 +2025,79 @@ body.timeline-sidebar-open .left-container {
 .message-dialog .sidebar-delete-label {
   color: var(--Alias-Text-subtle, #627388);
   font-weight: 600;
+}
+
+// Case detail block in the pending reviews remove confirmation
+.message-dialog .swpr-remove-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-background-subtle, #dfe3e8);
+  color: var(--alloy-alias-color-text-default, #12263f);
+  font-size: 0.8125rem;
+  text-align: left;
+
+  strong {
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong, #071a2f);
+  }
+}
+
+// Pending reviews remove confirmation: 440px card, left-aligned prompt, trailing actions
+.swpr-remove-dialog {
+  .modal-content {
+    width: 440px;
+    min-height: 0;
+    border-radius: 8px;
+  }
+
+  // the dialog body renders straight into .modal-content, so pad and space its rows here
+  cm-message > div {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem;
+  }
+
+  .row {
+    margin: 0 !important;
+  }
+
+  // first row only ever holds the icon, which this dialog hides (iconDisplay = false)
+  cm-message > div > .row:first-child {
+    display: none;
+  }
+
+  .warning-heading {
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: left !important;
+  }
+
+  .warning-text {
+    padding-right: 0 !important;
+    text-align: left !important;
+  }
+
+  .swpr-remove-note {
+    margin: 1rem 0 0;
+    color: var(--alloy-alias-color-text-subtle, #627388);
+    font-size: 0.8125rem;
+  }
+
+  .button-section {
+    gap: 0.5rem;
+    justify-content: flex-end !important;
+    align-items: center;
+    padding-top: 0.25rem;
+
+    // the buttons ship with m-2 - the flex gap spaces them instead
+    .m-2 {
+      margin: 0 !important;
+    }
+  }
 }
 
 // Editable-grid invalid-row marker. Any inline-edit row whose FormGroup is invalid gets a red bar on

@@ -1,0 +1,117 @@
+<div class="container-fluid form-section text-wrap">
+  <div class="row">
+    <div class="col modal-header flex-grow-1 p-3">
+      Select Medical Record
+    </div>
+    <div class="col-2 modal-header text-end ps-0 pe-3 py-3">
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
+    </div>
+  </div>
+</div>
+
+<div class="row mx-0">
+  <div class="col px-3">
+    <label class="p-0 m-0">
+      Open an existing Medical Record @if (!isInquiryMode) { or add a new one }
+    </label>
+    <div class="time-stamp">
+      <span class="medical-records-select__patient-name">{{ patient?.Name }}</span>
+      @if (getEncounterLabel()) {
+        <span>&nbsp;{{ getEncounterLabel() }}</span>
+      }
+    </div>
+  </div>
+  @if (!isInquiryMode) {
+    <div class="col-auto ps-0 pe-3">
+      <sympl-secondary-button
+        size="sm"
+        type="button"
+        text="Add"
+        icon="si-plus"
+        (click)="addRecord()"
+      ></sympl-secondary-button>
+    </div>
+  }
+</div>
+
+<div class="row ms-3 mt-1 me-3 h-100">
+  @if (episoderesult.Episodes?.length) {
+    <p-table
+      #records
+      [value]="episoderesult.Episodes"
+      [scrollable]="true"
+      [scrollHeight]="getTableHeight()"
+      [resizableColumns]="true"
+      [columns]="episoderesult.ColumnHeaders"
+      [(selection)]="selectedEpisode"
+      [class]="'episode-table px-0 pb-3'"
+      dataKey="RowKey"
+      selectionMode="single"
+      stickyHeader="true"
+      [autoLayout]="true"
+    >
+      <ng-template pTemplate="header">
+        <tr class="episode-table-header-row">
+          @for (col of episoderesult.ColumnHeaders; track col) {
+            <th pResizableColumn [ngClass]="'episode-table-header'">{{ col }}</th>
+          }
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-episode let-rowIndex="rowIndex">
+        <tr
+          class="patient-table-data-row"
+          [pSelectableRow]="episode"
+          [pSelectableRowDisabled]="episode.IsSecured && !allowLookup"
+        >
+          @for (col of episoderesult.ColumnHeaders; track col; let i = $index) {
+            <td
+              [ngClass]="returnEpisodeStyle(episode.IsSecured, episoderesult.Episodes.length)"
+              [tooltip]="episode.IsSecured && !allowLookup ? 'No security to open this Medical Record' : ''"
+              placement="top"
+              container="body"
+              class="encounter-table-data"
+            >
+              <span [ngClass]="returnPrivacyStyle(i, episode.IsSecured)" tooltip="Read-Only"></span>
+              <span>{{ episode.Fields[i] }}</span>
+            </td>
+          }
+        </tr>
+      </ng-template>
+    </p-table>
+  } @else {
+    <div class="min-h-250-px d-flex align-items-center justify-content-center">
+      <div class="text-center unhappy-text">
+        No existing Medical Records.
+        @if (!isInquiryMode) {
+          <div class="mt-5">
+            <sympl-secondary-button
+              size="sm"
+              type="button"
+              text="Add"
+              icon="si-plus"
+              (click)="addRecord()"
+            ></sympl-secondary-button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<div class="row mt-4 mb-3 btn-footer">
+  <div class="col button-section lower-btn-section d-flex justify-content-end">
+    <sympl-secondary-button
+      type="button"
+      text="Cancel"
+      class="m-2"
+      (click)="close()"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      type="button"
+      text="Load"
+      class="m-2"
+      (click)="loadRecord()"
+      [disabled]="!selectedEpisode"
+    ></sympl-primary-button>
+  </div>
+</div>
