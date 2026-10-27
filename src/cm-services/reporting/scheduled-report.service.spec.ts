@@ -433,7 +433,9 @@ describe('ScheduledReportService', () => {
     });
 
     beforeEach(() => {
-      mockModalRef = jasmine.createSpyObj('BsModalRef', ['hide'], { content: {} });
+      mockModalRef = jasmine.createSpyObj('BsModalRef', ['hide']);
+      // Plain property: a createSpyObj property spy ignores the per-test `content = …` assignments.
+      (mockModalRef as any).content = {};
       mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
       mockModalService.show.and.returnValue(mockModalRef as any);
       mockLockingService = jasmine.createSpyObj('LockingService', ['removeLock']);
