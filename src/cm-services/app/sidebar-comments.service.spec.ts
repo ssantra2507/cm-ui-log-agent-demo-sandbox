@@ -574,14 +574,14 @@ describe('SidebarCommentsService', () => {
     });
   });
 
-    describe('isIndicatorDefinitionSettingsBlocked', () => {
+    describe('isSmarTrackDefinitionSettingsBlocked', () => {
       it('should be true only while the sidebar is open and flagged blocked', () => {
-        service.setIndicatorDefinitionCloseBlocked(true);
-        expect(service.isIndicatorDefinitionSettingsBlocked()).toBeFalse();
-        service.setIndicatorDefinitionSidebarStatus(true);
-        expect(service.isIndicatorDefinitionSettingsBlocked()).toBeTrue();
-        service.setIndicatorDefinitionCloseBlocked(false);
-        expect(service.isIndicatorDefinitionSettingsBlocked()).toBeFalse();
+        service.setSmarTrackDefinitionCloseBlocked(true);
+        expect(service.isSmarTrackDefinitionSettingsBlocked()).toBeFalse();
+        service.setSmarTrackDefinitionSidebarStatus(true);
+        expect(service.isSmarTrackDefinitionSettingsBlocked()).toBeTrue();
+        service.setSmarTrackDefinitionCloseBlocked(false);
+        expect(service.isSmarTrackDefinitionSettingsBlocked()).toBeFalse();
       });
     });
 

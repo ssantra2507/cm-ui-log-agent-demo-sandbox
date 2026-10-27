@@ -353,9 +353,9 @@ describe('StConditionBlockComponent', () => {
       expect(component.dateDraftError).toBe('');
     });
 
-    it('checks only the date part of a value with a time after it', () => {
+    it('checks and keeps only the date part of a value with a time after it', () => {
       type('05/12/2024 10:30');
-      expect(dates()).toEqual(['05/12/2024 10:30']);
+      expect(dates()).toEqual(['05/12/2024']);
       expect(component.dateDraftError).toBe('');
     });
 

@@ -18,7 +18,7 @@ import { take } from 'rxjs/operators';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { DictFilter, DictTerm, Dictionary, MidasFunctions, SmarTrackRulesQualifyingConditions, SmarTrackVariableType } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { markControlPathsTouched, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -255,12 +255,14 @@ export class StConditionBlockComponent implements OnInit {
     const last = this.values.length ? this.values.at(this.values.length - 1) : null;
     if (last && this.isEmptyEntry(last)) {
       if (pending) {
-        last.patchValue(pending, { emitEvent: false });
+        last.patchValue(pending.entry, { emitEvent: false });
+        markControlPathsTouched(last, pending.touched);
       }
       this.host.markDraft(last);
       return;
     }
-    const draft = this.host.newValueEntry(this.row, pending ? { ...emptyValueEntry(), ...pending } : undefined);
+    const draft = this.host.newValueEntry(this.row, pending ? { ...emptyValueEntry(), ...pending.entry } : undefined);
+    markControlPathsTouched(draft, pending?.touched);
     this.host.markDraft(draft);
     this.values.push(draft);
   }

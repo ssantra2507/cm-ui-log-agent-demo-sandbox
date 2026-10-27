@@ -101,6 +101,15 @@
   line-height: 1.125rem;
 }
 
+.listing-link,
+.listing-cell-text {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /*
  * `border-radius` on a `<td>` has no visual effect while the table stays in `border-collapse:
  * collapse` (needed above so adjacent rows' borders merge into a single 1px divider), so the

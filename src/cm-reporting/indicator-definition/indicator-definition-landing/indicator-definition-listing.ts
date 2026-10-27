@@ -11,11 +11,22 @@ import {
   SmarTrackRules,
 } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
-import { take } from 'rxjs/operators';
-import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
-import { messageHtml } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.messages';
-import { ListingColumn, ListingTagSeverity } from 'src/cm-core/layout/listing-page/listing-page.types';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  askSmarTrackMessage,
+  buildSmarTrackFilterParameter,
+  buildSmarTrackSearch,
+  mapSmarTrackListRows,
+  SMARTRACK_ALL_STATUSES_KEY,
+  SMARTRACK_ALL_TYPES_KEY,
+  SMARTRACK_STATUS_FILTER_OPTIONS,
+  SmarTrackListFilters,
+  smarTrackStatusSeverity,
+  stashSessionValue,
+  takeSessionValue,
+} from 'src/cm-core/classes/smartrack-definition-listing';
+import { ModalResponseButton } from 'src/cm-core/classes/utilities';
+import { ListingColumn } from 'src/cm-core/layout/listing-page/listing-page.types';
+import { MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { IndicatorListRow } from 'src/cm-model/indicator-definition';
 
 /**
@@ -46,16 +57,10 @@ export const INDICATOR_LIST_DEFAULT_PAGE_SIZE = 25;
  * `CoreController.dictionarylookup` then re-sorts only the first page's rows and overwrites `NumResults` with that
  * page's row count, so the pager showed "1 - 10 of 10" and could never reach page 2.
  */
-export const buildIndicatorSearch = (term: string | null | undefined): string => {
-  const value = `${term ?? ''}`.trim();
-  if (!value || value === '/' || value === '?') {
-    return '?';
-  }
-  return value.includes('[') || value.startsWith(']') ? value : `[${value}`;
-};
+export const buildIndicatorSearch = (term: string | null | undefined): string => buildSmarTrackSearch(term);
 
 /** Like `ALL_STATUSES_KEY`, "all types" gets a real key so the radio group shows it selected; it maps to a blank `TypeCode`. */
-export const ALL_TYPES_KEY = 'all';
+export const ALL_TYPES_KEY = SMARTRACK_ALL_TYPES_KEY;
 
 /** The Type filter's radio buttons. Hardcoded, not a dictionary lookup (backend note); `key` is the `TypeCode`. */
 export const INDICATOR_TYPE_FILTER_OPTIONS: ISymplRadioGroupOption[] = [
@@ -73,20 +78,13 @@ const STATUSLESS_INDICATOR_TYPES = ['R', 'M'];
 export const indicatorTypeHasStatus = (type: string): boolean => !STATUSLESS_INDICATOR_TYPES.includes(type);
 
 /** Alloy's dropdown shows no selection for an empty key, so "all" has a real key that maps to a blank `Status`. */
-export const ALL_STATUSES_KEY = 'all';
+export const ALL_STATUSES_KEY = SMARTRACK_ALL_STATUSES_KEY;
 
 /** The Status filter's options; `Active` / `Inactive` are sent as-is. */
-export const INDICATOR_STATUS_FILTER_OPTIONS: ISymplDropdownOption[] = [
-  { key: ALL_STATUSES_KEY, text: 'All statuses' },
-  { key: 'Active', text: 'Active' },
-  { key: 'Inactive', text: 'Inactive' },
-];
+export const INDICATOR_STATUS_FILTER_OPTIONS: ISymplDropdownOption[] = SMARTRACK_STATUS_FILTER_OPTIONS;
 
 /** The listing's filter selection; an empty string means "all". */
-export interface IndicatorListFilters {
-  type: string;
-  status: string;
-}
+export type IndicatorListFilters = SmarTrackListFilters;
 
 export const NO_INDICATOR_FILTERS: IndicatorListFilters = { type: '', status: '' };
 
@@ -94,7 +92,7 @@ export const hasIndicatorFilters = (filters: IndicatorListFilters): boolean => !
 
 /** `TypeCode^Status` — e.g. `C^`, `^Active`, `C^Active`; `^` for all (backend note). */
 export const buildIndicatorFilterParameter = (filters: IndicatorListFilters): string =>
-  `${filters.type ?? ''}^${filters.status ?? ''}`;
+  buildSmarTrackFilterParameter(filters);
 
 /**
  * The `DictLookupParameters` the listing sends (engg-task A1; verified on CMDEV1 2026-10-13). No `FunctionCode`:
@@ -131,11 +129,6 @@ const HEADER_FIELDS: Readonly<Record<string, keyof IndicatorListRow>> = {
   'Last Modified': 'LastModified',
 };
 
-const normalizeHeader = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, '');
-
-/** Headers already reported missing, so a missing column warns once per session rather than once per page. */
-const warnedMissing = new Set<string>();
-
 /**
  * Maps a lookup page to listing rows. Each `Results.Dict[]` row carries `OID`, `DisplayValue` and one key per
  * `ColumnHeaders` entry. A header the server does not send renders an empty column — it never shifts the others.
@@ -146,42 +139,14 @@ const warnedMissing = new Set<string>();
 export const toIndicatorRows = (
   response: DictLookupResults | null | undefined,
   fallbackHeaders: readonly string[] = []
-): IndicatorListRow[] => {
-  const headers = response?.ColumnHeaders?.length ? response.ColumnHeaders : fallbackHeaders;
-  for (const expected of Object.keys(HEADER_FIELDS)) {
-    if (headers.length && !headers.includes(expected) && !warnedMissing.has(expected)) {
-      warnedMissing.add(expected);
-      console.warn(`Indicator Definition listing: the lookup returned no "${expected}" column. Headers sent:`, headers);
-    }
-  }
-  const dict = (response?.Results as { Dict?: Record<string, unknown>[] } | null)?.Dict ?? [];
-  return dict.map((entry) => {
-    const row: IndicatorListRow = {
-      OID: Number(entry?.OID) || 0,
-      Name: '',
-      Code: '',
-      Type: '',
-      Monitoring: '',
-      Status: '',
-      LastModified: '',
-    };
-    const entryKeys = Object.keys(entry ?? {});
-    for (const [header, field] of Object.entries(HEADER_FIELDS)) {
-      // Exact header first, then the entry's own key spelled differently (case/spacing/punctuation).
-      const key = entryKeys.includes(header)
-        ? header
-        : entryKeys.find((k) => normalizeHeader(k) === normalizeHeader(header)) ??
-          entryKeys.find((k) => normalizeHeader(k).startsWith(normalizeHeader(header)));
-      const value = key ? entry[key] : undefined;
-      (row as unknown as Record<string, unknown>)[field] =
-        value === null || value === undefined ? '' : typeof value === 'object' ? `${(value as { Name?: string }).Name ?? ''}` : `${value}`;
-    }
-    if (!row.Name) {
-      row.Name = `${entry?.DisplayValue ?? ''}`;
-    }
-    return row;
-  });
-};
+): IndicatorListRow[] =>
+  mapSmarTrackListRows<IndicatorListRow>(
+    response,
+    HEADER_FIELDS,
+    () => ({ OID: 0, Name: '', Code: '', Type: '', Monitoring: '', Status: '', LastModified: '' }),
+    fallbackHeaders,
+    'Indicator Definition listing'
+  );
 
 /** Manual Entry rows: no legacy "Copy from" filter (`IndicatorRuleDefn.vb:2945-2957`), and Open uses the modal. */
 export const isManualIndicatorRow = (row: IndicatorListRow | null | undefined): boolean =>
@@ -199,8 +164,7 @@ export const isActiveIndicatorRow = (row: IndicatorListRow | null | undefined): 
 export const supportsActiveToggle = (row: IndicatorListRow | null | undefined): boolean =>
   !isManualIndicatorRow(row) && !/^rate/i.test(`${row?.Type ?? ''}`.trim());
 
-const statusSeverity = (value: unknown): ListingTagSeverity =>
-  `${value ?? ''}`.trim().toLowerCase() === 'active' ? 'success' : 'primary';
+const statusSeverity = smarTrackStatusSeverity;
 
 /**
  * The target spec's columns. Widths are percentages, as the Focus Study Definition list sets them, so the long
@@ -250,26 +214,12 @@ export interface IndicatorCopyHandoff {
  */
 export const stashIndicatorCopySource = (nonce: number, source: SmarTrackRules, from: DictTerm | null = null): void => {
   const handoff: IndicatorCopyHandoff = { source: source ?? {}, from };
-  sessionStorage.setItem(`${COPY_KEY_PREFIX}${nonce}`, JSON.stringify(handoff));
+  stashSessionValue(COPY_KEY_PREFIX, nonce, handoff);
 };
 
 /** Reads and removes the pending copy for an editor nonce; null when there is none. */
-export const takeIndicatorCopySource = (nonce: number): IndicatorCopyHandoff | null => {
-  if (!nonce) {
-    return null;
-  }
-  const key = `${COPY_KEY_PREFIX}${nonce}`;
-  const raw = sessionStorage.getItem(key);
-  if (raw === null) {
-    return null;
-  }
-  sessionStorage.removeItem(key);
-  try {
-    return JSON.parse(raw) as IndicatorCopyHandoff;
-  } catch {
-    return null;
-  }
-};
+export const takeIndicatorCopySource = (nonce: number): IndicatorCopyHandoff | null =>
+  nonce ? takeSessionValue<IndicatorCopyHandoff>(COPY_KEY_PREFIX, nonce) : null;
 
 // ---------------------------------------------------------------------------
 // Pre-navigation open stash (landing → new editor pill, §6.2)
@@ -295,26 +245,12 @@ export interface IndicatorPreLoad {
 
 /** Stashes the pre-navigation lock result for the editor to pick up on its first open. */
 export const stashIndicatorPreLoad = (oid: number, data: IndicatorPreLoad): void => {
-  sessionStorage.setItem(`${PRE_LOAD_KEY_PREFIX}${oid}`, JSON.stringify(data));
+  stashSessionValue(PRE_LOAD_KEY_PREFIX, oid, data);
 };
 
 /** Reads and removes the pending pre-load for `oid`; null when absent or malformed. */
-export const takeIndicatorPreLoad = (oid: number): IndicatorPreLoad | null => {
-  if (!(oid > 0)) {
-    return null;
-  }
-  const key = `${PRE_LOAD_KEY_PREFIX}${oid}`;
-  const raw = sessionStorage.getItem(key);
-  if (raw === null) {
-    return null;
-  }
-  sessionStorage.removeItem(key);
-  try {
-    return JSON.parse(raw) as IndicatorPreLoad;
-  } catch {
-    return null;
-  }
-};
+export const takeIndicatorPreLoad = (oid: number): IndicatorPreLoad | null =>
+  oid > 0 ? takeSessionValue<IndicatorPreLoad>(PRE_LOAD_KEY_PREFIX, oid) : null;
 
 // ---------------------------------------------------------------------------
 // Messages
@@ -330,18 +266,5 @@ export const askIndicatorMessage = (
   message: string,
   buttons: ModalResponseButton[],
   icon: MessageIcon = MessageIcon.warning
-): Observable<string> => {
-  const options = Utilities.getModalOptions<MessageComponent>(
-    { title, message: messageHtml(message), icon, responseButtons: buttons },
-    'message-dialog'
-  );
-  options.ignoreBackdropClick = true;
-  const ref = modalService.show(MessageComponent, options);
-  return new Observable<string>((subscriber) => {
-    const sub = ref.onHidden.pipe(take(1)).subscribe(() => {
-      subscriber.next(`${(ref.content as { value?: string })?.value ?? ''}`);
-      subscriber.complete();
-    });
-    return () => sub.unsubscribe();
-  });
-};
+): Observable<string> =>
+  askSmarTrackMessage(modalService, title, message, buttons, icon);

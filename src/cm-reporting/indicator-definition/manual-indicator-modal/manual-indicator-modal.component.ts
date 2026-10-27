@@ -49,7 +49,11 @@ import {
   ManualIndicatorDraft,
   ManualIndicatorErrors,
 } from 'src/cm-model/indicator-definition';
-import { IndicatorHeaderChecks, patternValidator } from '../indicator-header-checks';
+import {
+  SMARTRACK_HEADER_MSG,
+  patternValidator,
+  SmarTrackDefinitionHeaderChecks,
+} from 'src/cm-core/classes/smartrack-definition-header-checks';
 import { ManualIndicatorDialogComponent } from '../manual-indicator-dialog/manual-indicator-dialog.component';
 import { ManualIndicatorModalTestIds } from './manual-indicator-modal.testids';
 
@@ -59,14 +63,14 @@ const DELETE_CONFIRM_MSG = 'Delete this indicator and all of its summary data?';
 /**
  * Indicator Definition (STDF) — Manual Entry, as a modal over the landing pill (no pill of its own).
  *
- * Owns the Manual Indicator's form, header checks ({@link IndicatorHeaderChecks}), restrictions and the
+ * Owns the Manual Indicator's form, header checks ({@link SmarTrackDefinitionHeaderChecks}), restrictions and the
  * `SmarTrackDefnSet` save handshake; {@link ManualIndicatorDialogComponent} draws it. The host renders this
  * while the modal is open and removes it on {@link closed}.
  *
  * - **Save** with a blank or invalid field shows the inline errors and focuses the first; on success it
  *   emits `closed(true)`.
  * - **Cancel** / X / backdrop asks about unsaved changes, as `ModuleComponent.cancelForm` does.
- * - **Code**: allocated on open, released on every abandon ({@link discard}); a modal left open when its
+ * - **Code**: allocated once the name is accepted, released on every abandon ({@link discard}); a modal left open when its
  *   pill is switched away from keeps its code inside the {@link snapshot} the host stores.
  */
 @Component({
@@ -132,10 +136,13 @@ export class ManualIndicatorModalComponent implements OnInit {
   /** 15.10b: the loaded record; the save payload is spread over it so members the modal does not render survive. */
   private baseRecord: SmarTrackRules | null = null;
 
-  protected readonly checks = new IndicatorHeaderChecks({
+  protected readonly checks = new SmarTrackDefinitionHeaderChecks({
     header: () => this.headerForm,
     oid: () => this.recordOid(),
-    indicatorService: this.indicatorService,
+    checkName: (name, oid) => this.indicatorService.indicatorDefnNameCheck(name, oid),
+    checkCode: (code, oid) => this.indicatorService.indicatorDefnCodeCheck(code, oid),
+    checkTitle: (title, oid) => this.indicatorService.indicatorDefnTitleCheck(title, oid),
+    messages: SMARTRACK_HEADER_MSG,
     dictionaryService: inject(DictionaryService),
     askYesNo: (message) => this.askYesNo(message),
     changed: () => this.cd.markForCheck(),
@@ -185,9 +192,9 @@ export class ManualIndicatorModalComponent implements OnInit {
       if (this.oid() > 0) {
         // 15.10b: an existing Manual Entry indicator opened from the listing (engg-task OQ-6).
         this.loadExisting(false);
-        return;
       }
-      this.checks.allocateAutoCode();
+      // A new indicator's code is auto-assigned only once its name is accepted (checkName → allocateAutoCode),
+      // as the other indicator types do.
       return;
     }
     this.form.patchValue(draft.formValue ?? {}, { emitEvent: false });
@@ -207,8 +214,12 @@ export class ManualIndicatorModalComponent implements OnInit {
       this.form.markAsDirty();
     }
     this.form.updateValueAndValidity({ emitEvent: false });
-    // The pill was switched away from before the code allocation came back: ask again.
-    if (!`${this.control('Header.Code')?.value ?? ''}`.trim() && !this.checks.pendingAutoCode) {
+    // The pill was switched away from before the code allocation came back: ask again (only once the name is accepted).
+    if (
+      this.checks.nameAccepted &&
+      !`${this.control('Header.Code')?.value ?? ''}`.trim() &&
+      !this.checks.pendingAutoCode
+    ) {
       this.checks.allocateAutoCode();
     }
   }

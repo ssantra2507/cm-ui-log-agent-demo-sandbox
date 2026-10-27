@@ -1,0 +1,259 @@
+<div class="wrd-general" [formGroup]="form()" [attr.data-testid]="testIds.tab">
+  <!-- Monitor level (D-7): unselected and required (PO-6); Elapsed Time for Worklist rules only (L5215-5219).
+       Native radios in the shared mirror-sympl-radio-group row, as the reference editor's Monitor/count level. -->
+  <div class="wrd-section">
+    <span class="wrd-section-title required" id="wrdMonitorLabel">Monitor level</span>
+    <div class="d-flex flex-wrap gap-4" role="radiogroup" aria-labelledby="wrdMonitorLabel" [attr.data-testid]="testIds.monitor">
+      @for (option of matrix().monitorOptions; track option.key) {
+        <div class="mirror-sympl-radio-group align-items-center">
+          <input
+            type="radio"
+            name="wrd-monitor"
+            [id]="'wrd-monitor-' + option.key"
+            [value]="option.key"
+            [checked]="monitor() === option.key"
+            [class.radio-invalid]="!!errors().Monitor"
+            [disabled]="readOnly()"
+            [attr.data-testid]="testIds.monitor + '-' + option.key"
+            (change)="onMonitor(option.key)"
+          />
+          <label class="pt-0 mb-0" [for]="'wrd-monitor-' + option.key">{{ option.text }}</label>
+        </div>
+      }
+    </div>
+    @if (monitorHelp(); as help) {
+      <div class="wrd-help" [attr.data-testid]="testIds.monitorHelp">{{ help }}</div>
+    }
+    @if (errors().Monitor; as err) {
+      <div class="d-block hasTexError text-invalid mt-2" [attr.data-testid]="testIds.monitorError">{{ err }}</div>
+    }
+
+    @if (matrix().moduleVisible || matrix().isFocus || matrix().elapsedVisible) {
+      <div class="wrd-lookups row">
+        @if (matrix().moduleVisible) {
+          <div class="col-md-4">
+            <label class="wrd-label required" for="wrdModule">{{ matrix().moduleLabel }}</label>
+            <div class="form-icon-wrapper">
+              <cm-dictionary
+                id="wrdModule"
+                formControlName="Module"
+                [dictionary]="matrix().moduleLookup.dictionary"
+                [filter]="matrix().moduleLookup.filter"
+                [filterParameter]="matrix().moduleLookup.filterParameter"
+                [functionCode]="functionCode()"
+                [readonly]="readOnly()"
+                [fieldLabelText]="matrix().moduleLabel"
+                [lookuptitle]="matrix().moduleLabel"
+                [removeCode]="true"
+                [cmclass]="errors().Module ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [attr.data-testid]="testIds.module"
+                (changed)="onModule($event)"
+              ></cm-dictionary>
+            </div>
+            @if (errors().Module; as err) {
+              <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.moduleError">{{ err }}</div>
+            }
+            @if (matrix().indicatorDetailsVisible) {
+              <!-- Legacy right-click "Indicator Inquiry" (L2401-2427) → the shared cm-app-indicatordetails modal. -->
+              <sympl-tertiary-button
+                size="sm"
+                type="button"
+                text="Indicator details"
+                icon="si-info"
+                [attr.data-testid]="testIds.indicatorDetails"
+                (click)="indicatorDetailsRequested.emit()"
+              ></sympl-tertiary-button>
+            }
+          </div>
+        }
+
+        @if (matrix().isFocus) {
+          <div class="col-md-4">
+            <label class="wrd-label required" for="wrdFocus">Focus</label>
+            <div class="form-icon-wrapper">
+              <cm-dictionary
+                id="wrdFocus"
+                formControlName="Focus"
+                dictionary="FocusCriteriaDefn"
+                filter="FocusLookup"
+                [filterParameter]="focusFilterParameter()"
+                [functionCode]="functionCode()"
+                [readonly]="readOnly()"
+                fieldLabelText="Focus"
+                lookuptitle="Focus"
+                [cmclass]="errors().Focus ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [attr.data-testid]="testIds.focus"
+              ></cm-dictionary>
+            </div>
+            @if (errors().Focus; as err) {
+              <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.focusError">{{ err }}</div>
+            }
+          </div>
+        }
+
+        @if (matrix().elapsedVisible) {
+          <div class="col-md-4">
+            <label class="wrd-label required" for="wrdElapsedField">Date/Time</label>
+            <div class="form-icon-wrapper">
+              <cm-dictionary
+                id="wrdElapsedField"
+                formControlName="ElapsedField"
+                dictionary="MonitorElapsedTimeVars"
+                [dictLookupID]="elapsedLookupId()"
+                [functionCode]="functionCode()"
+                [readonly]="readOnly()"
+                fieldLabelText="Date/Time"
+                lookuptitle="Date/Time"
+                [removeCode]="true"
+                [cmclass]="errors().ElapsedField ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [attr.data-testid]="testIds.elapsedField"
+              ></cm-dictionary>
+            </div>
+            @if (errors().ElapsedField; as err) {
+              <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.elapsedFieldError">{{ err }}</div>
+            }
+          </div>
+          <div class="col-md-4">
+            <label class="wrd-label required" for="wrdElapsedTime">Follow-up after</label>
+            <div class="d-flex align-items-center gap-2">
+              <cm-text
+                id="wrdElapsedTime"
+                formControlName="ElapsedTime"
+                class="wrd-hours"
+                [maxlength]="maxLength.elapsedTime"
+                [readonly]="readOnly()"
+                [cmclass]="errors().ElapsedTime ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [attr.data-testid]="testIds.elapsedTime"
+              ></cm-text>
+              <span>hours</span>
+            </div>
+            @if (errors().ElapsedTime; as err) {
+              <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.elapsedTimeError">{{ err }}</div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (matrix().conditionsVisible) {
+    <div class="wrd-section-header">
+      <span class="wrd-section-title">When</span>
+      <div class="wrd-section-actions">
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Rule summary"
+          icon="si-align-left"
+          [class.wrd-tool--active]="summaryOpen()"
+          [attr.data-testid]="testIds.ruleSummary"
+          (click)="summaryRequested.emit()"
+        ></sympl-secondary-button>
+        @if (!readOnly()) {
+          <sympl-secondary-button
+            size="sm"
+            type="button"
+            text="Add group"
+            icon="si-plus"
+            [attr.disabled]="builder.canAddGroup() ? null : true"
+            [attr.data-testid]="testIds.addGroup"
+            (click)="builder.addGroup()"
+          ></sympl-secondary-button>
+          <sympl-secondary-button
+            size="sm"
+            type="button"
+            text="Add condition"
+            icon="si-plus"
+            [attr.disabled]="builder.canAddCondition() ? null : true"
+            [attr.data-testid]="testIds.addCondition"
+            (click)="builder.addCondition()"
+          ></sympl-secondary-button>
+        }
+      </div>
+    </div>
+    <div class="wrd-section wrd-section--conditions">
+      @if (copiedFromName(); as source) {
+        <div class="wrd-copied" [attr.data-testid]="testIds.copiedFrom">Copied from {{ source }}</div>
+      }
+      <cm-st-condition-builder
+        #builder
+        [(conditions)]="conditions"
+        [(drafts)]="drafts"
+        [(touched)]="touched"
+        [functionCode]="functionCode()"
+        [readOnly]="readOnly()"
+        [showActions]="false"
+        [alwaysCustom]="true"
+        [valueRequired]="true"
+        [submittedInvalid]="submittedInvalid()"
+        (validityChange)="conditionsValidity.emit($event)"
+        (edited)="conditionsEdited.emit()"
+        [attr.data-testid]="testIds.conditions"
+      >
+        <div stEmptyState class="wrd-empty" [attr.data-testid]="testIds.conditionsEmpty">
+          <p class="wrd-empty-text">No conditions yet. Copy conditions from an existing rule, or start a new one from scratch.</p>
+          @if (!readOnly()) {
+            <div class="wrd-empty-actions">
+              <sympl-secondary-button
+                type="button"
+                text="Copy from existing rule"
+                [attr.disabled]="canCopy() ? null : true"
+                [attr.data-testid]="testIds.copyFromOpen"
+                (click)="copyFromLookup.openDictionarySearch()"
+              ></sympl-secondary-button>
+              <sympl-secondary-button
+                type="button"
+                text="+ Add new condition"
+                [attr.disabled]="builder.canAddCondition() ? null : true"
+                [attr.data-testid]="testIds.addFirstCondition"
+                (click)="builder.addCondition()"
+              ></sympl-secondary-button>
+            </div>
+          }
+        </div>
+      </cm-st-condition-builder>
+      @if (errors().Conditions; as err) {
+        <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.conditionsError">{{ err }}</div>
+      }
+      @if (!readOnly() && builder.count() > 0) {
+        <div class="wrd-section-footer">
+          <sympl-secondary-button
+            size="sm"
+            type="button"
+            text="Add group"
+            icon="si-plus"
+            [attr.disabled]="builder.canAddGroup() ? null : true"
+            [attr.data-testid]="testIds.addGroupBottom"
+            (click)="builder.addGroup()"
+          ></sympl-secondary-button>
+          <sympl-secondary-button
+            size="sm"
+            type="button"
+            text="Add condition"
+            icon="si-plus"
+            [attr.disabled]="builder.canAddCondition() ? null : true"
+            [attr.data-testid]="testIds.addConditionBottom"
+            (click)="builder.addCondition()"
+          ></sympl-secondary-button>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Copy from (D-23): the legacy dicCopyRule lookup, opened from the empty state. -->
+<div class="d-none" aria-hidden="true">
+  <cm-dictionary
+    #copyFromLookup
+    dictionary="SmarTrackRules"
+    [filter]="'SmarTrackDefnFilter'"
+    [filterParameter]="copyFromParameter()"
+    [functionCode]="functionCode()"
+    [readonly]="readOnly() || !canCopy()"
+    fieldLabelText="Copy from existing rule"
+    lookuptitle="Copy from existing rule"
+    [hideLookupActions]="true"
+    [attr.data-testid]="testIds.copyFrom"
+    (changed)="onCopyFrom($event)"
+  ></cm-dictionary>
+</div>

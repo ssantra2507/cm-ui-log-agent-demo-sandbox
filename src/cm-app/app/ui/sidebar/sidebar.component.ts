@@ -305,7 +305,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
-  public showIndicatorDefinition: boolean = false;
+  public showSmarTrackDefinition: boolean = false;
   lookupID: number;
 
   get sysRuleFunctionsPagedRows(): import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionRow[] {
@@ -411,7 +411,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarRescheduleDetails();
     this.registerSidebarSysRuleFunctions();
     this.registerSidebarRescheduleReview();
-    this.registerSidebarIndicatorDefinition();
+    this.registerSidebarSmarTrackDefinition();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -881,8 +881,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         // Collapse it on close so the Favorites section doesn't appear underneath.
         this.authenticationService?.setSideBarState(false, false);
       }
-      if (this.showIndicatorDefinition) {
-        this.sidebarCommentStatus?.requestIndicatorDefinitionAction({ type: 'close' });
+      if (this.showSmarTrackDefinition) {
+        this.sidebarCommentStatus?.requestSmarTrackDefinitionAction({ type: 'close' });
       }
     }
   }
@@ -2239,9 +2239,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     });
   }
 
-  public registerSidebarIndicatorDefinition(): void {
-    this.subSink.sink = this.sidebarCommentStatus.getIndicatorDefinitionSidebarStatus().subscribe((status: boolean) => {
-      this.showIndicatorDefinition = status;
+  public registerSidebarSmarTrackDefinition(): void {
+    this.subSink.sink = this.sidebarCommentStatus.getSmarTrackDefinitionSidebarStatus().subscribe((status: boolean) => {
+      this.showSmarTrackDefinition = status;
       this.toggleSidebarVisibility(status);
     });
   }

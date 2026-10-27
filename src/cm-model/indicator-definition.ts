@@ -1,5 +1,3 @@
-import { UntypedFormGroup } from '@angular/forms';
-import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import {
   DictTerm,
   SmarTrackDisplayWhere,
@@ -8,8 +6,14 @@ import {
   SmarTrackRulesQualifyingConditions,
   SmarTrackRuleType,
 } from 'projects/cm-midas-api';
-import { StElapsedDraft, StSummary } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
+import { SmarTrackHeaderState } from 'src/cm-core/classes/smartrack-definition-header-checks';
+import { StElapsedDraft } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { PillEntity } from './core';
+import {
+  SmarTrackDefinitionSidebarAction,
+  SmarTrackDefinitionSidebarDetails,
+  SmarTrackSummarySection,
+} from './smartrack-definition';
 
 export interface IndicatorCreateType {
   key: SmarTrackRuleType;
@@ -83,6 +87,10 @@ export interface IndicatorDefinitionStorageEntity extends PillEntity {
   lastTitle?: string;
   codeServerError?: string;
   titleServerError?: string;
+  /** Name / Code / Title error state — the blur-time duplicate flag, a failed Confirm, and which fields were touched. */
+  duplicateName?: string;
+  headerSubmitted?: boolean;
+  headerTouched?: string[];
   /** Copy From is one-shot; a restored pill keeps the lookup locked. */
   copied?: boolean;
   /** A Settings / Summary panel left open when the pill was switched away from — reopened on return. */
@@ -119,57 +127,14 @@ export interface IndicatorSaveChange {
   activeChanged: boolean;
 }
 
-export interface IndicatorSettingsSidebarDetails {
-  form: UntypedFormGroup;
-  functionCode: string;
-  readOnly: boolean;
-  showErrors: boolean;
-  /** Bumped by a blocked Save: the panel focuses its first invalid field. 0 means nothing to reveal. */
-  revealTick: number;
-  showAccessFunction: boolean;
-  showReferenceDate: boolean;
-  showCrosstab: boolean;
-  showProvider: boolean;
-  showDisplay: boolean;
-  showNotes: boolean;
-  defaultFunctionFilter: string;
-  referenceDateRequired: boolean;
-  referenceDateReadOnly: boolean;
-  referenceDateRequiredMessage: string;
-  displayWhereOptions: ISymplRadioGroupOption[];
-  displayWhere: string;
-  restrictions: string[];
-  restrictionsData: SmarTrackRulesIndicatorRestrictions[];
-  canEditRestrictions: boolean;
-}
+export type { IndicatorSettingsSidebarDetails } from './smartrack-definition';
+export type IndicatorSummarySection = SmarTrackSummarySection;
+export type IndicatorDefinitionSidebarDetails = SmarTrackDefinitionSidebarDetails;
+export type IndicatorDefinitionSidebarAction = SmarTrackDefinitionSidebarAction;
 
-export interface IndicatorSummarySection {
-  heading: string;
-  lines: string[];
-  emptyText: string;
-}
-
-export type IndicatorDefinitionSidebarDetails =
-  | { view: 'settings'; title: string; settings: IndicatorSettingsSidebarDetails }
-  | { view: 'rule'; title: string; fieldPrefix: string; summary: StSummary }
-  | { view: 'summary'; title: string; sections: IndicatorSummarySection[]; dividedAfter: number };
-
-export type IndicatorDefinitionSidebarAction =
-  | { type: 'close' }
-  | { type: 'restrictions' }
-  | { type: 'displayWhere'; value: string }
-  | { type: 'restrictionsChanged'; value: SmarTrackRulesIndicatorRestrictions[] }
-  | { type: 'navigate'; index: number };
 
 /** What the landing's Manual Entry draft stores to resume the checks where they left off. */
-export interface IndicatorHeaderState {
-  pendingAutoCode?: string;
-  lastName?: string;
-  lastCode?: string;
-  lastTitle?: string;
-  codeServerError?: string;
-  titleServerError?: string;
-}
+export type IndicatorHeaderState = SmarTrackHeaderState;
 
 /** A Manual Entry modal left open when its landing pill was switched away from — reopened on return. */
 export interface ManualIndicatorDraft extends IndicatorHeaderState {

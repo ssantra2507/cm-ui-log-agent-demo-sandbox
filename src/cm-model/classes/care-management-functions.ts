@@ -1227,6 +1227,29 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+  /**
+   * Worklist / Rule Definition (14.4, `STDW`) — legacy `SmarTrackWorklists/WorklistRuleDefn.vb`
+   * (`GetFormInstance.vb:556-559`). Landing + per-rule editor pills, modelled on `IndicatorDefinition` above.
+   * Placed under System Management → System Management Utilities (D-29).
+   *
+   * No `IDView` (no inquiry code): read-only comes only from lock contention. The `^MIDIC(136)` rule lock is taken
+   * server-side by `SmarTrackDefnGet` (landing Open / editor load), never by the pre-navigation `lockCheck`, which
+   * has no rule OID at launch: `GlobalReference: [STDW]` names no real global and `FeatureLevel.System` pins
+   * `lockCheckID` to 1, so that check is a no-op by construction (the Indicator Definition arrangement).
+   */
+  public static WorklistRuleDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.STDW,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'worklist-rule-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STDW],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static StandardReports: CMModuleFunction = {
     IDEdit: MidasFunctions.SR,
     FeatureLevel: FeatureLevel.System,
@@ -2101,6 +2124,13 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.STDF,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // Worklist / Rule Definition (14.4, STDW): required so `isFunctionSupported(STDW)` passes, the mega-menu leaf
+    // resolves its DisplayName, and the Favorites rail dispatches `openDefaultRouteFunction` (CF-023).
+    {
+      DisplayName: 'Worklist / Rule Definition',
+      FunctionCode: MidasFunctions.STDW,
+      ClickAction: 'openDefaultRouteFunction',
+    },
     {
       DisplayName: 'Navigator',
       FunctionCode: MidasFunctions.DVN,
@@ -2641,6 +2671,23 @@ export class CareManagementFunctions {
           },
         ],
       },
+      /*
+       * System Management Utilities (AB#1707073 placement, D-29). On this branch the group holds only Worklist /
+       * Rule Definition (14.4); `Feature_System_Management` carries the full group (Display Jobs, Message Board,
+       * Message Queue, Monitor Processor Status, Rule & Indicator Processing) — when it merges, keep that group
+       * and this STDW leaf once, after STPW (engg-task merge-conflict register A-6). Appended last so the
+       * index-based expectations on this array stay valid.
+       */
+      {
+        FunctionCode: MidasFunctions.STDW,
+        DisplayName: 'System Management Utilities',
+        icon: 'si-settings',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.STDW,
+          },
+        ],
+      },
     ];
 
     for (let cmFunction of result) {
@@ -3131,7 +3178,6 @@ SRU: 0
 SSIFIL: 0
 STDF: 0
 STDR: 0
-STDW: 0
 STP: 0
 STPW: 0
 STTL: 0

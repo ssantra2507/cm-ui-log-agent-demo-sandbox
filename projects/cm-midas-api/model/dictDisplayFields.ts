@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-export type DictDisplayFields = 'DefaultValue' | 'CodeName'| 'Description' | 'NameCode' | 'Name' | 'Code' | 'CCMReferralProblem' | 'GMELookup' | 'HCMAssignWorkByRulesRuleDef' | 'IncidentNoNonPatName' | 'IndicatorDefnList' | 'ProviderLookup' | 'ReporTrackNameTracer' | 'SeekerInstitution' | 'SeekerTaxonomyCodes' | 'TypeName';
+export type DictDisplayFields = 'DefaultValue' | 'CodeName'| 'Description' | 'NameCode' | 'Name' | 'Code' | 'CCMReferralProblem' | 'GMELookup' | 'HCMAssignWorkByRulesRuleDef' | 'IncidentNoNonPatName' | 'IndicatorDefnList' | 'ProviderLookup' | 'ReporTrackNameTracer' | 'SeekerInstitution' | 'SeekerTaxonomyCodes' | 'TypeName' | 'WorklistAssignee' | 'WorklistDefnList';
 
 export const DictDisplayFields = {
     DefaultValue: 'DefaultValue' as DictDisplayFields,
@@ -28,5 +28,7 @@ export const DictDisplayFields = {
     ReporTrackNameTracer: 'ReporTrackNameTracer' as DictDisplayFields,
     SeekerInstitution: 'SeekerInstitution' as DictDisplayFields,
     SeekerTaxonomyCodes: 'SeekerTaxonomyCodes' as DictDisplayFields,
-    TypeName: 'TypeName' as DictDisplayFields
+    TypeName: 'TypeName' as DictDisplayFields,
+    WorklistAssignee: 'WorklistAssignee' as DictDisplayFields,
+    WorklistDefnList: 'WorklistDefnList' as DictDisplayFields
 };

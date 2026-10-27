@@ -111,8 +111,8 @@ describe('SidebarComponent', () => {
 
   const openitemsServiceMock = {};
 
-  const commentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
-  const commentDetailsSubject = new Subject<any>();
+  let commentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  let commentDetailsSubject = new Subject<any>();
   const documentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const documentDetailsSubject = new Subject<any>();
   const doclistCommentsSubject = new BehaviorSubject<boolean>(null);
@@ -191,8 +191,8 @@ describe('SidebarComponent', () => {
     requestFacilityAssignmentUpdate: jasmine.createSpy('requestFacilityAssignmentUpdate'),
     setFacilityAssignmentDraft: jasmine.createSpy('setFacilityAssignmentDraft'),
     facilityAssignmentValidate$: facilityAssignmentValidateSubject.asObservable(),
-    getIndicatorDefinitionSidebarStatus: jasmine.createSpy('getIndicatorDefinitionSidebarStatus').and.returnValue(indicatorDefinitionSidebarStatusSubject.asObservable()),
-    requestIndicatorDefinitionAction: jasmine.createSpy('requestIndicatorDefinitionAction'),
+    getSmarTrackDefinitionSidebarStatus: jasmine.createSpy('getSmarTrackDefinitionSidebarStatus').and.returnValue(indicatorDefinitionSidebarStatusSubject.asObservable()),
+    requestSmarTrackDefinitionAction: jasmine.createSpy('requestSmarTrackDefinitionAction'),
     doclistComments: doclistCommentsSubject,
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
@@ -293,6 +293,11 @@ describe('SidebarComponent', () => {
     Object.values(toastNotificationServiceMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
     // rendererSpies will be set up after fixture creation
 
+    commentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+    commentDetailsSubject = new Subject<any>();
+    sidebarCommentsServiceMock.getCommentSidebarStatus.and.returnValue(commentSidebarStatusSubject.asObservable());
+    sidebarCommentsServiceMock.getCommentDetails.and.returnValue(commentDetailsSubject.asObservable());
+
     authServiceMock.getUser.and.returnValue(mockMidasUser);
     authServiceMock.isAppModeCM.and.returnValue(true);
     menuServiceMock.checkFooterTabsItem.and.returnValue(true);
@@ -351,6 +356,13 @@ describe('SidebarComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('renders the Comments drawer heading before its payload arrives', () => {
+    commentSidebarStatusSubject.next(true);
+    fixture.detectChanges();
+    expect(component.commentsDetails).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('.review-comments')?.textContent).toContain('Review Comments');
   });
 
   // ════════════════════════════════════════════
@@ -1933,13 +1945,13 @@ describe('SidebarComponent', () => {
 
       it('closes the sys rule functions and indicator drawers from the sidebar close', () => {
         component.showSysRuleFunctions = true;
-        component.showIndicatorDefinition = true;
+        component.showSmarTrackDefinition = true;
 
         component.closeSideBar();
 
         expect(sidebarCommentsServiceMock.setSysRuleFunctionsSidebarStatus).toHaveBeenCalledWith(false);
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
-        expect(sidebarCommentsServiceMock.requestIndicatorDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
+        expect(sidebarCommentsServiceMock.requestSmarTrackDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
       });
 
       it('clears the comment box when the details carry no comment', () => {
@@ -3236,14 +3248,14 @@ describe('SidebarComponent', () => {
     describe('Indicator definition', () => {
       it('toggles the drawer and leaves the sidebar open/close decision to the layout', () => {
         const toggleVisibility = spyOn(component as any, 'toggleSidebarVisibility');
-        component.registerSidebarIndicatorDefinition();
+        component.registerSidebarSmarTrackDefinition();
 
         indicatorDefinitionSidebarStatusSubject.next(true);
-        expect(component.showIndicatorDefinition).toBeTrue();
+        expect(component.showSmarTrackDefinition).toBeTrue();
         expect(toggleVisibility).toHaveBeenCalledWith(true);
 
         indicatorDefinitionSidebarStatusSubject.next(false);
-        expect(component.showIndicatorDefinition).toBeFalse();
+        expect(component.showSmarTrackDefinition).toBeFalse();
         expect(toggleVisibility).toHaveBeenCalledWith(false);
         expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
       });

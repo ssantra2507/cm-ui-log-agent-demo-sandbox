@@ -20,7 +20,7 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AuthenticationService, LockingService } from 'src/cm-services/public-api';
 import { ManualIndicatorDraft } from 'src/cm-model/indicator-definition';
-import { HEADER_MSG } from '../indicator-header-checks';
+import { SMARTRACK_HEADER_MSG as HEADER_MSG } from 'src/cm-core/classes/smartrack-definition-header-checks';
 import { ManualIndicatorModalComponent } from './manual-indicator-modal.component';
 import { ManualIndicatorModalTestIds } from './manual-indicator-modal.testids';
 
@@ -64,9 +64,10 @@ describe('ManualIndicatorModalComponent', () => {
     (component as unknown as Record<string, (...a: unknown[]) => T>)[name](...args);
   const control = (path: string) => component['form'].get(path);
 
-  /** Fills a valid header (the auto code is already in place) and returns the component. */
+  /** Fills a valid header: enters the name and leaves it, so the auto code is allocated into Code. */
   const fillValid = (name = 'Falls rate'): void => {
     control('Header.Name').setValue(name);
+    call('onNameBlur');
   };
 
   const create = (draft: ManualIndicatorDraft | null = null, oid = 0): void => {
@@ -174,8 +175,21 @@ describe('ManualIndicatorModalComponent', () => {
       expect(component['typeLabel']).toBe('Manual Entry');
     });
 
-    it('should allocate a code and fill it in, pristine', () => {
-      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136);
+    it('should not allocate a code before a name is entered, as the other indicator types do', () => {
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+      expect(control('Header.Code').value).toBe('');
+      expect(component['checks'].pendingAutoCode).toBe('');
+    });
+
+    it('should not allocate a code when a blank name is left', () => {
+      call('onNameBlur');
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+      expect(control('Header.Code').value).toBe('');
+    });
+
+    it('should allocate a code once the name is accepted and fill it in, pristine', () => {
+      fillValid();
+      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledOnceWith(Dictionary.SmarTrackRules136);
       expect(control('Header.Code').value).toBe('IND-001');
       expect(control('Header.Code').pristine).toBeTrue();
       expect(component['checks'].pendingAutoCode).toBe('IND-001');
@@ -212,6 +226,7 @@ describe('ManualIndicatorModalComponent', () => {
   it('should leave Code blank when no code could be allocated', () => {
     dictionaryService.getAutoAssignCode.and.returnValue(of(''));
     create();
+    fillValid();
     expect(control('Header.Code').value).toBe('');
     expect(component['checks'].pendingAutoCode).toBe('');
   });
@@ -219,6 +234,7 @@ describe('ManualIndicatorModalComponent', () => {
   it('should leave Code blank when the allocation fails', () => {
     dictionaryService.getAutoAssignCode.and.returnValue(throwError(() => new Error('x')));
     create();
+    fillValid();
     expect(control('Header.Code').value).toBe('');
   });
 
@@ -285,6 +301,17 @@ describe('ManualIndicatorModalComponent', () => {
       expect(control('Header.Code').value).toBe('IND-001');
     });
 
+    it('should not allocate when the draft name was never accepted', () => {
+      create(draft({ formValue: { Header: { Name: 'Falls', Code: '', Title: '' } }, pendingAutoCode: '', lastName: '' }));
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+      expect(control('Header.Code').value).toBe('');
+    });
+
+    it('should not allocate when the draft has no name', () => {
+      create(draft({ formValue: { Header: { Name: '', Code: '', Title: '' } }, pendingAutoCode: '', lastName: '' }));
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+    });
+
     it('should not allocate when Code is blank but a code is still pending', () => {
       create(draft({ formValue: { Header: { Name: 'Falls', Code: '', Title: '' } }, pendingAutoCode: 'IND-007' }));
       expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
@@ -315,6 +342,8 @@ describe('ManualIndicatorModalComponent', () => {
     beforeEach(() => create());
 
     it('should not report the allocated code as a change', () => {
+      fillValid();
+      expect(control('Header.Code').value).toBe('IND-001');
       expect(dirtyChanges).toEqual([]);
     });
 
@@ -378,6 +407,7 @@ describe('ManualIndicatorModalComponent', () => {
     beforeEach(() => create());
 
     it('should release the allocated code and report an abandon', () => {
+      fillValid();
       component.discard();
       expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136, 'IND-001');
       expect(closed).toEqual([false]);
@@ -423,6 +453,7 @@ describe('ManualIndicatorModalComponent', () => {
     });
 
     it('should discard on Discard Changes', () => {
+      fillValid();
       component['form'].markAsDirty();
       answers = ['Discard'];
       let result: boolean;
@@ -535,6 +566,7 @@ describe('ManualIndicatorModalComponent', () => {
     });
 
     it('should release the auto code when the user replaces it', () => {
+      fillValid();
       control('Header.Code').setValue('MINE-1');
       call('onCodeBlur');
       expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136, 'IND-001');
@@ -1056,6 +1088,7 @@ describe('ManualIndicatorModalComponent', () => {
 
     it('should release the code when torn down by a logout', () => {
       create();
+      fillValid();
       authenticationService.isUserLoggedIn.and.returnValue(false);
       fixture.destroy();
       expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136, 'IND-001');
@@ -1063,6 +1096,7 @@ describe('ManualIndicatorModalComponent', () => {
 
     it('should not release a code a second time after a discard', () => {
       create();
+      fillValid();
       component.discard();
       authenticationService.isUserLoggedIn.and.returnValue(false);
       fixture.destroy();

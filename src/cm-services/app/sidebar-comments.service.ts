@@ -3,7 +3,7 @@ import { Inject, Injectable, signal } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj, InterQualObj } from 'src/cm-model/sidebarComments';
-import { IndicatorDefinitionSidebarAction, IndicatorDefinitionSidebarDetails } from 'src/cm-model/indicator-definition';
+import { SmarTrackDefinitionSidebarAction, SmarTrackDefinitionSidebarDetails } from 'src/cm-model/smartrack-definition';
 import { Dictionary, DictTerm, HCMAssignMethByRulesRule } from 'projects/cm-midas-api';
 import { AssignmentFieldOption } from 'src/cm-model/staff-assign-method';
 
@@ -341,14 +341,14 @@ export class SidebarCommentsService {
   readonly #rescheduleReviewDraft = new Subject<RescheduleReviewSaveRequest>();
   readonly rescheduleReviewDraft$ = this.#rescheduleReviewDraft.asObservable();
 
-  readonly #showIndicatorDefinitionSidebar = new BehaviorSubject<boolean>(false);
+  readonly #showSmarTrackDefinitionSidebar = new BehaviorSubject<boolean>(false);
 
-  #indicatorDefinitionCloseBlocked = false;
+  #smartrackDefinitionCloseBlocked = false;
 
-  readonly #indicatorDefinitionDetails =new BehaviorSubject<IndicatorDefinitionSidebarDetails | null>(null);
+  readonly #smartrackDefinitionDetails = new BehaviorSubject<SmarTrackDefinitionSidebarDetails | null>(null);
 
-  readonly #indicatorDefinitionAction = new Subject<IndicatorDefinitionSidebarAction>();
-  readonly indicatorDefinitionAction$ = this.#indicatorDefinitionAction.asObservable();
+  readonly #smartrackDefinitionAction = new Subject<SmarTrackDefinitionSidebarAction>();
+  readonly smartrackDefinitionAction$ = this.#smartrackDefinitionAction.asObservable();
 
   readonly #assignmentRuleAdd = new Subject<void>();
   readonly assignmentRuleAdd$ = this.#assignmentRuleAdd.asObservable();
@@ -681,35 +681,35 @@ export class SidebarCommentsService {
     this.#rescheduleReviewDraft.next(draft);
   }
 
-  getIndicatorDefinitionSidebarStatus(): Observable<boolean> {
-    return this.#showIndicatorDefinitionSidebar.asObservable();
+  getSmarTrackDefinitionSidebarStatus(): Observable<boolean> {
+    return this.#showSmarTrackDefinitionSidebar.asObservable();
   }
 
-  setIndicatorDefinitionSidebarStatus(state: boolean): void {
-    this.#showIndicatorDefinitionSidebar.next(state);
+  setSmarTrackDefinitionSidebarStatus(state: boolean): void {
+    this.#showSmarTrackDefinitionSidebar.next(state);
   }
 
-  getIndicatorDefinitionDetails(): Observable<IndicatorDefinitionSidebarDetails | null> {
-    return this.#indicatorDefinitionDetails.asObservable();
+  getSmarTrackDefinitionDetails(): Observable<SmarTrackDefinitionSidebarDetails | null> {
+    return this.#smartrackDefinitionDetails.asObservable();
   }
 
   /** True while the Indicator Definition Settings panel is open with an error showing. Lets callers outside the
    * editor (the header's Favorites/Notifications toggler) refuse to swap the panel away, the same way the
    * panel's own close is refused. */
-  isIndicatorDefinitionSettingsBlocked(): boolean {
-    return this.#showIndicatorDefinitionSidebar.value && this.#indicatorDefinitionCloseBlocked;
+  isSmarTrackDefinitionSettingsBlocked(): boolean {
+    return this.#showSmarTrackDefinitionSidebar.value && this.#smartrackDefinitionCloseBlocked;
   }
 
-  setIndicatorDefinitionCloseBlocked(blocked: boolean): void {
-    this.#indicatorDefinitionCloseBlocked = blocked;
+  setSmarTrackDefinitionCloseBlocked(blocked: boolean): void {
+    this.#smartrackDefinitionCloseBlocked = blocked;
   }
 
-  setIndicatorDefinitionDetails(details: IndicatorDefinitionSidebarDetails | null): void {
-    this.#indicatorDefinitionDetails.next(details);
+  setSmarTrackDefinitionDetails(details: SmarTrackDefinitionSidebarDetails | null): void {
+    this.#smartrackDefinitionDetails.next(details);
   }
 
-  requestIndicatorDefinitionAction(action: IndicatorDefinitionSidebarAction): void {
-    this.#indicatorDefinitionAction.next(action);
+  requestSmarTrackDefinitionAction(action: SmarTrackDefinitionSidebarAction): void {
+    this.#smartrackDefinitionAction.next(action);
   }
 
 
