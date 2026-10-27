@@ -421,7 +421,13 @@
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-recentpatient let-columns>
-            <tr [pSelectableRow]="recentpatient">
+            @let recentDisabled = isRecentRowDisabled(recentpatient);
+            <tr
+              [pSelectableRow]="recentpatient"
+              [pSelectableRowDisabled]="recentDisabled"
+              [ngClass]="{ disabledrow: recentDisabled }"
+              [attr.title]="recentDisabled ? 'Already selected' : null"
+            >
               <td [ngClass]="'patient-table-data patient-table-data-fix-size-name'">
                 <span
                   [ngClass]="recentpatient.Name === '<Blocked>' ? 'private' : ''"
@@ -532,7 +538,13 @@
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-patient let-columns>
-            <tr [pSelectableRow]="patient">
+            @let patientDisabled = isPatientRowDisabled(patient);
+            <tr
+              [pSelectableRow]="patient"
+              [pSelectableRowDisabled]="patientDisabled"
+              [ngClass]="{ disabledrow: patientDisabled }"
+              [attr.title]="patientDisabled ? 'Already selected' : null"
+            >
               <td [ngClass]="'d-flex align-items-center'">
                 <span class="dot" [hidden]="patient.HasEncounter === 0 || this.blockEncDisForPat"></span>
                 <span
@@ -669,7 +681,13 @@
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-encounter let-columns>
-              <tr [pSelectableRow]="encounter" [ngClass]="{ disabledrow: !this.isEncounterSelectionEnabled }">
+              @let encounterDisabled = isEncounterRowDisabled(encounter);
+              <tr
+                [pSelectableRow]="encounter"
+                [pSelectableRowDisabled]="encounterDisabled"
+                [ngClass]="{ disabledrow: !this.isEncounterSelectionEnabled || encounterDisabled }"
+                [attr.title]="encounterDisabled ? 'Already selected' : null"
+              >
                 <td [ngClass]="'encounter-table-data'">
                   <span
                     [ngClass]="encounter.StartDate === '<Blocked>' ? 'private' : ''"

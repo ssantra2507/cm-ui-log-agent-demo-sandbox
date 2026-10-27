@@ -381,7 +381,10 @@ export class ReportSelectionCriteriaComponent {
       host: this.lookupHost(),
       allowNonPatient: true,
     });
-    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      { cmFunction, disabledSelections: this.groupSelectedEpisodes() },
+      'patient-lookup-modal'
+    );
 
     this.lookupFieldActive = '__group__';
     const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
@@ -447,7 +450,10 @@ export class ReportSelectionCriteriaComponent {
       allowNonPatient: true,
     });
     this.lookupFieldActive = '__episode__';
-    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      { cmFunction, disabledSelections: this.selectedEpisodes() },
+      'patient-lookup-modal'
+    );
     const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
     // Resets the guard once the modal we opened (not any other lookup's modal) closes.

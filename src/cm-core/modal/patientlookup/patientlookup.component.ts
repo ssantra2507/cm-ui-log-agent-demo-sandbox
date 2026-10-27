@@ -167,6 +167,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   episodeOID = 0;
   /** enteringPatientOID is the already selected patient */
   enteringPatientOID: number;
+  /** disabledSelections are entries the caller already holds (e.g. report episode lists); matching rows can't be selected. */
+  disabledSelections: { patientOID: number; encounterOID?: number }[] = [];
   /** selected non-patient name is used for opening pages using this variable */
   nonpatientName = '';
   /** nonPatientDictionary is the dictionary to use for the non-patient lookup.  This changes based on function. */
@@ -3200,5 +3202,30 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   isPatientLevel(): boolean {
     return this.cmFunction.LookupOptions?.FormLevel === 'Patient' || this.formLevel === 'Patient';
+  }
+
+  /** isRecentRowDisabled - the recent patient (patient level) or encounter is already in disabledSelections. */
+  public isRecentRowDisabled(recent: RecentPatient): boolean {
+    return this.isAlreadySelected(recent?.PatOID, this.isPatientLevel() ? undefined : recent?.EncOID);
+  }
+
+  /** isPatientRowDisabled - the patient is already in disabledSelections (patient-level lookups only). */
+  public isPatientRowDisabled(patient: PatLUResultsPatient): boolean {
+    return this.isPatientLevel() && this.isAlreadySelected(patient?.OID);
+  }
+
+  /** isEncounterRowDisabled - the selected patient's encounter is already in disabledSelections. */
+  public isEncounterRowDisabled(encounter: PatLUResultsEncounter): boolean {
+    return !this.isPatientLevel() && this.isAlreadySelected(this.selectedPatient?.OID, encounter?.OID);
+  }
+
+  /** Episode-level lookups stay selectable: an encounter can hold several episodes. */
+  private isAlreadySelected(patientOID: number, encounterOID?: number): boolean {
+    if (!this.disabledSelections?.length || !patientOID || this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+      return false;
+    }
+    return this.disabledSelections.some(
+      (s) => s.patientOID === patientOID && (encounterOID === undefined || (s.encounterOID ?? 0) === (encounterOID ?? 0))
+    );
   }
 }
