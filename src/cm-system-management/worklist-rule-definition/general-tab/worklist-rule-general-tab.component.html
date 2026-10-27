@@ -7,12 +7,12 @@
       @for (option of matrix().monitorOptions; track option.key) {
         <div class="mirror-sympl-radio-group align-items-center">
           <input
+            #monitorRadio
             type="radio"
             name="wrd-monitor"
             [id]="'wrd-monitor-' + option.key"
             [value]="option.key"
             [checked]="monitor() === option.key"
-            [class.radio-invalid]="!!errors().Monitor"
             [disabled]="readOnly()"
             [attr.data-testid]="testIds.monitor + '-' + option.key"
             (change)="onMonitor(option.key)"
@@ -52,17 +52,6 @@
             </div>
             @if (errors().Module; as err) {
               <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.moduleError">{{ err }}</div>
-            }
-            @if (matrix().indicatorDetailsVisible) {
-              <!-- Legacy right-click "Indicator Inquiry" (L2401-2427) → the shared cm-app-indicatordetails modal. -->
-              <sympl-tertiary-button
-                size="sm"
-                type="button"
-                text="Indicator details"
-                icon="si-info"
-                [attr.data-testid]="testIds.indicatorDetails"
-                (click)="indicatorDetailsRequested.emit()"
-              ></sympl-tertiary-button>
             }
           </div>
         }

@@ -320,4 +320,91 @@ describe('StConditionBlockComponent', () => {
       expect(draft()).toBeTruthy();
     });
   });
+
+  describe('date values', () => {
+    const dates = (): string[] => component.selectedValues.map((v) => v.text);
+    const type = (value: string): void => {
+      component.dateDraft.setValue(value);
+      fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+    };
+    const dateErrorText = (): string =>
+      (fixture.nativeElement.querySelector(`[data-testid="${StConditionBlockTestIds.error}-0-date"]`)?.textContent ?? '').trim();
+
+    beforeEach(() => create(dateRow()));
+
+    it('adds a complete valid date to the table and clears the box', () => {
+      type('05/12/2024');
+      expect(dates()).toEqual(['05/12/2024']);
+      expect(component.dateDraft.value).toBe('');
+      expect(component.dateDraftError).toBe('');
+      expect(dateErrorText()).toBe('');
+    });
+
+    it('accepts 01/01/1800, the legacy minimum', () => {
+      type('01/01/1800');
+      expect(dates()).toEqual(['01/01/1800']);
+      expect(component.dateDraftError).toBe('');
+    });
+
+    it('does not act on a date that is still being typed', () => {
+      type('05/12/20');
+      expect(dates()).toEqual([]);
+      expect(component.dateDraftError).toBe('');
+    });
+
+    it('checks and keeps only the date part of a value with a time after it', () => {
+      type('05/12/2024 10:30');
+      expect(dates()).toEqual(['05/12/2024']);
+      expect(component.dateDraftError).toBe('');
+    });
+
+    it('rejects a pre-1800 date even with a time after it', () => {
+      type('01/01/1700 10:30');
+      expect(dates()).toEqual([]);
+      expect(component.dateDraftError).toBe('Invalid date');
+    });
+
+    // 0018 / 0050 would pass dateSyntaxValidator alone, which reads a year under 100 as 20xx
+    ['12/31/1799', '01/01/1700', '01/01/0018', '01/01/0050', '01/01/0005', '13/01/2020', '02/30/2021', '00/10/2020'].forEach((value) => {
+      it(`rejects ${value}: kept in the box with "Invalid date", not added`, () => {
+        type(value);
+        expect(dates()).toEqual([]);
+        expect(component.dateDraft.value).toBe(value);
+        expect(component.dateDraftError).toBe('Invalid date');
+        expect(dateErrorText()).toBe('Invalid date');
+      });
+    });
+
+    it('rejects a year after 2699 with the year message', () => {
+      type('01/01/2700');
+      expect(dates()).toEqual([]);
+      expect(component.dateDraftError).toBe('Must be before 2700');
+      expect(dateErrorText()).toBe('Must be before 2700');
+    });
+
+    it('clears the error once the date is corrected', () => {
+      type('02/30/2021');
+      expect(component.dateDraftError).toBe('Invalid date');
+      type('02/28/2021');
+      expect(component.dateDraftError).toBe('');
+      expect(dateErrorText()).toBe('');
+      expect(dates()).toEqual(['02/28/2021']);
+    });
+
+    it('accepts 02/29 only in a leap year', () => {
+      type('02/29/2023');
+      expect(dates()).toEqual([]);
+      expect(component.dateDraftError).toBe('Invalid date');
+      type('02/29/2024');
+      expect(dates()).toEqual(['02/29/2024']);
+    });
+
+    it('adds nothing while read-only', () => {
+      component.readOnly = true;
+      type('01/01/1700');
+      expect(dates()).toEqual([]);
+      expect(component.dateDraftError).toBe('');
+    });
+  });
 });
