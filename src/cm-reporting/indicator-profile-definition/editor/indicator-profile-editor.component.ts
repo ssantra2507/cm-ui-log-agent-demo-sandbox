@@ -993,12 +993,6 @@ export class IndicatorProfileEditorComponent
     }
   }
 
-  /** Drag-reorder (`D-26`): PrimeNG reordered the controls array in place — recompute the array's value. */
-  protected onIndicatorsReordered(): void {
-    this.indicators.updateValueAndValidity();
-    this.indicators.markAsDirty();
-  }
-
   /**
    * An indicator changed — legacy `AfterColUpdate` → `CTVModify(old, new)` (:1421): the server rebuilds the
    * session crosstab node and returns a crosstab variable that is no longer valid, which is removed here
@@ -1615,7 +1609,11 @@ export class IndicatorProfileEditorComponent
         this.confirmYesNo(
           'Duplicate name',
           'A term already exists with this name.<br><br>Proceed?',
-          () => { this.acceptedDuplicateName = name; }
+          () => { this.acceptedDuplicateName = name; },
+          () => {
+            this.theForm.get('Name')?.setValue('');
+            this.cd?.detectChanges();
+          }
         );
       },
       error: () => undefined,
@@ -2285,7 +2283,7 @@ export class IndicatorProfileEditorComponent
   }
 
   /** A Yes/No confirm. Left=No (secondary), Right=Yes (primary) per the modal button standard. */
-  private confirmYesNo(title: string, message: string, onYes: () => void): void {
+  private confirmYesNo(title: string, message: string, onYes: () => void, onNo?: () => void): void {
     this.showUserMessage(
       title,
       message,
@@ -2305,8 +2303,11 @@ export class IndicatorProfileEditorComponent
         },
       ],
       (value) => {
+        // "No" closes without recording a value, so anything but an explicit Yes counts as No.
         if (value === 'yes') {
           onYes();
+        } else {
+          onNo?.();
         }
       }
     );

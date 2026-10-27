@@ -19,27 +19,10 @@
     gap: 0.5rem;
   }
 
-  &__row {
-    cursor: pointer;
-  }
-
-  &__handle-col {
-    width: 2rem;
-    text-align: center;
-  }
-
-  /*
-   * AB#1783028: `inline-flex` with no `justify-content` sizes the handle to its icon and leaves it at the
-   * cell's natural (left) edge — vertical-align on the td centers the row's cross-axis, but this box was
-   * never centered on its own horizontal axis within the 2rem column. `width: 100%` + `justify-content:
-   * center` centers the icon on both axes, independent of row height.
-   */
-  &__handle {
-    cursor: grab;
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: center;
+  /* Indicator/label field fills the cell; the Display properties button sits right after it. */
+  &__field {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   &__skip-col {
@@ -47,14 +30,14 @@
   }
 
   /* AB#1783028: `text-align: right` pinned the remove button to the cell's right edge instead of centering
-   * it like every other column (handle-col included, now that it's centered too) — `center` matches. */
+   * it like every other column — `center` matches. */
   &__delete-col {
     width: 4rem;
     text-align: center;
     white-space: nowrap;
   }
 
-  /* Same flex-centering fix as `&__handle` above — `vertical-align: middle` on the td only centers
+  /* `vertical-align: middle` on the td only centers
    * sympl-icon-button's own margin box, not an internal top/bottom offset inside its shadow DOM. */
   &__delete-wrap {
     display: flex;
@@ -79,17 +62,6 @@
   &__indicator-cell,
   &__label-cell {
     min-width: 0;
-  }
-
-  &__indicator-cell {
-    cursor: pointer;
-  }
-
-  &__indicator-text {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   &__label-cell {
@@ -132,11 +104,10 @@
   }
 
   /*
-   * AB#1783028: the handle and delete icons never grow (unlike the indicator/skip-col cells, which can
+   * AB#1783028: the delete icon never grows (unlike the indicator/skip-col cells, which can
    * show an inline error line below the field) — top-aligning them against a row whose height is set by
    * those taller siblings stranded them near the top instead of centered on the row.
    */
-  .p-datatable-tbody > tr > td.ipd-grid__handle-col,
   .p-datatable-tbody > tr > td.ipd-grid__delete-col {
     vertical-align: middle;
   }

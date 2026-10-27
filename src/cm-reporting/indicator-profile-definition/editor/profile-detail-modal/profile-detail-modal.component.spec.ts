@@ -521,16 +521,42 @@ describe('ProfileDetailModalComponent', () => {
   });
 
   describe('rejectDuplicate', () => {
-    // No — restores the original name and clears the warning, staying in the dialog.
-    it('should clear the warning and restore the original name', () => {
+    // No — clears the Description and the warning, staying in the dialog.
+    it('should clear the warning and empty the Description', () => {
       component.name = 'Original Name';
       component.ngOnInit();
       component['form'].get('Name')?.setValue('Changed Name');
       component['duplicateWarning'].set(true);
       component['rejectDuplicate']();
       expect(component['duplicateWarning']()).toBeFalse();
-      expect(component['form'].get('Name')?.value).toBe('Original Name');
+      expect(component['form'].get('Name')?.value).toBe('');
       expect(modalRefMock.hide).not.toHaveBeenCalled();
+    });
+
+    it('should clear the Description after a duplicate is flagged on Apply and No is clicked', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      component.name = 'Original Name';
+      component.code = 'C1';
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('Taken Name');
+      component['onApply']();
+      expect(component['duplicateWarning']()).toBeTrue();
+      component['rejectDuplicate']();
+      expect(component['form'].get('Name')?.value).toBe('');
+      expect(component.result).toBeNull();
+    });
+
+    it('should block Apply with Required once the Description was cleared by No', () => {
+      component.code = 'C1';
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('Taken Name');
+      component['duplicateWarning'].set(true);
+      component['rejectDuplicate']();
+      component['onApply']();
+      expect(component.result).toBeNull();
+      expect(modalRefMock.hide).not.toHaveBeenCalled();
+      expect(component['showError']('Name')).toBeTruthy();
+      expect(component['errorText']('Name', '')).toBe('Required');
     });
   });
 
