@@ -398,6 +398,8 @@ export class DocumentDefinitionEditorComponent
   readonly canOpenFileStructureExplorer = signal(false);
   readonly canRename = signal(false);
   readonly canSchedule = signal(false);
+  /** Legacy `ProcessUserAccess` gates Export on `RTKE` (`ReporTrack.vb:8893-8899`) — AB#1787845. */
+  readonly canExport = signal(false);
 
   readonly hasSources = computed(() => this.sources().length > 0);
   readonly visibility = computed(() => documentTypeVisibility(this.documentStyle()));
@@ -513,6 +515,9 @@ export class DocumentDefinitionEditorComponent
     this.canRename.set(has(MidasFunctions.RTKR));
     // Q-10: schedule-report enforces no RSMAI itself (schedule-report.component.ts), so the button is gated here (`ReporTrack.vb:8542`).
     this.canSchedule.set(has(MidasFunctions.RSMAI));
+    // AB#1787845: Export ▾ is an `RTKE` action, as the list screen already resolves
+    // (`report-document-definition.component.ts`) — without it the button must not render at all.
+    this.canExport.set(has(MidasFunctions.RTKE));
 
     this.theForm.controls.Name.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -2474,6 +2479,12 @@ export class DocumentDefinitionEditorComponent
   /** Field guard → no-criteria warning → prompts (U-8) → D7 in the document viewer. */
   async requestGenerate(kind: 'View' | 'Word' | 'Pdf'): Promise<void> {
     if (this.outputDisabled()) {
+      return;
+    }
+    // AB#1787845 — Word/Pdf are the Export ▾ outputs and need `RTKE`; `View` is Generate ▾ under the
+    // form's own `RPTRK`. The guard stands on its own so a restored pill or a programmatic call can
+    // never reach the generate path once the button is hidden.
+    if (kind !== 'View' && !this.canExport()) {
       return;
     }
     // Sync against the live document first: fields deleted directly in the DevExpress editor are never
