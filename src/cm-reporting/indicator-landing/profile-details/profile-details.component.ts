@@ -65,7 +65,13 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DrilldownContext } from 'src/cm-model/indicator-drilldown';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
-import { decodeLegacyColor, parseFontSize, parseFontStyle } from '../../indicator-profile-definition/editor/indicator-profile-format';
+import type { Worksheet } from 'exceljs';
+import {
+  DEFAULT_FONT_NAME,
+  decodeLegacyColor,
+  parseFontSize,
+  parseFontStyle,
+} from '../../indicator-profile-definition/editor/indicator-profile-format';
 
 @Component({
   selector: 'cm-app-profile-details',
@@ -1329,23 +1335,49 @@ export class ProfileDetailsComponent
       headerRow[col.Label] = col.Label;
     });
 
-    const dataRows = rows
-      .filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow)
-      .map((row) => {
-        const obj: Record<string, string> = { Indicator: row.indicator };
-        if (this.showFacilityColumn()) {
-          obj.Facility = row.facility || '';
-        }
-        if (this.showBenchMark()) {
-          obj['Bench Mark'] = row.benchMark || '';
-        }
-        columns.forEach((col) => {
-          obj[col.Label] = row.values[col.Label] || '';
-        });
-        return obj;
+    const exportableRows = rows.filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow);
+    const dataRows = exportableRows.map((row) => {
+      const obj: Record<string, string> = { Indicator: row.indicator };
+      if (this.showFacilityColumn()) {
+        obj.Facility = row.facility || '';
+      }
+      if (this.showBenchMark()) {
+        obj['Bench Mark'] = row.benchMark || '';
+      }
+      columns.forEach((col) => {
+        obj[col.Label] = row.values[col.Label] || '';
       });
+      return obj;
+    });
 
-    Utilities.exportToExcelFile([headerRow, ...dataRows], this.profileTitle() || 'Profile');
+    Utilities.exportToExcelFile([headerRow, ...dataRows], this.profileTitle() || 'Profile', [], (worksheet) =>
+      this.applyExcelRowFormatting(worksheet as Worksheet, exportableRows)
+    );
+  }
+
+  /**
+   * Mirrors each row's on-screen formatting (`getRowStyle`, same Color/FontName/FontStyle/FontSize legacy
+   * columns) onto the exported workbook — legacy's Export to Excel carries the indicator's Display
+   * Properties through, so a row customized there keeps its look in the spreadsheet (AB#1785968 follow-up).
+   * ExcelJS font size is already in points, so unlike the on-screen CSS px conversion, `parseFontSize` is
+   * used directly. Row 1 is the header; data rows start at ExcelJS's 1-based row 2.
+   */
+  private applyExcelRowFormatting(worksheet: Worksheet, exportableRows: ProfileTableRow[]): void {
+    exportableRows.forEach((row, index) => {
+      const flags = parseFontStyle(row.fontStyle);
+      const argb = `FF${decodeLegacyColor(row.color).replace('#', '').toUpperCase()}`;
+      worksheet.getRow(index + 2).eachCell((cell) => {
+        cell.font = {
+          name: row.fontName || DEFAULT_FONT_NAME,
+          size: parseFontSize(row.fontSize),
+          bold: flags.has('Bold'),
+          italic: flags.has('Italic'),
+          underline: flags.has('Underline'),
+          strike: flags.has('Strikeout'),
+          color: { argb },
+        };
+      });
+    });
   }
 
   copyAsText(): void {
