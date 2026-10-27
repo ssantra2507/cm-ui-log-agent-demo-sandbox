@@ -95,15 +95,21 @@
     @if (isMrs || previousValue === 'Selected') {
     <div class="col-md-12 border-rounded multiline-frame mt-2">
       <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} </label>
+      @if (dictionaryUnresolved) {
+      <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.dictionaryUnresolved">
+        {{ dictionaryUnresolvedMessage }}
+      </span>
+      } @else {
       <cm-dictionarymultr
         [dictionary]="dictionaryToSearch"
-        lookuptitle="Focus-Subcriteria"
+        [lookuptitle]="subCriteriaLookupTitle"
         fgName="SubCriteria"
         [templateItem]="SubCriteriaWithTemplate"
         [parentArray]="subCriteria"
         (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
         [attr.data-testid]="testIds.cmDictionarymultr"
       ></cm-dictionarymultr>
+      }
       <div>
         @if (definitionGridData?.get('SubCriteria')?.invalid) {
         <span class="d-block hasTexError text-invalid">
@@ -114,6 +120,11 @@
     </div>
     } @if (!isMrs && previousValue === 'BeginEnd') {
     <div class="col-md-12 mt-2 multiline-beginend">
+      @if (dictionaryUnresolved) {
+      <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.dictionaryUnresolved2">
+        {{ dictionaryUnresolvedMessage }}
+      </span>
+      } @else {
       <div class="p-2">
         <div class="row">
           <div class="col-md-6 pl-0">
@@ -121,7 +132,7 @@
               <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} Begin With</label>
               <cm-dictionarymultr
                 [dictionary]="dictionaryToSearch"
-                lookuptitle="Focus-Subcriteria"
+                [lookuptitle]="subCriteriaLookupTitle"
                 fgName="SubCriteriaBeginWith"
                 [templateItem]="subCriteriaBeginWithTemplate"
                 [parentArray]="subCriteriaBeginWith"
@@ -142,7 +153,7 @@
               <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} End With</label>
               <cm-dictionarymultr
                 [dictionary]="dictionaryToSearch"
-                lookuptitle="Focus-Subcriteria"
+                [lookuptitle]="subCriteriaLookupTitle"
                 fgName="SubCriteriaEndWith"
                 [templateItem]="subCriteriaEndWithTemplate"
                 [parentArray]="subCriteriaEndWith"
@@ -161,6 +172,7 @@
           </div>
         </div>
       </div>
+      }
     </div>
     }
   </form>

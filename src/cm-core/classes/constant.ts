@@ -238,6 +238,8 @@ export class warningMessages {
   static savedFieldMemberOfStart = 'A saved Field Name cannot be added to a ';
   static savedFieldMemberOfEnd = ' Response Type.';
   static selectTermChange = 'If you change the Terms Radio Button value, current Subcriteria data will be deleted.';
+  static subCriteriaDictionaryUnresolved =
+    'The Subcriteria terms for this dictionary cannot be looked up. Select the dictionary again to retry.';
   static PatientExplorerWarningMessage =
     'No more than three fields may be saved as Patient Explorer <br/> display fields. Only the following will be saved:';
   static ProviderExplorerWarningMessage =
