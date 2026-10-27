@@ -143,6 +143,12 @@ export class ScheduledReportService {
     private toastService: ToastNotificationService
   ) {}
 
+  releaseLock(lockID: number): void {
+    if (lockID > 0) {
+      this.lockingService.removeLock(lockID);
+    }
+  }
+
   /**
    * Server's UTC offset in hours (from Caché), fetched once and cached.
    * Emits null when the offset can't be resolved (falls back to no conversion).
@@ -300,11 +306,21 @@ export class ScheduledReportService {
       MailAlert: mailAlert,
       GroupReportNames: { Strings: request.groupReportNames ?? [] },
       SessionId: this.commonPropertiesService.getMidasUser()?.SessionID ?? 0,
-      Params: request.params ?? [],
+      Params: (request.params ?? []).map((p) => this.stripDictTermCode(p)),
       ...(request.returnType !== undefined ? { ReturnType: request.returnType } : {}),
     };
 
     return this.scheduleReportingService.reportRecurrenceSet(body) as Observable<number>;
+  }
+
+  private stripDictTermCode(param: SchedReportParams): SchedReportParams {
+    return {
+      ...param,
+      Answers: (param.Answers ?? []).map((a) => ({
+        ...a,
+        Values: (a.Values ?? []).map(({ OID, Name }) => ({ OID, Name })),
+      })),
+    };
   }
 
   /**
@@ -401,11 +417,13 @@ export class ScheduledReportService {
     mode: RecurrenceScopeMode;
     recurrencePattern: RecurrencePatternDefn;
     recipientList: RecipientDetail[];
+    lockID: number;
   } | null> {
     return new Observable<{
       mode: RecurrenceScopeMode;
       recurrencePattern: RecurrencePatternDefn;
       recipientList: RecipientDetail[];
+      lockID: number;
     } | null>((observer) => {
       this.scheduleReportingService.schedReportGet(oid, true).subscribe({
         next: (report: SchedReport) => {
@@ -453,8 +471,10 @@ export class ScheduledReportService {
             return;
           }
 
+          // schedReportGet returns MailAlert as a boolean on SchedReport (not typed in the model)
+          const mailAlert = (report as unknown as { MailAlert?: boolean }).MailAlert ?? false;
           const recipientList: RecipientDetail[] = report?.Recipient
-            ? [{ Recipient: report.Recipient, MailAlert: false }]
+            ? [{ Recipient: report.Recipient, MailAlert: mailAlert }]
             : [];
           const recurrencePatternOID = report?.RecurrencePatternOID;
           if (!recurrencePatternOID) {
@@ -473,7 +493,7 @@ export class ScheduledReportService {
               const isOneTime = occurrences === 1 || (occurrences === 0 && !hasEndDate);
 
               if (isOneTime) {
-                observer.next({ mode: 'this-occurrence', recurrencePattern, recipientList });
+                observer.next({ mode: 'this-occurrence', recurrencePattern, recipientList, lockID });
                 observer.complete();
                 return;
               }
@@ -500,7 +520,7 @@ export class ScheduledReportService {
               const sub = modalRef.content?.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
                 sub?.unsubscribe();
                 completed = true;
-                observer.next({ mode, recurrencePattern, recipientList });
+                observer.next({ mode, recurrencePattern, recipientList, lockID });
                 observer.complete();
               });
 
@@ -509,6 +529,9 @@ export class ScheduledReportService {
                 sub?.unsubscribe();
                 if (!completed) {
                   completed = true;
+                  if (lockID > 0) {
+                    this.lockingService.removeLock(lockID);
+                  }
                   observer.next(null);
                   observer.complete();
                 }
@@ -526,6 +549,35 @@ export class ScheduledReportService {
         },
       });
     });
+  }
+
+  /**
+   * Resolves whether a scheduled report has future/recurring occurrences, using the same
+   * ReportRecurrenceGet lookup and one-time test that gates the edit scope modal in
+   * initiateEditFlow. Emits true when the report is a recurring series (future occurrences
+   * exist), false when it is a one-time report or the pattern cannot be resolved.
+   *
+   * Used to decide whether the recipient-selection modal should surface the
+   * "Unselected recipients will be overridden" note — it is only meaningful when
+   * editing a recurring series.
+   */
+  hasFutureOccurrences(recurrencePatternOID: string | number | null | undefined): Observable<boolean> {
+    const patternOID = Number(recurrencePatternOID) || 0;
+    if (!patternOID) {
+      return of(false);
+    }
+    return (this.scheduleReportingService.reportRecurrenceGet(patternOID) as Observable<RecurrencePatternDefn>).pipe(
+      map((recurrencePattern: RecurrencePatternDefn) => {
+        const occurrences = recurrencePattern?.EndAfterOccurences ?? 0;
+        const hasEndDate = !!recurrencePattern?.EndDate;
+        const isOneTime = occurrences === 1 || (occurrences === 0 && !hasEndDate);
+        return !isOneTime;
+      }),
+      catchError((err: unknown) => {
+        console.error('Failed to fetch recurrence pattern:', err);
+        return of(false);
+      })
+    );
   }
 
   /* Fetch the future occurrences for a scheduled report (legacy SchedReportsInFuture).
@@ -587,6 +639,7 @@ export class ScheduledReportService {
       // call or its response is altered.
       const lookups = selectedOids.map((oid) =>
         this.getSchedReportsInFuture(this.toSchedReportPayload(report, oid)).pipe(
+          map((future) => this.filterFutureToSelectedRecipient(future, oid)),
           catchError((err: unknown) => {
             console.error('Failed to fetch future occurrences:', err);
             return of([] as SchedReport[]);
@@ -848,6 +901,75 @@ export class ScheduledReportService {
         observer.complete();
       },
     });
+  }
+
+  /**
+   * Build the delete-success toast body. Wording varies by scope (single scheduled occurrence vs
+   * all future occurrences) and by recipient count (singular vs plural), per the delete-toast spec.
+   *
+   * Not currently wired into deleteSchedReports' own toasts (that flow keeps its existing
+   * message/title format below), but kept as public API: report-table.component.spec.ts's
+   * ScheduledReportService spy already declares it, so it must exist on this class.
+   */
+  buildDeleteSuccessMessage(reportName: string, isAllFuture: boolean, recipientCount: number): string {
+    const plural = recipientCount > 1;
+    if (isAllFuture) {
+      return plural
+        ? `All future occurrences of the scheduled report "${reportName}" were deleted successfully for the selected recipients.`
+        : `All future occurrences of the scheduled report "${reportName}" deleted successfully for the selected recipient.`;
+    }
+    return plural
+      ? `Scheduled occurrence of report "${reportName}" was deleted successfully for the selected recipients.`
+      : `Scheduled occurrence of report "${reportName}" deleted successfully for the selected recipient.`;
+  }
+
+  /**
+   * Build the delete-failed toast body. Failed recipient names are semicolon-separated,
+   * e.g. `Could not delete the report Audit log for Sharma, Shivani; M, Manoj. Please try again`.
+   */
+  buildDeleteFailedMessage(reportName: string, failedRecipients: string[]): string {
+    const names = failedRecipients.filter(Boolean).join('; ');
+    return names
+      ? `Could not delete the report ${reportName} for ${names}. Please try again`
+      : `Could not delete the report ${reportName}. Please try again`;
+  }
+
+  /**
+   * Restrict a schedReportsInFuture response to the recipient that owns `selectedOid`.
+   *
+   * schedReportsInFuture returns the future occurrences of the whole recurrence series — every
+   * recipient's occurrences, not just the queried one. The selected OID always appears as one of
+   * the returned records; its Recipient.OID identifies the target recipient. We keep only the
+   * occurrences belonging to that recipient so the all-future delete deletes just their series,
+   * leaving the other recipients' future occurrences intact.
+   *
+   * Fallbacks are deliberately biased AWAY from bulk deletion: we never return the full
+   * unfiltered list once the response is known to span multiple recipients, because that is
+   * exactly the original over-delete bug. Concretely:
+   *   - 0 or 1 distinct Recipient.OID → single-recipient series (or a shape without recipient
+   *     info) → nothing to disambiguate → return the list unchanged. This preserves the working
+   *     single-recipient all-future delete even when the API omits Recipient.OID.
+   *   - multiple recipients + the selected OID's recipient is identifiable → keep only that
+   *     recipient's occurrences (the fix).
+   *   - multiple recipients but the selection can't be mapped to a recipient → keep only the
+   *     explicitly selected occurrence, so a shape we don't recognise degrades to "this
+   *     occurrence" rather than deleting every recipient's series.
+   */
+  private filterFutureToSelectedRecipient(future: SchedReport[], selectedOid: string): SchedReport[] {
+    const distinctRecipientOids = new Set(
+      future.map((f) => f.Recipient?.OID).filter((oid): oid is number => oid !== undefined && oid !== null)
+    );
+    // Single recipient (or no recipient info at all) → nothing to isolate.
+    if (distinctRecipientOids.size <= 1) {
+      return future;
+    }
+
+    const recipientOid = future.find((f) => f.OID === selectedOid)?.Recipient?.OID;
+    if (recipientOid === undefined || recipientOid === null) {
+      // Multi-recipient response but the selection can't be mapped — never bulk-delete everyone.
+      return future.filter((f) => f.OID === selectedOid);
+    }
+    return future.filter((f) => f.Recipient?.OID === recipientOid);
   }
 
   /** Build the SchedReport payload describing a row/instance — the input to schedReportsInFuture. */

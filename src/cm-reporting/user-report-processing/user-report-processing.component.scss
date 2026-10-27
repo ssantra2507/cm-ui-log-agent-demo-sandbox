@@ -1,11 +1,26 @@
+// Grid overlay instead of position:relative — position:relative on this
+// wrapper made it the offsetParent for the "Choose a report" dropdown's
+// floating-ui callout, which threw off flip()'s downward-space calculation
+// and made the menu open upward. Grid item stacking achieves the same
+// top-right overlay without becoming a positioned ancestor.
 .tabs-with-help {
-  position: relative;
-}
+  display: grid;
 
-.help-action {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
+  > form,
+  > .help-action {
+    grid-area: 1 / 1;
+  }
+  > form {
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  > .help-action {
+    justify-self: end;
+    align-self: start;
+    margin: 1rem;
+    z-index: 1;
+  }
 }
 
 .form-background {
