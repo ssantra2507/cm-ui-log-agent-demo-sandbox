@@ -45,6 +45,8 @@ export interface StElapsedDraft {
   /** The condition's field OID, so a stale draft is never applied to a different condition. */
   oid: number;
   entry: StValueEntry;
+  /** The draft row's touched / dirty fields, so their inline errors come back with the pill. */
+  touched?: string[];
 }
 
 export interface StLeafData {

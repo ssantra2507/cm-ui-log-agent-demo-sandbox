@@ -10,6 +10,7 @@ import { ToastrService } from 'ngx-toastr';
 import { BehaviorSubject, EMPTY, firstValueFrom, of, Subject, throwError } from 'rxjs';
 
 import { MidasFunctions, SmarTrackRules } from 'projects/cm-midas-api';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SMARTRACK_CONDITION_SOURCE } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-source';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -400,6 +401,112 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
     });
   });
 
+  describe('pill restore: active tab', () => {
+    const restore = (activeTab: string, submittedInvalid: boolean, invalidTabs: string[]): void => {
+      init();
+      const stored = { ...c().getDataToStore(), activeTab, selectedTab: activeTab };
+      init();
+      c().submittedInvalid = submittedInvalid;
+      c().invalidTabAndFields = new Map(invalidTabs.map((tab) => [tab, new Set(['Monitor'])]));
+      c().assignDataFromStorage(stored);
+    };
+
+    it('lands on the tab it was left on', () => {
+      restore('Assignee', false, []);
+      expect(c().activeTab()).toBe('Assignee');
+      expect(c().restoredTab).toBe('Assignee');
+    });
+
+    it('lands on the tab with errors when it was left on a valid tab after a blocked Save', () => {
+      restore('Assignee', true, ['General']);
+      expect(c().activeTab()).toBe('General');
+      expect(c().selectedTab).toBe('General');
+      expect(c().restoredTab).toBeNull();
+    });
+
+    it('selects the Assignee tab when only it has errors', () => {
+      restore('General', true, ['Assignee']);
+      expect(c().activeTab()).toBe('Assignee');
+      expect(c().restoredTab).toBe('Assignee');
+    });
+
+    it('stays on the tab it was left on when that tab has errors too', () => {
+      restore('Assignee', true, ['General', 'Assignee']);
+      expect(c().activeTab()).toBe('Assignee');
+    });
+  });
+
+  describe('pill restore: errors already shown stay shown', () => {
+    const switchPill = (): void => {
+      const stored = c().getDataToStore();
+      init();
+      c().assignDataFromStorage(stored);
+    };
+
+    it('keeps a duplicate Name error on a header that was never confirmed', async () => {
+      init();
+      api.isNameDuplicate.and.returnValue(of(true));
+      h('Name').setValue('Falls');
+      c().onNameBlur();
+      expect(c().headerErrors().Name).toBe(WRD_MESSAGES.nameDuplicateBlock);
+      switchPill();
+      expect(c().headerConfirmed()).toBeFalse();
+      expect(c().headerErrors().Name).toBe(WRD_MESSAGES.nameDuplicateBlock);
+    });
+
+    it('keeps the header errors of a blocked Save on a header that was never confirmed', async () => {
+      init();
+      api.isNameDuplicate.and.returnValue(of(true));
+      h('Name').setValue('Falls');
+      await c().runSave(false);
+      h('Name').markAsUntouched();
+      expect(c().headerErrors().Name).toBe(WRD_MESSAGES.nameDuplicateBlock);
+      switchPill();
+      expect(c().headerSubmitted).toBeTrue();
+      expect(c().headerErrors().Name).toBe(WRD_MESSAGES.nameDuplicateBlock);
+    });
+
+    it('keeps the touched state of General, Settings and recipient-row fields', () => {
+      validWorklist();
+      g('ElapsedTime').markAsTouched();
+      s('Notes').markAsTouched();
+      c().recipients.push(newRecipientRow());
+      c().recipients.at(0).get('Recipient').markAsTouched();
+      switchPill();
+      expect(g('ElapsedTime').touched).toBeTrue();
+      expect(s('Notes').touched).toBeTrue();
+      expect(c().recipients.at(0).get('Recipient').touched).toBeTrue();
+      expect(c().recipients.at(0).get('EmailOption').touched).toBeFalse();
+      expect(g('Module').touched).toBeFalse();
+    });
+
+    it('puts the touched fields back after the base view init marks a pristine form untouched', () => {
+      validWorklist();
+      g('ElapsedTime').markAsTouched();
+      c().theForm.markAsPristine();
+      switchPill();
+      spyOn(ModuleComponent.prototype, 'ngAfterViewInit').and.callFake(function (this: any) {
+        this.theForm.markAsUntouched();
+      });
+      component.ngAfterViewInit();
+      expect(g('ElapsedTime').touched).toBeTrue();
+    });
+
+    it("stores the condition builder's touched fields and hands them back", () => {
+      validWorklist();
+      c().conditionTouchedPaths.set(['Conditions.0.Field']);
+      switchPill();
+      expect(c().conditionTouchedPaths()).toEqual(['Conditions.0.Field']);
+    });
+
+    it("drops the condition builder's touched fields when the conditions are reset by a monitor change", async () => {
+      validWorklist();
+      c().conditionTouchedPaths.set(['Conditions.0.Field']);
+      await c().onMonitorSelected('Registrant');
+      expect(c().conditionTouchedPaths()).toEqual([]);
+    });
+  });
+
   describe('header checks', () => {
     it('D-6: a duplicate Name blocks Confirm with the legacy text inline, without a prompt', (done) => {
       init();
@@ -715,6 +822,25 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(g('Module').value).toBeNull();
       expect(c().conditions()).toEqual([]);
       expect(s('AppearMoreThanOnce').value).toBeFalse();
+    });
+
+    it("clears the General tab's alert icon once the monitor left blank at a blocked Save is picked", async () => {
+      init();
+      c().invalidTabAndFields = new Map([['General', new Set(['Monitor'])]]);
+      c().bump();
+      expect(c().tabValid().General).toBeFalse();
+      await c().onMonitorSelected('Registrant');
+      expect(c().invalidTabAndFields.has('General')).toBeFalse();
+      expect(c().tabValid().General).toBeTrue();
+    });
+
+    it('keeps the General tab flagged while another of its fields is still invalid', () => {
+      init();
+      c().invalidTabAndFields = new Map([['General', new Set(['Monitor', 'Module'])]]);
+      g('Module').setErrors({ required: true });
+      g('Monitor').setValue('Registrant');
+      expect(c().invalidTabAndFields.get('General')).toEqual(new Set(['Module']));
+      expect(c().tabValid().General).toBeFalse();
     });
   });
 

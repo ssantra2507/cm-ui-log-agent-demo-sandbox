@@ -611,6 +611,12 @@ describe('SmarTrackDefinitionSidebarComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="worklist-rule-settings"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="worklist-rule-instructions"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="worklist-rule-notes"]')).not.toBeNull();
+
+    // A required Worklist setting shows the short "Required", not "<label> is required".
+    form.get('SampleRate').setValidators(Validators.required);
+    form.get('SampleRate').setValue('');
+    settings.showErrors = true;
+    expect(component.fieldError('SampleRate', 'Sample rate %')).toBe('Required');
   });
 
   it('gives the worklist Instructions and Notes the same box as the Indicator Notes', () => {

@@ -232,9 +232,18 @@ describe('SmartrackLogicTreeHost', () => {
 
     it('hands a pending draft over once', () => {
       const node = condition(leaf(elapsedRow()));
-      host.setPendingDraft(node, { ...emptyValueEntry(), days: '7' });
-      expect(host.takePendingDraft(node)?.days).toBe('7');
+      host.setPendingDraft(node, { ...emptyValueEntry(), days: '7' }, ['days']);
+      const pending = host.takePendingDraft(node);
+      expect(pending?.entry.days).toBe('7');
+      expect(pending?.touched).toEqual(['days']);
       expect(host.takePendingDraft(node)).toBeUndefined();
+    });
+
+    it("reads a draft's touched fields so they can be re-marked on restore", () => {
+      const node = condition(leaf(elapsedRow()));
+      const entry = draftOf(node, '5');
+      entry.get('days').markAsTouched();
+      expect(host.readDrafts(rootWith(node))[0]?.touched).toEqual(['days']);
     });
   });
 

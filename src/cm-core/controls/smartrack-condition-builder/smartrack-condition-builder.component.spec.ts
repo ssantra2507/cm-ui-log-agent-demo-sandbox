@@ -761,4 +761,34 @@ describe('SmartrackConditionBuilderComponent', () => {
       expect(Utilities.validationError(text)).toBe('Cannot contain ~');
     });
   });
+
+  describe('touched (pill restore)', () => {
+    it('re-marks the stored touched fields on the first tree, so their errors stay shown', async () => {
+      await create([dictRow(1, 'A'), dictRow(2, 'B')], { touched: ['Conditions.1.Field'] });
+      expect(rootConditions().at(1).get('Field').touched).toBeTrue();
+      expect(rootConditions().at(0).get('Field').touched).toBeFalse();
+      expect(component.touched()).toEqual(['Conditions.1.Field']);
+    });
+
+    it('ignores stored paths that no longer exist in the tree', async () => {
+      await create([dictRow(1, 'A')], { touched: ['Conditions.4.Field'] });
+      expect(component.touched()).toEqual([]);
+    });
+
+    it('reports a field touched on blur', async () => {
+      await create([dictRow(1, 'A')]);
+      rootConditions().at(0).get('Field').markAsTouched();
+      fixture.nativeElement.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await Promise.resolve();
+      expect(component.touched()).toEqual(['Conditions.0.Field']);
+    });
+
+    it('does not carry the touched fields over to conditions the host replaces later', async () => {
+      await create([dictRow(1, 'A')], { touched: ['Conditions.0.Field'] });
+      fixture.componentRef.setInput('conditions', [dictRow(5, 'E')]);
+      await settle();
+      expect(rootConditions().at(0).get('Field').touched).toBeFalse();
+      expect(component.touched()).toEqual([]);
+    });
+  });
 });
