@@ -53,6 +53,8 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
   let lockingService: { removeLock: jasmine.Spy };
   let lockedPrompt: jasmine.Spy;
   let sessions: Record<string, jasmine.Spy>;
+  let sidebarAction$: Subject<any>;
+  let sidebarService: Record<string, any>;
 
   const c = (): any => component as any;
   const h = (name: string) => c().headerForm.get(name);
@@ -133,6 +135,13 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       handOff: jasmine.createSpy('handOff'),
       takeHandOff: jasmine.createSpy('takeHandOff').and.returnValue(null),
     };
+    sidebarAction$ = new Subject<any>();
+    sidebarService = {
+      smartrackDefinitionAction$: sidebarAction$.asObservable(),
+      setSmarTrackDefinitionDetails: jasmine.createSpy('setSmarTrackDefinitionDetails'),
+      setSmarTrackDefinitionSidebarStatus: jasmine.createSpy('setSmarTrackDefinitionSidebarStatus'),
+      setSmarTrackDefinitionCloseBlocked: jasmine.createSpy('setSmarTrackDefinitionCloseBlocked'),
+    };
     const modalService = {
       show: jasmine.createSpy('show').and.callFake((_type: unknown, options: any) => {
         shown.push({ message: `${options?.initialState?.message ?? ''}` });
@@ -212,14 +221,7 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
         { provide: DictionaryService, useValue: dictionaryService },
         { provide: Location, useValue: { go: jasmine.createSpy('go') } },
         { provide: DocumentService, useValue: { countOfList: () => undefined } },
-        {
-          provide: SidebarCommentsService,
-          useValue: {
-            smartrackDefinitionAction$: new Subject<any>().asObservable(),
-            setSmarTrackDefinitionDetails: jasmine.createSpy('setSmarTrackDefinitionDetails'),
-            setSmarTrackDefinitionSidebarStatus: jasmine.createSpy('setSmarTrackDefinitionSidebarStatus'),
-          },
-        },
+        { provide: SidebarCommentsService, useValue: sidebarService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -727,6 +729,67 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       sub.unsubscribe();
       expect(g('Conditions').valid).toBeTrue();
       expect(events).toBeGreaterThan(0);
+    });
+  });
+
+  describe('closing Settings while it has errors', () => {
+    beforeEach(() => {
+      validWorklist();
+      s('AccessFunction').setValue(null);
+      c().openSettings();
+      expect(c().settingsInvalid()).toBeTrue();
+    });
+
+    it('closes when the errors are not yet showing', () => {
+      c().toggleSettings();
+      expect(c().settingsOpen()).toBeFalse();
+      expect(sidebarService.setSmarTrackDefinitionDetails).toHaveBeenCalledWith(null);
+    });
+
+    it('stays open and reveals the first invalid field once errors are showing', () => {
+      component.submittedInvalid = true;
+      const tick = c().settingsRevealTick;
+      c().toggleSettings();
+      expect(c().settingsOpen()).toBeTrue();
+      expect(c().settingsRevealTick).toBe(tick + 1);
+      expect(sidebarService.setSmarTrackDefinitionDetails).not.toHaveBeenCalledWith(null);
+    });
+
+    it('stays open for a format error such as a backslash in Notes, even before any save', () => {
+      s('Notes').setValue('\\');
+      expect(component.submittedInvalid).toBeFalse();
+      c().toggleSettings();
+      expect(c().settingsOpen()).toBeTrue();
+    });
+
+    it('tells the service when an error is showing, so Favorites/Notifications are blocked too', () => {
+      expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+      s('Notes').setValue('\\');
+      expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeTrue();
+      s('Notes').setValue('ok');
+      expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+      s('Notes').setValue('\\');
+      c().hideSidebar();
+      expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+    });
+
+    it('blocks the toggle, the sidebar close action and the switch to Rule summary', () => {
+      component.submittedInvalid = true;
+      c().toggleSettings();
+      expect(c().settingsOpen()).toBeTrue();
+      sidebarAction$.next({ type: 'close' });
+      expect(c().settingsOpen()).toBeTrue();
+      c().toggleSummary();
+      expect(c().settingsOpen()).toBeTrue();
+      expect(c().summaryOpen()).toBeFalse();
+    });
+
+    it('closes and switches to Rule summary once the error is fixed', () => {
+      component.submittedInvalid = true;
+      s('AccessFunction').setValue({ OID: 8, Name: 'Risk' });
+      c().toggleSummary();
+      expect(c().settingsOpen()).toBeFalse();
+      expect(c().summaryOpen()).toBeTrue();
     });
   });
 

@@ -1460,7 +1460,7 @@ export class WorklistRuleDefinitionEditorComponent
 
   protected toggleSettings(): void {
     if (this.settingsOpen()) {
-      this.hideSettings();
+      this.closeSettingsPanel();
       return;
     }
     this.openSettings();
@@ -1475,10 +1475,36 @@ export class WorklistRuleDefinitionEditorComponent
     this.showSidebar();
   }
 
+  private closeSettingsPanel(): void {
+    if (this.settingsCloseBlocked()) {
+      return;
+    }
+    this.hideSettings();
+  }
+
+  private settingsCloseBlocked(): boolean {
+    if (!this.settingsShowingError()) {
+      return false;
+    }
+    this.settingsRevealTick++;
+    this.refreshSidebar();
+    return true;
+  }
+
+  private settingsShowingError(): boolean {
+    return SETTINGS_CONTROLS.some((name) => {
+      const control = this.settingsForm?.get(name);
+      return !!control && control.enabled && !!Utilities.hasError(control, this.submittedInvalid);
+    });
+  }
+
   protected toggleSummary(): void {
     if (this.summaryOpen()) {
       this.summaryOpen.set(false);
       this.hideSidebar();
+      return;
+    }
+    if (this.settingsOpen() && this.settingsCloseBlocked()) {
       return;
     }
     this.settingsOpen.set(false);
@@ -1500,7 +1526,7 @@ export class WorklistRuleDefinitionEditorComponent
     switch (action.type) {
       case 'close':
         if (this.settingsOpen()) {
-          this.hideSettings();
+          this.closeSettingsPanel();
         } else {
           this.summaryOpen.set(false);
           this.hideSidebar();
@@ -1536,6 +1562,7 @@ export class WorklistRuleDefinitionEditorComponent
       return;
     }
     this.sidebarShown = false;
+    this.sidebarCommentService.setSmarTrackDefinitionCloseBlocked(false);
     this.sidebarCommentService.setSmarTrackDefinitionDetails(null);
     this.sidebarCommentService.setSmarTrackDefinitionSidebarStatus(false);
   }
@@ -1544,6 +1571,7 @@ export class WorklistRuleDefinitionEditorComponent
     if (!this.sidebarShown) {
       return;
     }
+    this.sidebarCommentService.setSmarTrackDefinitionCloseBlocked(this.settingsOpen() && this.settingsShowingError());
     this.sidebarCommentService.setSmarTrackDefinitionDetails(
       this.settingsOpen() ? this.settingsDetails() : this.summaryDetails()
     );
