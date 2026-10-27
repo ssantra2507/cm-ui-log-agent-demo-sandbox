@@ -769,8 +769,85 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['confirmYesNo']).toHaveBeenCalledWith(
         'Duplicate name',
         'A term already exists with this name.<br><br>Proceed?',
+        jasmine.any(Function),
         jasmine.any(Function)
       );
+    });
+
+    it('should clear the Description when No is clicked on the duplicate popup', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      spyOn<any>(component, 'confirmYesNo').and.callFake(
+        (_t: string, _m: string, _onYes: () => void, onNo: () => void) => onNo()
+      );
+      component['theForm'].get('Name')?.setValue('Taken Name');
+      component['onDescriptionBlur']();
+      expect(component['theForm'].get('Name')?.value).toBe('');
+      expect(component['acceptedDuplicateName']).not.toBe('Taken Name');
+    });
+
+    // End-to-end through confirmYesNo: the real "No" button closes with an empty value, as does the X.
+    it('should clear the Description when the popup closes with no recorded answer (No / X)', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      spyOn<any>(component, 'showUserMessage').and.callFake(
+        (_t: string, _m: string, _i: unknown, _b: unknown, cb: (v: string) => void) => cb('')
+      );
+      component['theForm'].get('Name')?.setValue('Taken Name');
+      component['onDescriptionBlur']();
+      expect(component['theForm'].get('Name')?.value).toBe('');
+      expect(component['acceptedDuplicateName']).not.toBe('Taken Name');
+    });
+
+    it('should keep the Description when the popup returns yes', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      spyOn<any>(component, 'showUserMessage').and.callFake(
+        (_t: string, _m: string, _i: unknown, _b: unknown, cb: (v: string) => void) => cb('yes')
+      );
+      component['theForm'].get('Name')?.setValue('Taken Name');
+      component['onDescriptionBlur']();
+      expect(component['theForm'].get('Name')?.value).toBe('Taken Name');
+      expect(component['acceptedDuplicateName']).toBe('Taken Name');
+    });
+
+    it('should show Required on the cleared Description once Confirm is clicked', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      spyOn<any>(component, 'showUserMessage').and.callFake(
+        (_t: string, _m: string, _i: unknown, _b: unknown, cb: (v: string) => void) => cb('')
+      );
+      component['theForm'].get('Name')?.setValue('Taken Name');
+      component['onDescriptionBlur']();
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeFalse();
+      expect(component['headerFieldError']('Name')).toBe('Required');
+    });
+
+    it('should keep the Description and remember it when Yes is clicked', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      spyOn<any>(component, 'confirmYesNo').and.callFake((_t: string, _m: string, onYes: () => void) => onYes());
+      component['theForm'].get('Name')?.setValue('Taken Name');
+      component['onDescriptionBlur']();
+      expect(component['theForm'].get('Name')?.value).toBe('Taken Name');
+      expect(component['acceptedDuplicateName']).toBe('Taken Name');
+    });
+
+    it('should route the popup No/Yes answers to the matching callbacks in confirmYesNo', () => {
+      let answer = '';
+      spyOn<any>(component, 'showUserMessage').and.callFake(
+        (_t: string, _m: string, _i: unknown, _b: unknown, cb: (v: string) => void) => cb(answer)
+      );
+      const onYes = jasmine.createSpy('onYes');
+      const onNo = jasmine.createSpy('onNo');
+      answer = 'no';
+      component['confirmYesNo']('T', 'M', onYes, onNo);
+      expect(onNo).toHaveBeenCalledTimes(1);
+      expect(onYes).not.toHaveBeenCalled();
+      answer = 'yes';
+      component['confirmYesNo']('T', 'M', onYes, onNo);
+      expect(onYes).toHaveBeenCalledTimes(1);
+      answer = '';
+      component['confirmYesNo']('T', 'M', onYes, onNo);
+      expect(onNo).toHaveBeenCalledTimes(2);
+      expect(onYes).toHaveBeenCalledTimes(1);
+      expect(() => component['confirmYesNo']('T', 'M', onYes)).not.toThrow();
     });
 
     // A unique name does not open any popup.

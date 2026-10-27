@@ -217,10 +217,10 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
     this.finish(name);
   }
 
-  /** No — restore the previous text and stay in the dialog (legacy restores `msDescText`). */
+  /** No — clear the Description and stay in the dialog. */
   protected rejectDuplicate(): void {
     this.duplicateWarning.set(false);
-    this.form.get('Name')?.setValue(this.name ?? '');
+    this.form.get('Name')?.setValue('');
   }
 
   /**

@@ -254,6 +254,7 @@
               <cm-indicators-grid
                 [rows]="indicators"
                 [isInquiry]="readOnly()"
+                [functionCode]="functionCode"
                 [submittedInvalid]="submittedInvalid"
                 [selectedIndex]="selectedIndicatorIndex()"
                 [arrayError]="indicatorArrayError()"
@@ -261,7 +262,6 @@
                 (addLabel)="addLabelRow()"
                 (removeRow)="removeIndicatorRow($event)"
                 (rowSelected)="openDisplayProperties($event)"
-                (reordered)="onIndicatorsReordered()"
               ></cm-indicators-grid>
               } @else {
               <!--
