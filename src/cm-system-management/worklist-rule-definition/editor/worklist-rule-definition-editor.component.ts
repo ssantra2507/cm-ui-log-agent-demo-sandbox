@@ -738,7 +738,7 @@ export class WorklistRuleDefinitionEditorComponent
     };
     Object.entries(groups).forEach(([tab, group]) => {
       const fields = this.invalidTabAndFields.get(tab);
-      if (!fields) {
+      if (!(fields instanceof Set)) {
         return;
       }
       fields.forEach((name) => {
@@ -936,7 +936,7 @@ export class WorklistRuleDefinitionEditorComponent
         this.isDirty = stored.isDirty;
         this.submittedInvalid = stored.submittedInvalid ?? false;
         this.submitted.set(this.submittedInvalid);
-        this.invalidTabAndFields = stored.invalidTabAndFields ?? this.invalidTabAndFields;
+        this.invalidTabAndFields = this.reviveInvalidTabs(stored.invalidTabAndFields);
         this.assignDataFromStorage(stored);
         restored = true;
       }
@@ -951,6 +951,34 @@ export class WorklistRuleDefinitionEditorComponent
       }
     });
     return restored;
+  }
+
+  /**
+   * The pill storage keeps `invalidTabAndFields` as `Array.from(map.entries())`, and a `Set` JSON-stringifies to
+   * `{}` — so a restored tab's field set comes back as a plain object, and {@link pruneInvalidTabs}' `forEach`
+   * would throw on every {@link bump} (stale errors, a dead Confirm, and an unwired pill X). Each tab is revived
+   * with all of its controls; the next prune drops the ones that are valid.
+   */
+  private reviveInvalidTabs(stored: unknown): Map<string, Set<string>> {
+    const revived = new Map<string, Set<string>>();
+    if (!(stored instanceof Map)) {
+      return revived;
+    }
+    const controlsByTab: Record<string, string[]> = {
+      [TABS_ENUM[-1]]: ['Name', 'Code', 'Title'],
+      [WorklistRuleDefinitionTab.General]: GENERAL_CONTROLS,
+      [WorklistRuleDefinitionTab.Assignee]: ASSIGNEE_CONTROLS,
+    };
+    stored.forEach((fields: unknown, tab: string) => {
+      if (fields instanceof Set) {
+        revived.set(tab, fields as Set<string>);
+      } else if (Array.isArray(fields)) {
+        revived.set(tab, new Set(fields as string[]));
+      } else {
+        revived.set(tab, new Set(controlsByTab[tab] ?? []));
+      }
+    });
+    return revived;
   }
 
   protected override getTheDataToStore(): WorklistRuleDefinitionStorageEntity | string {

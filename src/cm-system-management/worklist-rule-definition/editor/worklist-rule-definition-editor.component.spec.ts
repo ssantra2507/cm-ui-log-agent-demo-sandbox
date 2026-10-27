@@ -878,6 +878,25 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(c().invalidTabAndFields.get('General')).toEqual(new Set(['Module']));
       expect(c().tabValid().General).toBeFalse();
     });
+
+    it('revives the pill-storage tab entries (Sets serialised as {}) so bump keeps working after a pill switch', () => {
+      init();
+      // `saveDataToSessionStorage` + `getStoredData`: Array.from(entries) → JSON → new Map, the Sets come back as {}.
+      const restored = new Map(JSON.parse(JSON.stringify([['Header', new Set(['Name'])], ['General', new Set(['Monitor'])]])));
+      const revived = c().reviveInvalidTabs(restored);
+      expect(revived.get('Header')).toEqual(new Set(['Name', 'Code', 'Title']));
+      expect(revived.get('General') instanceof Set).toBeTrue();
+      c().invalidTabAndFields = revived;
+      const before = c().revision();
+      expect(() => c().bump()).not.toThrow();
+      expect(c().revision()).toBe(before + 1);
+    });
+
+    it('treats a missing or non-Map stored value as no invalid tabs', () => {
+      init();
+      expect(c().reviveInvalidTabs(undefined).size).toBe(0);
+      expect(c().reviveInvalidTabs({}).size).toBe(0);
+    });
   });
 
   describe('conditions validity', () => {
