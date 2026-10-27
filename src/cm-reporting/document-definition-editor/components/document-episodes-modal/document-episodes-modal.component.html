@@ -15,11 +15,7 @@
       [initialSnapshot]="initialSnapshot"
       [compileAttempted]="submitted()"
       [attr.data-testid]="testIds.criteria"
-      (validityChanged)="onValidityChanged($event)"
     ></cm-report-selection-criteria>
-    @if (submitted() && invalid()) {
-      <span class="text-invalid pt-2 field-error" [attr.data-testid]="testIds.error">Complete the required selections.</span>
-    }
   </div>
 
   <footer class="popup-footer d-flex justify-content-end gap-3">

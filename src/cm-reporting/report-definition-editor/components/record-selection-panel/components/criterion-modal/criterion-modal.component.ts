@@ -189,6 +189,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
   readonly terms = signal<DictTerm[]>([]);
   readonly displayable = signal(true);
   readonly submitted = signal(false);
+  readonly blurred = signal<ReadonlySet<string>>(new Set());
   readonly errorMessage = signal('');
   /** A formula criterion's `FormulaOID` (0 = a field criterion). */
   readonly formulaOid = signal(0);
@@ -424,6 +425,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     this.value1.set('');
     this.value2.set('');
     this.listValues.set(['']);
+    this.blurred.set(new Set());
   }
 
   private setPick(selection: FieldTreeSelection, fields: ReporTrackDataSourceField[]): void {
@@ -438,6 +440,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     this.value1.set('');
     this.value2.set('');
     this.listValues.set(['']);
+    this.blurred.set(new Set());
   }
 
   /** Field / Formula switch clears the pick (prototype `:997-1005`). */
@@ -460,6 +463,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     this.value1.set('');
     this.value2.set('');
     this.listValues.set(['']);
+    this.blurred.set(new Set());
   }
 
   onFormulaSearch(event: Event): void {
@@ -483,15 +487,22 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
 
   /** Legacy `DateTextBox_Validating` (`validate.vb:687-735`): a date shortcut becomes `M/d/yyyy` on tab-out. */
   onValueBlur(target: 'value1' | 'value2'): void {
+    this.markBlurred(target);
     if (this.isDateField()) {
       this[target].update((text) => this.resolveValue(text));
     }
   }
 
   onListBlur(index: number): void {
+    this.markBlurred('list', index);
     if (this.isDateField()) {
       this.listValues.update((list) => list.map((v, i) => (i === index ? this.resolveValue(v) : v)));
     }
+  }
+
+  /** Format errors show from first tab-out (per list row); Required stays submit-only. */
+  markBlurred(target: 'value1' | 'value2' | 'list', index = 0): void {
+    this.blurred.update((set) => new Set(set).add(target === 'list' ? `list-${index}` : target));
   }
 
   onDate(target: 'value1' | 'value2', value: string): void {
@@ -628,20 +639,22 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
 
   /** Field-level value error for `[errorMessage]` (red border + text under the field), after a save attempt. */
   valueError(target: 'value1' | 'value2' | 'list', index = 0): string {
-    if (!this.submitted() || !this.valueEditable() || this.picksTerms()) {
+    const submitted = this.submitted();
+    const blurKey = target === 'list' ? `list-${index}` : target;
+    if ((!submitted && !this.blurred().has(blurKey)) || !this.valueEditable() || this.picksTerms()) {
       return '';
     }
     if (target === 'list') {
       const list = this.listValues();
       const item = list[index] ?? '';
       if (index === 0 && !list.some((v) => v.trim())) {
-        return 'Required';
+        return submitted ? 'Required' : '';
       }
       return item.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${item.match(INVALID_CACHE_CHARACTERS)[0]}` : this.dateError('list', index);
     }
     const text = this[target]();
     if (!text.trim()) {
-      return 'Required';
+      return submitted ? 'Required' : '';
     }
     return text.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${text.match(INVALID_CACHE_CHARACTERS)[0]}` : this.dateError(target);
   }

@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { ReportSelectionCriteriaComponent } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuntimeCriteriaModalComponent, RuntimeCriteriaModalTestIds } from './runtime-criteria-modal.component';
 
 @Component({
@@ -25,6 +26,7 @@ describe('RuntimeCriteriaModalComponent (legacy Reporting/ParameterAsk.vb)', () 
   let component: RuntimeCriteriaModalComponent;
   let modalRef: jasmine.SpyObj<BsModalRef>;
   let stub: CriteriaStubComponent;
+  let toastService: jasmine.SpyObj<ToastNotificationService>;
 
   const asked = { Name: 'Asked' } as unknown as ReporTrackReportParameter;
   const fixed = { Name: 'Fixed' } as unknown as ReporTrackReportParameter;
@@ -33,9 +35,13 @@ describe('RuntimeCriteriaModalComponent (legacy Reporting/ParameterAsk.vb)', () 
 
   beforeEach(async () => {
     modalRef = jasmine.createSpyObj('BsModalRef', ['hide']);
+    toastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
     await TestBed.configureTestingModule({
       imports: [RuntimeCriteriaModalComponent],
-      providers: [{ provide: BsModalRef, useValue: modalRef }],
+      providers: [
+        { provide: BsModalRef, useValue: modalRef },
+        { provide: ToastNotificationService, useValue: toastService },
+      ],
     })
       .overrideComponent(RuntimeCriteriaModalComponent, { set: { imports: [CriteriaStubComponent] } })
       .compileComponents();
@@ -75,12 +81,19 @@ describe('RuntimeCriteriaModalComponent (legacy Reporting/ParameterAsk.vb)', () 
       expect(modalRef.hide).not.toHaveBeenCalled();
     });
 
+    it('when invalid shows the "Cannot Run Report" error toast', () => {
+      stub.valid = false;
+      component.run();
+      expect(toastService.genericToast).toHaveBeenCalledOnceWith('Cannot Run Report', 'One or more problems found', 'error');
+    });
+
     it('when valid emits answered then predefined parameters and hides', () => {
       const spy = jasmine.createSpy('confirmed');
       component.confirmed.subscribe(spy);
       component.run();
       expect(spy).toHaveBeenCalledOnceWith([asked, fixed]);
       expect(modalRef.hide).toHaveBeenCalled();
+      expect(toastService.genericToast).not.toHaveBeenCalled();
     });
   });
 

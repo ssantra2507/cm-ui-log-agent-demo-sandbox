@@ -1245,6 +1245,148 @@ describe('ReportSelectionCriteriaComponent', () => {
       });
     });
 
+    describe('date validators (tab-out syntax check)', () => {
+      const live = (field: FormlyFieldConfig, value: unknown): FormControl<unknown> => {
+        const control = new FormControl<unknown>(value);
+        field.hooks?.onInit?.({ ...field, formControl: control } as FormlyFieldConfig);
+        return control;
+      };
+
+      const dateGroup = (): FormlyFieldConfig[] =>
+        [
+          { key: '7', type: 'cm-formly-date' },
+          { fieldGroup: [{ key: '8_start', type: 'cm-formly-date' }, { key: '8_end', type: 'cm-formly-date' }] },
+          { key: '9', type: 'cm-formly-date', data: { isMoment: true } },
+          { key: '10', type: 'input' },
+        ] as unknown as FormlyFieldConfig[];
+
+      it('attaches the date syntax validator to non-Moment date fields, including range children', () => {
+        const fields = dateGroup();
+        mockParamProcessor.processParameters.and.returnValue(of(fields));
+
+        call('loadFromParameters', [param({ OID: 7 })]);
+
+        expect(live(fields[0], '##').hasError('dateSyntax')).toBeTrue();
+        expect(live(fields[0], '01/15/2026').valid).toBeTrue();
+        expect(live(fields[0], '').valid).toBeTrue();
+        expect(live(fields[1].fieldGroup![0], '##').hasError('dateSyntax')).toBeTrue();
+        expect(live(fields[1].fieldGroup![1], '##').hasError('dateSyntax')).toBeTrue();
+        expect(fields[2].hooks?.onInit).toBeUndefined();
+        expect(fields[3].hooks?.onInit).toBeUndefined();
+      });
+
+      it('does not stack the validator when onInit runs again on the same control', () => {
+        const field = { key: '7', type: 'cm-formly-date' } as FormlyFieldConfig;
+        mockParamProcessor.processParameters.and.returnValue(of([field]));
+        call('loadFromParameters', [param({ OID: 7 })]);
+        const control = new FormControl<unknown>('');
+        const addValidators = spyOn(control, 'addValidators').and.callThrough();
+
+        field.hooks?.onInit?.({ ...field, formControl: control } as FormlyFieldConfig);
+        field.hooks?.onInit?.({ ...field, formControl: control } as FormlyFieldConfig);
+
+        expect(addValidators).toHaveBeenCalledTimes(1);
+      });
+
+      it('isValid (Crystal questions) fails while a date field holds an invalid value', () => {
+        const control = new FormControl<unknown>('##');
+        control.setErrors({ dateSyntax: true });
+        // Swap the input signal so the questions effect does not reload the fields.
+        (component as unknown as { questions: () => unknown[] }).questions = () => [{ Question: 'Date' }];
+        component.selectionCriteriaFields.set([{ key: 'q1', type: 'cm-formly-date', formControl: control } as FormlyFieldConfig]);
+        component.selectionCriteriaModel = { q1: '##' };
+        expect(component.isValid()).toBeFalse();
+
+        control.setValue('01/15/2026');
+        control.setErrors(null);
+        component.selectionCriteriaModel = { q1: '01/15/2026' };
+        expect(component.isValid()).toBeTrue();
+      });
+
+      it('keeps an onInit hook the field already had', () => {
+        const existing = jasmine.createSpy('onInit');
+        const field = { key: '7', type: 'cm-formly-date', hooks: { onInit: existing } } as unknown as FormlyFieldConfig;
+        mockParamProcessor.processParameters.and.returnValue(of([field]));
+
+        call('loadFromParameters', [param({ OID: 7 })]);
+        live(field, '01/15/2026');
+
+        expect(existing).toHaveBeenCalledTimes(1);
+      });
+
+      it('re-emits validity when a date value changes', () => {
+        const field = { key: '7', type: 'cm-formly-date' } as FormlyFieldConfig;
+        mockParamProcessor.processParameters.and.returnValue(of([field]));
+        call('loadFromParameters', [param({ OID: 7 })]);
+        const control = live(field, '');
+        const emitted: boolean[] = [];
+        component.validityChanged.subscribe((v: boolean) => emitted.push(v));
+
+        control.setValue('##');
+
+        expect(emitted.length).toBeGreaterThan(0);
+      });
+
+      it('attaches the validator to group-report date fields too', () => {
+        const fields = dateGroup();
+        mockParamProcessor.processParameters.and.returnValue(of(fields));
+
+        call('loadGroupDefinitions', [{ reportOID: 1, reportName: 'One', parameters: [param({ OID: 7 })] }]);
+
+        expect(live(fields[0], '##').hasError('dateSyntax')).toBeTrue();
+        expect(fields[2].hooks?.onInit).toBeUndefined();
+      });
+
+      it('isValid fails while a shown date field holds an invalid value, and passes once it is blank', () => {
+        const control = new FormControl<unknown>('##');
+        control.setErrors({ dateSyntax: true });
+        component.showSelectionCriteria.set(true);
+        component.selectionCriteriaFields.set([{ key: '7', type: 'cm-formly-date', formControl: control } as FormlyFieldConfig]);
+        expect(component.isValid()).toBeFalse();
+
+        control.setValue('');
+        control.setErrors(null);
+        expect(component.isValid()).toBeTrue();
+      });
+
+      it('isValid ignores an invalid Moment date (not syntax-checked)', () => {
+        const control = new FormControl<unknown>('##');
+        control.setErrors({ dateSyntax: true });
+        component.showSelectionCriteria.set(true);
+        component.selectionCriteriaFields.set([
+          { key: '9', type: 'cm-formly-date', data: { isMoment: true }, formControl: control } as unknown as FormlyFieldConfig,
+        ]);
+        expect(component.isValid()).toBeTrue();
+      });
+
+      it('isValid (group) fails while a group item date field holds an invalid value', () => {
+        const control = new FormControl<unknown>('##');
+        control.setErrors({ dateSyntax: true });
+        fixture.componentRef.setInput('reportType', 'ReporTrack Group');
+        component.groupItems.set([
+          {
+            reportOID: 1,
+            reportName: 'R1',
+            currentParameters: [],
+            predefinedSelectionCriteria: [],
+            selectionCriteriaFields: [{ key: '7', type: 'cm-formly-date', formControl: control } as FormlyFieldConfig],
+            // Group dates are required (isDateFieldEmpty reads the model), so the model must hold a value.
+            selectionCriteriaModel: { '7': '##' },
+            multiTextEntries: {},
+            multiDictEntries: {},
+            allFacilitiesMap: {},
+            resolvedDictionaryKeys: new Set<string>(),
+            showSelectionCriteria: true,
+          },
+        ]);
+        expect(component.isValid()).toBeFalse();
+
+        control.setValue('01/15/2026');
+        control.setErrors(null);
+        expect(component.isValid()).toBeTrue();
+      });
+    });
+
     describe('loadGroupDefinitions', () => {
       const defs = [
         { reportOID: 1, reportName: 'One', functionCode: 'RE', parameters: [param({ OID: 11 })] },

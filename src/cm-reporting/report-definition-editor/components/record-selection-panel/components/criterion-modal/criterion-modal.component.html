@@ -157,14 +157,14 @@
             <div class="row g-2">
               <div class="col-md-6 form-icon-wrapper">
                 <label class="pb-1 field-label required" for="rdeCriterionValue1">Value 1</label>
-                <cm-date id="rdeCriterionValue1" [ngModel]="value1()" [disabled]="readOnly" [cmclass]="valueError('value1') ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.value1" (ngModelChange)="onDate('value1', $event)"></cm-date>
+                <cm-date id="rdeCriterionValue1" [ngModel]="value1()" [disabled]="readOnly" [cmclass]="valueError('value1') ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.value1" (ngModelChange)="onDate('value1', $event)" (onblur)="markBlurred('value1')"></cm-date>
                 @if (valueError('value1')) {
                   <span class="text-invalid pt-1 field-error">{{ valueError('value1') }}</span>
                 }
               </div>
               <div class="col-md-6 form-icon-wrapper">
                 <label class="pb-1 field-label required" for="rdeCriterionValue2">Value 2</label>
-                <cm-date id="rdeCriterionValue2" [ngModel]="value2()" [disabled]="readOnly" [cmclass]="valueError('value2') ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.value2" (ngModelChange)="onDate('value2', $event)"></cm-date>
+                <cm-date id="rdeCriterionValue2" [ngModel]="value2()" [disabled]="readOnly" [cmclass]="valueError('value2') ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.value2" (ngModelChange)="onDate('value2', $event)" (onblur)="markBlurred('value2')"></cm-date>
                 @if (valueError('value2')) {
                   <span class="text-invalid pt-1 field-error">{{ valueError('value2') }}</span>
                 }
@@ -189,7 +189,7 @@
             @for (value of listValues(); track $index; let i = $index) {
               <div class="d-flex align-items-end gap-2 pb-2 form-icon-wrapper">
                 @if (usesDateControl()) {
-                  <cm-date class="flex-grow-1" [attr.aria-label]="'Value ' + (i + 1)" [ngModel]="value" [disabled]="readOnly" [cmclass]="valueError('list', i) ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.listValue + '-' + i" (ngModelChange)="onListDate(i, $event)"></cm-date>
+                  <cm-date class="flex-grow-1" [attr.aria-label]="'Value ' + (i + 1)" [ngModel]="value" [disabled]="readOnly" [cmclass]="valueError('list', i) ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.listValue + '-' + i" (ngModelChange)="onListDate(i, $event)" (onblur)="markBlurred('list', i)"></cm-date>
                 } @else {
                   <sympl-text-field class="flex-grow-1" placeholder="Enter value…" [attr.aria-label]="'Value ' + (i + 1)" [value]="value" [disabled]="readOnly" [attr.data-testid]="testIds.listValue + '-' + i" (symplvalue)="onListText(i, $event)" (symplBlur)="onListBlur(i)"></sympl-text-field>
                 }
@@ -206,7 +206,7 @@
             }
           } @else if (usesDateControl()) {
             <div class="form-icon-wrapper">
-              <cm-date aria-label="Value" [ngModel]="value1()" [disabled]="readOnly" [cmclass]="valueError('value1') ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.value1" (ngModelChange)="onDate('value1', $event)"></cm-date>
+              <cm-date aria-label="Value" [ngModel]="value1()" [disabled]="readOnly" [cmclass]="valueError('value1') ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.value1" (ngModelChange)="onDate('value1', $event)" (onblur)="markBlurred('value1')"></cm-date>
               @if (valueError('value1')) {
                 <span class="text-invalid pt-1 field-error">{{ valueError('value1') }}</span>
               }
