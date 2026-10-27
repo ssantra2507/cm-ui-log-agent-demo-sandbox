@@ -494,15 +494,15 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
   }
 
   onListBlur(index: number): void {
-    this.markBlurred('list');
+    this.markBlurred('list', index);
     if (this.isDateField()) {
       this.listValues.update((list) => list.map((v, i) => (i === index ? this.resolveValue(v) : v)));
     }
   }
 
-  /** Format errors show from first tab-out; Required stays submit-only. */
-  markBlurred(target: 'value1' | 'value2' | 'list'): void {
-    this.blurred.update((set) => new Set(set).add(target));
+  /** Format errors show from first tab-out (per list row); Required stays submit-only. */
+  markBlurred(target: 'value1' | 'value2' | 'list', index = 0): void {
+    this.blurred.update((set) => new Set(set).add(target === 'list' ? `list-${index}` : target));
   }
 
   onDate(target: 'value1' | 'value2', value: string): void {
@@ -640,7 +640,8 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
   /** Field-level value error for `[errorMessage]` (red border + text under the field), after a save attempt. */
   valueError(target: 'value1' | 'value2' | 'list', index = 0): string {
     const submitted = this.submitted();
-    if ((!submitted && !this.blurred().has(target)) || !this.valueEditable() || this.picksTerms()) {
+    const blurKey = target === 'list' ? `list-${index}` : target;
+    if ((!submitted && !this.blurred().has(blurKey)) || !this.valueEditable() || this.picksTerms()) {
       return '';
     }
     if (target === 'list') {

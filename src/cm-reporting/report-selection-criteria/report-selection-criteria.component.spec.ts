@@ -1275,6 +1275,34 @@ describe('ReportSelectionCriteriaComponent', () => {
         expect(fields[3].hooks?.onInit).toBeUndefined();
       });
 
+      it('does not stack the validator when onInit runs again on the same control', () => {
+        const field = { key: '7', type: 'cm-formly-date' } as FormlyFieldConfig;
+        mockParamProcessor.processParameters.and.returnValue(of([field]));
+        call('loadFromParameters', [param({ OID: 7 })]);
+        const control = new FormControl<unknown>('');
+        const addValidators = spyOn(control, 'addValidators').and.callThrough();
+
+        field.hooks?.onInit?.({ ...field, formControl: control } as FormlyFieldConfig);
+        field.hooks?.onInit?.({ ...field, formControl: control } as FormlyFieldConfig);
+
+        expect(addValidators).toHaveBeenCalledTimes(1);
+      });
+
+      it('isValid (Crystal questions) fails while a date field holds an invalid value', () => {
+        const control = new FormControl<unknown>('##');
+        control.setErrors({ dateSyntax: true });
+        // Swap the input signal so the questions effect does not reload the fields.
+        (component as unknown as { questions: () => unknown[] }).questions = () => [{ Question: 'Date' }];
+        component.selectionCriteriaFields.set([{ key: 'q1', type: 'cm-formly-date', formControl: control } as FormlyFieldConfig]);
+        component.selectionCriteriaModel = { q1: '##' };
+        expect(component.isValid()).toBeFalse();
+
+        control.setValue('01/15/2026');
+        control.setErrors(null);
+        component.selectionCriteriaModel = { q1: '01/15/2026' };
+        expect(component.isValid()).toBeTrue();
+      });
+
       it('keeps an onInit hook the field already had', () => {
         const existing = jasmine.createSpy('onInit');
         const field = { key: '7', type: 'cm-formly-date', hooks: { onInit: existing } } as unknown as FormlyFieldConfig;

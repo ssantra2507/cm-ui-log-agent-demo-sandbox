@@ -163,6 +163,7 @@ export class ReportSelectionCriteriaComponent {
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
   private customValidators = inject(CMValidators);
+  private readonly dateSyntax = this.customValidators.dateSyntaxValidator();
 
   public parameters = input<ReporTrackReportParameter[]>([]);
   // Crystal user reports have no ReporTrack Parameters — their criteria are UserQuestions.
@@ -339,6 +340,7 @@ export class ReportSelectionCriteriaComponent {
    * (UserRptProcessing.vb:2238/2246).
    */
   private hasEmptyRequiredQuestionCriteria(): boolean {
+    if (this.hasInvalidDate(this.selectionCriteriaFields())) return true;
     return this.selectionCriteriaFields().some((field) => {
       if (this.isDateField(field) || this.isDateRangeField(field)) return this.isDateFieldEmpty(field);
       if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
@@ -1307,7 +1309,7 @@ export class ReportSelectionCriteriaComponent {
         ...f.hooks,
         onInit: (field) => {
           onInit?.(field);
-          field.formControl.addValidators(this.customValidators.dateSyntaxValidator());
+          if (!field.formControl.hasValidator(this.dateSyntax)) field.formControl.addValidators(this.dateSyntax);
           field.formControl.updateValueAndValidity({ emitEvent: false });
           field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.emitValidity());
         },

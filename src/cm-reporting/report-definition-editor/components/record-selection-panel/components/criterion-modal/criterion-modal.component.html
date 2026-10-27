@@ -189,7 +189,7 @@
             @for (value of listValues(); track $index; let i = $index) {
               <div class="d-flex align-items-end gap-2 pb-2 form-icon-wrapper">
                 @if (usesDateControl()) {
-                  <cm-date class="flex-grow-1" [attr.aria-label]="'Value ' + (i + 1)" [ngModel]="value" [disabled]="readOnly" [cmclass]="valueError('list', i) ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.listValue + '-' + i" (ngModelChange)="onListDate(i, $event)" (onblur)="markBlurred('list')"></cm-date>
+                  <cm-date class="flex-grow-1" [attr.aria-label]="'Value ' + (i + 1)" [ngModel]="value" [disabled]="readOnly" [cmclass]="valueError('list', i) ? 'form-icon-field-invalid' : 'form-icon-field'" [attr.data-testid]="testIds.listValue + '-' + i" (ngModelChange)="onListDate(i, $event)" (onblur)="markBlurred('list', i)"></cm-date>
                 } @else {
                   <sympl-text-field class="flex-grow-1" placeholder="Enter value…" [attr.aria-label]="'Value ' + (i + 1)" [value]="value" [disabled]="readOnly" [attr.data-testid]="testIds.listValue + '-' + i" (symplvalue)="onListText(i, $event)" (symplBlur)="onListBlur(i)"></sympl-text-field>
                 }

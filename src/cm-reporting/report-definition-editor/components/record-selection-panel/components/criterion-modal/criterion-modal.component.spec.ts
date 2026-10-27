@@ -706,14 +706,19 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
           expect(component.valueError('value1')).toBe('Cannot contain ~');
         });
 
-        it('onListBlur marks the list blurred, so a bad row shows its date error', () => {
+        it('onListBlur marks only that list row blurred, so only it shows its date error', () => {
           op('InList');
           component.addListValue();
+          component.addListValue();
           component.onListDate(1, '10/01/1700');
+          component.onListDate(2, '10/01/1700');
           component.onListBlur(1);
-          expect(component.blurred().has('list')).toBeTrue();
+          expect(component.blurred().has('list-1')).toBeTrue();
           expect(component.valueError('list', 0)).toBe('');
           expect(component.valueError('list', 1)).toBe('Invalid date');
+          expect(component.valueError('list', 2)).toBe('');
+          component.markBlurred('list', 2);
+          expect(component.valueError('list', 2)).toBe('Invalid date');
         });
 
         it('an all-empty list shows Required on the first row only after Save', () => {
