@@ -281,6 +281,13 @@ export class DictionaryService {
             ) {
               item[label] = 'Indicators';
             }
+            // Legacy caption differs from the migrated tab label
+            if (item[code] === MidasFunctions.QART) {
+              item[label] = 'QM Review Templates';
+            }
+            if (item[code] === MidasFunctions.BBRT) {
+              item[label] = 'Blood Review Templates';
+            }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists
@@ -361,4 +368,34 @@ export class DictionaryService {
       }
     });
   }
+
+  /**
+   * The "Favorites" dictionary search runs server-side against Cache's own, often pre-rename
+   * FunctionList caption — a search for a function's *new* label can come back empty even though
+   * the function is favoritable, because the server only ever matched the old caption. Returns a
+   * legacy caption to search as a fallback for the renames whose old caption is confirmed by a
+   * citation; `null` otherwise. See `updateFavoriteList`'s own per-code overrides above.
+   */
+  getFavoritesSearchFallbackTerm(searchText: string): string | null {
+    const typed = (searchText ?? '').trim().toLowerCase();
+    if (!typed) {
+      return null;
+    }
+
+    const match = DictionaryService.FAVORITES_SEARCH_FALLBACK_TERMS.find((entry) =>
+      entry.newLabel.toLowerCase().includes(typed)
+    );
+
+    return match && match.legacyTerm.toLowerCase() !== typed ? match.legacyTerm : null;
+  }
+
+  /** See {@link getFavoritesSearchFallbackTerm}. */
+  private static readonly FAVORITES_SEARCH_FALLBACK_TERMS: ReadonlyArray<{
+    newLabel: string;
+    legacyTerm: string;
+  }> = [
+    // Confirmed by the ADO bug's own comment quoting the legacy module names.
+    { newLabel: 'QM Review Templates', legacyTerm: 'Quality Review Template Definition' },
+    { newLabel: 'Blood Review Templates', legacyTerm: 'Blood Review Template Definition' },
+  ];
 }
