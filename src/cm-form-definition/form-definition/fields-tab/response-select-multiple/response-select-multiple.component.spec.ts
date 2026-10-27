@@ -770,24 +770,55 @@ describe('ResponseSelectMultipleComponent', () => {
 
       expect(lookup).toHaveBeenCalledWith(360);
       expect(component.dictionaryToSearch).toBe('SurgGrpsSurgProcs');
+      expect(component.dictionaryUnresolved).toBeFalse();
     });
 
-    it('should leave the lookup without a dictionary when the server names none', () => {
+    it('should leave the lookup without a dictionary and flag it when the server names none', () => {
       spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(of('None') as never);
       component.definitionGridData = rowWith(99999);
 
       component.procedureChanged();
 
       expect(component.dictionaryToSearch).toBeUndefined();
+      expect(component.dictionaryUnresolved).toBeTrue();
     });
 
-    it('should leave the lookup without a dictionary when the call fails', () => {
+    it('should leave the lookup without a dictionary and flag it when the call fails', () => {
       spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(throwError(() => new Error('500')));
       component.definitionGridData = rowWith(360);
 
       component.procedureChanged();
 
       expect(component.dictionaryToSearch).toBeUndefined();
+      expect(component.dictionaryUnresolved).toBeTrue();
+    });
+
+    it('should not keep the previous dictionary when resolving a newly picked one fails', () => {
+      const lookup = spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(of('SurgGrpsSurgProcs_240') as never);
+      const row = rowWith(360);
+      component.definitionGridData = row;
+      component.procedureChanged();
+      expect(component.dictionaryToSearch).toBe('SurgGrpsSurgProcs');
+
+      lookup.and.returnValue(throwError(() => new Error('500')));
+      row.get('MidicDictionary').setValue({ OID: 236, Name: 'ACTION', Code: '' });
+      component.procedureChanged();
+
+      expect(component.dictionaryToSearch).toBeUndefined();
+      expect(component.dictionaryUnresolved).toBeTrue();
+    });
+
+    it('should clear the flag once a retry resolves the dictionary', () => {
+      const lookup = spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(throwError(() => new Error('500')));
+      component.definitionGridData = rowWith(360);
+      component.procedureChanged();
+      expect(component.dictionaryUnresolved).toBeTrue();
+
+      lookup.and.returnValue(of('SurgGrpsSurgProcs_240') as never);
+      component.procedureChanged();
+
+      expect(component.dictionaryToSearch).toBe('SurgGrpsSurgProcs');
+      expect(component.dictionaryUnresolved).toBeFalse();
     });
 
     const rowWithSubCriteria = (oid: number) =>
@@ -911,6 +942,8 @@ describe('ResponseSelectMultipleComponent', () => {
 
       expect(lookup).not.toHaveBeenCalled();
       expect(component.dictionaryToSearch).toBeUndefined();
+      // A cleared term is the Dictionary field's own required error, not an unresolved lookup.
+      expect(component.dictionaryUnresolved).toBeFalse();
     });
   });
 

@@ -41,6 +41,14 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
   @Input() isMrs = false;
   displayOrderCollection = [];
   dictionaryToSearch: string;
+  /**
+   * A dictionary is picked but its `DictionaryEnum` key could not be resolved — the call failed, or the server
+   * named none. The Subcriteria lookups are then left out rather than shown keyless: a keyless lookup posts no
+   * `DictNum` and the server errors. They are not `disabled` instead, because that disables the row's
+   * FormArray and drops the saved Subcriteria from the form's value.
+   */
+  dictionaryUnresolved = false;
+  readonly dictionaryUnresolvedMessage = warningMessages.subCriteriaDictionaryUnresolved;
 
   private beginWithemptyDictEntry = { SubCriteriaBeginWith: { OID: 0, Code: '', Name: '' } };
   private subCriteriaBeginWithTemplate = {
@@ -86,6 +94,7 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
       )
       .subscribe((key) => {
         this.dictionaryToSearch = key;
+        this.dictionaryUnresolved = !key && this.currentDictionaryOID() > 0;
         this.cdRef?.markForCheck();
       });
   }
@@ -249,10 +258,13 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
     if (oid <= 0) {
       return of(undefined);
     }
+    // A failure resolves to no key, never the previous one: that belongs to the dictionary picked before, and
+    // the Subcriteria were just cleared for this one. The interceptor toasts the HTTP error; the panel's own
+    // message (`dictionaryUnresolved`) says what it means for the lookups.
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.getDictionaryEnumByOID(oid).pipe(
         map((dictionary) => this.toDictionaryKey(dictionary)),
-        catchError(() => of(this.dictionaryToSearch))
+        catchError(() => of(undefined))
       );
   }
 
