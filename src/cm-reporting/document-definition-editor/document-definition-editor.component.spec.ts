@@ -6,6 +6,7 @@ import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
+import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
 import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -1761,6 +1762,21 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(saveSession).toHaveBeenCalled();
     });
 
+    // AB#1787845 — Export ▾ is an `RTKE` action, resolved at init like FSE / RTKR / RSMAI.
+    it('resolves export permission from RTKE', () => {
+      create('doc1');
+      expect(component.canExport()).toBeTrue();
+    });
+
+    it('denies export when RTKE is missing, leaving the other gates alone', () => {
+      const auth = TestBed.inject(AuthenticationService) as jasmine.SpyObj<AuthenticationService>;
+      auth.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: MidasFunctions) => code !== MidasFunctions.RTKE);
+      create('doc1');
+      expect(component.canExport()).toBeFalse();
+      expect(component.canSchedule()).toBeTrue();
+      expect(component.canRename()).toBeTrue();
+    });
+
     it('trims the route name and treats a blank one as a new document', () => {
       create('   ');
       expect(editorService.load).not.toHaveBeenCalled();
@@ -2504,6 +2520,23 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(q(DocumentDefinitionEditorTestIds.actionRecordSelection)).not.toBeNull();
       expect(q(DocumentDefinitionEditorTestIds.editorCard)).not.toBeNull();
       expect(q(DocumentDefinitionEditorTestIds.nameGate)).toBeNull();
+    });
+
+    // AB#1787845 — absent `RTKE` HIDES Export ▾ (button and its menu); Generate ▾ is untouched.
+    it('renders Export when export permission is held', () => {
+      create('doc1');
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector(`[data-testid="${DocumentDefinitionEditorTestIds.actionExport}"]`)).not.toBeNull();
+    });
+
+    it('hides Export and its menu without export permission, keeping Generate', () => {
+      create('doc1');
+      component.canExport.set(false);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector(`[data-testid="${DocumentDefinitionEditorTestIds.actionExport}"]`)).toBeNull();
+      expect(el.querySelector(`[data-testid="${DocumentDefinitionEditorTestIds.actionExportMenu}"]`)).toBeNull();
+      expect(el.querySelector(`[data-testid="${DocumentDefinitionEditorTestIds.actionGenerate}"]`)).not.toBeNull();
     });
 
     it('keeps Display fields (view-only) but hides Save as when read-only', () => {
@@ -4382,6 +4415,33 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       settle();
       expect(modalService.show).not.toHaveBeenCalled();
       expect(openSpy).not.toHaveBeenCalled();
+    }));
+
+    // AB#1787845 — Export ▾ outputs need `RTKE`; Generate ▾ (`View`) runs under the form's own code.
+    it('refuses a Word export without export permission', fakeAsync(() => {
+      prepare();
+      component.canExport.set(false);
+      void component.requestGenerate('Word');
+      settle();
+      expect(openSpy).not.toHaveBeenCalled();
+      expect(modalService.show).not.toHaveBeenCalled();
+    }));
+
+    it('refuses a Pdf export without export permission', fakeAsync(() => {
+      prepare();
+      component.canExport.set(false);
+      void component.requestGenerate('Pdf');
+      settle();
+      expect(openSpy).not.toHaveBeenCalled();
+    }));
+
+    it('still generates a View without export permission', fakeAsync(() => {
+      prepare();
+      component.canExport.set(false);
+      void component.requestGenerate('View');
+      settle();
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(viewerRequest()['OutputKind']).toBe('View');
     }));
 
     it('refuses a document with no field', fakeAsync(() => {

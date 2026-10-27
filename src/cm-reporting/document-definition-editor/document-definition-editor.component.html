@@ -96,29 +96,32 @@
             (click)="openSchedule()"
           ></sympl-tertiary-button>
         }
-        <span class="d-inline-flex position-relative">
-          <sympl-tertiary-button
-            #exportButton
-            icon="si-chevron-down"
-            [iconPosition]="'right'"
-            text="Export"
-            aria-haspopup="menu"
-            [attr.disabled]="outputDisabled() ? '' : null"
-            [attr.aria-expanded]="exportMenuOpen()"
-            [attr.data-testid]="testIds.actionExport"
-            (click)="exportMenuOpen.set(!exportMenuOpen())"
-          ><sympl-icon name="si-download" size="sm"></sympl-icon></sympl-tertiary-button>
-          <sympl-contextual-menu
-            aria-label="Export options"
-            directional-hint="bottom-end"
-            [target]="exportButton"
-            [items]="exportMenuItems"
-            [visible]="exportMenuOpen()"
-            [attr.data-testid]="testIds.actionExportMenu"
-            (selected)="onExportSelected($event)"
-            (menuClose)="exportMenuOpen.set(false)"
-          ></sympl-contextual-menu>
-        </span>
+        <!-- AB#1787845 — `RTKE` governs Export; absent permission HIDES it (spec §4.1), never disables it. -->
+        @if (canExport()) {
+          <span class="d-inline-flex position-relative">
+            <sympl-tertiary-button
+              #exportButton
+              icon="si-chevron-down"
+              [iconPosition]="'right'"
+              text="Export"
+              aria-haspopup="menu"
+              [attr.disabled]="outputDisabled() ? '' : null"
+              [attr.aria-expanded]="exportMenuOpen()"
+              [attr.data-testid]="testIds.actionExport"
+              (click)="exportMenuOpen.set(!exportMenuOpen())"
+            ><sympl-icon name="si-download" size="sm"></sympl-icon></sympl-tertiary-button>
+            <sympl-contextual-menu
+              aria-label="Export options"
+              directional-hint="bottom-end"
+              [target]="exportButton"
+              [items]="exportMenuItems"
+              [visible]="exportMenuOpen()"
+              [attr.data-testid]="testIds.actionExportMenu"
+              (selected)="onExportSelected($event)"
+              (menuClose)="exportMenuOpen.set(false)"
+            ></sympl-contextual-menu>
+          </span>
+        }
         <span class="d-inline-flex position-relative">
           <sympl-tertiary-button
             #generateButton
