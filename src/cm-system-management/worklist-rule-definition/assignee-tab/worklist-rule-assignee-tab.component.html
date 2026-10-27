@@ -2,16 +2,28 @@
   <div class="wrd-section">
     <span class="wrd-section-title">Primary assignee</span>
     <div class="d-flex flex-column gap-4 mb-3">
-      <sympl-radio-group
-        class="wrd-assign-kind"
-        label="Assign to"
-        inline="true"
-        [options]="assignKindOptions"
-        [value]="kind()"
-        [attr.disabled]="readOnly() ? true : null"
-        [attr.data-testid]="testIds.assignKind"
-        (symplvalue)="onKindChange($event)"
-      ></sympl-radio-group>
+      <!-- Native radios in the shared mirror-sympl-radio-group row, as the General tab's Monitor level,
+           so hover/focus behaviour matches (sympl-radio-group adds a hover background and border). -->
+      <div>
+        <span class="wrd-label" id="wrdAssignKindLabel">Assign to</span>
+        <div class="d-flex flex-wrap gap-4" role="radiogroup" aria-labelledby="wrdAssignKindLabel" [attr.data-testid]="testIds.assignKind">
+          @for (option of assignKindOptions; track option.key) {
+            <div class="mirror-sympl-radio-group align-items-center">
+              <input
+                type="radio"
+                name="wrd-assign-kind"
+                [id]="'wrd-assign-kind-' + option.key"
+                [value]="option.key"
+                [checked]="kind() === option.key"
+                [disabled]="readOnly()"
+                [attr.data-testid]="testIds.assignKind + '-' + option.key"
+                (change)="onKindChange(option.key)"
+              />
+              <label class="pt-0 mb-0" [for]="'wrd-assign-kind-' + option.key">{{ option.text }}</label>
+            </div>
+          }
+        </div>
+      </div>
       <div class="row">
         <div class="col-md-4">
           @if (kind() === 'Employee') {

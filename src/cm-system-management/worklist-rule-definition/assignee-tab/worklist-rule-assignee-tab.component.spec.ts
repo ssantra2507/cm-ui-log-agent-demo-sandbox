@@ -88,7 +88,7 @@ describe('WorklistRuleAssigneeTabComponent', () => {
     form.get('AssignTo')?.setValue({ OID: 1, Name: 'E' });
     form.get('SendEmail')?.setValue('Daily');
     recipients().push(newRecipientRow({ OID: 2, Name: 'R' }));
-    c().onKindChange({ detail: 'Provider' } as unknown as Event);
+    c().onKindChange('Provider');
     expect(form.get('AssignKind')?.value).toBe('Provider');
     expect(form.get('AssignTo')?.value).toBeNull();
     expect(form.get('SendEmail')?.value).toBe('No');
