@@ -61,3 +61,18 @@
   height: 1.5rem; // Matches the height of the error message span
   display: block;
 }
+
+// "No results found" message styling for Network ID field
+// Custom class to avoid Bootstrap dropdown-menu conflicts
+// Positioned directly after the input in the DOM for proper absolute positioning
+.network-id-no-results {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1050;
+  width: 75%;
+  padding: 0.5rem 1rem;
+  background-color: #fff;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  text-align: center;
+}
