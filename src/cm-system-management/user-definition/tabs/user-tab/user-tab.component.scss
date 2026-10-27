@@ -1,7 +1,33 @@
 // Network ID typeahead dropdown styling
-// Makes the dropdown items show both Name and Code clearly
-::ng-deep .dropdown-menu .dropdown-item {
+// Caps height so a large AD result set scrolls instead of growing past the viewport.
+// No [container]="'body'" - that made ngx-bootstrap position via a stale rect sometimes,
+// jumping the dropdown to the page's top-left. Local positioning + TypeaheadService's
+// updateTypeAheadPosition() (called on focus) avoids that, same as cm-dictionary.
+// max-width is fixed, not a %, since ngx-bootstrap places this via transform - a %
+// width still overflows the card by the input's offset. :host ::ng-deep (not a bare
+// ::ng-deep) keeps these rules scoped to this component instead of leaking globally.
+:host ::ng-deep .dropdown-menu {
+  max-height: 15rem;
+  max-width: 34rem;
+  overflow-y: auto;
+  overscroll-behavior: contain; // stops wheel scroll chaining to the page and shifting the dropdown mid-scroll
+  margin-bottom: 0.5rem;
+}
+
+// Only the Code (long SID) truncates with ellipsis + tooltip; Name stays full on one
+// line. white-space: normal on both used to let them wrap onto separate lines instead.
+:host ::ng-deep .dropdown-menu .dropdown-item {
   padding: 0.5rem 1rem;
+  white-space: nowrap;
+
+  .network-user-option {
+    min-width: 0;
+
+    small.text-truncate {
+      min-width: 0;
+      flex: 0 1 auto;
+    }
+  }
 
   // Hover state - only highlight background, keep text colors
   &:hover,

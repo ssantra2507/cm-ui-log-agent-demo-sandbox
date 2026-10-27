@@ -8,6 +8,7 @@ import { catchError, debounceTime, distinctUntilChanged, shareReplay, switchMap,
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { UserDefinitionLookup, UserDefinitionLookupItem, UserDefnRecord } from 'src/cm-model/user-definition';
+import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { UserDefinitionService } from 'src/cm-services/system-management/user-definition.service';
 import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/user-definition.testids';
 import { AccessGridComponent } from '../../shared-components/access-grid/access-grid.component';
@@ -46,6 +47,7 @@ import { AccessGridComponent } from '../../shared-components/access-grid/access-
 export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRecord> implements OnInit {
   readonly testIds = UserDefinitionTestIds.userTab;
   private userDefinitionService = inject(UserDefinitionService);
+  private typeAh = inject(TypeaheadService);
 
   /** Reference to Network ID input element for checking value in typeaheadNoResults */
   @ViewChild('networkIdInput') private networkIdInput: ElementRef;
@@ -165,6 +167,13 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
     this.noNetworkUserResult = false;
 
     this.networkUserSearch$.next('');
+
+    // ngx-bootstrap's typeahead sometimes positions the dropdown using a stale element rect from
+    // before this tab's layout settled (first focus right after a tab switch/record load), leaving
+    // it transformed to the page's top-left instead of under the field - the same mispositioning
+    // cm-dictionary (dictionary.component.ts:408) already works around by forcing a recalculation
+    // once the surrounding layout is stable.
+    this.typeAh.updateTypeAheadPosition();
   }
 
   /**
