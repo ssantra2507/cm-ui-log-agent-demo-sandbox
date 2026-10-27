@@ -1,32 +1,33 @@
 // Network ID typeahead dropdown styling
-// Caps the dropdown's height so a large AD result set (up to the 50-item
-// typeaheadOptionsLimit) scrolls within a fixed box instead of growing past
-// the bottom of the viewport. A vh-based cap still overflowed the page when
-// the field sits lower on the form (e.g. Favorites panel open shortens the
-// available layout) since the dropdown is absolutely positioned relative to
-// the input, not the remaining space to the viewport edge - a fixed height
-// keeps it well within the body content with room to spare in that case too.
-//
-// No width cap: [container]="'body'" on the input (user-tab.component.html) makes
-// ngx-bootstrap append the dropdown straight to <body>, escaping the field's card and
-// its overflow-x: hidden ancestor entirely. That ancestor used to clip both an
-// unconstrained width (Name/Code content forcing the menu past the card) and the
-// scrollbar riding the menu's own right edge - appending to body removes the clip, so
-// the menu can size to its content (no truncation) while ngx-bootstrap's own
-// preventOverflow positioning keeps it from running off the viewport edge.
-::ng-deep .dropdown-menu {
+// Caps height so a large AD result set scrolls instead of growing past the viewport.
+// No [container]="'body'" - that made ngx-bootstrap position via a stale rect sometimes,
+// jumping the dropdown to the page's top-left. Local positioning + TypeaheadService's
+// updateTypeAheadPosition() (called on focus) avoids that, same as cm-dictionary.
+// max-width is fixed, not a %, since ngx-bootstrap places this via transform - a %
+// width still overflows the card by the input's offset. :host ::ng-deep (not a bare
+// ::ng-deep) keeps these rules scoped to this component instead of leaking globally.
+:host ::ng-deep .dropdown-menu {
   max-height: 15rem;
+  max-width: 34rem;
   overflow-y: auto;
+  overscroll-behavior: contain; // stops wheel scroll chaining to the page and shifting the dropdown mid-scroll
   margin-bottom: 0.5rem;
 }
 
-::ng-deep .dropdown-item {
-  white-space: normal;
-}
-
-// Makes the dropdown items show both Name and Code clearly
-::ng-deep .dropdown-menu .dropdown-item {
+// Only the Code (long SID) truncates with ellipsis + tooltip; Name stays full on one
+// line. white-space: normal on both used to let them wrap onto separate lines instead.
+:host ::ng-deep .dropdown-menu .dropdown-item {
   padding: 0.5rem 1rem;
+  white-space: nowrap;
+
+  .network-user-option {
+    min-width: 0;
+
+    small.text-truncate {
+      min-width: 0;
+      flex: 0 1 auto;
+    }
+  }
 
   // Hover state - only highlight background, keep text colors
   &:hover,
