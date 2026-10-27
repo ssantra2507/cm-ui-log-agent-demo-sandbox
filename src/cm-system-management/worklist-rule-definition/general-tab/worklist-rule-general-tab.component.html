@@ -146,7 +146,7 @@
           text="Rule summary"
           icon="si-align-left"
           [attr.data-testid]="testIds.ruleSummary"
-          (click)="summaryRequested.emit()"
+          (click)="onRuleSummary()"
         ></sympl-secondary-button>
         @if (!readOnly()) {
           <sympl-secondary-button

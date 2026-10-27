@@ -126,4 +126,9 @@ export class WorklistRuleGeneralTabComponent {
       this.copyFromSelected.emit(term);
     }
   }
+
+  protected onRuleSummary(): void {
+    this.summaryRequested.emit();
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
 }
