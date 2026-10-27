@@ -84,6 +84,9 @@ import { WorklistRuleDefinitionLandingTestIds } from './worklist-rule-definition
 /** The editor's route; `GetRouteParams` builds the landing's from `CMFunctionsTree.WorklistRuleDefinition`. */
 const EDITOR_ROUTE = '/worklist-rule-definition';
 
+/** "Search by assignee" applies to every type and Worklist rules — not to Focus rules or Patient tracking lists. */
+const assigneeAppliesTo = (type: WorklistRuleTypeCode): boolean => type !== 'F' && type !== 'P';
+
 /** An applied filter that has its own "Active filters:" chip. */
 type ActiveFilterId = 'type' | 'status' | 'assignee';
 
@@ -154,6 +157,8 @@ export class WorklistRuleDefinitionLandingComponent
     this.assignees().map((assignee) => ({ assignee, rulesText: assigneeRulesText(assignee.Rules) }))
   );
   private readonly assigneeSearch$ = new Subject<string>();
+  /** Assignees apply to worklist rules only: the box is hidden while the list is narrowed to Focus or Patient tracking. */
+  protected readonly showAssigneeSearch = computed(() => assigneeAppliesTo(this.filterType()));
 
   // ---- listing state ----
   protected readonly rows = signal<WorklistRuleListRow[]>([]);
@@ -293,7 +298,9 @@ export class WorklistRuleDefinitionLandingComponent
     this.searchSeed.set(term);
     this.filterType.set((stored?.filterType ?? '') as WorklistRuleTypeCode);
     this.filterStatus.set(stored?.filterStatus ?? '');
-    this.filterAssignee.set(stored?.filterAssignee?.OID ? stored.filterAssignee : null);
+    this.filterAssignee.set(
+      stored?.filterAssignee?.OID && assigneeAppliesTo(this.filterType()) ? stored.filterAssignee : null
+    );
     this.assigneeText.set(this.filterAssignee()?.Name ?? '');
     this.pageSize.set(stored?.pageSize || WORKLIST_RULE_LIST_DEFAULT_PAGE_SIZE);
     this.sort.set(stored?.sort ?? null);
@@ -575,6 +582,12 @@ export class WorklistRuleDefinitionLandingComponent
     }
     this.filterType.set(this.draftType());
     this.filterStatus.set(this.draftStatus());
+    if (!assigneeAppliesTo(this.filterType())) {
+      // The box is hidden for this type: a picked assignee must not keep narrowing the list unseen.
+      this.assigneeOpen.set(false);
+      this.assigneeText.set('');
+      this.filterAssignee.set(null);
+    }
     this.loadList(1);
   }
 

@@ -42,50 +42,53 @@
   ></sympl-tertiary-button>
 
   <div filters class="d-flex align-items-end gap-3">
-    <!-- Search by assignee: typeahead on the WorklistAssignees lookup; the picked OID rides FilterParameter piece 3. -->
-    <div class="assignee-search" #assigneeBox>
-      <sympl-search-box
-        autofocus="false"
-        disabled="false"
-        show-icon="true"
-        name="assigneeSearch"
-        label="Search by assignee"
-        placeholder="Filter by assignee"
-        [class.filter-active]="!!filterAssignee()"
-        [value]="assigneeText()"
-        [attr.data-testid]="testIds.assigneeSearch"
-        (symplFocus)="onAssigneeFocus()"
-        (symplvalue)="onAssigneeInput($event)"
-        (clear)="onAssigneeClear()"
-        (escape)="onAssigneeEscape()"
-      ></sympl-search-box>
-      @if (assigneeOpen()) {
-        <div class="assignee-popover" [attr.data-testid]="testIds.assigneePopover">
-          @if (assigneeOptions().length) {
-            <div class="assignee-list" role="listbox" aria-label="Assignees" [attr.data-testid]="testIds.assigneeList">
-              @for (option of assigneeOptions(); track option.assignee.OID) {
-                <button
-                  type="button"
-                  role="option"
-                  class="assignee-option"
-                  [class.selected]="option.assignee.OID === filterAssignee()?.OID"
-                  [attr.aria-selected]="option.assignee.OID === filterAssignee()?.OID"
-                  [attr.data-testid]="testIds.assigneeOption + '-' + option.assignee.OID"
-                  (click)="onAssigneeSelect(option.assignee)"
-                >
-                  <span class="assignee-name" [title]="option.assignee.Name">{{ option.assignee.Name }}</span>
-                  <span class="assignee-rules">{{ option.rulesText }}</span>
-                </button>
-              }
-            </div>
-          } @else {
-            <p class="assignee-empty m-0 p-3" [attr.data-testid]="testIds.assigneeEmpty">
-              {{ assigneeLoading() ? 'Loading assignees…' : 'No assignees found' }}
-            </p>
-          }
-        </div>
-      }
-    </div>
+    <!-- Search by assignee: typeahead on the WorklistAssignees lookup; the picked OID rides FilterParameter piece 3.
+         Hidden while the Type filter is Focus rule or Patient tracking list. -->
+    @if (showAssigneeSearch()) {
+      <div class="assignee-search" #assigneeBox>
+        <sympl-search-box
+          autofocus="false"
+          disabled="false"
+          show-icon="true"
+          name="assigneeSearch"
+          label="Search by assignee"
+          placeholder="Filter by assignee"
+          [class.filter-active]="!!filterAssignee()"
+          [value]="assigneeText()"
+          [attr.data-testid]="testIds.assigneeSearch"
+          (symplFocus)="onAssigneeFocus()"
+          (symplvalue)="onAssigneeInput($event)"
+          (clear)="onAssigneeClear()"
+          (escape)="onAssigneeEscape()"
+        ></sympl-search-box>
+        @if (assigneeOpen()) {
+          <div class="assignee-popover" [attr.data-testid]="testIds.assigneePopover">
+            @if (assigneeOptions().length) {
+              <div class="assignee-list" role="listbox" aria-label="Assignees" [attr.data-testid]="testIds.assigneeList">
+                @for (option of assigneeOptions(); track option.assignee.OID) {
+                  <button
+                    type="button"
+                    role="option"
+                    class="assignee-option"
+                    [class.selected]="option.assignee.OID === filterAssignee()?.OID"
+                    [attr.aria-selected]="option.assignee.OID === filterAssignee()?.OID"
+                    [attr.data-testid]="testIds.assigneeOption + '-' + option.assignee.OID"
+                    (click)="onAssigneeSelect(option.assignee)"
+                  >
+                    <span class="assignee-name" [title]="option.assignee.Name">{{ option.assignee.Name }}</span>
+                    <span class="assignee-rules">{{ option.rulesText }}</span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <p class="assignee-empty m-0 p-3" [attr.data-testid]="testIds.assigneeEmpty">
+                {{ assigneeLoading() ? 'Loading assignees…' : 'No assignees found' }}
+              </p>
+            }
+          </div>
+        }
+      </div>
+    }
     <!-- Type radios + Status dropdown. Choices are a draft; Done applies them (one re-query), Clear all resets the draft. -->
     <div class="filters" #filtersBox>
       <sympl-secondary-button
