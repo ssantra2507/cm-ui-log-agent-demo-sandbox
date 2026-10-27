@@ -1361,12 +1361,17 @@ export class ProfileDetailsComponent
    * Properties through, so a row customized there keeps its look in the spreadsheet (AB#1785968 follow-up).
    * ExcelJS font size is already in points, so unlike the on-screen CSS px conversion, `parseFontSize` is
    * used directly. Row 1 is the header; data rows start at ExcelJS's 1-based row 2.
+   *
+   * `eachCell` is called with `{ includeEmpty: true }` — without it, ExcelJS's default `eachCell` skips
+   * any cell whose value is `null`/`undefined` (`row.js: eachCell()`), so a blank value cell (e.g. a column
+   * with no value for this indicator) would be left with no font at all, visibly breaking the uniform
+   * row-level look `getRowStyle` guarantees on screen.
    */
   private applyExcelRowFormatting(worksheet: Worksheet, exportableRows: ProfileTableRow[]): void {
     exportableRows.forEach((row, index) => {
       const flags = parseFontStyle(row.fontStyle);
       const argb = `FF${decodeLegacyColor(row.color).replace('#', '').toUpperCase()}`;
-      worksheet.getRow(index + 2).eachCell((cell) => {
+      worksheet.getRow(index + 2).eachCell({ includeEmpty: true }, (cell) => {
         cell.font = {
           name: row.fontName || DEFAULT_FONT_NAME,
           size: parseFontSize(row.fontSize),
