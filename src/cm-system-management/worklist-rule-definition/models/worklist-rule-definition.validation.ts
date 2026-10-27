@@ -28,9 +28,11 @@ export const when =
  * outside the range; a non-integer is rejected here too (executor decision: the M side stores a percentage,
  * and a free-text value would otherwise reach it). Blank is left to `required`.
  */
+export const hasInvalidCacheCharacters = (text: string): boolean => /[\^~\\]/.test(text);
+
 export const sampleRateValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const text = `${control?.value ?? ''}`.trim();
-  if (text === '') {
+  if (text === '' || hasInvalidCacheCharacters(text)) {
     return null;
   }
   const value = /^\d+$/.test(text) ? Number(text) : NaN;
@@ -40,7 +42,7 @@ export const sampleRateValidator: ValidatorFn = (control: AbstractControl): Vali
 /** Follow-up Date `Days` is numeric with at most 3 digits (resx `grdFollowupDate`: Numeric, 3). */
 export const followupDaysValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const text = `${control?.value ?? ''}`.trim();
-  return text === '' || /^\d{1,3}$/.test(text) ? null : { integer: true };
+  return text === '' || hasInvalidCacheCharacters(text) || /^\d{1,3}$/.test(text) ? null : { integer: true };
 };
 
 /** `txtCode_Validating` L2737: `true` when the code has the reserved `...:nnn...` system-rule shape. */
@@ -52,6 +54,9 @@ export const isReservedCode = (code: string | null | undefined): boolean => RESE
  */
 export const elapsedTimeError = (text: string | null | undefined): string | null => {
   const value = text ?? '';
+  if (!/^\d*\.?\d*$/.test(value)) {
+    return WRD_MESSAGES.elapsedNotNumber;
+  }
   if (!ELAPSED_TIME_PATTERN.test(value)) {
     return WRD_MESSAGES.elapsedDecimals(ELAPSED_TIME_LABEL);
   }

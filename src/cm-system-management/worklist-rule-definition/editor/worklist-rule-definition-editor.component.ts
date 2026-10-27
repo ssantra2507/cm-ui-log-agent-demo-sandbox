@@ -135,6 +135,7 @@ import {
   focusCheckMonitor,
   followupDaysValidator,
   followupError,
+  hasInvalidCacheCharacters,
   monitorTableChanged,
   noPrimaryAssignee,
   sampleRateValidator,
@@ -448,7 +449,9 @@ export class WorklistRuleDefinitionEditorComponent
             when(
               () => m().elapsedVisible,
               (control: AbstractControl) =>
-                `${control.value ?? ''}` === '' ? null : pattern(elapsedTimeError(`${control.value ?? ''}`))
+                `${control.value ?? ''}` === '' || hasInvalidCacheCharacters(`${control.value ?? ''}`)
+                  ? null
+                  : pattern(elapsedTimeError(`${control.value ?? ''}`))
             ),
           ],
         ],

@@ -8,6 +8,7 @@ import {
   focusCheckMonitor,
   followupDaysValidator,
   followupError,
+  hasInvalidCacheCharacters,
   isReservedCode,
   monitorTableChanged,
   noPrimaryAssignee,
@@ -55,6 +56,15 @@ describe('worklist-rule-definition.validation', () => {
     expect(followupDaysValidator(new FormControl('x'))).toEqual({ integer: true });
   });
 
+  it('leaves ~, \\ and ^ to the "Cannot contain" check, so Sample rate and Follow-up days show one message', () => {
+    for (const value of ['5~', '\\', '^1']) {
+      expect(sampleRateValidator(new FormControl(value))).toBeNull();
+      expect(followupDaysValidator(new FormControl(value))).toBeNull();
+    }
+    expect(hasInvalidCacheCharacters('12')).toBeFalse();
+    expect(hasInvalidCacheCharacters('1~2')).toBeTrue();
+  });
+
   it('reserved system codes ("...:nnn...", L2737)', () => {
     expect(isReservedCode('ABC:123')).toBeTrue();
     expect(isReservedCode('ABC:123X')).toBeTrue();
@@ -65,6 +75,11 @@ describe('worklist-rule-definition.validation', () => {
   describe('Elapsed time (L3701-3716)', () => {
     it('more than two decimals', () => {
       expect(elapsedTimeError('1.234')).toBe('The Follow-up After number cannot have more than two decimal places.');
+    });
+    it('anything other than digits and one decimal point', () => {
+      for (const value of ['abc', '1a', '-1', '1.2.3', '1 5']) {
+        expect(elapsedTimeError(value)).toBe('Enter a positive number');
+      }
     });
     it('not greater than 0', () => {
       expect(elapsedTimeError('0')).toBe('The Follow-up After must be greater than 0');

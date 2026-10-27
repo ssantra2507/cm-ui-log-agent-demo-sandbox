@@ -858,6 +858,19 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
     });
   });
 
+  it('Follow-up after shows one error at a time: Required, then "Cannot contain", then the elapsed checks', () => {
+    validWorklist();
+    g('Monitor').setValue('Elapsed Time');
+    g('Module').setValue({ OID: 7, Name: 'Falls' });
+    c().syncSignals();
+    g('ElapsedTime').setValue('');
+    expect(g('ElapsedTime').errors).toEqual({ required: true });
+    g('ElapsedTime').setValue('2~');
+    expect(g('ElapsedTime').errors).toEqual({ invalidCacheCharacters: '~' });
+    g('ElapsedTime').setValue('0');
+    expect(g('ElapsedTime').errors).toEqual({ customPattern: 'The Follow-up After must be greater than 0' });
+  });
+
   describe('closing Settings while it has errors', () => {
     beforeEach(() => {
       validWorklist();
