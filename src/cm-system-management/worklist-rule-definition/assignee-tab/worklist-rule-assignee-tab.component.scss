@@ -37,8 +37,11 @@
   }
 }
 
+// padding-top: 0 cancels the global `label { padding-top: 0.5rem }` (cm-core/styles/controls.scss)
+// so the Employee / Provider / Send email labels sit closer to the "Assign to" radios.
 .wrd-label {
   display: block;
+  padding-top: 0;
   padding-bottom: 0.25rem;
   font-size: 0.75rem;
   font-weight: 600;
@@ -57,8 +60,10 @@
 
 // Override of Alloy internals: the "Assign to" radio circle sits off-centre from its text, and the
 // label's top padding pushes the text below it (same fix as the Indicator Definition sidebar).
+// padding-left: 0 drops Alloy's 0.25rem inset so the first radio lines up with the "Assign to" label.
 :host ::ng-deep .wrd-assign-kind .sympl-radio {
   align-items: center;
+  padding-left: 0;
 }
 
 :host ::ng-deep .wrd-assign-kind .sympl-radio__label {

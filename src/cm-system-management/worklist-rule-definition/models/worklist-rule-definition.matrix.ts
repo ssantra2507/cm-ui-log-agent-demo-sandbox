@@ -34,7 +34,6 @@ export interface RuleMatrix {
   moduleVisible: boolean;
   moduleLabel: 'Module' | 'Multiple' | 'Indicator';
   moduleLookup: ModuleLookup;
-  indicatorDetailsVisible: boolean;
   conditionsVisible: boolean;
   /** Date/Time + Follow-up after: a Worklist rule monitoring Elapsed Time, once a module is chosen. */
   elapsedVisible: boolean;
@@ -81,7 +80,6 @@ export const ruleMatrix = (type: EditableRuleType | null, monitor: MonitorKey | 
     moduleVisible,
     moduleLabel: monitor === 'Multiples' ? 'Multiple' : isIndicator ? 'Indicator' : 'Module',
     moduleLookup,
-    indicatorDetailsVisible: isIndicator && hasModule,
     conditionsVisible: !!monitor && !isIndicator,
     elapsedVisible: isWorklist && isElapsed && hasModule,
     referenceDateVisible: !isIndicator && !isElapsed,
