@@ -29,6 +29,10 @@
     .sympl-radio__label {
       padding-top: 0;
     }
+
+    .required {
+      padding-left: 0.625rem;
+    }
   }
 
   // Notes: same fixed-height box as the side panel's Notes (`.idsb-notes`).
