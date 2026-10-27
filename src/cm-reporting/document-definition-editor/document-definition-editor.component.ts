@@ -2689,6 +2689,12 @@ export class DocumentDefinitionEditorComponent
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     // Sync live document state before building the payload so deleted fields don't appear in the definition.
     void firstValueFrom(this.syncedReport()).then((liveData) => {
+      if (!hasAnyDocumentField(liveData)) {
+        this.spinner.hide();
+        const noun = FIELD_GUARD_NOUN[this.documentStyle() as DocumentStyle] ?? 'document';
+        this.showEditorMessage(`The ${noun} must contain at least one field.  Operation aborted.`, [this.okButton()]);
+        return;
+      }
       this.reportingService
         .getDocumentDefinitionPrint(
           DocumentDefinitionEditorService.buildDocument(

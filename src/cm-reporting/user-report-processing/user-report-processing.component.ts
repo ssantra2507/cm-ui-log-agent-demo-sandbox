@@ -22,6 +22,7 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { switchMap, filter, tap, catchError, EMPTY, forkJoin, skip } from 'rxjs';
 import {
+  BaseFormField,
   DictTerm,
   DocumentGroupGetRequest,
   DocumentViewerService,
@@ -34,6 +35,7 @@ import {
   ReporTrackReport,
   ReporTrackReportParameter,
   ReporTrackService,
+  SchedReportParams,
   UserReportDefn,
   UserReportDefnUserQuestions,
 } from 'projects/cm-midas-api';
@@ -172,6 +174,7 @@ interface ReportProcessingPillState {
   scheduleGroupDefinitions?: GroupItemDefinition[];
   scheduleComponentState?: ScheduleReportState;
 }
+const crystalTabs = new Map<number, Window>();
 
 const OUTPUT_DEVICE_MAP: Record<string, string> = {
   gen: 'Standard Window',
@@ -185,6 +188,7 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
   'reportrack document': ['gen', 'pdf'],
   'reportrack group': ['gen'],
   'reportrack report': ['excel', 'pdf', 'text', 'standard'],
+  crystal: ['standard'],
 };
 
 @Component({
@@ -333,6 +337,9 @@ export class UserReportProcessComponent
   public showScheduleSidebar = signal<boolean>(false);
   public scheduleSnapshot = signal<SelectionCriteriaSnapshot | null>(null);
   public scheduleGroupDefinitions = signal<GroupItemDefinition[]>([]);
+  /** Crystal only — the SchedReportParams row the schedule request must carry. */
+  public crystalSchedParams = signal<SchedReportParams | null>(null);
+  public crystalSchedQuestions = signal<UserReportDefnUserQuestions[]>([]);
   public scheduleRestoredState: ScheduleReportState | null = null;
   private tabSwitchSidebarState: {
     snapshot: SelectionCriteriaSnapshot | null;
@@ -600,6 +607,7 @@ export class UserReportProcessComponent
 
   closeForm() {
     this.patientService.patientLookupDetails.next(null);
+    this.purgeClosedCrystalTabs();
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -818,6 +826,10 @@ export class UserReportProcessComponent
       this.scheduleSnapshot.set(pillState.scheduleSnapshot ?? null);
       this.scheduleGroupDefinitions.set(pillState.scheduleGroupDefinitions ?? []);
       this.scheduleRestoredState = pillState.scheduleComponentState ?? null;
+      if (this.currentReportTypeInfo?.ReportType === 'Crystal') {
+        this.crystalSchedQuestions.set(this.currentQuestions ?? []);
+        this.crystalSchedParams.set(this.buildCrystalSchedParams(pillState.scheduleSnapshot ?? null));
+      }
       this.showScheduleSidebar.set(true);
       this.sidebarService.setScheduleSidebarStatus(true);
     }
@@ -930,6 +942,7 @@ export class UserReportProcessComponent
             this.spinner.hide();
             this.clearSelectionCriteria();
             criteria.reportType.setValue(typeInfo?.ReportType || '');
+            this.filterOutputOptions(typeInfo?.ReportType);
             if (typeInfo?.ReportType === 'Crystal') {
               this.loadUserReportSelectionCriteria(typeInfo);
             }
@@ -1347,21 +1360,36 @@ export class UserReportProcessComponent
       this.compileAttempted.set(true);
       return;
     }
+    // Crystal criteria are asked for in the sidebar like every other report type: the questions
+    // go in as `crystalQuestions`, prefilled from this screen via the selection snapshot, and the
+    // schedule row is rebuilt from the answers the user leaves there (onScheduleCriteriaCaptured).
+    const isCrystal = this.currentReportTypeInfo?.ReportType === 'Crystal';
     if (willOpen) {
       this.scheduleGroupDefinitions.set(this.captureGroupDefinitions());
       this.scheduleSnapshot.set(this.captureSelectionSnapshot());
+      this.crystalSchedQuestions.set(isCrystal ? this.currentQuestions ?? [] : []);
+      this.crystalSchedParams.set(isCrystal ? this.buildCrystalSchedParams() : null);
     } else {
       this.scheduleSnapshot.set(null);
       this.scheduleGroupDefinitions.set([]);
+      this.crystalSchedQuestions.set([]);
+      this.crystalSchedParams.set(null);
     }
     this.showScheduleSidebar.set(willOpen);
     this.sidebarService.setScheduleSidebarStatus(this.showScheduleSidebar());
+  }
+
+  /** Crystal: re-freeze the schedule row from the answers given in the sidebar's criteria step. */
+  public onScheduleCriteriaCaptured(snapshot: SelectionCriteriaSnapshot): void {
+    this.crystalSchedParams.set(this.buildCrystalSchedParams(snapshot));
   }
 
   public closeScheduleSidebar(): void {
     this.showScheduleSidebar.set(false);
     this.scheduleSnapshot.set(null);
     this.scheduleGroupDefinitions.set([]);
+    this.crystalSchedQuestions.set([]);
+    this.crystalSchedParams.set(null);
     this.scheduleRestoredState = null;
     this.sidebarService.setScheduleSidebarStatus(false);
   }
@@ -1410,15 +1438,15 @@ export class UserReportProcessComponent
     const reportInfoType = this.currentReportTypeInfo.ReportType;
 
     if (reportInfoType === 'Crystal') {
+      // Same mandatory-criteria gate as the schedule path — the Crystal branch returns before the
+      // ReporTrack checks below, so without this an empty required panel renders anyway.
+      if (!this.userReportForm.controls.ReportCreteria.controls.report.value || !this.validateCrystalCriteria()) {
+        return;
+      }
       // Launch Report Viewer
       const criteriaFields = this.cachedSelectionCriteriaFields?.map((field) => ({ key: field.key, type: field.type }));
-      const reportInstance =
-        sessionStorage.getItem('crystalReportInstance') === null
-          ? 1
-          : +sessionStorage.getItem('crystalReportInstance') + 1;
-      sessionStorage.setItem('crystalReportInstance', reportInstance.toString());
-      const parameters = JSON.stringify({
-        name: this.currentReportTypeInfo.CrystalReportNames[0].Name,
+      const reports = this.currentReportTypeInfo.CrystalReportNames ?? [];
+      const commonPayload = {
         OID: this.currentReportTypeInfo.OID,
         sessionID: this.midasUser?.SessionID?.toString() || '',
         version: require('../../../package.json').version,
@@ -1427,10 +1455,22 @@ export class UserReportProcessComponent
         questions: this.currentQuestions,
         selectionCriteria: this.buildCrystalSelectionCriteria(),
         criteriaFields,
-      });
-      // Per-instance key so concurrent viewers don't overwrite each other.
-      this.sessionStorage.setItem(`user-report-parameters|${reportInstance}`, parameters);
-      this.router.navigate(['/reporting/crystalviewer', reportInstance]);
+        functionCode: this.functionCode,
+      };
+
+      if (reports.length === 0) {
+        this.toastService.ErrorToast(
+          'No Crystal report names are defined for this report type. Please contact your system administrator.'
+        );
+        return;
+      }
+
+      // Each Crystal report opens in its own browser tab, matching the other report viewers.
+      // The viewer tabs queue among themselves so only one compiles at a time.
+      for (const rpt of reports) {
+        this.openCrystalViewerTab({ ...commonPayload, name: rpt.Name });
+      }
+
       return;
     }
 
@@ -1539,6 +1579,46 @@ export class UserReportProcessComponent
     }
   }
 
+  // Frees the payload of viewer tabs the user closed. Open tabs are untouched: sessionStorage is
+  // cloned into them at open time, so only this tab's copy goes away.
+  private purgeClosedCrystalTabs(): void {
+    crystalTabs.forEach((tab, instance) => {
+      if (tab.closed) {
+        crystalTabs.delete(instance);
+        this.sessionStorage.removeItem(`user-report-parameters|${instance}`);
+      }
+    });
+  }
+
+  private nextCrystalInstance(): number {
+    let instance = 1;
+    while (!crystalTabs.get(instance)?.closed) {
+      if (!crystalTabs.has(instance)) {
+        return instance;
+      }
+      instance++;
+    }
+    return instance;
+  }
+
+  /**
+   * Stores the Crystal payload under a fresh instance id and opens the viewer in a new browser tab.
+   * sessionStorage is shared with tabs opened from this one, so the viewer (and the Web Forms page
+   * it iframes) can read the payload back by instance.
+   */
+  private openCrystalViewerTab(payload: Record<string, unknown>): void {
+    this.purgeClosedCrystalTabs();
+    const instance = this.nextCrystalInstance();
+    this.sessionStorage.setItem(`user-report-parameters|${instance}`, JSON.stringify(payload));
+    const baseHref = window.location.href.split('#')[0];
+    const tab = window.open(`${baseHref}#/crystal-viewer?instance=${instance}`, '_blank');
+    if (tab) {
+      crystalTabs.set(instance, tab);
+    } else {
+      crystalTabs.delete(instance);
+      this.sessionStorage.removeItem(`user-report-parameters|${instance}`);
+    }
+  }
   /**
    * Compile a Standard Report (M/MUMPS text → PDF). Emitted by the Standard reports tab with a
    * fully-built StdReport payload. Serializes the compile request and opens the shared compile
@@ -1547,6 +1627,11 @@ export class UserReportProcessComponent
    * that use the "Standard Window" output device, i.e. output=standard) never come through here.
    */
   public onStandardCompile(payload: StandardReportCompilePayload): void {
+    if (payload.stdReport?.ReportType === 'Crystal') {
+      this.compileCrystalStandardReport(payload);
+      return;
+    }
+
     const compileData: StandardReportCompileRequest = {
       StdReport: payload.stdReport,
       ReportName: payload.reportName,
@@ -1570,6 +1655,33 @@ export class UserReportProcessComponent
       storageKey,
     });
     window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
+  }
+
+  /**
+   * Compile a Crystal-type Standard Report through the ASP.NET Crystal viewer.
+   */
+  private compileCrystalStandardReport(payload: StandardReportCompilePayload): void {
+    const std = payload.stdReport;
+    const reportName = payload.focusStdRpt?.CrystalReportName || std.CrystalReportNames?.[0]?.CrystalReportName;
+    if (!reportName) {
+      this.toastService.ErrorToast('No Crystal report name available for this report');
+      return;
+    }
+
+    this.openCrystalViewerTab({
+      name: reportName,
+      OID: std.OID,
+      sessionID: this.midasUser?.SessionID?.toString() || '',
+      version: require('../../../package.json').version,
+      user: this.midasUser.Code,
+      reportSQLType: std.ReportSQLType?.toString() || '',
+      kind: 'standard',
+      reportDisplayName: std.Name ?? '',
+      userId: this.midasUser?.OID,
+      fields: std.Fields ?? [],
+      focusStdRpt: payload.focusStdRpt,
+      functionCode: 'SR' as MidasFunctions,
+    });
   }
 
   private compileGroupReport(): void {
@@ -1805,6 +1917,36 @@ export class UserReportProcessComponent
     }
 
     return false;
+  }
+
+  /**
+   * Mandatory-criteria check for Crystal. hasEmptyRequiredSelectionCriteria() drives its date and
+   * indicator checks off currentParameters (ReporTrack), which a Crystal report never has — so it
+   * returns false however empty the panel is. Walk the rendered fields instead, the same way the
+   * group-item check does.
+   */
+  private validateCrystalCriteria(): boolean {
+    this.compileAttempted.set(true);
+    this.markRangeFieldsRequiredErrors(this.selectionCriteriaFields(), this.selectionCriteriaModel);
+    const invalid = this.selectionCriteriaFields().some((field) => {
+      if (this.isTextFieldEmpty(field)) return true;
+      if (this.isDateField(field) || this.isDateRangeField(field)) {
+        if (this.isDateFieldEmpty(field)) return true;
+        if (this.isDateBeforeMinimum(field) || this.isDateAfterMaximum(field)) return true;
+      }
+      if (this.isDateRangeField(field) && this.isDateRangeEndBeforeStart(field)) return true;
+      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory && !field.props?.indicatorParam) {
+        const key = field.key?.toString();
+        return field.props?.multiple ? !this.multiDictEntries[key]?.length : !this.selectionCriteriaModel[key];
+      }
+      return false;
+    });
+    if (invalid) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      this.cdRef.markForCheck();
+      return false;
+    }
+    return true;
   }
 
   private hasEmptyGroupItemSelectionCriteria(): boolean {
@@ -2673,20 +2815,174 @@ export class UserReportProcessComponent
     return false;
   }
 
-  /** Builds Crystal selection criteria using multi-select entries over the form model. */
-  private buildCrystalSelectionCriteria(): Record<string, unknown> {
-    const merged: Record<string, unknown> = { ...this.selectionCriteriaModel };
-    for (const [key, entries] of Object.entries(this.multiDictEntries)) {
+  /**
+   * Builds Crystal selection criteria using multi-select entries over the form model.
+   * `snapshot` overrides the on-screen model with the answers given in the schedule sidebar.
+   */
+  private buildCrystalSelectionCriteria(snapshot?: SelectionCriteriaSnapshot | null): Record<string, unknown> {
+    const merged: Record<string, unknown> = { ...(snapshot?.selectionCriteriaModel ?? this.selectionCriteriaModel) };
+    for (const [key, entries] of Object.entries(snapshot?.multiDictEntries ?? this.multiDictEntries)) {
       if (entries?.length) {
         merged[key] = entries.map((v) => ({ OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '' }));
       }
     }
-    for (const [key, entries] of Object.entries(this.multiTextEntries)) {
+    for (const [key, entries] of Object.entries(snapshot?.multiTextEntries ?? this.multiTextEntries)) {
       if (entries?.length) {
         merged[key] = entries.map((t) => ({ OID: 0, Name: t }));
       }
     }
     return merged;
+  }
+
+  /**
+   * Port of legacy Report_Crystal.SaveReportParams (11.1-legacy/Reporting/Report_Crystal.vb:2496),
+   * called from the GRPT schedule path at UserRptProcessing.vb:1976.
+   *
+   * The scheduled row is rendered unattended by the legacy SchedReportsService, which
+   * rebuilds a StdReport from these Answers in RunningSchedReport.GetReportParams
+   * (11.1-legacy/StandardReporting/RunningSchedReport.vb:206). So the FieldID
+   * discriminators, the row ordering and the FieldOID alignment between the FieldID 1
+   * rows (answers) and the FieldID 8 rows (questions) are a fixed contract — the
+   * criteria builder pairs Answers(i) with Questions(i) strictly by position
+   * (Report_Crystal.vb:1281-1291).
+   */
+  private buildCrystalSchedParams(snapshot?: SelectionCriteriaSnapshot | null): SchedReportParams | null {
+    const defn = this.currentReportTypeInfo;
+    if (!defn) {
+      return null;
+    }
+    const questions = this.currentQuestions ?? [];
+    const criteria = this.buildCrystalSelectionCriteria(snapshot);
+    const answers: BaseFormField[] = [];
+
+    // FieldID 1 — one row per question, in question order. An unanswered question keeps
+    // its slot with no Values; that empty Values array is exactly how the criteria
+    // builder skips it (Report_Crystal.vb:1294) while FieldOID stays aligned below.
+    questions.forEach((q, i) => {
+      const prompt = q.Prompt ?? '';
+      answers.push({
+        FieldID: 1,
+        FieldOID: i,
+        FieldType: this.crystalFieldType(q),
+        Label: prompt,
+        NewLine: q.NewLine !== 'Same Line',
+        SQLColumn: q.SQLColumnName ?? '',
+        SQLTableOrView: q.SQLViewName ?? '',
+        // ponytail: absolute dates only. Relative dates need the wizard's date-settings
+        // UI, which never renders for Crystal (its questions are not ReporTrack
+        // Parameters, so hasDateParameters() is false). Set these from
+        // dateSettingsMap/lastDaysMap once that panel is wired up for Crystal —
+        // until then every occurrence renders the same frozen date window.
+        DatesRelative: false,
+        Monthly: false,
+        // The formly key is Prompt.replace('...', ' ') — parameter-processor.service.ts:758.
+        Values: this.toDictTerms(criteria[prompt.replace('...', ' ')]),
+      });
+    });
+
+    // FieldID 4 — one row per .rpt. Label must be exactly 'CrystalReportName': M counts
+    // these into ReportGroupIdentifier "<Code>~<N>" and creates a SINGLE schedule row,
+    // so do not fan out one recurrence per report.
+    (defn.CrystalReportNames ?? []).forEach((rpt, i) => {
+      answers.push({
+        FieldID: 4,
+        FieldOID: i,
+        Label: 'CrystalReportName',
+        Values: [{ OID: 0, Name: rpt.Name ?? '' }],
+      });
+    });
+
+    // FieldID 7 — legacy forces the output device to 'File' at schedule time
+    // (UserRptProcessing.vb:1897), regardless of the device picked for a live compile.
+    answers.push({
+      FieldID: 7,
+      FieldOID: answers.length,
+      Label: 'OutputDevice',
+      Values: [{ OID: 0, Name: 'File' }],
+    });
+
+    // FieldID 8 — the questions. Values are positional: 0 = PromptType, 1 = NewLine,
+    // 2 = DataType (read back at RunningSchedReport.vb:518-526).
+    questions.forEach((q, i) => {
+      answers.push({
+        FieldID: 8,
+        FieldOID: i,
+        Label: q.Prompt ?? '',
+        SQLColumn: q.SQLColumnName ?? '',
+        SQLTableOrView: q.SQLViewName ?? '',
+        Values: [
+          { OID: q.PromptType?.OID ?? 0, Name: q.PromptType?.Name ?? '' },
+          { OID: 0, Name: q.NewLine ?? '' },
+          { OID: 0, Name: q.DataType ?? '' },
+        ],
+      });
+    });
+
+    return {
+      // M overwrites the recurrence's report name with this one (mmRecurrencePattern.MAC:105).
+      ReportName: defn.Name ?? '',
+      Code: defn.Code ?? '',
+      OID: defn.OID ?? 0,
+      ProductAccess: '',
+      ReportType: 'Crystal',
+      ReportSQLType: defn.ReportSQLType?.toString() ?? '',
+      SubOID: 0,
+      SessionID: this.midasUser?.SessionID ?? 0,
+      UserOID: this.midasUser?.OID ?? 0,
+      PatientOID: 0,
+      EncounterOID: 0,
+      EpisodeOID: 0,
+      // GetReportParams switches on FuncCode to pick the user-report Crystal render path.
+      FuncCode: 'GRPT' as MidasFunctions,
+      Answers: answers,
+    };
+  }
+
+  /**
+   * DataType/PromptType -> ServerClasses.BaseFieldTypes ordinal (Globals/ServerClasses.vb:11689),
+   * mirroring UserRptProcessing.vb:2235-2318 (same rules as the viewer's InferFieldType,
+   * CrystalReportViewer.aspx.cs:939).
+   *
+   * Mandatory: RunningSchedReport.vb:299 casts this straight onto BaseField.FieldType and
+   * Report_Crystal.ProcessFields switches on it. Omitting it lands every answer on
+   * Categorical (0), which matches no case, so the occurrence renders with no criteria at all.
+   */
+  private crystalFieldType(q: UserReportDefnUserQuestions): number {
+    const dataType = q.DataType ?? '';
+    const promptType = q.PromptType?.OID ?? 0;
+    if (dataType === 'DATE') return 5; // DateField
+    if (dataType.indexOf('MDICT\\') > -1) return 32; // SelectMultipleFromLookup
+    if (dataType.indexOf('DICT\\') > -1) return 34; // SelectSingleFromLookup
+    if (dataType === 'ENC') return promptType === 3 ? 10 : 30; // Encounter / SingleEncounter
+    if (dataType === 'PAT') return promptType === 3 ? 24 : 28; // Patient / SinglePatient
+    if (dataType === 'CRED') return promptType === 3 ? 20 : 29; // MultipleProviders / SingleProvider
+    if (dataType === 'UP') return 38; // TextSingle
+    if (promptType === 2) return 17; // Literal
+    if (promptType === 1) return 43; // YesNo
+    return 38; // TextSingle
+  }
+
+  /** Normalizes one selection-criteria answer into the DictTerm list a BaseField carries. */
+  private toDictTerms(raw: unknown): DictTerm[] {
+    if (raw === null || raw === undefined || raw === '') {
+      return [];
+    }
+    const list = Array.isArray(raw) ? raw : [raw];
+    return list.map((v) => this.toDictTerm(v)).filter((d) => d.Name !== '' || d.OID !== 0);
+  }
+
+  private toDictTerm(value: unknown): DictTerm {
+    if (value instanceof Date) {
+      return { OID: 0, Name: value.toLocaleDateString('en-US'), Code: '' };
+    }
+    if (value && typeof value === 'object') {
+      const term = value as DictTerm;
+      return { OID: term.OID ?? 0, Name: term.Name ?? term.Code ?? '', Code: term.Code ?? '' };
+    }
+    if (typeof value === 'boolean') {
+      return { OID: value ? 1 : 0, Name: value ? '1' : '0', Code: '' };
+    }
+    return { OID: 0, Name: String(value), Code: '' };
   }
 
   addDictEntryFromField(field: FormlyFieldConfig): void {

@@ -17,7 +17,13 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { FormlyBootstrapModule } from '@ngx-formly/bootstrap';
-import { DictTerm, MidasFunctions, ReporTrackReport, ReporTrackReportParameter } from 'projects/cm-midas-api';
+import {
+  DictTerm,
+  MidasFunctions,
+  ReporTrackReport,
+  ReporTrackReportParameter,
+  UserReportDefnUserQuestions,
+} from 'projects/cm-midas-api';
 import { ReporTrackDocumentFunction } from 'projects/cm-midas-api/model/reporTrackDocumentFunction';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -158,6 +164,9 @@ export class ReportSelectionCriteriaComponent {
   private customValidators = inject(CMValidators);
 
   public parameters = input<ReporTrackReportParameter[]>([]);
+  // Crystal user reports have no ReporTrack Parameters — their criteria are UserQuestions.
+  // When set, these replace `parameters` as the source of the rendered criteria panel.
+  public questions = input<UserReportDefnUserQuestions[]>([]);
   public reportType = input<string>('');
   public functionList = input<ISymplDropdownOption[]>([]);
   public hasDocumentSelectionCriteria = input<boolean>(false);
@@ -222,9 +231,13 @@ export class ReportSelectionCriteriaComponent {
     // feedback loop and the page hangs.
     effect(() => {
       const params = this.parameters();
+      const questions = this.questions();
       const isGroup = this.isGroupReport();
       untracked(() => {
-        if (!isGroup) {
+        if (isGroup) return;
+        if (questions.length) {
+          this.loadFromQuestions(questions);
+        } else {
           this.loadFromParameters(params);
         }
       });
@@ -314,7 +327,25 @@ export class ReportSelectionCriteriaComponent {
     if (this.isDocumentReport() && this.functionList().length > 0 && !this.recordSelection()) {
       if (!this.selectedEpisodes().length) return false;
     }
+    if (this.questions().length) return !this.hasEmptyRequiredQuestionCriteria();
     return !this.hasEmptyRequiredSelectionCriteria();
+  }
+
+  /**
+   * Mandatory check for the Crystal questions path. hasEmptyRequiredSelectionCriteria() drives
+   * its checks off currentParameters (ReporTrack), which a Crystal report never has, so it would
+   * pass however empty the panel is. Legacy marks DATE questions and DICT\501 mandatory
+   * (UserRptProcessing.vb:2238/2246).
+   */
+  private hasEmptyRequiredQuestionCriteria(): boolean {
+    return this.selectionCriteriaFields().some((field) => {
+      if (this.isDateField(field) || this.isDateRangeField(field)) return this.isDateFieldEmpty(field);
+      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
+        const key = field.key?.toString();
+        return field.props?.multiple ? !this.multiDictEntries[key]?.length : !this.selectionCriteriaModel[key];
+      }
+      return false;
+    });
   }
 
   public criteriaFieldsVisible(): boolean {
@@ -383,7 +414,10 @@ export class ReportSelectionCriteriaComponent {
       host: this.lookupHost(),
       allowNonPatient: true,
     });
-    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      { cmFunction, disabledSelections: this.groupSelectedEpisodes() },
+      'patient-lookup-modal'
+    );
 
     this.lookupFieldActive = '__group__';
     const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
@@ -449,7 +483,10 @@ export class ReportSelectionCriteriaComponent {
       allowNonPatient: true,
     });
     this.lookupFieldActive = '__episode__';
-    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      { cmFunction, disabledSelections: this.selectedEpisodes() },
+      'patient-lookup-modal'
+    );
     const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
     // Resets the guard once the modal we opened (not any other lookup's modal) closes.
@@ -522,48 +559,67 @@ export class ReportSelectionCriteriaComponent {
       .processParameters(promptParams)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (fields) => {
-          this.showSelectionCriteria.set(true);
-          this.selectionCriteriaFields.set(fields);
-          this.resolvedDictionaryKeys = new Set(
-            fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
-          );
-          fields
-            .filter((f) => f.type === 'cm-formly-dictionary')
-            .forEach((f) => {
-              if (f.props?.multiple || f.templateOptions?.multiple) {
-                f.hooks = {
-                  onInit: (field) => {
-                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
-                      if (val?.OID || val?.Name) {
-                        this.addDictEntryFromField(field);
-                      }
-                    });
-                  },
-                };
-              }
-            });
-          this.attachDateValidators(fields);
-          this.addSelectionCriteriaControls();
-          const snap = this.initialSnapshot();
-          if (snap?.allFacilitiesMap) this.allFacilitiesMap = { ...snap.allFacilitiesMap };
-          this.syncIndicatorFacilityDisabled(fields, this.allFacilitiesMap);
-          if (snap?.selectionCriteriaModel) {
-            this.selectionCriteriaModel = { ...this.selectionCriteriaModel, ...snap.selectionCriteriaModel };
-            Object.keys(this.criteriaForm.controls).forEach((key) => {
-              const val = this.selectionCriteriaModel[key];
-              if (val !== undefined && val !== null) {
-                this.criteriaForm.get(key)?.setValue(val, { emitEvent: false });
-              }
-            });
-          }
-          this.emitValidity();
-        },
+        next: (fields) => this.applyFields(fields),
         error: (error) => {
           console.error('Failed to process selection criteria:', error);
           this.clearSelectionCriteria();
         },
       });
+  }
+
+  /** Crystal path: criteria come from the report's UserQuestions, not ReporTrack Parameters. */
+  private loadFromQuestions(questions: UserReportDefnUserQuestions[]): void {
+    this.clearSelectionCriteria();
+    if (!questions?.length) return;
+
+    this.parameterProcessor
+      .processQuestions(questions)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (fields) => this.applyFields(fields),
+        error: (error) => {
+          console.error('Failed to process selection criteria:', error);
+          this.clearSelectionCriteria();
+        },
+      });
+  }
+
+  private applyFields(fields: ExtendedFormlyFieldConfig[]): void {
+    this.showSelectionCriteria.set(true);
+    this.selectionCriteriaFields.set(fields);
+    this.resolvedDictionaryKeys = new Set(
+      fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
+    );
+    fields
+      .filter((f) => f.type === 'cm-formly-dictionary')
+      .forEach((f) => {
+        if (f.props?.multiple || f.templateOptions?.multiple) {
+          f.hooks = {
+            onInit: (field) => {
+              field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                if (val?.OID || val?.Name) {
+                  this.addDictEntryFromField(field);
+                }
+              });
+            },
+          };
+        }
+      });
+    this.attachDateValidators(fields);
+    this.addSelectionCriteriaControls();
+    const snap = this.initialSnapshot();
+    if (snap?.allFacilitiesMap) this.allFacilitiesMap = { ...snap.allFacilitiesMap };
+    this.syncIndicatorFacilityDisabled(fields, this.allFacilitiesMap);
+    if (snap?.selectionCriteriaModel) {
+      this.selectionCriteriaModel = { ...this.selectionCriteriaModel, ...snap.selectionCriteriaModel };
+      Object.keys(this.criteriaForm.controls).forEach((key) => {
+        const val = this.selectionCriteriaModel[key];
+        if (val !== undefined && val !== null) {
+          this.criteriaForm.get(key)?.setValue(val, { emitEvent: false });
+        }
+      });
+    }
+    this.emitValidity();
   }
 
   private loadGroupDefinitions(defs: GroupItemDefinition[]): void {

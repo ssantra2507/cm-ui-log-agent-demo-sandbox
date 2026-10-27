@@ -65,6 +65,14 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   hasError = computed(() => !this.isLoading() && this.sections().length === 0 && this.hasLoadingError());
   showNoData = computed(() => !this.isLoading() && this.sections().length === 0 && !this.hasLoadingError());
 
+  /**
+   * Find is enabled whenever there is text in the box that has not already been searched.
+   */
+  isFindDisabled = computed(() => {
+    const term = this.searchTerm().trim();
+    return !term || term === this.lastSearchedTerm();
+  });
+
   private pendingScrollPosition: number | null = null;
 
   onSearchChange(event: string | CustomEvent | Event): void {
@@ -135,6 +143,9 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       },
       error: (err) => {
         this.endSearch();
+        // The term was never actually searched, so let Find run it again — otherwise a transient failure
+        // left the button disabled on that text and the box had to be cleared to retry it.
+        this.lastSearchedTerm.set('');
         this.toastService.genericToast('Error', `Search failed: ${err.message}`, 'error');
       }
     });
@@ -684,7 +695,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       case 'report-data-transfer':
         // Reuse the existing Indicator pill (keyed by GIND) instead of opening a new DVN-keyed pill
         this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
-          state: { selectedNode: node, activeTab: 'ReportDataTransferTab', isMacro: false }
+          state: { selectedNode: node, activeTab: 'Report_Data_Transfer', isMacro: false }
         });
         break;
       case 'comparative-reports':

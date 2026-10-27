@@ -11,6 +11,7 @@ import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { Table } from 'primeng/table';
 import {
   AccessLogAction,
+  FunctionLevel,
   HCMService,
   MidasFunctions,
   SmarTrackWorklistColumnType,
@@ -2593,6 +2594,34 @@ describe('WorklistComponent', () => {
       expect(component.getEpisodes).toHaveBeenCalled();
     });
 
+    it('should call getEpisodes for MRE even when dbAccessReferenceArrayCondition is met', () => {
+      (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: FeatureLevel.Episode,
+      });
+      spyOn(component, 'getEpisodes');
+
+      component.launchLookupOrEpisode(
+        MidasFunctions.MRE, 500, 100, 200, null, 1, ['MIDFOC'], 'MIDFOC', null, null, {} as any
+      );
+
+      expect(component.getEpisodes).toHaveBeenCalled();
+      expect(component.loadFeature).not.toHaveBeenCalled();
+    });
+
+    it('should call getEpisodes for MRI even when dbAccessReferenceArrayCondition is met', () => {
+      (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: FeatureLevel.Episode,
+      });
+      spyOn(component, 'getEpisodes');
+
+      component.launchLookupOrEpisode(
+        MidasFunctions.MRI, 500, 100, 200, null, 1, ['MIDFOC'], 'MIDFOC', null, null, {} as any
+      );
+
+      expect(component.getEpisodes).toHaveBeenCalled();
+      expect(component.loadFeature).not.toHaveBeenCalled();
+    });
+
     // ── Microbiology (MICE/MICI) episode selection tests ──
 
     it('should fetch micro results and open episode selection for MICE with existing results', fakeAsync(() => {
@@ -2897,6 +2926,64 @@ describe('WorklistComponent', () => {
 
       expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Unable to get episode information.', '', 'warning');
     });
+
+    it('should add Level Encounter to addlParams for MRE', () => {
+      coreServiceMock.getEpisodes.and.returnValue(of({ Episodes: [] }));
+      coreServiceMock.getEpisodes.calls.reset();
+
+      component.getEpisodes(MidasFunctions.MRE, 100, 500, 1, 0, null, null, null, {} as any);
+
+      expect(coreServiceMock.getEpisodes).toHaveBeenCalledWith(
+        MidasFunctions.MRE, 100, 500, 1, undefined, false,
+        jasmine.objectContaining({ Level: FunctionLevel.Encounter })
+      );
+    });
+
+    it('should add Level Encounter to addlParams for MRI', () => {
+      coreServiceMock.getEpisodes.and.returnValue(of({ Episodes: [] }));
+      coreServiceMock.getEpisodes.calls.reset();
+
+      component.getEpisodes(MidasFunctions.MRI, 100, 500, 1, 0, null, null, null, {} as any);
+
+      expect(coreServiceMock.getEpisodes).toHaveBeenCalledWith(
+        MidasFunctions.MRI, 100, 500, 1, undefined, false,
+        jasmine.objectContaining({ Level: FunctionLevel.Encounter })
+      );
+    });
+
+    it('should not add Level to addlParams for non-MRE/MRI rules', () => {
+      coreServiceMock.getEpisodes.and.returnValue(of({ Episodes: [] }));
+      coreServiceMock.getEpisodes.calls.reset();
+
+      component.getEpisodes(MidasFunctions.PRE, 100, 500, 1, 0, null, null, null, {} as any);
+
+      const callArgs = coreServiceMock.getEpisodes.calls.mostRecent().args;
+      expect(callArgs[6]?.Level).toBeUndefined();
+    });
+
+    it('should open episode lookup for MRE even when episodeOID matches', () => {
+      coreServiceMock.getEpisodes.and.returnValue(of({ Episodes: [{ OID: 200 }] }));
+      patientServiceMock.lookUp.and.returnValue(of({ Patients: [{ Encounters: [{ OID: 100 }] }] }));
+      spyOn(component, 'openEpisodeLookup');
+      (component.loadFeature as jasmine.Spy).calls.reset();
+
+      component.getEpisodes(MidasFunctions.MRE, 100, 500, 1, 200, null, null, null, {} as any);
+
+      expect(component.openEpisodeLookup).toHaveBeenCalled();
+      expect(component.loadFeature).not.toHaveBeenCalled();
+    });
+
+    it('should open episode lookup for MRI even when episodeOID matches', () => {
+      coreServiceMock.getEpisodes.and.returnValue(of({ Episodes: [{ OID: 200 }] }));
+      patientServiceMock.lookUp.and.returnValue(of({ Patients: [{ Encounters: [{ OID: 100 }] }] }));
+      spyOn(component, 'openEpisodeLookup');
+      (component.loadFeature as jasmine.Spy).calls.reset();
+
+      component.getEpisodes(MidasFunctions.MRI, 100, 500, 1, 200, null, null, null, {} as any);
+
+      expect(component.openEpisodeLookup).toHaveBeenCalled();
+      expect(component.loadFeature).not.toHaveBeenCalled();
+    });
   });
 
   // ═══════════════════════════════════════════
@@ -2941,6 +3028,35 @@ describe('WorklistComponent', () => {
 
       // Should not show modal
       expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    it('should show standard EpisodeselectComponent for MRE (not SelectfocusComponent)', () => {
+      component.episodeSelectRef = null;
+      spyOn(component, 'showModalForComponent').and.returnValue({ content: { formResult: null } } as any);
+
+      component.openEpisodeLookup(
+        { Episodes: [{ OID: 1, FocusOID: 10 }], FunctionCode: MidasFunctions.MRE, PatientOID: 500, EncounterOID: 100 } as any,
+        null,
+        null,
+        null
+      );
+
+      // MRE uses standard EpisodeselectComponent (via showModalForComponent), not SelectfocusComponent (via modalService.show)
+      expect(component.showModalForComponent).toHaveBeenCalled();
+    });
+
+    it('should show standard EpisodeselectComponent for MRI (not SelectfocusComponent)', () => {
+      component.episodeSelectRef = null;
+      spyOn(component, 'showModalForComponent').and.returnValue({ content: { formResult: null } } as any);
+
+      component.openEpisodeLookup(
+        { Episodes: [{ OID: 1, FocusOID: 10 }], FunctionCode: MidasFunctions.MRI, PatientOID: 500, EncounterOID: 100 } as any,
+        null,
+        null,
+        null
+      );
+
+      expect(component.showModalForComponent).toHaveBeenCalled();
     });
   });
 
@@ -5277,6 +5393,123 @@ describe('WorklistComponent', () => {
         {} as any,
         { Name: 'NonPat' },
         { Name: 'Focus1', OID: 10 }
+      );
+      modalServiceMock.onHidden.next({} as any);
+
+      expect(component.loadFeature).toHaveBeenCalled();
+    });
+  });
+
+  // ═══════════════════════════════════════════
+  // openEpisodeLookup - MRE/MRI onHidden callbacks
+  // ═══════════════════════════════════════════
+  describe('openEpisodeLookup - MRE/MRI onHidden', () => {
+    it('should use Navigation.navigate with FocusOID for MRE when episode is selected', () => {
+      component['episodeSelectRef'] = null;
+      const modalRef = {
+        content: {
+          formResult: { OID: 500, FocusOID: 42 },
+        },
+      };
+      spyOn(component, 'showModalForComponent').and.returnValue(modalRef as any);
+      spyOn(component, 'markTraversal');
+      (component.loadFeature as jasmine.Spy).calls.reset();
+
+      component.openEpisodeLookup(
+        { FunctionCode: MidasFunctions.MRE, PatientOID: 100, EncounterOID: 200 } as any,
+        {} as any,
+        null,
+        null
+      );
+      modalServiceMock.onHidden.next({} as any);
+
+      expect(component.markTraversal).toHaveBeenCalled();
+      expect(component.loadFeature).not.toHaveBeenCalled();
+    });
+
+    it('should use Navigation.navigate with FocusOID for MRI when episode is selected', () => {
+      component['episodeSelectRef'] = null;
+      const modalRef = {
+        content: {
+          formResult: { OID: 500, FocusOID: 55 },
+        },
+      };
+      spyOn(component, 'showModalForComponent').and.returnValue(modalRef as any);
+      spyOn(component, 'markTraversal');
+      (component.loadFeature as jasmine.Spy).calls.reset();
+
+      component.openEpisodeLookup(
+        { FunctionCode: MidasFunctions.MRI, PatientOID: 100, EncounterOID: 200 } as any,
+        {} as any,
+        null,
+        null
+      );
+      modalServiceMock.onHidden.next({} as any);
+
+      expect(component.markTraversal).toHaveBeenCalled();
+      expect(component.loadFeature).not.toHaveBeenCalled();
+    });
+
+    it('should use Navigation.navigate with formOID 0 for MRE NEW episode', () => {
+      component['episodeSelectRef'] = null;
+      const modalRef = {
+        content: {
+          formResult: 'NEW',
+        },
+      };
+      spyOn(component, 'showModalForComponent').and.returnValue(modalRef as any);
+      spyOn(component, 'markTraversal');
+      (component.loadFeature as jasmine.Spy).calls.reset();
+
+      component.openEpisodeLookup(
+        { FunctionCode: MidasFunctions.MRE, PatientOID: 100, EncounterOID: 200 } as any,
+        {} as any,
+        null,
+        null
+      );
+      modalServiceMock.onHidden.next({} as any);
+
+      expect(component.markTraversal).toHaveBeenCalled();
+      expect(component.loadFeature).not.toHaveBeenCalled();
+    });
+
+    it('should set loadHCMFromWorklist false when MRE modal is cancelled', () => {
+      component['episodeSelectRef'] = null;
+      const modalRef = {
+        content: {
+          formResult: null,
+        },
+      };
+      spyOn(component, 'showModalForComponent').and.returnValue(modalRef as any);
+      (component.loadFeature as jasmine.Spy).calls.reset();
+
+      component.openEpisodeLookup(
+        { FunctionCode: MidasFunctions.MRE, PatientOID: 100, EncounterOID: 200 } as any,
+        {} as any,
+        null,
+        null
+      );
+      modalServiceMock.onHidden.next({} as any);
+
+      expect(worklistServiceMock.loadHCMFromWorklist).toBeFalse();
+      expect(component.loadFeature).not.toHaveBeenCalled();
+    });
+
+    it('should still call loadFeature for non-MRE/MRI modules via standard episode modal', () => {
+      component['episodeSelectRef'] = null;
+      const modalRef = {
+        content: {
+          formResult: { OID: 500 },
+        },
+      };
+      spyOn(component, 'showModalForComponent').and.returnValue(modalRef as any);
+      (component.loadFeature as jasmine.Spy).calls.reset();
+
+      component.openEpisodeLookup(
+        { FunctionCode: MidasFunctions.PRE, PatientOID: 100, EncounterOID: 200 } as any,
+        {} as any,
+        null,
+        null
       );
       modalServiceMock.onHidden.next({} as any);
 

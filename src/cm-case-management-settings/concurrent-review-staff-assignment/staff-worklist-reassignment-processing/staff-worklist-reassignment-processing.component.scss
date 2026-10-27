@@ -1,0 +1,180 @@
+// ── Intro copy ──
+.reassign-intro {
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Filter row (start date + reviewer lookup + action button) ──
+.reassign-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.reassign-fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.reassign-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reassign-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--alloy-alias-color-text-strong);
+
+  // The global .required::before pulls the asterisk 0.625rem outside the label,
+  // so pad it back to line the asterisk up with the field's left edge — same as
+  // concurrent review entry.
+  &.required {
+    padding-left: 0.625rem;
+  }
+}
+
+.reassign-date-field {
+  width: 220px;
+}
+
+// The date error is absolutely positioned so showing it does not shift the toolbar row.
+.reassign-field {
+  position: relative;
+}
+
+.reassign-field-error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 0.125rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.reassign-reviewer-field {
+  width: 320px;
+}
+
+// ── Table container ──
+.reassign-table-container {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.reassign-table-container table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-bottom: 0;
+}
+
+// ── Table headers ──
+.reassign-table-header {
+  background: var(--alloy-comp-color-table-background-subtle);
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--alloy-comp-color-table-strong);
+  white-space: nowrap;
+  user-select: none;
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  border-right: 1px solid var(--alloy-comp-color-table-border-light);
+
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.reassign-evaluated-col {
+  width: 100px;
+}
+
+.reassign-reassigned-col {
+  width: 110px;
+}
+
+.reassign-not-reassigned-col {
+  width: 130px;
+}
+
+.reassign-actions-col {
+  width: 90px;
+}
+
+// ── Sortable column header ──
+// Fills the cell so the whole header is clickable, while staying a real button for keyboard users.
+.reassign-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  // Matches the Pending Reviews grid: the arrow takes the header's own colour at full strength,
+  // so a sorted and an unsorted header differ by the icon's shape rather than by its opacity.
+  // `margin-left: auto` parks it against the cell's trailing edge instead of beside the label.
+  sympl-icon {
+    flex-shrink: 0;
+    margin-left: auto;
+    color: inherit;
+  }
+
+  &:hover,
+  &:focus,
+  &:active {
+    color: inherit;
+  }
+}
+
+// ── Table rows ──
+.reassign-table-row {
+  background-color: white;
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &.reassign-row-processed {
+    background-color: var(--alloy-alias-color-feedback-success-subtle);
+  }
+}
+
+// ── Table cells ──
+.reassign-table-cell {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-default);
+  vertical-align: middle;
+}
+
+.reassign-actions-cell {
+  padding: 8px 12px;
+  text-align: right;
+}
+
+.reassign-cell-empty {
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Empty state ──
+.reassign-empty-state {
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle);
+}

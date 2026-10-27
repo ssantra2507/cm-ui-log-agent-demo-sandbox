@@ -319,6 +319,19 @@ export class SurgeryComponent
   private sidebarResetTimer: ReturnType<typeof setTimeout> | null = null;
   private tabRestoreTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** ModuleComponent.ngDoCheck's User Fields sweep flags the footer pill dirty off `dirty` alone,
+   * which the dynamically-built User Fields form already is once it finishes loading (merely
+   * viewing it as an Inquiry user is enough) — no actual edit required, so Sign Out shows an
+   * incorrect "Unsaved Changes" toaster. Inquiry users have all fields disabled and can't edit
+   * anything, so the sweep never needs to run for them; skip it entirely and defer to the base
+   * dirty-tracking otherwise. */
+  override ngDoCheck(): void {
+    if (this.isInquiryMode) {
+      return;
+    }
+    super.ngDoCheck();
+  }
+
   ngAfterViewInit(): void {
     // Set flag to prevent onTabSelect from overwriting selectedTab during restoration
     this.isRestoringTab = true;
@@ -346,6 +359,7 @@ export class SurgeryComponent
   public onTabSelect(event: { heading?: string }): void {
     if (event?.heading && !this.isRestoringTab) {
       this.selectedTab = event.heading;
+      this.activeTabHeading = event.heading;
     }
   }
 

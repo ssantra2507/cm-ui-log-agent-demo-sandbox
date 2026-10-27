@@ -47,6 +47,8 @@ cm-risk-mgmt-employee-health {
   width: 3rem;
 }
 
+// Global (this component uses ViewEncapsulation.None) — every EH tab's Actions <th> uses
+// class="actions-width" directly; do not redeclare this rule in a tab's own .scss.
 .actions-width {
   width: 6rem;
 }
@@ -58,4 +60,8 @@ cm-risk-mgmt-employee-health {
 
 .summary-fields-row {
   border-top: 1px solid var(--alloy-comp-color-table-border-default);
+}
+
+.sympl-tab--selected {
+    padding-left: 0;
 }

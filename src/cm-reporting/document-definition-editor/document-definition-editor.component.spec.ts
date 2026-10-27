@@ -4849,8 +4849,18 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(reportingService.getDocumentDefinitionPrint).not.toHaveBeenCalled();
     });
 
+    it('shows the field guard popup and hides the spinner when the document has no fields', fakeAsync(() => {
+      confirmDoc();
+      reportingService.getDocumentDefinitionPrint.and.returnValue(of({ Content: '', FileName: '', Message: '' }));
+      component.printDefinition();
+      flushMicrotasks();
+      expect(reportingService.getDocumentDefinitionPrint).not.toHaveBeenCalled();
+      expect(lastMessage()).toContain('must contain at least one field');
+    }));
+
     it('asks the server for the definition in the style mode', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       reportingService.getDocumentDefinitionPrint.and.returnValue(of({ Content: '', FileName: '', Message: '' }));
       component.printDefinition();
       flushMicrotasks();
@@ -4862,11 +4872,13 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('excludes a field deleted from the editor from the definition payload', fakeAsync(() => {
       prepare(); // theData.ReportItems has 'Last Name' (SqlDataField)
+      addDetailField('First Name'); // second field — bridge keeps this one, prunes 'Last Name'
       bridge.ready.set(true);
-      bridge.request.and.callFake((type: string) =>
+      bridge.request.and.callFake((type: string, args: { prefix?: string }) =>
         Promise.resolve(
-          type === 'rtd:findMergeFields' ? { type: 'rtd:ok', v: 1, hits: [] }
-          : { type: 'rtd:ok', v: 1 }
+          type === 'rtd:findMergeFields'
+            ? { type: 'rtd:ok', v: 1, hits: (args as { prefix: string }).prefix === 'First_Name' ? [{}] : [] }
+            : { type: 'rtd:ok', v: 1 }
         )
       );
       reportingService.getDocumentDefinitionPrint.and.returnValue(of({ Content: '', FileName: '', Message: '' }));
@@ -4875,10 +4887,12 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       const sentDoc = reportingService.getDocumentDefinitionPrint.calls.mostRecent().args[0] as { Report: { ReportItems?: { Type: number; DisplayName?: string }[] } };
       const sentItems = sentDoc.Report?.ReportItems ?? [];
       expect(sentItems.some((i) => i.Type === ReportItemType.SqlDataField && i.DisplayName === 'Last Name')).toBeFalse();
+      expect(sentItems.some((i) => i.Type === ReportItemType.SqlDataField && i.DisplayName === 'First Name')).toBeTrue();
     }));
 
     it('shows the server message when nothing came back', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       reportingService.getDocumentDefinitionPrint.and.returnValue(of({ Content: '', FileName: '', Message: 'Nothing to print.' }));
       component.printDefinition();
       flushMicrotasks();
@@ -4887,6 +4901,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('falls back to "No Data" for a null result', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       reportingService.getDocumentDefinitionPrint.and.returnValue(of(null as never));
       component.printDefinition();
       flushMicrotasks();
@@ -4895,6 +4910,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('downloads a file when content is returned', () => {
       confirmDoc();
+      addDetailField();
       spyOn(HTMLAnchorElement.prototype, 'click').and.stub();
       spyOn(HTMLAnchorElement.prototype, 'dispatchEvent').and.returnValue(true);
       modalService.show.calls.reset();
@@ -4906,6 +4922,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('toasts the server text on failure', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       reportingService.getDocumentDefinitionPrint.and.returnValue(throwError(() => ({ error: 'Boom.' })));
       component.printDefinition();
       flushMicrotasks();
@@ -4914,6 +4931,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('toasts an empty detail when the failure has no text', fakeAsync(() => {
       confirmDoc();
+      addDetailField();
       reportingService.getDocumentDefinitionPrint.and.returnValue(throwError(() => new Error('x')));
       component.printDefinition();
       flushMicrotasks();
@@ -4922,6 +4940,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
 
     it('falls back to a default file name when the server sends none', () => {
       confirmDoc();
+      addDetailField();
       spyOn(HTMLAnchorElement.prototype, 'click').and.stub();
       spyOn(HTMLAnchorElement.prototype, 'dispatchEvent').and.returnValue(true);
       modalService.show.calls.reset();

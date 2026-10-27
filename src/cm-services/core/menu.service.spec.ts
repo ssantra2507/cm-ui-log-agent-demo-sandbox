@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, Subject, of } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { AuthService, MidasFunctions } from 'projects/cm-midas-api';
@@ -16,6 +16,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { ToastNotificationService } from './toast-notification.service';
 import { SessionStorageService } from './session-storage.service';
 import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
+import { CoreService } from './core.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -47,6 +48,7 @@ describe('MenuService', () => {
   let mockOpenitemsService: any;
   let mockHelpService: any;
   let mockToastService: any;
+  let mockCoreService: any;
 
   beforeEach(() => {
     logoutEventSubject = new Subject<void>();
@@ -75,6 +77,12 @@ describe('MenuService', () => {
       genericToast: jasmine.createSpy('genericToast'),
     };
 
+    // Defaults to 'Y' for both params so existing menu-filtering tests are unaffected; tests for the
+    // new InterQual/MCG filtering override this per-case.
+    mockCoreService = {
+      getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('Y')),
+    };
+
     TestBed.configureTestingModule({
       providers: [
         MenuService,
@@ -90,6 +98,7 @@ describe('MenuService', () => {
         { provide: AuthService,           useValue: {}                },
         { provide: SessionStorageService, useValue: {}                },
         { provide: SmartReportService,    useValue: { launchSmartReport: jasmine.createSpy('launchSmartReport') } },
+        { provide: CoreService,           useValue: mockCoreService   },
       ],
     });
 
@@ -386,6 +395,68 @@ describe('MenuService', () => {
       service.securityFilterMenus();
 
       expect(service['megaMenuArray'].length).toBe(1);
+    });
+  });
+
+  // ─── filterReviewCriteriaAssignmentByReviewCriteriaParams (private, via securityFilterMenus) ──
+
+  describe('Review Criteria Assignment site-parameter filtering (private)', () => {
+    function makeCaseManagementSettingsGroup(): CMFunction {
+      return makeCMFunction({
+        FunctionCode: 'CSA' as any,
+        DisplayName: 'Case Management Settings',
+        SubMenus: [
+          makeCMFunction({ FunctionCode: 'URSD' as any, DisplayName: 'Reschedule Reviews' }),
+          makeCMFunction({ FunctionCode: 'CSA' as any, DisplayName: 'Review Criteria Assignment' }),
+        ] as any,
+      });
+    }
+
+    beforeEach(() => {
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([]);
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+    });
+
+    it('removes Review Criteria Assignment when both INTERQUALMRS? and MCG GUIDELINES? are N', () => {
+      spyOn(service['cmFunctions'], 'getMegaMenuSMNavigationMenu').and.returnValue([makeCaseManagementSettingsGroup()]);
+      mockCoreService.getSiteParameter.and.returnValue(of('N'));
+
+      service.securityFilterMenus();
+
+      const csaGroup = service['megaMenuSMArray'].find((menu: CMFunction) => menu.FunctionCode === 'CSA');
+      expect(csaGroup.SubMenus.some((sub: CMFunction) => sub.DisplayName === 'Review Criteria Assignment')).toBeFalse();
+      expect(csaGroup.SubMenus.some((sub: CMFunction) => sub.DisplayName === 'Reschedule Reviews')).toBeTrue();
+    });
+
+    it('emits menuUpdated$ when Review Criteria Assignment is removed', () => {
+      spyOn(service['cmFunctions'], 'getMegaMenuSMNavigationMenu').and.returnValue([makeCaseManagementSettingsGroup()]);
+      mockCoreService.getSiteParameter.and.returnValue(of('N'));
+      const updateSpy = jasmine.createSpy('menuUpdated');
+      service.menuUpdated$.subscribe(updateSpy);
+
+      service.securityFilterMenus();
+
+      expect(updateSpy).toHaveBeenCalled();
+    });
+
+    it('keeps Review Criteria Assignment when InterQual is enabled', () => {
+      spyOn(service['cmFunctions'], 'getMegaMenuSMNavigationMenu').and.returnValue([makeCaseManagementSettingsGroup()]);
+      mockCoreService.getSiteParameter.and.callFake((name: string) => of(name === 'INTERQUALMRS?' ? 'Y' : 'N'));
+
+      service.securityFilterMenus();
+
+      const csaGroup = service['megaMenuSMArray'].find((menu: CMFunction) => menu.FunctionCode === 'CSA');
+      expect(csaGroup.SubMenus.some((sub: CMFunction) => sub.DisplayName === 'Review Criteria Assignment')).toBeTrue();
+    });
+
+    it('keeps Review Criteria Assignment when MCG is enabled', () => {
+      spyOn(service['cmFunctions'], 'getMegaMenuSMNavigationMenu').and.returnValue([makeCaseManagementSettingsGroup()]);
+      mockCoreService.getSiteParameter.and.callFake((name: string) => of(name === 'MCG GUIDELINES?' ? 'Y' : 'N'));
+
+      service.securityFilterMenus();
+
+      const csaGroup = service['megaMenuSMArray'].find((menu: CMFunction) => menu.FunctionCode === 'CSA');
+      expect(csaGroup.SubMenus.some((sub: CMFunction) => sub.DisplayName === 'Review Criteria Assignment')).toBeTrue();
     });
   });
 

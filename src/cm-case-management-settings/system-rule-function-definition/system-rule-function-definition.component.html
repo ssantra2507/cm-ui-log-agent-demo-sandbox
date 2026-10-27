@@ -1,0 +1,85 @@
+<p class="srfd-description mb-3">
+    Enable facilities for Concurrent Review and Support Services system rules. Once saved, enabled settings cannot be
+    disabled.
+  </p>
+<div class="container-fluid">
+
+  <div class="row mb-3">
+    <div class="col-lg-4 col-md-6 col-sm-12 px-0">
+      <sympl-search-box
+        autofocus="false"
+        disabled="false"
+        label="Filter"
+        max-results="null"
+        pre-filter=""
+        placeholder="Facility name"
+        search-icon="Search"
+        show-icon="false"
+        [value]="filterText()"
+        (symplvalue)="onFilterChange($event?.detail)"
+      ></sympl-search-box>
+    </div>
+  </div>
+
+  <div class="row mb-2">
+    <div class="col-12 px-0 grid-table">
+      <table class="w-100 border-view">
+        <colgroup>
+          <col />
+          @for (column of ruleColumns; track column.code) {
+            <col class="srfd-col-rule" />
+          }
+        </colgroup>
+        <thead>
+          <tr class="srfd-table-header-row">
+            <th class="srfd-table-header-cell">Facility</th>
+            @for (column of ruleColumns; track column.code) {
+              <th class="srfd-table-header-cell text-center">{{ column.label }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @if (totalCount() === 0) {
+            <tr class="grid-row-border">
+              <td [attr.colspan]="ruleColumns.length + 1" class="py-3 px-3 text-center text-muted">
+                {{ facilities().length ? 'No facilities match your filter.' : 'No facilities are available.' }}
+              </td>
+            </tr>
+          }
+          @for (facility of pagedFacilities(); track facility.OID) {
+            <tr class="grid-row-border align-middle" id="FacilityGrid{{ facility.OID }}">
+              <td class="srfd-table-cell">{{ facility.Name }}</td>
+              @for (column of ruleColumns; track column.code) {
+                <td class="srfd-table-cell srfd-rule-cell text-center">
+                  @if (isEnabled(facility.OID, column.code)) {
+                    <span class="srfd-enabled-badge">Enabled</span>
+                  } @else {
+                    <input
+                      type="checkbox"
+                      class="form-check-input srfd-checkbox"
+                      [id]="'facility' + facility.OID + column.code"
+                      [attr.aria-label]="column.label + ' for ' + facility.Name"
+                      [checked]="isChecked(facility.OID, column.code)"
+                      (change)="toggle(facility.OID, column.code)"
+                    />
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (totalCount() > pageSize) {
+        <sympl-paginator
+          class="pt-2"
+          compact=""
+          [current]="currentPage()"
+          [pageSize]="pageSize"
+          [total]="totalCount()"
+          (paginate)="onPageChange($event)"
+        ></sympl-paginator>
+      }
+    </div>
+  </div>
+</div>

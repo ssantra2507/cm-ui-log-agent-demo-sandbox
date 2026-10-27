@@ -1,0 +1,68 @@
+@use 'src/cm-app/variables' as *;
+
+/* Right-align Save & close with the form card edge above: the card sits inside .ind-scrollbar
+   (0.75rem container padding + reserved scrollbar gutter) while the footer is outside it, and the
+   last button already carries the 1rem .button-pad margin. */
+.padding-right {
+  padding-right: 2.5rem !important;
+}
+
+.bottom-buttons {
+  position: fixed !important;
+  bottom: 2.375rem;
+  left: 0;
+  width: 100%;
+  z-index: 10;
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-default);
+}
+.reassign-btn{
+  margin-right: -1rem;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .padding-right {
+    padding-right: 0rem !important;
+    margin-left: 0.7rem;
+  }
+}
+
+.ind-scrollbar {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  min-height: auto;
+  max-height: calc(100dvh - 4.5rem);
+  padding-bottom: 5rem; /* Space for fixed footer buttons */
+}
+
+// Remove main scrollbar for Assignment Definition tab (table has its own scrollbar)
+:host-context(.assignment-definition-active) .ind-scrollbar {
+  overflow-y: hidden;
+}
+
+.concurrent-review-staff-assignment {
+  ::ng-deep .sympl-tabs__header {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: flex;
+  }
+
+  // Alloy's default 0 1rem was widened here, but with the sidebar open the tab row only has 65% of
+  // the viewport - the extra 0.5rem per side per tab was enough to push "Assignment Definition" past
+  // that width and into sympl-tabs' own scroll-with-arrow fallback instead of showing all 5 tabs.
+  ::ng-deep .sympl-tab__header {
+    padding: 0 1rem !important;
+  }
+}
+
+.crsa-help > button {
+  padding-right: 0rem !important;
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.form-section {
+  max-height: calc(100vh - 1.5rem);
+}

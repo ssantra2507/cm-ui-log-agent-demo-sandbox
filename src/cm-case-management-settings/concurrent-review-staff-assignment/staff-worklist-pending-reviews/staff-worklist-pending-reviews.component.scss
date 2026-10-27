@@ -1,0 +1,261 @@
+.reschedule-bordered-section {
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  margin: 1.5rem 0;
+}
+
+.pending-cases-wrapper {
+  margin-top: 1rem;
+}
+
+// ── Filter bar ──
+.swpr-filter-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-strong, #1a1a1a);
+
+  .text-danger {
+    color: var(--alloy-alias-color-text-critical, #d32f2f);
+    margin-left: 0.125rem;
+  }
+}
+
+// The filter bar is bottom-aligned so Load Cases sits level with the inputs. An inline validation
+// message would grow the Date column and lift its label and input out of that line, so the message is
+// taken out of flow and drawn in the gap between the row and the divider below it.
+.swpr-field {
+  position: relative;
+}
+
+.swpr-field-error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 0.125rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+// Alloy's sm button is 2.125rem, shorter than a form-control
+// (1.5rem line-height + 0.75rem padding + 0.125rem borders = 2.375rem),
+// so pin it to the input height for the Date/Reviewer fields it sits beside
+.swpr-load-cases {
+  ::ng-deep .sympl-secondary-button--sm {
+    height: 2.375rem;
+  }
+}
+
+.swpr-add-case {
+  gap: 0.5rem;
+}
+
+.swpr-add-case-hint {
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Pending cases heading ──
+.swpr-cases-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.swpr-cases-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong, #1a1a1a);
+}
+
+.swpr-cases-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 0.625rem;
+  background: var(--alloy-alias-color-background-strong);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+}
+
+// ── Pre-load prompt (shown instead of an empty grid) ──
+.swpr-empty-prompt {
+  padding: 2.5rem 1rem;
+  border: 0.063rem dashed var(--alloy-comp-color-table-border-default, #e0e0e0);
+  border-radius: 0.25rem;
+  text-align: center;
+}
+
+.swpr-empty-prompt-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-default);
+}
+
+.swpr-empty-prompt-hint {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Cases table ──
+.swpr-table-container {
+  border: 0.063rem solid var(--alloy-comp-color-table-border-default);
+  border-radius: 0.25rem;
+  max-height: calc(10 * 45px + 45px); // 10 rows (~45px each) + header height
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: block;
+
+  table {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--alloy-comp-color-table-background-subtle);
+  }
+
+  tbody {
+    display: table-row-group;
+  }
+}
+
+.swpr-table-header {
+  background: var(--alloy-comp-color-table-background-subtle);
+  padding: 0.625rem 0.75rem;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: bold;
+  color: var(--alloy-comp-color-table-strong);
+  border-right: 0.063rem solid var(--alloy-comp-color-table-border-light);
+
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.swpr-encounter-col {
+  width: 8rem;
+}
+
+.swpr-date-col {
+  width: 7rem;
+}
+
+.swpr-reviewer-col {
+  width: 14rem;
+}
+
+.swpr-actions-col {
+  width: 7rem;
+}
+
+// The inline Employees picker needs the full cell width and must not be clipped by the row
+.swpr-reviewer-cell {
+  padding: 0.25rem 0.75rem;
+  overflow: visible;
+
+  cm-dictionary {
+    display: block;
+  }
+}
+
+.swpr-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  // `width: 100%` above spans the cell so `margin-left: auto` parks the arrow against the cell's
+  // trailing edge instead of sitting beside the label.
+  sympl-icon {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  &:hover,
+  &:focus,
+  &:active {
+    color: inherit;
+  }
+}
+
+.swpr-table-row {
+  border-bottom: 0.063rem solid var(--alloy-comp-color-table-border-default);
+  background-color: white;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.swpr-table-cell {
+  padding: 0.625rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-default);
+  vertical-align: middle;
+  background-color: transparent;
+}
+
+.swpr-cell-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.swpr-actions-cell {
+  padding: 0.375rem 0.75rem;
+}
+
+.swpr-remove-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-primary-default);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+
+  // Alloy icons paint themselves with a masked ::before background, so `color`
+  // on the button alone leaves the "x" its default dark shade
+  --sympl-icon-color: currentColor;
+
+  ::ng-deep .sympl-icon::before {
+    background-color: currentColor;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.swpr-empty-state {
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
