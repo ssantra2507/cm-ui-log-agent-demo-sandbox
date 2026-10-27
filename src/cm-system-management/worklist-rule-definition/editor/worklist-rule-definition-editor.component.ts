@@ -55,7 +55,6 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { fromFlat, StElapsedDraft, summarizeTree } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { FormFooterComponent } from 'src/cm-core/layout/public_api';
-import { IndicatordetailsComponent } from 'src/cm-core/modal/dictlookup/indicatordetails/indicatordetails.component';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { SmarTrackActiveModalComponent } from 'src/cm-core/modal/smartrack-active-modal/smartrack-active-modal.component';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -1428,21 +1427,6 @@ export class WorklistRuleDefinitionEditorComponent
     const control = this.generalForm?.get('Conditions');
     control?.setValue(this.conditions(), { emitEvent: false });
     control?.updateValueAndValidity({ emitEvent: false });
-  }
-
-  protected openIndicatorDetails(): void {
-    const term = this.generalForm.get('Module')?.value as DictValue;
-    if (!hasTerm(term)) {
-      return;
-    }
-    this.modalService.show(
-      IndicatordetailsComponent,
-      Utilities.getModalOptions<IndicatordetailsComponent>(
-        { indicatorName: term.Name ?? '', code: term.Code ?? '', oid: Number(term.OID) },
-        'dictionary-lookup-modal',
-        false
-      )
-    );
   }
 
   // ---------------------------------------------------------------------------
