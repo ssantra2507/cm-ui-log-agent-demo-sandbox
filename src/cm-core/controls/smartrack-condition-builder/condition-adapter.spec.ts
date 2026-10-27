@@ -141,10 +141,10 @@ describe('condition-adapter', () => {
     it('decodes a dictionary term, or none for an Is Like value', () => {
       const decoded = decodeValues(
         row(SmarTrackVariableType.Dictionary, {
-          ConditionValues: [{ Value: { OID: 7, Name: 'ICU' } }, { Value: {} }, { IsLikeValue: 'x' }],
+          ConditionValues: [{ Value: { OID: 7, Code: 'ICU1', Name: 'ICU' } }, { Value: {} }, { IsLikeValue: 'x' }],
         })
       );
-      expect(decoded.map((d) => d.term)).toEqual([{ OID: 7, Name: 'ICU' }, { OID: 0, Name: '' }, null]);
+      expect(decoded.map((d) => d.term)).toEqual([{ OID: 7, Code: 'ICU1', Name: 'ICU' }, { OID: 0, Code: '', Name: '' }, null]);
     });
 
     it('keeps other types verbatim', () => {
@@ -248,6 +248,11 @@ describe('condition-adapter', () => {
       ]);
       expect(out.length).toBe(1);
       expect(out[0].Value).toEqual({ OID: 7, Name: 'X' });
+    });
+
+    it("carries a dictionary term's Code when it has one", () => {
+      const out = encodeValues(row(SmarTrackVariableType.Dictionary), 'has', [entry({ term: { OID: 7, Code: 'Q9', Name: 'X' } })]);
+      expect(out[0].Value).toEqual({ Name: 'X', OID: 7, Code: 'Q9' });
     });
 
     it('encodes a dictionary term with no name', () => {

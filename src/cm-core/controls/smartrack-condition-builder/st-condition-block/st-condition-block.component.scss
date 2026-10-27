@@ -126,6 +126,26 @@
   color: var(--alloy-comp-color-action-link-text-default);
 }
 
+// Beside a Code column the code carries the primary colour and the value reads as plain text, as in the prototype.
+.st-cb-selected-value.st-cb-selected-value-named {
+  color: var(--alloy-alias-color-text-default);
+}
+
+// Code column (dictionary values that carry one): sized to a code, never wrapped.
+.st-cb-selected-code {
+  width: 120px;
+  white-space: nowrap;
+}
+
+// Code cell, as the prototype: medium weight, primary text colour, a long code truncated (full code in the tooltip).
+.st-cb-selected-code-value {
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--alloy-alias-color-text-primary-default);
+}
+
 // Connective column: narrow, muted, uppercase, so it reads as a joiner rather than data.
 .st-cb-selected-op {
   width: 56px;

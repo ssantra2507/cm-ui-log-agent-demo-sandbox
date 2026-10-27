@@ -175,7 +175,7 @@ export const decodeValues = (row: SmarTrackRulesQualifyingConditions): StValueEn
         entry.text = text;
         break;
       case SmarTrackVariableType.Dictionary:
-        entry.term = v.Value ? { OID: v.Value.OID ?? 0, Name: v.Value.Name ?? '' } : null;
+        entry.term = v.Value ? { OID: v.Value.OID ?? 0, Code: v.Value.Code ?? '', Name: v.Value.Name ?? '' } : null;
         entry.text = text;
         break;
       default:
@@ -247,6 +247,10 @@ export const encodeValues = (
         case SmarTrackVariableType.Dictionary:
           dic.Name = e.term?.Name ?? '';
           dic.OID = e.term?.OID ?? 0;
+          // Kept so the values table's Code column survives a pill restore, which rebuilds the condition from this payload.
+          if (e.term?.Code) {
+            dic.Code = e.term.Code;
+          }
           break;
         default:
           dic.Name = `${e.text ?? ''}`;

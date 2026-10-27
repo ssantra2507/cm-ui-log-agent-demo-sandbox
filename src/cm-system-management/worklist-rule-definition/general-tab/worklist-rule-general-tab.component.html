@@ -172,7 +172,7 @@
         [readOnly]="readOnly()"
         [showActions]="false"
         [alwaysCustom]="true"
-        [valueRequired]="true"
+        [valueRequired]="false"
         [submittedInvalid]="submittedInvalid()"
         (validityChange)="conditionsValidity.emit($event)"
         (edited)="conditionsEdited.emit()"
