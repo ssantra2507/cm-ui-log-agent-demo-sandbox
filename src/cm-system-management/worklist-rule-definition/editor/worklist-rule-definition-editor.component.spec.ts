@@ -458,12 +458,13 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       init();
       api.isNameDuplicate.and.returnValue(of(true));
       h('Name').setValue('Falls');
+      answers.push('no');
       await c().runSave(false);
       h('Name').markAsUntouched();
-      expect(c().headerErrors().Name).toBe(WRD_MESSAGES.nameDuplicateBlock);
+      expect(c().headerErrors().Name).toBe('Required');
       switchPill();
       expect(c().headerSubmitted).toBeTrue();
-      expect(c().headerErrors().Name).toBe(WRD_MESSAGES.nameDuplicateBlock);
+      expect(c().headerErrors().Name).toBe('Required');
     });
 
     it('keeps the touched state of General, Settings and recipient-row fields', () => {
@@ -508,20 +509,38 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
   });
 
   describe('header checks', () => {
-    it('D-6: a duplicate Name blocks Confirm with the legacy text inline, without a prompt', (done) => {
+    it('a duplicate Name is flagged inline on blur, without a prompt', () => {
+      init();
+      api.isNameDuplicate.and.returnValue(of(true));
+      h('Name').setValue('Falls');
+      c().onNameBlur();
+      expect(h('Name').errors).toEqual({ customPattern: WRD_MESSAGES.nameDuplicateBlock });
+      expect(shown.length).toBe(0);
+    });
+
+    it('a duplicate Name asks to proceed on Confirm, and Yes keeps the name', async () => {
       init();
       api.isNameDuplicate.and.returnValue(of(true));
       h('Name').setValue('Falls');
       h('Title').setValue('Falls title');
-      c()
-        .confirmHeader()
-        .subscribe((ok: boolean) => {
-          expect(ok).toBeFalse();
-          expect(c().headerConfirmed()).toBeFalse();
-          expect(h('Name').errors).toEqual({ customPattern: WRD_MESSAGES.nameDuplicateBlock });
-          expect(shown.length).toBe(0);
-          done();
-        });
+      c().onNameBlur();
+      answers.push('yes');
+      expect(await firstValueFrom(c().confirmHeader())).toBeTrue();
+      expect(shown.length).toBe(1);
+      expect(shown[0].message).toContain('A term already exists with this name.');
+      expect(c().headerConfirmed()).toBeTrue();
+      expect(c().committedHeader().Name).toBe('Falls');
+    });
+
+    it('No on the duplicate Name prompt clears the name and does not confirm', async () => {
+      init();
+      api.isNameDuplicate.and.returnValue(of(true));
+      h('Name').setValue('Falls');
+      h('Title').setValue('Falls title');
+      answers.push('no');
+      expect(await firstValueFrom(c().confirmHeader())).toBeFalse();
+      expect(c().headerConfirmed()).toBeFalse();
+      expect(h('Name').value).toBe('');
     });
 
     it('confirms a clean header and enables the body', (done) => {
@@ -551,6 +570,10 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
         hidden = new Subject<void>();
         content = { saved: false };
         (TestBed.inject(BsModalService).show as jasmine.Spy).and.callFake((type: unknown, options: any) => {
+          if (type !== WorklistRuleDetailsModalComponent) {
+            shown.push({ message: `${options?.initialState?.message ?? ''}` });
+            return { content: { value: answers.shift() ?? '' }, onHidden: of(undefined), onHide: of(undefined) };
+          }
           initialState = options?.initialState;
           return { content, onHidden: hidden };
         });
@@ -604,10 +627,23 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
         expect(h('Name').valid).toBeTrue();
       });
 
-      it('Cancel after OK was blocked by a duplicate name leaves the restored name valid', async () => {
+      it('OK with a duplicate name asks to proceed, and Yes saves it', async () => {
         c().openDetails();
         api.isNameDuplicate.and.returnValue(of(true));
         h('Name').setValue('Dup');
+        answers.push('yes');
+        expect(await firstValueFrom(initialState.save())).toBeTrue();
+        expect(shown.length).toBe(1);
+        content.saved = true;
+        hidden.next();
+        expect(c().committedHeader().Name).toBe('Dup');
+      });
+
+      it('Cancel after No on the duplicate-name prompt leaves the restored name valid', async () => {
+        c().openDetails();
+        api.isNameDuplicate.and.returnValue(of(true));
+        h('Name').setValue('Dup');
+        answers.push('no');
         expect(await firstValueFrom(initialState.save())).toBeFalse();
         hidden.next();
         expect(h('Name').value).toBe('Falls');

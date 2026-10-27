@@ -317,7 +317,7 @@ export class WorklistRuleDefinitionEditorComponent
   private restoredTouched: string[] | null = null;
 
   /**
-   * The shared header checks (T3.0), Worklist configuration: the duplicate Name is a hard block (D-6), Title is
+   * The shared header checks (T3.0), Worklist configuration: a duplicate Name asks to proceed on Confirm / Save, Title is
    * mandatory and unique for Worklist rules only (L5393, L2678-2693), and the reserved `…:nnn` code pattern and
    * code duplicate are hard blocks (L2728-2738). Lengths 65 / 15 / 60 (D-4, D-5).
    */
@@ -331,7 +331,6 @@ export class WorklistRuleDefinitionEditorComponent
     dictionaryService: inject(DictionaryService),
     askYesNo: (message: string) => this.askYesNo(message),
     messages: WRD_MESSAGES,
-    nameDuplicateBlocks: true,
     changed: () => this.bump(),
   });
 
@@ -1119,7 +1118,7 @@ export class WorklistRuleDefinitionEditorComponent
   // ---------------------------------------------------------------------------
 
   protected onNameBlur(): void {
-    this.headerChecks.checkName().pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.bump());
+    this.headerChecks.checkName(false).pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.bump());
   }
 
   protected onCodeBlur(): void {
