@@ -52,9 +52,11 @@
                 [attr.data-testid]="testIds.code"
                 (onblur)="onCodeBlur()"
               ></cm-text>
-              @if (headerErrors().Code; as err) {
-                <span class="hasTexError text-invalid" [attr.data-testid]="testIds.codeError">{{ err }}</span>
-              }
+              <div class="wrd-field-meta">
+                @if (headerErrors().Code; as err) {
+                  <span class="hasTexError text-invalid" [attr.data-testid]="testIds.codeError">{{ err }}</span>
+                }
+              </div>
             </div>
 
             @if (isWorklist()) {

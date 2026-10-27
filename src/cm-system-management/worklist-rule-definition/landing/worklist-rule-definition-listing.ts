@@ -208,13 +208,13 @@ export const autoCompleteText = (value: unknown, type?: unknown): string => {
 
 /** The landing columns: Name, Code, Type, Assignee, Monitoring, Auto-complete, Status, Last Modified (US 1776379 response + the assignee filter's column). */
 export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
-  { field: 'Name', header: 'Name', type: 'link', dataType: 'string' },
-  { field: 'Code', header: 'Code', type: 'text', width: '10%', dataType: 'string' },
+  { field: 'Name', header: 'Name', type: 'link', dataType: 'string' }, // no width: absorbs what the other columns and the fixed Actions column leave (as Indicator Definition)
+  { field: 'Code', header: 'Code', type: 'text', width: '7%', dataType: 'string' },
   {
     field: 'Type',
     header: 'Type',
     type: 'text',
-    width: '13%',
+    width: '11%',
     dataType: 'string',
     value: (row: unknown) => ruleTypeText((row as WorklistRuleListRow)?.Type),
   },
@@ -222,7 +222,7 @@ export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
     field: 'Assignee',
     header: 'Assignee',
     type: 'text',
-    width: '14%',
+    width: '12%',
     dataType: 'string',
     // Unassigned rules come back blank.
     value: (row: unknown) => dash((row as WorklistRuleListRow)?.Assignee),
@@ -231,7 +231,7 @@ export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
     field: 'Monitoring',
     header: 'Monitoring',
     type: 'text',
-    width: '11%',
+    width: '8%',
     sortable: false,
     // Registrant / Encounter / Module / Multiples, or blank (IRIS lists Indicator / Elapsed Time rules blank).
     value: (row: unknown) => dash((row as WorklistRuleListRow)?.Monitoring),
@@ -240,7 +240,7 @@ export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
     field: 'AutoComplete',
     header: 'Auto-complete',
     type: 'text',
-    width: '10%',
+    width: '8%',
     sortable: false,
     value: (row: unknown) => autoCompleteText((row as WorklistRuleListRow)?.AutoComplete, (row as WorklistRuleListRow)?.Type),
   },
@@ -248,12 +248,12 @@ export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
     field: 'Status',
     header: 'Status',
     type: 'status-tag',
-    width: '9%',
+    width: '8%',
     sortable: false,
     tagSeverity: (value: unknown) => smarTrackStatusSeverity(value),
     emptyText: '—',
   },
-  { field: 'LastModified', header: 'Last Modified', type: 'date', width: '12%', dataType: 'date' },
+  { field: 'LastModified', header: 'Last Modified', type: 'date', width: '10%', dataType: 'date' },
 ];
 
 /** Whether the row's server-supplied Status column indicates an active rule. */
