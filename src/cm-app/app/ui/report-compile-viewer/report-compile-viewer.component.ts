@@ -35,6 +35,16 @@ const OUTPUT_EXTENSION_MAP: Record<string, string> = {
   standard: 'pdf',
 };
 
+/** Persisted once a job is in flight, so a page refresh can reconnect instead of re-compiling. */
+interface InFlightJobState {
+  jobId: string;
+  progress: number;
+  statusMessage: string;
+}
+
+const isInFlightJobState = (value: unknown): value is InFlightJobState =>
+  !!value && typeof (value as InFlightJobState).jobId === 'string';
+
 @Component({
   selector: 'cm-app-report-compile-viewer',
   templateUrl: './report-compile-viewer.component.html',
@@ -54,6 +64,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   private kind = '';
   private userId = '';
   private jobID = '';
+  private storageKey = STORAGE_KEY;
   private destroy$ = new Subject<void>();
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
@@ -88,16 +99,34 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       this.reportName = params.get('name') || 'Report';
 
       const dynamicKey = params.get('storageKey');
-      const key = dynamicKey || STORAGE_KEY;
-      const stored = localStorage.getItem(key);
+      this.storageKey = dynamicKey || STORAGE_KEY;
+      const stored = localStorage.getItem(this.storageKey);
       if (!stored) {
         this.showError('Missing compilation data. Please try again.');
         return;
       }
-      localStorage.removeItem(key);
 
-      const compileData = JSON.parse(stored);
-      this.startCompilation(compileData);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(stored);
+      } catch {
+        localStorage.removeItem(this.storageKey);
+        this.showError('Missing compilation data. Please try again.');
+        return;
+      }
+
+      if (isInFlightJobState(parsed)) {
+        // Refresh/reload mid-compile: reattach to the existing job instead of starting a new one.
+        this.jobID = parsed.jobId;
+        this.lastProgress.set(this.jobID, parsed.progress);
+        this.progress = parsed.progress;
+        this.statusMessage = parsed.statusMessage;
+        this.connectSignalR(this.jobID);
+        return;
+      }
+
+      localStorage.removeItem(this.storageKey);
+      this.startCompilation(parsed);
     });
   }
 
@@ -151,9 +180,24 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       .subscribe((jobId) => {
         if (jobId) {
           this.jobID = jobId;
+          this.persistJobState();
           this.connectSignalR(jobId);
         }
       });
+  }
+
+  private persistJobState(): void {
+    if (!this.jobID) return;
+    const state: InFlightJobState = {
+      jobId: this.jobID,
+      progress: this.progress,
+      statusMessage: this.statusMessage,
+    };
+    localStorage.setItem(this.storageKey, JSON.stringify(state));
+  }
+
+  private clearJobState(): void {
+    localStorage.removeItem(this.storageKey);
   }
 
   /**
@@ -226,6 +270,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       if (notif.status === 'Completed') {
         this.statusMessage = 'Compilation completed! Loading output...';
         this.percentageProgressUpdate(this.progress, 100, 600);
+        this.persistJobState();
 
         setTimeout(() => this.retrieveCompiledOutput(), 1000);
         return;
@@ -239,6 +284,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
           !this.hasReloadedOnFailure
         ) {
           this.hasReloadedOnFailure = true;
+          this.persistJobState();
           setTimeout(() => window.location.reload(), 1000);
         } else {
           this.showError(notif.message || 'Report compilation failed');
@@ -250,6 +296,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       if (notif.message) {
         this.statusMessage = notif.message;
       }
+      this.persistJobState();
       this.cd.detectChanges();
     });
   }
@@ -274,6 +321,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
         }
 
         const filePath = filePaths[0];
+        this.clearJobState();
 
         if (this.output === 'standard' || this.output === 'gen') {
           this.openPdfViewer(filePath);
@@ -316,6 +364,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   }
 
   private showError(message: string): void {
+    this.clearJobState();
     this.error = true;
     this.statusMessage = message;
     this.loading = false;

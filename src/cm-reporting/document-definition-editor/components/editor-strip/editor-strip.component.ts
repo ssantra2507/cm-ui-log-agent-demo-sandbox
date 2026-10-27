@@ -16,6 +16,7 @@ export const EditorStripTestIds = {
   labelOptions: 'dde-strip-label-options',
   envelopeOptions: 'dde-strip-envelope-options',
   protect: 'dde-strip-protect',
+  unprotect: 'dde-strip-unprotect',
   fullScreen: 'dde-strip-full-screen',
 } as const;
 
@@ -43,6 +44,8 @@ export class EditorStripComponent {
   readonly editorReady = input(false);
   /** Shows the Protect action when the client ribbon offers none (spec §9.22, Q-4). */
   readonly showProtect = input(true);
+  /** Unprotect is only actionable while the body is protected. */
+  readonly isProtected = input(false);
 
   readonly orderBy = output<void>();
   readonly headerFooter = output<void>();
@@ -53,6 +56,7 @@ export class EditorStripComponent {
   readonly labelOptions = output<void>();
   readonly envelopeOptions = output<void>();
   readonly protect = output<void>();
+  readonly unprotect = output<void>();
   readonly toggleFullScreen = output<void>();
 
   readonly testIds = EditorStripTestIds;

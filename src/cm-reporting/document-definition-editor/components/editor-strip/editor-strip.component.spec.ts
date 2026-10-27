@@ -28,6 +28,7 @@ describe('EditorStripComponent', () => {
       expect(component.fullScreen()).toBeFalse();
       expect(component.editorReady()).toBeFalse();
       expect(component.showProtect()).toBeTrue();
+      expect(component.isProtected()).toBeFalse();
       expect(component.specialMenuOpen()).toBeFalse();
     });
 
@@ -87,7 +88,7 @@ describe('EditorStripComponent', () => {
   describe('read-only', () => {
     it('hides every action except full screen', () => {
       setInput('readOnly', true);
-      [T.orderBy, T.headerFooter, T.prompts, T.specialFields, T.specialFieldsMenu, T.fields, T.formatDateTime, T.protect].forEach((id) =>
+      [T.orderBy, T.headerFooter, T.prompts, T.specialFields, T.specialFieldsMenu, T.fields, T.formatDateTime, T.protect, T.unprotect].forEach((id) =>
         expect(q(id)).toBeNull(id),
       );
       expect(q(T.fullScreen)).not.toBeNull();
@@ -116,6 +117,23 @@ describe('EditorStripComponent', () => {
       expect(q(T.protect)).not.toBeNull();
       setInput('showProtect', false);
       expect(q(T.protect)).toBeNull();
+    });
+  });
+
+  describe('Unprotect', () => {
+    it('sits right after Protect and follows showProtect', () => {
+      expect(q(T.protect)?.nextElementSibling).toBe(q(T.unprotect));
+      expect(q(T.unprotect)?.getAttribute('icon')).toBe('si-unlock');
+      setInput('showProtect', false);
+      expect(q(T.unprotect)).toBeNull();
+    });
+
+    it('is disabled until the editor is ready and the body is protected', () => {
+      expect(q(T.unprotect)?.getAttribute('disabled')).toBe('');
+      setInput('editorReady', true);
+      expect(q(T.unprotect)?.getAttribute('disabled')).toBe('');
+      setInput('isProtected', true);
+      expect(q(T.unprotect)?.hasAttribute('disabled')).toBeFalse();
     });
   });
 
@@ -157,6 +175,7 @@ describe('EditorStripComponent', () => {
     it('emits fields', () => clickEmits(T.fields, 'fields'));
     it('emits formatDateTime', () => clickEmits(T.formatDateTime, 'formatDateTime'));
     it('emits protect', () => clickEmits(T.protect, 'protect'));
+    it('emits unprotect', () => clickEmits(T.unprotect, 'unprotect'));
     it('emits toggleFullScreen', () => clickEmits(T.fullScreen, 'toggleFullScreen'));
 
     it('emits labelOptions for a labels document', () => {

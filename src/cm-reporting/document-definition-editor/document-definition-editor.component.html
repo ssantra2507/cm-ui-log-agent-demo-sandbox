@@ -89,7 +89,7 @@
           <sympl-tertiary-button
             icon="si-calendar-clock"
             text="Schedule"
-            [attr.disabled]="outputDisabled() ? '' : null"
+            [attr.disabled]="scheduleDisabled() ? '' : null"
             [class.action-active]="activePanel() === 'schedule'"
             [attr.aria-pressed]="activePanel() === 'schedule'"
             [attr.data-testid]="testIds.actionSchedule"
@@ -218,6 +218,7 @@
             [fieldsOpen]="fieldsOpen()"
             [fullScreen]="fullScreen()"
             [editorReady]="editorReady()"
+            [isProtected]="bridge.isProtected()"
             (orderBy)="openOrderBy()"
             (headerFooter)="openHeaderFooter()"
             (prompts)="onPromptsClicked()"
@@ -227,6 +228,7 @@
             (labelOptions)="openLabelOptions()"
             (envelopeOptions)="openEnvelopeOptions()"
             (protect)="protectDocument()"
+            (unprotect)="unprotectDocument()"
             (toggleFullScreen)="toggleFullScreen()"
           ></cm-app-dde-editor-strip>
           <!-- Fields opens inline beside the body (DDP:942-1065), not in the page rail; still one panel at a time (CF-033). -->
@@ -354,6 +356,7 @@
             [initialReportName]="documentName()"
             [restoredState]="pendingScheduleStateForTemplate()"
             [selectionSnapshot]="pendingScheduleSelectionSnapshotForTemplate()"
+            [validateFieldsBeforeSubmit]="scheduleFieldsValidator"
             [attr.data-testid]="testIds.schedulePanel"
             (closeSidebarEvent)="closePanel()"
             (scheduled)="closePanel()"

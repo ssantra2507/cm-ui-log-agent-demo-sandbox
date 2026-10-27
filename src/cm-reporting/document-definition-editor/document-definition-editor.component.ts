@@ -242,6 +242,10 @@ export interface DocumentDefinitionEditorPillState extends PillEntity {
    *  term each was picked with (so distinct picks never collide), must survive a pill switch, not just a
    *  rail panel switch, or the pick vanishes the moment the user backgrounds this pill. */
   pendingFocusFunctions?: DictTerm[];
+  /** Whether the Function links panel has shown its validation once (a blocked Save with a missing Focus
+   *  Name) — must survive a pill switch too, or the "A focus must be chosen for ..." error vanishes while
+   *  the unresolved pick it is reporting on is still there. */
+  functionLinksSubmitted?: boolean;
 }
 
 /** Legacy protection prompts (`ReporTrack.vb:7458-7485`, `:7435-7457`). */
@@ -346,6 +350,13 @@ export class DocumentDefinitionEditorComponent
   private pendingBody = '';
   /** Last body captured from the page — pill restore and the reopen after a refused load. */
   private lastBody = '';
+  /**
+   * Resolves once the iframe has confirmed the most recently queued body (`rtd:open`) — a pill switch
+   * reuses the same iframe and swaps its body asynchronously, so `bridge.ready()` alone stays true straight
+   * through the swap. Anything that reads the LIVE document (the schedule/save field guard) awaits this
+   * first, or it can race a just-switched pill's body and see the PREVIOUS pill's content.
+   */
+  private bodyOpenPromise: Promise<void> = Promise.resolve();
   /** U-7: the first `_COL` insert on an envelope / labels already warned. */
   private collectionWarned = false;
 
@@ -395,6 +406,16 @@ export class DocumentDefinitionEditorComponent
   );
   readonly outputDisabled = computed(() => !(this.confirmed() && this.hasSources()));
   readonly functionCount = computed(() => this.functions().length);
+
+  /**
+   * Schedule stays disabled until the document has been saved at least once — legacy's Schedule button only
+   * enables after a successful Save (`ReporTrack.vb`), unlike Export/Generate/Record selection, which only need
+   * a confirmed name and a source. A plain method, not `computed()`: `theData.OID` is a plain field, not a
+   * signal, so a `computed()` would never see it change and would cache the pre-save `false` forever.
+   */
+  scheduleDisabled(): boolean {
+    return this.outputDisabled() || !((this.theData?.OID ?? 0) > 0);
+  }
 
   // ---- Export ▾ / Generate ▾
   readonly exportMenuOpen = signal(false);
@@ -458,7 +479,7 @@ export class DocumentDefinitionEditorComponent
     // Open the waiting body once the page reports `rtd:ready`.
     toObservable(this.bridge.ready)
       .pipe(filter((ready) => ready), takeUntilDestroyed())
-      .subscribe(() => void this.openPendingBody());
+      .subscribe(() => { this.bodyOpenPromise = this.openPendingBody(); });
     // Page edits dirty the form and refresh the captured body (pill restore).
     toObservable(this.bridge.changes)
       .pipe(
@@ -641,6 +662,7 @@ export class DocumentDefinitionEditorComponent
       scheduleState: this.pendingScheduleState,
       scheduleSelectionSnapshot: this.pendingScheduleSelectionSnapshot,
       pendingFocusFunctions: this.pendingFocusFunctions(),
+      functionLinksSubmitted: this.functionLinksSubmitted(),
     };
   }
 
@@ -766,6 +788,7 @@ export class DocumentDefinitionEditorComponent
     };
     this.functions.set([...(document?.Functions ?? [])]);
     this.pendingFocusFunctions.set([]);
+    this.functionLinksSubmitted.set(false);
     this.concurrencyToken = token ?? null;
     this.documentStyle.set(report.ReportStyle ?? DocumentStyle.WordDocument);
     this.confirmed.set(true);
@@ -811,6 +834,7 @@ export class DocumentDefinitionEditorComponent
     this.isDirty = false;
     this.theForm.markAsUntouched();
     this.theForm.enable({ emitEvent: false });
+    this.functionLinksSubmitted.set(false);
     this.refreshDerivedState();
   }
 
@@ -830,6 +854,7 @@ export class DocumentDefinitionEditorComponent
     this.extras = stored.extras ?? this.extras;
     this.functions.set([...(stored.extras?.Functions ?? [])]);
     this.pendingFocusFunctions.set([...(stored.pendingFocusFunctions ?? [])]);
+    this.functionLinksSubmitted.set(!!stored.functionLinksSubmitted);
     this.keyFields = stored.keyFields ?? [];
     this.defaultFields = stored.defaultFields ?? [];
     this.concurrencyToken = stored.concurrencyToken ?? null;
@@ -962,7 +987,7 @@ export class DocumentDefinitionEditorComponent
     this.pendingBody = docxBase64 ?? '';
     this.lastBody = this.pendingBody;
     if (this.bridge.ready()) {
-      void this.openPendingBody();
+      this.bodyOpenPromise = this.openPendingBody();
     }
   }
 
@@ -1289,6 +1314,10 @@ export class DocumentDefinitionEditorComponent
       this.closePanel();
       return;
     }
+    // Switching directly to another rail panel bypasses `closePanel()` (the drawer stays mounted, just under a
+    // different panel), so the schedule drawer's own state capture needs to run here too — otherwise it is lost
+    // when the next panel's `@switch` arm destroys the `<schedule-report>` instance.
+    this.captureScheduleState();
     this.activePanel.set(panel);
     // Fields renders inline in the editor card, so it does not claim the page rail.
     this.sidebarCommentService.setScheduleSidebarStatus(panel !== 'fields');
@@ -1323,12 +1352,19 @@ export class DocumentDefinitionEditorComponent
     this.sidebarCommentService.setScheduleSidebarStatus(false);
   }
 
-  openSchedule(): void {
+  async openSchedule(): Promise<void> {
     if (this.activePanel() === 'schedule') {
       this.closePanel();
       return;
     }
-    if (this.outputDisabled()) {
+    if (this.scheduleDisabled()) {
+      return;
+    }
+    // Without this guard, a document with no fields schedules and runs fine, silently producing an empty
+    // rendered document every cycle.
+    const fieldError = await this.scheduleFieldError();
+    if (fieldError) {
+      this.toastService.ErrorToast('Unable to schedule', fieldError);
       return;
     }
     const report = this.reportPayload();
@@ -1336,6 +1372,42 @@ export class DocumentDefinitionEditorComponent
     this.scheduleDocuments.set([DocumentDefinitionEditorService.buildDocument(report, this.currentExtras())]);
     this.togglePanel('schedule');
   }
+
+  /**
+   * Null when the document still has at least one field, else the field-guard message. Shared by
+   * `openSchedule` (gates opening the drawer), `guardSavable` (Save) and `scheduleFieldsValidator` (re-run
+   * by the drawer's OWN "Schedule report" button — `openSchedule`'s check is a stale snapshot the instant
+   * the drawer stays open and the user clears the layout afterward).
+   *
+   * `theData.ReportItems` is checked FIRST and trusted on its own when it says there is no field — a brand
+   * new/never-filled document needs no live round trip. Only when `theData` claims a field do we also
+   * confirm it against the live editor (`syncedReport`): a field deleted directly in the DevExpress editor
+   * is never echoed back to `theData.ReportItems`, so that half needs the live check to catch it. That live
+   * check first awaits `bodyOpenPromise` (a pill switch reuses the same iframe and swaps its body
+   * asynchronously, so `bridge.ready()` alone does not mean THIS pill's body has loaded yet) and, if the
+   * two still disagree, retries once after a short beat — the DocViewer page's own insert/open handling can
+   * settle a moment after it replies, so an immediate query can still catch a field mid-insert.
+   */
+  private async scheduleFieldError(): Promise<string | null> {
+    const guardMessage = (): string => {
+      const noun = FIELD_GUARD_NOUN[this.documentStyle() as DocumentStyle] ?? 'document';
+      return `The ${noun} must contain at least one field.  Operation aborted.`;
+    };
+    if (!hasAnyDocumentField(this.theData)) {
+      return guardMessage();
+    }
+    await this.bodyOpenPromise.catch(() => undefined);
+    let liveData = await firstValueFrom(this.syncedReport());
+    if (!hasAnyDocumentField(liveData)) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 400));
+      liveData = await firstValueFrom(this.syncedReport());
+    }
+    return hasAnyDocumentField(liveData) ? null : guardMessage();
+  }
+
+  /** Passed to `<schedule-report>` as `validateFieldsBeforeSubmit` — an arrow field so `this` stays bound
+   *  when the drawer calls it as a plain function reference. */
+  readonly scheduleFieldsValidator = (): Promise<string | null> => this.scheduleFieldError();
 
   /** Captures the schedule drawer's current state (dates, recipients, recurrence, etc.) into pendingScheduleState. */
   private captureScheduleState(): void {
@@ -2276,7 +2348,7 @@ export class DocumentDefinitionEditorComponent
   // Protection (U-4, legacy HandleProtection / SaveProtection)
   // -------------------------------------------------------------------------------------------------------------
 
-  /** `HandleProtection` (`ReporTrack.vb:7458-7485`): confirm, try the stored password silently, then prompt. */
+  /** `HandleProtection` (`ReporTrack.vb:7458-7485`): confirm, then prompt — legacy clears the stored password first (`:7466-7468`), so unlocking always asks. */
   private async ensureEditable(): Promise<boolean> {
     if (this.readOnly()) {
       return false;
@@ -2287,12 +2359,18 @@ export class DocumentDefinitionEditorComponent
     const yes = await new Promise<boolean>((resolve) =>
       this.showEditorMessage(UNPROTECT_PROMPT, [this.noButton(), this.yesButton()], (value) => resolve(value === 'Yes'))
     );
-    if (!yes) {
-      return false;
+    return yes && (await this.promptUnprotect());
+  }
+
+  /** Unprotect — the strip's explicit form of `HandleProtection`: no "Remove protection?" confirm, straight to the password. */
+  async unprotectDocument(): Promise<void> {
+    if (!this.readOnly() && this.bridge.isProtected()) {
+      await this.promptUnprotect();
     }
-    if (this.theData?.ProtectPassword && (await this.tryUnprotect(this.theData.ProtectPassword))) {
-      return true;
-    }
+  }
+
+  /** `GetProtectionPassword` loop (`MWord.vb:2379-2392`): prompt until the password unprotects; cancel stops. */
+  private async promptUnprotect(): Promise<boolean> {
     let errorText = '';
     for (;;) {
       const password = await this.askPassword('Password Entry', 'Enter Password:', errorText);
@@ -2331,13 +2409,46 @@ export class DocumentDefinitionEditorComponent
     });
   }
 
-  /** `SaveProtection` (`ReporTrack.vb:7435-7457`): protected → password onto the definition, else both cleared. */
+  /** Check-only — never unprotects. A body the page cannot check (no hash, or no reply) is `unverified`. */
+  private async checkProtectPassword(password: string): Promise<'valid' | 'invalid' | 'unverified'> {
+    try {
+      const reply = await this.bridge.request('rtd:checkProtectionPassword', { password }, 5000);
+      if (reply.verifiable === false || typeof reply.valid !== 'boolean') {
+        return 'unverified';
+      }
+      return reply.valid ? 'valid' : 'invalid';
+    } catch {
+      return 'unverified';
+    }
+  }
+
+  /**
+   * `SaveProtection` (`ReporTrack.vb:7435-7457`) → `GetProtectionPassword` (`MWord.vb:2361-2392`): the stored password
+   * silently, else prompt until it verifies; protected → password onto the definition, else both cleared.
+   * A password that cannot be verified blocks the save.
+   */
   private async resolveProtection(report: ReporTrackReport): Promise<ReporTrackReport | null> {
     if (!this.bridge.isProtected()) {
       return { ...report, IsProtected: false, ProtectPassword: '' };
     }
-    const password = await this.askPassword('Password Entry', SAVE_PASSWORD_PROMPT);
-    return password === null ? null : { ...report, IsProtected: true, ProtectPassword: password };
+    let password = report.ProtectPassword ?? '';
+    let errorText = '';
+    for (;;) {
+      const result = await this.checkProtectPassword(password);
+      if (result === 'valid') {
+        return { ...report, IsProtected: true, ProtectPassword: password };
+      }
+      if (result === 'unverified') {
+        this.toastService.ErrorToast('Cannot Save Document Definition', 'The protection password of this document cannot be verified.');
+        return null;
+      }
+      const entered = await this.askPassword('Password Entry', SAVE_PASSWORD_PROMPT, errorText);
+      if (entered === null) {
+        return null;
+      }
+      password = entered;
+      errorText = 'Password is not correct.';
+    }
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -2697,6 +2808,13 @@ export class DocumentDefinitionEditorComponent
     }
     if (!this.bridge.ready()) {
       this.toastService.ErrorToast('Cannot Save Document Definition', 'The document editor is still loading.');
+      return false;
+    }
+    // Same field guard as `requestGenerate`/`openSchedule`. Checked on every save, not just on first
+    // creation, so clearing the last field and saving again still catches it.
+    const fieldError = await this.scheduleFieldError();
+    if (fieldError) {
+      this.toastService.ErrorToast('Unable to save the document', fieldError);
       return false;
     }
     this.submittedInvalid = false;

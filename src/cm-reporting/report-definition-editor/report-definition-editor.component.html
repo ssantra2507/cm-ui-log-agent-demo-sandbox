@@ -310,6 +310,7 @@
               [initialReportName]="reportName()"
               [restoredState]="pendingScheduleStateForTemplate()"
               [selectionSnapshot]="pendingScheduleSelectionSnapshotForTemplate()"
+              [validateFieldsBeforeSubmit]="scheduleFieldsValidator"
               [attr.data-testid]="testIds.schedulePanel"
               (closeSidebarEvent)="onScheduleClose()"
               (scheduled)="onScheduleClose()"

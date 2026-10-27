@@ -625,6 +625,20 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
   });
 
   describe('schedule and formula panel', () => {
+    const withDetailField = (): void => {
+      component['theData'] = {
+        ...component['theData'],
+        ReportItems: [
+          { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+          { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+        ],
+      };
+    };
+    /** Legacy's Schedule button only enables after a successful Save (`theData.OID > 0`). */
+    const markSaved = (): void => {
+      component['theData'] = { ...component['theData'], OID: 1 };
+    };
+
     beforeEach(() => confirmReport());
 
     it('does not open the schedule drawer without a data source', () => {
@@ -632,8 +646,29 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       expect(component.activePanel()).not.toBe('schedule');
     });
 
+    it('does not open the schedule drawer before the report has been saved', () => {
+      addSource(patientDs);
+      withDetailField();
+      component.openSchedule();
+      expect(component.activePanel()).not.toBe('schedule');
+      expect(component.scheduleDefinition()).toBeNull();
+    });
+
+    // Without this guard, a report with no detail field scheduled fine and ran on every cycle, silently
+    // producing an empty rendered report (same field guard as `requestCompile`/`requestPreview`).
+    it('refuses to open the schedule drawer for a report with no detail field', () => {
+      addSource(patientDs);
+      markSaved();
+      component.openSchedule();
+      expect(component.activePanel()).not.toBe('schedule');
+      expect(component.scheduleDefinition()).toBeNull();
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to schedule', 'The report must contain at least one field. Operation aborted.');
+    });
+
     it('opens the schedule drawer with a snapshot, and a second click closes it', () => {
       addSource(patientDs);
+      withDetailField();
+      markSaved();
       component.openSchedule();
       expect(component.activePanel()).toBe('schedule');
       expect(component.scheduleDefinition()).not.toBeNull();
@@ -1425,6 +1460,15 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
 
     beforeEach(() => {
       confirmReport();
+      // The no-fields save guard would otherwise refuse every save in this block before it reaches the
+      // branch under test.
+      component['theData'] = {
+        ...component['theData'],
+        ReportItems: [
+          { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+          { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+        ],
+      };
       afterSave = spyOn(component, 'afterSuccessfulSave');
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       reload = spyOn<any>(component, 'loadDefinition');
@@ -1772,7 +1816,16 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
         { name: 'R' },
         {
           stored: {
-            report: { Name: 'R', ReportStyle: 0, DataSources: [patientDs] },
+            report: {
+              Name: 'R',
+              OID: 1, // Schedule stays disabled until the report has been saved once.
+              ReportStyle: 0,
+              DataSources: [patientDs],
+              ReportItems: [
+                { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+                { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+              ],
+            },
             confirmed: true,
             formValues: { Name: 'R', FriendlyName: '', Tracer: '', Comments: '' },
             activePanel: 'schedule',
@@ -2118,6 +2171,15 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       let reload: jasmine.Spy;
 
       beforeEach(() => {
+        // The no-fields save guard would otherwise refuse every save in this block before it reaches the
+        // branch under test.
+        component['theData'] = {
+          ...component['theData'],
+          ReportItems: [
+            { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+            { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+          ],
+        };
         spyOn(component, 'afterSuccessfulSave');
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         reload = spyOn<any>(component, 'loadDefinition');
@@ -2349,6 +2411,14 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       beforeEach(() => {
         confirmReport();
         addSource(patientDs);
+        component['theData'] = {
+          ...component['theData'],
+          OID: 1, // Schedule stays disabled until the report has been saved once.
+          ReportItems: [
+            { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+            { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+          ],
+        };
         component.openSchedule();
       });
 
@@ -2463,6 +2533,14 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       it('tears down an open Schedule before restoring a different pill', fakeAsync(() => {
         confirmReport();
         addSource(patientDs);
+        component['theData'] = {
+          ...component['theData'],
+          OID: 1, // Schedule stays disabled until the report has been saved once.
+          ReportItems: [
+            { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+            { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+          ],
+        };
         component.openSchedule();
         storeReturns(otherPill());
         component['loadReportFromRoute']('OTHER');
@@ -2608,7 +2686,16 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
           { name: 'R' },
           {
             stored: {
-              report: { Name: 'R', ReportStyle: 0, DataSources: [patientDs] },
+              report: {
+                Name: 'R',
+                OID: 1, // Schedule stays disabled until the report has been saved once.
+                ReportStyle: 0,
+                DataSources: [patientDs],
+                ReportItems: [
+                  { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+                  { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+                ],
+              },
               confirmed: true,
               formValues: { Name: 'R', FriendlyName: '', Tracer: '', Comments: '' },
               activePanel: 'schedule',
