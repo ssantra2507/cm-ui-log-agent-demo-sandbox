@@ -109,4 +109,17 @@ describe('WorklistRuleGeneralTabComponent', () => {
     call('onCopyFrom', { OID: 9, Name: 'Src' });
     expect(copied).toEqual([{ OID: 9, Name: 'Src' }]);
   });
+
+  it('raises Rule summary and lets go of the button focus, so no focus border stays behind', () => {
+    let requested = 0;
+    component.summaryRequested.subscribe(() => requested++);
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    call('onRuleSummary');
+    expect(requested).toBe(1);
+    expect(document.activeElement).not.toBe(button);
+    button.remove();
+  });
 });

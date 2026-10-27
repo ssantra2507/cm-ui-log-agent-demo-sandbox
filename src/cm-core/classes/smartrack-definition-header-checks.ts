@@ -244,7 +244,7 @@ export class SmarTrackDefinitionHeaderChecks implements SmarTrackHeaderState {
     );
   }
 
-  checkName(): Observable<boolean> {
+  checkName(prompt = true): Observable<boolean> {
     const control = this.control('Name');
     const name = `${control?.value ?? ''}`.trim();
     if (name !== `${control?.value ?? ''}`) {
@@ -267,7 +267,7 @@ export class SmarTrackDefinitionHeaderChecks implements SmarTrackHeaderState {
         if (!`${duplicate ?? ''}`) {
           return of(true);
         }
-        if (this.deps.nameDuplicateBlocks) {
+        if (this.deps.nameDuplicateBlocks || !prompt) {
           this.nameServerError = this.deps.messages.nameDuplicateBlock;
           control.updateValueAndValidity();
           control.markAsTouched();

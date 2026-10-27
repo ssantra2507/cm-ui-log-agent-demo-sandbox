@@ -75,7 +75,7 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
   public readonly testIds = WorklistRuleAssigneeTabTestIds;
   protected readonly sendEmailOptions = SEND_EMAIL_OPTIONS;
   protected readonly recipientOptions = RECIPIENT_EMAIL_OPTIONS;
-  protected readonly assignKindOptions = [
+  protected readonly assignKindOptions: { key: AssignKind; text: string }[] = [
     { key: 'Employee', text: 'Employee' },
     { key: 'Provider', text: 'Provider' },
   ];
@@ -173,8 +173,7 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
   // Assign to
   // ---------------------------------------------------------------------------
 
-  protected onKindChange(event: Event): void {
-    const value = `${(event as CustomEvent<unknown>)?.detail ?? ''}` === 'Provider' ? 'Provider' : 'Employee';
+  protected onKindChange(value: AssignKind): void {
     const control = this.control('AssignKind');
     if (this.readOnly() || !control || control.value === value) {
       return;

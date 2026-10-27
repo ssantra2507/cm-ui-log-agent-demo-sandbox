@@ -134,9 +134,8 @@
           type="button"
           text="Rule summary"
           icon="si-align-left"
-          [class.wrd-tool--active]="summaryOpen()"
           [attr.data-testid]="testIds.ruleSummary"
-          (click)="summaryRequested.emit()"
+          (click)="onRuleSummary()"
         ></sympl-secondary-button>
         @if (!readOnly()) {
           <sympl-secondary-button
