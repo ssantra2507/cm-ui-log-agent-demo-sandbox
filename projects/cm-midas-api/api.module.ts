@@ -12,6 +12,7 @@ import { DashboardService } from './api/dashboard.service';
 import { DictionaryService } from './api/dictionary.service';
 import { DocumentListService } from './api/documentList.service';
 import { DocumentViewerService } from './api/documentViewer.service';
+import { ELAService } from './api/eLA.service';
 import { EmployeeService } from './api/employee.service';
 import { EncFacilityChangeService } from './api/encFacilityChange.service';
 import { EncMergeService } from './api/encMerge.service';
@@ -21,9 +22,9 @@ import { FocusService } from './api/focus.service';
 import { HCMService } from './api/hCM.service';
 import { HelpService } from './api/help.service';
 import { HomeService } from './api/home.service';
-import { InfectionControlService } from './api/infectionControl.service';
 import { IndicatorProfileService } from './api/indicatorProfile.service';
 import { InfectionService } from './api/infection.service';
+import { InfectionControlService } from './api/infectionControl.service';
 import { IntegrationService } from './api/integration.service';
 import { InterQualIntegrationService } from './api/interQualIntegration.service';
 import { MCGIntegrationService } from './api/mCGIntegration.service';
@@ -60,6 +61,7 @@ import { WorklistService } from './api/worklist.service';
     DictionaryService,
     DocumentListService,
     DocumentViewerService,
+    ELAService,
     EmployeeService,
     EncFacilityChangeService,
     EncMergeService,
@@ -69,9 +71,9 @@ import { WorklistService } from './api/worklist.service';
     HCMService,
     HelpService,
     HomeService,
-    InfectionControlService,
     IndicatorProfileService,
     InfectionService,
+    InfectionControlService,
     IntegrationService,
     InterQualIntegrationService,
     MCGIntegrationService,

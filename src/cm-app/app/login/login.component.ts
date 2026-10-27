@@ -25,10 +25,11 @@ import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/public-api';
 import { iif, Observable, of, Subscription, throwError } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { catchError, filter, switchMap, take, tap } from 'rxjs/operators';
+import { catchError, filter, finalize, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/SymplFooterLink.model';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { MfaFlowService } from 'src/cm-services/core/mfa-flow.service';
 import { ChangepasswordComponent } from '../changepassword/changepassword.component';
 import { LinkMidasToADComponent } from '../link-midas-to-ad/link-midas-to-ad.component';
 import { SubmitusernameComponent } from '../submitusername/submitusername.component';
@@ -122,6 +123,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   guestUser: boolean = false;
   token: string;
   notSSOLogin: boolean = false;
+  /** True while an MFA modal is open � hides the login page and footer */
+  mfaModalOpen = false;
   userID: string;
 
   /** Construct current instance
@@ -146,7 +149,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     public commonPropertiesService: CommonPropertiesService,
     public sanitizer: DomSanitizer,
     public authservice: AuthService,
-    public sessionStorage: SessionStorageService = new SessionStorageService()
+    public sessionStorage: SessionStorageService = new SessionStorageService(),
+    private mfaFlowService: MfaFlowService
   ) {
     super();
     this.extras = this.router.getCurrentNavigation()?.extras;
@@ -194,6 +198,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       `Unable to start Midas: Midas system is unavailable.<br/>Server = ${this.server}, Namespace = ${this.namespace}.`,
       MessageIcon.error,
       [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+      true,
       () => (window.location.href = 'about:blank')
     );
   }
@@ -495,6 +500,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       case 'ExpiredOKToLogin': {
         this.loginError = false;
         this.authenticationService.setUser(loginResult.User as MidasUser);
+        this.hideMenuUntilPasswordPromptAnswered();
 
         const howOften =
           loginResult.User.GraceLoginsRemaining === 1
@@ -517,7 +523,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
               buttonType: MessageButtonType.primary,
               action: MessageAction.save,
             },
-          ]
+          ],
+          false
         );
         break;
       }
@@ -532,6 +539,80 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       }
       case 'NoMatch': {
         this.openLinkMidasAccount();
+        break;
+      }
+      case 'ProceedToMFARegistrationForNonSSO': {
+        this.loginError = false;
+        this.mfaModalOpen = true;
+        this.subSink.sink = this.mfaFlowService.runRegistration(loginResult, this.loginForm.value?.username ?? '')
+          .pipe(finalize(() => { this.mfaModalOpen = false; }))
+          .subscribe((authResult) => {
+            if (!authResult) { return; }
+            if (authResult.LoginStatusMFA === UserLoginStatus.OK) {
+              this.loadAuthenticatedUser(authResult.User as MidasUser);
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredOKToLogin) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              this.hideMenuUntilPasswordPromptAnswered();
+              const howOften = authResult.User.GraceLoginsRemaining === 1
+                ? 'one more time'
+                : authResult.User.GraceLoginsRemaining + ' more times';
+              this.openMessage(
+                'Password About to Expire.',
+                'You can log in ' + howOften + ' before your<br/>password expires.',
+                MessageIcon.warning,
+                [
+                  { text: 'Continue to Site', value: 'Continue', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+                  { text: 'Change Password', value: 'chpwok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+                ],
+                false
+              );
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredMustChangePassword) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              this.loginStatus = 'Failed';
+              this.loginError = false;
+              this.openMessage('Expired Password', 'Your password has expired and must be changed.', MessageIcon.warning, [
+                { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+                { text: 'Change Password', value: 'chpw', buttonType: MessageButtonType.primary, action: MessageAction.save },
+              ]);
+            }
+          });
+        break;
+      }
+      case 'ProceedToMFAForNonSSO': {
+        this.loginError = false;
+        this.mfaModalOpen = true;
+        this.subSink.sink = this.mfaFlowService.run(loginResult)
+          .pipe(finalize(() => { this.mfaModalOpen = false; }))
+          .subscribe((authResult) => {
+            if (!authResult) { return; }
+            if (authResult.LoginStatusMFA === UserLoginStatus.OK) {
+              this.loadAuthenticatedUser(authResult.User as MidasUser);
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredOKToLogin) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              this.hideMenuUntilPasswordPromptAnswered();
+              const howOften = authResult.User.GraceLoginsRemaining === 1
+                ? 'one more time'
+                : authResult.User.GraceLoginsRemaining + ' more times';
+              this.openMessage(
+                'Password About to Expire.',
+                'You can log in ' + howOften + ' before your<br/>password expires.',
+                MessageIcon.warning,
+                [
+                  { text: 'Continue to Site', value: 'Continue', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+                  { text: 'Change Password', value: 'chpwok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+                ],
+                false
+              );
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredMustChangePassword) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              this.loginStatus = 'Failed';
+              this.loginError = false;
+              this.openMessage('Expired Password', 'Your password has expired and must be changed.', MessageIcon.warning, [
+                { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+                { text: 'Change Password', value: 'chpw', buttonType: MessageButtonType.primary, action: MessageAction.save },
+              ]);
+            }
+          });
         break;
       }
       default: {
@@ -584,6 +665,13 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     }
   }
 
+  /** The MFA flow marks the user as logged in before the 'Password About to Expire' prompt is shown,
+   * which renders the app header. Un-flag it here; loadAuthenticatedUser() sets it again once the user responds.
+   */
+  private hideMenuUntilPasswordPromptAnswered(): void {
+    this.authenticationService.loggedIn = false;
+  }
+
   /** Load User Information
    */
   private loadUser(): void {
@@ -611,12 +699,15 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    * @param messageText is the message text for the box
    * @param iconType is the type of icon (success, info, warning or error)
    * @param buttons is the JSON object for the buttons on the message form.
+   * @param dismissible false forces the user to click a button (no Escape or backdrop dismissal)
+   * @param onDismiss runs when the box is closed without a save action
    */
   private openMessage(
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
     buttons: ModalResponseButton[],
+    dismissible = true,
     onDismiss?: () => void
   ): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
@@ -628,6 +719,11 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       },
       'message-dialog'
     );
+    if (!dismissible) {
+      // Escape / backdrop click would skip the response handler below, so the user must pick a button
+      modalOptions.keyboard = false;
+      modalOptions.ignoreBackdropClick = true;
+    }
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
 
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {

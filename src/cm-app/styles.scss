@@ -2136,3 +2136,72 @@ body.timeline-sidebar-open .left-container {
 .invalid-row > td:first-child {
   box-shadow: inset 0.1875rem 0 0 0 var(--alloy-alias-color-status-critical-strong);
 }
+
+.mfa-delivery-method-modal,
+.mfa-registration-modal,
+.enter-verification-code-modal,
+.sign-in-cancelled-modal,
+.new-verification-code-modal,
+.code-expired-modal,
+.code-expired-dialog,
+.mfa-registration-complete-modal {
+  .modal-content {
+    resize: none !important;
+    overflow: hidden !important;
+    border-radius: 0.625rem !important;
+  }
+
+  &.fade .modal-dialog,
+  &.show .modal-dialog {
+    transform: none;
+  }
+}
+
+// Logo-above-card layout: modal shell is transparent, the card styles live on .mfa-dialog--card.
+// Selectors use .modal ancestor for specificity (0,3,0) to beat any Alloy/Bootstrap overrides.
+.modal {
+  .mfa-delivery-method-modal,
+  .enter-verification-code-modal,
+  .new-verification-code-modal,
+  .mfa-registration-modal,
+  .mfa-registration-complete-modal,
+  .code-expired-modal,
+  .code-expired-dialog,
+  .sign-in-cancelled-modal {
+    overflow: visible !important;
+
+    .modal-content {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      overflow: visible !important;
+    }
+  }
+}
+
+// Alloy's sympl-dialog renders a native <dialog> block even when closed.
+// Hide it in MFA modals so it doesn't appear as a second white box below the card.
+.mfa-delivery-method-modal,
+.enter-verification-code-modal,
+.new-verification-code-modal,
+.mfa-registration-modal,
+.mfa-registration-complete-modal,
+.code-expired-modal,
+.code-expired-dialog,
+.sign-in-cancelled-modal {
+  sympl-dialog dialog:not([open]) {
+    display: none !important;
+  }
+}
+
+// Full-screen backdrop shown on the login page during inter-modal MFA transitions.
+// z-index 1039 sits just below ngx-bootstrap's modal backdrop (1040) so active
+// modals always render on top, but the bare login page is never exposed mid-flow.
+.mfa-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

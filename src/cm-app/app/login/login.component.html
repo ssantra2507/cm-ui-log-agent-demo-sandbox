@@ -6,7 +6,7 @@
   autocapitalize="off"
   spellcheck="false"
 >
-  <div class="container-fluid h-100" #loginframe [hidden]="clearscreen">
+  <div class="container-fluid h-100" #loginframe [hidden]="clearscreen || mfaModalOpen">
     <div class="row p-2">
       <div class="col-6" align="left">
         <img src="" class="conduent-logo" />
@@ -176,7 +176,7 @@
       <div class="col"></div>
     </div>
   </div>
-  <div class="login-bottom" [hidden]="clearscreen">
+  <div class="login-bottom" [hidden]="clearscreen || mfaModalOpen">
     <sympl-footer
       year="1987"
       [links]="this.symplFooterlinks"
@@ -201,6 +201,11 @@
       </storybook-slot-placeholder>
     </sympl-footer>
   </div>
+  @if (mfaModalOpen) {
+    <div class="mfa-transition-overlay">
+      <sympl-spinner aria-label="Loading"></sympl-spinner>
+    </div>
+  }
   <div class="container-fluid h-100" [hidden]="!clearscreen">
     <div class="row position-relative" [style.padding-top.px]="this.getBodyHeight() / 2.5">
       <div class="centered">
