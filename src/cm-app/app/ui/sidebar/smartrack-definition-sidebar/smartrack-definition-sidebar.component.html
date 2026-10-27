@@ -294,52 +294,56 @@
           <span class="idsb-section-heading">Reference &amp; sampling</span>
           @if (w.showReferenceDate) {
             <label class="idsb-label" for="wrdReferenceDate">Reference date</label>
-            <div class="form-icon-wrapper mb-3">
-              <cm-dictionary
-                id="wrdReferenceDate"
-                formControlName="ReferenceDate"
-                dictionary="SmarTrackDateVariables"
-                filter="SmarTrackDefnIndicatorDictionaries"
-                filterParameter="2045"
-                [functionCode]="w.functionCode"
-                [readonly]="w.readOnly"
-                fieldLabelText="Reference date"
-                [removeCode]="true"
-                lookuptitle="Reference date"
-                [cmclass]="hasError('ReferenceDate') ? 'form-icon-field-invalid' : 'form-icon-field'"
-                data-testid="worklist-rule-reference-date"
-              ></cm-dictionary>
+            <div class="mb-3">
+              <div class="form-icon-wrapper">
+                <cm-dictionary
+                  id="wrdReferenceDate"
+                  formControlName="ReferenceDate"
+                  dictionary="SmarTrackDateVariables"
+                  filter="SmarTrackDefnIndicatorDictionaries"
+                  filterParameter="2045"
+                  [functionCode]="w.functionCode"
+                  [readonly]="w.readOnly"
+                  fieldLabelText="Reference date"
+                  [removeCode]="true"
+                  lookuptitle="Reference date"
+                  [cmclass]="hasError('ReferenceDate') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  data-testid="worklist-rule-reference-date"
+                ></cm-dictionary>
+              </div>
+              @if (fieldError('ReferenceDate', 'Reference date'); as err) {
+                <div class="d-block hasTexError text-invalid" data-testid="worklist-rule-reference-date-error">{{ err }}</div>
+              }
             </div>
-            @if (fieldError('ReferenceDate', 'Reference date'); as err) {
-              <div class="d-block hasTexError text-invalid mb-2" data-testid="worklist-rule-reference-date-error">{{ err }}</div>
-            }
           }
           @if (w.showFollowup) {
             <label class="idsb-label" for="wrdFollowupDays">Follow-up days</label>
-            <div class="idsb-display mb-3">
-              <cm-text
-                id="wrdFollowupDays"
-                formControlName="FollowupDays"
-                [maxlength]="3"
-                [readonly]="w.readOnly"
-                [cmclass]="hasError('FollowupDays') ? 'form-icon-field-invalid' : 'form-icon-field'"
-                data-testid="worklist-rule-followup-days"
-              ></cm-text>
-              <sympl-radio-group
-                inline="true"
-                [options]="w.followupAttributeOptions"
-                [value]="w.followupAttribute"
-                [attr.disabled]="w.readOnly ? true : null"
-                data-testid="worklist-rule-followup-attribute"
-                (symplvalue)="onFollowupAttributeChange($event)"
-              ></sympl-radio-group>
+            <div class="mb-3">
+              <div class="idsb-display">
+                <cm-text
+                  id="wrdFollowupDays"
+                  formControlName="FollowupDays"
+                  [maxlength]="3"
+                  [readonly]="w.readOnly"
+                  [cmclass]="hasError('FollowupDays') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  data-testid="worklist-rule-followup-days"
+                ></cm-text>
+                <sympl-radio-group
+                  inline="true"
+                  [options]="w.followupAttributeOptions"
+                  [value]="w.followupAttribute"
+                  [attr.disabled]="w.readOnly ? true : null"
+                  data-testid="worklist-rule-followup-attribute"
+                  (symplvalue)="onFollowupAttributeChange($event)"
+                ></sympl-radio-group>
+              </div>
+              @if (fieldError('FollowupDays', 'Follow-up days'); as err) {
+                <div class="d-block hasTexError text-invalid" data-testid="worklist-rule-followup-days-error">{{ err }}</div>
+              }
+              @if (fieldError('FollowupAttribute', 'Before / After'); as err) {
+                <div class="d-block hasTexError text-invalid" data-testid="worklist-rule-followup-attribute-error">{{ err }}</div>
+              }
             </div>
-            @if (fieldError('FollowupDays', 'Follow-up days'); as err) {
-              <div class="d-block hasTexError text-invalid mb-2" data-testid="worklist-rule-followup-days-error">{{ err }}</div>
-            }
-            @if (fieldError('FollowupAttribute', 'Before / After'); as err) {
-              <div class="d-block hasTexError text-invalid mb-2" data-testid="worklist-rule-followup-attribute-error">{{ err }}</div>
-            }
           }
           <label class="idsb-label required" for="wrdSampleRate">Sample rate %</label>
           <cm-text
