@@ -246,22 +246,29 @@
           <tr>
             <th class="st-cb-selected-op"></th>
             <!-- Sorted by the component, not p-table, so the order lands in Values and is retained -->
+            @if (showValueCode) {
+              <th
+                class="p-sortable-column st-cb-selected-code"
+                tabindex="0"
+                [attr.aria-sort]="valuesAriaSort('code')"
+                [attr.data-testid]="testIds.valuesTable + path + '-sort-code'"
+                (click)="sortValues('code')"
+                (keydown.enter)="sortValues('code')"
+              >
+                Code
+                <i class="si-sm float-end" [ngClass]="valuesSortIcon('code')"></i>
+              </th>
+            }
             <th
               class="p-sortable-column"
               tabindex="0"
-              [attr.aria-sort]="valuesSortOrder === 1 ? 'ascending' : valuesSortOrder === -1 ? 'descending' : 'none'"
-              (click)="sortValues()"
-              (keydown.enter)="sortValues()"
+              [attr.aria-sort]="valuesAriaSort('value')"
+              [attr.data-testid]="testIds.valuesTable + path + '-sort-value'"
+              (click)="sortValues('value')"
+              (keydown.enter)="sortValues('value')"
             >
               Value
-              <i
-                class="si-sm float-end"
-                [ngClass]="{
-                  'si-arrow-up-down': !valuesSortOrder,
-                  'si-arrow-up': valuesSortOrder === 1,
-                  'si-arrow-down': valuesSortOrder === -1
-                }"
-              ></i>
+              <i class="si-sm float-end" [ngClass]="valuesSortIcon('value')"></i>
             </th>
             <th></th>
           </tr>
@@ -272,7 +279,14 @@
             <td class="st-cb-selected-op" [class.st-cb-selected-op-first]="rowIndex === 0" [attr.data-testid]="testIds.selectedOperator + path + '-' + v.index">
               {{ rowIndex === 0 ? 'Of' : valueConnective }}
             </td>
-            <td class="st-cb-selected-value">{{ v.text }}</td>
+            @if (showValueCode) {
+              <td
+                class="st-cb-selected-code st-cb-selected-code-value"
+                [attr.title]="v.term?.Code || null"
+                [attr.data-testid]="testIds.selectedValue + path + '-' + v.index + '-code'"
+              >{{ v.term?.Code || '—' }}</td>
+            }
+            <td class="st-cb-selected-value" [class.st-cb-selected-value-named]="showValueCode">{{ v.text }}</td>
             <td class="st-cb-selected-action">
               @if (!readOnly) {
                 <button

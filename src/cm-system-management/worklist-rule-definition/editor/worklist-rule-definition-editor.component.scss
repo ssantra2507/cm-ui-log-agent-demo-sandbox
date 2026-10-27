@@ -96,6 +96,17 @@
   }
 }
 
+// The code column is narrow: a wrapped "already assigned" note would grow the row and push the code
+// input out of line with its neighbours, so the note sits on one line and overflows the column instead.
+.wrd-field--code .wrd-field-meta {
+  position: relative;
+
+  .hasTexError {
+    position: absolute;
+    white-space: nowrap;
+  }
+}
+
 .wrd-label {
   padding-bottom: 0.25rem;
   font-size: 0.875rem;

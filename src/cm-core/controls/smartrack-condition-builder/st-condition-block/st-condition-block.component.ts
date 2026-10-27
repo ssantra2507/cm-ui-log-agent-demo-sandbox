@@ -41,6 +41,9 @@ const FIELD_CHANGE_CANCEL = 'cancel';
  * half of `IndicatorRuleDefn.vb` (`cboFields_Validated` `:2640-2700`, the values grid `:2520-2600`,
  * the elapsed grid, and `rdoValueMode` handling).
  */
+/** A sortable column of the selected-values table. */
+type ValuesSortField = 'value' | 'code';
+
 @Component({
   standalone: true,
   selector: 'cm-st-condition-block',
@@ -88,7 +91,7 @@ export class StConditionBlockComponent implements OnInit {
       .subscribe((term: DictTerm) => this.onFieldChosen(term));
     this.ensureElapsedDraft();
     this.refreshSelectedValues();
-    this.valuesSortOrder = this.sortOrderOfValues();
+    this.restoreValuesSort();
     this.dateDraft.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => this.onDateDrafted(v));
     this.node?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshSelectedValues());
     // A loaded definition arrives with its row already set
@@ -225,14 +228,36 @@ export class StConditionBlockComponent implements OnInit {
    * changes: a getter returning a fresh array each change-detection pass makes `p-table` re-create every row
    * (and its remove button) between mouse-down and mouse-up, so the click is lost.
    */
-  selectedValues: Array<{ index: number; text: string; term: DictTerm | null; sortKey: string | number }> = [];
+  selectedValues: Array<{ index: number; text: string; term: DictTerm | null; sortKey: string | number; codeKey: string }> = [];
 
   /**
-   * The Value column sort: 1 ascending, -1 descending, 0 as entered. It reorders `Values` itself rather than only the
-   * table rows, so the chosen order is what is saved and survives the block re-rendering; values added later take
-   * their sorted place.
+   * The values table sort: the column (Value, or Code when shown) and 1 ascending, -1 descending, 0 as entered. It
+   * reorders `Values` itself rather than only the table rows, so the chosen order is what is saved and survives the
+   * block re-rendering; values added later take their sorted place.
    */
   valuesSortOrder: 0 | 1 | -1 = 0;
+  valuesSortField: ValuesSortField = 'value';
+
+  /** The header's `aria-sort` for a values column. */
+  valuesAriaSort(field: ValuesSortField): string {
+    if (this.valuesSortField !== field || !this.valuesSortOrder) {
+      return 'none';
+    }
+    return this.valuesSortOrder === 1 ? 'ascending' : 'descending';
+  }
+
+  /** The header's sort icon for a values column. */
+  valuesSortIcon(field: ValuesSortField): string {
+    if (this.valuesSortField !== field || !this.valuesSortOrder) {
+      return 'si-arrow-up-down';
+    }
+    return this.valuesSortOrder === 1 ? 'si-arrow-up' : 'si-arrow-down';
+  }
+
+  /** The values table shows a Code column only for dictionary values that carry one; a set of codes or free text has none. */
+  get showValueCode(): boolean {
+    return this.isDictionary && this.selectedValues.some((v) => !!`${v.term?.Code ?? ''}`.trim());
+  }
 
   /** The elapsed draft row: the one being typed into, beside Add value. Completed rows are the table. */
   private get elapsedDraft(): FormGroup | null {
@@ -278,17 +303,19 @@ export class StConditionBlockComponent implements OnInit {
             this.host.isDraft(entry) || (!days && !hours)
               ? ''
               : [raw.attr ?? '', days ? `${days} Days` : '', hours ? `${hours} Hours` : ''].filter((p) => !!p).join(' ');
-          return { index, text: caption, term: null, sortKey: caption.toLowerCase() };
+          return { index, text: caption, term: null, sortKey: caption.toLowerCase(), codeKey: '' };
         }
         const text = this.isDictionary ? `${raw.term?.Name ?? ''}` : `${raw.text ?? ''}`.trim();
         // Dates sort chronologically, not as `mm/dd/yyyy` strings
         const time = this.isDate ? Date.parse(text) : NaN;
-        return { index, text, term: raw.term, sortKey: Number.isNaN(time) ? text.toLowerCase() : time };
+        const codeKey = this.isDictionary ? `${raw.term?.Code ?? ''}`.trim().toLowerCase() : '';
+        return { index, text, term: raw.term, sortKey: Number.isNaN(time) ? text.toLowerCase() : time, codeKey };
       })
       .filter((v) => !!v.text);
     if (this.valuesSortOrder) {
       const order = this.valuesSortOrder;
-      this.selectedValues.sort((a, b) => order * StConditionBlockComponent.compareSortKeys(a.sortKey, b.sortKey));
+      const field = this.valuesSortField;
+      this.selectedValues.sort((a, b) => order * StConditionBlockComponent.compareValues(a, b, field));
     }
   }
 
@@ -296,13 +323,37 @@ export class StConditionBlockComponent implements OnInit {
     return typeof a === 'number' && typeof b === 'number' ? a - b : `${a}`.localeCompare(`${b}`);
   }
 
+  /** Codes compare numerically where they are numbers (`2` before `10`); a tie on Code falls back to the Value. */
+  private static compareValues(
+    a: { sortKey: string | number; codeKey: string },
+    b: { sortKey: string | number; codeKey: string },
+    field: ValuesSortField
+  ): number {
+    if (field === 'code') {
+      return (
+        a.codeKey.localeCompare(b.codeKey, undefined, { numeric: true }) ||
+        StConditionBlockComponent.compareSortKeys(a.sortKey, b.sortKey)
+      );
+    }
+    return StConditionBlockComponent.compareSortKeys(a.sortKey, b.sortKey);
+  }
+
   /**
-   * The direction the values are already stored in, so a re-rendered or reopened block shows the sort it was left with
-   * (the direction itself is not saved, only the order it produced). 0 when unsorted or too few values to tell.
+   * Picks up the sort the values are already stored in, so a re-rendered, reopened or pill-restored block shows the
+   * column and direction it was left with (neither is saved, only the order they produced). Value is checked first,
+   * so an order both columns agree on shows as the Value sort.
    */
-  private sortOrderOfValues(): 0 | 1 | -1 {
-    const keys = this.selectedValues.map((v) => v.sortKey);
-    const steps = keys.slice(1).map((key, i) => Math.sign(StConditionBlockComponent.compareSortKeys(keys[i], key)));
+  private restoreValuesSort(): void {
+    const byValue = this.sortOrderOfValues('value');
+    const byCode = !byValue && this.showValueCode ? this.sortOrderOfValues('code') : 0;
+    this.valuesSortField = byCode ? 'code' : 'value';
+    this.valuesSortOrder = byCode || byValue;
+  }
+
+  /** The direction the values are stored in by `field`; 0 when unsorted or too few values to tell. */
+  private sortOrderOfValues(field: ValuesSortField): 0 | 1 | -1 {
+    const values = this.selectedValues;
+    const steps = values.slice(1).map((v, i) => Math.sign(StConditionBlockComponent.compareValues(values[i], v, field)));
     if (!steps.some((s) => s !== 0)) {
       return 0;
     }
@@ -312,9 +363,10 @@ export class StConditionBlockComponent implements OnInit {
     return steps.every((s) => s >= 0) ? -1 : 0;
   }
 
-  /** Value column header: toggles ascending / descending. */
-  sortValues(): void {
-    this.valuesSortOrder = this.valuesSortOrder === 1 ? -1 : 1;
+  /** Code / Value column header: a new column sorts ascending; the sorted one toggles ascending / descending. */
+  sortValues(field: ValuesSortField = 'value'): void {
+    this.valuesSortOrder = this.valuesSortField === field && this.valuesSortOrder === 1 ? -1 : 1;
+    this.valuesSortField = field;
     this.refreshSelectedValues();
     this.applyValuesSort();
   }
@@ -559,7 +611,7 @@ export class StConditionBlockComponent implements OnInit {
         return;
       }
       have.add(name.toUpperCase());
-      const term = this.isDictionary ? { OID: t.OID ?? 0, Name: name } : null;
+      const term = this.isDictionary ? { OID: t.OID ?? 0, Code: `${t.Code ?? ''}`.trim(), Name: name } : null;
       this.values.push(this.host.newValueEntry(this.row, { ...emptyValueEntry(), text: name, term }));
     });
     this.node.updateValueAndValidity();
