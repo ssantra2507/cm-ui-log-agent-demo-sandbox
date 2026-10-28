@@ -36,12 +36,14 @@
     [value]="rows?.controls"
     styleClass="p-datatable-sm ipd-grid-table"
     [reorderableColumns]="false"
+    (onRowReorder)="onRowReorder($event)"
     scrollable="true"
     scrollHeight="316px"
     dataKey="IndicatorProfileDefinitionRow"
   >
     <ng-template pTemplate="header">
       <tr>
+        <th class="ipd-grid__handle-col"></th>
         <th class="required">Indicator</th>
         <th class="ipd-grid__skip-col">No. of lines to skip</th>
         <th class="ipd-grid__delete-col"></th>
@@ -51,22 +53,33 @@
     <ng-template pTemplate="body" let-row let-index="rowIndex">
       <tr
         [formGroup]="asGroup(row)"
+        [pReorderableRow]="!isInquiry ? index : ''"
         class="ipd-grid__row"
         [class.p-highlight]="index === selectedIndex"
         [class.invalid-row]="row?.invalid && (submittedInvalid || blockedRowErrors)"
       >
+        <td class="ipd-grid__handle-col">
+          @if (!isInquiry) {
+          <span pReorderableRowHandle class="ipd-grid__handle" aria-label="Drag to reorder">
+            <i pReorderableRowHandle class="si-grip-vertical si-sm"></i>
+          </span>
+          } @else {
+          <span class="ipd-grid__handle"><i class="si-grip-vertical si-sm"></i></span>
+          }
+        </td>
+
         @if (isLabel(row)) {
         <td class="ipd-grid__label-cell">
           <div class="d-flex align-items-center gap-2">
-            <i class="si-tag si-sm" aria-hidden="true"></i>
-            <div class="ipd-grid__field form-icon-wrapper">
+            <div class="ipd-grid__field ipd-grid__field--label form-icon-wrapper">
               <cm-text
                 formControlName="LabelText"
-                [maxlength]="80"
+                [maxlength]="60"
                 [readonly]="isInquiry"
                 placeholder="New Label"
-                [cmclass]="showError(row.get('LabelText')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [cmclass]="showClearedError(row.get('LabelText')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               ></cm-text>
+              <i class="si-tag si-sm ipd-grid__field-icon" aria-hidden="true"></i>
             </div>
             <ng-container
               *ngTemplateOutlet="displayPropsIcon; context: { $implicit: index }"
@@ -74,11 +87,11 @@
           </div>
           @if (row.get('LabelText')?.hasError('invalidCacheCharacters')) {
           <span
-            class="text-invalid pt-1"
+            class="text-invalid d-block pt-1"
             >{{ ' Cannot contain ' + row.get('LabelText')?.errors?.['invalidCacheCharacters'] }}</span
           >
-          } @else if (showError(row.get('LabelText'))) {
-          <span class="text-invalid pt-1">Enter the label text.</span>
+          } @else if (showClearedError(row.get('LabelText'))) {
+          <span class="text-invalid d-block pt-1">Required</span>
           }
         </td>
         } @else {
@@ -93,7 +106,7 @@
                 [functionCode]="functionCode"
                 [oidIgnoreList]="otherIndicatorOids(index)"
                 [readonly]="isInquiry"
-                [cmclass]="showError(row.get('Indicator')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [cmclass]="showClearedError(row.get('Indicator')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                 lookuptitle="Indicators"
                 fieldLabelText="Indicator"
                 placeholder="Search indicators…"
@@ -104,8 +117,8 @@
               *ngTemplateOutlet="displayPropsIcon; context: { $implicit: index }"
             ></ng-container>
           </div>
-          @if (showError(row.get('Indicator'))) {
-          <span class="text-invalid pt-1">You must make an entry in the Indicator field before data can be saved.</span>
+          @if (showClearedError(row.get('Indicator'))) {
+          <span class="text-invalid d-block pt-1">Required</span>
           }
         </td>
         }
@@ -131,7 +144,6 @@
             size="sm"
             aria-hidden="true"
             (click)="onRemove(index, $event)"
-            class="margin_t_adjust_4"
           ></sympl-icon>
           }
         </td>
@@ -140,7 +152,7 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="3" class="text-center">No indicators. Use Add indicator or Add label.</td>
+        <td colspan="4" class="text-center">No indicators. Use Add indicator or Add label.</td>
       </tr>
     </ng-template>
   </p-table>

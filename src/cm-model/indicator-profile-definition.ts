@@ -79,4 +79,10 @@ export interface IndicatorProfileDefinitionStorageEntity extends PillEntity {
   /** False only for an unconfirmed new/duplicate record — survives a pill round-trip mid-edit. */
   headerConfirmed?: boolean;
   indicatorArrayError?: '' | 'noIndicators' | 'labelsOnly';
+  /** Indicator/label rows whose inline errors were on screen (edited or touched while invalid). */
+  errorRowIndexes?: number[];
+  /** The Code field was flagged as a duplicate — re-checked on restore. */
+  codeDuplicate?: boolean;
+  /** Display-properties panel entry that was still invalid (re-shown with its errors on restore). */
+  propertiesDraft?: { labelText: string; color: string; fontSize: string; bold: boolean } | null;
 }

@@ -18,16 +18,16 @@
       <cm-text
         id="ipdLabelText"
         formControlName="LabelText"
-        [maxlength]="80"
+        [maxlength]="60"
         [readonly]="isInquiry"
         (onblur)="onLabelTyped()"
         (changed)="onLabelTyped()"
-        [cmclass]="showError('LabelText') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [cmclass]="showError('LabelText') || labelMissing() ? 'form-icon-field-invalid' : 'form-icon-field'"
       ></cm-text>
       @if (form.get('LabelText')?.hasError('invalidCacheCharacters')) {
-      <span class="text-invalid pt-1">{{ ' Cannot contain ' + form.get('LabelText')?.errors?.['invalidCacheCharacters'] }}</span>
-      } @else if (form.get('LabelText')?.hasError('required')) {
-      <span class="text-invalid pt-1">Enter the label text.</span>
+      <span class="text-invalid d-block pt-1">{{ ' Cannot contain ' + form.get('LabelText')?.errors?.['invalidCacheCharacters'] }}</span>
+      } @else if (labelMissing()) {
+      <span class="text-invalid d-block pt-1">Required</span>
       }
     </div>
     }
@@ -71,7 +71,7 @@
       ></sympl-radio-group>
     </div>
 
-    <div class="pb-3 form-icon-wrapper">
+    <div class="pb-3 form-icon-wrapper" (focusin)="selectAllOnFocus($event)">
       <label for="ipdFontSize" class="col-form-label-span pb-1 required">Font size (pt)</label>
       <cm-text
         id="ipdFontSize"
@@ -83,7 +83,7 @@
         [cmclass]="showError('FontSize') ? 'form-icon-field-invalid' : 'form-icon-field'"
       ></cm-text>
       @if (showError('FontSize')) {
-      <span class="text-invalid pt-1">Enter a size from {{ minSize }} to {{ maxSize }}.</span>
+      <span class="text-invalid pt-1">Enter a size from {{ minSize }} to {{ maxSize }}, with up to 2 decimals.</span>
       }
     </div>
 

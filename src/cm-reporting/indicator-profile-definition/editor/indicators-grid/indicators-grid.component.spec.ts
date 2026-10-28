@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Directive, forwardRef, NO_ERRORS_SCHEMA } from '@angular/core';
+import { Component, Directive, forwardRef, Input, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   ControlValueAccessor,
@@ -25,6 +25,15 @@ class StubValueAccessor implements ControlValueAccessor {
   writeValue(): void {}
   registerOnChange(): void {}
   registerOnTouched(): void {}
+}
+
+/** Stand-in cm-text exposing the inputs the grid binds, so tests can read them off componentInstance. */
+@Component({ selector: 'cm-text', standalone: true, template: '' })
+class StubCmTextComponent {
+  @Input() maxlength: number;
+  @Input() readonly: boolean;
+  @Input() placeholder: string;
+  @Input() cmclass: string;
 }
 
 /** Builds a row shaped like `IndicatorProfileEditorComponent.buildIndicatorRow`'s output. */
@@ -255,6 +264,56 @@ describe('IndicatorsGridComponent', () => {
     });
   });
 
+  describe('showClearedError', () => {
+    const labelControl = (value: string): UntypedFormControl => new UntypedFormControl(value, Validators.required);
+
+    it('should not show Required on a new, untouched empty label', () => {
+      expect(component['showClearedError'](labelControl(''))).toBeFalse();
+    });
+
+    it('should show Required immediately once the label is cleared, without a save attempt', () => {
+      const control = labelControl('Section');
+      control.setValue('');
+      control.markAsDirty();
+      component.submittedInvalid = false;
+      expect(component['showClearedError'](control)).toBeTrue();
+    });
+
+    it('should not show Required for a label that still has text', () => {
+      const control = labelControl('Section');
+      control.markAsDirty();
+      expect(component['showClearedError'](control)).toBeFalse();
+    });
+
+    it('should show Required immediately once an indicator is cleared, without a save attempt', () => {
+      const control = new UntypedFormControl({ OID: 1, Name: 'Falls', Code: 'F' }, Validators.required);
+      control.setValue(null);
+      control.markAsDirty();
+      component.submittedInvalid = false;
+      expect(component['showClearedError'](control)).toBeTrue();
+    });
+
+    it('should not show Required on a freshly added, untouched empty indicator', () => {
+      const control = new UntypedFormControl(null, Validators.required);
+      expect(component['showClearedError'](control)).toBeFalse();
+    });
+
+    it('should still show Required on an empty label after a save attempt', () => {
+      component.submittedInvalid = true;
+      expect(component['showClearedError'](labelControl(''))).toBeTrue();
+    });
+  });
+
+  describe('onRowReorder', () => {
+    // PrimeNG has already mutated rows.controls in place; this just forwards the drag/drop indices (D-26).
+    it('should emit reordered with the drag/drop indices', () => {
+      spyOn(component.reordered, 'emit');
+      const event = { dragIndex: 0, dropIndex: 2 };
+      component['onRowReorder'](event);
+      expect(component.reordered.emit).toHaveBeenCalledWith(event);
+    });
+  });
+
   describe('otherIndicatorOids', () => {
     it("should list other rows' indicator OIDs, excluding this row, labels and empty rows", () => {
       const withOid = (oid: number): UntypedFormGroup => {
@@ -272,7 +331,7 @@ describe('IndicatorsGridComponent', () => {
 
   // ---------------------------------------------------------------------------
   // RENDERED TEMPLATE — indicator rows: cm-dictionary lookup; label rows: cm-text; each followed by a
-  // Display properties button (the only way to open the panel). No drag-reorder handle.
+  // Display properties button (the only way to open the panel), plus a drag-reorder handle per row.
   // ---------------------------------------------------------------------------
   describe('rendered rows', () => {
     let fixture: ComponentFixture<IndicatorsGridComponent>;
@@ -282,7 +341,7 @@ describe('IndicatorsGridComponent', () => {
       await TestBed.configureTestingModule({ imports: [IndicatorsGridComponent] })
         .overrideComponent(IndicatorsGridComponent, {
           set: {
-            imports: [CommonModule, ReactiveFormsModule, TableModule, TooltipModule, StubValueAccessor],
+            imports: [CommonModule, ReactiveFormsModule, TableModule, TooltipModule, StubValueAccessor, StubCmTextComponent],
             schemas: [NO_ERRORS_SCHEMA],
           },
         })
@@ -313,6 +372,40 @@ describe('IndicatorsGridComponent', () => {
       const cell = fixture.debugElement.query(By.css('.ipd-grid__label-cell'));
       expect(cell.query(By.css('.ipd-grid__field.form-icon-wrapper cm-text'))).not.toBeNull();
       expect(cell.query(By.css('cm-dictionary'))).toBeNull();
+    });
+
+    it('should show "Required" under an empty indicator and an empty label after a save attempt', () => {
+      const indicator = buildRow({ indicatorValid: false });
+      const label = buildRow({ isLabel: true });
+      label.get('LabelText')?.setValidators(Validators.required);
+      label.get('LabelText')?.updateValueAndValidity();
+      host.rows = new UntypedFormArray([indicator, label]);
+      host.submittedInvalid = true;
+      fixture.detectChanges();
+
+      const indicatorError = fixture.nativeElement.querySelector('.ipd-grid__indicator-cell .text-invalid');
+      const labelError = fixture.nativeElement.querySelector('.ipd-grid__label-cell .text-invalid');
+      expect(indicatorError?.textContent.trim()).toBe('Required');
+      expect(labelError?.textContent.trim()).toBe('Required');
+      expect(indicatorError.classList).toContain('d-block');
+    });
+
+    it('should limit the label text field to 60 characters', () => {
+      host.rows = new UntypedFormArray([buildRow({ isLabel: true })]);
+      fixture.detectChanges();
+      const labelInput = fixture.debugElement.query(By.css('.ipd-grid__label-cell cm-text'));
+      expect((labelInput.componentInstance as StubCmTextComponent).maxlength).toBe(60);
+    });
+
+    it('should place the label tag icon inside the label field, after the text box', () => {
+      host.rows = new UntypedFormArray([buildRow({ isLabel: true })]);
+      fixture.detectChanges();
+
+      const field: HTMLElement = fixture.nativeElement.querySelector('.ipd-grid__label-cell .ipd-grid__field--label');
+      const icon = field.querySelector('.si-tag.ipd-grid__field-icon');
+      expect(icon).not.toBeNull();
+      expect(field.querySelector('cm-text')?.nextElementSibling).toBe(icon);
+      expect(fixture.nativeElement.querySelectorAll('.ipd-grid__label-cell .si-tag').length).toBe(1);
     });
 
     for (const isLabel of [false, true]) {
@@ -366,13 +459,26 @@ describe('IndicatorsGridComponent', () => {
       expect(host.rowSelected.emit).not.toHaveBeenCalled();
     });
 
-    it('should not render a drag-reorder handle', () => {
+    it('should render a drag-reorder handle on every row, as the first column', () => {
       host.rows = new UntypedFormArray([buildRow(), buildRow({ isLabel: true })]);
       fixture.detectChanges();
 
-      expect(fixture.debugElement.query(By.css('.ipd-grid__handle-col'))).toBeNull();
-      expect(fixture.debugElement.query(By.css('.si-grip-vertical'))).toBeNull();
-      expect(fixture.debugElement.queryAll(By.css('thead th')).length).toBe(3);
+      const rows = fixture.nativeElement.querySelectorAll('tbody tr.ipd-grid__row');
+      expect(rows.length).toBe(2);
+      rows.forEach((tr: HTMLElement) => {
+        expect(tr.firstElementChild?.classList).toContain('ipd-grid__handle-col');
+        expect(tr.querySelector('[pReorderableRowHandle].ipd-grid__handle .si-grip-vertical')).not.toBeNull();
+      });
+      expect(fixture.debugElement.queryAll(By.css('thead th')).length).toBe(4);
+    });
+
+    it('should show the grip but no drag handle in inquiry mode', () => {
+      host.rows = new UntypedFormArray([buildRow()]);
+      host.isInquiry = true;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.ipd-grid__handle .si-grip-vertical')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('[pReorderableRowHandle]')).toBeNull();
     });
   });
 });

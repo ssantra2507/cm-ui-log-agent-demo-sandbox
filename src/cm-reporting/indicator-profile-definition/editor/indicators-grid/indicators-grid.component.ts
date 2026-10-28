@@ -49,6 +49,7 @@ export class IndicatorsGridComponent {
   @Output() readonly addLabel = new EventEmitter<void>();
   @Output() readonly removeRow = new EventEmitter<number>();
   @Output() readonly rowSelected = new EventEmitter<number>();
+  @Output() readonly reordered = new EventEmitter<{ dragIndex: number; dropIndex: number }>();
 
   /** `cm-dictionary` takes the DictionaryEnum key name, not the `Dictionary` literal. */
   readonly indicatorDictionary = 'SmarTrackRules';
@@ -67,6 +68,11 @@ export class IndicatorsGridComponent {
 
   protected showError(control: AbstractControl): boolean {
     return !!Utilities.hasError(control, this.submittedInvalid || this.blockedRowErrors);
+  }
+
+  /** Label/indicator show Required as soon as the user clears them (× or backspace), not only after a save attempt. */
+  protected showClearedError(control: AbstractControl): boolean {
+    return this.showError(control) || (!!control?.dirty && !!control?.hasError('required'));
   }
 
   protected errorText(control: AbstractControl, label: string): string {
@@ -126,5 +132,10 @@ export class IndicatorsGridComponent {
 
   protected onRowClick(index: number): void {
     this.rowSelected.emit(index);
+  }
+
+  /** PrimeNG has already reordered `rows.controls` in place (the table's value IS that array). */
+  protected onRowReorder(event: { dragIndex: number; dropIndex: number }): void {
+    this.reordered.emit(event);
   }
 }

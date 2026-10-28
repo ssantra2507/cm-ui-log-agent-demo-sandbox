@@ -5,12 +5,14 @@ import {
   EventEmitter,
   Input,
   OnChanges,
+  OnDestroy,
   Output,
   SimpleChanges,
   computed,
   signal,
 } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -18,6 +20,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import {
   DEFAULT_TEXT_COLOR,
   IndicatorFormatChange,
+  IndicatorFormatDraft,
   MAX_FONT_SIZE,
   MIN_FONT_SIZE,
   decodeLegacyColor,
@@ -54,13 +57,19 @@ import {
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DisplayPropertiesPanelComponent implements OnChanges {
+export class DisplayPropertiesPanelComponent implements OnChanges, OnDestroy {
   /** The Indicators row being formatted. Read only — see the class doc. */
   @Input() row: UntypedFormGroup;
   @Input() isInquiry = false;
 
   @Output() readonly closePanel = new EventEmitter<void>();
   @Output() readonly apply = new EventEmitter<IndicatorFormatChange>();
+  /** A label row's text as typed in the panel (blank included), for the grid row to mirror. */
+  @Output() readonly labelTextChange = new EventEmitter<string>();
+  /** The invalid entry still on screen (or null once it's valid) — the editor keeps it for pill restore. */
+  @Output() readonly draftChange = new EventEmitter<IndicatorFormatDraft | null>();
+  /** An invalid entry to put back after loading the row (pill restore). */
+  @Input() draft: IndicatorFormatDraft | null = null;
 
   readonly weightOptions: ISymplRadioGroupOption[] = [
     { key: 'normal', text: 'Normal' } as ISymplRadioGroupOption,
@@ -72,9 +81,14 @@ export class DisplayPropertiesPanelComponent implements OnChanges {
   private readonly cv = new CMValidators();
 
   protected readonly form = new UntypedFormGroup({
-    LabelText: new UntypedFormControl('', [this.cv.noInvalidCacheCharacters(), Validators.maxLength(80)]),
+    LabelText: new UntypedFormControl('', [this.cv.noInvalidCacheCharacters(), Validators.maxLength(60)]),
     Color: new UntypedFormControl(DEFAULT_TEXT_COLOR, [Validators.required, this.cv.hexCode()]),
-    FontSize: new UntypedFormControl('', [Validators.required, this.cv.validNumber(MIN_FONT_SIZE, MAX_FONT_SIZE)]),
+    FontSize: new UntypedFormControl('', [
+      Validators.required,
+      this.cv.validNumber(MIN_FONT_SIZE, MAX_FONT_SIZE),
+      // At most two decimals (legacy sizes are like 8.25 / 9.75) — stops "8.25" + "10" saving as 8.251.
+      Validators.pattern(/^\d+(\.\d{1,2})?$/),
+    ]),
   });
 
   protected readonly weight = signal<'normal' | 'bold'>('normal');
@@ -91,11 +105,77 @@ export class DisplayPropertiesPanelComponent implements OnChanges {
   }));
 
   private initial = { color: DEFAULT_TEXT_COLOR, bold: false, size: 8.25 };
+  /** Follows the row's own text (grid label field / indicator lookup) while the panel is open on it. */
+  private rowTextSub?: Subscription;
+  /** True while loadFromRow / a grid-text sync is writing into the form (see emitChange). */
+  private loading = false;
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.row || changes.isInquiry) {
+    if (changes.row || changes.isInquiry || changes.draft) {
       this.loadFromRow();
     }
+  }
+
+  /** Every user edit re-reports the draft (row loads use emitEvent: false, so they don't land here). */
+  private readonly formSub = this.form.valueChanges.subscribe(() => this.reportDraft());
+
+  ngOnDestroy(): void {
+    this.rowTextSub?.unsubscribe();
+    this.formSub.unsubscribe();
+  }
+
+  /** The on-screen entry while it can't be applied (invalid, or a blank label), else null. */
+  public getDraft(): IndicatorFormatDraft | null {
+    const blankLabel = this.isLabel() && !`${this.form.get('LabelText')?.value ?? ''}`.trim();
+    if (!this.form.invalid && !blankLabel) {
+      return null;
+    }
+    return {
+      labelText: `${this.form.get('LabelText')?.value ?? ''}`,
+      color: `${this.form.get('Color')?.value ?? ''}`,
+      fontSize: `${this.form.get('FontSize')?.value ?? ''}`,
+      bold: this.weight() === 'bold',
+    };
+  }
+
+  private reportDraft(): void {
+    if (!this.loading && !this.isInquiry) {
+      this.draftChange.emit(this.getDraft());
+    }
+  }
+
+  /** Puts a restored invalid entry back on screen, errors showing, without applying it to the row. */
+  private applyDraft(draft: IndicatorFormatDraft): void {
+    if (this.isLabel()) {
+      this.form.get('LabelText')?.setValue(draft.labelText, { emitEvent: false });
+      this.previewText.set(draft.labelText);
+    }
+    this.form.get('Color')?.setValue(draft.color, { emitEvent: false });
+    this.form.get('FontSize')?.setValue(draft.fontSize, { emitEvent: false });
+    this.weight.set(draft.bold ? 'bold' : 'normal');
+    if (this.form.get('Color')?.valid) {
+      this.previewColor.set(draft.color);
+    }
+    this.previewSize.set(draft.fontSize);
+    this.form.markAllAsTouched();
+  }
+
+  /** Mirrors a grid-side edit of the row's text into the panel's text box and preview. */
+  private watchRowText(row: UntypedFormGroup | null, label: boolean): void {
+    this.rowTextSub?.unsubscribe();
+    this.rowTextSub = row?.get(label ? 'LabelText' : 'Indicator')?.valueChanges.subscribe((value) => {
+      const text = label ? `${value ?? ''}` : `${value?.Name ?? ''}`;
+      if (text === `${this.form.get('LabelText')?.value ?? ''}`) {
+        return;
+      }
+      this.previewText.set(text);
+      this.loading = true;
+      try {
+        this.form.get('LabelText')?.setValue(text, { emitEvent: false });
+      } finally {
+        this.loading = false;
+      }
+    });
   }
 
   protected onColorPicked(value: string): void {
@@ -120,16 +200,46 @@ export class DisplayPropertiesPanelComponent implements OnChanges {
     }
   }
 
+  /** Selects the whole font size on focus, so typing replaces the current value instead of appending to it. */
+  protected selectAllOnFocus(event: FocusEvent): void {
+    const target = event?.target;
+    if (target instanceof HTMLInputElement && !target.readOnly) {
+      target.select();
+    }
+  }
+
   protected onLabelTyped(): void {
     this.previewText.set(`${this.form.get('LabelText')?.value ?? ''}`);
+    // Label text mirrors to the grid on every edit — including a blank one (× / backspace), which `apply`
+    // deliberately never sends, so the grid row clears and shows its own Required too.
+    if (this.isLabel() && !this.loading && !this.isInquiry) {
+      this.labelTextChange.emit(`${this.form.get('LabelText')?.value ?? ''}`);
+    }
     if (this.form.get('LabelText')?.valid && `${this.form.get('LabelText')?.value ?? ''}`.trim()) {
       this.emitChange();
     }
   }
 
   protected onWeight(event: CustomEvent<string>): void {
-    this.weight.set(event?.detail === 'bold' ? 'bold' : 'normal');
+    const weight = event?.detail === 'bold' ? 'bold' : 'normal';
+    // The radio group also fires when its [value] is set on a row switch — only a real change is applied.
+    if (weight === this.weight()) {
+      return;
+    }
+    this.weight.set(weight);
     this.emitChange();
+    this.reportDraft();
+  }
+
+  /** A label row whose text was edited (× or backspace) or restored down to blank — shows "Required". */
+  protected labelMissing(): boolean {
+    const control = this.form.get('LabelText');
+    return (
+      this.isLabel() &&
+      !this.isInquiry &&
+      (!!control?.dirty || !!control?.touched) &&
+      !`${control?.value ?? ''}`.trim()
+    );
   }
 
   protected showError(name: string): boolean {
@@ -163,7 +273,8 @@ export class DisplayPropertiesPanelComponent implements OnChanges {
    * preview; `isTabValid`/save-time validation still gates the actual Save.
    */
   private emitChange(): void {
-    if (this.isInquiry) {
+    // Writing values into cm-text fires its (changed) output synchronously; ignore those while a row loads.
+    if (this.isInquiry || this.loading) {
       return;
     }
     const colorControl = this.form.get('Color');
@@ -198,22 +309,31 @@ export class DisplayPropertiesPanelComponent implements OnChanges {
       ? `${row?.get('LabelText')?.value ?? ''}`
       : `${row?.get('Indicator')?.value?.Name ?? ''}`;
 
-    this.initial = { color, bold, size };
-    this.isLabel.set(label);
-    this.weight.set(bold ? 'bold' : 'normal');
-    this.previewColor.set(color);
-    this.previewSize.set(formatFontSize(size));
-    this.previewText.set(text);
-    this.form.reset({ LabelText: text, Color: color, FontSize: formatFontSize(size) }, { emitEvent: false });
+    this.loading = true;
+    try {
+      this.initial = { color, bold, size };
+      this.isLabel.set(label);
+      this.weight.set(bold ? 'bold' : 'normal');
+      this.previewColor.set(color);
+      this.previewSize.set(formatFontSize(size));
+      this.previewText.set(text);
+      this.form.reset({ LabelText: text, Color: color, FontSize: formatFontSize(size) }, { emitEvent: false });
+      this.watchRowText(row ?? null, label);
 
-    if (this.isInquiry) {
-      this.form.disable({ emitEvent: false });
-    } else {
-      this.form.enable({ emitEvent: false });
-      // A real indicator's text is its dictionary term — read-only here, as legacy makes it.
-      if (!label) {
-        this.form.get('LabelText')?.disable({ emitEvent: false });
+      if (this.isInquiry) {
+        this.form.disable({ emitEvent: false });
+      } else {
+        this.form.enable({ emitEvent: false });
+        // A real indicator's text is its dictionary term — read-only here, as legacy makes it.
+        if (!label) {
+          this.form.get('LabelText')?.disable({ emitEvent: false });
+        }
       }
+      if (this.draft && !this.isInquiry) {
+        this.applyDraft(this.draft);
+      }
+    } finally {
+      this.loading = false;
     }
   }
 }

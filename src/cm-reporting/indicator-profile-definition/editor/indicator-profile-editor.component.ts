@@ -79,8 +79,10 @@ import {
   DEFAULT_FONT_NAME,
   DEFAULT_FONT_SCRIPT,
   IndicatorFormatChange,
+  IndicatorFormatDraft,
   encodeLegacyColor,
   formatFontSize,
+  toIndicatorFormatDraft,
   valuesCaption,
   withBold,
 } from './indicator-profile-format';
@@ -186,6 +188,10 @@ export class IndicatorProfileEditorComponent
   protected readonly openPanel = signal<IndicatorProfilePanel>(null);
   /** The row the open Display-properties / Crosstab panel describes — held by reference, so a reorder keeps it. */
   protected readonly panelRow = signal<UntypedFormGroup | null>(null);
+  /** Latest invalid entry the Display-properties panel reported — saved with the pill. */
+  protected propertiesDraft: IndicatorFormatDraft | null = null;
+  /** A restored draft handed back to the panel when it reopens on pill restore. */
+  protected readonly propertiesDraftInput = signal<IndicatorFormatDraft | null>(null);
   protected readonly anyPanelOpen = computed(() => this.openPanel() !== null);
 
   /** Only present while `openPanel() === 'crosstab-list'` — used to check its local free-text error state on close. */
@@ -352,9 +358,13 @@ export class IndicatorProfileEditorComponent
   private loadedProfile: IndicatorProfiles | null = null;
   private lastCrossTabStatus = false;
   /** CF-032: captured as the FIRST line of ngOnDestroy, before teardown closes the panel. */
-  private panelSnapshot: { panel: IndicatorProfilePanel; index: number } = { panel: null, index: -1 };
+  private panelSnapshot: { panel: IndicatorProfilePanel; index: number; draft?: IndicatorFormatDraft | null } = {
+    panel: null,
+    index: -1,
+  };
   /** A panel a pill restore asked to reopen, applied once the rows exist. */
-  private pendingPanel: { panel: IndicatorProfilePanel; index: number } | null = null;
+  private pendingPanel: { panel: IndicatorProfilePanel; index: number; propertiesDraft?: IndicatorFormatDraft | null } | null =
+    null;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -496,10 +506,19 @@ export class IndicatorProfileEditorComponent
     const labelText = isLabel ? `${value?.LabelText || value?.Indicator?.Name || ''}` : `${value?.LabelText ?? ''}`;
 
     const row = this.fb.group({
-      Indicator: [isLabel ? emptyTerm() : value?.Indicator ?? emptyTerm(), isLabel ? [] : [cv.dictionaryRequiredValidator()]],
+      // Validators.required too: clearing the lookup sets null, which dictionaryRequiredValidator lets through.
+      Indicator: [
+        isLabel ? emptyTerm() : value?.Indicator ?? emptyTerm(),
+        isLabel ? [] : [Validators.required, cv.dictionaryRequiredValidator()],
+      ],
       // NonNegativeInteger + MaxLength 2 (resx col 1). A String on the wire, not a number (ServerClasses.vb:3438).
       LinesToSkip: [`${value?.LinesToSkip ?? ''}`, [cv.nonNegativeInteger(), Validators.maxLength(2)]],
-      LabelText: [labelText, isLabel ? [Validators.required, cv.noInvalidCacheCharacters()] : [cv.noInvalidCacheCharacters()]],
+      LabelText: [
+        labelText,
+        isLabel
+          ? [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(60)]
+          : [cv.noInvalidCacheCharacters()],
+      ],
       // The five machine-written formatting columns: no validators — they must accept legacy's own values.
       FontName: [`${value?.FontName ?? ''}`],
       FontStyle: [`${value?.FontStyle ?? ''}`],
@@ -681,7 +700,7 @@ export class IndicatorProfileEditorComponent
    */
   override ngOnDestroy(): void {
     // CF-032: snapshot the open panel BEFORE anything below closes it.
-    this.panelSnapshot = { panel: this.openPanel(), index: this.panelRowIndex() };
+    this.panelSnapshot = { panel: this.openPanel(), index: this.panelRowIndex(), draft: this.propertiesDraft };
     if (!this.pageCleanup && !this.authenticationService.isUserLoggedIn()) {
       this.releaseLock();
       this.releaseReservedCode();
@@ -991,6 +1010,12 @@ export class IndicatorProfileEditorComponent
         this.refreshAvailableCrosstabVariables();
       });
     }
+  }
+
+  /** Drag-reorder (`D-26`): PrimeNG reordered the controls array in place — recompute the array's value. */
+  protected onIndicatorsReordered(): void {
+    this.indicators.updateValueAndValidity();
+    this.indicators.markAsDirty();
   }
 
   /**
@@ -1411,6 +1436,9 @@ export class IndicatorProfileEditorComponent
       this.closePanel();
       return;
     }
+    // A draft belongs to the row it was typed on — opening any row starts clean.
+    this.propertiesDraft = null;
+    this.propertiesDraftInput.set(null);
     this.panelRow.set(row);
     this.openPanel.set('properties');
   }
@@ -1434,6 +1462,8 @@ export class IndicatorProfileEditorComponent
   protected closePanel(): void {
     this.openPanel.set(null);
     this.panelRow.set(null);
+    this.propertiesDraft = null;
+    this.propertiesDraftInput.set(null);
   }
 
   /**
@@ -1476,6 +1506,19 @@ export class IndicatorProfileEditorComponent
    * Fired on every valid edit (the panel has no Apply button) — the grid row must reflect color/weight/size
    * live, so the panel stays open and does **not** close itself here; only the header's X closes it.
    */
+  /** The panel's label text, mirrored into the grid row as typed — blank included, so the row shows Required. */
+  protected syncLabelText(text: string): void {
+    const row = this.panelRow();
+    const control = row?.get('LabelText');
+    if (!row || this.readOnly() || row.get('__isLabel')?.value !== true || control?.value === text) {
+      return;
+    }
+    control?.setValue(text);
+    control?.markAsDirty();
+    this.theForm.markAsDirty();
+    this.cd?.markForCheck();
+  }
+
   protected applyFormat(change: IndicatorFormatChange): void {
     const row = this.panelRow();
     if (!row || this.readOnly()) {
@@ -1515,6 +1558,11 @@ export class IndicatorProfileEditorComponent
       this.toggleSettings();
     } else if (pending.panel === 'properties' && pending.index >= 0 && pending.index < this.indicators.length) {
       this.openDisplayProperties(pending.index);
+      // After opening (which clears drafts): hand the restored invalid entry back so its errors show again.
+      if (pending.propertiesDraft) {
+        this.propertiesDraft = pending.propertiesDraft;
+        this.propertiesDraftInput.set(pending.propertiesDraft);
+      }
     } else if (pending.panel === 'crosstab' && pending.index >= 0 && pending.index < this.crosstabs.length) {
       this.openCrosstabPanel(pending.index);
     } else if (pending.panel === 'crosstab-list') {
@@ -2158,6 +2206,32 @@ export class IndicatorProfileEditorComponent
     return payload;
   }
 
+  /** Invalid rows whose errors are showing without a save attempt (edited, or touched by a refused Add). */
+  private visibleErrorRowIndexes(): number[] {
+    return (this.indicators?.controls ?? [])
+      .map((row, i) => (row.invalid && (row.dirty || row.touched) ? i : -1))
+      .filter((i) => i >= 0);
+  }
+
+  /** Re-marks restored rows so their inline errors show again (patchForm rebuilds them pristine). */
+  private restoreErrorRows(indexes: unknown): void {
+    if (!Array.isArray(indexes)) {
+      return;
+    }
+    indexes
+      .filter((i): i is number => Number.isInteger(i) && i >= 0 && i < this.indicators.length)
+      .forEach((i) => {
+        const row = this.indicators.at(i) as UntypedFormGroup;
+        Object.values(row.controls).forEach((control) => {
+          if (control.invalid) {
+            control.markAsDirty();
+            control.markAsTouched();
+          }
+        });
+        row.markAsTouched();
+      });
+  }
+
   private hasRealIndicator(): boolean {
     return (this.indicators?.controls ?? []).some(
       (row) => row.get('__isLabel')?.value !== true && Number(row.get('Indicator')?.value?.OID ?? 0) > 0
@@ -2356,6 +2430,10 @@ export class IndicatorProfileEditorComponent
       secureOverride: this.secureOverride,
       headerConfirmed: this.headerConfirmed(),
       indicatorArrayError: this.indicatorArrayError(),
+      errorRowIndexes: this.visibleErrorRowIndexes(),
+      codeDuplicate: this.codeDuplicateFound(),
+      propertiesDraft:
+        panel === 'properties' ? (this.panelSnapshot.panel ? this.panelSnapshot.draft ?? null : this.propertiesDraft) : null,
     } as IndicatorProfileDefinitionStorageEntity;
   }
 
@@ -2389,7 +2467,15 @@ export class IndicatorProfileEditorComponent
     }
     if (this.loaded) {
       this.patchForm(stored.formValue);
+      this.restoreErrorRows(stored.errorRowIndexes);
+      if (stored.codeDuplicate === true) {
+        this.onCodeBlur();
+      }
     }
-    this.pendingPanel = { panel: stored.openPanel ?? null, index: Number(stored.panelRowIndex ?? -1) };
+    this.pendingPanel = {
+      panel: stored.openPanel ?? null,
+      index: Number(stored.panelRowIndex ?? -1),
+      propertiesDraft: toIndicatorFormatDraft(stored.propertiesDraft),
+    };
   }
 }

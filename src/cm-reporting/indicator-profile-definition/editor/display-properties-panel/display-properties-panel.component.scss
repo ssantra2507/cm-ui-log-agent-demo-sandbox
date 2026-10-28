@@ -8,6 +8,11 @@
   background: var(--alloy-alias-color-background-light, #ffffff);
 }
 
+// Line the required asterisk up with the field's left edge (the global rule indents it).
+.required:before {
+  margin-left: 0px;
+}
+
 .ipd-panel {
   display: flex;
   flex-direction: column;
