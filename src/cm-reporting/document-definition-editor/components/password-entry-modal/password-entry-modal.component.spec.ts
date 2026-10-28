@@ -101,6 +101,65 @@ describe('PasswordEntryModalComponent (legacy GlobalUtilities.PassWordInput)', (
     });
   });
 
+  describe('confirm (setting a new password)', () => {
+    it('is off by default: no confirm field', () => {
+      expect(component.confirm).toBeFalse();
+      expect(byId(PasswordEntryModalTestIds.confirmPassword)).toBeNull();
+    });
+
+    it('shows the confirm field when on', () => {
+      create({ confirm: true });
+      expect(byId(PasswordEntryModalTestIds.confirmPassword)).not.toBeNull();
+    });
+
+    it('blocks OK and shows the mismatch until both entries match', () => {
+      const comp = create({ confirm: true });
+      const spy = jasmine.createSpy('entered');
+      comp.entered.subscribe(spy);
+      comp.password.setValue('secret');
+      comp.confirmPassword.setValue('other');
+      comp.ok();
+      fixture.detectChanges();
+      expect(spy).not.toHaveBeenCalled();
+      expect(modalRef.hide).not.toHaveBeenCalled();
+      expect(comp.showMismatch()).toBeTrue();
+      expect(byId(PasswordEntryModalTestIds.confirmError)?.textContent).toContain('Passwords do not match.');
+
+      comp.confirmPassword.setValue('secret');
+      fixture.detectChanges();
+      expect(comp.showMismatch()).toBeFalse();
+      comp.ok();
+      expect(spy).toHaveBeenCalledOnceWith('secret');
+      expect(modalRef.hide).toHaveBeenCalled();
+    });
+
+    it('re-checks the match when the first entry changes', () => {
+      const comp = create({ confirm: true });
+      comp.confirmPassword.setValue('secret');
+      comp.password.setValue('secret');
+      comp.ok();
+      expect(comp.showMismatch()).toBeFalse();
+    });
+
+    it('shows Required, not the mismatch, for a blank password', () => {
+      const comp = create({ confirm: true });
+      comp.confirmPassword.setValue('x');
+      comp.ok();
+      fixture.detectChanges();
+      expect(comp.showRequired()).toBeTrue();
+      expect(comp.showMismatch()).toBeFalse();
+    });
+
+    it('a mismatch does not block OK when confirm is off', () => {
+      const spy = jasmine.createSpy('entered');
+      component.entered.subscribe(spy);
+      component.password.setValue('secret');
+      component.confirmPassword.setValue('other');
+      component.ok();
+      expect(spy).toHaveBeenCalledOnceWith('secret');
+    });
+  });
+
   describe('close', () => {
     it('hides without emitting', () => {
       const spy = jasmine.createSpy('entered');

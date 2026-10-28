@@ -88,7 +88,7 @@ describe('EditorStripComponent', () => {
   describe('read-only', () => {
     it('hides every action except full screen', () => {
       setInput('readOnly', true);
-      [T.orderBy, T.headerFooter, T.prompts, T.specialFields, T.specialFieldsMenu, T.fields, T.formatDateTime, T.protect, T.unprotect].forEach((id) =>
+      [T.orderBy, T.headerFooter, T.prompts, T.specialFields, T.specialFieldsMenu, T.fields, T.formatDateTime, T.protect, T.encrypt].forEach((id) =>
         expect(q(id)).toBeNull(id),
       );
       expect(q(T.fullScreen)).not.toBeNull();
@@ -96,7 +96,7 @@ describe('EditorStripComponent', () => {
   });
 
   describe('editorReady gating', () => {
-    const gated = [T.headerFooter, T.prompts, T.specialFields, T.protect];
+    const gated = [T.headerFooter, T.prompts, T.specialFields, T.protect, T.encrypt];
 
     it('disables the iframe-dependent actions until the editor is ready', () => {
       gated.forEach((id) => expect(q(id)?.getAttribute('disabled')).toBe('', id));
@@ -120,20 +120,28 @@ describe('EditorStripComponent', () => {
     });
   });
 
-  describe('Unprotect', () => {
-    it('sits right after Protect and follows showProtect', () => {
-      expect(q(T.protect)?.nextElementSibling).toBe(q(T.unprotect));
-      expect(q(T.unprotect)?.getAttribute('icon')).toBe('si-unlock');
+  describe('Protect / Encrypt toggles', () => {
+    const icon = (id: string): string | undefined => (q(id) as unknown as { icon?: string }).icon;
+    const text = (id: string): string | undefined => (q(id) as unknown as { text?: string }).text;
+
+    it('places Encrypt right after Protect, both following showProtect', () => {
+      expect(q(T.protect)?.nextElementSibling).toBe(q(T.encrypt));
       setInput('showProtect', false);
-      expect(q(T.unprotect)).toBeNull();
+      expect(q(T.encrypt)).toBeNull();
     });
 
-    it('is disabled until the editor is ready and the body is protected', () => {
-      expect(q(T.unprotect)?.getAttribute('disabled')).toBe('');
-      setInput('editorReady', true);
-      expect(q(T.unprotect)?.getAttribute('disabled')).toBe('');
+    it('switches Protect to Unprotect while the body is protected', () => {
+      expect([icon(T.protect), text(T.protect)]).toEqual(['si-lock', 'Protect']);
       setInput('isProtected', true);
-      expect(q(T.unprotect)?.hasAttribute('disabled')).toBeFalse();
+      expect([icon(T.protect), text(T.protect)]).toEqual(['si-unlock', 'Unprotect']);
+      expect(q(T.protect)?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('switches Encrypt to Decrypt while the template is encrypted', () => {
+      expect([icon(T.encrypt), text(T.encrypt)]).toEqual(['si-shield', 'Encrypt']);
+      setInput('isEncrypted', true);
+      expect([icon(T.encrypt), text(T.encrypt)]).toEqual(['si-shield-off', 'Decrypt']);
+      expect(q(T.encrypt)?.getAttribute('aria-pressed')).toBe('true');
     });
   });
 
@@ -174,8 +182,8 @@ describe('EditorStripComponent', () => {
     it('emits prompts', () => clickEmits(T.prompts, 'prompts'));
     it('emits fields', () => clickEmits(T.fields, 'fields'));
     it('emits formatDateTime', () => clickEmits(T.formatDateTime, 'formatDateTime'));
-    it('emits protect', () => clickEmits(T.protect, 'protect'));
-    it('emits unprotect', () => clickEmits(T.unprotect, 'unprotect'));
+    it('emits toggleProtect', () => clickEmits(T.protect, 'toggleProtect'));
+    it('emits toggleEncrypt', () => clickEmits(T.encrypt, 'toggleEncrypt'));
     it('emits toggleFullScreen', () => clickEmits(T.fullScreen, 'toggleFullScreen'));
 
     it('emits labelOptions for a labels document', () => {

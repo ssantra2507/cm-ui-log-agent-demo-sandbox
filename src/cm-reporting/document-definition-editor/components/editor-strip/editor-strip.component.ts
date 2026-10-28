@@ -16,12 +16,19 @@ export const EditorStripTestIds = {
   labelOptions: 'dde-strip-label-options',
   envelopeOptions: 'dde-strip-envelope-options',
   protect: 'dde-strip-protect',
-  unprotect: 'dde-strip-unprotect',
+  encrypt: 'dde-strip-encrypt',
   fullScreen: 'dde-strip-full-screen',
 } as const;
 
 /** Rail panels the strip can toggle. */
 export type StripRailPanel = 'fields' | 'prompts';
+
+/** One state-aware strip toggle: what it shows and does for the current state. */
+export interface StripToggle {
+  icon: string;
+  text: string;
+  tooltip: string;
+}
 
 /** Menu key prefix for a special field (`ReporTrack_ReportItemType` number). */
 const SPECIAL_KEY_PREFIX = 'sf-';
@@ -44,8 +51,10 @@ export class EditorStripComponent {
   readonly editorReady = input(false);
   /** Shows the Protect action when the client ribbon offers none (spec §9.22, Q-4). */
   readonly showProtect = input(true);
-  /** Unprotect is only actionable while the body is protected. */
+  /** The Protect toggle reads Unprotect while the body is protected. */
   readonly isProtected = input(false);
+  /** The Encrypt toggle reads Decrypt while the template has a password to open (saved or pending). */
+  readonly isEncrypted = input(false);
 
   readonly orderBy = output<void>();
   readonly headerFooter = output<void>();
@@ -55,13 +64,23 @@ export class EditorStripComponent {
   readonly formatDateTime = output<void>();
   readonly labelOptions = output<void>();
   readonly envelopeOptions = output<void>();
-  readonly protect = output<void>();
-  readonly unprotect = output<void>();
+  readonly toggleProtect = output<void>();
+  readonly toggleEncrypt = output<void>();
   readonly toggleFullScreen = output<void>();
 
   readonly testIds = EditorStripTestIds;
   readonly specialMenuOpen = signal(false);
   readonly visibility = computed<DocumentTypeVisibility>(() => documentTypeVisibility(this.reportStyle()));
+  readonly protectToggle = computed<StripToggle>(() =>
+    this.isProtected()
+      ? { icon: 'si-unlock', text: 'Unprotect', tooltip: 'Remove the editing restriction and save the document' }
+      : { icon: 'si-lock', text: 'Protect', tooltip: 'Restrict editing with a password and save the document' }
+  );
+  readonly encryptToggle = computed<StripToggle>(() =>
+    this.isEncrypted()
+      ? { icon: 'si-shield-off', text: 'Decrypt', tooltip: 'Remove the password to open and save the document' }
+      : { icon: 'si-shield', text: 'Encrypt', tooltip: 'Require a password to open this template and save the document' }
+  );
 
   /** Legacy items (`ReporTrack.vb:2236-2335`); the Report User ▸ submenu is the trailing header group. */
   readonly specialMenuItems: ISymplContextualMenuItem[] = [

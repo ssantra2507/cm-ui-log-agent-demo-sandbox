@@ -111,7 +111,12 @@ export interface DocumentSaveRequest {
   /** The template's password to open, when its body is encrypted — the server re-encrypts the stored `.DOC` with it. */
   EncryptionPassword?: string;
   EncryptionType?: string | null;
+  /** Strip Encrypt/Decrypt, applied by this save: `Encrypt` a plain body with `EncryptionPassword`, `Decrypt` one it opens. */
+  EncryptionAction?: DocumentEncryptionAction;
 }
+
+/** A pending change to the template's password to open. */
+export type DocumentEncryptionAction = 'Encrypt' | 'Decrypt';
 
 /** D3 result — the report result plus the new token, a conflict, and the document as now stored. */
 export interface DocumentSaveResult extends ReportDefinitionSaveResult {

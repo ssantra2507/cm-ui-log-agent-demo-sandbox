@@ -61,6 +61,7 @@ import {
 } from 'src/cm-services/public-api';
 import {
   DocumentBodyResult,
+  DocumentEncryptionAction,
   DocumentGenerateRequest,
   DocumentSaveConflict,
   DocumentSaveRequest,
@@ -256,15 +257,25 @@ export interface DocumentDefinitionEditorPillState extends PillEntity {
 /** Why the body is hidden: '' = shown; Cancel at the password to open; an encryption the server can't decrypt. */
 export type BodyLock = '' | 'encrypted' | 'unsupported';
 
+/** A strip Protect / Encrypt toggle's save: its own success toast and, for Encrypt / Decrypt, the action with its password. */
+interface SecuritySave {
+  toast: { header: string; secondary: string };
+  encryption?: { action: DocumentEncryptionAction; password: string };
+}
+
 /** Legacy protection prompts (`ReporTrack.vb:7458-7485`, `:7435-7457`). */
 const UNPROTECT_PROMPT =
   'This document is protected. Modification is not allowed.\n\nRemove protection?\n\nIf you remove protection, you can reprotect the document using "Protect Document" from Word.';
-const SAVE_PASSWORD_PROMPT = 'This document is password protected.\n\nEnter Password:';
-/** Word's own prompt for an encrypted file (legacy opens the stored body in Word, `MWord.vb:2263`). */
-const OPEN_PASSWORD_PROMPT = 'Enter password to open file';
+const SAVE_PASSWORD_PROMPT = 'This document is protected. Enter its password to save it with editing still restricted:';
+/** Password to open an encrypted template (legacy shows Word's own "Enter password to open file", `MWord.vb:2263`). */
+const OPEN_PASSWORD_PROMPT = 'This template is password-encrypted. Enter its password to open it:';
 const ENCRYPTED_BODY_MESSAGE = 'This template is password-encrypted. Enter its password to open it in the web editor.';
 const UNSUPPORTED_ENCRYPTION_MESSAGE =
   'This template is encrypted with an older method that the web editor cannot open. Use the desktop application to edit it.';
+/** Strip Encrypt / Decrypt prompts. */
+const ENCRYPT_PROMPT =
+  'Enter a password to open this template. It is required to open the template from now on.\n\nIf you forget this password, the template cannot be opened.';
+const DECRYPT_PROMPT = 'Enter the current password to remove encryption from this template:';
 
 /**
  * ReporTrack Document Definition editor (17.18) — legacy `SQLReporting/ReporTrack.vb` in Word mode, function `RPTRK`.
@@ -384,6 +395,8 @@ export class DocumentDefinitionEditorComponent
   readonly openingBody = signal(false);
   /** `Compatible` | `Strong` for a password-encrypted body (D2b); null = plain. Its password and decrypted body live only in `openPasswords`. */
   private encryptionType: string | null = null;
+  /** Success toast of a Protect / Encrypt toggle's save; null = the usual "Save Success!". */
+  private securitySaveToast: SecuritySave['toast'] | null = null;
   /** U-7: the first `_COL` insert on an envelope / labels already warned. */
   private collectionWarned = false;
 
@@ -2524,14 +2537,104 @@ export class DocumentDefinitionEditorComponent
       });
   }
 
-  /** Protect (Q-4) — `rtd:protect` with a password; the stored password follows at save (§9.22). */
-  async protectDocument(): Promise<void> {
-    const password = await this.askPassword('Protect Document', 'Enter a password to protect the document:');
+  /**
+   * Protect (Q-4) — `rtd:protect` with a password. The password also goes onto the definition, so the save that follows
+   * (`resolveProtection`) verifies it silently instead of asking again (§9.22). True once the page reports it protected.
+   */
+  async protectDocument(): Promise<boolean> {
+    const password = await this.askPassword('Protect Document', 'Set a password to restrict editing; it is needed to unprotect later:');
+    if (password === null) {
+      return false;
+    }
+    const reply = await this.bridgeCall('rtd:protect', { password });
+    if (!reply?.isProtected) {
+      return false;
+    }
+    this.theData = { ...this.theData, ProtectPassword: password };
+    this.markDefinitionChanged();
+    return true;
+  }
+
+  /** Drives the Encrypt / Decrypt toggle and the Encrypted tag. */
+  isEncrypted(): boolean {
+    return !!this.encryptionType;
+  }
+
+  /** The strip's Protect / Unprotect toggle: applied in the page, then saved at once — no Save click needed. */
+  async toggleProtection(): Promise<void> {
+    const protecting = !this.bridge.isProtected();
+    if (this.readOnly() || this.saving() || !(await this.confirmSaveWithOtherChanges(protecting ? 'Protect' : 'Unprotect'))) {
+      return;
+    }
+    const applied = protecting ? await this.protectDocument() : await this.promptUnprotect();
+    if (!applied) {
+      return;
+    }
+    const name = this.theData?.Name ?? '';
+    await this.saveSecurityChange(
+      protecting
+        ? { header: 'Document Protected', secondary: `${name} is protected. Its password is needed to edit it.` }
+        : { header: 'Protection Removed', secondary: `${name} can now be edited without a password.` }
+    );
+  }
+
+  /**
+   * The strip's Encrypt / Decrypt toggle: sets or removes the password to open and saves at once (D3 `EncryptionAction`)
+   * — no Save click needed. Nothing changes here until the server has accepted it (`completeSave`).
+   */
+  async toggleEncryption(): Promise<void> {
+    const name = this.theData?.Name ?? '';
+    const action: DocumentEncryptionAction = this.isEncrypted() ? 'Decrypt' : 'Encrypt';
+    if (this.readOnly() || this.saving() || !name || !(await this.confirmSaveWithOtherChanges(action))) {
+      return;
+    }
+    const password =
+      action === 'Encrypt' ? await this.askPassword('Encrypt Document', ENCRYPT_PROMPT, '', true) : await this.askCurrentOpenPassword(name);
     if (password === null) {
       return;
     }
-    await this.bridgeCall('rtd:protect', { password });
-    this.markDefinitionChanged();
+    await this.saveSecurityChange(
+      action === 'Encrypt'
+        ? { header: 'Document Encrypted', secondary: `${name} now needs its password to open.` }
+        : { header: 'Encryption Removed', secondary: `${name} now opens without a password.` },
+      { action, password }
+    );
+  }
+
+  /** Decrypt's check: the password this tab opened it with; a tab that lost it (reload) takes what is entered — D3 checks it again. */
+  private async askCurrentOpenPassword(name: string): Promise<string | null> {
+    const known = this.openPasswords.get(name);
+    let errorText = '';
+    for (;;) {
+      const password = await this.askPassword('Decrypt Document', DECRYPT_PROMPT, errorText);
+      if (password === null || known === null || password === known) {
+        return password;
+      }
+      errorText = 'Password is not correct.';
+    }
+  }
+
+  /** The toggles save the whole definition: with other edits still unsaved, the user agrees to save them too. */
+  private confirmSaveWithOtherChanges(action: string): Promise<boolean> {
+    if (!this.theForm.dirty) {
+      return Promise.resolve(true);
+    }
+    return new Promise<boolean>((resolve) =>
+      this.showEditorMessage(
+        `${action} saves the document right away, including your other unsaved changes.\n\nDo you want to continue?`,
+        [this.noButton(), this.yesButton()],
+        (value) => resolve(value === 'Yes')
+      )
+    );
+  }
+
+  /** The toggles' own save — the Save checks and request, with the change's own success toast. */
+  private async saveSecurityChange(toast: SecuritySave['toast'], encryption?: SecuritySave['encryption']): Promise<void> {
+    this.closeEvent = 'Save';
+    if (!(await this.guardSavable())) {
+      return;
+    }
+    await this.persist(this.reportPayload(), false, false, { toast, encryption });
   }
 
   toggleFullScreen(): void {
@@ -2567,7 +2670,7 @@ export class DocumentDefinitionEditorComponent
   private async promptUnprotect(): Promise<boolean> {
     let errorText = '';
     for (;;) {
-      const password = await this.askPassword('Password Entry', 'Enter Password:', errorText);
+      const password = await this.askPassword('Password Entry', 'Enter the protection password to unlock this document for editing:', errorText);
       if (password === null) {
         return false;
       }
@@ -2591,12 +2694,15 @@ export class DocumentDefinitionEditorComponent
     }
   }
 
-  private askPassword(title: string, prompt: string, errorText = ''): Promise<string | null> {
+  private askPassword(title: string, prompt: string, errorText = '', confirm = false): Promise<string | null> {
     return new Promise((resolve) => {
       let entered: string | null = null;
       const ref = this.modalService.show(
         PasswordEntryModalComponent,
-        Utilities.getModalOptions<PasswordEntryModalComponent>({ title, prompt, errorText }, 'modal-dialog-centered dde-password-dialog')
+        Utilities.getModalOptions<PasswordEntryModalComponent>(
+          { title, prompt, errorText, confirm },
+          'modal-dialog-centered dde-password-dialog'
+        )
       );
       ref.content?.entered?.pipe(take(1)).subscribe((value: string) => (entered = value));
       ref.onHidden?.pipe(take(1)).subscribe(() => resolve(entered));
@@ -3028,15 +3134,22 @@ export class DocumentDefinitionEditorComponent
   }
 
   /** Access log BEFORE the request (CF-034); a Save as logs Create as its own entry. */
-  private async persist(report: ReporTrackReport, saveAndClose: boolean, isSaveAs: boolean): Promise<void> {
+  private async persist(
+    report: ReporTrackReport,
+    saveAndClose: boolean,
+    isSaveAs: boolean,
+    security?: SecuritySave
+  ): Promise<void> {
+    const encryption = security?.encryption;
     const protectedReport = await this.resolveProtection(report);
     if (!protectedReport) {
       return;
     }
     // A password-encrypted body is re-encrypted by D3 with its password to open (legacy Word keeps it on save). The
     // source name's password — for a Save As too; asked again only when this tab no longer has it (page reloaded).
-    let encryptionPassword: string | undefined;
-    if (this.encryptionType) {
+    // A strip Encrypt / Decrypt (`encryption`) brings its own password: the new one, or the current one D3 opens it with.
+    let encryptionPassword = encryption?.password;
+    if (!encryption && this.encryptionType) {
       const sourceName = this.theData?.Name ?? '';
       const password =
         this.openPasswords.get(sourceName) ?? (await this.askPassword('Password', `${OPEN_PASSWORD_PROMPT}\n${sourceName}`));
@@ -3073,7 +3186,10 @@ export class DocumentDefinitionEditorComponent
       ConflictResolution: 'None',
       SaveAsFromOid: isSaveAs ? (this.theData.OID ?? 0) : 0,
       ...(encryptionPassword !== undefined && { EncryptionPassword: encryptionPassword, EncryptionType: this.encryptionType }),
+      ...(encryption && { EncryptionAction: encryption.action }),
     };
+    // Set only once the request goes out, so no early exit above can leave it for a later save.
+    this.securitySaveToast = security?.toast ?? null;
     this.saving.set(true);
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.submitSave(request, saveAndClose, isSaveAs, action);
@@ -3171,11 +3287,16 @@ export class DocumentDefinitionEditorComponent
     // nothing the list displays).
     const wasNew = !((this.theData?.OID ?? 0) > 0);
     const name = request.Document?.Report?.Name ?? '';
-    if (request.EncryptionPassword !== undefined) {
+    if (request.EncryptionAction === 'Decrypt') {
+      // Stored plain now: no password to open, and the body goes back to the pill state.
+      this.openPasswords.forget(name);
+      this.encryptionType = null;
+    } else if (request.EncryptionPassword !== undefined) {
       // The server accepted it (it refuses a wrong one), so it opens the saved — or Save As — template; a Save As
       // carries the in-memory body to the new name, as a rename does.
       this.openPasswords.move(this.theData?.Name ?? '', name);
       this.openPasswords.set(name, request.EncryptionPassword);
+      this.encryptionType ??= 'Strong'; // A strip Encrypt: D3's default type for a newly encrypted body.
     }
     // The landing's cached rows no longer match the server for a brand-new/duplicated document (a row the
     // list has never seen) or a Tracer edit (a list-visible column, AB#1779232). A plain in-place save of
@@ -3203,10 +3324,9 @@ export class DocumentDefinitionEditorComponent
       this.reportingService.reportDocumentListDirty.set(true);
     }
     // CF-004 — 4th arg null for the toast; the entry was posted before the request (CF-034).
-    this.afterSuccessfulSave(true, !saveAndClose, false, null, {
-      header: 'Save Success!',
-      secondary: 'Document Definition Saved Successfully',
-    });
+    const toast = this.securitySaveToast ?? { header: 'Save Success!', secondary: 'Document Definition Saved Successfully' };
+    this.securitySaveToast = null;
+    this.afterSuccessfulSave(true, !saveAndClose, false, null, toast);
     if (!saveAndClose) {
       this.saveDataToSessionStorage();
     }

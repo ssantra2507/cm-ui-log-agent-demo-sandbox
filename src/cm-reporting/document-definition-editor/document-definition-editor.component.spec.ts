@@ -29,6 +29,7 @@ import { AddFieldChoice } from '../report-definition-editor/components/report-ca
 import { DocumentDefinitionEditorComponent, DocumentDefinitionEditorPillState } from './document-definition-editor.component';
 import { DocumentDefinitionEditorService } from './services/document-definition-editor.service';
 import { RichEditBridge } from './services/rich-edit-bridge';
+import { DocumentOpenPasswordStore } from './services/document-open-password.store';
 import { addDataField, detailsSection, DOCUMENT_SPECIAL_FIELDS, hasAnyDocumentField } from './services/document-items';
 import { wordFieldCode } from './services/date-time-formats';
 import { COLLECTION_LISTING_REFUSAL, DATA_FIELD_HEADER_REFUSAL, DEFINITION_MODE, DocumentStyle, FORMULA_FIELD_HEADER_REFUSAL } from './services/document-type';
@@ -3649,17 +3650,27 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     }));
 
     it('protectDocument sends the password and marks the definition changed', fakeAsync(() => {
+      bridge.request.and.resolveTo({ type: 'rtd:protection', v: 1, isProtected: true });
       scripted(passwordStep('secret'));
-      settle(component.protectDocument());
+      expect(settle(component.protectDocument())).toBeTrue();
       expect(bridge.request).toHaveBeenCalledWith('rtd:protect', { password: 'secret' });
       expect(component['theForm'].dirty).toBeTrue();
+      expect(component['theData'].ProtectPassword).toBe('secret');
+    }));
+
+    it('protectDocument leaves the definition untouched when the page does not protect it', fakeAsync(() => {
+      bridge.request.and.resolveTo({ type: 'rtd:protection', v: 1, isProtected: false });
+      scripted(passwordStep('secret'));
+      expect(settle(component.protectDocument())).toBeFalse();
+      expect(component['theForm'].dirty).toBeFalse();
     }));
 
     it('protectDocument toasts when the editor does not respond', fakeAsync(() => {
       bridge.request.and.rejectWith(new Error('timeout'));
       scripted(passwordStep('secret'));
-      settle(component.protectDocument());
+      expect(settle(component.protectDocument())).toBeFalse();
       expect(toast.ErrorToast).toHaveBeenCalledWith('The document editor did not respond', 'timeout');
+      expect(component['theForm'].dirty).toBeFalse();
     }));
 
     describe('unprotect before editing', () => {
@@ -3778,6 +3789,179 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
         const report = editorService.save.calls.mostRecent().args[0].Document.Report;
         expect(report.IsProtected).toBeTrue();
         expect(report.ProtectPassword).toBe('pw');
+      }));
+    });
+
+    describe('strip toggles save at once', () => {
+      let afterSave: jasmine.Spy;
+      let store: DocumentOpenPasswordStore;
+      const lastRequest = () => editorService.save.calls.mostRecent().args[0];
+      const toastArg = (): { header: string; secondary: string } => afterSave.calls.mostRecent().args[4];
+
+      beforeEach(() => {
+        afterSave = spyOn(component, 'afterSuccessfulSave');
+        store = TestBed.inject(DocumentOpenPasswordStore);
+        bridge.request.and.callFake(async (type: string, payload?: { password?: string }) => {
+          if (type === 'rtd:protect') {
+            bridge.isProtected.set(true);
+            return { type: 'rtd:protection', v: 1, isProtected: true };
+          }
+          if (type === 'rtd:unprotect') {
+            const ok = payload?.password === 'pw';
+            if (ok) {
+              bridge.isProtected.set(false);
+            }
+            return { type: 'rtd:protection', v: 1, isProtected: !ok };
+          }
+          if (type === 'rtd:checkProtectionPassword') {
+            return { type: 'rtd:protectionPassword', v: 1, verifiable: true, valid: payload?.password === 'pw' };
+          }
+          if (type === 'rtd:getBody') {
+            return { type: 'rtd:body', v: 1, docxBase64: 'QUJD' };
+          }
+          if (type === 'rtd:findMergeFields') {
+            return { type: 'rtd:found', v: 1, hits: [{ subDocument: 'body', count: 1, excerpt: '', index: 0 }] };
+          }
+          return { type: 'rtd:ok', v: 1 };
+        });
+        confirmDoc();
+        bridge.ready.set(true);
+        const details = detailsSection(component['theData']);
+        component['theData'] = {
+          ...component['theData'],
+          ReportItems: [
+            ...component['theData'].ReportItems,
+            { OID: -9, Type: ReportItemType.SqlDataField, DisplayName: 'Last Name', ContainerReportItemOID: details.OID },
+          ],
+        };
+        component['theForm'].markAsPristine();
+      });
+
+      afterEach(() => store.forget(component['theData']?.Name ?? ''));
+
+      it('Protect protects, saves with the new password without asking again, and toasts', fakeAsync(() => {
+        scripted(passwordStep('pw'));
+        settle(component.toggleProtection());
+        expect(modalService.show).toHaveBeenCalledTimes(1);
+        expect(editorService.save).toHaveBeenCalledTimes(1);
+        expect(lastRequest().Document.Report.IsProtected).toBeTrue();
+        expect(lastRequest().Document.Report.ProtectPassword).toBe('pw');
+        expect(toastArg().header).toBe('Document Protected');
+      }));
+
+      it('Unprotect unprotects with the right password, saves, and toasts', fakeAsync(() => {
+        bridge.isProtected.set(true);
+        scripted(passwordStep('bad'), passwordStep('pw'));
+        settle(component.toggleProtection());
+        expect(initialStateOf(1)['errorText']).toBe('Password is not correct.');
+        expect(editorService.save).toHaveBeenCalledTimes(1);
+        expect(lastRequest().Document.Report.IsProtected).toBeFalse();
+        expect(lastRequest().Document.Report.ProtectPassword).toBe('');
+        expect(toastArg().header).toBe('Protection Removed');
+      }));
+
+      it('cancelling the password saves nothing', fakeAsync(() => {
+        scripted(passwordStep(null));
+        settle(component.toggleProtection());
+        expect(editorService.save).not.toHaveBeenCalled();
+      }));
+
+      it('a Protect the page does not apply saves nothing', fakeAsync(() => {
+        bridge.request.and.rejectWith(new Error('timeout'));
+        scripted(passwordStep('pw'));
+        settle(component.toggleProtection());
+        expect(editorService.save).not.toHaveBeenCalled();
+      }));
+
+      it('asks before also saving other unsaved changes; No stops before any prompt', fakeAsync(() => {
+        component['theForm'].markAsDirty();
+        scripted(messageStep('No'));
+        settle(component.toggleProtection());
+        expect(String(lastMessage())).toContain('Protect saves the document right away');
+        expect(modalService.show).toHaveBeenCalledTimes(1);
+        expect(editorService.save).not.toHaveBeenCalled();
+      }));
+
+      it('Yes to saving other unsaved changes carries on', fakeAsync(() => {
+        component['theForm'].markAsDirty();
+        scripted(messageStep('Yes'), passwordStep('pw'));
+        settle(component.toggleProtection());
+        expect(editorService.save).toHaveBeenCalledTimes(1);
+      }));
+
+      it('does nothing when read-only or already saving', fakeAsync(() => {
+        component.readOnly.set(true);
+        settle(component.toggleProtection());
+        settle(component.toggleEncryption());
+        component.readOnly.set(false);
+        component.saving.set(true);
+        settle(component.toggleProtection());
+        settle(component.toggleEncryption());
+        expect(modalService.show).not.toHaveBeenCalled();
+      }));
+
+      it('Encrypt asks the new password twice and saves with EncryptionAction Encrypt', fakeAsync(() => {
+        scripted(passwordStep('open'));
+        settle(component.toggleEncryption());
+        expect(initialStateOf(0)['title']).toBe('Encrypt Document');
+        expect(initialStateOf(0)['confirm']).toBeTrue();
+        expect(lastRequest().EncryptionAction).toBe('Encrypt');
+        expect(lastRequest().EncryptionPassword).toBe('open');
+        expect(lastRequest().EncryptionType).toBeNull();
+        expect(toastArg().header).toBe('Document Encrypted');
+        expect(component.isEncrypted()).toBeTrue();
+        expect(store.get(component['theData'].Name ?? '')).toBe('open');
+      }));
+
+      it('cancelling the Encrypt password saves nothing', fakeAsync(() => {
+        scripted(passwordStep(null));
+        settle(component.toggleEncryption());
+        expect(editorService.save).not.toHaveBeenCalled();
+        expect(component.isEncrypted()).toBeFalse();
+      }));
+
+      it('Decrypt checks the current password, saves with EncryptionAction Decrypt and forgets it', fakeAsync(() => {
+        const name = component['theData'].Name ?? '';
+        component['encryptionType'] = 'Strong';
+        store.set(name, 'open');
+        scripted(passwordStep('bad'), passwordStep('open'));
+        settle(component.toggleEncryption());
+        expect(initialStateOf(0)['title']).toBe('Decrypt Document');
+        expect(initialStateOf(1)['errorText']).toBe('Password is not correct.');
+        expect(lastRequest().EncryptionAction).toBe('Decrypt');
+        expect(lastRequest().EncryptionPassword).toBe('open');
+        expect(toastArg().header).toBe('Encryption Removed');
+        expect(component.isEncrypted()).toBeFalse();
+        expect(store.get(name)).toBeNull();
+      }));
+
+      it('cancelling the Decrypt password keeps the template encrypted', fakeAsync(() => {
+        component['encryptionType'] = 'Strong';
+        scripted(passwordStep(null));
+        settle(component.toggleEncryption());
+        expect(editorService.save).not.toHaveBeenCalled();
+        expect(component.isEncrypted()).toBeTrue();
+      }));
+
+      it('a failed save changes nothing: still plain, no password kept, nothing pending', fakeAsync(() => {
+        editorService.save.and.returnValue(of({ Saved: false, Message: 'No.' } as never));
+        scripted(passwordStep('open'));
+        settle(component.toggleEncryption());
+        expect(lastRequest().EncryptionAction).toBe('Encrypt');
+        expect(component.isEncrypted()).toBeFalse();
+        expect(store.get(component['theData'].Name ?? '')).toBeNull();
+        editorService.save.and.returnValue(of({ Saved: true, OID: 77, ConcurrencyToken: 'tok' } as never));
+        settle(component.saveForm());
+        expect(lastRequest().EncryptionAction).toBeUndefined();
+        // The failed toggle save's toast does not carry over to the next save.
+        expect(toastArg().header).toBe('Save Success!');
+      }));
+
+      it('a plain Save afterwards shows the usual toast', fakeAsync(() => {
+        scripted(passwordStep('pw'));
+        settle(component.toggleProtection());
+        settle(component.saveForm());
+        expect(toastArg().header).toBe('Save Success!');
       }));
     });
   });

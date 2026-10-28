@@ -5,6 +5,8 @@ export const DocumentDefinitionEditorTestIds = {
   documentName: 'document-definition-editor-document-name',
   typeTag: 'document-definition-editor-type-tag',
   layoutTag: 'document-definition-editor-layout-tag',
+  protectedTag: 'document-definition-editor-protected-tag',
+  encryptedTag: 'document-definition-editor-encrypted-tag',
   titleChip: 'document-definition-editor-title-chip',
   tracerChip: 'document-definition-editor-tracer-chip',
 

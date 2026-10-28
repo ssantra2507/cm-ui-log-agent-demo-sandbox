@@ -79,18 +79,22 @@
     }
     @if (showProtect()) {
       <sympl-tertiary-button
-        icon="si-lock"
-        text="Protect"
+        [icon]="protectToggle().icon"
+        [text]="protectToggle().text"
+        [attr.title]="protectToggle().tooltip"
+        [attr.aria-pressed]="isProtected()"
         [attr.disabled]="editorReady() ? null : ''"
         [attr.data-testid]="testIds.protect"
-        (click)="protect.emit()"
+        (click)="toggleProtect.emit()"
       ></sympl-tertiary-button>
       <sympl-tertiary-button
-        icon="si-unlock"
-        text="Unprotect"
-        [attr.disabled]="editorReady() && isProtected() ? null : ''"
-        [attr.data-testid]="testIds.unprotect"
-        (click)="unprotect.emit()"
+        [icon]="encryptToggle().icon"
+        [text]="encryptToggle().text"
+        [attr.title]="encryptToggle().tooltip"
+        [attr.aria-pressed]="isEncrypted()"
+        [attr.disabled]="editorReady() ? null : ''"
+        [attr.data-testid]="testIds.encrypt"
+        (click)="toggleEncrypt.emit()"
       ></sympl-tertiary-button>
     }
   }

@@ -18,6 +18,12 @@
           @if (layoutIndicator()) {
             <sympl-tag size="sm" [text]="layoutIndicator()" [attr.data-testid]="testIds.layoutTag"></sympl-tag>
           }
+          @if (bridge.isProtected()) {
+            <sympl-tag icon="si-lock" size="sm" severity="warning" text="Protected" [attr.data-testid]="testIds.protectedTag"></sympl-tag>
+          }
+          @if (isEncrypted()) {
+            <sympl-tag icon="si-shield" size="sm" severity="info" text="Encrypted" [attr.data-testid]="testIds.encryptedTag"></sympl-tag>
+          }
         }
         @if (titleChip()) {
           <span class="identity-chip" [attr.data-testid]="testIds.titleChip">Title: {{ titleChip() }}</span>
@@ -222,6 +228,7 @@
             [fullScreen]="fullScreen()"
             [editorReady]="editorReady()"
             [isProtected]="bridge.isProtected()"
+            [isEncrypted]="isEncrypted()"
             (orderBy)="openOrderBy()"
             (headerFooter)="openHeaderFooter()"
             (prompts)="onPromptsClicked()"
@@ -230,8 +237,8 @@
             (formatDateTime)="openFormatDateTime()"
             (labelOptions)="openLabelOptions()"
             (envelopeOptions)="openEnvelopeOptions()"
-            (protect)="protectDocument()"
-            (unprotect)="unprotectDocument()"
+            (toggleProtect)="toggleProtection()"
+            (toggleEncrypt)="toggleEncryption()"
             (toggleFullScreen)="toggleFullScreen()"
           ></cm-app-dde-editor-strip>
           <!-- Fields opens inline beside the body (DDP:942-1065), not in the page rail; still one panel at a time (CF-033). -->
