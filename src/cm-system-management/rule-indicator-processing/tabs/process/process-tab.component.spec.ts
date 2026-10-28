@@ -534,6 +534,20 @@ describe('ProcessTabComponent (T8)', () => {
     });
   });
 
+  describe('dictionaryFor', () => {
+    it('resolves the current option/grid-index LOOKUP_SPECS entry to a DictionaryEnum-keyed binding', () => {
+      create();
+      expect(component.dictionaryFor(0)).toEqual({ dictionaryKey: 'WorklistRules' });
+    });
+
+    it('re-keys the binding by the selected option, carrying the filter through', () => {
+      create();
+      component.selectOption('IndicatorSummaries');
+      expect(component.dictionaryFor(0)).toEqual({ dictionaryKey: 'SmarTrackRules', filter: 'SmarTrackProcessingIndicator' });
+      expect(component.dictionaryFor(1)).toEqual({ dictionaryKey: 'IndicatorProfiles' });
+    });
+  });
+
   describe('onRemove', () => {
     it('removes the row at the given index of the current option', () => {
       create();

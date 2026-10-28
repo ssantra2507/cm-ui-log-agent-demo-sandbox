@@ -21,7 +21,12 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { LookupKey, RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
+import {
+  LookupKey,
+  RuleIndicatorProcessingService,
+  TermDictionaryBinding,
+  termDictionaryBindingFor,
+} from 'src/cm-services/system-management/rule-indicator-processing.service';
 import {
   coerceDeleteState,
   DeleteState,
@@ -188,11 +193,16 @@ export class DeleteEntriesTabComponent implements OnInit {
     }
   }
 
-  /** This grid's full term list for its own `cm-dictionarylocal` term cells (user feedback — the same
-   * dictionary `+ Add` already uses for this option), mirroring Process/Modify Job Queue's own
-   * `dictDataFor()`. */
+  /** Unused by the term cell since it moved to `cm-dictionary`'s live search (see `dictionaryFor()`
+   * below) — kept, with Process/Modify Job Queue's own copies, as a pre-fetched-local-data fallback. */
   dictDataFor(): Observable<DictLookupAndLookupResults> {
     return this.service.loadTermDictData(`delete.${this.selectedOption()}.0` as LookupKey);
+  }
+
+  /** What this grid's own `cm-dictionary` term cells search live — the same `LOOKUP_SPECS` entry `+ Add`
+   * uses, resolved to the `DictionaryEnum` key `cm-dictionary`'s `[dictionary]` Input needs. */
+  dictionaryFor(): TermDictionaryBinding | null {
+    return termDictionaryBindingFor(`delete.${this.selectedOption()}.0` as LookupKey);
   }
 
   /** The success toast after a delete: the server's own result message (BR-14) under `DELETE_RESULT_TITLE`
@@ -219,7 +229,7 @@ export class DeleteEntriesTabComponent implements OnInit {
    * User feedback: clicking Delete with no rows in the grid used to no-op silently — now names the
    * on-screen option in an info popup instead, mirroring the Process tab's own empty-grid message.
    *
-   * The term cell is its own editable `cm-dictionarylocal` (`term-grid.component.ts`), so a row added
+   * The term cell is its own editable `cm-dictionary` (`term-grid.component.ts`), so a row added
    * with a term can be cleared back to empty afterward without leaving the grid — `validateOption()`
    * (the same `validateSelection` gate Process/Modify Job Queue already run) catches that before the
    * confirm dialog opens, mirroring their own `onProcess()`/`onModify()`.

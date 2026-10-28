@@ -24,7 +24,12 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SmarTrackProcessing } from 'src/cm-services/system-management/rule-indicator-processing-api.service';
-import { LookupKey, RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
+import {
+  LookupKey,
+  RuleIndicatorProcessingService,
+  TermDictionaryBinding,
+  termDictionaryBindingFor,
+} from 'src/cm-services/system-management/rule-indicator-processing.service';
 import {
   coerceJobQueueState,
   DictRef,
@@ -401,12 +406,17 @@ export class JobQueueTabComponent implements OnInit {
     this.gridArray(this.selectedOption(), gridIndex)?.removeAt(rowIndex);
   }
 
-  /** This grid's full term list for its own `cm-dictionarylocal` term cells (user feedback), mirroring
-   * Process's `dictDataFor` — same `LOOKUP_SPECS` dictionary/filter `+ Add` already uses, including the
-   * Indicator-based Rules `emptyLookup` quirk (`addLookedUpTerms`'s own doc). */
+  /** Unused by the term cell since it moved to `cm-dictionary`'s live search (see `dictionaryFor()`
+   * below) — kept, with Process/Delete Entries' own copies, as a pre-fetched-local-data fallback. */
   dictDataFor(gridIndex: number): Observable<DictLookupAndLookupResults> {
     const option = this.selectedOption();
     return this.service.loadTermDictData(`queue.${option}.${gridIndex}` as LookupKey, option === 'IndicatorBased');
+  }
+
+  /** What this grid's own `cm-dictionary` term cells search live — the same `LOOKUP_SPECS` entry `+ Add`
+   * uses, resolved to the `DictionaryEnum` key `cm-dictionary`'s `[dictionary]` Input needs. */
+  dictionaryFor(gridIndex: number): TermDictionaryBinding | null {
+    return termDictionaryBindingFor(`queue.${this.selectedOption()}.${gridIndex}` as LookupKey);
   }
 
   onDetails(spec: TermGridSpec, term: DictRef): void {

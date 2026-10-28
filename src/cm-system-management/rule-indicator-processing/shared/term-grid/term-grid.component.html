@@ -54,18 +54,19 @@
           <td class="rip-term-grid__term-col form-icon-wrapper">
             <div class="d-flex align-items-start justify-content-between gap-2">
               <div class="rip-term-grid__term-input flex-grow-1">
-                <cm-dictionarylocal
+                <cm-dictionary
                   formControlName="term"
-                  [dictdata]="dictData()"
-                  [forceLocalLookup]="true"
+                  [dictionary]="dictionaryBinding()?.dictionaryKey"
+                  [filter]="dictionaryBinding()?.filter"
+                  [functionCode]="dictionaryBinding()?.functionCode"
                   [dictionaryFilter]="otherTerms(i)"
                   [cmclass]="termClass(row)"
                   [readonly]="readOnly()"
                   [lookuptitle]="spec().lookupTitle"
                   [fieldLabelText]="spec().termLabel"
-                  container="body"
+                  [hideActionsColumn]="true"
                   [attr.data-testid]="testId() + '-term-' + i"
-                ></cm-dictionarylocal>
+                ></cm-dictionary>
                 @if (termError(row)) {
                   <span class="text-invalid d-block">{{ termError(row) }}</span>
                 }
