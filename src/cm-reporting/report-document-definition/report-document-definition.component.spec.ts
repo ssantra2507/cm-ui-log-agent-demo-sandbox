@@ -1,5 +1,5 @@
 /// <reference types="jasmine" />
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { EventEmitter, NO_ERRORS_SCHEMA, signal, WritableSignal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -270,18 +270,20 @@ describe('ReportDocumentDefinitionComponent', () => {
   describe('the single filter predicate', () => {
     beforeEach(() => fixture.detectChanges());
 
-    it('should keep the result count and the grid row set in agreement', () => {
+    it('should keep the result count and the grid row set in agreement', fakeAsync(() => {
       expect(component.resultCount()).toBe(component.filteredRows().length);
       component.onSearchChange('report');
+      tick(200); // `onSearchChange` debounces the term the filter reads — see report-document-definition.component.ts.
       expect(component.resultCount()).toBe(component.filteredRows().length);
       expect(component.filteredRows().length).toBe(2);
-    });
+    }));
 
-    it('should filter by name only, not by type text', () => {
+    it('should filter by name only, not by type text', fakeAsync(() => {
       component.onSearchChange('document');
+      tick(200);
       // Matches the NAME "Alpha document" only — not the two rows whose TYPE contains "Document".
       expect(component.filteredRows().map((r) => r.name)).toEqual(['Alpha document']);
-    });
+    }));
 
     it('should filter on the REPORT chip', () => {
       component.onFilterChange('REPORT');
@@ -294,12 +296,13 @@ describe('ReportDocumentDefinitionComponent', () => {
       expect(component.filteredRows().map((r) => r.name)).toEqual(['Alpha document']);
     });
 
-    it('should combine the search term and the chip', () => {
+    it('should combine the search term and the chip', fakeAsync(() => {
       component.onFilterChange('REPORT');
       component.onSearchChange('beta');
+      tick(200);
       expect(component.filteredRows().map((r) => r.name)).toEqual(['Beta report']);
       expect(component.resultCountLabel()).toBe('1 result');
-    });
+    }));
 
     it('should clear the term on the search box clear event', () => {
       component.onSearchChange('beta');

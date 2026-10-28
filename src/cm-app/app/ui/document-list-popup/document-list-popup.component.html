@@ -32,6 +32,20 @@
       scrollHeight="24rem"
       dataKey="id"
     >
+      <!-- Scrollable `p-table` renders the header and body as separate tables, each resolving
+           `table-layout: fixed` column widths from its OWN first row — a per-cell [style.width] on the
+           header alone (or even on both) can still disagree between the two. A `colgroup` is the one
+           width source both tables apply identically, so it's the only reliable fix (PrimeNG's own
+           documented pattern for scrollable/resizable tables). -->
+      <ng-template pTemplate="colgroup" let-columns>
+        <colgroup>
+          <col class="col-no" />
+          @for (col of columns; track col.field) {
+          <col [style.width]="columnWidth(col)" />
+          }
+        </colgroup>
+      </ng-template>
+
       <ng-template pTemplate="header">
         <tr class="document-table-header-row">
           <th class="col-no sortable-header" scope="col" (click)="sortBy('id')">
@@ -84,6 +98,18 @@
       [scrollable]="true"
       scrollHeight="flex"
     >
+      <!-- See the single-select table's `colgroup` comment above — same scrollable/resizable header-vs-body
+           width-sync requirement applies here. -->
+      <ng-template pTemplate="colgroup" let-columns>
+        <colgroup>
+          <col class="col-check" />
+          <col class="col-no" />
+          @for (col of columns; track col) {
+          <col [style.width]="columnWidth(col)" />
+          }
+        </colgroup>
+      </ng-template>
+
       <ng-template pTemplate="header">
         <tr class="document-table-header-row">
           <th class="col-check" scope="col">
@@ -131,7 +157,7 @@
           <!-- Show original ID -->
           <td class="col-no">{{ rowData.id }}</td>
           @for (col of cols; track col) {
-          <td class="data-cell">
+          <td class="data-cell" [style.width]="columnWidth(col)">
             {{ rowData[col.field] }}
           </td>
           }
@@ -150,7 +176,7 @@
           </td>
           <td class="col-no">{{ rowData.id }}</td>
           @for (col of cols; track col) {
-          <td class="data-cell">
+          <td class="data-cell" [style.width]="columnWidth(col)">
             {{ rowData[col.field] }}
           </td>
           }

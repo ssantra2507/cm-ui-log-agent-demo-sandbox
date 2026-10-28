@@ -212,6 +212,15 @@ export class ReportSelectionCriteriaComponent {
   // Derived from reportType — pure data, no side effects.
   public isDocumentReport = computed(() => this.reportType() === 'ReporTrack Document');
   public isGroupReport = computed(() => this.reportType() === 'ReporTrack Group');
+  /**
+   * `reportType` is `'ReporTrack Document'`/`'ReporTrack Report'` ONLY for the Report & Document Definition
+   * editors (`document-definition-editor`, `report-definition-editor`, and their own episode/runtime-criteria
+   * modals) — every other caller (User Report Definition, schedule, standard-report-tab) passes some other,
+   * dynamic value. Gates the "Selection criteria" header color to Report & Document Definition only.
+   */
+  public isReportDocumentDefinition = computed(
+    () => this.reportType() === 'ReporTrack Document' || this.reportType() === 'ReporTrack Report'
+  );
 
   public groupHasFunction = signal<boolean>(false);
   public visibleGroupItems = signal<GroupItemRuntime[]>([]);
