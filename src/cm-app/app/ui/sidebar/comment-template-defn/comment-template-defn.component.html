@@ -119,6 +119,9 @@
             }
           </div>
         }
+        @if (showServicesError) {
+          <p class="ctd-panel-error">{{ commentTemplateDetails?.multiSelectLabel || 'At least one area' }} is required</p>
+        }
       </div>
       }
 
@@ -189,6 +192,10 @@
               </p>
             }
           </div>
+        }
+
+        @if (showContentError) {
+          <p class="ctd-panel-error">At least one Content text field is required</p>
         }
       </div>
     </form>
