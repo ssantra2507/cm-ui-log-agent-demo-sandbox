@@ -1,9 +1,10 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, OnInit, AfterViewInit, Output, ViewChild, inject } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnInit, AfterViewInit, Output, ViewChild, inject } from '@angular/core';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CancelSignInConfirmComponent } from 'src/cm-app/app/mfa/cancel-sign-in-confirm/cancel-sign-in-confirm.component';
 import { ELAService } from 'projects/cm-midas-api';
 import { MFA_CODE_VALIDITY_MINUTES } from 'src/cm-app/app/mfa/mfa.constants';
 
@@ -11,7 +12,7 @@ import { MFA_CODE_VALIDITY_MINUTES } from 'src/cm-app/app/mfa/mfa.constants';
 @Component({
   selector: 'cm-mfa-select-delivery-method',
   standalone: true,
-  imports: [CmCoreModule],
+  imports: [CmCoreModule, CancelSignInConfirmComponent],
   templateUrl: './select-delivery-method.component.html',
   styleUrl: './select-delivery-method.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -49,7 +50,7 @@ export class SelectDeliveryMethodComponent extends CleanUpComponent implements O
   public isSending = false;
   /** true only after OTP succeeds, while this dialog closes and the next opens */
   public isTransitioning = false;
-  @ViewChild('cancelDialog') cancelDialog: ElementRef<HTMLElement & { open(): void; close(): void }>;
+  @ViewChild('cancelDialog') cancelDialog: CancelSignInConfirmComponent;
 
   private elaService = inject(ELAService);
   private toastr = inject(ToastrService);
@@ -112,14 +113,10 @@ export class SelectDeliveryMethodComponent extends CleanUpComponent implements O
   }
 
   public close(): void {
-    this.cancelDialog.nativeElement.open();
+    this.cancelDialog.open();
   }
 
   public onCancelConfirmed(): void {
     this.cancelRequested.emit();
-  }
-
-  public onCancelDeclined(): void {
-    this.cancelDialog.nativeElement.close();
   }
 }

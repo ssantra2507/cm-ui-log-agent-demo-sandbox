@@ -47,7 +47,6 @@
       <sympl-check-box
         [label]="`Don't ask for a code again on this device for ${rememberDeviceDays} days.`"
         formControlName="rememberDevice"
-        ngDefaultControl
       ></sympl-check-box>
       <sympl-icon name="si-info-square" size="sm" class="ms-1"
         ><sympl-tooltip
@@ -74,11 +73,4 @@
   </div>
 </form>
 
-<sympl-dialog
-  #cancelDialog
-  header="Cancel sign in"
-  accept-label="Yes, cancel sign in"
-  reject-label="No, don't cancel"
-  (accept)="onCancelConfirmed()"
-  (reject)="onCancelDeclined()"
-></sympl-dialog>
+<cm-mfa-cancel-sign-in-confirm #cancelDialog (confirmed)="onCancelConfirmed()"></cm-mfa-cancel-sign-in-confirm>

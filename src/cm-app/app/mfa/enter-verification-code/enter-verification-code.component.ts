@@ -1,9 +1,11 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, inject, Input, OnDestroy, OnInit, Output, Signal, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, inject, Input, OnDestroy, OnInit, Output, Signal, ViewChild } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormBuilder, Validators } from '@angular/forms';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { interval, Subscription } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CancelSignInConfirmComponent } from 'src/cm-app/app/mfa/cancel-sign-in-confirm/cancel-sign-in-confirm.component';
 import { MfaResendTrackingService } from 'src/cm-app/app/mfa/mfa-resend-tracking.service';
 import { MFA_CODE_EXPIRY_SECONDS, MFA_REMEMBER_DEVICE_DAYS } from 'src/cm-app/app/mfa/mfa.constants';
 import { AuthResult, AuthService, ELAService, UserLoginStatus, ValidateOtpRequest } from 'projects/cm-midas-api';
@@ -18,7 +20,7 @@ export interface VerificationCodeSubmission {
 @Component({
   selector: 'cm-mfa-enter-verification-code',
   standalone: true,
-  imports: [CmCoreModule, ReactiveFormsModule],
+  imports: [CmCoreModule, ReactiveFormsModule, AlloyFormsModule, CancelSignInConfirmComponent],
   templateUrl: './enter-verification-code.component.html',
   styleUrl: './enter-verification-code.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -70,7 +72,7 @@ export class EnterVerificationCodeComponent extends CleanUpComponent implements 
   public secondsRemaining = 0;
   /** seconds remaining before the Resend code link becomes clickable again */
   public resendCooldownSeconds = 0;
-  @ViewChild('cancelDialog') cancelDialog: ElementRef<HTMLElement & { open(): void; close(): void }>;
+  @ViewChild('cancelDialog') cancelDialog: CancelSignInConfirmComponent;
   private countdownSubscription: Subscription;
   private resendCooldownSubscription: Subscription;
   private elaService = inject(ELAService);
@@ -105,10 +107,9 @@ export class EnterVerificationCodeComponent extends CleanUpComponent implements 
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   }
 
-  /** the checkbox can report "on" instead of true, so normalise it to a real boolean for the API */
+  /** "remember this device" as a strict boolean for the API */
   private get isRememberDevice(): boolean {
-    const value: unknown = this.codeForm.value.rememberDevice;
-    return value === true || value === 'on';
+    return this.codeForm.value.rememberDevice === true;
   }
 
   /** the code + "remember this device" value, for the caller to submit */
@@ -198,16 +199,12 @@ export class EnterVerificationCodeComponent extends CleanUpComponent implements 
   }
 
   public close(): void {
-    this.cancelDialog.nativeElement.open();
+    this.cancelDialog.open();
   }
 
   public onCancelConfirmed(): void {
     this.resendTracking.reset();
     this.cancelRequested.emit();
-  }
-
-  public onCancelDeclined(): void {
-    this.cancelDialog.nativeElement.close();
   }
 
   private startResendCooldown(): void {

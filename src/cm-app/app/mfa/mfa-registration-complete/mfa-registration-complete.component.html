@@ -45,11 +45,4 @@
   </div>
 </div>
 
-<sympl-dialog
-  #cancelDialog
-  header="Cancel sign in"
-  accept-label="Yes, cancel sign in"
-  reject-label="No, don't cancel"
-  (accept)="onCancelConfirmed()"
-  (reject)="onCancelDeclined()"
-></sympl-dialog>
+<cm-mfa-cancel-sign-in-confirm #cancelDialog (confirmed)="onCancelConfirmed()"></cm-mfa-cancel-sign-in-confirm>

@@ -198,20 +198,25 @@ describe('NewVerificationCodeComponent', () => {
       });
     });
 
-    [true, 'on'].forEach((checked) => {
-      it(`should pass rememberDevice=true to completeMfaLogin when the checkbox value is ${checked}`, () => {
+    [true, false].forEach((checked) => {
+      it(`should pass RememberDevice=${checked} to completeMfaLogin when the checkbox emits symplvalue ${checked}`, fakeAsync(() => {
         mockElaService.validateOtp.and.returnValue(of({}));
         mockAuthService.completeMfaLogin.and.returnValue(of({ LoginStatusMFA: UserLoginStatus.OK } as AuthResult));
         component.challengeToken = 'challenge';
         component.mfaRequestId = 'req-1';
-        component.codeForm.patchValue({ code: '123456', rememberDevice: checked });
+        fixture.detectChanges();
+        const checkBox: HTMLElement = fixture.nativeElement.querySelector('sympl-check-box');
+        checkBox.dispatchEvent(new CustomEvent<boolean>('symplvalue', { detail: !checked }));
+        checkBox.dispatchEvent(new CustomEvent<boolean>('symplvalue', { detail: checked }));
+        component.codeForm.get('code').setValue('123456');
         component.submitCode();
-        expect(mockAuthService.completeMfaLogin).toHaveBeenCalledWith({ ChallengeToken: 'challenge', MfaRequestId: 'req-1', RememberDevice: true });
-      });
+        expect(mockAuthService.completeMfaLogin).toHaveBeenCalledWith({ ChallengeToken: 'challenge', MfaRequestId: 'req-1', RememberDevice: checked });
+        discardPeriodicTasks();
+      }));
     });
 
-    it('should normalise any other rememberDevice value to false in the submission', () => {
-      component.codeForm.patchValue({ code: '123456', rememberDevice: 'off' });
+    it('should normalise any non-boolean rememberDevice value to false in the submission', () => {
+      component.codeForm.patchValue({ code: '123456', rememberDevice: 'on' });
       expect(component.submission).toEqual({ code: '123456', rememberDevice: false });
     });
 
@@ -242,23 +247,17 @@ describe('NewVerificationCodeComponent', () => {
   });
 
   describe('cancel dialog', () => {
-    const dialog = { open: jasmine.createSpy('open'), close: jasmine.createSpy('close') };
+    const dialog = { open: jasmine.createSpy('open') };
 
     beforeEach(() => {
       dialog.open.calls.reset();
-      dialog.close.calls.reset();
-      component.cancelDialog = { nativeElement: dialog } as any;
+      component.cancelDialog = dialog as any;
     });
 
     it('should open the cancel confirmation dialog on close()', () => {
       component.close();
       expect(dialog.open).toHaveBeenCalled();
       expect(mockModalRef.hide).not.toHaveBeenCalled();
-    });
-
-    it('should dismiss the dialog when the cancel is declined', () => {
-      component.onCancelDeclined();
-      expect(dialog.close).toHaveBeenCalled();
     });
 
     it('should reset resend tracking and emit cancelRequested when the cancel is confirmed', () => {

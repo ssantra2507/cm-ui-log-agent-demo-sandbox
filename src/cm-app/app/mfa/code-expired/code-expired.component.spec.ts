@@ -80,22 +80,16 @@ describe('CodeExpiredComponent', () => {
   });
 
   describe('cancel dialog', () => {
-    const dialog = { open: jasmine.createSpy('open'), close: jasmine.createSpy('close') };
+    const dialog = { open: jasmine.createSpy('open') };
 
     beforeEach(() => {
       dialog.open.calls.reset();
-      dialog.close.calls.reset();
-      component.cancelDialog = { nativeElement: dialog } as any;
+      component.cancelDialog = dialog as any;
     });
 
     it('should open the cancel confirmation dialog on close()', () => {
       component.close();
       expect(dialog.open).toHaveBeenCalled();
-    });
-
-    it('should dismiss the dialog when the cancel is declined', () => {
-      component.onCancelDeclined();
-      expect(dialog.close).toHaveBeenCalled();
     });
 
     it('should reset resend tracking and emit cancelRequested when the cancel is confirmed', () => {

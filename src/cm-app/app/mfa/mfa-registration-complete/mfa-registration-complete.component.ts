@@ -1,14 +1,15 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, EventEmitter, Input, Output, ViewChild, inject, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, EventEmitter, Input, Output, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToastrService } from 'ngx-toastr';
 import { ELAService } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CancelSignInConfirmComponent } from 'src/cm-app/app/mfa/cancel-sign-in-confirm/cancel-sign-in-confirm.component';
 
 @Component({
   selector: 'cm-mfa-registration-complete',
   standalone: true,
-  imports: [CommonModule, CmCoreModule],
+  imports: [CommonModule, CmCoreModule, CancelSignInConfirmComponent],
   templateUrl: './mfa-registration-complete.component.html',
   styleUrl: './mfa-registration-complete.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -32,7 +33,7 @@ export class MfaRegistrationCompleteComponent {
   @Output() cancelled = new EventEmitter<void>();
 
   isSending = signal(false);
-  @ViewChild('cancelDialog') cancelDialog: ElementRef<HTMLElement & { open(): void; close(): void }>;
+  @ViewChild('cancelDialog') cancelDialog: CancelSignInConfirmComponent;
 
   private destroyRef = inject(DestroyRef);
   private elaService = inject(ELAService);
@@ -64,14 +65,10 @@ export class MfaRegistrationCompleteComponent {
   }
 
   onCancel(): void {
-    this.cancelDialog.nativeElement.open();
+    this.cancelDialog.open();
   }
 
   onCancelConfirmed(): void {
     this.cancelled.emit();
-  }
-
-  onCancelDeclined(): void {
-    this.cancelDialog.nativeElement.close();
   }
 }
