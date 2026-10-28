@@ -84,6 +84,8 @@ export class StudyDetailsModalComponent implements OnInit {
   public showType = true;
   /** Overrides the duplicate-name suffix after `<NAME> ` (Medical Records Definition wording, D-17). */
   public duplicateNameMessage = '';
+  /** Overrides the modal title (Medical Records Definition: `Medical Records Definition details`, AB#1788195). */
+  public headerTitle = '';
 
   /** Emitted on Save, after this modal has closed itself. */
   @Output() public confirmed = new EventEmitter<StudyDetailsResult>();
@@ -159,12 +161,15 @@ export class StudyDetailsModalComponent implements OnInit {
       .map((option) => ({ key: option.type, text: option.type }));
   }
 
-  /** Figma `18440:23760` titles this `Focus Study detail` — singular, and it names Focus explicitly. */
+  /** `<Form> Definition details` per form (AB#1788195). Medical Records Definition passes its own via `headerTitle`. */
   public get headerText(): string {
-    if (this.isFocusDefinition) {
-      return 'Focus Study detail';
+    if (this.headerTitle) {
+      return this.headerTitle;
     }
-    return this.isRDE ? 'Remote Data Entry detail' : 'Details';
+    if (this.isFocusDefinition) {
+      return 'Focus Study Definition details';
+    }
+    return this.isRDE ? 'Remote Data Entry Definition details' : 'Details';
   }
 
   public get nameLabel(): string {
