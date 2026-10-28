@@ -244,7 +244,7 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
     const value = `${(event as CustomEvent<unknown>)?.detail ?? ''}` as SmarTrackEmail;
     const provider = this.kind() === 'Provider';
     const control = this.control(provider ? 'SendProviderEmail' : 'SendEmail');
-    if (this.readOnly() || !control || control.value === value || !value) {
+    if (this.readOnly() || this.matrix().sendEmailDisabled || !control || control.value === value || !value) {
       return;
     }
     control.setValue(value);
@@ -330,7 +330,7 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
   protected onRecipientOption(row: AbstractControl, event: Event): void {
     const value = `${(event as CustomEvent<unknown>)?.detail ?? ''}` as SmarTrackEmail;
     const control = row?.get('EmailOption');
-    if (!control || control.value === value || this.readOnly() || !value) {
+    if (!control || control.value === value || this.readOnly() || !this.recipientsEditable() || !value) {
       return;
     }
     control.setValue(value);

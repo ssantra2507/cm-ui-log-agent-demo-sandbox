@@ -60,14 +60,11 @@
         </div>
         <div class="col-md-4">
           <label class="wrd-label" for="wrdSendEmail">Send email</label>
-          <!-- `readonly`, not `Isdisabled`: Alloy's disabled state fades the field to 50% opacity, while its
-               read-only state uses the same subtle grey fill as the read-only cm-dictionary lookups beside it.
-               Both block opening the list. -->
           <cm-staticdropdown
             Id="wrdSendEmail"
             [optionList]="$any(sendEmailOptions)"
             [value]="sendEmailValue()"
-            [readonly]="readOnly() || matrix().sendEmailDisabled"
+            [Isdisabled]="readOnly() || matrix().sendEmailDisabled"
             [attr.data-testid]="testIds.sendEmail"
             (dropdownValueChanged)="onSendEmailChanged($event)"
           ></cm-staticdropdown>
@@ -160,7 +157,7 @@
                   [Id]="'wrdRecipientOption' + i"
                   [optionList]="$any(recipientOptions)"
                   [value]="row.get('EmailOption')?.value"
-                  [readonly]="readOnly() || !recipientsEditable()"
+                  [Isdisabled]="readOnly() || !recipientsEditable()"
                   [attr.data-testid]="testIds.recipientOption + '-' + i"
                   (dropdownValueChanged)="onRecipientOption(row, $event)"
                 ></cm-staticdropdown>
