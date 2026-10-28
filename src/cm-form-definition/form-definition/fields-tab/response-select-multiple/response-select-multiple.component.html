@@ -109,7 +109,7 @@
         fgName="SubCriteria"
         [templateItem]="SubCriteriaWithTemplate"
         [parentArray]="subCriteria"
-        fieldLabelText="Subcriteria - {{ definitionGridData?.get('Criteria')?.value }}"
+        fieldLabelText="Subcriteria - {{ definitionGridData?.get('Criteria')?.value ?? '' }}"
         (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
         [attr.data-testid]="testIds.cmDictionarymultr"
       ></cm-dictionarymultr>
