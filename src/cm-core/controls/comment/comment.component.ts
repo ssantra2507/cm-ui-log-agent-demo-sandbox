@@ -134,8 +134,7 @@ export class CommentComponent
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   spellCheckerInit = false;
-  private readonly _isFocusStudy =
-    window.location.hash?.includes('focusstudy') || window.location.hash?.startsWith('#/focus/');
+  private readonly _isFocusStudy = Utilities.isFocusStudyRoute();
   private _focusInterval: ReturnType<typeof setInterval>;
   private _userClickedAway = false;
   protected maxlen: number = 32500;
@@ -381,10 +380,24 @@ export class CommentComponent
     this.PatientOID = this.route.snapshot.paramMap.get('PatientOID');
     this.EpisodeOID = this.route.snapshot.paramMap.get('EpisodeOID');
     //For static comment section we need this on page load then rapid shell will be integrated with text area. otherwise static textarea will get issue.
+    // Focus study: every refresh re-checks every textbox on the page, so one per comment on load multiplies the
+    // spell-check API calls. Only comments that already have a value ask, and their requests share one refresh;
+    // empty ones are wired when first focused (onChanging).
     this.subSink.sink = this.uiControlService.GenericUF.subscribe((skipForDeferedModule) => {
-      if (!skipForDeferedModule) {
-        Utilities.refreshKeyotiControls();
+      if (skipForDeferedModule) {
+        return;
       }
+      if (!this._isFocusStudy) {
+        Utilities.refreshKeyotiControls();
+        return;
+      }
+      // writeValue can land after ngOnInit, so read the value on the next tick
+      this.subSink.sink = timer(0).subscribe(() => {
+        if (this.value && !this.spellCheckerInit) {
+          this.spellCheckerInit = true;
+          Utilities.requestKeyotiRefresh();
+        }
+      });
     });
     this.subSink.sink = this.commonProperties.commentTextArea
       .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
@@ -457,6 +470,11 @@ export class CommentComponent
 
   public onChanging() {
     if (this._isFocusStudy) {
+      // Swap to the Keyoti iframe on focus (not on input, which flickers the caret), but only for an editable
+      // comment: a readonly/disabled one takes no typing, so refreshing for it just re-runs the check API.
+      if (this.disabled || this.viewonly) {
+        return;
+      }
       this.nospell = false;
       if (!this.spellCheckerInit) {
         Utilities.refreshKeyotiControls();

@@ -116,9 +116,13 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
     }
   }
 
-  /** check spelling */
+  /** check spelling
+   * Skipped on Focus study: the inner cm-comment wires Keyoti itself (one shared refresh on load for prefilled
+   * comments, first typed character for empty ones), and a refresh here on load / every (changed) would
+   * re-check every comment textbox on the page again.
+   */
   checkSpelling() {
-    if (!this.spellCheckerInit) {
+    if (!this.spellCheckerInit && !Utilities.isFocusStudyRoute()) {
       Utilities.refreshKeyotiControls();
       this.spellCheckerInit = true;
     }

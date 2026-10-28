@@ -1026,6 +1026,82 @@ describe('CommentComponent', () => {
 
       expect(refreshSpy).not.toHaveBeenCalled();
     });
+
+    it('should not refresh Keyoti on focus of a readonly/disabled comment on Focus study', () => {
+      (component as any)._isFocusStudy = true;
+      component.nospell = true;
+      component.disabled = true;
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+
+      component.onChanging();
+
+      expect(refreshSpy).not.toHaveBeenCalled();
+      expect(component.nospell).toBeTrue();
+      expect(component['spellCheckerInit']).toBeFalse();
+    });
+
+    it('should refresh Keyoti once on focus of an editable comment on Focus study', fakeAsync(() => {
+      (component as any)._isFocusStudy = true;
+      component.nospell = true;
+      component['spellCheckerInit'] = false;
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(null);
+
+      component.onChanging();
+      component.onChanging();
+      tick(300 * 8);
+
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+      expect(component.nospell).toBeFalse();
+      expect(component['spellCheckerInit']).toBeTrue();
+    }));
+  });
+
+  describe('Focus study load-time spell check', () => {
+    beforeEach(() => {
+      (component as any)._isFocusStudy = true;
+      component['spellCheckerInit'] = false;
+    });
+
+    it('should request one shared refresh for a comment that already has a value', fakeAsync(() => {
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+      const requestSpy = spyOn(Utilities, 'requestKeyotiRefresh').and.callThrough();
+      component['_value'] = 'existing comment';
+
+      component.ngOnInit();
+      tick(0);
+
+      expect(requestSpy).toHaveBeenCalledTimes(1);
+      expect(component['spellCheckerInit']).toBeTrue();
+      tick(300);
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+    }));
+
+    it('should not refresh on load for an empty comment', fakeAsync(() => {
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+      const requestSpy = spyOn(Utilities, 'requestKeyotiRefresh');
+      component['_value'] = '';
+
+      component.ngOnInit();
+      tick(300);
+
+      expect(requestSpy).not.toHaveBeenCalled();
+      expect(refreshSpy).not.toHaveBeenCalled();
+      expect(component['spellCheckerInit']).toBeFalse();
+    }));
+  });
+
+  describe('Utilities.requestKeyotiRefresh', () => {
+    it('should collapse a burst of requests into one refresh', fakeAsync(() => {
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+
+      Utilities.requestKeyotiRefresh();
+      Utilities.requestKeyotiRefresh();
+      Utilities.requestKeyotiRefresh();
+      tick(300);
+
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+    }));
   });
 
   describe('updateModelOnSpellCorrection', () => {
