@@ -27,5 +27,6 @@
     </button>
   </div>
 } @else {
-  <span class="cm-fd-operator" aria-hidden="true">{{ isOr ? logicalOr : 'And' }}</span>
+  <!-- Display-only casing: the stored `LogicalOperator` stays legacy's `And` / `Or` (see LOGICAL_AND). -->
+  <span class="cm-fd-operator" aria-hidden="true">{{ isOr ? 'OR' : 'AND' }}</span>
 }

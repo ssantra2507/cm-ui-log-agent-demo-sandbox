@@ -1,0 +1,48 @@
+// Remote Data Entry Parameters — parent shell.
+//
+// Default (Emulated) encapsulation. The top bar and the bottom strip are cm-form-header / cm-form-footer
+// (src/cm-core/layout) and carry their own styles. Shell classes mirror Critical Care
+// (critical-care.component.scss); the `.alloy-tabs-auto-height` rule comes from the shared Alloy-tabs
+// partial used by the Risk R2 forms.
+@use 'src/cm-app/form-tabs-alloy-migration';
+
+:host {
+  display: block;
+}
+
+// System-level page: no patient bar, so a fixed height replaces the patientdetails-* calc and only this
+// container scrolls. 8.6rem clears the app header, cm-form-footer's band and the open-items strip. The
+// patient-keyed forms' 14.2rem (Critical Care) also reserves ~5.6rem for the patient banner, which this
+// page doesn't have; keeping it left an empty band above the footer.
+.rde-parameters-page {
+  height: calc(100dvh - 8.6rem);
+}
+
+// Matches Surgery: the stable gutter keeps the card border in line with the cm-form-footer buttons
+// (default footer padding) whether or not the page scrolls.
+.scrollbar {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
+.form-pane-border {
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem !important;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+// Tab bodies flow to their natural height. Only a small bottom gap: cm-form-footer sits outside the
+// scrolling .rde-parameters-page (whose fixed height already reserves room for it), so the usual 5rem
+// footer clearance would just leave empty space under the last field.
+.form-section-nonmodal {
+  height: auto;
+  overflow-y: visible;
+  padding-bottom: 1rem;
+}

@@ -317,4 +317,24 @@ describe('ResponseRadiogroupComponent', () => {
       expect(component.radioGroupTab.at(2).get('RadioGroupDefault').value).toBe(false);
     });
   });
+
+  describe('RadioButtonID allocation', () => {
+    const buttonRow = (id: string) => fieldTabService.getRadioGroups({ RadioButtonLabel: 'L' + id, RadioButtonID: id });
+
+    beforeEach(() => {
+      component['cdRef'] = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges']);
+      component.radioGroupTab = new FormArray([buttonRow('1'), buttonRow('4')]);
+    });
+
+    it('gives a new row the next RadioButtonID from the grid', () => {
+      component.addRow();
+      expect(component.radioGroupTab.at(2).get('RadioButtonID').value).toBe('5');
+    });
+
+    it("gives a cloned row its own RadioButtonID instead of its source's", () => {
+      component.cloneRow(1);
+      expect(component.radioGroupTab.at(1).get('RadioButtonID').value).toBe('4');
+      expect(component.radioGroupTab.at(2).get('RadioButtonID').value).toBe('5');
+    });
+  });
 });

@@ -15,6 +15,8 @@ import {
   Dictionary,
   DictFilter,
   HomeService as ApiHomeService,
+  QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
   BaseFieldTypes,
 } from 'projects/cm-midas-api';
 import { CoreService } from 'src/cm-services/core/core.service';
@@ -58,6 +60,11 @@ describe('CommentComponent', () => {
         CoreService,
         UIControlComponentService,
         ApiHomeService,
+        // LockingService now depends on the generated QMService (OB lock-status) and
+        // NeonatalService (MIDNEO lock-status); both are @Injectable() (not
+        // providedIn:'root'), so they must be provided here.
+        ApiQMService,
+        ApiNeonatalService,
         {
           provide: SidebarCommentsService,
           useValue: {
@@ -461,6 +468,83 @@ describe('CommentComponent', () => {
         component.maximumCharacters(-2);
         expect(component['textOverflow']).toBeFalsy();
       }
+    });
+  });
+
+  // AB#1785470: optional per-instance cap (RDE Parameters section descriptions pass 300).
+  describe('maxCharacters input', () => {
+    it('should default maxCharacters to null', () => {
+      expect(component.maxCharacters).toBeNull();
+    });
+
+    it('should use maxCharacters as the limit and maxValue when set', () => {
+      component.maxCharacters = 300;
+      const result = component.maximumCharacters(-1);
+      expect(result).toEqual(300);
+      expect(component.maxValue).toEqual(300);
+    });
+
+    it('should take precedence over the WordProcessing limit', () => {
+      component.fieldDataType = BaseFieldTypes.WordProcessing;
+      component.maxCharacters = 300;
+      expect(component.maximumCharacters(-1)).toEqual(300);
+    });
+
+    it('should show the counter against maxCharacters', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(120));
+      component.maximumCharacters(-1);
+      expect(component['counter']()).toEqual('120/300 characters');
+    });
+
+    it('should flag textOverflow only when NewComment exceeds maxCharacters', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(300));
+      component.maximumCharacters(-1);
+      expect(component['textOverflow']).toBeFalse();
+
+      component.commentForm.get('NewComment').setValue('a'.repeat(301));
+      component.maximumCharacters(-1);
+      expect(component['textOverflow']).toBeTrue();
+    });
+
+    it('should truncate NewComment to maxCharacters in onValueChange', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(350));
+      component.onValueChange(-1);
+      expect(component.commentForm.get('NewComment').value.length).toEqual(300);
+    });
+
+    it('should not truncate NewComment under maxCharacters in onValueChange', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(120));
+      component.onValueChange(-1);
+      expect(component.commentForm.get('NewComment').value.length).toEqual(120);
+    });
+
+    it('should set error on old comment at maxCharacters in onValueChange', () => {
+      component.maxCharacters = 300;
+      const oldRef = component.commentForm.get('OldComment') as FormArray;
+      oldRef.clear();
+      oldRef.push(component['fb'].group({
+        Header: 'h',
+        OriginalHeader: 'h',
+        CommentText: 'a'.repeat(300),
+        OriginalText: '',
+        IsEditMode: true,
+      }));
+      component.onValueChange(0);
+      expect(oldRef.at(0).errors).toEqual({ maxLength: true });
+    });
+
+    it('should fall back to the default limits when maxCharacters is 0', () => {
+      component.maxCharacters = 0;
+      component.fieldDataType = BaseFieldTypes.Comments;
+      expect(component.maximumCharacters(-1)).toEqual(32500);
+
+      component.commentForm.get('NewComment').setValue('a'.repeat(32501));
+      component.onValueChange(-1);
+      expect(component.commentForm.get('NewComment').value.length).toEqual(32500);
     });
   });
 

@@ -13,8 +13,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DxDataGridModule } from 'devextreme-angular';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { Subject, debounce, distinctUntilChanged, timer } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
@@ -66,6 +66,7 @@ interface DxSelectionChangedEvent {
 @Component({
   selector: 'cm-listing-page',
   standalone: true,
+  // TooltipModule: CF-022, the link cell shows its full value on hover when the column clips it.
   imports: [CommonModule, DxDataGridModule, NgxSpinnerModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './listing-page.component.html',

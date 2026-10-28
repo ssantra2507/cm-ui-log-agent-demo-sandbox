@@ -3,7 +3,7 @@ import { FormArray, FormControl, FormGroup, FormsModule, ReactiveFormsModule } f
 import { ChangeDetectorRef, SimpleChange } from '@angular/core';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -24,6 +24,7 @@ import {
   QMService,
   RDEService,
   PatientService,
+  MidasFunctions,
 } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
@@ -170,6 +171,81 @@ describe('ResponseTypeSubtabConfigComponent', () => {
 
       expect(component.selectMultple).toHaveBeenCalled();
     });
+
+    // AB#1778938: a combined-listing create runs under `RDED` until its type is picked; the editor then
+    // rekeys it with `location.go`, so the route snapshot stays on `RDED` while `fieldTabService` has the type.
+    describe('new RDE from the combined listing (RDED route)', () => {
+      const setRouteCode = (code: string) => {
+        // The provider is a plain `useValue` object, so its snapshot is writable despite the typing.
+        (TestBed.inject(ActivatedRoute).snapshot as { paramMap: ParamMap }).paramMap = convertToParamMap({
+          FunctionCode: code,
+        });
+      };
+
+      beforeEach(() => {
+        spyOn(rdeService, 'getRDEFormTypeMandatoryFields').and.returnValue([]);
+      });
+
+      it('takes the resolved type code from fieldTabService instead of the stale RDED route', () => {
+        setRouteCode(MidasFunctions.RDED);
+        fieldTabService.functionCode = MidasFunctions.RDEDR;
+        component.defGridRowData = new FormGroup({});
+        spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+        spyOn<any>(component, 'checkMandatoryField');
+
+        component.ngOnInit();
+
+        expect(component['functionCode']).toBe(MidasFunctions.RDEDR);
+        expect(component['isRDE']).toBeTrue();
+        expect(rdeService.getRDEFormTypeMandatoryFields).toHaveBeenCalledWith(MidasFunctions.RDEDR);
+        expect(formDefinitionService.getResponseTypeSubtabConfig).toHaveBeenCalledWith(MidasFunctions.RDEDR, true);
+      });
+
+      [MidasFunctions.RDEDR, MidasFunctions.RDEEHE, MidasFunctions.RDEDP].forEach((code) => {
+        it(`renders the RDE sub-tab set (not a blank panel) for a new ${code} definition`, () => {
+          setRouteCode(MidasFunctions.RDED);
+          fieldTabService.functionCode = code;
+          component.defGridRowData = new FormGroup({
+            ResponseValidation: new FormGroup({ Name: new FormControl('TEXT') }),
+            Mandatory: new FormControl(false),
+          });
+
+          component.ngOnInit();
+
+          expect(component.tabSetConfig.map((tab) => tab.tabTitle)).toEqual([
+            'Text',
+            'Instructions',
+            'Prompt',
+            'Layout',
+          ]);
+        });
+      });
+
+      it('falls back to the route code when fieldTabService has no code yet', () => {
+        setRouteCode(MidasFunctions.RDED);
+        fieldTabService.functionCode = undefined;
+        component.defGridRowData = new FormGroup({});
+        spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+        spyOn<any>(component, 'checkMandatoryField');
+
+        component.ngOnInit();
+
+        expect(component['functionCode']).toBe(MidasFunctions.RDED);
+      });
+
+      it('keeps the route code on any other route, ignoring fieldTabService', () => {
+        setRouteCode(MidasFunctions.RDEDP);
+        fieldTabService.functionCode = MidasFunctions.FD;
+        component.defGridRowData = new FormGroup({});
+        spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+        spyOn<any>(component, 'checkMandatoryField');
+
+        component.ngOnInit();
+
+        expect(component['functionCode']).toBe(MidasFunctions.RDEDP);
+        expect(formDefinitionService.getResponseTypeSubtabConfig).toHaveBeenCalledWith(MidasFunctions.RDEDP, true);
+      });
+    });
   });
 
   describe('updateResponseTab', () => {
@@ -194,6 +270,126 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       component['updateResponseTab']();
 
       expect(component.tabSetConfig.map((t) => t.active)).toEqual([false, true]);
+    });
+
+    describe('RDE TEXT row (L-F9)', () => {
+      const textRow = (lfn: string, location = '') =>
+        new FormGroup({
+          subTabKey: new FormControl(''),
+          DDFieldLFN: new FormControl(lfn),
+          LocationToStore: new FormControl(location),
+        });
+
+      beforeEach(() => {
+        component['isRDE'] = true;
+        component['responseTypeTabs'] = { TEXT: 'Text|Instructions|Prompt|Layout' };
+        component['responseType'] = 'TEXT';
+      });
+
+      it('drops the Text tab for a module field', () => {
+        component.defGridRowData = textRow('36.02', '36;2');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Instructions', 'Prompt', 'Layout']);
+        expect(component.tabSetConfig[0].active).toBeTrue();
+      });
+
+      it('drops the Text tab for an RDEEHE 3-part sub-field', () => {
+        component['functionCode'] = 'RDEEHE';
+        component.defGridRowData = textRow('46.016.2', '46;16');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).not.toContain('Text');
+      });
+
+      it('makes the Text tab read-only for a user field added from Add Database fields', () => {
+        component.defGridRowData = textRow('19001.5');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Text', 'Instructions', 'Prompt', 'Layout']);
+        expect(component.isTextTabReadonly).toBeTrue();
+      });
+
+      it('keeps the Text tab editable for a formatting row', () => {
+        component.defGridRowData = textRow('');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Text', 'Instructions', 'Prompt', 'Layout']);
+        expect(component.isTextTabReadonly).toBeFalse();
+      });
+
+      it('keeps the Text tab editable outside RDE', () => {
+        component['isRDE'] = false;
+        component.defGridRowData = textRow('36.02', '36;2');
+
+        component['updateResponseTab']();
+
+        expect(component.isTextTabReadonly).toBeFalse();
+      });
+
+      describe('Facility select row', () => {
+        const selectTabs = 'Single/Multi-Select|Instructions|Prompt|Layout';
+        const selectRow = (lfn: string, location: string, dictionary: string) =>
+          new FormGroup({
+            subTabKey: new FormControl(''),
+            DDFieldLFN: new FormControl(lfn),
+            LocationToStore: new FormControl(location),
+            DictionaryNumber: new FormControl(dictionary),
+          });
+
+        beforeEach(() => {
+          component['responseTypeTabs'] = { 'DROP DOWN SINGLE SELECT': selectTabs, 'SELECT SINGLE': selectTabs };
+          component['responseType'] = 'DROP DOWN SINGLE SELECT';
+        });
+
+        it('drops Single/Multi-Select for the Facility module field', () => {
+          component.defGridRowData = selectRow('36.01', '36;1', 'Facility_501');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Instructions', 'Prompt', 'Layout']);
+          expect(component.tabSetConfig[0].active).toBeTrue();
+        });
+
+        it('keeps Single/Multi-Select for a user field on the Facility dictionary', () => {
+          component.defGridRowData = selectRow('19001.5', '', 'Facility_501');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Single/Multi-Select');
+        });
+
+        it('keeps Single/Multi-Select for a module field on another dictionary', () => {
+          component['responseType'] = 'SELECT SINGLE';
+          component.defGridRowData = selectRow('36.05', '36;5', 'Payer_31');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Single/Multi-Select');
+        });
+
+        it('keeps Single/Multi-Select for Facility on a Focus Definition', () => {
+          component['isRDE'] = false;
+          component.defGridRowData = selectRow('36.01', '36;1', 'Facility_501');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Single/Multi-Select');
+        });
+      });
+
+      it('keeps the Text tab on a Focus Definition', () => {
+        component['isRDE'] = false;
+        component.defGridRowData = textRow('36.02', '36;2');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Text');
+      });
     });
   });
 
@@ -225,6 +421,22 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       component['checkMandatoryField']();
 
       expect(mockFormGroup.get('Mandatory').disabled).toBe(false);
+    });
+
+    // The Fields tab owns the RDE lock; opening the panel must not unlock a required DB field.
+    it('does not re-enable Mandatory on an RDE', () => {
+      const mockFormGroup = new FormGroup({
+        Mandatory: new FormControl({ value: true, disabled: true }),
+      });
+      component.defGridRowData = mockFormGroup;
+      component['isRDE'] = true;
+
+      spyOn(component, 'isMandatoryFieldDisabled').and.returnValue(false);
+      spyOn(component, 'isReadOnlyDisabled').and.returnValue(false);
+
+      component['checkMandatoryField']();
+
+      expect(mockFormGroup.get('Mandatory').disabled).toBe(true);
     });
   });
 

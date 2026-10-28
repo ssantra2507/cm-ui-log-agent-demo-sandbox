@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  ElementRef,
+  EventEmitter,
+  OnInit,
+  Output,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -56,8 +65,10 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   public sourceName = '';
   /** `COPY OF <DISPLAY NAME>`, in full. Never pre-clipped. */
   public proposedName = '';
-  /** The source's type, rendered as static text. */
+  /** The source's type, rendered as static text. RDE passes the listing's type label (`Risk` / �). */
   public sourceType = '';
+  /** RDE listing: RDE title and RDE duplicate-name wording (as `study-details-modal`'s RDE mode). */
+  public isRDE = false;
   public authentication = false;
   public displayDeactivatedItems = false;
   public preview = false;
@@ -70,6 +81,10 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   public isCheckingName = false;
   public duplicateMessage = '';
   public isIOSDevice = isIOSDevice;
+
+  public get title(): string {
+    return this.isRDE ? 'Duplicate RDE' : 'Duplicate Focus Study';
+  }
 
   private readonly subSink = new SubSink();
   /**
@@ -86,12 +101,20 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
    * untouched modal shows no error, and the button stays enabled so the click asks for the verdict.
    */
   private confirmAttempted = false;
+  /** The pending focus hop, cancelled on destroy so it can never run against a detached modal. */
+  private focusTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     public modalRef: BsModalRef,
     private formDefinitionService: FormDefinitionService,
-    private customValidators: CMValidators
-  ) {}
+    private customValidators: CMValidators,
+    private hostRef: ElementRef<HTMLElement>,
+    destroyRef: DestroyRef
+  ) {
+    // A backdrop or Escape dismiss tears the modal down without going through `close()`, so the
+    // timer is cleared here rather than there — this is the one path every exit takes.
+    destroyRef.onDestroy(() => this.clearFocusTimer());
+  }
 
   public ngOnInit(): void {
     // Same delimiter rule as the editor's `Focus Study detail` modal — `^ ~ \` are hard-rejected on a
@@ -175,6 +198,7 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   public confirm(): void {
     this.confirmAttempted = true;
     if (this.isConfirmDisabled) {
+      this.focusNameField();
       return;
     }
     if (this.isCheckingName) {
@@ -189,6 +213,31 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
       preview: !!this.preview,
     });
     this.close();
+  }
+
+  /**
+   * Puts the caret back in `Name` after a refused `Duplicate`.
+   *
+   * Name is the only field that can block the commit, so there is no "first invalid" to work out.
+   * Without this the focus stayed on the `Duplicate` button — the click surfaces the message but
+   * moves nothing, leaving a keyboard user to walk back up the modal to the field it is about.
+   *
+   * The `setTimeout` waits for the change-detection pass this click schedules, so the message and
+   * its invalid styling have rendered before the field is looked for.
+   */
+  private focusNameField(): void {
+    this.clearFocusTimer();
+    this.focusTimer = setTimeout(() => {
+      this.focusTimer = null;
+      this.hostRef?.nativeElement?.querySelector<HTMLElement>('#duplicate-focus-name input')?.focus();
+    });
+  }
+
+  private clearFocusTimer(): void {
+    if (this.focusTimer !== null) {
+      clearTimeout(this.focusTimer);
+      this.focusTimer = null;
+    }
   }
 
   public close(): void {
@@ -221,7 +270,9 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
         this.isCheckingName = false;
         this.isDuplicateName = !!response?.IsDuplicate;
         this.duplicateMessage = this.isDuplicateName
-          ? `${candidate} ${constantFocusDefinition.duplicateFocusDefinitionEntryMsg}`
+          ? `${candidate} ${
+              this.isRDE ? constantRDE.DuplicateMessage.trim() : constantFocusDefinition.duplicateFocusDefinitionEntryMsg
+            }`
           : '';
         this.replayQueuedConfirm();
       },

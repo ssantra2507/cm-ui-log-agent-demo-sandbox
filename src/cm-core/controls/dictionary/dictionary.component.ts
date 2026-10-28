@@ -45,6 +45,8 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   @Output() public onfocus: EventEmitter<void> = new EventEmitter();
 
   tWidth: number = 0;
+  /** Open the typeahead above the input when there's no room below — see `Utilities.typeaheadDropup`. */
+  dropup = false;
 
   /** reusable class from utils */
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
@@ -382,6 +384,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         // search-modal path the same live-added terms.
         extraLocalTerms: this.extraLocalTerms,
         hideActions: this.hideLookupActions,
+        // Pinned Begin/End terms (see `CommonDictionaryComponent.leadingTerms`), so the search modal orders
+        // the list the same way the typeahead does.
+        leadingTerms: this.leadingTerms,
+        trailingTerms: this.trailingTerms,
       },
       'dictionary-lookup-modal',
       false
@@ -417,6 +423,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   getInputDetails(event) {
     this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
     const elemSides = event.target?.getBoundingClientRect();
+    this.dropup = Utilities.typeaheadDropup(elemSides);
     if (window.innerWidth - 15 < elemSides?.left + this.tWidth) {
       this.dictionaryDropdownLeftAlignment(
         '-' + (window.innerWidth - elemSides.right + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px'

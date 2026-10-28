@@ -14,6 +14,7 @@ import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurren
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
 import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
 
@@ -38,6 +39,7 @@ export class ScheduledReportMaintenanceComponent
 
   private route = inject(ActivatedRoute);
   private helpService = inject(HelpService);
+  private scheduledReportService = inject(ScheduledReportService);
 
   functionCode = signal<string>('');
   showEditSidebar = signal(false);
@@ -119,12 +121,14 @@ export class ScheduledReportMaintenanceComponent
   }
 
   closeEditSidebar(): void {
+    const lockID = this.editSidebarData()?.report.lockID ?? 0;
+    this.scheduledReportService.releaseLock(lockID);
     this.showEditSidebar.set(false);
     this.editSidebarData.set(null);
   }
 
   onEditSaved(): void {
-    this.scheduledReportTab?.reloadCurrentPage();
+    this.scheduledReportTab?.reloadAfterEdit();
   }
 
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {

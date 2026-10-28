@@ -84,10 +84,11 @@ describe('ButtonsTabComponent', () => {
       expect(fixture.nativeElement.querySelector(`[data-testid="${ButtonsTestIds.saveBtn}"]`)).toBeNull();
     });
 
-    /** The lone `Close` must not carry the between-buttons margin, or it sits 16px short of the card edge. */
-    it('should not give the Close button the between-buttons margin', () => {
+    /** Replicates `cm-form-footer`: every button — the lone `Close` included — carries `button-pad`, so the
+     * rightmost button sits at the same inset in inquiry mode as `Save & close` does in edit mode. */
+    it('should give the Close button the same button-pad as cm-form-footer', () => {
       const close: HTMLElement = fixture.nativeElement.querySelector(`[data-testid="${ButtonsTestIds.closeBtn}"]`);
-      expect(close.classList).not.toContain('button-pad');
+      expect(close.classList).toContain('button-pad');
     });
 
     it('should emit formClose when Close is clicked', () => {

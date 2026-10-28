@@ -431,6 +431,22 @@ describe('SidebarComponent', () => {
       expect(rendererSpies.listen).toHaveBeenCalledWith(window, 'resize', jasmine.any(Function));
     });
 
+    it('should recompute and apply the comment section size on window resize', () => {
+      component.ngOnInit();
+      const details = { hostElem: document.createElement('div'), elemHeight: 120, elemWidth: 240 };
+      sidebarCommentsServiceMock.adjustCommentSectionHeight.and.returnValue(details);
+      spyOn(component, 'adjustCommentHeight').and.callThrough();
+      const onResize = rendererSpies.listen.calls.mostRecent().args[2] as () => void;
+
+      onResize();
+
+      expect(sidebarCommentsServiceMock.adjustCommentSectionHeight).toHaveBeenCalled();
+      expect(component.elemDetails).toBe(details);
+      expect(component.adjustCommentHeight).toHaveBeenCalled();
+      expect(rendererSpies.setStyle).toHaveBeenCalledWith(details.hostElem, 'top', '120px');
+      sidebarCommentsServiceMock.adjustCommentSectionHeight.and.returnValue({ hostElem: null, elemHeight: 100, elemWidth: 200 });
+    });
+
     it('should subscribe to holdLatestHomePage', () => {
       component.ngOnInit();
       holdLatestHomePageSubject.next({ MessageBoardMessages: { Messages: [] } } as any);
@@ -463,6 +479,40 @@ describe('SidebarComponent', () => {
   // ════════════════════════════════════════════
   // adjustCommentHeight
   // ════════════════════════════════════════════
+  describe('commentIsMissing (CF-001)', () => {
+    it('should be false unless the host opts in with isMandatory', () => {
+      component.commentsDetails = undefined;
+      expect(component.commentIsMissing).toBeFalse();
+      component.commentsDetails = { id: 'sidebarComment' };
+      component.commentsForm.setValue('');
+      expect(component.commentIsMissing).toBeFalse();
+    });
+
+    it('should be false in inquiry mode or with disabled fields', () => {
+      component.commentsForm.setValue('');
+      component.commentsDetails = { id: 'sidebarComment', isMandatory: true, isInquiryMode: true };
+      expect(component.commentIsMissing).toBeFalse();
+      component.commentsDetails = { id: 'sidebarComment', isMandatory: true, disableFields: true };
+      expect(component.commentIsMissing).toBeFalse();
+    });
+
+    it('should be true for a mandatory comment that is empty, blank or null', () => {
+      component.commentsDetails = { id: 'sidebarComment', isMandatory: true };
+      component.commentsForm.setValue('');
+      expect(component.commentIsMissing).toBeTrue();
+      component.commentsForm.setValue('   ');
+      expect(component.commentIsMissing).toBeTrue();
+      component.commentsForm.setValue(null);
+      expect(component.commentIsMissing).toBeTrue();
+    });
+
+    it('should be false once a mandatory comment has text', () => {
+      component.commentsDetails = { id: 'sidebarComment', isMandatory: true };
+      component.commentsForm.setValue('note');
+      expect(component.commentIsMissing).toBeFalse();
+    });
+  });
+
   describe('adjustCommentHeight', () => {
     it('should set styles when hostElem is truthy', () => {
       const mockElem = document.createElement('div');
@@ -1084,16 +1134,11 @@ describe('SidebarComponent', () => {
       expect(component.openFormDefinitionLookup).toHaveBeenCalledWith(mockArgs, event, null);
     });
 
-    it('should call openUserFieldDefinitionLookup for openUserFieldDefinitionLookup case', () => {
-      spyOn(component, 'openUserFieldDefinitionLookup');
-      component.clickEventHandler('openUserFieldDefinitionLookup', event, mockArgs);
-      expect(component.openUserFieldDefinitionLookup).toHaveBeenCalledWith(mockArgs);
-    });
-
-    it('should call openRemoteDataEntryParameterLookup for openRemoteDataEntryParameterLookup case', () => {
-      spyOn(component, 'openRemoteDataEntryParameterLookup');
-      component.clickEventHandler('openRemoteDataEntryParameterLookup', event, mockArgs);
-      expect(component.openRemoteDataEntryParameterLookup).toHaveBeenCalledWith(mockArgs, event, null);
+    it('should open the combined RDED listing for a per-type openRdeDefinition favorite (CF-023)', () => {
+      mockArgs.FunctionCode = MidasFunctions.RDEDR;
+      component.clickEventHandler('openRdeDefinition', event, mockArgs);
+      expect(mockArgs.FunctionCode).toBe(MidasFunctions.RDED);
+      expect(menuServiceMock.openDefaultRouteFunction).toHaveBeenCalledWith(mockArgs);
     });
 
     it('should call menuService.openDefaultRouteFunction for openDefaultRouteFunction case', () => {
@@ -1164,19 +1209,6 @@ describe('SidebarComponent', () => {
   });
 
   // ════════════════════════════════════════════
-  // openUserFieldDefinitionLookup
-  // ════════════════════════════════════════════
-  describe('openUserFieldDefinitionLookup', () => {
-    it('should show UserFieldsDefinitionComponent modal and return false', () => {
-      const args = { FunctionCode: 'ESD' } as UICMFunction;
-      const result = component.openUserFieldDefinitionLookup(args);
-      expect(modalServiceMock.show).toHaveBeenCalled();
-      expect(component.bsModalRef).toBeDefined();
-      expect(result).toBeFalse();
-    });
-  });
-
-  // ════════════════════════════════════════════
   // openProcessFocusLookup
   // ════════════════════════════════════════════
   describe('openProcessFocusLookup', () => {
@@ -1208,20 +1240,6 @@ describe('SidebarComponent', () => {
       const remote = { OID: 1, Name: 'remote' };
       component.openFormDefinitionLookup(cmFunc, event, remote);
       expect(modalServiceMock.show).toHaveBeenCalled();
-    });
-  });
-
-  // ════════════════════════════════════════════
-  // openRemoteDataEntryParameterLookup
-  // ════════════════════════════════════════════
-  describe('openRemoteDataEntryParameterLookup', () => {
-    it('should preventDefault and show RdeParameterLookupComponent modal', () => {
-      const event = jasmine.createSpyObj('event', ['preventDefault']);
-      const cmFunc: CMFunction = { FunctionCode: MidasFunctions.RDEEHE };
-      const result = component.openRemoteDataEntryParameterLookup(cmFunc, event);
-      expect(event.preventDefault).toHaveBeenCalled();
-      expect(modalServiceMock.show).toHaveBeenCalled();
-      expect(result).toBeFalse();
     });
   });
 
@@ -1373,6 +1391,14 @@ describe('SidebarComponent', () => {
       component.commentsDetails = undefined;
       component.registerSidebarComments();
       expect(component.commentsDetails).toBeUndefined();
+    });
+
+    it('should reset the comment control to empty when the details carry no commentsData', () => {
+      component.commentsForm.setValue('stale');
+      sidebarCommentsServiceMock.getCommentSidebarStatus.and.returnValue(of(true));
+      sidebarCommentsServiceMock.getCommentDetails.and.returnValue(of({ id: 'sidebarComment' }));
+      component.registerSidebarComments();
+      expect(component.commentsForm.value).toBe('');
     });
 
     it('should remove sidebar-section-visible class when status is false and element exists', () => {
