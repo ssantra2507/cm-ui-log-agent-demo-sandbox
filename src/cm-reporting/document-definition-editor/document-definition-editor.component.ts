@@ -381,7 +381,9 @@ export class DocumentDefinitionEditorComponent
   readonly bodyLockMessage = computed(() =>
     this.bodyLock() === 'unsupported' ? UNSUPPORTED_ENCRYPTION_MESSAGE : this.bodyLock() ? ENCRYPTED_BODY_MESSAGE : ''
   );
-  /** `Compatible` | `Strong` for a password-encrypted body (D2b); null = plain. The password lives only in `openPasswords`. */
+  /** The overlay's "Enter password" attempt is in flight — one prompt / D2b loop at a time. */
+  readonly openingBody = signal(false);
+  /** `Compatible` | `Strong` for a password-encrypted body (D2b); null = plain. Its password and decrypted body live only in `openPasswords`. */
   private encryptionType: string | null = null;
   /** U-7: the first `_COL` insert on an envelope / labels already warned. */
   private collectionWarned = false;
@@ -631,10 +633,12 @@ export class DocumentDefinitionEditorComponent
     super.ngOnDestroy();
   }
 
-  /** Closing the definition (Cancel, pill X, Save & close) forgets its password to open — it was never stored. */
+  /** Closing the definition (Cancel, pill X, Save & close) forgets its password to open and decrypted body — never stored. */
   override cleanupPage(lockOID?: number): void {
-    this.openPasswords.forget(this.theData?.Name ?? '');
+    const name = this.theData?.Name ?? '';
     super.cleanupPage(lockOID);
+    // After `pageCleanup` is set, so no later pill-state write can put the body back.
+    this.openPasswords.forget(name);
   }
 
   /** Escape leaves full screen (spec §9.27). */
@@ -690,7 +694,7 @@ export class DocumentDefinitionEditorComponent
       confirmed: this.confirmed(),
       formValues: this.theForm.getRawValue() as SurfacedReportFields,
       documentStyle: this.documentStyle(),
-      lastBody: this.lastBody,
+      lastBody: this.storedBody(),
       collectionWarned: this.collectionWarned,
       activePanel: this.activePanel(),
       fieldsOpen: this.fieldsOpen(),
@@ -941,11 +945,13 @@ export class DocumentDefinitionEditorComponent
     this.encryptionType = stored.encryptionType ?? null;
     this.clearBodyLock();
     if (stored.confirmed) {
+      // A decrypted body was kept in memory, not the pill; gone after a reload, so D2 re-opens it (password again).
+      const lastBody = this.encryptionType ? this.openPasswords.getBody(this.theData.Name ?? '') : stored.lastBody;
       if (stored.bodyLock) {
         // Restored locked, without prompting again — the overlay's "Enter password" retries.
         this.lockBody(stored.bodyLock);
-      } else if (stored.lastBody) {
-        this.queueBody(stored.lastBody);
+      } else if (lastBody) {
+        this.queueBody(lastBody);
       } else {
         this.editorService
           .body(this.theData.Name ?? '', this.documentStyle())
@@ -1116,6 +1122,20 @@ export class DocumentDefinitionEditorComponent
     }
   }
 
+  /**
+   * `lastBody` for the pill state. A password-encrypted template's decrypted body never goes to session storage: it is
+   * kept in memory beside its password instead (not after close — a late capture must not bring it back).
+   */
+  private storedBody(): string {
+    if (!this.encryptionType) {
+      return this.lastBody;
+    }
+    if (!this.pageCleanup) {
+      this.openPasswords.setBody(this.theData?.Name ?? '', this.lastBody);
+    }
+    return '';
+  }
+
   /** The body can't be shown: read-only, hidden behind the overlay, and no stale body is kept or captured. */
   private lockBody(kind: Exclude<BodyLock, ''>): void {
     this.bodyLock.set(kind);
@@ -1135,17 +1155,22 @@ export class DocumentDefinitionEditorComponent
   /** The overlay's "Enter password" — the password-to-open step again for a body left locked by Cancel. */
   async retryOpenPassword(): Promise<void> {
     const name = this.theData?.Name ?? '';
-    if (this.bodyLock() !== 'encrypted' || !name) {
+    if (this.bodyLock() !== 'encrypted' || !name || this.openingBody()) {
       return;
     }
-    const docxBase64 = await this.openEncryptedBody(name);
-    if (docxBase64 === null) {
-      return;
+    this.openingBody.set(true);
+    try {
+      const docxBase64 = await this.openEncryptedBody(name);
+      if (docxBase64 === null) {
+        return;
+      }
+      // Unlock first so the iframe opens the body editable (unless the definition itself is read-only).
+      this.clearBodyLock();
+      this.queueBody(docxBase64);
+      this.saveDataToSessionStorage();
+    } finally {
+      this.openingBody.set(false);
     }
-    // Unlock first so the iframe opens the body editable (unless the definition itself is read-only).
-    this.clearBodyLock();
-    this.queueBody(docxBase64);
-    this.saveDataToSessionStorage();
   }
 
   /** `rtd:open` — Page Layout tab removed for envelope / labels by the page (U-10). */
@@ -3137,7 +3162,9 @@ export class DocumentDefinitionEditorComponent
     const wasNew = !((this.theData?.OID ?? 0) > 0);
     const name = request.Document?.Report?.Name ?? '';
     if (request.EncryptionPassword !== undefined) {
-      // The server accepted it (it refuses a wrong one), so it opens the saved — or Save As — template.
+      // The server accepted it (it refuses a wrong one), so it opens the saved — or Save As — template; a Save As
+      // carries the in-memory body to the new name, as a rename does.
+      this.openPasswords.move(this.theData?.Name ?? '', name);
       this.openPasswords.set(name, request.EncryptionPassword);
     }
     // The landing's cached rows no longer match the server for a brand-new/duplicated document (a row the

@@ -247,6 +247,7 @@
                     <sympl-secondary-button
                       type="button"
                       text="Enter password"
+                      [attr.disabled]="openingBody() ? '' : null"
                       [attr.data-testid]="testIds.bodyLockedPassword"
                       (click)="retryOpenPassword()"
                     ></sympl-secondary-button>
