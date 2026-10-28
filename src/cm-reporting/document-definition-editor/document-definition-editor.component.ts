@@ -60,6 +60,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import {
+  DocumentBodyResult,
   DocumentGenerateRequest,
   DocumentSaveConflict,
   DocumentSaveRequest,
@@ -160,6 +161,7 @@ import { LabelOptionsModalComponent } from './components/label-options-modal/lab
 import { EnvelopeOptionsModalComponent } from './components/envelope-options-modal/envelope-options-modal.component';
 import { DEFAULT_LABEL, envelopeIndicator, envelopePageGeometry, labelIndicator, labelPageGeometry } from './services/document-geometry';
 import { DocumentDefinitionEditorService, DocumentExtras } from './services/document-definition-editor.service';
+import { DocumentOpenPasswordStore } from './services/document-open-password.store';
 import {
   COLLECTION_LISTING_REFUSAL,
   COLLECTION_WINFORMS_WARNING,
@@ -246,12 +248,24 @@ export interface DocumentDefinitionEditorPillState extends PillEntity {
    *  Name) — must survive a pill switch too, or the "A focus must be chosen for ..." error vanishes while
    *  the unresolved pick it is reporting on is still there. */
   functionLinksSubmitted?: boolean;
+  /** `Compatible` | `Strong` when the body is password-encrypted (the password itself is never stored). */
+  encryptionType?: string | null;
+  /** The body could not be shown (Cancel at the password to open, or unsupported encryption). */
+  bodyLock?: BodyLock;
 }
+
+/** Why the body is hidden: '' = shown; Cancel at the password to open; an encryption the server can't decrypt. */
+export type BodyLock = '' | 'encrypted' | 'unsupported';
 
 /** Legacy protection prompts (`ReporTrack.vb:7458-7485`, `:7435-7457`). */
 const UNPROTECT_PROMPT =
   'This document is protected. Modification is not allowed.\n\nRemove protection?\n\nIf you remove protection, you can reprotect the document using "Protect Document" from Word.';
 const SAVE_PASSWORD_PROMPT = 'This document is password protected.\n\nEnter Password:';
+/** Word's own prompt for an encrypted file (legacy opens the stored body in Word, `MWord.vb:2263`). */
+const OPEN_PASSWORD_PROMPT = 'Enter password to open file';
+const ENCRYPTED_BODY_MESSAGE = 'This template is password-encrypted. Enter its password to open it in the web editor.';
+const UNSUPPORTED_ENCRYPTION_MESSAGE =
+  'This template is encrypted with an older method that the web editor cannot open. Use the desktop application to edit it.';
 
 /**
  * ReporTrack Document Definition editor (17.18) — legacy `SQLReporting/ReporTrack.vb` in Word mode, function `RPTRK`.
@@ -287,6 +301,8 @@ export class DocumentDefinitionEditorComponent
   extends ModuleComponent<ReporTrackReport, DocumentDefinitionEditorPillState>
   implements OnInit, OnDestroy
 {
+  /** Each encrypted template's password to open, memory only (never pill/session storage). */
+  private openPasswords = inject(DocumentOpenPasswordStore);
   private editorService = inject(DocumentDefinitionEditorService);
   private reportEditorService = inject(ReportDefinitionEditorService);
   private reportingService = inject(ReportingService);
@@ -357,6 +373,18 @@ export class DocumentDefinitionEditorComponent
    * first, or it can race a just-switched pill's body and see the PREVIOUS pill's content.
    */
   private bodyOpenPromise: Promise<void> = Promise.resolve();
+  /**
+   * Set while the body is hidden (Cancel at the password to open / unsupported encryption): the definition is read-only
+   * and nothing may read the iframe, which can still hold the PREVIOUS pill's body.
+   */
+  readonly bodyLock = signal<BodyLock>('');
+  readonly bodyLockMessage = computed(() =>
+    this.bodyLock() === 'unsupported' ? UNSUPPORTED_ENCRYPTION_MESSAGE : this.bodyLock() ? ENCRYPTED_BODY_MESSAGE : ''
+  );
+  /** The overlay's "Enter password" attempt is in flight — one prompt / D2b loop at a time. */
+  readonly openingBody = signal(false);
+  /** `Compatible` | `Strong` for a password-encrypted body (D2b); null = plain. Its password and decrypted body live only in `openPasswords`. */
+  private encryptionType: string | null = null;
   /** U-7: the first `_COL` insert on an envelope / labels already warned. */
   private collectionWarned = false;
 
@@ -406,7 +434,8 @@ export class DocumentDefinitionEditorComponent
   readonly typeLabel = computed(() =>
     isDocumentStyle(this.documentStyle()) ? DOCUMENT_TYPE_LABEL[this.documentStyle() as DocumentStyle] : ''
   );
-  readonly outputDisabled = computed(() => !(this.confirmed() && this.hasSources()));
+  // A locked body is not the document's (see `bodyLock`), so nothing that reads the live body may run.
+  readonly outputDisabled = computed(() => !(this.confirmed() && this.hasSources()) || !!this.bodyLock());
   readonly functionCount = computed(() => this.functions().length);
 
   /**
@@ -606,6 +635,14 @@ export class DocumentDefinitionEditorComponent
     super.ngOnDestroy();
   }
 
+  /** Closing the definition (Cancel, pill X, Save & close) forgets its password to open and decrypted body — never stored. */
+  override cleanupPage(lockOID?: number): void {
+    const name = this.theData?.Name ?? '';
+    super.cleanupPage(lockOID);
+    // After `pageCleanup` is set, so no later pill-state write can put the body back.
+    this.openPasswords.forget(name);
+  }
+
   /** Escape leaves full screen (spec §9.27). */
   @HostListener('document:keydown.escape')
   onEscape(): void {
@@ -659,7 +696,7 @@ export class DocumentDefinitionEditorComponent
       confirmed: this.confirmed(),
       formValues: this.theForm.getRawValue() as SurfacedReportFields,
       documentStyle: this.documentStyle(),
-      lastBody: this.lastBody,
+      lastBody: this.storedBody(),
       collectionWarned: this.collectionWarned,
       activePanel: this.activePanel(),
       fieldsOpen: this.fieldsOpen(),
@@ -670,6 +707,8 @@ export class DocumentDefinitionEditorComponent
       scheduleSelectionSnapshot: this.pendingScheduleSelectionSnapshot,
       pendingFocusFunctions: this.pendingFocusFunctions(),
       functionLinksSubmitted: this.functionLinksSubmitted(),
+      encryptionType: this.encryptionType,
+      bodyLock: this.bodyLock(),
     };
   }
 
@@ -706,6 +745,8 @@ export class DocumentDefinitionEditorComponent
   private loadDocument(name: string, logAccess = true, onLoaded?: () => void): void {
     this.loading.set(true);
     this.loadFailed.set(false);
+    this.encryptionType = null;
+    this.clearBodyLock();
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.editorService
       .load(name)
@@ -734,25 +775,34 @@ export class DocumentDefinitionEditorComponent
                 this.keyFields = fields?.KeyFields ?? [];
                 this.defaultFields = fields?.DefaultFields ?? [];
                 this.applyDocument(loaded.Document, loaded.ConcurrencyToken);
-                this.queueBody(body?.DocxBase64 ?? '');
-                if (report.Message) {
-                  this.toastService.genericToast(report.Message, '', 'warning');
-                }
+                // An encrypted body asks for its password to open first (legacy: Word's prompt), then the usual tail;
+                // a plain body runs the tail synchronously, exactly as before.
+                const finish = (): void => {
+                  if (report.Message) {
+                    this.toastService.genericToast(report.Message, '', 'warning');
+                  }
 
-                // AB#1784864: Lock contention check - setInquiryMode forces read-only when LockID === 0
-                // and surfaces LockMessage modal with Cancel / Open as Read-Only buttons
-                this.setInquiryMode(report, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm,
-                  'Document Definition - Read-Only');
-                this.readOnly.set(this.isInquiryMode);
+                  // AB#1784864: Lock contention check - setInquiryMode forces read-only when LockID === 0
+                  // and surfaces LockMessage modal with Cancel / Open as Read-Only buttons
+                  this.setInquiryMode(report, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm,
+                    'Document Definition - Read-Only');
+                  this.readOnly.set(this.isInquiryMode || !!this.bodyLock());
 
-                if (logAccess && !this.AccessLogID) {
-                  // Entry log on open (`ReporTrack.vb:6086-6098`), once.
-                  this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+                  if (logAccess && !this.AccessLogID) {
+                    // Entry log on open (`ReporTrack.vb:6086-6098`), once.
+                    this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+                  }
+                  this.theForm.markAsPristine();
+                  this.theForm.markAsUntouched();
+                  this.saveDataToSessionStorage();
+                  onLoaded?.();
+                };
+                const opening = this.applyBody(report.Name ?? name, body);
+                if (opening) {
+                  void opening.then(finish);
+                } else {
+                  finish();
                 }
-                this.theForm.markAsPristine();
-                this.theForm.markAsUntouched();
-                this.saveDataToSessionStorage();
-                onLoaded?.();
               },
               error: (error: unknown) => {
                 this.finishLoading();
@@ -831,6 +881,8 @@ export class DocumentDefinitionEditorComponent
     this.theData = ensureItemIdentity(newDocumentSkeleton('', DocumentStyle.WordDocument), this.tempOidFactory);
     this.confirmed.set(false);
     this.isInquiryMode = false;
+    this.encryptionType = null;
+    this.bodyLock.set('');
     this.readOnly.set(false);
     // A brand-new document must never inherit a prior pill's "Confirm was clicked while invalid" state —
     // the pill component instance is reused (`initializePill`), so the flag and the control's own touched
@@ -892,14 +944,21 @@ export class DocumentDefinitionEditorComponent
       this.libraryCollections.set([]);
     }
 
+    this.encryptionType = stored.encryptionType ?? null;
+    this.clearBodyLock();
     if (stored.confirmed) {
-      if (stored.lastBody) {
-        this.queueBody(stored.lastBody);
+      // A decrypted body was kept in memory, not the pill; gone after a reload, so D2 re-opens it (password again).
+      const lastBody = this.encryptionType ? this.openPasswords.getBody(this.theData.Name ?? '') : stored.lastBody;
+      if (stored.bodyLock) {
+        // Restored locked, without prompting again — the overlay's "Enter password" retries.
+        this.lockBody(stored.bodyLock);
+      } else if (lastBody) {
+        this.queueBody(lastBody);
       } else {
         this.editorService
           .body(this.theData.Name ?? '', this.documentStyle())
           .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({ next: (body) => this.queueBody(body?.DocxBase64 ?? ''), error: () => undefined });
+          .subscribe({ next: (body) => void this.applyBody(this.theData.Name ?? '', body), error: () => undefined });
       }
     }
 
@@ -998,6 +1057,124 @@ export class DocumentDefinitionEditorComponent
     }
   }
 
+  /**
+   * A D2 body into the iframe. A password-encrypted one first needs its password to open — legacy opens the stored file
+   * in Word (`ReporTrack.vb:7053-7061` → `MWord.vb:2263`), which asks "Enter password to open file"; Cancel leaves the
+   * body hidden and the definition read-only. Returns null when nothing had to be asked (a plain body is queued at once).
+   */
+  private applyBody(name: string, body: DocumentBodyResult | null): Promise<void> | null {
+    if (body?.EncryptionUnsupported) {
+      this.lockBody('unsupported');
+      return null;
+    }
+    if (!body?.IsEncrypted) {
+      this.queueBody(body?.DocxBase64 ?? '');
+      return null;
+    }
+    return this.openEncryptedBody(name).then((docxBase64) => {
+      if (docxBase64 !== null) {
+        this.queueBody(docxBase64);
+      }
+    });
+  }
+
+  /**
+   * D2b loop, as legacy `GetProtectionPassword` (`MWord.vb:2379-2392`): the password this tab already used first, silently,
+   * then a prompt until it opens. Resolves the plain DOCX, or null after locking the body (Cancel / unsupported / error).
+   */
+  private async openEncryptedBody(name: string): Promise<string | null> {
+    let password = this.openPasswords.get(name);
+    let errorText = '';
+    for (;;) {
+      const asked = password === null;
+      if (asked) {
+        password = await this.askPassword('Password', `${OPEN_PASSWORD_PROMPT}\n${name}`, errorText);
+        if (password === null) {
+          this.lockBody('encrypted');
+          return null;
+        }
+      }
+      let result: DocumentBodyResult;
+      try {
+        result = await firstValueFrom(this.editorService.openBody(name, this.documentStyle(), password ?? ''));
+      } catch (error) {
+        this.toastService.ErrorToast('Unable to open the document body', DocumentDefinitionEditorComponent.serverText(error, ''));
+        this.lockBody('encrypted');
+        return null;
+      }
+      if (result?.EncryptionUnsupported) {
+        this.lockBody('unsupported');
+        return null;
+      }
+      if (result?.IsEncrypted && !result.DocxBase64) {
+        // Wrong (or empty) password. A silent retry of the remembered one re-prompts without an error, like legacy's first try.
+        this.openPasswords.forget(name);
+        errorText = asked ? 'Password is not correct.' : '';
+        password = null;
+        continue;
+      }
+      if (result?.IsEncrypted) {
+        this.openPasswords.set(name, password ?? '');
+        this.encryptionType = result.EncryptionType || 'Strong';
+      } else {
+        // Decrypted in legacy since D2 — a plain body from here on.
+        this.encryptionType = null;
+      }
+      return result?.DocxBase64 ?? '';
+    }
+  }
+
+  /**
+   * `lastBody` for the pill state. A password-encrypted template's decrypted body never goes to session storage: it is
+   * kept in memory beside its password instead (not after close — a late capture must not bring it back).
+   */
+  private storedBody(): string {
+    if (!this.encryptionType) {
+      return this.lastBody;
+    }
+    if (!this.pageCleanup) {
+      this.openPasswords.setBody(this.theData?.Name ?? '', this.lastBody);
+    }
+    return '';
+  }
+
+  /** The body can't be shown: read-only, hidden behind the overlay, and no stale body is kept or captured. */
+  private lockBody(kind: Exclude<BodyLock, ''>): void {
+    this.bodyLock.set(kind);
+    this.readOnly.set(true);
+    this.pendingBody = '';
+    this.lastBody = '';
+  }
+
+  /** A lock belongs to its own pill/document: drop it (and the read-only it forced) before another body opens. */
+  private clearBodyLock(): void {
+    if (this.bodyLock()) {
+      this.bodyLock.set('');
+      this.readOnly.set(this.isInquiryMode);
+    }
+  }
+
+  /** The overlay's "Enter password" — the password-to-open step again for a body left locked by Cancel. */
+  async retryOpenPassword(): Promise<void> {
+    const name = this.theData?.Name ?? '';
+    if (this.bodyLock() !== 'encrypted' || !name || this.openingBody()) {
+      return;
+    }
+    this.openingBody.set(true);
+    try {
+      const docxBase64 = await this.openEncryptedBody(name);
+      if (docxBase64 === null) {
+        return;
+      }
+      // Unlock first so the iframe opens the body editable (unless the definition itself is read-only).
+      this.clearBodyLock();
+      this.queueBody(docxBase64);
+      this.saveDataToSessionStorage();
+    } finally {
+      this.openingBody.set(false);
+    }
+  }
+
   /** `rtd:open` — Page Layout tab removed for envelope / labels by the page (U-10). */
   private async openPendingBody(): Promise<void> {
     if (!this.pendingBody || !this.bridge.ready()) {
@@ -1014,7 +1191,7 @@ export class DocumentDefinitionEditorComponent
   }
 
   private async captureBody(): Promise<void> {
-    if (!this.bridge.ready()) {
+    if (!this.bridge.ready() || this.bodyLock()) {
       return;
     }
     try {
@@ -1217,6 +1394,8 @@ export class DocumentDefinitionEditorComponent
           }
           // Rename is an immediate server write — the landing's cached rows are stale.
           this.reportingService.markReportDocumentListStale();
+          // D9 moved the body file, encryption and all, so the reload below opens it with the same password silently.
+          this.openPasswords.move(oldName, newName);
           this.updateIdentity(newName);
           this.reportingService.reportDocumentListDirty.set(true);
           const pendingDetails =
@@ -2846,6 +3025,18 @@ export class DocumentDefinitionEditorComponent
     if (!protectedReport) {
       return;
     }
+    // A password-encrypted body is re-encrypted by D3 with its password to open (legacy Word keeps it on save). The
+    // source name's password — for a Save As too; asked again only when this tab no longer has it (page reloaded).
+    let encryptionPassword: string | undefined;
+    if (this.encryptionType) {
+      const sourceName = this.theData?.Name ?? '';
+      const password =
+        this.openPasswords.get(sourceName) ?? (await this.askPassword('Password', `${OPEN_PASSWORD_PROMPT}\n${sourceName}`));
+      if (password === null) {
+        return;
+      }
+      encryptionPassword = password;
+    }
     let body: string;
     try {
       body = await this.currentBody();
@@ -2873,6 +3064,7 @@ export class DocumentDefinitionEditorComponent
       ConcurrencyToken: isSaveAs ? null : this.concurrencyToken,
       ConflictResolution: 'None',
       SaveAsFromOid: isSaveAs ? (this.theData.OID ?? 0) : 0,
+      ...(encryptionPassword !== undefined && { EncryptionPassword: encryptionPassword, EncryptionType: this.encryptionType }),
     };
     this.saving.set(true);
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -2971,6 +3163,12 @@ export class DocumentDefinitionEditorComponent
     // nothing the list displays).
     const wasNew = !((this.theData?.OID ?? 0) > 0);
     const name = request.Document?.Report?.Name ?? '';
+    if (request.EncryptionPassword !== undefined) {
+      // The server accepted it (it refuses a wrong one), so it opens the saved — or Save As — template; a Save As
+      // carries the in-memory body to the new name, as a rename does.
+      this.openPasswords.move(this.theData?.Name ?? '', name);
+      this.openPasswords.set(name, request.EncryptionPassword);
+    }
     // The landing's cached rows no longer match the server for a brand-new/duplicated document (a row the
     // list has never seen) or a Tracer edit (a list-visible column, AB#1779232). A plain in-place save of
     // data sources, fields, or formulas changes nothing the list displays, so it must NOT force a refetch

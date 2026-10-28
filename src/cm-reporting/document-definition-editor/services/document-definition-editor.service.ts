@@ -31,6 +31,11 @@ export class DocumentDefinitionEditorService {
     return this.reportingService.getDocumentBody(name, style);
   }
 
+  /** D2b — an encrypted body opened with its password to open. */
+  openBody(name: string, style: number, password: string): Observable<DocumentBodyResult> {
+    return this.reportingService.openEncryptedDocumentBody(name, style, password);
+  }
+
   wordFields(name: string): Observable<DocumentWordFieldsResult> {
     return this.reportingService.getDocumentWordFields(name);
   }

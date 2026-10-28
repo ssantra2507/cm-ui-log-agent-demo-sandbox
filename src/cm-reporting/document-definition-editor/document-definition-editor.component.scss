@@ -148,6 +148,15 @@
     flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
+    position: relative;
+  }
+
+  // Password-encrypted body not opened: hides the iframe (and any previous pill's body still in it).
+  .body-locked {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--alloy-alias-color-background-default);
   }
 
   // Empty state at the field navigator's width (field-navigator.component.scss :host).
