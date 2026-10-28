@@ -319,6 +319,7 @@ export class CommentComponent
     }
     if (this._value !== val) {
       this._value = val;
+      this.spellCheckFocusStudyValue();
       if (this._value !== this.initialValue || this.commentForm.dirty) {
         this.onChangeFn(val);
         this.changed.emit(val);
@@ -380,24 +381,12 @@ export class CommentComponent
     this.PatientOID = this.route.snapshot.paramMap.get('PatientOID');
     this.EpisodeOID = this.route.snapshot.paramMap.get('EpisodeOID');
     //For static comment section we need this on page load then rapid shell will be integrated with text area. otherwise static textarea will get issue.
-    // Focus study: every refresh re-checks every textbox on the page, so one per comment on load multiplies the
-    // spell-check API calls. Only comments that already have a value ask, and their requests share one refresh;
-    // empty ones are wired when first focused (onChanging).
+    // Focus study skips this: every refresh re-checks every textbox on the page, so one per comment on load
+    // multiplies the spell-check API calls. Its comments are wired by spellCheckFocusStudyValue / onChanging.
     this.subSink.sink = this.uiControlService.GenericUF.subscribe((skipForDeferedModule) => {
-      if (skipForDeferedModule) {
-        return;
-      }
-      if (!this._isFocusStudy) {
+      if (!skipForDeferedModule && !this._isFocusStudy) {
         Utilities.refreshKeyotiControls();
-        return;
       }
-      // writeValue can land after ngOnInit, so read the value on the next tick
-      this.subSink.sink = timer(0).subscribe(() => {
-        if (this.value && !this.spellCheckerInit) {
-          this.spellCheckerInit = true;
-          Utilities.requestKeyotiRefresh();
-        }
-      });
     });
     this.subSink.sink = this.commonProperties.commentTextArea
       .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
@@ -468,6 +457,21 @@ export class CommentComponent
     this.maximumCharacters(-1);
   }
 
+  /**
+   * Focus study: spell-check a comment that gets a value without being focused — the value it loads with, or
+   * one a rule/template fills in later. Enables spell check on it (an empty comment starts with nospell) and
+   * queues the shared refresh, so N comments filled together cost one refresh. One that is being typed into
+   * was already wired on focus by onChanging.
+   */
+  private spellCheckFocusStudyValue(): void {
+    if (!this._isFocusStudy || this.spellCheckerInit || this.isFocused || !this._value) {
+      return;
+    }
+    this.spellCheckerInit = true;
+    this.nospell = false;
+    Utilities.requestKeyotiRefresh();
+  }
+
   public onChanging() {
     if (this._isFocusStudy) {
       // Swap to the Keyoti iframe on focus (not on input, which flickers the caret), but only for an editable
@@ -477,6 +481,9 @@ export class CommentComponent
       }
       this.nospell = false;
       if (!this.spellCheckerInit) {
+        // This refresh also covers the prefilled comments a pending load-time request was for; letting that one
+        // fire too would rebuild the iframes while the interval below is placing focus/caret.
+        Utilities.cancelPendingKeyotiRefresh();
         Utilities.refreshKeyotiControls();
         this.spellCheckerInit = true;
         this._userClickedAway = false;
