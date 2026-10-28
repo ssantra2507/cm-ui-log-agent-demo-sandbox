@@ -20,5 +20,3 @@ export const WORKLIST_RULE_DEFINITION_ROUTES: Routes = [
       import('./landing/worklist-rule-definition-landing.component').then((c) => c.WorklistRuleDefinitionLandingComponent),
   },
 ];
-
-
