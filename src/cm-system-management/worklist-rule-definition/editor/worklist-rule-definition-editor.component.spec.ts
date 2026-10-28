@@ -401,6 +401,45 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
     });
   });
 
+  describe('dirty state of a new pill', () => {
+    const duplicateSource = { TypeOfRule: 'Worklist', Name: 'Falls' } as SmarTrackRules;
+
+    const open = (): void => {
+      create();
+      fixture.detectChanges();
+      component.theForm.markAsDirty();
+    };
+
+    it("opens the landing's Duplicate pristine until a name or title is entered", fakeAsync(() => {
+      stashWorklistRuleCopy(5, duplicateSource, { OID: 9, Name: 'Falls' });
+      open();
+      tick();
+      expect(c().duplicated()).toBeTrue();
+      expect(component.theForm.pristine).toBeTrue();
+      expect(TestBed.inject(OpenitemsService).setItemIsDirty).toHaveBeenCalledWith(3, false);
+    }));
+
+    it('keeps the Duplicate dirty when a name is typed before the reset', fakeAsync(() => {
+      stashWorklistRuleCopy(5, duplicateSource, { OID: 9, Name: 'Falls' });
+      open();
+      h('Name').setValue('Falls follow-up');
+      tick();
+      expect(c().duplicated()).toBeTrue();
+      expect(component.theForm.dirty).toBeTrue();
+    }));
+
+    it("keeps the empty state's Copy from dirty", fakeAsync(() => {
+      api.copyRule.and.returnValue(of(duplicateSource));
+      open();
+      tick();
+      c().onCopyFromSelected({ OID: 9, Name: 'Falls' });
+      tick();
+      expect(c().copied()).toBeTrue();
+      expect(c().duplicated()).toBeFalse();
+      expect(component.theForm.dirty).toBeTrue();
+    }));
+  });
+
   describe('pill restore: active tab', () => {
     const restore = (activeTab: string, submittedInvalid: boolean, invalidTabs: string[]): void => {
       init();

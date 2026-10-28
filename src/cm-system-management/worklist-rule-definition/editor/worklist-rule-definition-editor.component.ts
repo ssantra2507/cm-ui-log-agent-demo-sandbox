@@ -649,8 +649,8 @@ export class WorklistRuleDefinitionEditorComponent
       this.updateMyFooter({ description: this.pageTitle() });
     } else {
       this.applyRecord(null);
-      this.resetPristine();
     }
+    this.resetPristine();
   }
 
   override ngAfterViewInit(): void {
@@ -799,7 +799,7 @@ export class WorklistRuleDefinitionEditorComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         const typed = ['Name', 'Title'].some((name) => `${this.headerForm?.get(name)?.value ?? ''}`.trim() !== '');
-        if (typed || this.headerConfirmed() || this.copied() || !this.theForm) {
+        if (typed || this.headerConfirmed() || (this.copied() && !this.duplicated()) || !this.theForm) {
           return;
         }
         this.theForm.markAsPristine();

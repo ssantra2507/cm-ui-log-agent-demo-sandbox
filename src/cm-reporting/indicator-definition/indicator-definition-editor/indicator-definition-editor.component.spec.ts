@@ -543,8 +543,38 @@ describe('IndicatorDefinitionEditorComponent', () => {
       expect(c().ruleType()).toBe(SmarTrackRuleType.Rate);
       expect(h('Title').value).toBe('');
       expect(b('CopyFrom').value?.OID).toBe(3);
-      expect(component.theForm.dirty).toBeTrue();
       expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+    });
+
+    describe('a copy source handed over by nonce', () => {
+      const openCopy = (): void => {
+        sessionStorage.setItem(
+          'IndicatorDefinitionCopy|5',
+          JSON.stringify({ source: { TypeOfRule: SmarTrackRuleType.Rate, Name: 'Src' }, from: { OID: 3, Name: 'Src' } })
+        );
+        create('new-Count-5');
+        fixture.detectChanges();
+        component.theForm.markAsDirty();
+      };
+
+      it('opens pristine until a name or title is entered', fakeAsync(() => {
+        openCopy();
+        tick();
+        expect(c().copied()).toBeTrue();
+        expect(c().ruleType()).toBe(SmarTrackRuleType.Rate);
+        expect(component.theForm.pristine).toBeTrue();
+        expect(openItemsService.setItemIsDirty).toHaveBeenCalledWith(3, false);
+        flush();
+      }));
+
+      it('stays dirty when a name is typed before the reset', fakeAsync(() => {
+        openCopy();
+        h('Name').setValue('Typed');
+        tick();
+        expect(c().copied()).toBeTrue();
+        expect(component.theForm.dirty).toBeTrue();
+        flush();
+      }));
     });
 
     it('resets the untouched new form to pristine on the next tick', fakeAsync(() => {
