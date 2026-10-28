@@ -630,6 +630,8 @@ export class DocumentDefinitionEditorComponent
 
   override ngOnDestroy(): void {
     this.sidebarCommentService.setScheduleSidebarStatus(false);
+    // Own BsModalService instance (CmCoreModule forRoot) — logout's root hide() misses it (AB#1788120).
+    this.modalService.hide();
     super.ngOnDestroy();
   }
 
