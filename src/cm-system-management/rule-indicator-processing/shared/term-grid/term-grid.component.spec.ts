@@ -77,7 +77,7 @@ describe('RipTermGridComponent', () => {
     });
 
     it('controls() reflects the current rows and bumps on a push', () => {
-      // Starts empty: a non-empty rows() input would render a real cm-dictionarylocal per row on the
+      // Starts empty: a non-empty rows() input would render a real cm-dictionary per row on the
       // setUp() detectChanges() below, which this spec does not provide the deep DI for
       // (DictionaryService/AuthenticationService/etc.) — rows pushed afterwards are read only through
       // the signal, never re-rendered (OnPush, no further detectChanges() call), so they stay safe to push.
@@ -146,6 +146,32 @@ describe('RipTermGridComponent', () => {
       spyOn(component.details, 'emit');
       component.onDetails(row);
       expect(component.details.emit).toHaveBeenCalledWith(term(1, 'Rule One'));
+    });
+
+    // AB (user feedback): clearing the dictionary lookup used to leave "View details" clickable, opening
+    // the modal with no OID instead of just staying disabled.
+    it('does not emit when the term has been cleared back to blank', () => {
+      setUp(spec('none', 'rule'), buildTermArray(cv, 'none', []));
+      const row = buildTermRow(cv, 'none', { term: term(0, ''), start: '', end: '', monthsBack: '' });
+      spyOn(component.details, 'emit');
+      component.onDetails(row);
+      expect(component.details.emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('hasTerm', () => {
+    it('is true once a term with a real OID is picked', () => {
+      setUp(spec('none', 'rule'), buildTermArray(cv, 'none', []));
+      const row = buildTermRow(cv, 'none', { term: term(1, 'Rule One'), start: '', end: '', monthsBack: '' });
+      expect(component.hasTerm(row)).toBeTrue();
+    });
+
+    it('is false for a blank/zero-OID term, including null', () => {
+      setUp(spec('none', 'rule'), buildTermArray(cv, 'none', []));
+      const zeroOidRow = buildTermRow(cv, 'none', { term: term(0, ''), start: '', end: '', monthsBack: '' });
+      expect(component.hasTerm(zeroOidRow)).toBeFalse();
+      const nullTermRow = buildTermRow(cv, 'none', { term: null as never, start: '', end: '', monthsBack: '' });
+      expect(component.hasTerm(nullTermRow)).toBeFalse();
     });
   });
 

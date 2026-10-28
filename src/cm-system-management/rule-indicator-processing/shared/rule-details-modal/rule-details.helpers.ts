@@ -1,4 +1,5 @@
 import {
+  DictTerm,
   SmarTrackEmail,
   SmarTrackFollowupAttribute,
   SmarTrackMonitorType,
@@ -175,3 +176,35 @@ export const conditionRows = (conditions: SmarTrackRulesQualifyingConditions[] |
         values,
       };
     });
+
+/** One rendered Numerator/Denominator row (Rate indicators only). */
+export interface NumeratorDenominatorRow {
+  /** The `+`/`-` combining operator shown on every row after the first; `''` for the primary term —
+   * matches legacy's `grdNumerator`/`grdDenominator` column 0 (`IndicatorRuleDefn.vb`, `ColumnProperties`
+   * "+-" column), which is blank on row 1 and carries the sign on every "other var" row after it. */
+  operator: string;
+  name: string;
+}
+
+/**
+ * Builds the unified Numerator/Denominator row list: the primary term (no operator) followed by each
+ * "other var" with its own `+`/`-` operator. Shown only for `TypeOfRule = Rate` — legacy makes
+ * `grdNumerator`/`grdDenominator` visible only in that branch of the type switch and retitles the form
+ * "Indicator Definition - Rate" (`IndicatorRuleDefn.vb:4558-4578`); every other type never has these
+ * fields populated. A term-less "other var" row (picked in the grid but never completed) is skipped.
+ */
+export const numeratorDenominatorRows = (
+  primary: DictTerm | undefined,
+  otherVars: Array<{ term: DictTerm | undefined; operator: string | undefined }> | undefined
+): NumeratorDenominatorRow[] => {
+  const rows: NumeratorDenominatorRow[] = [];
+  if (primary?.Name) {
+    rows.push({ operator: '', name: primary.Name });
+  }
+  for (const v of otherVars ?? []) {
+    if (v.term?.Name) {
+      rows.push({ operator: v.operator ?? '', name: v.term.Name });
+    }
+  }
+  return rows;
+};

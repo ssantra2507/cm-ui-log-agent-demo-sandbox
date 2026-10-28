@@ -756,6 +756,14 @@ export enum DictionaryEnum {
   IndicatorToMonitor = 'IndicatorToMonitor',
   MonitorElapsedTimeMods = 'MonitorElapsedTimeMods',
   MonitorElapsedTimeVars = 'MonitorElapsedTimeVars',
+  // Rule & Indicator Processing (14.4/14.5) term-grid dictionaries (IndicatorProc.vb L3978-4090,
+  // L4178-4212) — session-scoped (need `lookupSet()`/`AllWLProcLUSet` first), already in the generated
+  // `Dictionary` union, promoted for the same reason as the entries above (`DictionaryEnum[name]` must
+  // resolve).
+  MonitorIndicatorRules = 'MonitorIndicatorRules',
+  WorklistRules = 'WorklistRules',
+  FocusRules = 'FocusRules',
+  PatientTrackingRules = 'PatientTrackingRules',
   HCMAssignMethByRulesFacilities = 'HCMAssignMethByRulesFacilities',
   CDIAssignMethByRulesFacilities = 'CDIAssignMethByRulesFacilities',
 

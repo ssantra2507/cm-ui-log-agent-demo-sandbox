@@ -50,6 +50,7 @@
             [readonly]="isInquiry"
             [typeahead]="networkUsers$"
             [typeaheadAsync]="true"
+            [typeaheadOptionField]="'Code'"
             [typeaheadOptionsLimit]="50"
             [typeaheadMinLength]="0"
             [typeaheadItemTemplate]="networkUserTemplate"
@@ -69,17 +70,16 @@
             (click)="clearNetworkId()"
             [attr.data-testid]="testIds.networkId + '-clear'"
           ></button>
+          } @if (noNetworkUserResult) {
+          <div class="network-id-no-results">No results found.</div>
           }
         </div>
         <ng-template #networkUserTemplate let-model="item" let-index="index">
-          <div class="d-flex justify-content-between align-items-center">
+          <div class="d-flex justify-content-between align-items-center network-user-option">
             <span class="fw-semibold">{{ model.Name }}</span>
-            <small class="text-muted ms-2">{{ model.Code }}</small>
+            <small class="text-muted ms-2 text-truncate" [title]="model.Code">{{ model.Code }}</small>
           </div>
         </ng-template>
-        @if (noNetworkUserResult) {
-        <div class="dropdown open bottom dropdown-menu text-center font-italic">No results found.</div>
-        }
         <!-- Reserved error space - keeps alignment when E-mail shows error -->
         @if (hasError(theForm.get('EMailAddress'))) {
         <div class="user-tab-reserved-error"></div>

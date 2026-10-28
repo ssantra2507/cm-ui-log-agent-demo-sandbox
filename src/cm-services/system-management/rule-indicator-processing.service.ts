@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { DictFilter, DictLookupResults, Dictionary, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { Observable, of, throwError } from 'rxjs';
 import { catchError, map, shareReplay, take } from 'rxjs/operators';
-import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
+import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import {
@@ -95,6 +95,40 @@ export const LOOKUP_SPECS: Readonly<Record<LookupKey, LookupSpec>> = {
   'delete.Focus.0': { dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingFocus', functionCode: MidasFunctions.STPW },
   'delete.PatientTracking.0': { dictionary: 'SmarTrackRules_136', filter: 'SmarTrackProcessingPatientTrack', functionCode: MidasFunctions.STPW },
   'delete.IndicatorBased.0': { dictionary: 'MonitorIndicatorRules', functionCode: MidasFunctions.STPW },
+};
+
+/**
+ * `cm-dictionary`'s `[dictionary]` Input takes a `DictionaryEnum` **key** (e.g. `'WorklistRules'`), not the
+ * raw `Dictionary` value `LOOKUP_SPECS` carries — for most entries these happen to read the same, but not
+ * for `SmarTrackRules_136`/`IndicatorProfiles_137` (key `SmarTrackRules`/`IndicatorProfiles`). Reverse
+ * lookup instead of a hand-written map, so this stays correct if either enum changes independently.
+ */
+export const dictionaryEnumKeyFor = (dictionary: Dictionary): string | null => {
+  const match = Object.entries(DictionaryEnum).find(([, value]) => value === dictionary);
+  return match ? match[0] : null;
+};
+
+/** What `cm-dictionary` needs to search the exact same dictionary `+ Add`'s lookup does (T0.8's term
+ * cell, user feedback — the two must return identical results for the same typed keyword). `null` only if
+ * a `LOOKUP_SPECS` entry's `dictionary` has no `DictionaryEnum` key at all (shouldn't happen for any
+ * current entry; see `dictionaryEnumKeyFor`). */
+export interface TermDictionaryBinding {
+  dictionaryKey: string;
+  filter?: DictFilter;
+  functionCode?: MidasFunctions;
+}
+
+export const termDictionaryBindingFor = (key: LookupKey): TermDictionaryBinding | null => {
+  const spec = LOOKUP_SPECS[key];
+  const dictionaryKey = dictionaryEnumKeyFor(spec.dictionary);
+  if (!dictionaryKey) {
+    return null;
+  }
+  return {
+    dictionaryKey,
+    ...(spec.filter ? { filter: spec.filter } : {}),
+    ...(spec.functionCode ? { functionCode: spec.functionCode } : {}),
+  };
 };
 
 /** Legacy run-flag literals (`SetNowTonight`, L4091; Modify forces LATER, L4949-4958). */

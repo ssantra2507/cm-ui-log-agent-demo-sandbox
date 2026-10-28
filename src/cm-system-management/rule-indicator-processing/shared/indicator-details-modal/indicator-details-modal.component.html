@@ -13,10 +13,12 @@
       <div class="indicator-details__label">Type</div>
       <div data-testid="indicator-details-type">{{ meta().type }}</div>
     </div>
-    <div>
-      <div class="indicator-details__label">Status</div>
-      <div data-testid="indicator-details-status">{{ meta().status }}</div>
-    </div>
+    @if (!isRate()) {
+      <div>
+        <div class="indicator-details__label">Status</div>
+        <div data-testid="indicator-details-status">{{ meta().status }}</div>
+      </div>
+    }
   </div>
 
   <div class="indicator-details__body">
@@ -41,15 +43,46 @@
           <div class="indicator-details__label">Monitor</div>
           <div class="indicator-details__label__value">{{ general().monitor }}</div>
         </div>
-        <div>
-          <div class="indicator-details__label">Sample Rate</div>
-          <div class="indicator-details__label__value">{{ general().sampleRate }}</div>
-        </div>
+        @if (isRate()) {
+          <div>
+            <div class="indicator-details__label">{{ general().sampleRateLabel }}</div>
+            <div class="indicator-details__label__value">{{ general().sampleRate }}</div>
+          </div>
+        }
         <div>
           <div class="indicator-details__label">Reference Date</div>
           <div class="indicator-details__label__value">{{ general().referenceDate }}</div>
         </div>
       </div>
+      @if (isRate()) {
+        <div>
+          <div class="indicator-details__label pb-1">Numerator</div>
+          <div class="d-flex flex-wrap align-items-center gap-2 pb-3" data-testid="indicator-details-numerator">
+            @for (row of numeratorRows(); track $index) {
+              @if (row.operator) {
+                <em class="text-subtle">{{ row.operator }}</em>
+              }
+              <span class="indicator-details__chip">{{ row.name }}</span>
+            } @empty {
+              <span class="text-subtle">{{ empty }}</span>
+            }
+          </div>
+        </div>
+        <div>
+          <div class="indicator-details__label pb-1">Denominator</div>
+          <div class="d-flex flex-wrap align-items-center gap-2 pb-3" data-testid="indicator-details-denominator">
+            @for (row of denominatorRows(); track $index) {
+              @if (row.operator) {
+                <em class="text-subtle">{{ row.operator }}</em>
+              }
+              <span class="indicator-details__chip">{{ row.name }}</span>
+            } @empty {
+              <span class="text-subtle">{{ empty }}</span>
+            }
+          </div>
+        </div>
+      }
+
 
       <div class="indicator-details__label pb-1">Conditions</div>
       @for (cond of conditions(); track $index) {
