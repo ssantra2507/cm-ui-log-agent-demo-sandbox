@@ -270,6 +270,12 @@ export class CommentComponent
     return this._secure;
   }
 
+  /** maxCharacters - set maximum number of characters to maxlen */
+  @Input()
+  public set maxCharacters(value: number) {
+    this.maxlen = (value != null && value > 0) ? value : 32500;
+  }
+
   /** Comment Rows */
   @Input() public commentRows = 2;
   /** Comments CSS */
@@ -951,7 +957,7 @@ export class CommentComponent
    * @returns: flag that indicates whether the box is visible
    */
   public maximumCharacters(index: number): number {
-    let startAmount = this.fieldDataType === BaseFieldTypes.WordProcessing ? 240 : 32500;
+    let startAmount = this.fieldDataType === BaseFieldTypes.WordProcessing ? 240 : this.maxlen;
     let currentLength = 0;
     this.textOverflow = false;
     const oldcommentref = this.commentForm?.get('OldComment') as FormArray;
@@ -1054,7 +1060,7 @@ export class CommentComponent
    */
 
   public onValueChange(index: number = 0): void {
-    let startAmount = 32500;
+    let startAmount = this.maxlen;
     if (this.commentForm?.get('NewComment')?.value === '') {
       this.valueChange = true;
     }

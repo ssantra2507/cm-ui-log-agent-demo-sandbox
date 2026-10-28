@@ -1,0 +1,143 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.required::before {
+  margin-left: 0 !important;
+}
+.margin_t_adjust_4 {
+  margin-top: 0.4rem;
+}
+.ipd-grid {
+  &__header {
+    gap: 0.5rem;
+  }
+
+  &__title {
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+  }
+
+  &__actions {
+    gap: 0.5rem;
+  }
+
+  &__row {
+    cursor: pointer;
+  }
+
+  &__handle-col {
+    width: 2rem;
+    text-align: center;
+  }
+
+  /*
+   * AB#1783028: `inline-flex` with no `justify-content` sizes the handle to its icon and leaves it at the
+   * cell's natural (left) edge — vertical-align on the td centers the row's cross-axis, but this box was
+   * never centered on its own horizontal axis within the 2rem column. `width: 100%` + `justify-content:
+   * center` centers the icon on both axes, independent of row height.
+   */
+  &__handle {
+    cursor: grab;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__skip-col {
+    width: 11rem;
+  }
+
+  /* AB#1783028: `text-align: right` pinned the remove button to the cell's right edge instead of centering
+   * it like every other column (handle-col included, now that it's centered too) — `center` matches. */
+  &__delete-col {
+    width: 4rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* Same flex-centering fix as `&__handle` above — `vertical-align: middle` on the td only centers
+   * sympl-icon-button's own margin box, not an internal top/bottom offset inside its shadow DOM. */
+  &__delete-wrap {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* AB#1783028: a remove action reads as destructive — same red token + selector shape as the existing
+   * `sympl-icon[name='si-x']` remove icon in scheduled-reports-sidebar.component.scss, applied unconditionally
+   * (not just on `:hover`) since this one has no separate "neutral" resting state in the design. */
+  &__delete-col sympl-icon[name='si-x'] {
+    color: var(--alloy-alias-color-text-danger, #dc3545);
+    cursor: pointer;
+  }
+
+  &__format-marker {
+    vertical-align: middle;
+    margin-right: 0.25rem;
+  }
+
+  &__indicator-cell,
+  &__label-cell {
+    min-width: 0;
+  }
+
+  &__indicator-cell {
+    cursor: pointer;
+  }
+
+  &__indicator-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__label-cell {
+    cursor: pointer;
+  }
+
+  &__label-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+}
+
+/* Table header band — the verified grid tokens (common-grid-pattern.md §1). */
+:host ::ng-deep .ipd-grid-table {
+  /*
+   * AB#1783028: caps the grid at a fixed height with its own internal scrollbar once indicators overflow
+   * it, instead of growing unbounded and handing the scrollbar up to the page. `.p-datatable-wrapper`
+   * already carries `overflow: auto` by default (PrimeNG's own base styles) — this only needs to bound its
+   * height. 316px = 19.75rem (316 / 16).
+   */
+  .p-datatable-wrapper {
+    max-height: 19.75rem;
+  }
+
+  .p-datatable-thead > tr > th {
+    background: var(--alloy-comp-color-table-background-light);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  }
+
+  .p-datatable-tbody > tr.p-highlight > td {
+    background-color: var(--alloy-alias-color-background-primary-subtle);
+  }
+
+  .p-datatable-tbody > tr > td {
+    vertical-align: middle;
+    padding: 0.5rem;
+  }
+
+  /*
+   * AB#1783028: the handle and delete icons never grow (unlike the indicator/skip-col cells, which can
+   * show an inline error line below the field) — top-aligning them against a row whose height is set by
+   * those taller siblings stranded them near the top instead of centered on the row.
+   */
+  .p-datatable-tbody > tr > td.ipd-grid__handle-col,
+  .p-datatable-tbody > tr > td.ipd-grid__delete-col {
+    vertical-align: middle;
+  }
+}

@@ -209,8 +209,12 @@
   <div class="container-fluid h-100" [hidden]="!clearscreen">
     <div class="row position-relative" [style.padding-top.px]="this.getBodyHeight() / 2.5">
       <div class="centered">
+        @if (systemUnavailable) {
+        Midas system is unavailable.
+        } @else {
         Opening Care Management App...
         <div class="spinner-border"></div>
+        }
       </div>
     </div>
   </div>

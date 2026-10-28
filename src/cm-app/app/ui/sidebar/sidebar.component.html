@@ -14,6 +14,7 @@
       showComments ||
       showDashboards ||
       showDocument ||
+      showMessageBoard || 
       showInterQual ||
       showAssignmentRules ||
       showFacilityAssignment ||
@@ -53,6 +54,7 @@
       showComments ||
       showDashboards ||
       showDocument ||
+      showMessageBoard ||
       showInterQual ||
       showAssignmentRules ||
       showFacilityAssignment ||
@@ -105,6 +107,7 @@
       showComments ||
       showDashboards ||
       showDocument ||
+      showMessageBoard || 
       showInterQual ||
       showAssignmentRules ||
       showFacilityAssignment ||
@@ -189,6 +192,7 @@
       showComments ||
       showDashboards ||
       showDocument ||
+      showMessageBoard || 
       showInterQual ||
       showAssignmentRules ||
       showFacilityAssignment ||
@@ -243,7 +247,7 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument &&
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showMessageBoard &&
   !showInterQual && !showReassignedReviews && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview) {
   <div class="sidenav-item mt-0">
     <div>
@@ -268,7 +272,7 @@
         <div>
           <div class="card-text">
             <div class="msg-subject">{{ BoardMessage?.Subject }}</div>
-            <div class="time-stamp">{{ BoardMessage?.ClientStartDate }} {{ BoardMessage?.ClientStartTime }}</div>
+            <div class="time-stamp">{{ BoardMessage?.ClientStartDate | date: 'MM/dd/yyyy' }} {{ BoardMessage?.ClientStartTime }}</div>
             <div class="msg-content mt-3 mb-3">{{ BoardMessage?.Message }}</div>
           </div>
         </div>
@@ -279,7 +283,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled() && !showDashboards && !showInterQual && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview) {
+  @if (checkRSSFeedEnabled() && !showDashboards && !showComments && !showDocument && !showMessageBoard && !showInterQual && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -416,6 +420,34 @@
           [extID]="documentDetails.extID"
           [discardCleanupFromUtility]="documentDetails.discardCleanup"
         ></cm-app-document-list>
+        }
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Message Board section-->
+  @if (showMessageBoard) {
+  <div class="messageboard-template-section">
+    <div id="side-bar-section" class="side-bar-wrapper">
+      <div class="messageboard-header d-flex align-items-center justify-content-between review-heading-border">
+        <div class="body-lg--bold mb-0 review-comments" [id]="'sidebarMessageBoard'">
+          {{ messageBoardDetails?.viewOnly ? 'View message' : (messageBoardDetails?.isCreateMode ? 'New message' : 'Edit message') }}
+        </div>
+        <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="onMessageBoardClose()">
+        </sympl-tertiary-button>
+      </div>
+      <div class="messageboard-content">
+        @if(messageBoardDetails){
+        <cm-app-message-board-entry-panel
+          [messageData]="messageBoardDetails.message"
+          [recipients]="messageBoardDetails.recipients"
+          [isCreateMode]="messageBoardDetails.isCreateMode"
+          [viewOnly]="messageBoardDetails.viewOnly ?? false"
+          (saved)="onMessageBoardSaved()"
+          (cancelled)="closeSideBar()"
+          (closeDeclined)="onMessageBoardCloseDeclined()"
+        ></cm-app-message-board-entry-panel>
         }
       </div>
     </div>

@@ -1,0 +1,361 @@
+<!--
+  Tab 5 — Outbound Interface Export. Legacy SystemManager/OutboundInterfaceExport.vb plus its modal
+  status dialog SystemManager/OutboundExportStatus.vb, function code OUTB.
+
+  Master-detail layout: left side shows interfaces table, right side shows a slide-out panel with export
+  form when an interface is selected via Edit button.
+-->
+<!-- AB#1770867: the app-wide loading convention for the interfaces-list load. The export flow's own
+     `isExporting`/`statusMessage` progress text is a separate, longer-running polling status and is
+     untouched. -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="outbound-interface-export-container">
+  <!-- Disclaimer row -->
+  <div class="row mb-3">
+    <div class="col-md-12">
+      <p class="text-muted mb-0">
+        Manually export interface data to a local directory for submission to regulatory bodies or external systems.
+      </p>
+    </div>
+  </div>
+
+  <!-- Search field -->
+  <div class="row mb-3">
+    <div class="col-md-4">
+      <label class="ControlLabel" for="outbound-export-search">Search interfaces</label>
+      <sympl-search-box
+        id="outbound-export-search"
+        placeholder="Search..."
+        [value]="searchFilter"
+        show-icon="true"
+        search-icon="Search"
+        (symplvalue)="searchFilter = $event.detail"
+        [attr.data-testid]="'outbound-export-search'"
+      ></sympl-search-box>
+    </div>
+  </div>
+
+  <!-- Interfaces table -->
+  <div class="row">
+    <div class="col-md-12">
+      <p-table
+        [value]="filteredInterfaces"
+        styleClass="p-datatable-sm"
+        [attr.data-testid]="'outbound-export-table'"
+        (onSort)="onSort($event)"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th pSortableColumn="Name">
+              Interface name
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Name',
+                'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th style="width: 120px" class="text-center">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-interface let-rowIndex="rowIndex">
+          <tr [attr.data-testid]="'outbound-export-row-' + rowIndex">
+            <td>{{ interface.Name }}</td>
+            <td class="text-center">
+              <sympl-tertiary-button
+                type="button"
+                size="sm"
+                text="Export"
+                (click)="openPanel(interface)"
+                [attr.data-testid]="'outbound-export-export-' + rowIndex"
+              ></sympl-tertiary-button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="2" class="text-center">
+              @if (isLoading) {
+                Loading interfaces...
+              } @else {
+                No interfaces available.
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</div>
+
+<!-- Side panel (slide-out drawer) -->
+@if (isPanelOpen) {
+  <div class="side-panel-overlay" (click)="closePanel()"></div>
+  <div class="side-panel" [attr.data-testid]="'outbound-export-panel'">
+    <div class="side-panel-header">
+      <div>
+        <h5 class="mb-0">{{ selectedInterface?.Name }}</h5>
+        <span class="text-muted">Code {{ selectedInterface?.Code }}</span>
+      </div>
+      <button type="button" class="btn-close" aria-label="Close" (click)="closePanel()"></button>
+    </div>
+
+    <div class="side-panel-body">
+      <form [formGroup]="theForm">
+        <!-- Last Date Exported (read-only) -->
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <div class="last-export-date" [attr.data-testid]="'outbound-export-last-date'">
+              <span class="last-export-label">Last date exported:</span> {{ theForm.get('LastExportedDate').value || '—' }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Output directory -->
+        <div class="row">
+          <div class="col-md-9">
+            <sympl-text-field
+              label="Output directory"
+              placeholder="Optional - click Browse to select a folder..."
+              formControlName="Directory"
+              [readOnly]="true"
+              [attr.data-testid]="'outbound-export-directory'"
+            ></sympl-text-field>
+          </div>
+          <div class="col-md-3 d-flex align-items-start pt-4">
+            <sympl-secondary-button
+              type="button"
+              text="Browse..."
+              class="w-100"
+              [disabled]="isExporting"
+              (click)="browseFolder()"
+              [attr.data-testid]="'outbound-export-browse-btn'"
+            ></sympl-secondary-button>
+          </div>
+        </div>
+        @if (directoryHelpText) {
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <p class="body-sm mb-0 text-muted" style="margin-top: 0.25rem;">
+              {{ directoryHelpText }}@if (showDownloadsLink) { (<span
+                class="text-primary"
+                style="cursor: pointer; text-decoration: underline;"
+                (click)="clearOutputDirectory()"
+                [attr.data-testid]="'outbound-export-clear-dir'"
+              >switch to Downloads</span>)}
+            </p>
+          </div>
+        </div>
+        }
+
+        <!-- Case Include Type (radio buttons) -->
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <label class="ControlLabel required mb-1">Case include type</label>
+            @for (type of includeTypes; track type.key) {
+              <div class="form-check mb-1">
+                <input
+                  class="form-check-input"
+                  type="radio"
+                  [id]="'include-type-' + type.key"
+                  [value]="type.key"
+                  [checked]="theForm.get('IncludeType').value === type.key"
+                  [disabled]="isExporting"
+                  (change)="onIncludeTypeChange({ detail: type.key })"
+                  [attr.data-testid]="'outbound-export-include-type-' + type.key"
+                />
+                <label class="form-check-label" [for]="'include-type-' + type.key">
+                  {{ type.text }}
+                </label>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Include Type 0 — Modified On or After -->
+        @if (showModifiedDate) {
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label class="ControlLabel required mb-2">Modified on or after</label>
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="form-icon-wrapper">
+                    <cm-date
+                      id="outboundExportModifiedDate"
+                      formControlName="DateOnOrAfter"
+                      [dpConfig]="modifiedDateConfig"
+                      [readonly]="isExporting"
+                      cmclass="form-icon-field"
+                      [attr.data-testid]="'outbound-export-modified-date'"
+                    ></cm-date>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Include Type 1 — Admit Date Range -->
+        @if (showAdmitDates) {
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label class="ControlLabel required mb-2">Admit date range</label>
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="form-icon-wrapper">
+                    <label class="form-label" for="outboundExportAdmitFrom">Start</label>
+                    <cm-date
+                      id="outboundExportAdmitFrom"
+                      formControlName="AdmitFromDate"
+                      [readonly]="isExporting"
+                      cmclass="form-icon-field"
+                      [attr.data-testid]="'outbound-export-admit-from'"
+                    ></cm-date>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-icon-wrapper">
+                    <label class="form-label" for="outboundExportAdmitThrough">End</label>
+                    <cm-date
+                      id="outboundExportAdmitThrough"
+                      formControlName="AdmitThroughDate"
+                      [dpConfig]="endDateConfig"
+                      [readonly]="isExporting"
+                      [currentDateError]="dateRangeError"
+                      [cmclass]="dateRangeError ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      [attr.data-testid]="'outbound-export-admit-through'"
+                    ></cm-date>
+                    @if (dateRangeError) {
+                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ dateRangeError }}</span>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Include Type 2 — Discharge Date Range -->
+        @if (showDischargeDates) {
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label class="ControlLabel required mb-2">Discharge date range</label>
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="form-icon-wrapper">
+                    <label class="form-label" for="outboundExportDischargeFrom">Start</label>
+                    <cm-date
+                      id="outboundExportDischargeFrom"
+                      formControlName="DischargeFromDate"
+                      [readonly]="isExporting"
+                      cmclass="form-icon-field"
+                      [attr.data-testid]="'outbound-export-discharge-from'"
+                    ></cm-date>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-icon-wrapper">
+                    <label class="form-label" for="outboundExportDischargeThrough">End</label>
+                    <cm-date
+                      id="outboundExportDischargeThrough"
+                      formControlName="DischargeThroughDate"
+                      [dpConfig]="endDateConfig"
+                      [readonly]="isExporting"
+                      [currentDateError]="dateRangeError"
+                      [cmclass]="dateRangeError ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      [attr.data-testid]="'outbound-export-discharge-through'"
+                    ></cm-date>
+                    @if (dateRangeError) {
+                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ dateRangeError }}</span>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Include All Dictionaries (HBO TRENDSTAR only) -->
+        @if (showIncludeAllDictionaries) {
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <sympl-check-box
+                label="Include All Dictionaries"
+                formControlName="IncludeAllDictionaries"
+                [disabled]="isExporting"
+                [attr.data-testid]="'outbound-export-include-all-dictionaries'"
+              ></sympl-check-box>
+            </div>
+          </div>
+        }
+
+        <!-- Export status (while running) -->
+        @if (isExporting) {
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <span class="export-status" [attr.data-testid]="'outbound-export-status'">{{ statusMessage }}</span>
+            </div>
+          </div>
+        }
+
+        <!-- Completion panel (after export finishes) -->
+        @if (exportedFiles.length) {
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <div class="export-result" [attr.data-testid]="'outbound-export-result'">
+                <div class="export-result-heading">The following files have been created in:</div>
+                <div
+                  class="export-result-directory text-ellipsis"
+                  [tooltip]="exportedDirectory"
+                  container="body"
+                  [adaptivePosition]="false"
+                  triggers="mouseenter:mouseleave"
+                  [attr.data-testid]="'outbound-export-result-directory'"
+                >
+                  {{ exportedDirectory || '—' }}
+                </div>
+                <ul class="export-result-files">
+                  @for (file of exportedFiles; track $index) {
+                    <li
+                      class="text-ellipsis"
+                      [tooltip]="file"
+                      container="body"
+                      [adaptivePosition]="false"
+                      triggers="mouseenter:mouseleave"
+                      [attr.data-testid]="'outbound-export-result-file-' + $index"
+                    >
+                      {{ file }}
+                    </li>
+                  }
+                </ul>
+                @if (usedBrowserDownloads) {
+                  <p class="body-sm text-muted mt-2 mb-0" style="font-style: italic;">
+                    (Browser may have appended numbers to avoid overwriting existing files)
+                  </p>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </form>
+    </div>
+
+    <!-- Side panel footer with action buttons -->
+    <div class="side-panel-footer">
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        [disabled]="isExporting"
+        (click)="closePanel()"
+        [attr.data-testid]="'outbound-export-cancel-btn'"
+      ></sympl-tertiary-button>
+      <sympl-primary-button
+        type="button"
+        text="Export"
+        [disabled]="!canExport"
+        (click)="exportData()"
+        [attr.data-testid]="'outbound-export-export-btn'"
+      ></sympl-primary-button>
+    </div>
+  </div>
+}

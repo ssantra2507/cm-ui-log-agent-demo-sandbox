@@ -1,0 +1,97 @@
+<div class="ipd-panel">
+  <div class="ipd-panel__header d-flex align-items-center">
+    <h3 class="ipd-panel__title mb-0">Display properties</h3>
+    <sympl-icon
+      class="ms-auto cursor-pointer"
+      role="button"
+      name="si-x"
+      size="sm"
+      aria-label="Close display properties"
+      (click)="onClose()"
+    ></sympl-icon>
+  </div>
+
+  <div class="ipd-panel__content" [formGroup]="form">
+    @if (isLabel()) {
+    <div class="pb-3 form-icon-wrapper">
+      <label for="ipdLabelText" class="col-form-label-span pb-1 required">Label text</label>
+      <cm-text
+        id="ipdLabelText"
+        formControlName="LabelText"
+        [maxlength]="80"
+        [readonly]="isInquiry"
+        (onblur)="onLabelTyped()"
+        (changed)="onLabelTyped()"
+        [cmclass]="showError('LabelText') ? 'form-icon-field-invalid' : 'form-icon-field'"
+      ></cm-text>
+      @if (form.get('LabelText')?.hasError('invalidCacheCharacters')) {
+      <span class="text-invalid pt-1">{{ ' Cannot contain ' + form.get('LabelText')?.errors?.['invalidCacheCharacters'] }}</span>
+      } @else if (form.get('LabelText')?.hasError('required')) {
+      <span class="text-invalid pt-1">Enter the label text.</span>
+      }
+    </div>
+    }
+
+    <div class="pb-3">
+      <label class="col-form-label-span pb-1 d-block">Text Color</label>
+      <div class="d-flex align-items-start ipd-color">
+        <input
+          type="color"
+          class="color-selector"
+          aria-label="Text Color"
+          [value]="previewColor()"
+          [disabled]="isInquiry"
+          (input)="onColorPicked($any($event.target).value)"
+        />
+        <div class="flex-grow-1 form-icon-wrapper">
+          <cm-text
+            formControlName="Color"
+            [maxlength]="7"
+            placeholder="#000000"
+            [readonly]="isInquiry"
+            (onblur)="onColorTyped()"
+            (changed)="onColorTyped()"
+            [cmclass]="showError('Color') ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if (showError('Color')) {
+          <span class="text-invalid pt-1">Must be a valid hex color (e.g. #FF0000).</span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="pb-3">
+      <label class="col-form-label-span pb-1 d-block">Font weight</label>
+      <sympl-radio-group
+        [options]="weightOptions"
+        inline="true"
+        [value]="weight()"
+        [disabled]="isInquiry"
+        (symplvalue)="onWeight($event)"
+      ></sympl-radio-group>
+    </div>
+
+    <div class="pb-3 form-icon-wrapper">
+      <label for="ipdFontSize" class="col-form-label-span pb-1 required">Font size (pt)</label>
+      <cm-text
+        id="ipdFontSize"
+        formControlName="FontSize"
+        [maxlength]="5"
+        [readonly]="isInquiry"
+        (onblur)="onSizeTyped()"
+        (changed)="onSizeTyped()"
+        [cmclass]="showError('FontSize') ? 'form-icon-field-invalid' : 'form-icon-field'"
+      ></cm-text>
+      @if (showError('FontSize')) {
+      <span class="text-invalid pt-1">Enter a size from {{ minSize }} to {{ maxSize }}.</span>
+      }
+    </div>
+
+    <div>
+      <label class="col-form-label-span pb-1 d-block">Preview</label>
+      <div class="ipd-preview">
+        <span [ngStyle]="previewStyle()">{{ previewText() || 'Sample text' }}</span>
+      </div>
+    </div>
+  </div>
+</div>

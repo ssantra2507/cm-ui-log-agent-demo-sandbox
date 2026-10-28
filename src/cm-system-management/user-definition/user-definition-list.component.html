@@ -1,0 +1,227 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<!--
+  User Definition list (landing page).
+
+  Layout follows the Message Boards pattern (message-board.component.html), not the bordered
+  `.form-background`/`alloybody` card shell display-jobs/files-and-interfaces use: the toolbar (search +
+  Create) sits directly on the page background, outside any bordered container, and only the grid itself
+  carries a border — via `.user-definition-list__grid`, not a wrapping card. `cm-form-header` still supplies
+  the page title/Help chrome.
+-->
+<div class="user-definition-list-page" [attr.data-testid]="testIds.root">
+  <div class="d-flex flex-column pt-4 user-definition-list-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+      <cm-form-header [title]="title" [showHelp]="true" helpDocumentKey="" (helpRequested)="onHelp()"></cm-form-header>
+
+      <div class="user-definition-list__toolbar d-flex align-items-center">
+        <!--
+          `aria-label` and NOT `label`: `sympl-search-box` has no `hideLabel` property (verified in
+          sympl-search-box.js — `[hideLabel]` is a dead binding), and any `label` value renders a
+          visible <sympl-label>. Since the design shows no label, the accessible name is supplied the
+          way the component actually supports it — its renderer falls back to the inherited
+          `aria-label` precisely when `label` is absent (:362). The previous markup had both a `label`
+          AND a sibling <label> element, which is why the screen read "Search by name or user
+          IDSearch users".
+
+          Width is capped in the .scss rather than by a Bootstrap column — the design's box is ~21rem,
+          not half the page.
+
+          `[value]="searchInput()"` keeps the input in sync with the restored pill state — without it,
+          switching pills back to this list re-set the `search`/`searchInput` signals from session storage
+          (see ngOnInit) but the web component never picked the value back up, since `sympl-search-box`
+          only reads `value` as a bound input, never from its own `symplvalue` output.
+
+          The icon is a static left-side button, not `show-icon="true"`: the component's own icon
+          (sympl-search-box.js :332-344) only ever renders trailing, after the input, with no
+          position option — matching CPMS (cpms-mapping.component.html), which places its own
+          `.fa-search` button over the input's left padding instead of using the component's icon.
+
+          Search is a committed action now, not instant-on-type: `onSearch` only tracks what is typed
+          (`searchInput`), and the server-side search (page 1) only runs from the Search button or Enter
+          — see the class doc's "Server-side paged" note for why.
+
+          `(search)`, not `(keydown.enter)`: the component's own `onKeyDownHandler` (sympl-search-box.js
+          :200-206) calls `event.stopPropagation()` on Enter before any host-level `keydown` listener
+          ever sees it, so a bound `(keydown.enter)` on the host silently never fires. `search` is the
+          output the component emits itself in that same handler.
+        -->
+        <div class="user-definition-list__search-wrapper">
+          <sympl-search-box
+            id="userSearch"
+            class="user-definition-list__search"
+            aria-label="Search by name or user ID"
+            placeholder="Search by name or user ID"
+            [value]="searchInput()"
+            (symplvalue)="onSearch($event)"
+            (search)="onSearchSubmit()"
+            (clear)="clearResults()"
+            [attr.data-testid]="testIds.search"
+          ></sympl-search-box>
+          <i class="si-search si-xs user-definition-list__search-icon" aria-hidden="true"></i>
+        </div>
+
+        <sympl-secondary-button
+          text="Search"
+          (click)="onSearchSubmit()"
+          [attr.data-testid]="testIds.searchButton"
+        ></sympl-secondary-button>
+
+        <!--
+          Clears the search box and reloads the default (unfiltered) page-1 list. A `sympl-tertiary-button`,
+          not a `.sympl-link` span — matches the Search button's own font-size/height/padding (same button
+          family, different variant) rather than a plain text link, per the Document List reference
+          (documentlist-utility.component.html's "Clear search" tertiary-button beside its Search button).
+        -->
+        <sympl-tertiary-button
+          text="Clear results"
+          (click)="clearResults()"
+          [attr.data-testid]="testIds.clearButton"
+        ></sympl-tertiary-button>
+
+        <sympl-primary-button
+          text="Create user"
+          icon="si-plus"
+          (click)="createUser()"
+          [attr.data-testid]="testIds.create"
+          class="ms-auto"
+        ></sympl-primary-button>
+      </div>
+
+      @if (loadFailed()) {
+      <sympl-message-bar
+        type="error"
+        message="The user list could not be loaded. Try again, or contact support."
+      ></sympl-message-bar>
+      }
+
+      <!-- Result count — updates on Search/Enter, not every keystroke. -->
+      <div class="user-definition-list__count" [attr.data-testid]="testIds.resultCount">
+        {{ filteredUsers().length }} {{ filteredUsers().length === 1 ? 'result' : 'results' }}
+      </div>
+
+      <!--
+        The grid wrapper is load-bearing, not cosmetic: `scrollHeight="flex"` resolves against a
+        definite-height ancestor, so without this bounded flex box the viewport computes to zero and
+        the table renders NOTHING — not even the header row — from a perfectly good payload. The
+        wrapper is where `scrollableGrid()` is @include-d (see the .scss), which is why the table
+        also needs its own scoping class alongside `p-datatable-sm`. It also carries the grid's own
+        border (see .scss), matching message-board.component.scss's `.message-board-table`.
+
+        No `[virtualScroll]` — `rows()` is one server-paged page, not the whole dictionary (see the class
+        doc), so CF-036's "small/bounded" case applies and virtual scroll would only add its own gotchas
+        for nothing.
+      -->
+      <div class="user-definition-list__grid">
+        <p-table
+          [value]="rows()"
+          [scrollable]="true"
+          scrollHeight="flex"
+          styleClass="p-datatable-sm user-definition-list-grid"
+          [attr.data-testid]="testIds.table"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <!--
+                Sort arrows are a plain icon floated to the column's trailing edge, driven by this
+                component's own sortField/sortOrder signals — never <p-sortIcon>, which renders
+                straight after the label instead of at the column end (common-components.md, p-table
+                convention). The design puts the caret right after the label; the repo convention wins
+                here, as a `Codebase standard` divergence.
+              -->
+              <th class="user-definition-list__sortable" (click)="onSort('Name')">
+                Name
+                <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField() !== 'Name',
+                    'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                    'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+                  }"
+                ></i>
+              </th>
+              <th class="user-definition-list__sortable" (click)="onSort('Code')">
+                User ID
+                <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField() !== 'Code',
+                    'si-arrow-up': sortField() === 'Code' && sortOrder() === 1,
+                    'si-arrow-down': sortField() === 'Code' && sortOrder() === -1
+                  }"
+                ></i>
+              </th>
+              <th class="user-definition-list__actions-col">Actions</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+            <tr
+              class="user-definition-list__row"
+              (click)="openUser(row.OID)"
+              [attr.data-testid]="testIds.row + '-' + rowIndex"
+            >
+              <!-- The name reads as the link, per the design; the whole row stays clickable. -->
+              <td [title]="row.Name" class="text-truncate">
+                <span class="user-definition-list__link">{{ row.Name }}</span>
+              </td>
+              <td [title]="row.Code">
+                @if (!row.Code || row.Code.trim() === '') {
+                <sympl-text-badge show-icon="false" text="Deactivated" badge-status="info"></sympl-text-badge>
+                } @else {
+                {{ row.Code }}
+                }
+              </td>
+              <td class="user-definition-list__actions-col">
+                <sympl-tertiary-button
+                  text="Duplicate"
+                  icon="si-copy-plus"
+                  (click)="duplicateUser(row.OID, $event)"
+                  [attr.data-testid]="testIds.duplicate + '-' + rowIndex"
+                ></sympl-tertiary-button>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="3" class="text-center">No users match your search.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <!--
+        Numbered pager — `<< < 1 2 3 … > >>`, confirmed with RPD as the replacement for the earlier
+        Prev/Next pair, matching Focus Study search (focus-search.component.html) and Role Maintenance
+        (role-maintenance.component.html). All pagination is now client-side after the bulk load.
+
+        Always rendered, even with a single page — matching Focus Study search, which never gates its
+        <sympl-paginator> behind a page-count check. `sympl-page-navigator` disables its own prev/next
+        chrome once pageCount is 1, so a single-page result shows the pager in its natural disabled state
+        instead of the section popping in once a second page of results appears.
+
+        `compact="false"` (the default): renders numbered page buttons (`1 2 3 … N`), not the
+        "page input + of N" textbox that `compact="true"` would show.
+
+        `|| 1` on total: with 0 results (empty search), flooring at 1 makes the paginator compute
+        `pageCount = 1` to match `current = 1`, so Next/Last correctly disable.
+      -->
+      <div
+        class="user-definition-list__pager d-flex"
+        [class.user-definition-list__pager--single-page]="totalPages() <= 1"
+        [attr.data-testid]="testIds.pager"
+      >
+        <sympl-paginator
+          [current]="currentPage()"
+          [pageSize]="pageSize"
+          [total]="filteredUsers().length || 1"
+          [compact]="false"
+          [showTotal]="false"
+          [showSizeChanger]="false"
+          (paginate)="onPageChange($event)"
+        ></sympl-paginator>
+      </div>
+    </div>
+  </div>
+</div>

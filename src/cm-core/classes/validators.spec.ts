@@ -242,6 +242,156 @@ describe('CMValidators', () => {
     });
   });
 
+  describe('startDateTimeNotAfterEndDateTimeValidator', () => {
+    const buildValidator = () =>
+      cmv.startDateTimeNotAfterEndDateTimeValidator('startDate', 'startTime', 'endDate', 'endTime', 'Range invalid');
+
+    const buildGroup = (startDate, startTime, endDate, endTime) =>
+      fb.group({ startDate, startTime, endDate, endTime });
+
+    it('should return error when end time is before start time on the same date', () => {
+      const form = buildGroup('01/01/2020', '2:00 PM', '01/01/2020', '1:00 PM');
+      expect(buildValidator()(form)).toEqual({ dateRangeInvalid: 'Range invalid' });
+    });
+
+    it('should return null when end time is after start time on the same date', () => {
+      const form = buildGroup('01/01/2020', '1:00 PM', '01/01/2020', '2:00 PM');
+      expect(buildValidator()(form)).toBeNull();
+    });
+
+    it('should return null when start and end date/time are identical', () => {
+      const form = buildGroup('01/01/2020', '1:00 PM', '01/01/2020', '1:00 PM');
+      expect(buildValidator()(form)).toBeNull();
+    });
+
+    it('should return error when end date is before start date regardless of times', () => {
+      const form = buildGroup('01/02/2020', '1:00 AM', '01/01/2020', '11:00 PM');
+      expect(buildValidator()(form)).toEqual({ dateRangeInvalid: 'Range invalid' });
+    });
+
+    it('should return null when end date is after start date even with an earlier time', () => {
+      const form = buildGroup('01/01/2020', '11:00 PM', '01/02/2020', '1:00 AM');
+      expect(buildValidator()(form)).toBeNull();
+    });
+
+    it('should compare Date instances as well as date strings', () => {
+      const form = buildGroup(new Date(2020, 0, 1), '2:00 PM', new Date(2020, 0, 1), '9:00 AM');
+      expect(buildValidator()(form)).toEqual({ dateRangeInvalid: 'Range invalid' });
+    });
+
+    it('should fall back to a date-only comparison when a time is missing', () => {
+      expect(buildValidator()(buildGroup('01/01/2020', null, '01/01/2020', null))).toBeNull();
+      expect(buildValidator()(buildGroup('01/02/2020', null, '01/01/2020', null))).toEqual({
+        dateRangeInvalid: 'Range invalid',
+      });
+    });
+
+    it('should fall back to a date-only comparison when a time is unparseable', () => {
+      const form = buildGroup('01/01/2020', 'not a time', '01/01/2020', '9:00 AM');
+      expect(buildValidator()(form)).toBeNull();
+    });
+
+    it('should return null when either date is missing or unparseable', () => {
+      expect(buildValidator()(buildGroup(null, '2:00 PM', '01/01/2020', '1:00 PM'))).toBeNull();
+      expect(buildValidator()(buildGroup('01/01/2020', '2:00 PM', null, '1:00 PM'))).toBeNull();
+      expect(buildValidator()(buildGroup('01/01/2020', '2:00 PM', 'garbage', '1:00 PM'))).toBeNull();
+    });
+
+    it('should use a default message when no label is supplied', () => {
+      const validator = cmv.startDateTimeNotAfterEndDateTimeValidator(
+        'startDate',
+        'startTime',
+        'endDate',
+        'endTime'
+      );
+      const form = buildGroup('01/01/2020', '2:00 PM', '01/01/2020', '1:00 PM');
+      expect(validator(form)).toEqual({ dateRangeInvalid: 'End date cannot be before start date.' });
+    });
+
+    describe('with allowToday', () => {
+      const buildTodayValidator = () =>
+        cmv.startDateTimeNotAfterEndDateTimeValidator('startDate', 'startTime', 'endDate', 'endTime', 'Range invalid', true);
+
+      const todayFormatted = (() => {
+        const d = new Date();
+        return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
+      })();
+
+      it('should flag startDatePast when start date is before today', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '01/01/2099', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.startDatePast).toContain('Date cannot be before');
+        expect(result.endDatePast).toBeUndefined();
+      });
+
+      it('should flag endDatePast when end date is before today', () => {
+        const form = buildGroup('01/01/2099', '8:00 AM', '01/01/2020', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.endDatePast).toContain('Date cannot be before');
+        expect(result.startDatePast).toBeUndefined();
+      });
+
+      it('should flag both dates when both are before today', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '06/01/2020', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.startDatePast).toContain('Date cannot be before');
+        expect(result.endDatePast).toContain('Date cannot be before');
+      });
+
+      it('should not flag dates when both are today', () => {
+        // 11:59 PM so the end-time-in-the-past check can't fire whatever time of day the suite runs at
+        const form = buildGroup(todayFormatted, '12:00 AM', todayFormatted, '11:59 PM');
+        expect(buildTodayValidator()(form)).toBeNull();
+      });
+
+      it('should flag endTimePast when the end time has already passed today', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2099, 5, 15, 15, 0, 0));
+        try {
+          const form = buildGroup('06/15/2099', '7:00 AM', '06/15/2099', '8:00 AM');
+          const result = buildTodayValidator()(form);
+          expect(result.endTimePast).toBe('Time cannot be before 3:00 PM');
+          expect(result.endDatePast).toBeUndefined();
+        } finally {
+          jasmine.clock().uninstall();
+        }
+      });
+
+      it('should not flag endTimePast when the end date is past - the date error already says it', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '01/01/2020', '9:00 AM');
+        const result = buildTodayValidator()(form);
+        expect(result.endDatePast).toContain('Date cannot be before');
+        expect(result.endTimePast).toBeUndefined();
+      });
+
+      it('should not flag endTimePast while the end time is empty', () => {
+        const form = buildGroup(todayFormatted, '12:00 AM', todayFormatted, '');
+        expect(buildTodayValidator()(form)?.endTimePast).toBeUndefined();
+      });
+
+      it('should return both endDatePast and dateRangeInvalid when end is past and before start', () => {
+        const form = buildGroup('01/01/2099', '8:00 AM', '01/01/2020', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.endDatePast).toBeDefined();
+        expect(result.dateRangeInvalid).toBe('Range invalid');
+      });
+
+      it('should still flag dateRangeInvalid when dates are future but end is before start', () => {
+        const form = buildGroup('06/01/2099', '8:00 AM', '01/01/2099', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.dateRangeInvalid).toBe('Range invalid');
+        expect(result.startDatePast).toBeUndefined();
+        expect(result.endDatePast).toBeUndefined();
+      });
+
+      it('should include formatted today date in the error message', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '01/01/2099', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.startDatePast).toBe(`Date cannot be before ${todayFormatted}`);
+      });
+    });
+  });
+
   describe('convertToMinutes', () => {
     it('should convert AM time', () => {
       expect(cmv.convertToMinutes('8:30 AM')).toEqual(510);
@@ -453,6 +603,7 @@ describe('CMValidators', () => {
       // The result depends on exact timing, so just verify it doesn't throw
       expect(result === null || result.pastDate === true).toBeTrue();
     });
+
   });
 
   describe('monthYearValidator', () => {
@@ -473,6 +624,45 @@ describe('CMValidators', () => {
       expect(validator(null)).toBeNull();
       expect(validator(new UntypedFormControl(null))).toBeNull();
       expect(validator(new UntypedFormControl(''))).toBeNull();
+    });
+
+    // AB#1787288: the format regex now accepts any 4-digit year (not just 19xx/20xx) — a legacy-valid
+    // year outside that old window must pass as long as it's within [1800, 2700).
+    it('should accept 4-digit years outside the old 19xx/20xx-only regex window', () => {
+      const validator = cmv.monthYearValidator();
+      expect(validator(new UntypedFormControl('01/1850'))).toBeNull();
+      expect(validator(new UntypedFormControl('01/2200'))).toBeNull();
+    });
+
+    // AB#1787288: the 2-digit shorthand year (adjusted via yearAdjust) must still resolve inside range.
+    it('should accept the 2-digit shorthand year', () => {
+      const validator = cmv.monthYearValidator();
+      expect(validator(new UntypedFormControl('01/26'))).toBeNull();
+    });
+
+    it('should accept the legacy lower boundary year 1800', () => {
+      const validator = cmv.monthYearValidator();
+      expect(validator(new UntypedFormControl('01/1800'))).toBeNull();
+    });
+
+    it('should accept the legacy upper boundary year 2699', () => {
+      const validator = cmv.monthYearValidator();
+      expect(validator(new UntypedFormControl('12/2699'))).toBeNull();
+    });
+
+    // AB#1787288: year >= 2700 is a distinct, specific error from a plain format failure.
+    it('should return yearTooHigh for year >= 2700', () => {
+      const validator = cmv.monthYearValidator();
+      expect(validator(new UntypedFormControl('01/2700'))).toEqual({ yearTooHigh: true });
+      expect(validator(new UntypedFormControl('01/3345'))).toEqual({ yearTooHigh: true });
+    });
+
+    // AB#1787288: year < 1800 carries both the existing generic key and the new yearTooLow flag,
+    // distinguishing it from a plain unparseable format failure.
+    it('should return invalidMonthYear with yearTooLow for year < 1800', () => {
+      const validator = cmv.monthYearValidator();
+      expect(validator(new UntypedFormControl('01/1799'))).toEqual({ invalidMonthYear: true, yearTooLow: true });
+      expect(validator(new UntypedFormControl('01/1123'))).toEqual({ invalidMonthYear: true, yearTooLow: true });
     });
   });
 
@@ -571,9 +761,34 @@ describe('CMValidators', () => {
       expect(validator(new UntypedFormControl(undefined))).toBeNull();
     });
 
-    it('should return dateSyntax for year < 1800', () => {
+    // AB#1787288: a year < 1800 now also carries the additive `yearTooLow` flag alongside the
+    // pre-existing `dateSyntax` key (never replacing it — see validators.ts:684-687).
+    it('should return dateSyntax and yearTooLow for year < 1800', () => {
       const validator = cmv.dateSyntaxValidator();
-      expect(validator(new UntypedFormControl('01/01/1700'))).toEqual({ dateSyntax: true });
+      expect(validator(new UntypedFormControl('01/01/1700'))).toEqual({
+        dateSyntax: true,
+        yearTooLow: true,
+        fieldDisplayName: undefined,
+      });
+    });
+
+    it('should include fieldDisplayName alongside yearTooLow when provided', () => {
+      const validator = cmv.dateSyntaxValidator('Start Date');
+      expect(validator(new UntypedFormControl('01/01/1700'))).toEqual({
+        dateSyntax: true,
+        yearTooLow: true,
+        fieldDisplayName: 'Start Date',
+      });
+    });
+
+    it('should accept the legacy lower boundary year 1800', () => {
+      const validator = cmv.dateSyntaxValidator();
+      expect(validator(new UntypedFormControl('01/01/1800'))).toBeNull();
+    });
+
+    it('should accept the legacy upper boundary year 2699', () => {
+      const validator = cmv.dateSyntaxValidator();
+      expect(validator(new UntypedFormControl('12/31/2699'))).toBeNull();
     });
 
     it('should handle various separators', () => {
@@ -826,13 +1041,105 @@ describe('CMValidators', () => {
       expect(validator(new UntypedFormControl('Smith,John'))).toBeNull();
     });
 
+    it('should return null for a name with multiple commas', () => {
+      // Legacy allows multiple commas - carried over to Angular (validators.ts comment).
+      const validator = cmv.nameValidator();
+      expect(validator(new UntypedFormControl('Smith,John,Jr'))).toBeNull();
+    });
+
     it('should return error for invalid name', () => {
       const validator = cmv.nameValidator();
       expect(validator(new UntypedFormControl('Smith John'))).toEqual({ invalidName: true });
     });
 
+    it('should return null for a name starting with a digit/symbol, as long as a comma is present and non-whitespace follows', () => {
+      // Loosened from the strict legacy letter-start rule (now `nameFirstLastValidator`) to allow
+      // for any non-Cache-invalid characters, e.g. role/context names like this one.
+      const validator = cmv.nameValidator();
+      expect(
+        validator(new UntypedFormControl('1QBIO 10-4,CCLAIMS VERIFIER 2006_SYSMGR - PASSWORDS QCS'))
+      ).toBeNull();
+    });
+
+    it('should return null when the character after the comma is not a letter', () => {
+      const validator = cmv.nameValidator();
+      expect(validator(new UntypedFormControl('Smith,123'))).toBeNull();
+    });
+
+    it('should return error when there is no non-whitespace character before the comma', () => {
+      const validator = cmv.nameValidator();
+      expect(validator(new UntypedFormControl(',John'))).toEqual({ invalidName: true });
+    });
+
+    it('should return error when the part after the comma is only whitespace', () => {
+      const validator = cmv.nameValidator();
+      expect(validator(new UntypedFormControl('Smith,   '))).toEqual({ invalidName: true });
+    });
+
     it('should return null for null/empty/no control', () => {
       const validator = cmv.nameValidator();
+      expect(validator(null)).toBeNull();
+      expect(validator(new UntypedFormControl(null))).toBeNull();
+      expect(validator(new UntypedFormControl(''))).toBeNull();
+    });
+  });
+
+  describe('nameFirstLastValidator', () => {
+    it('should return null for valid name', () => {
+      const validator = cmv.nameFirstLastValidator();
+      expect(validator(new UntypedFormControl('Smith,John'))).toBeNull();
+    });
+
+    it('should return null for a name with multiple commas', () => {
+      // Legacy allows multiple commas - carried over to Angular (validators.ts comment).
+      const validator = cmv.nameFirstLastValidator();
+      expect(validator(new UntypedFormControl('Smith,John,Jr'))).toBeNull();
+    });
+
+    it('should return error for invalid name', () => {
+      const validator = cmv.nameFirstLastValidator();
+      expect(validator(new UntypedFormControl('Smith John'))).toEqual({ invalidName: true });
+    });
+
+    it('should return error when the name does not start with a letter, even with a comma present', () => {
+      // AB#1771161: ControlFunctions/validate.vb:192 requires `^[A-Za-z].*,[A-Za-z].*$` - a leading
+      // digit/symbol must fail even though a comma is present and non-whitespace follows it.
+      const validator = cmv.nameFirstLastValidator();
+      expect(
+        validator(new UntypedFormControl('1QBIO 10-4,CCLAIMS VERIFIER 2006_SYSMGR - PASSWORDS QCS'))
+      ).toEqual({ invalidName: true });
+    });
+
+    it('should return error when the character after the comma is not a letter', () => {
+      const validator = cmv.nameFirstLastValidator();
+      expect(validator(new UntypedFormControl('Smith,123'))).toEqual({ invalidName: true });
+    });
+
+    it('should return null for null/empty/no control', () => {
+      const validator = cmv.nameFirstLastValidator();
+      expect(validator(null)).toBeNull();
+      expect(validator(new UntypedFormControl(null))).toBeNull();
+      expect(validator(new UntypedFormControl(''))).toBeNull();
+    });
+  });
+
+  describe('noCommaValidator', () => {
+    it('should return null for a name with no comma', () => {
+      // AB#1771166: ControlFunctions/validate.vb:208-227 (ValidateField.RoleName()) - Role names
+      // may never contain a comma, unlike User names which require one.
+      const validator = cmv.noCommaValidator();
+      expect(validator(new UntypedFormControl('AKD TEST'))).toBeNull();
+    });
+
+    it('should return commaNotAllowed error when the value contains a comma', () => {
+      const validator = cmv.noCommaValidator();
+      expect(
+        validator(new UntypedFormControl('1Qbio 10-1,1Claims Verifier 2006_Sysmgr - Passwords Qcs'))
+      ).toEqual({ commaNotAllowed: true });
+    });
+
+    it('should return null for null/empty/no control', () => {
+      const validator = cmv.noCommaValidator();
       expect(validator(null)).toBeNull();
       expect(validator(new UntypedFormControl(null))).toBeNull();
       expect(validator(new UntypedFormControl(''))).toBeNull();
@@ -1698,11 +2005,12 @@ describe('CMValidators', () => {
       expect(result).toEqual({ dateSyntax: true });
     });
 
-    it('should return dateSyntax for year < 1800', () => {
+    // AB#1787288: updated to match the additive yearTooLow flag (validators.ts:684-687).
+    it('should return dateSyntax and yearTooLow for year < 1800', () => {
       const validator = cmv.dateSyntaxValidator();
       const ctrl = new UntypedFormControl('01/01/1799');
       const result = validator(ctrl);
-      expect(result).toEqual({ dateSyntax: true });
+      expect(result).toEqual({ dateSyntax: true, yearTooLow: true, fieldDisplayName: undefined });
     });
 
     it('should handle leap year feb 29', () => {
@@ -2512,6 +2820,104 @@ describe('CMValidators', () => {
         fb.group({ type: { Name: 'Other' } }),
       ]);
       expect(validator(fa)).toBeNull();
+    });
+  });
+
+  describe('encounterTypesValidator', () => {
+    it('should return null when value is blank (auto-fill happens elsewhere, not an error)', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null when value is whitespace only', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('   ');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null when value is null', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl(null);
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null for a single valid code', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null for multiple valid codes separated by commas', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I,O,E');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null for valid codes with surrounding whitespace', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl(' I , O , E ');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should be case-insensitive when matching against the valid codes', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('i,o,e');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return an error when an entered code is not in the valid list', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes).toBeDefined();
+    });
+
+    it('should return an error when one of several entered codes is invalid', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I,X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes).toBeDefined();
+    });
+
+    it('should return an error for a trailing comma producing an empty token', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I,');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes).toBeDefined();
+    });
+
+    it('should build a message listing all valid codes with "or" before the last one', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes.message).toBe('Enter I, O, E, S, or P separated by commas.');
+    });
+
+    it('should build a single-code message when only one valid code is configured', () => {
+      const validator = cmv.encounterTypesValidator('I');
+      const ctrl = new UntypedFormControl('X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes.message).toBe('Enter I separated by commas.');
+    });
+
+    it('should restrict to a report-specific valid set different from the default I,O,E,S,P', () => {
+      const validator = cmv.encounterTypesValidator('I,O');
+      const validCtrl = new UntypedFormControl('I,O');
+      const invalidCtrl = new UntypedFormControl('E');
+      expect(validator(validCtrl)).toBeNull();
+      expect(validator(invalidCtrl)?.encounterTypes).toBeDefined();
+    });
+
+    it('should handle an empty validCsv by invalidating any non-blank entry', () => {
+      const validator = cmv.encounterTypesValidator('');
+      const ctrl = new UntypedFormControl('I');
+      expect(validator(ctrl)?.encounterTypes).toBeDefined();
+    });
+
+    it('should return null when control is null or undefined', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      expect(validator(null as unknown as AbstractControl)).toBeNull();
     });
   });
 });

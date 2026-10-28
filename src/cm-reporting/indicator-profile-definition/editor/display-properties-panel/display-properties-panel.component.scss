@@ -1,0 +1,66 @@
+@use 'src/cm-app/commonmixins' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--alloy-alias-color-background-light, #ffffff);
+}
+
+.ipd-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+
+  &__header {
+    flex: 0 0 auto;
+    padding: 1rem;
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  &__title {
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+  }
+
+  &__content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1rem;
+  }
+}
+
+.ipd-color {
+  gap: 0.5rem;
+}
+
+/*
+ * The global `label { padding-top: .5rem }` (cm-core/styles/controls.scss) also hits Alloy's radio labels,
+ * pushing the option text below its circle (same fix as nhsn-recomputation.component.scss).
+ */
+:host ::ng-deep sympl-radio-group .sympl-radio {
+  align-items: center;
+}
+
+:host ::ng-deep sympl-radio-group .sympl-radio__label {
+  padding-top: 0;
+}
+
+/* Same shape as edit-title-modal.component.scss's `.color-selector` — the in-app colour-input precedent. */
+.color-selector {
+  height: 34px;
+  width: 3rem;
+  padding: 4px;
+  border: 1px solid var(--alloy-alias-color-border-default);
+  flex: 0 0 auto;
+}
+
+.ipd-preview {
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 2px;
+  overflow: hidden;
+}

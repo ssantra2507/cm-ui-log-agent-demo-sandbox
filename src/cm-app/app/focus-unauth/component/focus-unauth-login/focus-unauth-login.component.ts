@@ -92,6 +92,11 @@ export class FocusUnauthLoginComponent extends LoginComponent implements OnInit 
 
   /** on init */
   ngOnInit() {
+    this.checkSystemStatus();
+  }
+
+  /** Focus (Unauthenticated) login flow, run only once the namespace lock-out gate confirms Midas is available. */
+  protected onSystemAvailable(): void {
     this.authenticationService.timedOut = false;
     this.authenticationService.unauthorizedCall = false;
     this.authenticationService.sessionExpired = false;

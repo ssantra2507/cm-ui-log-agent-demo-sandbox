@@ -1,4 +1,4 @@
-<ng-template #secureCommentTemplate>
+  <ng-template #secureCommentTemplate>
   <div class="w-100 d-flex justify-content-center">Secure Comment.</div>
   Comments will not be editable once the form is saved
 </ng-template>
@@ -79,12 +79,12 @@
             <span class="text-invalid pt-1 error--spl-char">{{
               ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
             }}</span>
-            } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
+            } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : this.maxlen <
             item?.get('CommentText')?.value?.length) {
             <span class="text-invalid pt-1 error--char-limit">
               Total
               {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
-              length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
+              length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : this.maxlen }}.</span
             >
             }
 
@@ -189,13 +189,12 @@
           <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{
             ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
           }}</span>
-          }
-          @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
+          } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : this.maxlen <
           commentForm?.get('NewComment')?.value?.length) {
           <span class="text-invalid pt-1 error--char-limit">
             Total
             {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
-            length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
+            length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : this.maxlen }}.</span
           >
           } @if (showCounter  && !documentList) {
           <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">

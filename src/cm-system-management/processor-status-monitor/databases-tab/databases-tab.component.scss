@@ -1,0 +1,50 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/*
+  Vertical scroll ownership, mirroring JobsTabComponent (display-jobs/jobs-tab.component.ts/.scss): a
+  pure-CSS flex chain, no runtime height measurement. `height: 100%` resolves because
+  processor-status-monitor.component.scss extends the same chain into the Alloy `.sympl-tab--selected`
+  wrapper this component is projected into (that wrapper is otherwise a plain `display: block` box with
+  no height of its own).
+*/
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.psm-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+
+  &__grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+// Base scrollable grid layout (flex/height chain for scrollHeight="flex"). No virtual scroll, so
+// scrollableGrid, not virtualScrollGrid.
+.psm-tab__grid {
+  @include scrollableGrid('psm-grid');
+}
+
+// Clickable column headers drive a server-side re-sort (not PrimeNG's client sort).
+// Icon positioning is `float-end` in the template, matching the jobs-tab convention — no extra rule
+// needed here, same as that component's own scss.
+.psm-sortable {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}

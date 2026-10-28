@@ -73,6 +73,7 @@ describe('LoginComponent', () => {
   const mockApiAuthService = {
     getSamlResult: jasmine.createSpy('getSamlResult').and.returnValue(of({ payload: btoa('{}') })),
     validateSSOUser: jasmine.createSpy('validateSSOUser').and.returnValue(of('Valid')),
+    getSystemStatus: jasmine.createSpy('getSystemStatus').and.returnValue(of(false)),
   };
 
   const mockMfaFlowService = {
@@ -142,6 +143,7 @@ describe('LoginComponent', () => {
     mockApiAuthService.getSamlResult.calls.reset();
     mockApiAuthService.validateSSOUser.calls.reset();
     mockApiAuthService.validateSSOUser.and.returnValue(of('Valid'));
+    mockApiAuthService.getSystemStatus.and.returnValue(of(false));
   }
 
   beforeEach(async () => {
@@ -303,6 +305,49 @@ describe('LoginComponent', () => {
       component.ngOnInit();
       expect(mockRouter.navigate).not.toHaveBeenCalled();
       expect(mockAuthService.logout).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('checkSystemStatus (via ngOnInit)', () => {
+    beforeEach(() => {
+      spyOn(component, 'loginAsSSOUser');
+      spyOn(component, 'processAuthType');
+      spyOn(component, 'closeAllModals').and.returnValue(of(true));
+    });
+
+    it('should proceed with the normal login flow when the namespace is not locked out', () => {
+      mockApiAuthService.getSystemStatus.and.returnValue(of(false));
+      component.ngOnInit();
+
+      expect(component.systemUnavailable).toBeFalse();
+      expect(component.loginAsSSOUser).toHaveBeenCalled();
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should show the system-unavailable message and skip the rest of the login flow when locked out', () => {
+      mockApiAuthService.getSystemStatus.and.returnValue(of(true));
+      component.ngOnInit();
+
+      expect(component.systemUnavailable).toBeTrue();
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(component.loginAsSSOUser).not.toHaveBeenCalled();
+    });
+
+    // OK-click dismissal navigates via window.location.href = 'about:blank' to restrict the user from
+    // continuing (see login.component.ts checkSystemStatus()). Cannot be tested here for the same reason
+    // as the SSO redirect branch above: window.location is non-configurable in Chrome Headless and any
+    // href assignment causes a full page reload disconnecting the Karma runner.
+
+    it('should show the system-unavailable message and skip the rest of the login flow when the status check errors', () => {
+      // Matches legacy: SystemInfo.New() swallows a SystemInfoGet transport exception, but the
+      // very next line (OKToStart()) dereferences the now-null server object and throws, aborting
+      // Main_Load before Login()/frmLogin is ever reached — so a failed check blocks login too.
+      mockApiAuthService.getSystemStatus.and.returnValue(throwError(() => new Error('down')));
+      component.ngOnInit();
+
+      expect(component.systemUnavailable).toBeTrue();
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(component.loginAsSSOUser).not.toHaveBeenCalled();
     });
   });
 
@@ -706,6 +751,22 @@ describe('LoginComponent', () => {
       expect(mockAuthService.setUser).toHaveBeenCalledWith(mockUser);
       expect(mockAuthService.loggedIn).toBeTrue();
     });
+
+    it('should handle SystemUnavailable flag - open error message', async () => {
+      mockAuthService.userLogin.and.returnValue(
+        Promise.resolve({ LoginStatus: 'OK', SystemUnavailable: true, User: null, Token: '' } as AuthResult)
+      );
+      component.login();
+      await fixture.whenStable();
+
+      expect(component.loginStatus).toBe('Failed');
+      expect(component.loginError).toBeFalse();
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    // OK-click dismissal navigates via window.location.href = 'about:blank' (see login.component.ts
+    // processLogin()). Untestable here for the same window.location reason noted in the
+    // checkSystemStatus describe block above.
 
     it('should handle Failed status', async () => {
       mockAuthService.userLogin.and.returnValue(

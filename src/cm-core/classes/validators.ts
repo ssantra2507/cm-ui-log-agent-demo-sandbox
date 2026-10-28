@@ -306,6 +306,92 @@ export class CMValidators {
     };
   }
 
+  /** startDateTimeNotAfterEndDateTimeValidator Group-level validator: same contract as
+   *  startNotAfterEndValidator (same `dateRangeInvalid` key), but the paired time-of-day controls are
+   *  folded into the comparison, so a same-day range whose end time precedes its start time fails too.
+   *  A missing or unparseable time degrades that side of the comparison to midnight, which keeps the
+   *  date-only behaviour while the user is still filling the row in.
+   * @param startDateName control name of the start/from date
+   * @param startTimeName control name of the start/from time (an "h:mm A" string, as cm-time emits)
+   * @param endDateName control name of the end/to date
+   * @param endTimeName control name of the end/to time (an "h:mm A" string, as cm-time emits)
+   * @param label optional human label for the range (used in the error payload)
+   * @param allowToday when true, also validates that neither side is in the past: both dates must be
+   *        today or later (date-level comparison, today is valid), and the end time must not already
+   *        have passed when the end date is today. The end-time check is skipped while the end time is
+   *        empty or unparseable, so the midnight degradation above can't read as a past time mid-entry.
+   * @return a JSON object with the validation errors
+   *         ({ dateRangeInvalid, startDatePast, endDatePast, endTimePast }) or null
+   */
+  startDateTimeNotAfterEndDateTimeValidator(
+    startDateName: string,
+    startTimeName: string,
+    endDateName: string,
+    endTimeName: string,
+    label?: string,
+    allowToday?: boolean
+  ): ValidatorFn {
+    return (group: AbstractControl): ValidationErrors | null => {
+      const start = this.toDateWithTimeOfDay(group.get(startDateName)?.value, group.get(startTimeName)?.value);
+      const end = this.toDateWithTimeOfDay(group.get(endDateName)?.value, group.get(endTimeName)?.value);
+
+      const errors: ValidationErrors = {};
+
+      if (allowToday) {
+        const now = new Date();
+        const today = this.toDateWithTimeOfDay(now, null);
+        const startDate = this.toDateWithTimeOfDay(group.get(startDateName)?.value, null);
+        const endDate = this.toDateWithTimeOfDay(group.get(endDateName)?.value, null);
+        const pastMsg = today
+          ? `Date cannot be before ${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(
+              2,
+              '0'
+            )}/${today.getFullYear()}`
+          : '';
+        if (today && startDate && startDate < today) {
+          errors.startDatePast = pastMsg;
+        }
+        if (today && endDate && endDate < today) {
+          errors.endDatePast = pastMsg;
+        } else if (end && this.hasParsableTime(group.get(endTimeName)?.value)) {
+          // Truncated to the minute so an end time equal to the current minute stays valid - the
+          // controls only carry h:mm, so comparing against seconds would reject the current minute.
+          const nowToMinute = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes());
+          if (end < nowToMinute) {
+            errors.endTimePast = `Time cannot be before ${moment(nowToMinute).format('h:mm A')}`;
+          }
+        }
+      }
+
+      if (start && end && end < start) {
+        errors.dateRangeInvalid = label || 'End date cannot be before start date.';
+      }
+
+      return Object.keys(errors).length ? errors : null;
+    };
+  }
+
+  private hasParsableTime(timeValue: unknown): boolean {
+    return !!timeValue && this.isTimeValid(timeValue);
+  }
+
+  /** private toDateWithTimeOfDay combines a date control value with an "h:mm A" time control value into
+   *  a single comparable Date. Returns null when the date is absent or unparseable.
+   */
+  private toDateWithTimeOfDay(dateValue: unknown, timeValue: unknown): Date | null {
+    if (!dateValue) {
+      return null;
+    }
+    const date = new Date(dateValue as string);
+    if (isNaN(date.getTime())) {
+      return null;
+    }
+    const minutes = timeValue && this.isTimeValid(timeValue) ? Number(this.convertToMinutes(timeValue)) : NaN;
+    const combined = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    combined.setMinutes(Number.isFinite(minutes) ? minutes : 0);
+    return combined;
+  }
+
   /** isBeforeBirthDate Validator that checks to see if referenced field is after otherdate text value provided.
    *  Requires access to form at runtime so cannot be refactored into generic validation library.
    * @param patientService is the patient Service to use to reference the DOB.
@@ -449,7 +535,9 @@ export class CMValidators {
    * @returns a JSON object with the validation error ({pattern: true}) or null
    */
   monthYearValidator() {
-    return (control: AbstractControl): { invalidMonthYear: boolean } | null => {
+    return (
+      control: AbstractControl
+    ): { invalidMonthYear: boolean; yearTooLow?: boolean } | { yearTooHigh: boolean } | null => {
       if (!control) {
         return null;
       }
@@ -459,15 +547,25 @@ export class CMValidators {
       if (control.value === '') {
         return null;
       }
-      let ok = false;
       let current = '';
       if (control.value) {
         current = control.value;
       }
-      if (RegExp('^(1[0-2]|0[1-9]|[0-9])[/](20[0-9]{2}|19[0-9]{2}|0(?!0)[0-9]|[1-9][0-9])$').test(current)) {
-        ok = true;
+      // AB#1787288: accept any 4-digit year syntactically (the old regex only matched 19xx/20xx, which
+      // rejected legitimate legacy years like 1850 or 2200), then apply the same [1800, 2700) legacy
+      // business rule `dateSyntaxValidator()` already enforces for full dates below.
+      const match = RegExp('^(1[0-2]|0[1-9]|[0-9])[/]([0-9]{4}|0(?!0)[0-9]|[1-9][0-9])$').exec(current);
+      if (!match) {
+        return { invalidMonthYear: true };
       }
-      return ok ? null : { invalidMonthYear: true };
+      const year = this.yearAdjust(Number(match[2]));
+      if (year >= 2700) {
+        return { yearTooHigh: true };
+      }
+      if (year < 1800) {
+        return { invalidMonthYear: true, yearTooLow: true };
+      }
+      return null;
     };
   }
 
@@ -510,7 +608,7 @@ export class CMValidators {
     return (
       control: AbstractControl
     ):
-      | { dateSyntax: boolean; fieldDisplayName?: string }
+      | { dateSyntax: boolean; yearTooLow?: boolean; fieldDisplayName?: string }
       | { yearTooHigh: boolean; fieldDisplayName?: string }
       | null => {
       if (!control) {
@@ -585,8 +683,11 @@ export class CMValidators {
         if (month < 1 || month > 12) {
           ok = false;
         }
+        // AB#1787288: `yearTooLow` is additive alongside the existing `dateSyntax` key (never replaces
+        // it), so every pre-existing `hasError('dateSyntax')` consumer app-wide keeps working unchanged;
+        // only a caller that also checks the new key gets the more specific message.
         if (year < 1800) {
-          ok = false;
+          return { dateSyntax: true, yearTooLow: true, fieldDisplayName };
         }
         if (year >= 2700) {
           ok = false;
@@ -1057,6 +1158,50 @@ export class CMValidators {
         return null;
       }
       return { invalidName: true };
+    };
+  }
+
+  /** nameFirstLastValidator — Name Format 'LastName,FirstName' - mirrors legacy's ValidateField.Name()
+   * (ControlFunctions/validate.vb:192): must start with a letter, and the character immediately
+   * after the comma must also be a letter. Multiple commas are still allowed (the trailing `.*`
+   * can contain more commas), matching legacy's own leniency there.
+   * @return a JSON object with the validation error or null
+   */
+  nameFirstLastValidator() {
+    return (control: AbstractControl): { invalidName: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      const name = control.value;
+      if (name === null || name === undefined) {
+        return null;
+      }
+      if (name === '') {
+        return null;
+      }
+      const regex = /^[A-Za-z].*,[A-Za-z].*$/;
+      if (regex.test(name)) {
+        return null;
+      }
+      return { invalidName: true };
+    };
+  }
+
+  /** noCommaValidator — the value may never contain a comma. Used by Role names
+   * (ValidateField.RoleName(), ControlFunctions/validate.vb:208-227) — the comma is what legacy
+   * uses to tell a Role name apart from a User name, which requires one.
+   * @return a JSON object with the validation error or null
+   */
+  noCommaValidator() {
+    return (control: AbstractControl): { commaNotAllowed: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      const name = control.value;
+      if (name === null || name === undefined || name === '') {
+        return null;
+      }
+      return name.includes(',') ? { commaNotAllowed: true } : null;
     };
   }
 
@@ -1777,6 +1922,33 @@ export class CMValidators {
 
     return null;
   };
+
+  /** encounterTypesValidator Validator that checks the value is a comma-separated list of only the codes
+   * allowed for this report/field (from its dictionary-driven Values[0].Name, e.g. "I,O,E,S,P") and is not empty.
+   * @param validCsv comma-separated list of allowed codes, sourced from the field's ValidationCode="Enc Types" Values entry.
+   * @return a JSON object with the validation error ({encounterTypes: {message}}) or null
+   */
+  encounterTypesValidator(validCsv: string) {
+    const validCodes = (validCsv ?? '')
+      .split(',')
+      .map((v) => v.trim().toUpperCase())
+      .filter((v) => v);
+    const message =
+      validCodes.length > 1
+        ? `Enter ${validCodes.slice(0, -1).join(', ')}, or ${validCodes[validCodes.length - 1]} separated by commas.`
+        : `Enter ${validCodes[0] ?? ''} separated by commas.`;
+
+    return (control: AbstractControl): { encounterTypes: { message: string } } | null => {
+      const raw = (control?.value ?? '').toString().trim();
+      // Blank is not an error — it gets auto-filled with the report's default codes at compile/schedule time.
+      if (!raw) {
+        return null;
+      }
+      const entered = raw.split(',').map((v: string) => v.trim().toUpperCase());
+      const hasInvalid = entered.some((v: string) => !v || !validCodes.includes(v));
+      return hasInvalid ? { encounterTypes: { message } } : null;
+    };
+  }
 
   toMonthIndex(value: string): number | null {
     if (!value) return null;

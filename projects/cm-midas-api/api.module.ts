@@ -6,12 +6,17 @@ import { HttpClient } from '@angular/common/http';
 import { AuthService } from './api/auth.service';
 import { BEEIntegrationService } from './api/bEEIntegration.service';
 import { CCMService } from './api/cCM.service';
+import { CPMSService } from './api/cPMS.service';
 import { CoreService } from './api/core.service';
 import { DashboardService } from './api/dashboard.service';
+import { DictionaryService } from './api/dictionary.service';
 import { DocumentListService } from './api/documentList.service';
 import { DocumentViewerService } from './api/documentViewer.service';
 import { ELAService } from './api/eLA.service';
 import { EmployeeService } from './api/employee.service';
+import { EncFacilityChangeService } from './api/encFacilityChange.service';
+import { EncMergeService } from './api/encMerge.service';
+import { EncMoveService } from './api/encMove.service';
 import { EncounterService } from './api/encounter.service';
 import { FocusService } from './api/focus.service';
 import { HCMService } from './api/hCM.service';
@@ -23,16 +28,23 @@ import { InfectionControlService } from './api/infectionControl.service';
 import { IntegrationService } from './api/integration.service';
 import { InterQualIntegrationService } from './api/interQualIntegration.service';
 import { MCGIntegrationService } from './api/mCGIntegration.service';
+import { MessageBoardService } from './api/messageBoard.service';
 import { NeonatalService } from './api/neonatal.service';
+import { PatMergeService } from './api/patMerge.service';
 import { PatientService } from './api/patient.service';
 import { QMService } from './api/qM.service';
 import { RDEService } from './api/rDE.service';
 import { RapidSpellAPIService } from './api/rapidSpellAPI.service';
+import { RecordDeleteService } from './api/recordDelete.service';
 import { RegistrationService } from './api/registration.service';
 import { ReporTrackService } from './api/reporTrack.service';
 import { RiskService } from './api/risk.service';
 import { ScheduleReportingService } from './api/scheduleReporting.service';
 import { StandardReportService } from './api/standardReport.service';
+import { SuspectDuplicateService } from './api/suspectDuplicate.service';
+import { SystemManagerService } from './api/systemManager.service';
+import { SystemSecurityService } from './api/systemSecurity.service';
+import { UserDefinitionService } from './api/userDefinition.service';
 import { WorklistService } from './api/worklist.service';
 
 @NgModule({
@@ -43,12 +55,17 @@ import { WorklistService } from './api/worklist.service';
     AuthService,
     BEEIntegrationService,
     CCMService,
+    CPMSService,
     CoreService,
     DashboardService,
+    DictionaryService,
     DocumentListService,
     DocumentViewerService,
     ELAService,
     EmployeeService,
+    EncFacilityChangeService,
+    EncMergeService,
+    EncMoveService,
     EncounterService,
     FocusService,
     HCMService,
@@ -60,16 +77,23 @@ import { WorklistService } from './api/worklist.service';
     IntegrationService,
     InterQualIntegrationService,
     MCGIntegrationService,
+    MessageBoardService,
     NeonatalService,
+    PatMergeService,
     PatientService,
     QMService,
     RDEService,
     RapidSpellAPIService,
+    RecordDeleteService,
     RegistrationService,
     ReporTrackService,
     RiskService,
     ScheduleReportingService,
     StandardReportService,
+    SuspectDuplicateService,
+    SystemManagerService,
+    SystemSecurityService,
+    UserDefinitionService,
     WorklistService ]
 })
 export class ApiModule {

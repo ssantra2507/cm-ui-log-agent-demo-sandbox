@@ -1,0 +1,383 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<!--
+  Indicator Profile Definition — editor (DINP).
+
+  Shell (common-layout-pattern.md §8 Exception A): full width, no tabset, cm-form-header / cm-form-footer. The
+  three docked panels are ONE flex sibling of the content area (docked-sidebar-pattern.md) — never
+  position: fixed, never a z-index (CF-038). The wrapper stays mounted at width 0 so it can animate; only the
+  panel inside it is switched. The footer sits outside the scrolling area, a direct child of the page.
+-->
+<div class="ipd-editor-page">
+  <div class="ipd-editor-layout">
+    <div class="ipd-editor-content position-relative" [class.with-sidebar]="anyPanelOpen()">
+      <div class="d-flex flex-column pt-4 ipd-editor-scroll">
+        <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+          @if (!headerConfirmed()) {
+          <!--
+            Unconfirmed new/duplicate record — matches the live prototype
+            (ux-research…/indicator-profile-definition), not the originally-built auto-popped modal: Description
+            (`*`, required — `cv.noInvalidCacheCharacters` + legacy's real 80-char max, not the prototype's
+            mismeasured 100, same `D-13` pattern), read-only Code (`D-20`), Profile title and Copy From sit
+            inline, with Confirm/Cancel. Confirm only validates + switches to the compact header below; it is
+            not a save (Save/Save & close stay in the footer).
+          -->
+          <div class="ipd-inline-header" [formGroup]="theForm">
+            <div class="d-flex align-items-start flex-wrap ipd-inline-header__row">
+              <div class="ipd-inline-header__field form-icon-wrapper">
+                <label for="ipdInlineName" class="required">Description</label>
+                <cm-text
+                  id="ipdInlineName"
+                  formControlName="Name"
+                  [maxlength]="50"
+                  placeholder="Profile name"
+                  [cmclass]="showHeaderError('Name') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  (onblur)="onDescriptionBlur()"
+                ></cm-text>
+                <div class="d-flex justify-content-between align-items-baseline ipd-inline-header__counter-row">
+                  @if (showHeaderError('Name')) {
+                  <span class="text-invalid ipd-inline-header__error">{{ headerFieldError('Name') }}</span>
+                  } @else {
+                  <span></span>
+                  }
+                  <span class="ipd-inline-header__counter">{{ nameLength() }}/50</span>
+                </div>
+              </div>
+              <div class="d-flex flex-column ipd-inline-header__divider-wrap">
+                <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
+                     rather than spanning the labels above them too. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <span class="ipd-inline-header__divider" aria-hidden="true"></span>
+              </div>
+              <div class="ipd-inline-header__field form-icon-wrapper">
+                <label for="ipdInlineCode" class="required">Code</label>
+                <cm-text
+                  id="ipdInlineCode"
+                  formControlName="Code"
+                  [maxlength]="15"
+                  [readonly]="!codeEditable()"
+                  [cmclass]="
+                    showHeaderError('Code') || codeHasDuplicateError()
+                      ? 'form-icon-field-invalid'
+                      : 'form-icon-field'
+                  "
+                  (onblur)="onCodeBlur()"
+                ></cm-text>
+                <!-- AB#1783026: the duplicate-Code error shows as soon as onCodeBlur finds one, the same
+                     "non-required errors don't wait for submit" convention Utilities.hasError already
+                     applies everywhere else — Required still waits for a Confirm attempt like before.
+                     codeHasDuplicateError() (not the raw codeDuplicateFound() signal) so this self-clears
+                     the instant the value changes out from under it — e.g. applyProfileDetail() setting a
+                     different, valid Code back from the "Indicator profile detail" modal's own Apply. -->
+                @if (codeHasDuplicateError()) {
+                <span class="text-invalid d-block ipd-inline-header__error">Code already exists</span>
+                } @else if (showHeaderError('Code')) {
+                <span class="text-invalid d-block ipd-inline-header__error">{{ headerFieldError('Code') }}</span>
+                }
+              </div>
+              <div class="d-flex flex-column ipd-inline-header__divider-wrap">
+                <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
+                     rather than spanning the labels above them too. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <span class="ipd-inline-header__divider" aria-hidden="true"></span>
+              </div>
+              <div class="ipd-inline-header__field form-icon-wrapper">
+                <label for="ipdInlineTitle">Profile title</label>
+                <cm-text
+                  id="ipdInlineTitle"
+                  formControlName="ProfileTitle"
+                  [maxlength]="60"
+                  placeholder="Title shown on reports"
+                  [cmclass]="showHeaderError('ProfileTitle') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-text>
+                <div class="d-flex justify-content-between align-items-baseline ipd-inline-header__counter-row">
+                  @if (showHeaderError('ProfileTitle')) {
+                  <span class="text-invalid ipd-inline-header__error">{{ headerFieldError('ProfileTitle') }}</span>
+                  } @else {
+                  <span></span>
+                  }
+                  <span class="ipd-inline-header__counter">{{ profileTitleLength() }}/60</span>
+                </div>
+              </div>
+              <div class="d-flex flex-column ipd-inline-header__divider-wrap">
+                <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
+                     rather than spanning the labels above them too. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <span class="ipd-inline-header__divider" aria-hidden="true"></span>
+              </div>
+              <div class="ipd-inline-header__field form-icon-wrapper">
+                <label for="ipdInlineCopyFrom">Copy from</label>
+                <cm-dictionary
+                  id="ipdInlineCopyFrom"
+                  [dictionary]="copyFromDictionary"
+                  [filter]="copyFromFilter"
+                  [functionCode]="functionCode"
+                  fieldLabelText="Copy From"
+                  placeholder="Search profiles…"
+                  (changed)="onCopyFromDraftChange($event)"
+                ></cm-dictionary>
+              </div>
+              <!-- No divider after Copy from — Confirm/Cancel sit right next to it. -->
+              <div class="d-flex flex-column ipd-inline-header__actions">
+                <!-- An invisible, real `<label>` of the same height as the fields' own labels (not a fixed
+                     padding-top guess) — so Confirm/Cancel line up with the input boxes regardless of the
+                     global `label { padding-top }` rule or font changes. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <div class="d-flex gap-2">
+                  <!-- AB#1783026: disabled only while codeCheckInFlight() — a "please wait" busy state, not a
+                       validity gate (Confirm is still never disabled for nameInvalid(), per this method's own
+                       doc comment); confirmHeader() also checks codeCheckInFlight() itself as the real guard. -->
+                  <sympl-primary-button
+                    text="Confirm"
+                    [disabled]="codeCheckInFlight()"
+                    (click)="confirmHeader()"
+                  ></sympl-primary-button>
+                  <sympl-secondary-button text="Cancel" (click)="onCancel()"></sympl-secondary-button>
+                </div>
+              </div>
+            </div>
+            <!-- Its own line below the fields/Confirm/Cancel row. Unconfirmed = always Create/Duplicate, never
+                 Open, and never yet persisted — Delete is not rendered at all here, matching
+                 showDeleteButton()'s own profileOIDSignal() > 0 gate below. -->
+            <div class="d-flex align-items-center ipd-inline-header__toolbar">
+              <sympl-tertiary-button
+                icon="si-pencil"
+                text="Indicator profile detail"
+                class="mirror-sympl-tools-menu"
+                (click)="openProfileDetail()"
+              ></sympl-tertiary-button>
+              <span class="ipd-tool-sep" aria-hidden="true"></span>
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu"
+                (click)="openHelp()"
+              ></sympl-tertiary-button>
+              <span class="ipd-tool-sep" aria-hidden="true"></span>
+              <sympl-tertiary-button
+                icon="si-trash-2"
+                text="Delete"
+                class="mirror-sympl-tools-menu"
+                [disabled]="true"
+              ></sympl-tertiary-button>
+              <span class="ipd-tool-sep" aria-hidden="true"></span>
+              <sympl-tertiary-button
+                icon="si-settings"
+                text="Settings"
+                class="mirror-sympl-tools-menu"
+                [disabled]="true"
+                (click)="toggleSettings()"
+              ></sympl-tertiary-button>
+            </div>
+          </div>
+          } @else {
+          <!--
+            The live prototype cards the confirmed header the same way as the inline (unconfirmed) one above —
+            its own bordered box, separate from the Indicators/Crosstab card below (not the general
+            common-layout-pattern.md convention of a title left outside the white card; this form's prototype
+            diverges from that on purpose, see Divergence table).
+          -->
+          <div class="ipd-header-card">
+            <cm-form-header [title]="headerTitle()" [showHelp]="false" [wrapTools]="true" [useTopBarHeight]="false">
+              <!-- Read-only context strip: Code + Profile title (legacy's right-hand header fields). -->
+              <div titleAfter class="ipd-context d-flex">
+                <span class="ipd-context__label">Code</span>
+                <span class="ipd-context__value">{{ headerCode() || 'Assigned on save' }}</span>
+                <span class="ipd-context__divider" aria-hidden="true"></span>
+                <span class="ipd-context__label">Profile title</span>
+                <span class="ipd-context__value">{{ headerProfileTitle() || 'Not set' }}</span>
+              </div>
+
+              <!-- Single toolsEnd wrapper so separators live inside the editor's own DOM and are always styled correctly. -->
+              <div toolsEnd class="d-flex align-items-center ipd-tools-group">
+                <sympl-tertiary-button
+                  icon="si-pencil"
+                  text="Indicator profile detail"
+                  class="mirror-sympl-tools-menu"
+                  (click)="openProfileDetail()"
+                ></sympl-tertiary-button>
+                <span class="ipd-tool-sep" aria-hidden="true"></span>
+                <sympl-tertiary-button
+                  icon="si-help-circle"
+                  text="Help"
+                  class="mirror-sympl-tools-menu"
+                  (click)="openHelp()"
+                ></sympl-tertiary-button>
+                <!-- AB#1783028: Delete always sits alongside Indicator profile detail/Help/Settings, same as
+                     the already-saved form — disabled (not hidden) until the record has a real OID (Open
+                     starts with one already; Create/Duplicate gain one the moment their first Save sets
+                     profileOIDSignal, matching legacy, which never offers Delete on an unsaved record either)
+                     and re-disabled while read-only, so the tool strip's layout stays stable across both a
+                     pre-save state and a lock-driven read-only toggle. -->
+                <span class="ipd-tool-sep" aria-hidden="true"></span>
+                <sympl-tertiary-button
+                  icon="si-trash-2"
+                  text="Delete"
+                  class="mirror-sympl-tools-menu"
+                  [disabled]="!showDeleteButton()"
+                  (click)="deleteProfile()"
+                ></sympl-tertiary-button>
+                <span class="ipd-tool-sep" aria-hidden="true"></span>
+                <sympl-tertiary-button
+                  icon="si-settings"
+                  text="Settings"
+                  class="mirror-sympl-tools-menu"
+                  aria-label="Open profile settings"
+                  (click)="toggleSettings()"
+                ></sympl-tertiary-button>
+              </div>
+            </cm-form-header>
+          </div>
+          } @if (headerConfirmed() && nameInvalid() && submittedInvalid) {
+          <!-- The compact header has no visible Description field to anchor a per-field error under — a
+               plain inline line here, not a popup (Save used to auto-open Profile detail on this exact case). -->
+          <span class="text-invalid d-block pb-2">Required</span>
+          } @if (lockMessage()) {
+          <!-- CF-024: lock contention is announced persistently, not only in the one-per-session modal. -->
+          <sympl-message-bar
+            lang="en"
+            icon-style="standard"
+            message-bar-type="warning"
+            overlay="false"
+            persistent="true"
+            [message]="lockMessage() + ' This profile is read-only.'"
+          ></sympl-message-bar>
+          } @if (headerConfirmed()) {
+          <!--
+            Indicators/Crosstab are not rendered at all pre-Confirm — not even as a disabled placeholder —
+            for Create, Duplicate, AND Open alike (Open always starts confirmed, so this branch is academic
+            there). The section only exists once there is a confirmed record to add rows to.
+          -->
+          <div class="container-fluid no-padding alloybody form-background ipd-editor-card">
+            <div class="col-12 form-area px-4 py-3">
+              @if (indicators.length > 0) {
+              <cm-indicators-grid
+                [rows]="indicators"
+                [isInquiry]="readOnly()"
+                [submittedInvalid]="submittedInvalid"
+                [selectedIndex]="selectedIndicatorIndex()"
+                [arrayError]="indicatorArrayError()"
+                (addIndicator)="openAddIndicatorsPicker()"
+                (addLabel)="addLabelRow()"
+                (removeRow)="removeIndicatorRow($event)"
+                (rowSelected)="openDisplayProperties($event)"
+                (reordered)="onIndicatorsReordered()"
+              ></cm-indicators-grid>
+              } @else {
+              <!--
+                No rows yet: a placeholder, not the grid's own column-header chrome (legacy's `grdIndicators`
+                shows no headers on an empty, pre-add grid either) — fully active, since the record is
+                confirmed. The grid itself only mounts once there is at least one row to show.
+              -->
+              <div class="ipd-grid-placeholder ipd-grid-placeholder--active">
+                <div class="d-flex align-items-center pb-1">
+                  <span class="ipd-grid-placeholder__title required">Indicators</span>
+                  <div class="ms-auto d-flex gap-2">
+                    <sympl-tertiary-button
+                      size="sm"
+                      icon="si-tag"
+                      text="Add label"
+                      [disabled]="readOnly()"
+                      (click)="addLabelRow()"
+                    ></sympl-tertiary-button>
+                    <sympl-secondary-button
+                      size="sm"
+                      icon="si-plus"
+                      text="Add indicator"
+                      [disabled]="readOnly()"
+                      (click)="openAddIndicatorsPicker()"
+                    ></sympl-secondary-button>
+                  </div>
+                </div>
+                @if (indicatorArrayError() === 'noIndicators') {
+                <span class="text-invalid d-block pb-1">
+                  A response is required in the indicator field. At least one indicator must be entered.
+                </span>
+                }
+                <div class="ipd-grid-placeholder__empty">
+                  No indicators yet. Use <strong>Add indicator</strong> to select indicators for this profile, or
+                  <strong>Add label</strong> to insert a section heading.
+                </div>
+              </div>
+              }
+
+              <!--
+                D-2: the live prototype never shows Crosstab Variables as an inline grid — it's always this one
+                button (badged with the picked count), opening the picker in the docked sidebar. Same single
+                card as Indicators, divided by the border below, matching the prototype's two-box layout
+                (header card, then one Indicators+Crosstab card) rather than three stacked grid sections.
+              -->
+              <div class="ipd-crosstab-launcher">
+                <sympl-secondary-button
+                  size="sm"
+                  icon="si-grid"
+                  text="Crosstab variables"
+                  [count]="crosstabs.length > 0 ? crosstabs.length : null"
+                  (click)="openCrosstabVariablesList()"
+                ></sympl-secondary-button>
+              </div>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+
+      <div class="ipd-editor__footer">
+        <cm-form-footer
+          [mode]="readOnly() ? 'inquiry' : 'edit'"
+          [disabled]="saveInFlight()"
+          (save)="onSave($event)"
+          (cancelled)="onCancel()"
+        ></cm-form-footer>
+      </div>
+    </div>
+
+    <div class="ipd-editor-sidebar" [class.visible]="anyPanelOpen()">
+      @switch (openPanel()) { @case ('settings') {
+      <cm-ipd-settings-panel
+        [form]="theForm"
+        [isInquiry]="readOnly()"
+        [secureComments]="secureComments"
+        [secureOverride]="secureOverride"
+        (closePanel)="closePanel()"
+        (apply)="applySettings()"
+        (addRestriction)="openAddRestrictionsPicker()"
+        (removeRestriction)="removeRestrictionRow($event)"
+      ></cm-ipd-settings-panel>
+      } @case ('crosstab-list') {
+      <!-- The "Crosstab variables" button's picker — the existing add/remove grid, docked instead of inline. -->
+      <div class="ipd-crosstab-list-panel">
+        <div class="d-flex align-items-center justify-content-between ipd-crosstab-list-panel__header">
+          <span class="ipd-crosstab-list-panel__title">Crosstab variables</span>
+          <sympl-icon class="cursor-pointer" name="si-x" size="sm" role="button" aria-label="Close crosstab variables" (click)="closeCrosstabList()"></sympl-icon>
+        </div>
+        <sympl-separator type="horizontal"></sympl-separator>
+        <cm-crosstab-grid
+          [rows]="crosstabs"
+          [availableVariables]="availableCrosstabVariables()"
+          [isInquiry]="readOnly()"
+          [submittedInvalid]="submittedInvalid"
+          (variableToggled)="onCrosstabVariableToggle($event.term, $event.checked)"
+          (selectValues)="onSelectCrosstabValues($event)"
+        ></cm-crosstab-grid>
+      </div>
+      } @case ('properties') { @if (panelRow()) {
+      <cm-ipd-display-properties-panel
+        [row]="panelRow()"
+        [isInquiry]="readOnly()"
+        (closePanel)="closePanel()"
+        (apply)="applyFormat($event)"
+      ></cm-ipd-display-properties-panel>
+      } } @case ('crosstab') {
+      <!-- D-2: the SHIPPED crosstab panel, reused in its additive definition mode — not rebuilt. -->
+      <cm-app-crosstab-sidebar
+        [definitionMode]="true"
+        [valuesTitle]="crosstabTitle()"
+        [valuesLookupID]="crosstabLookupID()"
+        [textMaxLength]="textValueMaxLength"
+        (crossTabsChange)="onCrosstabValuesChange($event)"
+      ></cm-app-crosstab-sidebar>
+      } }
+    </div>
+  </div>
+</div>

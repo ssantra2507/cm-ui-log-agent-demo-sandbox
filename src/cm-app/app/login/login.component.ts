@@ -76,6 +76,13 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   clearscreen = false;
   /** loadingPage set to true by default */
   loadingPage: boolean;
+  /**
+   * Namespace-wide lock-out (Display Jobs > "Lock out system", open question 9 in the
+   * 18.37-SystemManager-DisplayJobs task). True once {@link checkSystemStatus} confirms the namespace
+   * refuses new logins — the login form is never made interactable in that state, matching legacy
+   * (`MainMDIForm.Login()` fails its first server round-trip before `frmLogin` is even constructed).
+   */
+  systemUnavailable = false;
   /** handle for modal panel */
   messageRef: BsModalRef;
   /** return url default */
@@ -154,6 +161,60 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   ngOnInit() {
     this.loggingIn = false;
     this.clearscreen = true; // clear the screen we can't determine whethere to show the
+    this.checkSystemStatus();
+  }
+
+  /**
+   * Namespace-wide lock-out gate, checked before the login form is ever made interactable.
+   *
+   * Legacy's `MainMDIForm.Login()` makes its first server round-trip (`SiteParameterGet`) before
+   * `frmLogin` is constructed or shown — if the namespace has logins disabled (Display Jobs > "Lock
+   * out system"), that round-trip fails outright and the user never sees a login form at all
+   * (SysMgr_4_SysMgt Utils.04.10.html: "Unable to start Midas: Midas system is unavailable"). This
+   * mirrors that ordering: `GetSystemStatus` runs first, and only once it confirms the namespace is
+   * open does the rest of the original login flow run.
+   *
+   * Fails closed on a transport/endpoint error, matching legacy: `SystemInfo.New()` swallows a
+   * `SystemInfoGet` transport exception, but the very next line (`OKToStart()`) dereferences the
+   * now-null server object and throws, aborting `Main_Load` before `Login()`/`frmLogin` is ever
+   * reached — so a failed check blocks login in legacy too, not just an explicit "locked out" result.
+   */
+  protected checkSystemStatus(): void {
+    this.subSink.sink = this.authservice.getSystemStatus().subscribe({
+      next: (isLockedOut) => (isLockedOut ? this.showSystemUnavailableMessage() : this.onSystemAvailable()),
+      error: () => this.showSystemUnavailableMessage(),
+    });
+  }
+
+  /**
+   * Blocking "Midas system is unavailable" modal, shared by {@link checkSystemStatus} (the
+   * pre-login-form gate) and {@link processLogin}'s `AuthResult.SystemUnavailable` fallback (the
+   * narrow race window where the namespace locks out between page load and submit).
+   */
+  protected showSystemUnavailableMessage(): void {
+    this.systemUnavailable = true;
+    this.openMessage(
+      'Midas',
+      `Unable to start Midas: Midas system is unavailable.<br/>Server = ${this.server}, Namespace = ${this.namespace}.`,
+      MessageIcon.error,
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+      true,
+      () => (window.location.href = 'about:blank')
+    );
+  }
+
+  /**
+   * Runs once {@link checkSystemStatus} confirms the namespace accepts logins. Overridden by the
+   * RDE and Focus (Unauthenticated) login components — which each have their own ngOnInit flow
+   * instead of the base login form — so every entry point onto this shared LoginComponent gets
+   * the same lock-out gate rather than only the CM login screen.
+   */
+  protected onSystemAvailable(): void {
+    this.initLoginFlow();
+  }
+
+  /** The login flow as it ran before the namespace lock-out gate was added. */
+  private initLoginFlow(): void {
     this.loginAsSSOUser();
     this.authenticationService.clearAppMode();
     // Close modals if there are any open. Do not continue past login page until it is complete.
@@ -402,6 +463,18 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    * @param loginResult: the response from the login request
    */
   private processLogin(loginResult: AuthResult): void {
+    // Namespace-wide lock-out (Display Jobs > "Lock out system", open question 9 in the
+    // 18.37-SystemManager-DisplayJobs task) is gated earlier, in checkSystemStatus() before the login
+    // form is even interactable — matching legacy's check-before-login-form ordering. This is a
+    // narrow race-window fallback only (namespace locked out between page load and submit), reusing
+    // the same AuthResult.SystemUnavailable flag Login() already sets.
+    if (loginResult.SystemUnavailable) {
+      this.loginStatus = 'Failed';
+      this.loginError = false;
+      this.showSystemUnavailableMessage();
+      return;
+    }
+
     switch (loginResult.LoginStatus) {
       case 'OK': {
         this.loginError = false;
@@ -627,13 +700,15 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    * @param iconType is the type of icon (success, info, warning or error)
    * @param buttons is the JSON object for the buttons on the message form.
    * @param dismissible false forces the user to click a button (no Escape or backdrop dismissal)
+   * @param onDismiss runs when the box is closed without a save action
    */
   private openMessage(
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
     buttons: ModalResponseButton[],
-    dismissible = true
+    dismissible = true,
+    onDismiss?: () => void
   ): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
@@ -663,6 +738,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           } else if (this.messageRef.content.value === 'Continue') {
             this.loadUser();
           }
+        } else {
+          onDismiss?.();
         }
       }
     });

@@ -15,6 +15,20 @@ export class PatientLookupOptions {
   SearchByQMNumber?: boolean;
   EventLabel?: string;
   RequireEpisode?: boolean;
+  /** Encounter OID to exclude from the lookup results — used by Merge Encounter to hide the
+   *  already-selected duplicate encounter when opening the keeper lookup, matching legacy's
+   *  `ptluparams.IncorrectEncounterOID` (`PatEncMerge.vb:1856`). */
+  IncorrectEncounterOID?: number;
+  /**
+   * When set, the lookup auto-loads this patient's data and encounters on open — the search
+   * form stays visible so the user can refine if needed, but the patient is already shown
+   * in results with their encounters pre-populated.
+   */
+  AutoLoadPatientOID?: number;
+  /** Pre-fills the Last Name search field when the lookup opens. */
+  InitialLastName?: string;
+  /** Pre-fills the First Name search field when the lookup opens. */
+  InitialFirstName?: string;
   /**
    * For ClickAction 'reportEpisodeLookup': lets the lookup report the selected encounter straight back
    * (with no episode) instead of blocking with "No episode available" when the encounter has none.
@@ -951,6 +965,20 @@ export class CMFunctionsTree {
     },
   };
 
+  public static ComparativeDatabaseDictionary: CMModuleFunction = {
+    IDEdit: MidasFunctions.CDBM,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-management/cpms-mapping',
+    // Cache specific nodes (hardcoded) — System-level lock uses lockCheckID = 1.
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.CDBM],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static CRStaffWorkAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.URS,
     FeatureLevel: FeatureLevel.System,
@@ -1236,12 +1264,803 @@ export class CMFunctionsTree {
     },
   };
 
+  /**
+   * SmarTrack Reporting -> Indicator Profile Definition (legacy SmarTrackReporting/IndicatorProfileDefn.vb,
+   * GetFormInstance.vb:518-523 `Case "DINP"`). A landing list (`/reporting/indicator-profile-definition/DINP`) that
+   * opens each profile in its own pill (`.../DINP/<ProfileOID>`), like Role Definition.
+   *
+   * No Inquiry sibling exists (there is no `DINPI`), so `IDView` is omitted and `getViewFromEdit('DINP')` is `''`.
+   * Read-only is reached only through lock contention, which the editor announces itself from the `…Get`
+   * payload's `LockMessage`. `FeatureLevel.System` pins Navigation's pre-navigation `lockCheckID` to the constant
+   * 1 — a per-function check; the per-profile lock rides the payload. Shape copied from the sibling non-patient
+   * Reporting entries (DataVisionNavigator / FileStructureExplorer): two-argument pill key and route params.
+   */
+  public static IndicatorProfileDefn: CMModuleFunction = {
+    IDEdit: MidasFunctions.DINP,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/reporting/indicator-profile-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DINP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Dictionary Maintenance (legacy DictMaintenance.vb, function DE). System-level: no patient,
+   * encounter or episode context, so Navigation.renavigate resolves lockCheckID to the fixed
+   * constant 1 and the pre-navigation lock check always passes — contention is reported by the
+   * LockID/LockMessage on the DictMaintGet payload instead.
+   *
+   * GlobalReference is load-bearing, not decoration: Navigation.routeToPage early-returns with the
+   * "Available in desktop application only" toast when globref is null.
+   *
+   * There is deliberately no IDView. Legacy has no DEI inquiry sibling, so getViewFromEdit('DE')
+   * must keep returning '' — read-only is decided by the payload, not by a second function code.
+   */
+  public static DictionaryMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.DE,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-management/dictionary-maintenance',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DE],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Files and Interfaces (System Management -> Dictionaries). One Angular screen with
+   * five tabs, so five function codes route to the same place:
+   *
+   *   FLOAD -> Dictionary Data Load           (legacy SystemManager/FileLoad.vb, task 18.40)
+   *   LOAD  -> Patient Data Load              (legacy SystemManager/PatDataBatchLoad.vb, task 18.30)
+   *   FM    -> File Manager                   (legacy Utilities/FileManager.vb, task 19.6)
+   *   IFDM  -> Interface Mapping              (legacy SystemManager/InterfaceDictMapping.vb, 18.33)
+   *   OUTB  -> Outbound Interface Export      (legacy SystemManager/OutboundInterfaceExport.vb, 18.34)
+   *
+   * Every one of the five needs its own entry, not just FLOAD. MenuService.openDefaultRouteFunction
+   * substitutes an AlternateFunctionCode for the primary when the user lacks the primary
+   * (menu.service.ts:460-471), and Navigation.renavigate then resolves that substituted code through
+   * getFunctionFromFunctionCode (navigation.ts:99). A code with no entry here yields a null globref
+   * and routeToPage bails out with the "Available in desktop application only" toast — the user would
+   * see the menu item and get a toast on click.
+   *
+   * All five are FeatureLevel.System, which pins Navigation's lockCheckID to the constant 1
+   * (navigation.ts:108-110) so the pre-navigation lock check always passes. That is correct here:
+   * none of the five legacy forms takes a record lock. Deliberately no IDView on any of them —
+   * legacy has no inquiry sibling for these utility codes, so getViewFromEdit must keep returning ''
+   * and read-only must never be inferred from a second function code. Same shape as
+   * DictionaryMaintenance above.
+   *
+   * GlobalReference is load-bearing rather than decorative: routeToPage early-returns with the
+   * desktop-only toast when globref is null (navigation.ts:206-212).
+   *
+   * The FLOAD entry is named after the shell (FilesAndInterfaces) rather than its tab, because it is
+   * the entry the shell component resolves its route and pill key from — same shape as HcmMaintenance
+   * above. The other four are named after their tabs.
+   */
+  public static FilesAndInterfaces: CMModuleFunction = {
+    IDEdit: MidasFunctions.FLOAD,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.FLOAD],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static PatientDataLoad: CMModuleFunction = {
+    IDEdit: MidasFunctions.LOAD,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.LOAD],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static FileManager: CMModuleFunction = {
+    IDEdit: MidasFunctions.FM,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.FM],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static InterfaceDictMapping: CMModuleFunction = {
+    IDEdit: MidasFunctions.IFDM,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.IFDM],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static OutboundInterfaceExport: CMModuleFunction = {
+    IDEdit: MidasFunctions.OUTB,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.OUTB],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * System Security — the consolidated screen behind three legacy System Manager forms: Security
+   * Definition (SD), Secure Comment Maintenance (SCM) and Confidentiality Statement Definition (CS).
+   *
+   * One entry for all three, named after the shell, because the shell resolves its route and pill key
+   * from it. `IDEdit` is SD only because a CMModuleFunction has one primary code; each tab is then
+   * gated on its own code inside the component.
+   *
+   * SCM and CS **also need their own `CMModuleFunction` entries** (`SecureCommentMaintenance` /
+   * `ConfidentialityStatementDefinition`, below) so `traverseModuleFunctions` registers them into
+   * `dbValues` — exactly like `PatientDataLoad`/`FileManager`/`InterfaceDictMapping`/
+   * `OutboundInterfaceExport` do for FLOAD's own alternates. The functionList row's
+   * `AlternateFunctionCodes` only makes `MenuService.openDefaultRouteFunction` pick a code the user has
+   * and makes `isFunctionSupported` return true for it — `Navigation.renavigate()` then re-resolves
+   * *that* code via `getFunctionFromFunctionCode`/`dbValues` independently, and a code with no entry of
+   * its own resolves to `undefined`, `globref === null`, and the "Available in desktop application
+   * only" toast, even though the shell exists and the user has access. (Confirmed bug — see
+   * `engg-bugs-rca/18.21-SystemManager-SystemSecurity/`.)
+   *
+   * No `IDView`: none of the three legacy forms has an inquiry sibling, so `getViewFromEdit` must keep
+   * returning '' and read-only must never be inferred from a second function code — here it comes from
+   * per-tab lock contention instead.
+   *
+   * `FeatureLevel.System` pins Navigation's lockCheckID to the constant 1 (navigation.ts:108-110), so
+   * the pre-navigation lock check always passes. That is unavoidable rather than ideal: SCM and CS *do*
+   * take record locks, but they are singletons with no OID for the pre-navigation check to test, so
+   * contention can only be detected by the GET that takes the lock. The screen therefore surfaces the
+   * payload's LockMessage itself (CF-024) instead of relying on routeToPage to have caught it.
+   *
+   * `GetPillKey` returns the **function code itself**, exactly like FilesAndInterfaces above —
+   * matching PR #7352's pattern (`PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` in navigation.ts, which SD/
+   * SCM/CS are registered into): each tab keys its own pill entry, so `Navigation.renavigate()`'s
+   * `openPill` lookup only matches a *same-code* re-launch and a *different*-code Favorite/mega-menu
+   * click falls to the sibling-shell branch instead, which switches the already-open screen's tab in
+   * place via `pillTabSwitch` rather than opening a genuine second pill/lock. (Previously returned a
+   * constant to prevent a second pill/lock; that broke tab-focus-on-click instead — see
+   * `engg-bugs-rca/18.21-SystemManager-SystemSecurity/` — and the sibling-shell group now prevents the
+   * duplicate pill/lock the constant was guarding against.) `SecureCommentMaintenance` and
+   * `ConfidentialityStatementDefinition` below do the same.
+   */
+  public static SystemSecurity: CMModuleFunction = {
+    IDEdit: MidasFunctions.SD,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-security/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.SD],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static SecureCommentMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.SCM,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-security/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.SCM],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static ConfidentialityStatementDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.CS,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-security/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.CS],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * User Definition — legacy SystemManager/UserDefinition.vb with Context.User
+   * (MainMDI/GetFormInstance.vb:618, `Case "DP"`).
+   *
+   * **`DP` only: there is no Inquiry sibling.** `USRDEFE`/`USRDEFI` do not exist in `MidasFunctions` in
+   * either repo, and no `DPI` exists either — so `IDView` is deliberately absent, exactly as SD/SCM/CS
+   * above. The consequence is real and is recorded on the component: `getViewFromEdit('DP')` returns `''`,
+   * so the locked-record modal's "Open as Read-Only" branch cannot relaunch under an inquiry code and the
+   * user gets "Available in desktop application only" instead. Read-only is driven by the GET payload's
+   * own `LockMessage` instead (launch-paths-pattern.md §3(g)).
+   *
+   * `FeatureLevel.System` pins `Navigation`'s pre-navigation `lockCheckID` to the constant 1, so that check
+   * always passes here and contributes nothing — the same arrangement every other System Management screen
+   * uses, and the reason the payload's `LockMessage` is the only real contention signal.
+   *
+   * `GetPillKey` returns the **bare function code**, which is the *list* pill's key, and it must stay that
+   * way: a mega-menu or Favorites launch resolves its target pill through `Navigation`, which calls this
+   * with `patientOID = 0` (there is no patient at `FeatureLevel.System`), and that launch has to re-focus
+   * the list. Baking the OID slot in here would make the menu's key `DP|0` — the same key a *new user*
+   * detail pill would take — so a menu click would reopen the half-finished new-user form instead of the
+   * list.
+   *
+   * The detail view therefore builds its own key by appending the record (`DP|123`, or `DP|new`) rather
+   * than overloading this slot — see `user-definition.component.ts`'s `initializePageTracking`. That
+   * separation matters because `getOrInitializePill` tries route first but falls through to a componentKey
+   * lookup when the route does *not* match, so a detail view sharing the bare `DP` key opened *inside the
+   * list's pill* instead of its own.
+   */
+  public static UserDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.DP,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/user-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Role Definition — legacy SystemManager/UserDefinition.vb with Context.Role
+   * (MainMDI/GetFormInstance.vb:620, `Case "ROLEDF"`).
+   *
+   * Implemented as a context-aware extension of UserDefinitionComponent rather than a separate component.
+   * The component detects context from functionCode: ROLEDF → 'R', DP → 'U'. Same route pattern as
+   * UserDefinition (list + detail), same System-level feature, same pill/routing mechanics.
+   *
+   * Like UserDefinition, there is no Inquiry sibling (no ROLEDEFI) — read-only is driven by the GET
+   * payload's `LockMessage`.
+   */
+  public static RoleDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.ROLEDF,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/role-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.ROLEDF],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static MessageBoard: CMModuleFunction = {
+    IDEdit: MidasFunctions.MBALL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/message-board/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.MBALL],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Message Board - My Entries (MBME) alternate function code entry.
+   * Shares the same routing as MessageBoard (MBALL), but needs its own CMModuleFunction
+   * entry so Navigation.renavigate() can resolve it via getFunctionFromFunctionCode/dbValues.
+   * Without this, users with MBME-only access see "Available in desktop application only"
+   * toast when clicking Message Board favorites.
+   */
+  public static MessageBoardMyEntries: CMModuleFunction = {
+    IDEdit: MidasFunctions.MBME,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/message-board/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.MBME],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Patient / Encounter Data — the shared shell behind the five legacy System Manager patient and
+   * encounter data-correction utilities. Task 18.27 implements **Move Encounter** (`MVENC`, legacy
+   * `SystemManager/EncMove.vb`) and task 18.25 implements **Record Delete** (`PTDEL`, legacy
+   * `SystemManager/PatDelete.vb`, whose own entry is immediately below); Merge Patient and Merge Encounter
+   * are 18.26a/b, and task 18.28 implements **Change Encounter Facility** (`CFAC`, legacy
+   * `SystemManager/EncFacilityChange.vb`). All five tabs are now implemented — none is reserved.
+   *
+   * One entry for the shell, named after it, because the shell resolves its route and pill key from it.
+   * `IDEdit` is `MVENC` because a `CMModuleFunction` has one primary code and it was the first
+   * implemented tab; each other tab is then gated on its own code inside the component. As those tasks
+   * land, each new code needs **its own `CMModuleFunction` entry** here as well (the way
+   * `SecureCommentMaintenance` / `ConfidentialityStatementDefinition` do for the System Security
+   * shell), because `Navigation.renavigate()` re-resolves the clicked code through
+   * `getFunctionFromFunctionCode`/`dbValues` independently — a code with no entry of its own resolves
+   * to `undefined` and the "Available in desktop application only" toast even though the shell exists.
+   *
+   * No `IDView`: `EncMove.vb` has no inquiry sibling and no inquiry function code exists for `MVENC`,
+   * so `getViewFromEdit` must keep returning `''` and read-only must never be inferred from a second
+   * function code — here it comes from per-encounter lock contention instead.
+   *
+   * `MidFMNumber: 0` is reserved for this shell across `MVENC` and its four future siblings, so the
+   * whole family shares one number rather than each task inventing its own.
+   *
+   * `FeatureLevel.System` pins Navigation's `lockCheckID` to the constant 1, so the pre-navigation lock
+   * check always passes — which is correct here rather than merely tolerated: there is nothing to lock
+   * at page load. The lockable record is one *encounter*, chosen after the page is open, and its lock
+   * is taken by `EncMoveGetEncData` at row-selection time with the real encounter OID. The screen
+   * surfaces that payload's `LockMessage` itself (CF-024) instead of relying on `routeToPage`.
+   *
+   * `GetPillKey` returns the **function code itself**, like `FilesAndInterfaces` and `SystemSecurity`:
+   * each tab keys its own pill entry, so `renavigate()`'s `openPill` lookup only matches a same-code
+   * re-launch and a different-code Favorite/mega-menu click falls to the sibling-shell branch, which
+   * switches the already-open screen's tab in place via `pillTabSwitch` rather than opening a second
+   * pill (and a second lock) on the same encounter. See `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` in
+   * `navigation.ts`, where this shell is registered.
+   */
+  public static PatientDataManagement: CMModuleFunction = {
+    IDEdit: MidasFunctions.MVENC,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.MVENC],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Change Encounter Facility (`CFAC`, legacy `SystemManager/EncFacilityChange.vb`) — tab 1 of the Patient
+   * Data Management shell (task 18.28).
+   *
+   * Its **own** entry rather than only an `AlternateFunctionCodes` addition, exactly as the shell's doc
+   * comment above instructs: `Navigation.renavigate()` re-resolves the clicked code through
+   * `getFunctionFromFunctionCode`/`dbValues` independently, so a code with no entry of its own resolves to
+   * `undefined` and produces the "Available in desktop application only" toast even though the shell exists
+   * and the user holds the permission.
+   *
+   * Everything else deliberately matches `PatientDataManagement`: same `DefaultRoute` (one shell, one route,
+   * the code chooses the tab), the same `MidFMNumber: 0` reserved for the whole family, and `GetPillKey`
+   * returning the function code itself so a `CFAC` launch while a sibling tab is open falls to
+   * `renavigate()`'s sibling-shell branch and switches the tab in place rather than opening a second pill —
+   * and, here, a second encounter lock. See `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` in `navigation.ts`.
+   *
+   * No `IDView`: `EncFacilityChange.vb` has no inquiry sibling and there is no `CFACI` in `MidasFunctions`,
+   * so `getViewFromEdit` must keep returning `''` — the same shape `MVENC` has. Read-only here is never
+   * inferred from a second function code; it comes from per-encounter lock contention, which the tab
+   * surfaces itself from its GET's `LockMessage` (CF-024).
+   */
+  public static ChangeEncounterFacility: CMModuleFunction = {
+    IDEdit: MidasFunctions.CFAC,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.CFAC],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Record Delete (`PTDEL`, legacy `SystemManager/PatDelete.vb`) — tab 5 of the Patient Data Management
+   * shell (task 18.25). Own entry for the same reason `EncounterMerge` above has one.
+   */
+  public static RecordDelete: CMModuleFunction = {
+    IDEdit: MidasFunctions.PTDEL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.PTDEL],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Merge Patient (`MG`, the Patient half of legacy `SystemManager/PatEncMerge.vb`) — the second
+   * implemented tab of the Patient Data Management shell above.
+   *
+   * Its **own** entry rather than only an `AlternateFunctionCodes` addition, exactly as the shell's
+   * doc comment above instructs and as `SecureCommentMaintenance` / `ConfidentialityStatementDefinition`
+   * do for the System Security shell: `Navigation.renavigate()` re-resolves the clicked code through
+   * `getFunctionFromFunctionCode`/`dbValues` independently, so a code with no entry of its own resolves
+   * to `undefined` and produces the "Available in desktop application only" toast even though the shell
+   * exists and the user holds the permission.
+   *
+   * Everything else deliberately matches `PatientDataManagement`: same `DefaultRoute` (one shell, one
+   * route, the code chooses the tab), same `MidFMNumber: 0` reserved for the whole family, and
+   * `GetPillKey` returning the function code itself so an `MG` launch while Move Encounter is open
+   * falls to `renavigate()`'s sibling-shell branch and switches the tab in place instead of opening a
+   * second pill on the same shell. See `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` in `navigation.ts`.
+   *
+   * No `IDView`: `PatEncMerge.vb` has no inquiry sibling and there is no `MGI` in `MidasFunctions`, so
+   * `getViewFromEdit` must keep returning `''`. Read-only here is never inferred from a second function
+   * code — it comes from merge-lock contention, which the tab surfaces itself (CF-024).
+   */
+  public static MergePatient: CMModuleFunction = {
+    IDEdit: MidasFunctions.MG,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.MG],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Merge Encounter (`MGENC`) — required for pill/state management only.
+   *
+   * NOT in the static `functionList` (no auth-derived Favorites row of its own — a personal Favorite
+   * can still reference it directly via the server-side `midasUser.Favorites.Items` list). IS in
+   * `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS`'s `PatientDataManagement` group so a Favorites click or
+   * deep link to it reuses an already-open Patient Data Management pill instead of spawning a
+   * duplicate one. Kept here solely so `getFunctionFromFunctionCode('MGENC')` returns a valid
+   * `CMModuleFunction` when the shell initialises at `/patient-data-management/MGENC` — without it
+   * `this.moduleFunction` is `undefined` and `GetPillKey` / `GetRouteParams` crash on tab switch or
+   * pill restore.
+   */
+  /**
+   * Suspected Duplicate (`SDUP`, legacy `SystemManager/SuspectDuplicate.vb`) — tab 6 of the Patient Data
+   * Management shell (task 18.29). Its **own** entry for exactly the reason `MergePatient` above
+   * documents: `Navigation.renavigate()` re-resolves the clicked code through
+   * `getFunctionFromFunctionCode`/`dbValues` independently, so a code with no entry of its own resolves
+   * to `undefined` and produces the "Available in desktop application only" toast even though the shell
+   * exists and the user holds the permission. An `AlternateFunctionCodes` addition alone is not enough.
+   *
+   * Everything else deliberately matches `PatientDataManagement`: same `DefaultRoute` (one shell, one
+   * route, the code chooses the tab), the same `MidFMNumber: 0` reserved for this whole family, and
+   * `GetPillKey` returning the function code itself so an `SDUP` launch while a sibling tab is open
+   * falls to `renavigate()`'s sibling-shell branch and switches the tab in place rather than opening a
+   * second pill on the same shell. See `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` in `navigation.ts`.
+   *
+   * No `IDView`: `SuspectDuplicate.vb` has no inquiry sibling and there is no `SDUPI` in
+   * `MidasFunctions`, so `getViewFromEdit` must keep returning `''`. Read-only here is never inferred
+   * from a second function code — it comes from queue-lock contention, which the tab surfaces itself
+   * from its own GET's `LockMessage` (CF-024).
+   */
+  public static SuspectDuplicate: CMModuleFunction = {
+    IDEdit: MidasFunctions.SDUP,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.SDUP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static EncounterMerge: CMModuleFunction = {
+    IDEdit: MidasFunctions.MGENC,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.MGENC],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * System Management -> Interface Status (legacy `SystemManager/InterfaceStatus.vb`).
+   *
+   * `MPS` is Processor Status Monitor's own function code (`MainMDI/GetFormInstance.vb:640`), which is
+   * legacy's only launch path into this form — legacy has no menu entry of its own for it. Until
+   * Processor Status Monitor (18.36) lands, the mega-menu entry below carries the same code, so
+   * permissions and Favorites resolve to the same place they will afterwards.
+   *
+   * `MidFMNumber: 0` and no lock: this screen is a read-only monitor over live queue state with no record
+   * to lock, and `FeatureLevel.System` already pins `Navigation`'s `lockCheckID` to the constant 1.
+   */
+  public static InterfaceStatus: CMModuleFunction = {
+    IDEdit: MidasFunctions.MPS,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/interface-status/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.MPS],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      // Return a unique key distinct from ProcessorStatusMonitor's `MPS` so launching Interface Status
+      // from the "Midas Interface" button creates a NEW pill instead of selecting/overwriting the
+      // Processor Status Monitor pill. Without this, `getOrInitializePill` finds Processor Status
+      // Monitor's pill (by matching componentKey `MPS`) and switches to it, making Interface Status
+      // overwrite the current pill instead of opening separately.
+      return `${functionCode}-InterfaceStatus`;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Display Jobs (`DJB`, legacy `SystemManager/JobStatus.vb`) — the System Manager utility that lists
+   * logged-in MIDAS users and Cache background jobs, and carries the lock-out toggle, license display,
+   * per-user/broadcast messaging and session terminate.
+   *
+   * No `IDView`: `JobStatus.vb` has no inquiry sibling and no inquiry code exists for `DJB`, so
+   * `getViewFromEdit` must keep returning `''`. Read-only on this screen is not a second function code —
+   * every action is gated on `DJB` write permission server-side.
+   *
+   * `MidFMNumber: 1` matches the other System-level utilities (`SystemSecurity`, `FilesAndInterfaces`);
+   * only `PatientDataManagement` reserves 0, for the lock-per-encounter shell.
+   *
+   * `FeatureLevel.System` pins `Navigation`'s `lockCheckID` to the constant 1, so the pre-navigation lock
+   * check always passes — correct rather than merely tolerated here: this screen locks nothing. There is
+   * no MIDAS record behind it; its "record" is live Cache process state, and contention over it is the
+   * lock-out flag in `^MIDASLOCK`, which the screen reads and announces itself rather than routing
+   * through `lockCheck`.
+   *
+   * `GetPillKey` returns the function code itself, like every other System Management shell, so a pill
+   * restore and a Favorite/mega-menu re-launch resolve to the same single pill.
+   */
+  public static DisplayJobs: CMModuleFunction = {
+    IDEdit: MidasFunctions.DJB,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/display-jobs/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DJB],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * NHSN Recomputation (`NHSN`, legacy `SystemManager/NNISRecompute.vb`) — the System Manager utility
+   * that starts the IRIS background job re-scoring Surgery NHSN risk (All Scores / Missing Scores Only).
+   *
+   * No `IDView`: the legacy form has no inquiry sibling and no inquiry code exists for `NHSN`.
+   *
+   * `MidFMNumber: 1` and `FeatureLevel.System` match Display Jobs: the system-level lock-check id is the
+   * constant 1, so the pre-navigation lock check always passes — correct here, because this screen
+   * writes no record and locks nothing (its only action starts a background job).
+   *
+   * `GetPillKey` returns the function code itself, like every other System Management shell, so a pill
+   * restore and a Favorite/mega-menu re-launch resolve to the same single pill.
+   */
+  public static NhsnRecomputation: CMModuleFunction = {
+    IDEdit: MidasFunctions.NHSN,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/nhsn-recomputation/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.NHSN],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Rule & Indicator Processing (14.5) — the merged page for legacy `SmarTrackWorklists/IndicatorProc.vb`,
+   * which `MainMDI/GetFormInstance.vb:551-553` opens for both `STP` (Indicator Processing) and `STPW`
+   * (Worklist/Rule Processing). One page, one pill; the launch code only picks the opening option.
+   *
+   * No `IDView`: neither code has an inquiry sibling. Read-only comes from sub-level security per code
+   * (decision T0.14), never from a second function code, so `getViewFromEdit` must keep returning `''`.
+   *
+   * `FeatureLevel.System` pins `Navigation`'s pre-navigation `lockCheckID` to 1, and the
+   * `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` entry in `navigation.ts` skips that check entirely: legacy takes
+   * no lock on this form (decision T0.13), and a "Record is Locked" modal here would have no read-only code
+   * to fall back to. `MidFMNumber: 1` and `GlobalReference: [STP]` match the other System utilities.
+   *
+   * `GetPillKey` returns the **function code**, like every other multi-code System Management shell
+   * (Patient Data Management, System Security, Files & Interfaces) — not one constant key. The sibling
+   * lookup in `Navigation.renavigate` matches an open pill's `componentKey` against the group's `codes`, so
+   * a constant key would never be found there: an STPW launch while the STP pill is open would instead
+   * re-navigate to the STP route and land on Indicator Summaries (CF-035). The shell re-keys its pill to
+   * whichever code a sibling switch delivers (`syncPillToCode`), so there is still only ever one pill.
+   */
+  public static RuleIndicatorProcessing: CMModuleFunction = {
+    IDEdit: MidasFunctions.STP,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/rule-indicator-processing/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Worklist/Rule Processing (`STPW`) — the second code of the Rule & Indicator Processing page above.
+   *
+   * Its **own** entry, not only an `AlternateFunctionCodes` addition: `MenuService.openDefaultRouteFunction`
+   * substitutes the alternate before navigating and `Navigation.renavigate` then resolves *that* code through
+   * `getFunctionFromFunctionCode`, so an STPW-only user would otherwise get a null module function and the
+   * "Available in desktop application only" toast. Everything else matches `RuleIndicatorProcessing`.
+   */
+  public static RuleIndicatorProcessingWorklist: CMModuleFunction = {
+    IDEdit: MidasFunctions.STPW,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/rule-indicator-processing/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STPW],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Worklist / Rule Definition (14.4, `STDW`) — legacy `SmarTrackWorklists/WorklistRuleDefn.vb`
+   * (`GetFormInstance.vb:556-559`). Moved from Function > Worklists to System Management > System Management
+   * Utilities (divergence D-46).
+   *
+   * No `IDView` (no inquiry code). The rule lock is taken **server-side** by `SmarTrackDefnGet` on
+   * `^MIDIC(136)` when a rule is opened — never by the pre-navigation `lockCheck`, which has no rule OID to
+   * check at launch (the rule is picked inside the page). `MidFMNumber: 136` is the SmarTrackRules
+   * dictionary; `GlobalReference: ['MIDIC']` names the lock's global.
+   *
+   * `FeatureLevel.System` pins the pre-navigation check's `lockCheckID` to the constant `1` — but because
+   * `GlobalReference` here is the real legacy global `SmarTrackDefnGet` locks on, that is NOT harmless the
+   * way it is for a fictitious reference like `ProcessorStatusMonitor`'s `['MPS']`: whenever any session
+   * genuinely has SmarTrackRules OID 1 open, the constant-1 check would find it locked and, with no
+   * `IDView` to offer as read-only, strand the launch behind "Available in desktop application only".
+   * `navigation.ts`'s `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` therefore carries an `STDW` entry with
+   * `skipPreNavigationLockCheck: true` — this page answers contention itself, from its own GET's
+   * `LockMessage`, same as `PatientDataManagement` (CF-024).
+   *
+   * `GetPillKey` returns the function code: one editor pill (`IndicatorProfile` precedent).
+   */
+  public static WorklistRuleDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.STDW,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/worklist-rule-definition/',
+    MidFMNumber: 136,
+    GlobalReference: ['MIDIC'],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * System Manager -> Monitor Processor Status (legacy SystemManager/ProcessorStatusMonitor.vb,
+   * function code MPS). A read-only, auto-refreshing system-health dashboard — no patient/encounter/
+   * episode context, no record and no lock. `FeatureLevel.System` pins `lockCheckID = 1` so the
+   * pre-navigation lock check always passes, matching the FilesAndInterfaces / PatientDataManagement
+   * family above. Single function code, so `GetPillKey` returns MPS itself.
+   */
+  public static ProcessorStatusMonitor: CMModuleFunction = {
+    IDEdit: MidasFunctions.MPS,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/processor-status-monitor/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.MPS],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Role Maintenance (`ROLEMT`, legacy `SystemManager/RoleMaintenance.vb`) — the System Manager
+   * utility that batch-resets individual user securities for selected roles.
+   *
+   * No `IDView`: `RoleMaintenance.vb` has no inquiry sibling. Read-only here is driven by module
+   * conflict detection (User/Role Definition open), not a second function code.
+   *
+   * Top-level route `/role-maintenance` for the same reason `system-security`, `display-jobs` and
+   * `patient-data-management` are: `system-management`'s `:FunctionCode` catch-all is claimed by
+   * the dictionaries screen.
+   */
+  public static RoleMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.ROLEMT,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/role-maintenance/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.ROLEMT],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute];
+    },
+  };
+
   public static DataVisionSmartReport: CMModuleFunction = {
     IDEdit: MidasFunctions.DVR,
     FeatureLevel: FeatureLevel.System,
     DefaultRoute: 'reporting/datavision-smartreport/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.DVR],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Message Queue (System Management -> System Management Utilities), engg-task 18.38. Legacy:
+   * SystemManager/MsgQueueExam.vb, a single read-only surface with no inquiry sibling — no `IDView`,
+   * same shape as DictionaryMaintenance above, so `getViewFromEdit('ERR')` keeps returning ''.
+   *
+   * `FeatureLevel.System` pins Navigation's lockCheckID to the constant 1 (navigation.ts:108-110), which
+   * is correct here: no `MsgQueue_*` class carries an OID/LockID, so no record lock is ever taken.
+   *
+   * Own top-level route, not nested under `/system-management/` or `/files-interfaces/` — both of
+   * those paths' children are a bare `:FunctionCode` catch-all owned by another screen (the
+   * dictionaries component), which would swallow ERR. Same reason `files-interfaces` and
+   * `system-security` are top-level.
+   */
+  public static MessageQueue: CMModuleFunction = {
+    IDEdit: MidasFunctions.ERR,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/message-queue/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.ERR],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -1892,6 +2711,11 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      FunctionCode: MidasFunctions.CDBM,
+      DisplayName: 'Comparative Database Dictionary',
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       FunctionCode: MidasFunctions.GRPT,
       DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
@@ -1900,7 +2724,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.RSPRE,
       DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.SR,
@@ -2094,6 +2917,291 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.FSE,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // Indicator Profile Definition (DINP). Entry only — there is no Inquiry code. `openDefaultRouteFunction`,
+    // like DVN/FSE: it has its own case in sidebar.component.ts clickEventHandler, so the Favorites rail
+    // launches it rather than falling through (CF-023). This row is also what makes Favorites list it at all.
+    {
+      DisplayName: 'Indicator Profile Definition',
+      FunctionCode: MidasFunctions.DINP,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // This row is what makes AuthenticationService.isFunctionSupported('DE') true (via
+    // cmFunctions.isInList), which routeToPage requires before it will navigate. It also gives the
+    // Favorites rail a real ClickAction: openDefaultRouteFunction already has an explicit case in
+    // sidebar.component.ts clickEventHandler, so the launcher cannot silently fall through to the
+    // default arm and toast "... is not a valid function."
+    {
+      DisplayName: 'Dictionary Maintenance',
+      FunctionCode: MidasFunctions.DE,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Files and Interfaces — the five tabs, five rows. Every one is needed:
+    //  * isFunctionSupported(<code>) (via cmFunctions.isInList) must be true or routeToPage refuses
+    //    to navigate and toasts "Available in desktop application only" — and after
+    //    openDefaultRouteFunction substitutes an alternate, the code being navigated with is the
+    //    *alternate*, so the alternate needs its own row too, not just the primary.
+    //  * openDefaultRouteFunction has an explicit case in sidebar.component.ts clickEventHandler, so
+    //    a Favorite on any of the five launches instead of falling through to the default arm.
+    // The AlternateFunctionCodes on the FLOAD row are what make the mega-menu entry survive for a
+    // user who has, say, only OUTB; each tab is then gated on its own code inside the component.
+    // No `inDevelopmentStatus` on any of the five: all five tabs are implemented as of 18.34, and an
+    // absent flag means Production (getFunctionStatus — `!inDevelopmentStatus` defaults to
+    // EnvironmentType.Production). The flags were removed here, not left for a follow-up, so the
+    // entry ships visible.
+    {
+      DisplayName: 'Files and Interfaces',
+      FunctionCode: MidasFunctions.FLOAD,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.LOAD, MidasFunctions.FM, MidasFunctions.IFDM, MidasFunctions.OUTB],
+    },
+    {
+      DisplayName: 'Patient Data Load',
+      FunctionCode: MidasFunctions.LOAD,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'File Manager',
+      FunctionCode: MidasFunctions.FM,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Interface Mapping',
+      FunctionCode: MidasFunctions.IFDM,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Outbound Interface Export',
+      FunctionCode: MidasFunctions.OUTB,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // System Security — three tabs, three rows, for the same three reasons as Files and Interfaces:
+    // isFunctionSupported(<code>) must be true or routeToPage refuses to navigate; after
+    // openDefaultRouteFunction substitutes an alternate the code navigated with is the *alternate*, so
+    // the alternate needs its own row; and openDefaultRouteFunction has an explicit case in
+    // sidebar.component.ts clickEventHandler, so a Favorite on any of the three launches instead of
+    // falling through to the default arm's "... is not a valid function." toast.
+    // The AlternateFunctionCodes on the SD row keep the mega-menu entry visible for a user who has only
+    // SCM or only CS; each tab is then gated on its own code inside the component.
+    // No `inDevelopmentStatus`: all three tabs are implemented, and an absent flag defaults to
+    // EnvironmentType.Production (getFunctionStatus), so the entry ships visible.
+    {
+      DisplayName: 'System Security',
+      FunctionCode: MidasFunctions.SD,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
+    },
+    {
+      DisplayName: 'Secure Comment Maintenance',
+      FunctionCode: MidasFunctions.SCM,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Confidentiality Statement Definition',
+      FunctionCode: MidasFunctions.CS,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Message Queue (engg-task 18.38) — one entry, no alternates: a single function code with no
+    // inquiry sibling. `openDefaultRouteFunction` is the non-patient-lookup verb every other System
+    // Management entry above uses, and it already has an explicit case in
+    // sidebar.component.ts clickEventHandler's switch, so a Favorite launches instead of falling
+    // through to the default arm's "... is not a valid function." toast (CF-023).
+    {
+      DisplayName: 'Message Queue',
+      FunctionCode: MidasFunctions.ERR,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Patient / Encounter Data — four rows now: CFAC (Change Encounter Facility, 18.28), MVENC (Move
+    // Encounter, 18.27), MG (Merge, 18.26a/b) and PTDEL (Record
+    // Delete, task 18.25). Each implemented tab needs its own row, for the same three reasons the System
+    // Security rows above document: `isFunctionSupported(<code>)` must be true or `routeToPage` refuses
+    // to navigate; `openDefaultRouteFunction` has an explicit case in `sidebar.component.ts`'s
+    // `clickEventHandler`, so a **Favorite** on that tab launches it instead of falling through to the
+    // default arm's "... is not a valid function." toast; and the mega-menu leaf below resolves its
+    // DisplayName from this list.
+    //
+    // Every row's `AlternateFunctionCodes` lists the *other* three codes, so a user holding only one of
+    // them still reaches the shell. No tab is reserved any more — all five are implemented, and Merge
+    // Encounter (MGENC) shares MG rather than carrying a row of its own.
+    //
+    // No `inDevelopmentStatus` on any of them: all are implemented, and an absent flag defaults to
+    // EnvironmentType.Production (getFunctionStatus), so the entries ship visible.
+    {
+      DisplayName: 'Patient Encounter Management',
+      FunctionCode: MidasFunctions.MVENC,
+      AlternateFunctionCodes: [MidasFunctions.CFAC, MidasFunctions.MG, MidasFunctions.PTDEL, MidasFunctions.SDUP],
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Change Encounter Facility (18.28) — its own row, for the same three reasons the row above documents:
+    // `isFunctionSupported(CFAC)` must be true or `routeToPage` refuses to navigate; the
+    // `openDefaultRouteFunction` case in `sidebar.component.ts`'s `clickEventHandler` is what makes a
+    // **Favorite** on this tab launch the shell instead of falling through to the default arm's "... is not
+    // a valid function." toast; and the mega-menu leaf resolves its DisplayName from here.
+    {
+      DisplayName: 'Patient Encounter Management',
+      FunctionCode: MidasFunctions.CFAC,
+      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL, MidasFunctions.SDUP],
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Merge — its own row, for the same three reasons the row above documents:
+    // `isFunctionSupported(MG)` must be true or `routeToPage` refuses to navigate; the
+    // `openDefaultRouteFunction` case in `sidebar.component.ts`'s `clickEventHandler` is what makes a
+    // **Favorite** on Merge Patient launch the shell instead of falling through to the default arm's
+    // "... is not a valid function." toast; and the mega-menu leaf resolves its DisplayName from here.
+    {
+      DisplayName: 'Merge',
+      FunctionCode: MidasFunctions.MG,
+      AlternateFunctionCodes: [MidasFunctions.CFAC, MidasFunctions.MVENC, MidasFunctions.PTDEL, MidasFunctions.SDUP],
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Record Delete',
+      FunctionCode: MidasFunctions.PTDEL,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.CFAC, MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.SDUP],
+    },
+    // Suspected Duplicate (18.29) — its own row, for the same three reasons the rows above document:
+    // `isFunctionSupported(SDUP)` must be true or `routeToPage` refuses to navigate; the
+    // `openDefaultRouteFunction` case in `sidebar.component.ts`'s `clickEventHandler` is what makes a
+    // **Favorite** on this tab launch the shell instead of falling through to the default arm's
+    // "... is not a valid function." toast (CF-023); and the mega-menu leaf resolves its DisplayName
+    // from here.
+    //
+    // ⚠ `DisplayName` must match the tab's own caption, 'Suspected Duplicate'
+    // (`PATIENT_DATA_MANAGEMENT_TABS`), AND the Cache `FunctionList` caption for SDUP — a mismatch
+    // between this list and Cache's own is CF-037, which surfaces as a Favorite whose label differs from
+    // the tab it opens. Cache's caption for SDUP is not verifiable from this repo; if it disagrees, the
+    // override belongs in `DictionaryService.updateFavoriteList()` rather than here.
+    {
+      DisplayName: 'Suspected Duplicate',
+      FunctionCode: MidasFunctions.SDUP,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [
+        MidasFunctions.CFAC,
+        MidasFunctions.MVENC,
+        MidasFunctions.MG,
+        MidasFunctions.PTDEL,
+      ],
+    },
+    // Monitor Processor Status — MPS is Processor Status Monitor's code. This row is required for the
+    // same three reasons documented above: `isFunctionSupported(MPS)` must be true or `routeToPage`
+    // refuses to navigate; `openDefaultRouteFunction` has an explicit case in `sidebar.component.ts`'s
+    // `clickEventHandler`; and the mega-menu entry under System Management Utilities resolves its
+    // DisplayName from this list. Note: MPS is Processor Status Monitor's code (18.36), and this screen
+    // (Interface Status, 18.32) is launched from it.
+    {
+      DisplayName: 'Monitor Processor Status',
+      FunctionCode: MidasFunctions.MPS,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Display Jobs — one row, one code, for the same three reasons the System Security rows above
+    // document: `isFunctionSupported(DJB)` must be true or `routeToPage` refuses to navigate;
+    // `openDefaultRouteFunction` has an explicit case in `sidebar.component.ts`'s `clickEventHandler`, so
+    // a Favorite on this form launches it instead of falling through to the default arm's
+    // "... is not a valid function." toast; and the mega-menu leaf below resolves its DisplayName here.
+    //
+    // No `AlternateFunctionCodes`: DJB is the only code this screen has — its two tabs are two views of
+    // the same permission, not two functions.
+    //
+    // No `inDevelopmentStatus`: both tabs are implemented, and an absent flag defaults to
+    // EnvironmentType.Production (getFunctionStatus), so the entry ships visible.
+    {
+      DisplayName: 'Display Jobs',
+      FunctionCode: MidasFunctions.DJB,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // NHSN Recomputation — one row, one code, for the same three reasons as Display Jobs above:
+    // `isFunctionSupported(NHSN)` must be true or `routeToPage` refuses to navigate;
+    // `openDefaultRouteFunction` has an explicit case in `sidebar.component.ts`'s `clickEventHandler`, so
+    // a Favorite on this form launches it (CF-023); and the mega-menu leaf resolves its DisplayName here.
+    {
+      DisplayName: 'NHSN Recomputation',
+      FunctionCode: MidasFunctions.NHSN,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Rule & Indicator Processing (14.5) — two rows, one per code, for the same three reasons the System
+    // Security rows document: `isFunctionSupported(<code>)` must be true for whichever code the launch
+    // carries (FeatureAccessGuard and `routeToPage` both check it); after `openDefaultRouteFunction`
+    // substitutes the alternate for an STPW-only user the code navigated with is STPW, so STPW needs its own
+    // row; and the Favorites rail resolves a saved STP or STPW favourite through `getFavoriteListDataForItem`
+    // (CF-023 — `openDefaultRouteFunction` has an explicit case in `sidebar.component.ts clickEventHandler`).
+    // Each row's alternate keeps the mega-menu leaf visible to a user holding only the other code. Both
+    // carry the merged page label; the Cache FunctionList captions differ and are overridden in
+    // `DictionaryService.updateFavoriteList()` (CF-037).
+    {
+      DisplayName: 'Rule & Indicator Processing',
+      FunctionCode: MidasFunctions.STP,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.STPW],
+    },
+    {
+      DisplayName: 'Rule & Indicator Processing',
+      FunctionCode: MidasFunctions.STPW,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.STP],
+    },
+    // Worklist / Rule Definition (14.4, STDW) — single code, same three reasons as above. Registered with
+    // the Rule & Indicator Processing rows so both System Management Utilities leaves resolve here.
+    {
+      DisplayName: 'Worklist / Rule Definition',
+      FunctionCode: MidasFunctions.STDW,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Message Board',
+      FunctionCode: MidasFunctions.MBALL,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.MBME],
+    },
+    {
+      DisplayName: 'Message Board - My Entries',
+      FunctionCode: MidasFunctions.MBME,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Monitor Processor Status (MPS). Read-only system-health dashboard. The row is required for the
+    // same three reasons the System Security / Patient Data rows above document: `isFunctionSupported(MPS)`
+    // must be true or `routeToPage` refuses to navigate; `openDefaultRouteFunction` has an explicit case
+    // in `sidebar.component.ts`'s `clickEventHandler`, so a Favorite on this form launches it instead of
+    // falling through to the default arm's "... is not a valid function." toast (CF-023); and the
+    // mega-menu leaf below resolves its DisplayName from this list. Single function code, so no
+    // `AlternateFunctionCodes`. No `inDevelopmentStatus`: the screen is implemented, so it ships visible.
+    {
+      DisplayName: 'Monitor Processor Status',
+      FunctionCode: MidasFunctions.MPS,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Role Maintenance — single code, single screen. `openDefaultRouteFunction` navigates to
+    // `/role-maintenance/` via `CMFunctionsTree.RoleMaintenance.DefaultRoute`.
+    {
+      DisplayName: 'Role Maintenance',
+      FunctionCode: MidasFunctions.ROLEMT,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // User Definition (DP). Required for the same three reasons the rows above document:
+    // `isFunctionSupported(DP)` must be true or `routeToPage` refuses to navigate; `getFavoriteListDataForItem`
+    // reads THIS list, so without the row the Favorites rail silently drops the item while the mega menu
+    // keeps working (CF-023); and the mega-menu leaf below resolves its DisplayName from here.
+    //
+    // No `AlternateFunctionCodes`: DP is the only code this screen has. Its Inquiry counterpart does not
+    // exist in MidasFunctions — see the CMFunctionsTree.UserDefinition comment.
+    //
+    // No `inDevelopmentStatus`: an absent flag defaults to EnvironmentType.Production, so the entry ships
+    // visible.
+    {
+      DisplayName: 'User Definition',
+      FunctionCode: MidasFunctions.DP,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Role Definition (ROLEDF). Shares the same justification as User Definition above:
+    // `isFunctionSupported(ROLEDF)` must be true or navigation fails; Favorites requires this entry to
+    // render items (CF-023); mega-menu leaf resolves DisplayName from here.
+    //
+    // No Inquiry counterpart — like DP, ROLEDF is the only code (see CMFunctionsTree.RoleDefinition).
+    // Implemented as a context-aware extension of UserDefinitionComponent.
+    {
+      DisplayName: 'Role Definition',
+      FunctionCode: MidasFunctions.ROLEDF,
+      ClickAction: 'openDefaultRouteFunction',
+    }
   ];
 
   /** Care Management Functions class constructor */
@@ -2184,7 +3292,9 @@ export class CareManagementFunctions {
    * @returns flag indicating whether the code is supported
    */
   public isInList(code: string): boolean {
-    return from(this.functionList).any((f) => f.FunctionCode === code);
+    return from(this.functionList).any(
+      (f) => f.FunctionCode === code || f.AlternateFunctionCodes?.includes(code as MidasFunctions)
+    );
   }
 
   /** Returns which environment the function may be viewed within [where Production < QA < Development] (default = 'Production').
@@ -2579,6 +3689,11 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.RSMAI,
           },
+          {
+            // Legacy path: Function > SmarTrack > Indicator Profile Definition
+            // (module-menu-form-map.csv). No SmarTrack group exists here; nearest fit is this Reporting group.
+            FunctionCode: MidasFunctions.DINP,
+          },
         ],
       },
       {
@@ -2589,7 +3704,186 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [
+              MidasFunctions.URET,
+              MidasFunctions.URMDS,
+              MidasFunctions.URMDS,
+              MidasFunctions.CSA,
+              MidasFunctions.SRF,
+            ],
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.DE,
+        DisplayName: 'Dictionaries',
+        icon: 'si-book',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.DE,
+          },
+          {
+            FunctionCode: MidasFunctions.CDBM,
+          },
+          {
+            FunctionCode: MidasFunctions.FLOAD,
+            AlternateFunctionCodes: [MidasFunctions.LOAD, MidasFunctions.FM, MidasFunctions.IFDM, MidasFunctions.OUTB],
+          },
+        ],
+      },
+      /*
+       * System/User Securities — one group, one submenu entry, because SD, SCM and CS are three tabs of
+       * one screen rather than three destinations. The alternates are declared on both the group and the
+       * submenu: menu.service.ts checks the group's codes to decide whether the group renders at all,
+       * and the submenu's to decide whether the leaf does, then substitutes the first code the user
+       * actually holds (menu.service.ts:460-471) — so a user with only CS still sees the entry and lands
+       * on the Confidentiality Statement tab.
+       */
+      /*
+       * System/User Securities — the group holds System Security (SD/SCM/CS) and Role Maintenance
+       * (ROLEMT). Role Maintenance is a separate screen (not a tab of System Security), so it gets
+       * its own submenu entry. The alternates on the group include ROLEMT so the group renders for a
+       * user who has only that code.
+       */
+      {
+        FunctionCode: MidasFunctions.SD,
+        DisplayName: 'System/User Securities',
+        icon: 'si-shield',
+        AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS, MidasFunctions.ROLEMT, MidasFunctions.DP, MidasFunctions.ROLEDF],
+        SubMenus: [
+          // Role Definition (18.22). Its own leaf, with no alternates — ROLEDF is the form's only code.
+          // Implemented as a context-aware extension of UserDefinitionComponent, but kept as a separate
+          // mega-menu entry so users can navigate to role vs. user management independently.
+          {
+            FunctionCode: MidasFunctions.ROLEDF,
+          },
+          {
+            FunctionCode: MidasFunctions.ROLEMT,
+          },
+          // User Definition (18.20). Its own leaf, with no alternates — DP is the form's only code.
+          {
+            FunctionCode: MidasFunctions.DP,
+          },
+          {
+            FunctionCode: MidasFunctions.SD,
+            AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
+          },
+        ],
+      },
+      /*
+       * Patient / Encounter Data — one group, one submenu entry, because the five legacy data-correction
+       * utilities are five tabs of one screen rather than five destinations. All five are now implemented,
+       * across four codes: CFAC (Change Encounter Facility, 18.28), MVENC (Move Encounter, 18.27), MG (Merge
+       * Patient 18.26a and Merge Encounter 18.26b share MG) and PTDEL (Record Delete, 18.25). All four
+       * appear in both the group's and the submenu's
+       * `AlternateFunctionCodes` so a user holding any one of them still sees the entry and lands on the
+       * right tab — `menu.service.ts` checks the group's codes to decide whether the group renders and
+       * the submenu's to decide whether the leaf does.
+       *
+       * Deliberately still ONE leaf, not one per tab: the shell opens on the tab matching the clicked
+       * code, and `setTabAccess()` falls back to the first implemented accessible tab, so a single entry
+       * serves all four codes. A second leaf would put two mega-menu rows on one destination — which is why
+       * 18.28 added CFAC to these two arrays instead of the separate leaf its task file proposed.
+       *
+       * ⚠ `FunctionCode` here is CFAC, not MVENC, and that ordering is load-bearing — reported as a real
+       * defect (2026-09) after 18.28 shipped. `MenuService.openDefaultRouteFunction` resolves the launch
+       * code by checking the entry's *primary* `FunctionCode` first and only falls through to
+       * `AlternateFunctionCodes` — in listed order — when the user lacks the primary code
+       * (`menu.service.ts:460-471`). With `FunctionCode: MVENC`, ANY user holding MVENC (almost everyone
+       * with access to this shell, since it predates CFAC) always launched with `functionCode = MVENC`
+       * before `setTabAccess()` ever ran — its "fall back to the first implemented accessible tab" logic
+       * never got a chance to fire, because `requested` always matched Move Encounter first. Making CFAC
+       * the primary code, with the other three as alternates in the shell's own tab-priority order
+       * (MVENC, MG, PTDEL), makes a generic mega-menu/Favorites click resolve to the *first* of those four
+       * codes the user actually holds — which is what "default active tab, by security, in tab order"
+       * means for a click that isn't already targeting one specific code.
+       *
+       * ⚠ The SubMenu leaf's visible text is its own `DisplayName` literal, unrelated to which
+       * `FunctionCode` is primary — `MenuService.buildMenuItem` reads `label: item.DisplayName` straight
+       * off this object (`menu.service.ts:292`), with no fallback to `functionList` or to the group's own
+       * label. This object never carried one (confirmed against the pre-18.28 committed baseline), so the
+       * leaf's label depended on whatever else set it at runtime; `'Patient Encounter Management'` — the
+       * expected text per the live menu — is now set explicitly here so it no longer depends on that and
+       * cannot drift just because CFAC became the primary code for click resolution: the two are
+       * independent knobs on this one object.
+       */
+      {
+        FunctionCode: MidasFunctions.CFAC,
+        AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL, MidasFunctions.SDUP],
+        DisplayName: 'Patient Data Management',
+        icon: 'si-user-circle',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.CFAC,
+            AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL, MidasFunctions.SDUP],
+            DisplayName: 'Patient Encounter Management',
+          },
+          /*
+           * NHSN Recomputation (18.31) is a sibling leaf here, matching the UX prototype's Patient Data
+           * Management column. No NHSN alternate on the group node: in `MenuService.traverseCMFunctionForAccess`
+           * a group is kept while any SubMenu survives, so an NHSN-only user keeps the group through this leaf.
+           */
+          {
+            FunctionCode: MidasFunctions.NHSN,
+          },
+        ],
+      },
+      /*
+       * System Utilities — a NEW top-level group, deliberately, and not a leaf under one of the six above.
+       *
+       * The task file called for a "System Management Utilities" group; no such group exists in this menu
+       * (the six are Form Designer, Hospital Case Management, Reporting, HCM Maintenance, Dictionaries,
+       * System/User Securities, Patient Data Management). Files and Interfaces sits under *Dictionaries*
+       * because its five tabs load dictionary data; Display Jobs loads nothing and maintains no
+       * dictionary, so filing it there would be wrong. It is also not a security definition, so
+       * System/User Securities is wrong too. Appended last so the existing index-based expectations on
+       * this array (`smMenu[0]` = Form Designer, and so on) stay valid.
+       *
+       * One submenu entry and no alternates: DJB is the screen's only function code — its two tabs are two
+       * views of one permission, not two functions.
+       */
+      {
+        FunctionCode: MidasFunctions.DJB,
+        DisplayName: 'System Management Utilities',
+        icon: 'si-settings',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.DJB,
+          },
+          /*
+           * Message Board is gated on MBME alone, matching legacy MainMDIForm.vb (itemMessageBoardEntry.Tag =
+           * "MBME"). MBALL ("Access to Messages from all Users") is only an in-form permission there — it widens
+           * the filter once the board is open but never grants the menu entry — so it must not be the leaf's
+           * code or an alternate, or an MBALL-without-MBME user would still see and open the board.
+           * Explicit DisplayName keeps the label "Message Board" instead of the MBME row's "- My Entries".
+           */
+          {
+            FunctionCode: MidasFunctions.MBME,
+            DisplayName: 'Message Board',
+          },
+          {
+            FunctionCode: MidasFunctions.ERR,
+          },
+          {
+            FunctionCode: MidasFunctions.MPS,
+          },
+          /*
+           * Rule & Indicator Processing (14.5) and Worklist / Rule Definition (14.4), after Monitor Processor
+           * Status, in the prototype's order (`SystemManagementMenu.tsx`, capture S-1). `FunctionCode` is
+           * STPW (not STP) so a user holding both codes — the common case — lands this leaf's default open
+           * on Worklist Rules → Worklists, not Indicator Summaries (per user feedback; `MenuService.
+           * openDefaultRouteFunction` always tries the primary `FunctionCode` first and only falls back to
+           * an alternate when the user lacks it). The leaf carries the STP alternate itself:
+           * `MenuService.traverseCMFunctionForAccess` tests a leaf on its own codes before falling back to
+           * `AlternateFunctionCodes` for visibility, so without it an STP-only user would lose the leaf. The
+           * group node needs no alternate — it is kept while any SubMenu survives.
+           */
+          {
+            FunctionCode: MidasFunctions.STPW,
+            AlternateFunctionCodes: [MidasFunctions.STP],
+          },
+          {
+            FunctionCode: MidasFunctions.STDW,
           },
         ],
       },
@@ -2613,8 +3907,18 @@ export class CareManagementFunctions {
       }
     } else {
       let template = this.functionList.find((f) => f.FunctionCode === cmFunction.FunctionCode);
+      // A leaf that already carries its own DisplayName literal (e.g. the Patient Data Management
+      // shell's CFAC leaf, set explicitly to 'Patient Encounter Management') wins over the functionList
+      // template's DisplayName — Object.assign would otherwise silently overwrite it with the primary
+      // FunctionCode's own functionList row (CFAC's is 'Change Encounter Facility'), since this method
+      // has no other way to distinguish "leaf has no name yet" from "leaf's name is intentional".
+      const explicitDisplayName = cmFunction.DisplayName;
 
       Object.assign(cmFunction, template);
+
+      if (explicitDisplayName) {
+        cmFunction.DisplayName = explicitDisplayName;
+      }
 
       if (cmFunction.DisplayName.includes('Quality Management')) {
         cmFunction.DisplayName = cmFunction.DisplayName?.replace('Quality Management', 'Quality Event');
@@ -2652,8 +3956,6 @@ C271WT: 0
 CALR: 0
 CBWT: 0
 CCAL: 0
-CDBM: 0
-CDBMR: 0
 CDEL: 0
 CDIE: 0
 CDIH: 0
@@ -2759,7 +4061,6 @@ DFQC: 0
 DI000: 0
 DI001: 0
 DI031: 0
-DINP: 0
 DJB: 0
 DL: 0
 DLDEL: 0
@@ -2798,8 +4099,6 @@ FDE: 0
 FDI: 0
 FDRCM: 0
 FDRSKR: 0
-FLOAD: 0
-FM: 0
 FMD: 0
 FME: 0
 FMI: 0
@@ -2827,7 +4126,6 @@ GINDD: 0
 GRPT: 0
 HPM: 0
 IE: 0
-IFDM: 0
 IFDMR: 0
 II: 0
 IMGD: 0
@@ -2844,7 +4142,6 @@ LETG: 0
 LETW: 0
 LFDEL: 0
 LINE: 0
-LOAD: 0
 MBALL: 0
 MBME: 0
 MCAPM: 0
@@ -2869,9 +4166,7 @@ MRLWT: 0
 MRQC: 0
 MRR: 0
 MRS: 0
-MVENC: 0
 NAV: 0
-NHSN: 0
 NHSNFIL: 0
 NNE: 0
 NNI: 0
@@ -2888,7 +4183,6 @@ OBR: 0
 ODBCPW: 0
 ODEL: 0
 OIG: 0
-OUTB: 0
 PCE: 0
 PCEA: 0
 PCEA1: 0
@@ -3051,7 +4345,6 @@ RIA: 0
 RIND: 0
 RINDD: 0
 ROLEDF: 0
-ROLEMT: 0
 RPD: 0
 RPP: 0
 RPTRK: 0
@@ -3083,9 +4376,6 @@ SRU: 0
 SSIFIL: 0
 STDF: 0
 STDR: 0
-STDW: 0
-STP: 0
-STPW: 0
 STTL: 0
 STW: 0
 SUMP: 0

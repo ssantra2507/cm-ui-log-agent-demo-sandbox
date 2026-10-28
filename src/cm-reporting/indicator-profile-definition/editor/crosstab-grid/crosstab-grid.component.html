@@ -1,0 +1,111 @@
+<div class="ipd-xtab">
+  <p class="ipd-xtab__subtitle mb-2">Selected variables will be included in the report</p>
+  <sympl-separator type="horizontal"></sympl-separator>
+
+  @if (duplicateMessage()) {
+  <span class="text-invalid d-block pb-1">{{ duplicateMessage() }}</span>
+  }
+
+  @if (!availableVariables?.length) {
+  <div class="ipd-xtab__empty text-center text-muted py-3">
+    No crosstab variables available for the selected indicators.
+  </div>
+  } @else {
+  <div class="ipd-xtab__list">
+    @for (term of availableVariables; track term.OID) {
+    <div class="ipd-xtab__item" [class.unchecked]="!isIncluded(term)">
+      <div class="d-flex align-items-start justify-content-between w-100 ipd-xtab__row">
+        <div class="d-flex align-items-start flex-grow-1 ipd-xtab__row-main">
+          <div class="ipd-xtab__checkbox-wrapper">
+            <sympl-check-box
+              [value]="isIncluded(term)"
+              [disabled]="isInquiry"
+              (symplvalue)="onToggle(term, $event)"
+            ></sympl-check-box>
+          </div>
+          <div class="ipd-xtab__content">
+            <span class="ipd-xtab__label" [tooltip]="term.Name" container="body" triggers="mouseenter:mouseleave">{{
+              term.Name
+            }}</span>
+            <div
+              class="ipd-xtab__description"
+              [class.clickable]="hasSelectedValues(term)"
+              (click)="toggleExpand(term)"
+            >
+              @if (hasSelectedValues(term)) {
+              <sympl-icon [name]="isExpanded(term) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'" class="me-1"></sympl-icon>
+              }
+              <span>{{ summaryFor(term) }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="ipd-xtab__select-values-wrapper">
+          <sympl-tertiary-button
+            [icon]="isDictionaryFor(term) ? 'si-search' : 'si-plus'"
+            icon-position="left"
+            size="xs"
+            [text]="isDictionaryFor(term) ? 'Select values' : 'Add value'"
+            type="button"
+            [disabled]="!isIncluded(term) || isInquiry"
+            (click)="onSelectValues(term)"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+      <!-- Below the top row, not a flex sibling of the "Select values"/"Add value" button — that button only
+           ever sits on the top line, but as a flex sibling of the whole row-main column it was squeezing the
+           expanded list's available width on every line, not just the one next to it. -->
+      @if (isExpanded(term)) {
+      <div class="ipd-xtab__expanded">
+        @if (!isDictionaryFor(term)) {
+        <!-- FTX: inline "Free text" entry, ported from crosstab-sidebar.component.html's own
+             .ftx-input-section — never a separate modal. -->
+        <div class="ipd-xtab__ftx-input-section mt-2">
+          <label class="ipd-xtab__ftx-label">Free text</label>
+          <div class="d-flex align-items-start gap-2">
+            <div class="flex-grow-1 form-icon-wrapper">
+              <cm-text
+                [formControl]="getFreeTextControl(term)"
+                [maxlength]="40"
+                [disabled]="isInquiry"
+                placeholder="Enter a value"
+              ></cm-text>
+            </div>
+            <sympl-secondary-button
+              icon="si-plus"
+              text="Add"
+              type="button"
+              size="sm"
+              [disabled]="isInquiry"
+              (click)="addFreeTextValue(term)"
+            ></sympl-secondary-button>
+          </div>
+          @if (freeTextError(term)) {
+          <span class="text-invalid d-block pt-1">{{ freeTextError(term) }}</span>
+          }
+        </div>
+        }
+        @if (hasSelectedValues(term)) {
+        <ul class="ipd-xtab__selected-list mb-0">
+          @for (value of selectedValuesFor(term); track value; let valIndex = $index) {
+          <li class="d-flex align-items-center justify-content-between">
+            <span class="sympl-tooltip" [tooltip]="value" container="body" triggers="mouseenter:mouseleave">{{ value }}</span>
+            @if (!isInquiry) {
+            <sympl-icon
+              name="si-x"
+              size="sm"
+              class="ipd-xtab__remove-icon ms-2"
+              (click)="onRemoveValue(term, valIndex)"
+            ></sympl-icon>
+            }
+          </li>
+          }
+        </ul>
+        }
+      </div>
+      }
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+    }
+  </div>
+  }
+</div>

@@ -7,6 +7,7 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthService, CoreService as ApiCoreService, HomeService, QMService, NeonatalService } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { TreatmentTabComponent } from './treatment-tab.component';
@@ -38,6 +39,7 @@ describe('TreatmentTabComponent', () => {
         QMService,
         NeonatalService,
         AuthenticationService,
+        ApiDictionaryService,
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
       ],
       teardown: { destroyAfterEach: true, rethrowErrors: false },

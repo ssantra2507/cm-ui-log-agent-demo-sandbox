@@ -121,6 +121,7 @@ describe('FocusUnauthLoginComponent', () => {
   const mockAuthService = {
     getSamlResult: jasmine.createSpy('getSamlResult').and.returnValue(of({})),
     validateSSOUser: jasmine.createSpy('validateSSOUser').and.returnValue(of('Valid')),
+    getSystemStatus: jasmine.createSpy('getSystemStatus').and.returnValue(of(false)),
   };
 
   const mockSessionStorage = {
@@ -149,6 +150,8 @@ describe('FocusUnauthLoginComponent', () => {
     mockCoreService.requestUserFormGet.calls.reset();
     mockHelpService.loadHelpDocument.calls.reset();
     mockRdeService.selectedPatient = null;
+    mockAuthService.getSystemStatus.calls.reset();
+    mockAuthService.getSystemStatus.and.returnValue(of(false));
 
     await TestBed.configureTestingModule({
       declarations: [FocusUnauthLoginComponent],
@@ -221,6 +224,28 @@ describe('FocusUnauthLoginComponent', () => {
   });
 
   describe('ngOnInit', () => {
+    it('should run the namespace lock-out gate via checkSystemStatus', () => {
+      spyOn<any>(component, 'checkSystemStatus');
+      component.ngOnInit();
+      expect(component['checkSystemStatus']).toHaveBeenCalled();
+    });
+
+    it('should query getSystemStatus and proceed with the Focus login flow when the namespace is available', () => {
+      component.ngOnInit();
+      expect(mockAuthService.getSystemStatus).toHaveBeenCalled();
+      expect(mockAuthenticationService.logout).toHaveBeenCalled();
+    });
+
+    it('should NOT run the Focus login flow when the namespace is locked out', () => {
+      mockAuthService.getSystemStatus.and.returnValue(of(true));
+      component.ngOnInit();
+      expect(component.systemUnavailable).toBeTrue();
+      expect(mockAuthenticationService.logout).not.toHaveBeenCalled();
+      expect(mockSessionStorage.removeItem).not.toHaveBeenCalledWith('NameID');
+    });
+  });
+
+  describe('onSystemAvailable (Focus (Unauthenticated) login flow, run once checkSystemStatus confirms Midas is up)', () => {
     it('should set timedOut to false', () => {
       component.ngOnInit();
       expect(mockAuthenticationService.timedOut).toBeFalse();

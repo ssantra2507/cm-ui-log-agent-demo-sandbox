@@ -13,6 +13,7 @@ import {
   NeonatalService,
   QMService,
 } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
@@ -59,6 +60,7 @@ describe('ImmunizationsTestingTabComponent', () => {
         // NeonatalService alongside CoreService.
         QMService,
         NeonatalService,
+        { provide: ApiDictionaryService, useValue: {} },
         // Both detail panels project cm-comment, which injects ActivatedRoute.
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map() } } },
       ],

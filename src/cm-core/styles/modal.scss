@@ -453,11 +453,57 @@ cm-core-grid-comment {
   max-height: 80vh;
 }
 
+// Message Queue Error Detail — the variables table owns the scroll, so the outer box must not
+// resize/scroll itself (see base .modal-content above).
+.modal-dialog.message-queue-detail-modal {
+  max-width: 42.5rem;
+  margin-top: 4.25rem; // clear the app header
+  height: auto; // base 90vh + margins would overflow and scroll the whole modal
+}
+
+.message-queue-detail-modal .modal-content {
+  resize: none;
+  overflow: hidden;
+  min-height: unset;
+  border-radius: 10px; // base rule squares the bottom-right corner
+}
+
 .specialInstructions-modal .modal-content {
   min-height: 390px;
   height: 390px;
   width: 675px;
   resize: none;
+}
+
+// AB#1778217: Activate/End Emergency Access — a compact confirm-style dialog, same shape as the Message
+// Queue Error Detail override above. Base .modal-content forces resize:both/min-height:490px for every
+// modal; this dialog's content (one short warning + a two-sentence confirm) is far shorter, so without
+// this override it renders as a near-empty 490px box with a visible resize-drag handle.
+.modal-dialog.emergency-access-modal {
+  max-width: 32rem;
+  height: auto;
+}
+
+// End Emergency Access — matches the Display Jobs "Terminate session" confirm dialog's shape (centered
+// icon/title/message, no title bar), so this gets its own smaller, viewport-centered box rather than
+// reusing the taller Activate dialog's class above.
+.emergency-access-end-modal {
+  @extend .modal-dialog-align-center;
+  max-width: 28rem;
+}
+
+// Shared by both Activate (.emergency-access-modal) and End (.emergency-access-end-modal) — same compact
+// confirm-dialog shape, just different widths/centering set above.
+.emergency-access-modal .modal-content,
+.emergency-access-end-modal .modal-content {
+  resize: none;
+  overflow: hidden;
+  min-height: unset;
+  border-radius: 10px;
+}
+
+.emergency-access-end-modal .modal-content {
+  height: auto;
 }
 
 .message-download {
@@ -517,9 +563,61 @@ cm-core-grid-comment {
 .qualifying-criteria-modal,
 .focus-restriction-inner-modal,
 .risk-event-inner-modal,
+.payer-info-inner-modal,
+.file-load-upload-modal,
+.patient-data-upload-modal,
+.indicator-support-service-modal,
 .infection-details-modal,
-.payer-info-inner-modal, .indicator-support-service-modal{
+.license-info-modal,
+.send-message-modal,
+.indicator-profile-detail-modal {
   @extend .modal-dialog-align-center;
+}
+
+/*
+ * SmarTrack Reporting -> Indicator Profile Definition, the "Profile detail" dialog (Description / Code / Title).
+ * Short, static-height form — `.modal-content` is given an explicit `auto` height so it never stretches to
+ * `.modal-dialog-align-center`'s own `min-height: 84vh`, leaving a tall, mostly-empty card.
+ */
+.indicator-profile-detail-modal {
+  min-height: auto;
+
+  .modal-content {
+    width: 32rem;
+    min-width: 32rem;
+    height: auto;
+    min-height: auto;
+    resize: none;
+  }
+}
+
+/* System Management -> Files and Interfaces -> Dictionary Data Load, the per-row upload dialog. */
+.file-load-upload-modal {
+  max-width: 95vw;
+
+  .modal-content {
+    min-height: 560px;
+    width: 640px;
+    min-width: 640px;
+    max-height: 95vh;
+  }
+}
+
+/*
+ * System Management -> Files and Interfaces -> Patient Data Load, the per-row load dialog.
+ * Its own block rather than a shared selector with .file-load-upload-modal: the two dialogs have
+ * different content (no version step here, an extra read-only date field) and are expected to size
+ * independently as either one changes.
+ */
+.patient-data-upload-modal {
+  max-width: 95vw;
+
+  .modal-content {
+    min-height: 520px;
+    width: 640px;
+    min-width: 640px;
+    max-height: 95vh;
+  }
 }
 .risk-event-inner-modal {
   min-height: 171px;

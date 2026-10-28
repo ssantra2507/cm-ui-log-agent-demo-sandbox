@@ -1,6 +1,32 @@
 import { Routes } from '@angular/router';
+import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
+import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 
 export const REPORTS_ROUTES: Routes = [
+  /*
+   * Indicator Profile Definition (DINP) — landing list + per-profile editor, the Role Definition route shape.
+   * ORDER MATTERS: the `:ProfileOID` route is declared first, or `/…/DINP/123` would match `:FunctionCode` and
+   * the trailing segment would be silently ignored. The OID (or `new-<n>` / `dup-<src>-<n>`) in the path is what
+   * keeps each profile in its own pill. CanDeactivateGuard on the editor only — the landing has no form.
+   * FeatureAccessGuard: a user without DINP is turned away from a typed/bookmarked URL, not only from the menu.
+   */
+  {
+    path: 'indicator-profile-definition/:FunctionCode/:ProfileOID',
+    loadComponent: () =>
+      import('./indicator-profile-definition/editor/indicator-profile-editor.component').then(
+        (m) => m.IndicatorProfileEditorComponent
+      ),
+    canActivate: [FeatureAccessGuard],
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'indicator-profile-definition/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-profile-definition/indicator-profile-definition.component').then(
+        (m) => m.IndicatorProfileDefinitionComponent
+      ),
+    canActivate: [FeatureAccessGuard],
+  },
   {
     path: 'documentlist/:FunctionCode',
     loadComponent: () =>
@@ -74,18 +100,12 @@ export const REPORTS_ROUTES: Routes = [
       import('./file-structure-explorer/file-structure-explorer.component').then(
         (c) => c.FileStructureExplorerComponent
       ),
+    // AB#1763731: function-security gate — FSE was reachable via direct URL with the code disabled.
+    canActivate: [FeatureAccessGuard],
   },
   {
     path: 'report-data-transfer/:FunctionCode',
     loadComponent: () =>
       import('./report-data-transfer/report-data-transfer.component').then((c) => c.ReportDataTransferComponent),
-  },
-  {
-    path: 'crystalviewer/:reportInstance',
-    loadComponent: () => import('./crystal/crystal-viewer.component').then((m) => m.CrystalViewerComponent),
-  },
-  {
-    path: 'crystalviewer',
-    loadComponent: () => import('./crystal/crystal-viewer.component').then((m) => m.CrystalViewerComponent),
   },
 ];
