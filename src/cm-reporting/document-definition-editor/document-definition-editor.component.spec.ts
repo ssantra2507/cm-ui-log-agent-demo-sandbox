@@ -2635,6 +2635,14 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(hide).toHaveBeenCalled();
     });
 
+    // AB#1788120: popups live on the editor's own BsModalService, so logout's root hide() misses them.
+    it('hides every popup on the editor modal service', () => {
+      create('doc1');
+      const hide = spyOrReset(component['modalService'], 'hide');
+      fixture.destroy();
+      expect(hide).toHaveBeenCalledWith();
+    });
+
     it('stops reacting to bridge changes after destroy', fakeAsync(() => {
       create('doc1');
       fixture.destroy();

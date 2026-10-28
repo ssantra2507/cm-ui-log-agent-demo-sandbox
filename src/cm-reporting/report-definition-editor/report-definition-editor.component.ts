@@ -1248,6 +1248,8 @@ export class ReportDefinitionEditorComponent
     // Setting it to null here would save null state, breaking pill restoration.
     // Just notify the shared sidebar service that this component is leaving.
     this.sidebarCommentService.setScheduleSidebarStatus(false);
+    // Own BsModalService instance (CmCoreModule forRoot) — logout's root hide() misses it (AB#1788120).
+    this.modalService.hide();
     super.ngOnDestroy();
   }
 

@@ -1774,6 +1774,14 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       expect(baseDestroy).toHaveBeenCalled();
     });
 
+    // AB#1788120: popups live on the editor's own BsModalService, so logout's root hide() misses them.
+    it('ngOnDestroy hides every popup on the editor modal service', () => {
+      const hide = spyOrReset(modalService, 'hide');
+      spyOn(Object.getPrototypeOf(ReportDefinitionEditorComponent.prototype), 'ngOnDestroy');
+      component.ngOnDestroy();
+      expect(hide).toHaveBeenCalledWith();
+    });
+
     it('redirects a truly fresh New Report entry (no draft marker) to a unique draft URL instead of initializing', () => {
       const router = TestBed.inject(Router) as jasmine.SpyObj<Router>;
       router.navigate.calls.reset();
