@@ -62,6 +62,8 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   /** does control have any data in it, value or typeahead */
   public haveData = false;
   tWidth: number = 0;
+  /** Open the typeahead above the input when there's no room below — see `Utilities.typeaheadDropup`. */
+  dropup = false;
 
   /** reusable class from utils */
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
@@ -685,6 +687,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   getInputDetails(event) {
     this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
     const elemSides = event.target?.getBoundingClientRect();
+    this.dropup = Utilities.typeaheadDropup(elemSides);
     if (window.innerWidth - 15 < elemSides?.left + this.tWidth) {
       this.dictionaryDropdownLeftAlignment(
         '-' + (window.innerWidth - elemSides.right + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px'

@@ -13,4 +13,6 @@ import { UserFieldItem } from './userFieldItem';
 
 export interface ListOfUserFieldItems { 
     UserFieldItems?: Array<UserFieldItem>;
+    TotalCount?: number;
+    PageCount?: number;
 }

@@ -291,6 +291,27 @@ export class DictionaryService {
     return data?.filter((item) => {
       // Check if function is supported
       if (this.authenticationService.isFunctionSupported(item[code])) {
+        // AB#1773998: the per-type RDE Definition functions are one combined function in Angular, so a
+        // lookup keeps only the first per-type row, captioned with all three legacy types.
+        if (code === 'Code' && this.isRdeDefinitionFunction(item[code])) {
+          const firstSupported = data.find(
+            (i) =>
+              this.isRdeDefinitionFunction(i?.[code]) && this.authenticationService.isFunctionSupported(i?.[code])
+          );
+          if (firstSupported !== item) {
+            return false;
+          }
+          item[label] = DictionaryService.RDE_DEFINITION_FAVORITE_TEXT;
+          return true;
+        }
+        // The server returns a saved per-type RDE favorite with its own caption; show the combined one.
+        if (
+          code === 'FunctionCode' &&
+          item[code] !== MidasFunctions.RDED &&
+          this.isRdeDefinitionFunction(item[code])
+        ) {
+          item[label] = DictionaryService.RDE_DEFINITION_FAVORITE_TEXT;
+        }
         // If this method was invoked from a Dictionary Lookup, do not update Focus items
         if (code === 'Code' && this.favoriteService.isFocusFunction(item[code])) {
           return true;
@@ -299,6 +320,10 @@ export class DictionaryService {
           const isEdit = this.careManagementFunctions.editFunctions.find((e) => e === item[code]);
           const isView = this.careManagementFunctions.viewFunctions.find((e) => e === item[code]);
           // Rename display text, if applicable
+          // CF-037: the grouped RDED has no (or a different) Cache FunctionList caption
+          if (item[code] === MidasFunctions.RDED) {
+            item[label] = 'Remote Data Entry Definition';
+          }
           if (!item[code].startsWith('RDE')) {
             //  Generic Focus Entry/Inquiry -> 'Focus Study', and remove 'Level'
             if (this.favoriteService.isFocusFunction(item[code])) {
@@ -400,5 +425,16 @@ export class DictionaryService {
         return false;
       }
     });
+  }
+
+  /** Favorites caption for the per-type RDE Definition functions, which Angular merges into one (AB#1773998). */
+  public static readonly RDE_DEFINITION_FAVORITE_TEXT =
+    'Remote Data Entry Definition - Risk/Patient Relations/Employee Health';
+
+  /** True for the combined RDE Definition (`RDED`) and its per-type functions (Risk, Pat Rel, Employee Health). */
+  public isRdeDefinitionFunction(functionCode: string): boolean {
+    return [MidasFunctions.RDED, MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE].includes(
+      functionCode as MidasFunctions
+    );
   }
 }

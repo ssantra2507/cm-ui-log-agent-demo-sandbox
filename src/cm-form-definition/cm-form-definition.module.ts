@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { BsDropdownModule } from 'ngx-bootstrap/dropdown';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TableModule } from 'primeng/table';
@@ -18,6 +19,7 @@ import { BreadCrumbComponent } from 'src/cm-app/app/ui/bread-crumb/bread-crumb.c
 import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-character-count/textarea-character-count.component';
 import { DefaultPromptWidthComponent } from 'src/cm-core/controls/default-prompt-width/default-prompt-width.component';
 import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
+import { FieldNameMaxLengthPipe } from 'src/cm-core/pipes/field-name-max-length.pipe';
 
 import {
   DxButtonModule,
@@ -63,6 +65,7 @@ import { ComputedTabComponent } from './form-definition/fields-tab/computed-tab/
 import { ExplorerTabComponent } from './form-definition/fields-tab/explorer-tab/explorer-tab.component';
 import { LookupTabComponent } from './form-definition/fields-tab/lookup-tab/lookup-tab.component';
 import { RuleBuilderComponent } from './form-definition/rules-tab/rule-builder/rule-builder.component';
+import { RowActionMenuComponent } from './form-definition/row-action-menu/row-action-menu.component';
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -82,6 +85,8 @@ import { RuleBuilderComponent } from './form-definition/rules-tab/rule-builder/r
     // definition — at that point delete it.
     FieldsTabComponent,
     RulesTabComponent,
+    // Row kebab for the Fields (v2) and Rules grids — ngx-bootstrap dropdown in place of sympl-quick-menu.
+    RowActionMenuComponent,
     FormsTabComponent,
     InstructionsTabComponent,
     PromptTabComponent,
@@ -131,6 +136,7 @@ import { RuleBuilderComponent } from './form-definition/rules-tab/rule-builder/r
     SymplBindingModule,
     TabsModule.forRoot(),
     TooltipModule.forRoot(),
+    BsDropdownModule,
     DropdownModule,
     MultiSelectModule,
     ContextMenuModule,
@@ -138,6 +144,8 @@ import { RuleBuilderComponent } from './form-definition/rules-tab/rule-builder/r
     // The rule builder and its five `cm-fd-logic-*` primitives are standalone, so they are imported
     // rather than declared. Only the top of that tree needs listing here — it imports its own children.
     RuleBuilderComponent,
+    // Fields tab (v2) Field Name `maxlength` — a pure pipe so the grid cell doesn't recompute it every pass.
+    FieldNameMaxLengthPipe,
     // Fields tab (v2) grid, its cell editors and its toolbar. DevExtreme is already a repo
     // dependency (charts, scheduler, tree-list); this is its first *data grid*, so treat
     // fields-tab-v2 as the reference implementation for any grid that follows.

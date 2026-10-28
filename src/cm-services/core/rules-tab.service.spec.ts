@@ -1,9 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
-import { RulesTabService, LOGICAL_AND, LOGICAL_OR, RULE_EVENT_ON_LOAD_CHANGE, RULE_EVENT_ON_SAVE, RuleMessages, RuleBuilderMode } from './rules-tab.service';
+import {
+  RulesTabService,
+  LOGICAL_AND,
+  LOGICAL_OR,
+  RULE_EVENT_ON_LOAD_CHANGE,
+  RULE_EVENT_ON_SAVE,
+  RuleMessages,
+  RuleBuilderMode,
+  RDE_MODULE_ACTION_EXCLUDED,
+  escapeRuleMessageHtml,
+} from './rules-tab.service';
 import {
   DictTerm,
   FocusCriteriaDefnCriteria,
+  FocusDefnCriteriaOrigin,
   RuleAction,
   RuleOperator,
   UserFormDefnRule,
@@ -37,6 +48,14 @@ function makeCriteria(
 
 describe('RulesTabService', () => {
   let service: RulesTabService;
+
+  /** `buildNewRuleGroup()` starts with no conditions (the builder's add buttons come first); the gate tests
+   * below need one empty leaf to fill in and validate. */
+  const newRuleWithCondition = (): FormGroup => {
+    const row = service.buildNewRuleGroup();
+    (row.get('RootCondition.Conditions') as FormArray).push(service.buildConditionGroup());
+    return row;
+  };
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [RulesTabService] });
@@ -149,6 +168,22 @@ describe('RulesTabService', () => {
       expect(group.get('Value')!.value).toBe('');
     });
 
+    it('should reject invalid Cache characters in the action Value', () => {
+      const group = service.buildActionGroup();
+      group.get('Value')!.setValue('~^\\');
+      expect(group.get('Value')!.hasError('invalidCacheCharacters')).toBeTrue();
+      group.get('Value')!.setValue('ok');
+      expect(group.get('Value')!.valid).toBeTrue();
+    });
+
+    it('should reject invalid Cache characters in the action Message', () => {
+      const group = service.buildActionGroup();
+      group.get('Message')!.setValue('~');
+      expect(group.get('Message')!.hasError('invalidCacheCharacters')).toBeTrue();
+      group.get('Message')!.setValue('Cannot save yet');
+      expect(group.get('Message')!.valid).toBeTrue();
+    });
+
     it('should have required validator on Action', () => {
       const group = service.buildActionGroup();
       expect(group.get('Action')!.hasError('required')).toBeTrue();
@@ -161,13 +196,24 @@ describe('RulesTabService', () => {
   });
 
   describe('buildNewRuleGroup', () => {
-    it('should seed an active rule with one empty condition', () => {
+    it('should build an active rule with no conditions (first entry may be a grouping)', () => {
       const group = service.buildNewRuleGroup();
       expect(group.get('Active')!.value).toBeTrue();
       expect(group.get('ApplyAlways')!.value).toBeFalse();
       expect(group.get('EventType')!.value).toBe(RULE_EVENT_ON_LOAD_CHANGE);
       const conditions = group.get('RootCondition.Conditions') as FormArray;
-      expect(conditions.length).toBe(1);
+      expect(conditions.length).toBe(0);
+    });
+
+    // AB#1769602 — the Rules tab passes the study's default so a rule added to an On Save study is On Save.
+    it('should seed the given event type when one is passed', () => {
+      const group = service.buildNewRuleGroup(RULE_EVENT_ON_SAVE);
+      expect(group.get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+    });
+
+    it('should leave the new rule without an action for an On Save default', () => {
+      const group = service.buildNewRuleGroup(RULE_EVENT_ON_SAVE);
+      expect((group.get('Actions') as FormArray).at(0).get('Action')!.value).toBeNull();
     });
   });
 
@@ -223,6 +269,152 @@ describe('RulesTabService', () => {
       const arr = new FormArray([]);
       service.populateRules(arr, null as any);
       expect(arr.length).toBe(0);
+    });
+  });
+
+  describe('appendCopiedRules', () => {
+    const term = (oid: number, name = ''): DictTerm => ({ OID: oid, Code: '', Name: name });
+
+    it('should append without clearing existing rules and notify the Rules tab', () => {
+      const arr = new FormArray<FormGroup>([]);
+      service.populateRules(arr, [{ Name: 'Existing' }] as UserFormDefnRule[]);
+      let notified = 0;
+      service.rulesAppended$.subscribe(() => notified++);
+      const added = service.appendCopiedRules(arr, [{ Name: 'R1' }, { Name: 'R2' }] as UserFormDefnRule[]);
+      expect(added).toBe(2);
+      expect(arr.length).toBe(3);
+      expect(arr.at(0).get('Name')!.value).toBe('Existing');
+      expect(arr.dirty).toBeTrue();
+      expect(notified).toBe(1);
+    });
+
+    it('should do nothing and not notify when there are no rules', () => {
+      const arr = new FormArray<FormGroup>([]);
+      let notified = 0;
+      service.rulesAppended$.subscribe(() => notified++);
+      expect(service.appendCopiedRules(arr, [])).toBe(0);
+      expect(service.appendCopiedRules(arr, undefined)).toBe(0);
+      expect(arr.length).toBe(0);
+      expect(notified).toBe(0);
+    });
+
+    it('should tolerate a nameless rule, an existing row with a null Name, missing Values and action FieldIDs', () => {
+      const existing = new FormGroup({ Name: new FormControl<string>(null) });
+      const arr = new FormArray<FormGroup>([existing]);
+      const added = service.appendCopiedRules(
+        arr,
+        [
+          {
+            RootCondition: { Conditions: [{ FieldID: 1, IsValue: false, Operator: RuleOperator.Equal }] },
+            Actions: [{ Action: RuleAction.Warning }],
+          },
+        ] as UserFormDefnRule[],
+        new Map([[1, 101]])
+      );
+      expect(added).toBe(1);
+      const value = arr.at(1).getRawValue();
+      expect(value.Name).toBe('');
+      expect(value.SystemRule).toBeFalse();
+      expect(value.RootCondition.Conditions[0].FieldID).toBe(101);
+      // `Values ?? []` → empty, and the condition builder seeds its one default value row.
+      expect(value.RootCondition.Conditions[0].Values.length).toBe(1);
+      expect(value.Actions[0].FieldIDs).toEqual([]);
+    });
+
+    it('should count only the rules actually appended, skipping null entries', () => {
+      const arr = new FormArray<FormGroup>([]);
+      let notified = 0;
+      service.rulesAppended$.subscribe(() => notified++);
+      expect(service.appendCopiedRules(arr, [null, { Name: 'R1' }, undefined] as never)).toBe(1);
+      expect(arr.length).toBe(1);
+      expect(service.appendCopiedRules(arr, [null, undefined] as never)).toBe(0);
+      expect(arr.length).toBe(1);
+      expect(notified).toBe(1);
+    });
+
+    it('should remap condition, nested condition and action field references to the new FieldIDs', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const rule: UserFormDefnRule = {
+        Name: 'R',
+        RootCondition: {
+          Operator: RuleOperator.Group,
+          Conditions: [
+            { FieldID: 1, FieldTerm: term(1, 'Age'), Operator: RuleOperator.Equal },
+            {
+              Operator: RuleOperator.Group,
+              GroupName: 'G',
+              Conditions: [{ FieldID: 2, FieldTerm: term(2, 'Sex'), Operator: RuleOperator.Equal }],
+            },
+          ],
+        },
+        Actions: [{ Action: RuleAction.Visible, FieldIDs: [term(1, 'Age'), term(2, 'Sex')] }],
+      };
+      service.appendCopiedRules(arr, [rule], new Map([[1, 101], [2, 102]]));
+      const value = arr.at(0).getRawValue();
+      expect(value.RootCondition.Conditions[0].FieldID).toBe(101);
+      expect(value.RootCondition.Conditions[0].FieldTerm.OID).toBe(101);
+      expect(value.RootCondition.Conditions[0].FieldTerm.Name).toBe('Age');
+      expect(value.RootCondition.Conditions[1].Conditions[0].FieldID).toBe(102);
+      expect(value.Actions[0].FieldIDs.map((f: DictTerm) => f.OID)).toEqual([101, 102]);
+    });
+
+    it('should remap value field references only for a Comparison = Field condition', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const byField: UserFormDefnRuleCondition = {
+        FieldID: 1,
+        IsValue: false,
+        Operator: RuleOperator.Equal,
+        Values: [{ FieldID: 2, FieldTerm: term(2, 'Other') }],
+      };
+      const byValue: UserFormDefnRuleCondition = {
+        FieldID: 1,
+        IsValue: true,
+        Operator: RuleOperator.Equal,
+        // A coded option's identifier, which happens to equal a source FieldID.
+        Values: [{ FieldID: 2, FieldTerm: term(2, 'Code') }],
+      };
+      service.appendCopiedRules(
+        arr,
+        [{ Name: 'R', RootCondition: { Operator: RuleOperator.Group, Conditions: [byField, byValue] } }],
+        new Map([[1, 101], [2, 102]])
+      );
+      const conditions = arr.at(0).getRawValue().RootCondition.Conditions;
+      expect(conditions[0].Values[0].FieldID).toBe(102);
+      expect(conditions[0].Values[0].FieldTerm.OID).toBe(102);
+      expect(conditions[1].Values[0].FieldID).toBe(2);
+      expect(conditions[1].Values[0].FieldTerm.OID).toBe(2);
+    });
+
+    it('should leave unmapped ids and application-variable terms untouched', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const condition: UserFormDefnRuleCondition = {
+        FieldID: 0,
+        ApplicationVariable: term(50001, 'PATIENT:Age'),
+        FieldTerm: term(1, 'PATIENT:Age'),
+        Operator: RuleOperator.Equal,
+      };
+      service.appendCopiedRules(
+        arr,
+        [{ Name: 'R', RootCondition: { Operator: RuleOperator.Group, Conditions: [condition] } }],
+        new Map([[1, 101]])
+      );
+      const copied = arr.at(0).getRawValue().RootCondition.Conditions[0];
+      expect(copied.FieldID).toBe(0);
+      expect(copied.ApplicationVariable.OID).toBe(50001);
+      expect(copied.FieldTerm.OID).toBe(1);
+    });
+
+    it('should rename colliding names and drop SystemRule', () => {
+      const arr = new FormArray<FormGroup>([]);
+      service.populateRules(arr, [{ Name: 'Rule' }, { Name: 'Rule - Copy' }] as UserFormDefnRule[]);
+      service.appendCopiedRules(arr, [
+        { Name: 'rule', SystemRule: true },
+        { Name: 'Unique' },
+      ] as UserFormDefnRule[]);
+      expect(arr.at(2).get('Name')!.value).toBe('rule - Copy 2');
+      expect(arr.at(2).get('SystemRule')!.value).toBeFalse();
+      expect(arr.at(3).get('Name')!.value).toBe('Unique');
+      expect(arr.controls.every((c) => !c.get('Name')!.hasError('duplicate'))).toBeTrue();
     });
   });
 
@@ -320,7 +512,7 @@ describe('RulesTabService', () => {
   });
 
   // =========================================================================
-  // buildResponseTypeMap / buildSystemFieldIdSet
+  // buildResponseTypeMap
   // =========================================================================
 
   describe('buildResponseTypeMap', () => {
@@ -332,6 +524,34 @@ describe('RulesTabService', () => {
     it('should handle empty/null criteria', () => {
       expect(service.buildResponseTypeMap([]).size).toBe(0);
       expect(service.buildResponseTypeMap(null as any).size).toBe(0);
+    });
+
+    it('should include app-var action fields, with a criteria row winning on the same id', () => {
+      service.actionAppVarFields = [
+        { fieldId: 99, name: ':COMPLETED', responseType: 'Yes/No' },
+        { fieldId: 1, name: ':DUP', responseType: 'NUMERIC' },
+      ];
+      const map = service.buildResponseTypeMap([makeCriteria(1, 'F', 'Text')]);
+      expect(map.get(99)).toBe('YES/NO');
+      expect(map.get(1)).toBe('TEXT');
+    });
+  });
+
+  describe('actionFieldResponseType', () => {
+    it('should resolve a criteria field first', () => {
+      service.actionAppVarFields = [{ fieldId: 1, name: ':DUP', responseType: 'NUMERIC' }];
+      expect(service.actionFieldResponseType(1, [makeCriteria(1, 'F', 'Checkbox')])).toBe('CHECKBOX');
+    });
+
+    it('should fall back to an app-var field type', () => {
+      service.actionAppVarFields = [{ fieldId: 99, name: ':COMPLETED', responseType: 'Yes/No' }];
+      expect(service.actionFieldResponseType(99, [])).toBe('YES/NO');
+    });
+
+    it('should return empty for an unknown or zero id', () => {
+      service.actionAppVarFields = [];
+      expect(service.actionFieldResponseType(0, [])).toBe('');
+      expect(service.actionFieldResponseType(5, null as any)).toBe('');
     });
   });
 
@@ -741,7 +961,7 @@ describe('RulesTabService', () => {
   });
 
   // =========================================================================
-  // ruleHasRealConditions / clearRuleConditions / seedEmptyCondition
+  // ruleHasRealConditions / clearRuleConditions
   // =========================================================================
 
   describe('ruleHasRealConditions', () => {
@@ -773,9 +993,80 @@ describe('RulesTabService', () => {
   describe('clearRuleConditions', () => {
     it('should clear the root condition children', () => {
       const row = service.buildNewRuleGroup();
+      (row.get('RootCondition.Conditions') as FormArray).push(service.buildConditionGroup());
       expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(1);
       service.clearRuleConditions(row);
       expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(0);
+    });
+  });
+
+  // AB#1769341 — legacy `ClearActionControls(True)` after an Apply Rule change is confirmed.
+  describe('clearRuleActions', () => {
+    // Verifies every action value is blanked in place (Action back to null so `required` forces a re-pick).
+    it('should blank the action type and all of its values', () => {
+      const row = service.buildRuleGroup({
+        Name: 'R',
+        Actions: [
+          {
+            Action: RuleAction.PreventSave,
+            Message: 'Stop',
+            Value: 'X',
+            FieldTerm: { OID: 1, Code: 'F', Name: 'F' },
+            DictionaryTerm: { OID: 2, Code: 'D', Name: 'D' },
+            Dictionary: 'DICT',
+            FieldIDs: [{ OID: 1, Code: '', Name: 'F' }],
+          },
+        ],
+      } as any);
+      const actionGroup = (row.get('Actions') as FormArray).at(0) as FormGroup;
+
+      service.clearRuleActions(row);
+
+      expect(actionGroup.get('Action')!.value).toBeNull();
+      expect(actionGroup.get('Action')!.hasError('required')).toBeTrue();
+      expect(actionGroup.get('Message')!.value).toBe('');
+      expect(actionGroup.get('Value')!.value).toBe('');
+      expect(actionGroup.get('FieldTerm')!.value).toBeNull();
+      expect(actionGroup.get('DictionaryTerm')!.value).toBeNull();
+      expect(actionGroup.get('Dictionary')!.value).toBeNull();
+      expect((actionGroup.get('FieldIDs') as FormArray).length).toBe(0);
+    });
+
+    // Verifies only the blanked Action is marked touched, so the builder flags it without lighting up the row.
+    it('should mark the cleared Action touched (and only the Action)', () => {
+      const row = service.buildRuleGroup({ Name: 'R', Actions: [{ Action: RuleAction.Enable }] } as any);
+      const actionGroup = (row.get('Actions') as FormArray).at(0) as FormGroup;
+      expect(actionGroup.get('Action')!.touched).toBeFalse();
+
+      service.clearRuleActions(row);
+
+      expect(actionGroup.get('Action')!.touched).toBeTrue();
+      expect(actionGroup.get('Message')!.touched).toBeFalse();
+      expect(row.get('Name')!.touched).toBeFalse();
+    });
+
+    // Verifies the existing action group instance is kept (the builder holds its controls).
+    it('should clear the existing action group rather than replacing it', () => {
+      const row = service.buildRuleGroup({ Name: 'R', Actions: [{ Action: RuleAction.Enable }] } as any);
+      const before = (row.get('Actions') as FormArray).at(0);
+      service.clearRuleActions(row);
+      expect((row.get('Actions') as FormArray).at(0)).toBe(before);
+    });
+
+    // Verifies the guard for a row with no action group (or no row) is a no-op.
+    it('should not throw when the row has no action group', () => {
+      const row = new FormGroup({ Actions: new FormArray([]) });
+      expect(() => service.clearRuleActions(row)).not.toThrow();
+      expect(() => service.clearRuleActions(undefined as any)).not.toThrow();
+    });
+
+    // Verifies a missing FieldIDs array is tolerated.
+    it('should not throw when the action group has no FieldIDs array', () => {
+      const row = new FormGroup({
+        Actions: new FormArray([new FormGroup({ Action: new FormControl(RuleAction.Warning) })]),
+      });
+      expect(() => service.clearRuleActions(row)).not.toThrow();
+      expect(((row.get('Actions') as FormArray).at(0) as FormGroup).get('Action')!.value).toBeNull();
     });
   });
 
@@ -795,71 +1086,43 @@ describe('RulesTabService', () => {
   });
 
   // =========================================================================
-  // isRuleReadOnly / touchesSystemField / getReadOnlyReason
+  // isRuleReadOnly / getReadOnlyReason
   // =========================================================================
 
   describe('isRuleReadOnly', () => {
     it('should return true when parentDisabled', () => {
-      expect(service.isRuleReadOnly({} as any, new Set(), true)).toBeTrue();
+      expect(service.isRuleReadOnly({} as any, true)).toBeTrue();
     });
 
     it('should return true when SystemRule', () => {
-      expect(service.isRuleReadOnly({ SystemRule: true } as any, new Set(), false)).toBeTrue();
+      expect(service.isRuleReadOnly({ SystemRule: true } as any, false)).toBeTrue();
     });
 
-    it('should return true when rule touches a system field', () => {
-      const rule = { RootCondition: { FieldID: 5, Conditions: [] } } as any;
-      expect(service.isRuleReadOnly(rule, new Set([5]), false)).toBeTrue();
+    it('should not lock a rule because it references a system field (legacy never does)', () => {
+      service.setCriteria([
+        makeCriteria(1, 'F1', 'TEXT', { SystemField: true }),
+        makeCriteria(2, 'F2', 'TEXT', { SystemField: true }),
+      ]);
+      const rule = { RootCondition: { FieldID: 2, Conditions: [] } } as any;
+      expect(service.isRuleReadOnly(rule, false)).toBeFalse();
     });
 
     it('should return false when no flags set', () => {
-      expect(service.isRuleReadOnly({} as any, new Set(), false)).toBeFalse();
-    });
-  });
-
-  describe('touchesSystemField', () => {
-    it('should return false when systemFieldIds is empty', () => {
-      expect(service.touchesSystemField({} as any, new Set())).toBeFalse();
-    });
-
-    it('should detect system field in RootCondition', () => {
-      expect(service.touchesSystemField(
-        { RootCondition: { FieldID: 1, Conditions: [] } } as any,
-        new Set([1])
-      )).toBeTrue();
-    });
-
-    it('should detect system field in action FieldIDs', () => {
-      expect(service.touchesSystemField(
-        { Actions: [{ FieldIDs: [{ OID: 2 }] }] } as any,
-        new Set([2])
-      )).toBeTrue();
-    });
-
-    it('should recurse into nested conditions', () => {
-      expect(service.touchesSystemField(
-        { RootCondition: { FieldID: 0, Conditions: [{ FieldID: 3, Conditions: [] }] } } as any,
-        new Set([3])
-      )).toBeTrue();
+      expect(service.isRuleReadOnly({} as any, false)).toBeFalse();
     });
   });
 
   describe('getReadOnlyReason', () => {
-    it('should return system definition message when parentDisabled', () => {
-      expect(service.getReadOnlyReason({} as any, new Set(), true)).toContain('system definition');
+    it('should return read-only definition message when parentDisabled', () => {
+      expect(service.getReadOnlyReason({} as any, true)).toContain('read-only');
     });
 
     it('should return system rule message', () => {
-      expect(service.getReadOnlyReason({ SystemRule: true } as any, new Set(), false)).toContain('system rule');
-    });
-
-    it('should return system field message', () => {
-      const rule = { RootCondition: { FieldID: 1, Conditions: [] } } as any;
-      expect(service.getReadOnlyReason(rule, new Set([1]), false)).toContain('system field');
+      expect(service.getReadOnlyReason({ SystemRule: true } as any, false)).toContain('system rule');
     });
 
     it('should return empty when editable', () => {
-      expect(service.getReadOnlyReason({} as any, new Set(), false)).toBe('');
+      expect(service.getReadOnlyReason({} as any, false)).toBe('');
     });
   });
 
@@ -883,7 +1146,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return action mandatory when no action selected', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       // Set a valid condition so the condition check passes
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
@@ -895,7 +1158,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return condition error message when checkConditions fails', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       // Set an invalid condition that will fail checkConditions
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(0); // No field selected
@@ -904,7 +1167,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return empty when everything is valid', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       // Set a valid condition
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
@@ -919,7 +1182,7 @@ describe('RulesTabService', () => {
 
   describe('getConditionsBlockMessage', () => {
     it('should return empty when conditions are valid', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -927,7 +1190,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return message when condition field is missing', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       expect(service.getConditionsBlockMessage(row)).toContain('Field entry is mandatory');
     });
   });
@@ -935,6 +1198,282 @@ describe('RulesTabService', () => {
   // =========================================================================
   // getActionFieldOptions
   // =========================================================================
+
+  // Task 11.11 (R-2 / R-5 / R-6 / R-9): RDE rule-integrity helpers.
+  describe('RDE rule integrity (Task 11.11)', () => {
+    const ruleUsing = (name: string, condFieldId: number, actionFieldId?: number, active = true): UserFormDefnRule =>
+      ({
+        Name: name,
+        Active: active,
+        RootCondition: { Conditions: [{ FieldID: condFieldId, FieldTerm: { Name: 'F' + condFieldId } }] },
+        Actions: actionFieldId ? [{ FieldIDs: [{ OID: actionFieldId, Name: 'F' + actionFieldId }] }] : [],
+      }) as any;
+
+    it('getRulesUsingFields should match condition and action field ids', () => {
+      const rules = [ruleUsing('A', 1), ruleUsing('B', 2, 3), ruleUsing('C', 4)];
+      expect(service.getRulesUsingFields(rules, new Set([1, 3]))).toEqual(['A', 'B']);
+      expect(service.getRulesUsingFields(rules, new Set())).toEqual([]);
+    });
+
+    it('getIntegrityTitles should be null for a non-RDE origin', () => {
+      expect(service.getIntegrityTitles(undefined)).toBeNull();
+    });
+
+    it('getOrphanedRuleMessage should report deleted and deactivated fields', () => {
+      const titles = { title: 'T', conditionTitle: 'CT', definitionName: 'RDE Risk Management Definition' };
+      const criteria = [makeCriteria(1, 'One', 'TEXT', { Active: false } as any)];
+      const msg = service.getOrphanedRuleMessage([ruleUsing('R1', 1, 9)], criteria, titles, 'Def', true);
+      expect(msg).toContain('Rule: R1');
+      expect(msg).toContain('Condition Field Names Deactivated:');
+      expect(msg).toContain('Action Field Names Deleted:');
+      expect(msg).toContain('Restore the field using the Database Fields button');
+    });
+
+    it('getOrphanedRuleMessage should skip deactivated fields on an inactive rule and return empty when clean', () => {
+      const titles = { title: 'T', conditionTitle: 'CT', definitionName: 'D' };
+      const criteria = [makeCriteria(1, 'One', 'TEXT', { Active: false } as any)];
+      expect(service.getOrphanedRuleMessage([ruleUsing('R1', 1, undefined, false)], criteria, titles, 'Def', true)).toBe('');
+    });
+
+    it('getActionFieldOptions should hide RDE module fields once exclusions are seated', () => {
+      const criteria = [makeCriteria(1, 'Facility', 'TEXT', { LocationToStore: 'L1' } as any), makeCriteria(2, 'Other')];
+      service.setRdeActionExclusions(['L1']);
+      const opts = service.getActionFieldOptions(RuleAction.Visible, criteria);
+      expect(opts.map((o) => o.text)).toEqual(['Other']);
+      service.resetState();
+    });
+
+    // ── constants / escape helper ─────────────────────────────────────────────
+
+    it('RDE_MODULE_ACTION_EXCLUDED should list the legacy RDE module fields', () => {
+      expect([...RDE_MODULE_ACTION_EXCLUDED]).toEqual([
+        'Facility',
+        'Event No.',
+        'Event Date',
+        'Non-Patient Name',
+        'Event Number',
+      ]);
+    });
+
+    it('escapeRuleMessageHtml should escape &, < and > (ampersand first, so nothing is double-escaped)', () => {
+      expect(escapeRuleMessageHtml('<&>')).toBe('&lt;&amp;&gt;');
+      expect(escapeRuleMessageHtml('A & <b>B</b>')).toBe('A &amp; &lt;b&gt;B&lt;/b&gt;');
+    });
+
+    it('escapeRuleMessageHtml should render null / undefined as an empty string and stringify other values', () => {
+      expect(escapeRuleMessageHtml(null)).toBe('');
+      expect(escapeRuleMessageHtml(undefined)).toBe('');
+      expect(escapeRuleMessageHtml(42)).toBe('42');
+    });
+
+    // ── setActionFieldLabel (R-8) ─────────────────────────────────────────────
+
+    it('actionFieldLabel should default to "Focus field"', () => {
+      expect(service.actionFieldLabel()).toBe('Focus field');
+    });
+
+    it('setActionFieldLabel should publish the RDE caption and fall back to "Focus field" when blank', () => {
+      service.setActionFieldLabel('Field');
+      expect(service.actionFieldLabel()).toBe('Field');
+      service.setActionFieldLabel('');
+      expect(service.actionFieldLabel()).toBe('Focus field');
+      service.setActionFieldLabel('Field');
+      service.setActionFieldLabel(undefined);
+      expect(service.actionFieldLabel()).toBe('Focus field');
+    });
+
+    // ── getIntegrityTitles (R-9) ──────────────────────────────────────────────
+
+    it('getIntegrityTitles should return the per-origin RDE titles', () => {
+      expect(service.getIntegrityTitles(FocusDefnCriteriaOrigin.RiskManagement)).toEqual({
+        title: 'RDE Risk Management Rule Integrity Check',
+        conditionTitle: 'RDE Risk Management Rule Condition Integrity Check',
+        definitionName: 'RDE Risk Management Definition',
+      });
+      expect(service.getIntegrityTitles(FocusDefnCriteriaOrigin.PatientRelations)).toEqual({
+        title: 'RDE Patient Relations Rule Integrity Check',
+        conditionTitle: 'RDE Patient Relations Rule Condition Integrity Check',
+        definitionName: 'RDE Patient Relations Definition',
+      });
+      expect(service.getIntegrityTitles(FocusDefnCriteriaOrigin.RiskRdeEmphealth)).toEqual({
+        title: 'RDE Employee Health Rule Integrity Check',
+        conditionTitle: 'RDE Employee Health Rule Condition Integrity Check',
+        definitionName: 'RDE Employee Health Definition',
+      });
+    });
+
+    it('getIntegrityTitles should be null for a Focus / Extended Screen origin', () => {
+      expect(service.getIntegrityTitles(FocusDefnCriteriaOrigin.Focus)).toBeNull();
+      expect(service.getIntegrityTitles(FocusDefnCriteriaOrigin.ExtendedScreen)).toBeNull();
+    });
+
+    // ── setRdeActionExclusions (R-2 / R-3) ────────────────────────────────────
+
+    const rdeCriteria = (): FocusCriteriaDefnCriteria[] => [
+      makeCriteria(1, 'Facility', 'TEXT', { LocationToStore: 'L1' }),
+      makeCriteria(2, 'Other', 'TEXT', { LocationToStore: 'L2' }),
+      makeCriteria(3, ' event no. ', 'TEXT', { LocationToStore: 'L3' }),
+      makeCriteria(4, 'Event Date', 'TEXT', { LocationToStore: 'L9' }),
+      makeCriteria(5, 'Free', 'TEXT'),
+    ];
+
+    it('R-2: hides a DB-mandatory module field (name match is trimmed and case-insensitive) for every action', () => {
+      service.setRdeActionExclusions(['L1', 'L2', 'L3']);
+      const visible = service.getActionFieldOptions(RuleAction.Visible, rdeCriteria()).map((o) => o.text);
+      // Facility (L1) and ' event no. ' (L3) are module fields; Other (L2) is mandatory but not a module field;
+      // Event Date (L9) is a module name but not DB-mandatory, so it stays.
+      expect(visible).toEqual(['Other', 'Event Date', 'Free']);
+    });
+
+    it('R-3: hides every DB-mandatory field from Mandatory and Not Mandatory', () => {
+      service.setRdeActionExclusions(['L1', 'L2', 'L3']);
+      expect(service.getActionFieldOptions(RuleAction.Mandatory, rdeCriteria()).map((o) => o.text)).toEqual([
+        'Event Date',
+        'Free',
+      ]);
+      expect(service.getActionFieldOptions(RuleAction.NotMandatory, rdeCriteria()).map((o) => o.text)).toEqual([
+        'Event Date',
+        'Free',
+      ]);
+    });
+
+    it('setRdeActionExclusions with no argument, null or only blanks clears the exclusions', () => {
+      service.setRdeActionExclusions(['L1', 'L2', 'L3']);
+      service.setRdeActionExclusions();
+      expect(service.getActionFieldOptions(RuleAction.Mandatory, rdeCriteria()).length).toBe(5);
+
+      service.setRdeActionExclusions(['L1']);
+      service.setRdeActionExclusions(null);
+      expect(service.getActionFieldOptions(RuleAction.Mandatory, rdeCriteria()).length).toBe(5);
+
+      service.setRdeActionExclusions(['', null, undefined] as never);
+      expect(service.getActionFieldOptions(RuleAction.Mandatory, rdeCriteria()).length).toBe(5);
+    });
+
+    it('setRdeActionExclusions drops blank keys but keeps real ones', () => {
+      service.setRdeActionExclusions(['', 'L2', null] as never);
+      expect(service.getActionFieldOptions(RuleAction.Mandatory, rdeCriteria()).map((o) => o.text)).toEqual([
+        'Facility',
+        ' event no. ',
+        'Event Date',
+        'Free',
+      ]);
+    });
+
+    it('resetState clears the RDE exclusions', () => {
+      service.setRdeActionExclusions(['L1', 'L2']);
+      service.resetState();
+      expect(service.getActionFieldOptions(RuleAction.Mandatory, rdeCriteria()).length).toBe(5);
+    });
+
+    it('isRdeModuleField is false for a DB-mandatory row with no Criteria name', () => {
+      service.setRdeActionExclusions(['L1']);
+      expect(service['isRdeModuleField']({ LocationToStore: 'L1' } as FocusCriteriaDefnCriteria)).toBeFalse();
+      expect(service['isRdeModuleField']({ LocationToStore: 'L1', Criteria: 'FACILITY' } as FocusCriteriaDefnCriteria)).toBeTrue();
+      expect(service['isRdeModuleField'](null)).toBeFalse();
+    });
+
+    // ── getRulesUsingFields (R-6) ─────────────────────────────────────────────
+
+    it('getRulesUsingFields should match a field nested inside a condition group', () => {
+      const rules = [
+        { Name: 'Nested', RootCondition: { Conditions: [{ Conditions: [{ FieldID: 5 }] }] } },
+        { Name: 'Miss', RootCondition: { Conditions: [{ Conditions: [{ FieldID: 6 }] }] } },
+      ] as UserFormDefnRule[];
+      expect(service.getRulesUsingFields(rules, new Set([5]))).toEqual(['Nested']);
+    });
+
+    it('getRulesUsingFields should tolerate missing RootCondition, Actions, FieldIDs, null entries and Name', () => {
+      const rules = [
+        null,
+        { Actions: [null, {}, { FieldIDs: [null, { OID: 7 }] }] },
+        { Name: 'NoActions' },
+      ] as unknown as UserFormDefnRule[];
+      expect(service.getRulesUsingFields(rules, new Set([7]))).toEqual(['']);
+    });
+
+    it('getRulesUsingFields should return [] for undefined / null rules or a null id set', () => {
+      expect(service.getRulesUsingFields(undefined, new Set([1]))).toEqual([]);
+      expect(service.getRulesUsingFields(null, new Set([1]))).toEqual([]);
+      expect(service.getRulesUsingFields([ruleUsing('A', 1)], null)).toEqual([]);
+    });
+
+    // ── getOrphanedRuleMessage (R-5) ──────────────────────────────────────────
+
+    it('getOrphanedRuleMessage should build every section, resolve names and skip DB-comparison fields', () => {
+      const six = '&nbsp;'.repeat(6);
+      service.setCondComparisonFields({ Dates: [{ Date: { OID: 50, Code: '', Name: 'DB Date' } }] } as never);
+      const criteria = [
+        makeCriteria(1, 'One', 'TEXT', { Active: false }),
+        makeCriteria(2, '', 'TEXT', { Active: false }),
+        makeCriteria(3, 'Three', 'TEXT', { Active: true }),
+        { FieldID: 0, Criteria: 'Ignored' } as FocusCriteriaDefnCriteria,
+        null,
+      ];
+      const rule = {
+        Name: 'R<b> & co',
+        RootCondition: {
+          Conditions: [
+            null,
+            { FieldID: 0 },
+            { FieldID: 1, FieldTerm: { Name: '' } },
+            { Conditions: [{ FieldID: 2 }] },
+            { FieldID: 50, FieldTerm: { Name: 'DB Date' } },
+            { FieldID: 60, FieldTerm: { Name: 'Gone' } },
+            { FieldID: 3, FieldTerm: { Name: 'Three' } },
+          ],
+        },
+        Actions: [null, {}, { FieldIDs: [null, { OID: 1, Name: 'One' }, { OID: 70 }] }],
+      } as unknown as UserFormDefnRule;
+      const clean = { Name: 'Clean' } as UserFormDefnRule;
+      const titles = { title: 'T', conditionTitle: 'CT', definitionName: 'RDE Risk Management Definition' };
+
+      const msg = service.getOrphanedRuleMessage([null, clean, rule], criteria, titles, 'Def <1>', true);
+
+      const expectedRules =
+        '<br>Rule: R&lt;b&gt; &amp; co<br>' +
+        `&nbsp;&nbsp;Condition Field Names Deactivated:<br>${six}One<br>${six}<br><br>` +
+        `&nbsp;&nbsp;Condition Field Names Deleted:<br>${six}Gone<br><br>` +
+        `&nbsp;&nbsp;Action Field Names Deactivated:<br>${six}One<br><br>` +
+        `&nbsp;&nbsp;Action Field Names Deleted:<br>${six}<br><br>`;
+      expect(msg.startsWith('Problems have been found in RDE Risk Management Definition Def &lt;1&gt;.<br>')).toBeTrue();
+      expect(msg).toContain(`${six}Restore the field using the Database Fields button<br>`);
+      expect(msg.endsWith(expectedRules)).toBeTrue();
+      expect(msg).not.toContain('Rule: Clean');
+      expect(msg).not.toContain('DB Date');
+      expect(msg).not.toContain('Three');
+    });
+
+    it('getOrphanedRuleMessage should omit the Database Fields restore hint outside RDE and tolerate missing titles', () => {
+      const msg = service.getOrphanedRuleMessage([ruleUsing('R1', 9)], [], undefined, 'Def', false);
+      expect(msg).toContain('Problems have been found in  Def.<br>');
+      expect(msg).not.toContain('Restore the field using the Database Fields button');
+      expect(msg).toContain('Remove the field from the Rule');
+      expect(msg).toContain('Condition Field Names Deleted:');
+    });
+
+    it('getOrphanedRuleMessage should still report deleted fields on an inactive rule', () => {
+      const titles = { title: 'T', conditionTitle: 'CT', definitionName: 'D' };
+      const msg = service.getOrphanedRuleMessage([ruleUsing('Off', 9, undefined, false)], [], titles, 'Def', true);
+      expect(msg).toContain('Rule: Off');
+      expect(msg).toContain('Condition Field Names Deleted:');
+      expect(msg).not.toContain('Deactivated:<br>&nbsp;');
+    });
+
+    it('getOrphanedRuleMessage should return "" for undefined or null rules / criteria', () => {
+      const titles = { title: 'T', conditionTitle: 'CT', definitionName: 'D' };
+      expect(service.getOrphanedRuleMessage(undefined, undefined, titles, 'Def', true)).toBe('');
+      expect(service.getOrphanedRuleMessage(null, null, titles, 'Def', true)).toBe('');
+    });
+
+    it('getOrphanedRuleMessage should treat a null DB-comparison domain as empty', () => {
+      service['_condComparisonFields'].set(null);
+      const titles = { title: 'T', conditionTitle: 'CT', definitionName: 'D' };
+      const msg = service.getOrphanedRuleMessage([ruleUsing('R1', 9)], null, titles, 'Def', true);
+      expect(msg).toContain('Condition Field Names Deleted:');
+      expect(msg).toContain('&nbsp;'.repeat(6) + 'F9<br>');
+    });
+  });
 
   describe('getActionFieldOptions', () => {
     it('should filter criteria by action response-type exclusion', () => {
@@ -1284,6 +1823,13 @@ describe('RulesTabService', () => {
       expect(service.revealErrorsTick()).toBe(before + 1);
     });
 
+    it('should treat a null node, or a node without Conditions, as having no problems', () => {
+      expect(service.hasInvalidGroupName(null)).toBeFalse();
+      expect(service.hasInvalidGroupName(new FormGroup({}))).toBeFalse();
+      expect(() => service.expandGroupsWithProblems(null)).not.toThrow();
+      expect(() => service.expandGroupsWithProblems(new FormGroup({}))).not.toThrow();
+    });
+
     it('should report an invalid group name at any depth', () => {
       const root = service.buildConditionGroup({ Operator: RuleOperator.Group }, true);
       const outer = service.buildGroupCondition(0);
@@ -1346,6 +1892,13 @@ describe('RulesTabService', () => {
     it('should generate applyAlwaysDeletesConditions message', () => {
       expect(RuleMessages.applyAlwaysDeletesConditions('R1')).toContain('Checking Apply Always will delete');
     });
+
+    // Verifies the verbatim legacy `OKToRemoveActionValues` text (UserFormDefinition.vb:13445).
+    it('should expose the legacy Apply Rule change warning verbatim', () => {
+      expect(RuleMessages.applyRuleChangeDeletesActions).toBe(
+        'If you change the Apply Rule Entry, the current Action values will be deleted.'
+      );
+    });
   });
 
   // =========================================================================
@@ -1403,6 +1956,142 @@ describe('RulesTabService', () => {
       arr.push(rule);
       const payload = service.toRulesPayload(arr);
       expect(payload[0].RootCondition!.Values!.length).toBe(2);
+    });
+  });
+
+  // =========================================================================
+  // AB#1772888 — the connective is held on the parent group in the UI, but legacy reads it off each
+  // leaf (`LoadIndivConditionIntoTree`, UserFormDefinition.vb:16060), so the payload stamps the
+  // parent's value onto every leaf; a group child keeps its own (its inner connective).
+  // =========================================================================
+
+  describe('toConditionDto — LogicalOperator propagation (AB#1772888)', () => {
+    const leaf = (fieldId: number, logicalOperator?: string): UserFormDefnRuleCondition =>
+      ({
+        FieldID: fieldId,
+        Operator: RuleOperator.Equal,
+        LogicalOperator: logicalOperator,
+        Values: [{ UserEntered: 'v' }],
+      }) as UserFormDefnRuleCondition;
+
+    const group = (
+      name: string,
+      logicalOperator: string | undefined,
+      conditions: UserFormDefnRuleCondition[]
+    ): UserFormDefnRuleCondition =>
+      ({
+        Operator: RuleOperator.Group,
+        GroupName: name,
+        LogicalOperator: logicalOperator,
+        Conditions: conditions,
+      }) as UserFormDefnRuleCondition;
+
+    const payloadFor = (rootCondition: UserFormDefnRuleCondition): UserFormDefnRuleCondition => {
+      const arr = new FormArray<FormGroup>([]);
+      arr.push(service.buildRuleGroup({ Name: 'R', RootCondition: rootCondition } as any));
+      return service.toRulesPayload(arr)[0].RootCondition!;
+    };
+
+    it('should stamp an Or group onto leaves that still carry the default And', () => {
+      const root = payloadFor(
+        group('', LOGICAL_AND, [group('Validation Group', LOGICAL_OR, [leaf(1), leaf(2), leaf(3)])])
+      );
+      const inner = root.Conditions![0];
+      expect(inner.LogicalOperator).toBe(LOGICAL_OR);
+      expect(inner.Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_OR, LOGICAL_OR, LOGICAL_OR]);
+    });
+
+    it('should overwrite a leaf whose own value disagrees with its parent', () => {
+      const root = payloadFor(group('', LOGICAL_AND, [group('G', LOGICAL_AND, [leaf(1, LOGICAL_OR), leaf(2, LOGICAL_OR)])]));
+      expect(root.Conditions![0].Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_AND, LOGICAL_AND]);
+    });
+
+    it('should stamp the root connective onto top-level leaves', () => {
+      const root = payloadFor(group('', LOGICAL_OR, [leaf(1, LOGICAL_AND), leaf(2, LOGICAL_AND)]));
+      expect(root.LogicalOperator).toBe(LOGICAL_OR);
+      expect(root.Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_OR, LOGICAL_OR]);
+    });
+
+    it('should keep a group child\'s own connective rather than its parent\'s', () => {
+      const root = payloadFor(
+        group('', LOGICAL_OR, [group('G1', LOGICAL_OR, [leaf(1)]), group('G2', LOGICAL_AND, [leaf(2), leaf(3)])])
+      );
+      expect(root.Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_OR, LOGICAL_AND]);
+      // ...and each group's leaves follow that group, not the root.
+      expect(root.Conditions![1].Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_AND, LOGICAL_AND]);
+    });
+
+    it('should propagate through a nested group within a group', () => {
+      const root = payloadFor(
+        group('', LOGICAL_AND, [group('Outer', LOGICAL_OR, [leaf(1), group('Inner', LOGICAL_AND, [leaf(2), leaf(3)])])])
+      );
+      const outer = root.Conditions![0];
+      expect(outer.Conditions![0].LogicalOperator).toBe(LOGICAL_OR);
+      expect(outer.Conditions![1].LogicalOperator).toBe(LOGICAL_AND);
+      expect(outer.Conditions![1].Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_AND, LOGICAL_AND]);
+    });
+
+    it('should leave the root\'s own connective untouched (no parent to inherit from)', () => {
+      expect(payloadFor(group('', LOGICAL_OR, [leaf(1)])).LogicalOperator).toBe(LOGICAL_OR);
+    });
+
+    it('should fall back to And for leaves when the parent connective is blank on the wire', () => {
+      // The form model defaults a blank connective to And, so a blank parent only reaches the
+      // serializer through the raw value — patch it there.
+      const arr = new FormArray<FormGroup>([]);
+      const rule = service.buildRuleGroup({ Name: 'R' } as any);
+      spyOn(rule, 'getRawValue').and.returnValue({
+        Name: 'R',
+        EventType: RULE_EVENT_ON_LOAD_CHANGE,
+        Active: true,
+        ApplyAlways: false,
+        SystemRule: false,
+        RootCondition: { ...group('', '', [leaf(1, LOGICAL_OR)]) },
+        Actions: [{ Action: RuleAction.Warning, Message: 'msg' }],
+      });
+      arr.push(rule);
+      const root = service.toRulesPayload(arr)[0].RootCondition!;
+      // Both sites resolve the blank the same way: the group's own field and what its leaf inherits.
+      expect(root.LogicalOperator).toBe(LOGICAL_AND);
+      expect(root.Conditions![0].LogicalOperator).toBe(LOGICAL_AND);
+    });
+
+    it('should never send a blank connective on a nested group while its leaves go out as And', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const rule = service.buildRuleGroup({ Name: 'R' } as any);
+      spyOn(rule, 'getRawValue').and.returnValue({
+        Name: 'R',
+        EventType: RULE_EVENT_ON_LOAD_CHANGE,
+        Active: true,
+        ApplyAlways: false,
+        SystemRule: false,
+        RootCondition: { ...group('', LOGICAL_OR, [group('G', '', [leaf(1, LOGICAL_OR), leaf(2)])]) },
+        Actions: [{ Action: RuleAction.Warning, Message: 'msg' }],
+      });
+      arr.push(rule);
+      const nested = service.toRulesPayload(arr)[0].RootCondition!.Conditions![0];
+      // The nested group keeps its own (inner) connective — not the root's Or — and a blank one becomes
+      // And, the same value its leaves inherit.
+      expect(nested.LogicalOperator).toBe(LOGICAL_AND);
+      expect(nested.Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_AND, LOGICAL_AND]);
+    });
+
+    it('should send untouched leaves as Or after the group is toggled to Or on the form model', () => {
+      // The real UI path: load a group as And, toggle it to Or on the FormGroup (logic-group's
+      // `setLogicalOperator`), save — the untouched leaves must go out as Or.
+      const arr = new FormArray<FormGroup>([]);
+      const rule = service.buildRuleGroup({
+        Name: 'R',
+        RootCondition: group('', LOGICAL_AND, [group('G', LOGICAL_AND, [leaf(1), leaf(2)])]),
+      } as any);
+      arr.push(rule);
+      const groupCtrl = (rule.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      groupCtrl.get('LogicalOperator')!.setValue(LOGICAL_OR);
+      const leafCtrls = (groupCtrl.get('Conditions') as FormArray).controls;
+      expect(leafCtrls.map((c) => c.get('LogicalOperator')!.value)).toEqual([LOGICAL_AND, LOGICAL_AND]);
+
+      const payload = service.toRulesPayload(arr)[0].RootCondition!.Conditions![0];
+      expect(payload.Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_OR, LOGICAL_OR]);
     });
   });
 
@@ -1653,7 +2342,7 @@ describe('RulesTabService', () => {
 
   describe('checkAction (via getRowChangeBlockMessage)', () => {
     it('should return error when message action has no message', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1664,7 +2353,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return error when field-list action has no fields', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1676,7 +2365,7 @@ describe('RulesTabService', () => {
 
     // Legacy holds the Set Value target field in FieldIDs[0], not FieldTerm, so the gate reads that slot.
     it('should return error when SetValue has no field in FieldIDs', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1687,7 +2376,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return error when SetValue has no value and not in allowBlank list', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1704,7 +2393,7 @@ describe('RulesTabService', () => {
     });
 
     it('should allow blank SetValue when response type is in allowBlank list', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1721,7 +2410,7 @@ describe('RulesTabService', () => {
 
     // A coded (RADIO GROUP) value carries its display text in Value and a FieldTerm re-display helper.
     it('should treat a coded value (Value + FieldTerm) as present', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1740,7 +2429,7 @@ describe('RulesTabService', () => {
     // Deliberate divergence: RADIO GROUP is in the allow-blank list, but a coded Set Value still requires
     // a value — an empty one blocks Done with the mandatory-value message.
     it('should require a value for an empty RADIO GROUP despite the allow-blank list', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1892,11 +2581,6 @@ describe('RulesTabService', () => {
     it('buildResponseTypeMap: should handle default criteria=[] parameter', () => {
       const map = service.buildResponseTypeMap();
       expect(map.size).toBe(0);
-    });
-
-    it('buildSystemFieldIdSet: should handle default criteria=[] parameter', () => {
-      const set = service.buildSystemFieldIdSet();
-      expect(set.size).toBe(0);
     });
 
     it('getOperatorsForResponseType: should handle null responseType', () => {
@@ -2334,27 +3018,6 @@ describe('RulesTabService', () => {
       expect(service.ruleHasRealConditions(row)).toBeFalse();
     });
 
-    // --- touchesSystemField: null Actions/FieldIDs/Conditions ---
-    it('touchesSystemField should handle rule with null Actions', () => {
-      expect(service.touchesSystemField(
-        { RootCondition: { FieldID: 0, Conditions: null } } as any,
-        new Set([1])
-      )).toBeFalse();
-    });
-
-    it('touchesSystemField should handle action with null FieldIDs', () => {
-      expect(service.touchesSystemField(
-        { Actions: [{ FieldIDs: null }] } as any,
-        new Set([1])
-      )).toBeFalse();
-    });
-
-    it('touchesSystemField should handle condition with null Conditions', () => {
-      expect(service.touchesSystemField(
-        { RootCondition: { FieldID: 0, Conditions: [{ FieldID: 0, Conditions: null }] } } as any,
-        new Set([1])
-      )).toBeFalse();
-    });
 
     // --- getRowChangeBlockMessage: null RootCondition ---
     it('getRowChangeBlockMessage should use empty conditions when RootCondition is null', () => {
@@ -2553,9 +3216,6 @@ describe('RulesTabService', () => {
       expect(service.buildResponseTypeMap().size).toBe(0);
     });
 
-    it('buildSystemFieldIdSet should default criteria to empty', () => {
-      expect(service.buildSystemFieldIdSet().size).toBe(0);
-    });
 
     it('getActionFieldOptions should default criteria and systemFocus', () => {
       const opts = service.getActionFieldOptions(RuleAction.Visible);
@@ -2657,7 +3317,7 @@ describe('RulesTabService', () => {
     });
   });
 
-  describe('coordination state — criteria / systemFieldIds', () => {
+  describe('coordination state — criteria', () => {
     it('should default criteria to empty', () => {
       expect(service.criteria()).toEqual([]);
     });
@@ -2666,23 +3326,6 @@ describe('RulesTabService', () => {
       const crit = [makeCriteria(1, 'Field1')];
       service.setCriteria(crit);
       expect(service.criteria()).toEqual(crit);
-    });
-
-    it('systemFieldIds should derive from criteria', () => {
-      service.setCriteria([
-        makeCriteria(1, 'F1', 'TEXT', { SystemField: true }),
-        makeCriteria(2, 'F2', 'TEXT', { SystemField: false }),
-        makeCriteria(3, 'F3', 'NUMERIC', { SystemField: true }),
-      ]);
-      const ids = service.systemFieldIds();
-      expect(ids.has(1)).toBeTrue();
-      expect(ids.has(2)).toBeFalse();
-      expect(ids.has(3)).toBeTrue();
-    });
-
-    it('systemFieldIds should be empty when criteria is empty', () => {
-      service.setCriteria([]);
-      expect(service.systemFieldIds().size).toBe(0);
     });
   });
 
@@ -2702,7 +3345,6 @@ describe('RulesTabService', () => {
       expect(service.isEditing()).toBeFalse();
       expect(service.tabValid()).toBeTrue();
       expect(service.criteria()).toEqual([]);
-      expect(service.systemFieldIds().size).toBe(0);
       expect(service.condDictWorkId()).toBe(0);
       expect(service.condComparisonFields().length).toBe(0);
     });
@@ -2835,6 +3477,38 @@ describe('RulesTabService', () => {
 
     it('should return false for null', () => {
       expect(service.setValueUsesDictionaryLookup(null as any)).toBeFalse();
+    });
+  });
+
+  describe('getBeginEndTerms', () => {
+    const begin = (OID: number, Name: string) => ({ SubCriteriaBeginWith: { OID, Code: '', Name } });
+    const end = (OID: number, Name: string) => ({ SubCriteriaEndWith: { OID, Code: '', Name } });
+
+    it('should return the Begin With and End With terms under BeginEnd, skipping blank rows', () => {
+      const criteria = [
+        makeCriteria(1, 'F', 'SELECT SINGLE', {
+          DictTermsToUse: 'BeginEnd',
+          SubCriteriaBeginWith: [begin(10, 'A'), { SubCriteriaBeginWith: {} }],
+          SubCriteriaEndWith: [end(20, 'Z')],
+        } as any),
+      ];
+      expect(service.getBeginEndTerms(1, criteria)).toEqual({
+        begin: [{ OID: 10, Code: '', Name: 'A' }],
+        end: [{ OID: 20, Code: '', Name: 'Z' }],
+      });
+    });
+
+    ['All', 'Selected', undefined].forEach((mode) => {
+      it(`should return no terms under DictTermsToUse ${mode}`, () => {
+        const criteria = [
+          makeCriteria(1, 'F', 'SELECT SINGLE', { DictTermsToUse: mode, SubCriteriaBeginWith: [begin(10, 'A')] } as any),
+        ];
+        expect(service.getBeginEndTerms(1, criteria)).toEqual({ begin: [], end: [] });
+      });
+    });
+
+    it('should return no terms when the field is not found', () => {
+      expect(service.getBeginEndTerms(9, [makeCriteria(1, 'F')])).toEqual({ begin: [], end: [] });
     });
   });
 

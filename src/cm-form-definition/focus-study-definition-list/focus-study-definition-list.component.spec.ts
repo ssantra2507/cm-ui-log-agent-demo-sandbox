@@ -33,6 +33,7 @@ import {
   FocusStudyDefinitionListComponent,
   FocusStudyDefnListEntity,
 } from './focus-study-definition-list.component';
+import { DEFINITION_NO_ACCESS_MESSAGE, DefinitionListConfig, FD_LIST_CONFIG } from './definition-list-config';
 import { DuplicateFocusStudyModalComponent } from './duplicate-focus-study-modal/duplicate-focus-study-modal.component';
 import { QualifyingCreteriaModalComponent } from '../form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -68,7 +69,7 @@ describe('FocusStudyDefinitionListComponent', () => {
   let staleOIDs: Set<number>;
   let formDefinitionService: Pick<
     FormDefinitionService,
-    'markDefinitionStale' | 'isDefinitionStale' | 'clearStaleDefinitions'
+    'markDefinitionStale' | 'isDefinitionStale' | 'hasStaleDefinitions' | 'clearStaleDefinitions'
   >;
   let sessionStore: Map<string, unknown>;
   let router: jasmine.SpyObj<Router>;
@@ -133,8 +134,11 @@ describe('FocusStudyDefinitionListComponent', () => {
 
     authService = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', [
       'hasFunctionOrWorklistFunctionSecurity',
+      'isUserLoggedIn',
     ]);
     authService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => grantedCodes.includes(code));
+    // Logged in by default, so a plain destroy is an ordinary navigation (AB#1780054).
+    authService.isUserLoggedIn.and.returnValue(true);
 
     // `removeLock` returns void and subscribes internally (`locking.service.ts:30-34`).
     lockingService = jasmine.createSpyObj<LockingService>('LockingService', ['removeLock']);
@@ -203,6 +207,7 @@ describe('FocusStudyDefinitionListComponent', () => {
         }
       },
       isDefinitionStale: (oid: number) => staleOIDs.has(oid),
+      hasStaleDefinitions: () => staleOIDs.size > 0,
       clearStaleDefinitions: () => staleOIDs.clear(),
     };
 
@@ -267,9 +272,9 @@ describe('FocusStudyDefinitionListComponent', () => {
       init();
       expect(component.pageRows()).toEqual([]);
       expect(component.total()).toBe(0);
-      expect(component.loadError()).toBe('Focus study definitions could not be loaded.');
+      expect(component.loadError()).toBe('Focus definitions could not be loaded.');
       expect(component.loading()).toBe(false);
-      expect(toastService.genericToast).toHaveBeenCalledWith('Unable to load focus study definitions', '', 'warning');
+      expect(toastService.genericToast).toHaveBeenCalledWith('Unable to load focus definitions', '', 'warning');
     });
 
     it('tolerates a response with no list property', () => {
@@ -297,7 +302,7 @@ describe('FocusStudyDefinitionListComponent', () => {
         formDefinitionService.markDefinitionStale(11);
         focusService.getFocusCriteriaDefnList.and.returnValue(throwError(() => new Error('boom')) as never);
         init();
-        expect(component.loadError()).toBe('Focus study definitions could not be loaded.');
+        expect(component.loadError()).toBe('Focus definitions could not be loaded.');
         expect(formDefinitionService.isDefinitionStale(11)).toBeTrue();
       });
     });
@@ -337,6 +342,10 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(component.columns.map((c) => c.header)).toEqual(['Name', 'Type', 'Last Modified', 'Status']);
       expect(component.columns.find((c) => /in ?use/i.test(c.header))).toBeUndefined();
       expect((focusService as unknown as Record<string, unknown>)['getUserFormDefinitionNumberOfEntries']).toBeUndefined();
+    });
+
+    it('sizes Name at 48.5% so the actions column keeps ~8% for the meatball menu', () => {
+      expect(component.columns.map((c) => c.width)).toEqual(['48.5%', '14.5%', '14.5%', '14.5%']);
     });
 
     it('renders the Status column as a sympl-tag driven only by severity', () => {
@@ -550,7 +559,7 @@ describe('FocusStudyDefinitionListComponent', () => {
     it('registers the pill under the FD| key', () => {
       init();
       expect(openItemsService.registerItem).toHaveBeenCalledWith(
-        'Focus Study Definition',
+        'Focus Definition',
         '',
         '/focus-study-definition',
         'FD|'
@@ -670,6 +679,26 @@ describe('FocusStudyDefinitionListComponent', () => {
 
       // `closeForm` purged the key; re-saving would resurrect a closed pill's data.
       expect(sessionStore.has('OpenItems|3')).toBe(false);
+    });
+
+    // AB#1780054 — this lazy module's modals are not reached by AuthenticationService.logout().
+    it('closes its open modals on destroy once the user has been logged out', () => {
+      init();
+      authService.isUserLoggedIn.and.returnValue(false);
+      modalService.getModalsCount.and.returnValue(1);
+
+      component.ngOnDestroy();
+
+      expect(modalService.hide).toHaveBeenCalledOnceWith();
+    });
+
+    it('leaves modals open on an ordinary destroy (pill switch / Create) while logged in', () => {
+      init();
+      modalService.getModalsCount.and.returnValue(1);
+
+      component.ngOnDestroy();
+
+      expect(modalService.hide).not.toHaveBeenCalled();
     });
   });
 
@@ -930,7 +959,7 @@ describe('FocusStudyDefinitionListComponent', () => {
       });
 
       it('defaults a missing OID and name to 0 and empty in the Modify row', () => {
-        component['logMutateAccess'](null as never, null as never);
+        component['logMutateAccess'](null as never, null as never, MidasFunctions.FD);
         expect(postedLog().OID).toBe(0);
         expect(postedLog().FocusName).toBe('');
       });
@@ -1017,6 +1046,24 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(initial['preview']).toBe(false);
       // the computed/elapsed-fields flag is deliberately read nowhere
       expect(Object.keys(initial)).not.toContain('hasComputedOrElapsedFields');
+    });
+
+    it('is in Focus mode for the FD listing', () => {
+      openDuplicate();
+      const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
+      expect(initial['isRDE']).toBe(false);
+    });
+
+    it('opens in RDE mode with the RDE type label on the RDE listing', () => {
+      fixture.componentRef.setInput('config', {
+        ...FD_LIST_CONFIG,
+        origin: FocusDefnCriteriaOrigin.RemoteDataEntry,
+        typeLabel: () => 'Risk',
+      });
+      openDuplicate();
+      const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
+      expect(initial['isRDE']).toBe(true);
+      expect(initial['sourceType']).toBe('Risk');
     });
 
     it('copies server-side via UserFormDefnCopy with the source type, then saves the new name', () => {
@@ -1135,7 +1182,7 @@ describe('FocusStudyDefinitionListComponent', () => {
       });
 
       it('defaults a missing name and OID to empty and 0 in the Create row', () => {
-        component['logDuplicateAccess'](null as never, null as never);
+        component['logDuplicateAccess'](null as never, null as never, MidasFunctions.FD);
         expect(postedLog().FocusName).toBe('');
         expect(postedLog().OID).toBe(0);
       });
@@ -1601,6 +1648,11 @@ describe('FocusStudyDefinitionListComponent', () => {
 
     const toLen = (value: string, length: number): string => component['toLen'](value, length);
 
+    it('writes a blank code and description when the term carries neither', () => {
+      const report = build([row({ TermCode: undefined, TermDescription: undefined })]);
+      expect(report).toContain(`Code: ${' '.repeat(15)}${' '.repeat(16)}Desc: ${' '.repeat(210)}\r\n`);
+    });
+
     it('pads a short value to the column width', () => {
       expect(toLen('AET', 15)).toBe('AET'.padEnd(15));
     });
@@ -1710,5 +1762,149 @@ describe('FocusStudyDefinitionListComponent', () => {
       tick();
       expect(true).toBe(true);
     }));
+  });
+
+  // ── RDE config hooks (Task 11.11, embedded by RdeDefinitionListComponent) ──────────────────
+
+  describe('RDE config hooks (canCreate / rowCode / rowVisible / typeLabel / showViewCriteria)', () => {
+    const riskRow = (over: Partial<FocusCriteriaDefn> = {}): FocusCriteriaDefn =>
+      activeRow({ OID: 21, Name: 'RISK ONE', Origin: FocusDefnCriteriaOrigin.RiskManagement, ...over });
+    const prRow = (over: Partial<FocusCriteriaDefn> = {}): FocusCriteriaDefn =>
+      activeRow({ OID: 22, Name: 'PR ONE', Origin: FocusDefnCriteriaOrigin.PatientRelations, ...over });
+
+    /** Mirrors the RDE host's config: only Risk is granted, so Patient Relations resolves to no code. */
+    const rdeConfig = (over: Partial<DefinitionListConfig> = {}): DefinitionListConfig => ({
+      ...FD_LIST_CONFIG,
+      origin: FocusDefnCriteriaOrigin.RemoteDataEntry,
+      componentKey: 'RDED|',
+      createLabel: 'Create RDE',
+      createCode: MidasFunctions.RDED,
+      itemNoun: 'Remote Data Entry definition',
+      showImport: false,
+      showExport: false,
+      showViewCriteria: false,
+      canCreate: () => true,
+      rowCode: (row) => (row?.Origin === FocusDefnCriteriaOrigin.RiskManagement ? MidasFunctions.RDEDR : undefined),
+      rowVisible: (row) => row?.Origin === FocusDefnCriteriaOrigin.RiskManagement,
+      typeLabel: (row) => (row?.Origin === FocusDefnCriteriaOrigin.RiskManagement ? 'Risk' : ''),
+      ...over,
+    });
+
+    const useRde = (over: Partial<DefinitionListConfig> = {}): void => {
+      fixture.componentRef.setInput('config', rdeConfig(over));
+    };
+
+    const postedLog = (): AccessLog => accesslogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+
+    beforeEach(() => {
+      // No FD: every RDE gate below must come from the config, never from FD's canDefine().
+      grantedCodes = [];
+    });
+
+    it('offers Create from the config gate, not from FD', () => {
+      useRde();
+      init();
+      expect(component.toolbarActions().map((a) => a.id)).toEqual(['create', 'help']);
+      expect(component.toolbarActions()[0].text).toBe('Create RDE');
+    });
+
+    it('withholds Create when the config gate refuses, even with FD granted', () => {
+      grantedCodes = [MidasFunctions.FD];
+      useRde({ canCreate: () => false });
+      init();
+      expect(component.toolbarActions().map((a) => a.id)).toEqual(['help']);
+    });
+
+    it('lists only the rows the config accepts', () => {
+      focusService.getFocusCriteriaDefnList.and.returnValue(listOf(riskRow(), prRow()) as never);
+      useRde();
+      init();
+      expect(component.pageRows().map((r) => r.OID)).toEqual([21]);
+    });
+
+    it('shows the config type label in the Type column (cell and sort value)', () => {
+      useRde();
+      const typeColumn = component.columns.find((c) => c.field === 'Type');
+      expect(typeColumn.value(riskRow())).toBe('Risk');
+      expect(typeColumn.value(prRow())).toBe('');
+    });
+
+    it('keeps the raw Type field for FD, with no value override', () => {
+      expect(component.columns.find((c) => c.field === 'Type').value).toBeUndefined();
+    });
+
+    it('drops View qualifying criteria when the config says so', () => {
+      useRde();
+      init();
+      expect(component.rowMenu().map((i) => i.id)).toEqual(['duplicate', 'toggle-active', 'export']);
+    });
+
+    it('gates Duplicate and Activate/Deactivate on the row resolving to a granted code', () => {
+      useRde();
+      init();
+      const duplicate = component.rowMenu().find((i) => i.id === 'duplicate');
+      const toggle = component.rowMenu().find((i) => i.id === 'toggle-active');
+      expect(duplicate.hidden(riskRow())).toBe(false);
+      expect(toggle.hidden(riskRow())).toBe(false);
+      expect(duplicate.hidden(prRow())).toBe(true);
+      expect(toggle.hidden(prRow())).toBe(true);
+    });
+
+    it('opens a row under its own per-type code', () => {
+      useRde();
+      init();
+      const navigate = spyOn(component['nv'], 'navigate');
+      component.onRowActivate(riskRow());
+      const args = navigate.calls.mostRecent().args;
+      expect(args[0]).toBe(MidasFunctions.RDEDR);
+      expect(args[8]).toBe(21);
+    });
+
+    it('refuses to open a row with no granted code and says why, never falling back to another code', () => {
+      useRde();
+      init();
+      const navigate = spyOn(component['nv'], 'navigate');
+      const save = spyOn(component, 'saveDataToSessionStorage');
+      component.onRowActivate(prRow());
+      expect(navigate).not.toHaveBeenCalled();
+      expect(save).not.toHaveBeenCalled();
+      expect(toastService.genericToast).toHaveBeenCalledWith(DEFINITION_NO_ACCESS_MESSAGE, '', 'warning');
+    });
+
+    it('audits deactivate and activate under the row\'s own code, with the config noun', () => {
+      useRde();
+      init();
+      component.onRowMenu({ id: 'toggle-active', row: riskRow() });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.RDEDR);
+      expect(toastService.genericToast).toHaveBeenCalledWith('Remote Data Entry definition deactivated', '', 'success');
+
+      component.onRowMenu({ id: 'toggle-active', row: riskRow({ Name: 'RISK ONE@' }) });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.RDEDR);
+      expect(toastService.genericToast).toHaveBeenCalledWith('Remote Data Entry definition activated', '', 'success');
+    });
+
+    it('audits a duplicate under the source row\'s own code', () => {
+      useRde();
+      init();
+      component.onRowMenu({ id: 'duplicate', row: riskRow() });
+      (lastModalRef.content['confirmed'] as Subject<unknown>).next({ name: 'COPY OF RISK ONE' });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.RDEDR);
+      expect(postedLog().FocusName).toBe('COPY OF RISK ONE');
+    });
+
+    it('files the audit under FD when a write reaches a row that resolves to no code', () => {
+      // The menu hides these items for such a row; this is the defensive `?? FD` in each write path.
+      useRde();
+      init();
+      component.onRowMenu({ id: 'toggle-active', row: prRow() });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.FD);
+
+      component.onRowMenu({ id: 'toggle-active', row: prRow({ Name: 'PR ONE@' }) });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.FD);
+
+      component.onRowMenu({ id: 'duplicate', row: prRow() });
+      (lastModalRef.content['confirmed'] as Subject<unknown>).next({ name: 'COPY OF PR ONE' });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.FD);
+    });
   });
 });

@@ -1,9 +1,11 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject, of, throwError } from 'rxjs';
 import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { StaticdropdownComponent } from 'src/cm-core/controls/staticdropdown/staticdropdown.component';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { StudyDetailsModalComponent } from './study-details-modal.component';
 
@@ -35,6 +37,20 @@ describe('StudyDetailsModalComponent', () => {
   });
 
   const settle = (isDuplicate = false): void => duplicate$.next({ IsDuplicate: isDuplicate });
+
+  /**
+   * Stands in for the modal host so the focus assertions can read the selector that was used.
+   *
+   * The real `cm-text` / `cm-staticdropdown` never render under `NO_ERRORS_SCHEMA`, so a live fixture
+   * has no `input` to find — and the selector *is* the fix: the name field is looked up by its `id`,
+   * the Type field through its class, and the caret has to land on the `input` inside the Alloy
+   * dropdown rather than on the custom element.
+   */
+  const stubHost = (target: { focus: jasmine.Spy } | null = { focus: jasmine.createSpy('focus') }) => {
+    const querySelector = jasmine.createSpy('querySelector').and.returnValue(target);
+    component['hostRef'] = { nativeElement: { querySelector } } as never;
+    return { querySelector, target };
+  };
 
   describe('ngOnInit', () => {
     it('uppercases the incoming name and copies the type', () => {
@@ -87,6 +103,19 @@ describe('StudyDetailsModalComponent', () => {
       component.isFocusDefinition = false;
       expect(component.isTypeEditable).toBeFalse();
     });
+
+    it('is true for a new definition launched from the combined RDE listing', () => {
+      component.isNewDefinition = true;
+      component.isFocusDefinition = false;
+      component.isRDEListing = true;
+      expect(component.isTypeEditable).toBeTrue();
+    });
+
+    it('is false for a saved definition from the RDE listing', () => {
+      component.isNewDefinition = false;
+      component.isRDEListing = true;
+      expect(component.isTypeEditable).toBeFalse();
+    });
   });
 
   describe('typeDropdownOptions', () => {
@@ -133,6 +162,14 @@ describe('StudyDetailsModalComponent', () => {
       expect(component.headerText).toBe('Details');
       expect(component.nameLabel).toBe('Name');
       expect(component.typeLabel).toBe('Type');
+    });
+
+    it('uses Remote Data Entry wording for an RDE definition', () => {
+      component.isFocusDefinition = false;
+      component.isRDE = true;
+      expect(component.headerText).toBe('Remote Data Entry detail');
+      expect(component.nameLabel).toBe('Remote Data Entry name');
+      expect(component.typeLabel).toBe('Remote Data Entry type');
     });
   });
 
@@ -399,6 +436,13 @@ describe('StudyDetailsModalComponent', () => {
   });
 
   describe('onTypeChange', () => {
+    // Type is a choice: a new Focus definition offering Patient / Encounter.
+    beforeEach(() => {
+      component.isNewDefinition = true;
+      component.isFocusDefinition = true;
+      component.typeOptions = [{ type: 'Patient' }, { type: 'Encounter' }];
+    });
+
     it('reads the selected key from event.detail and dirties the control', () => {
       component.typeControl.setValue('Patient');
       component.onTypeChange({ detail: 'Encounter' });
@@ -416,6 +460,124 @@ describe('StudyDetailsModalComponent', () => {
       component.typeControl.setValue('Patient');
       component.onTypeChange({});
       expect(component.typeControl.value).toBe('');
+    });
+
+    it('tolerates a missing event entirely', () => {
+      component.typeControl.setValue('Patient');
+      component.onTypeChange(undefined as never);
+      expect(component.typeControl.value).toBe('');
+    });
+
+    // AB#1774740 — Alloy's non-searchable type-ahead reads the key off `<li>.value`, which the DOM
+    // coerces to `0` for string keys; the modal must never take that as a pick.
+    describe('keys that are not in the list (AB#1774740)', () => {
+      it('treats the type-ahead`s numeric 0 as nothing chosen', () => {
+        component.typeControl.setValue('');
+        component.onTypeChange({ detail: 0 as never });
+        expect(component.typeControl.value).toBe('');
+        expect(component.type).toBe('');
+        expect(component.typeControl.dirty).toBeFalse();
+      });
+
+      it('clears a previous pick when an unknown key arrives', () => {
+        component.typeControl.setValue('Patient');
+        component.onTypeChange({ detail: 'Ri' });
+        expect(component.typeControl.value).toBe('');
+        expect(component.typeControl.dirty).toBeTrue();
+      });
+
+      it('treats an empty-string key as nothing chosen', () => {
+        component.typeControl.setValue('Encounter');
+        component.onTypeChange({ detail: '' });
+        expect(component.typeControl.value).toBe('');
+      });
+
+      it('treats a null key (filter cleared) as nothing chosen', () => {
+        component.typeControl.setValue('Encounter');
+        component.onTypeChange({ detail: null as never });
+        expect(component.typeControl.value).toBe('');
+      });
+
+      it('matches keys exactly — a case variant is not a pick', () => {
+        component.typeControl.setValue('');
+        component.onTypeChange({ detail: 'patient' });
+        expect(component.typeControl.value).toBe('');
+      });
+
+      it('rejects every key when the type list is empty', () => {
+        component.typeOptions = [];
+        component.typeControl.setValue('');
+        component.onTypeChange({ detail: 'Patient' });
+        expect(component.typeControl.value).toBe('');
+      });
+
+      it('accepts only the saved value while Type is locked', () => {
+        component.isNewDefinition = false;
+        component.studyType = 'Patient';
+        component.typeControl.setValue('Patient');
+        component.onTypeChange({ detail: 'Encounter' });
+        expect(component.typeControl.value).toBe('');
+        component.onTypeChange({ detail: 'Patient' });
+        expect(component.typeControl.value).toBe('Patient');
+      });
+
+      it('keeps Apply refused and shows Required after an unknown key', () => {
+        component.nameControl.setValue('ALPHA');
+        component.onTypeChange({ detail: 0 as never });
+        component.save();
+        expect(component.isSaveDisabled).toBeTrue();
+        expect(component.typeValidationMessage).toBe(constantRDE.required);
+        expect(modalRef.hide).not.toHaveBeenCalled();
+      });
+
+      it('lets Apply through once a real option is then picked', () => {
+        const confirmed = jasmine.createSpy('confirmed');
+        component.confirmed.subscribe(confirmed);
+        component.nameControl.setValue('ALPHA');
+        component.onTypeChange({ detail: 0 as never });
+        component.onTypeChange({ detail: 'Encounter' });
+        component.save();
+        expect(confirmed).toHaveBeenCalledWith({ name: 'ALPHA', type: 'Encounter' });
+      });
+    });
+  });
+
+  // The template half of AB#1774740: `searchable` is read off the rendered `cm-staticdropdown`
+  // instance (CmCoreModule declares it), `nospell` off its host element, where RapidSpell looks for it.
+  describe('Type dropdown template bindings (AB#1774740)', () => {
+    const typeDebug = () => fixture.debugElement.query(By.css('cm-staticdropdown.study-details-type'));
+    const typeHost = (): HTMLElement => typeDebug().nativeElement;
+    const typeInstance = (): StaticdropdownComponent => typeDebug().componentInstance;
+
+    beforeEach(() => {
+      component.isNewDefinition = true;
+      component.isRDE = true;
+      component.isRDEListing = true;
+      component.typeOptions = [{ type: 'Risk' }];
+      fixture.detectChanges();
+    });
+
+    it('renders the Type dropdown', () => {
+      expect(typeHost()).toBeTruthy();
+    });
+
+    it('makes the dropdown searchable so the broken type-ahead is never used', () => {
+      expect(typeInstance().searchable).toBeTrue();
+    });
+
+    it('opts the dropdown out of RapidSpell with nospell="true"', () => {
+      expect(typeHost().getAttribute('nospell')).toBe('true');
+    });
+
+    it('stays searchable and spell-exempt once Type is locked', () => {
+      fixture = TestBed.createComponent(StudyDetailsModalComponent);
+      component = fixture.componentInstance;
+      component.isNewDefinition = false;
+      component.studyType = 'Risk';
+      fixture.detectChanges();
+      expect(typeInstance().searchable).toBeTrue();
+      expect(typeHost().getAttribute('nospell')).toBe('true');
+      expect(typeHost().classList).toContain('study-details-type-locked');
     });
   });
 
@@ -569,6 +731,118 @@ describe('StudyDetailsModalComponent', () => {
       component.save();
       expect(emitCount).toBe(1);
     });
+  });
+
+  // A refused `Apply` must move the caret to the field the message is about — without this the focus
+  // stayed on the button, so a keyboard user had to walk back up the modal to find it.
+  describe('focus after a refused Apply', () => {
+    it('puts the caret in the name field when the name is what blocks Apply', fakeAsync(() => {
+      const { querySelector, target } = stubHost();
+      component.nameControl.setValue('');
+
+      component.save();
+      tick();
+
+      expect(querySelector).toHaveBeenCalledWith('#study-details-name input');
+      expect(target.focus).toHaveBeenCalled();
+    }));
+
+    it('puts the caret in the Type dropdown when only Type is unset', fakeAsync(() => {
+      const { querySelector, target } = stubHost();
+      component.isNewDefinition = true;
+      component.isFocusDefinition = true;
+      component.nameControl.setValue('ALPHA');
+      component.typeControl.setValue('');
+
+      component.save();
+      tick();
+
+      expect(component.validationMessage).toBe('');
+      expect(querySelector).toHaveBeenCalledWith('.study-details-type input');
+      expect(target.focus).toHaveBeenCalled();
+    }));
+
+    it('prefers the name field when both fields are in error', fakeAsync(() => {
+      const { querySelector } = stubHost();
+      component.isNewDefinition = true;
+      component.isFocusDefinition = true;
+      component.nameControl.setValue('');
+      component.typeControl.setValue('');
+
+      component.save();
+      tick();
+
+      expect(querySelector).toHaveBeenCalledOnceWith('#study-details-name input');
+    }));
+
+    it('moves no focus when Apply is accepted', fakeAsync(() => {
+      const { querySelector } = stubHost();
+      component.nameControl.setValue('ALPHA');
+
+      component.save();
+      tick();
+
+      expect(querySelector).not.toHaveBeenCalled();
+    }));
+
+    it('does not throw when the field cannot be found', fakeAsync(() => {
+      stubHost(null);
+      component.nameControl.setValue('');
+
+      component.save();
+
+      expect(() => tick()).not.toThrow();
+    }));
+
+    it('does not throw when the host is unavailable', fakeAsync(() => {
+      component['hostRef'] = null as never;
+      component.nameControl.setValue('');
+
+      component.save();
+
+      expect(() => tick()).not.toThrow();
+    }));
+
+    // The two messages are not required to explain every refusal between them. A selector that
+    // inferred Type from "not Name" would send the caret to a field that is perfectly valid.
+    it('moves no focus when neither message explains the refusal', fakeAsync(() => {
+      const { querySelector } = stubHost();
+      component.nameControl.setValue('ALPHA');
+      component.isDuplicateName = true;
+      component.duplicateMessage = '';
+
+      component.save();
+      tick();
+
+      expect(component.isSaveDisabled).toBeTrue();
+      expect(component.validationMessage).toBe('');
+      expect(component.typeValidationMessage).toBe('');
+      expect(querySelector).not.toHaveBeenCalled();
+    }));
+
+    // A backdrop or Escape dismiss destroys the modal without going through `cancel()`, so the
+    // pending hop has to be cancelled on destroy or it runs against a detached DOM.
+    it('cancels the pending focus hop when the modal is destroyed first', fakeAsync(() => {
+      const { querySelector } = stubHost();
+      component.nameControl.setValue('');
+
+      component.save();
+      fixture.destroy();
+      tick();
+
+      expect(querySelector).not.toHaveBeenCalled();
+    }));
+
+    it('keeps only one pending hop when Apply is clicked twice', fakeAsync(() => {
+      const { target } = stubHost();
+      component.nameControl.setValue('');
+
+      component.save();
+      component.save();
+      tick();
+
+      expect(target.focus).toHaveBeenCalledTimes(1);
+    }));
   });
 
   describe('cancel', () => {

@@ -1,11 +1,12 @@
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { warningMessages, DEFAULT_FOCUS_DICTIONARY } from 'src/cm-core/classes/constant';
+import { warningMessages } from 'src/cm-core/classes/constant';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { ResponseSelectMultipleTestIds } from './response-select-multiple.testids';
 
 @Component({
   standalone: false,
@@ -15,6 +16,9 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
+  readonly testIds: Readonly<Record<string, string>> = ResponseSelectMultipleTestIds;
+
+
   @Input() responseTypeTitle;
   @Input() definitionGridData;
   displayOrderCollection = [];
@@ -40,11 +44,6 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
     { name: 'Default Dictionary', value: '1' },
     { name: 'Specified', value: '2' },
   ];
-  /** A fresh copy each read: the value is written straight onto a form control, and the shared constant
-   * must not become the thing a row's dictionary picker mutates. */
-  private get defaultValue() {
-    return { ...DEFAULT_FOCUS_DICTIONARY };
-  }
 
   private subCriteria;
   private subCriteriaBeginWith;
@@ -122,16 +121,15 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
             this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith').patchValue({});
             this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith').patchValue({});
             this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria').patchValue({});
-            this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
+            // The dictionary is kept: legacy's Terms radio only clears the SubCriteria grids
+            // (`rbSubCritAllTerms_CheckedChanged` → `ClearSubCritControls`, `UserFormDefinition.vb:18313-18340`).
             this.definitionGridData?.get('DisplayOrder')?.setValue('1');
             this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
             this.subCriteria = [];
             this.subCriteriaBeginWith = [];
             this.subCriteriaEndWith = [];
-            if (this.definitionGridData?.status !== 'INVALID') {
-              this.fieldTabService?.tabvalid?.next(false);
-            }
             this.revalidateSubCriteria();
+            this.fieldTabService?.validateTabOnChange(this.definitionGridData);
             this.cdRef?.detectChanges();
           } else {
             this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
@@ -141,8 +139,8 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
       } else {
         this.previousValue = selectedTerm?.target?.value;
         this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
-        this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
         this.revalidateSubCriteria();
+        this.fieldTabService?.validateTabOnChange(this.definitionGridData);
       }
     }
   }
@@ -151,6 +149,11 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
   // only re-runs a control's own validators when that control itself changes — so switching Terms has
   // to ask each SubCriteria array to recheck itself, or it keeps whatever the previous mode left behind
   // (same reasoning as `FieldsTabV2Component.changeResponseType`'s `MidicDictionary` recheck).
+  //
+  // Callers then republish `tabvalid` with `validateTabOnChange` — the same verdict the Subcriteria
+  // lookups' `(changed)` publishes. The shell's Add Row is disabled on `tabvalid`, and leaving `Selected`
+  // destroys the lookup that set it, so without this Add Row stayed disabled after going back to `All`
+  // (AB#1782909). The recheck runs with `emitEvent: false`, so nothing else would notice either.
   private revalidateSubCriteria() {
     this.definitionGridData?.get('SubCriteria')?.updateValueAndValidity({ emitEvent: false });
     this.definitionGridData?.get('SubCriteriaBeginWith')?.updateValueAndValidity({ emitEvent: false });

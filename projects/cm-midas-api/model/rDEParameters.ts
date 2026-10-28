@@ -20,6 +20,6 @@ export interface RDEParameters {
     RDEEmployeeScreen?: boolean;
     RDERiskDescription?: string;
     RDEPatrelDescription?: string;
-    RDEEmployeeHealthDescription?: string;
+    RDEEmployeeDescription?: string;
     RDEGeneralInstructions?: string;
 }

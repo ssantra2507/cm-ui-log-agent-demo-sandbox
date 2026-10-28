@@ -1,8 +1,13 @@
 import { Injectable } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ValidatorFn, Validators, NonNullableFormBuilder } from '@angular/forms';
-import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, MidasFunctions, UserFormDefnLayoutDefault } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { RDEResponseTypes } from 'src/cm-model/form-definition';
+import {
+  LayoutFieldHeightTypes,
+  LayoutNoFieldWidthTypes,
+  RDEResponseTypes,
+  ResponseTypeLayoutDefaults,
+} from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
@@ -15,6 +20,11 @@ import {
 } from 'src/cm-core/classes/constant';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from './form-definition.service';
+
+/** Legacy `UserFormDefinition` locks this RDE DB field's name (L-F7). */
+const RDE_EVENT_DATE_FIELD = 'Event Date';
+/** Row fields edited through `cm-comment` (Prompt / Instructions / HTML tabs). */
+const COMMENT_TEXT_FIELDS = ['DataEntryPrompt', 'CriteriaInstructions', 'HTMLCode'];
 @Injectable({
   providedIn: 'root',
 })
@@ -45,7 +55,7 @@ export class FieldTabService {
           Validators.required,
           this.customValidators.noInvalidCacheCharacters(),
           this.customValidators.noInvalidFieldNameCharacters(),
-          Validators.maxLength(80),
+          this.customValidators.fieldNameMaxLength(80),
           Validators.minLength(1),
         ],
       }),
@@ -341,6 +351,35 @@ export class FieldTabService {
     return true;
   }
 
+  /**
+   * Store the row's `cm-comment` texts (Prompt / Instructions / HTML) with bare `\n` line breaks.
+   *
+   * The server hands these back with `\r\n`, but a textarea's `.value` only ever reports `\n` — so a loaded
+   * value counted one character per line break more than the user can see: `cm-comment`'s counter read
+   * e.g. `32506/32500` and the row's `maxLength(32500)` failed until the first keystroke wrote the
+   * CR-free text back. Normalising on hydration makes the row, the counter and the textarea agree from
+   * the start, and is the same `\n`-only text an edited field already saves.
+   *
+   * The server also appends one line terminator to the stored text: a 32500-character prompt saved from
+   * here (no trailing break — the textarea caps at 32500) comes back as 32500 + `\r\n` and still loaded at
+   * `32501/32500`. Exactly one trailing break is dropped, so a break the user typed at the end survives.
+   *
+   * `emitEvent: false` is for the hydration callers, as with `applyDefaultDictionary`.
+   */
+  public normalizeCommentLineEndings(row, options: { emitEvent?: boolean } = {}): void {
+    COMMENT_TEXT_FIELDS.forEach((name) => {
+      const control = row?.get(name);
+      const value = control?.value;
+      if (typeof value !== 'string') {
+        return;
+      }
+      const normalized = value.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+      if (normalized !== value) {
+        control.setValue(normalized, options);
+      }
+    });
+  }
+
   getCategoricalGroup(subItem): FormGroup {
     const subCategoricalGroups = this.nonNullFormBuilder.group({
       LowValue: new FormControl(subItem?.subCategoricalGroups?.LowValue || '', {
@@ -396,8 +435,8 @@ export class FieldTabService {
         text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
-        disabled:
-          categoricalGridData?.get('HiValue')?.value && categoricalGridData?.get('CodedValue')?.value ? false : true,
+        // Gated on the row's required fields (Low + Coded); High Value is optional, as in legacy.
+        disabled: !(categoricalGridData?.get('LowValue')?.value && categoricalGridData?.get('CodedValue')?.value),
       },
       {
         text: 'Delete row',
@@ -539,6 +578,55 @@ export class FieldTabService {
     return ischild;
   }
 
+  /**
+   * RDE Fields-tab row kind (Task 11.11, L-F1 to L-F14). `ehSub` is tested first: an Employee Health
+   * sub-field's `DDFieldLFN` has three dot-parts (`46.016.2`), and `Number()` of that is `NaN`, which would
+   * otherwise read as "not a user field". A row with neither `LocationToStore` nor `DDFieldLFN` is a
+   * formatting / container row (GROUP, TAB, LABEL, ...).
+   */
+  public rdeFieldKind(row, functionCode: string): 'formatting' | 'module' | 'userField' | 'ehSub' {
+    const lfn = String(row?.get?.('DDFieldLFN')?.value ?? row?.value?.DDFieldLFN ?? '').trim();
+    const location = String(row?.get?.('LocationToStore')?.value ?? row?.value?.LocationToStore ?? '').trim();
+    if (!lfn && !location) {
+      return 'formatting';
+    }
+    if (functionCode === MidasFunctions.RDEEHE && lfn.split('.').length > 2) {
+      return 'ehSub';
+    }
+    if (lfn && Number(lfn) > 19000) {
+      return 'userField';
+    }
+    return 'module';
+  }
+
+  /**
+   * The key an RDE DB field is matched on (L-F14), exactly legacy `RdedDataBaseFieldsLookup.GetKeyToDBCriteria`
+   * (`:557-573`): an Employee Health sub-field (3-part LFN) by `LocationToStore`; otherwise `LocationToStore`
+   * when set, else a user field's `DDFieldLFN` (> 19000); else no key. Never `Number()`s a 3-part LFN.
+   * Accepts a plain criteria object or a row `FormGroup`.
+   */
+  public rdeDbFieldKey(criteria, functionCode: string): string {
+    const read = (name: string): string =>
+      String((criteria?.get ? criteria.get(name)?.value : criteria?.[name]) ?? '').trim();
+    const location = read('LocationToStore');
+    const lfn = read('DDFieldLFN');
+    if (functionCode === MidasFunctions.RDEEHE && lfn.split('.').length > 2) {
+      return location;
+    }
+    if (location) {
+      return location;
+    }
+    return lfn && Number(lfn) > 19000 ? lfn : '';
+  }
+
+  /** L-F7: an RDE DB row named `Event Date` keeps its name (its type is already locked as a DB row). */
+  public eventDateNameLockForRDE(fieldRowData, functionCode: string): boolean {
+    return (
+      fieldRowData?.get('Criteria')?.value === RDE_EVENT_DATE_FIELD &&
+      this.rdeFieldKind(fieldRowData, functionCode) !== 'formatting'
+    );
+  }
+
   public fieldFacilityCheckForRDE(fieldRowData) {
     return (
       fieldRowData?.value?.Criteria === FormDefinitionConstants.FACILITY &&
@@ -567,7 +655,7 @@ export class FieldTabService {
   ) {
     return [
       {
-        text: 'Copy & paste row',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled:
@@ -685,6 +773,15 @@ export class FieldTabService {
           'ExcludeFromActiveResponseType'
         ));
 
+    if (!isResponseDisable && isRDE) {
+      const typeName = fieldData?.get('ResponseValidation')?.get('Name')?.value;
+      // L-F2: a saved formatting / container row keeps its type.
+      const savedFormatting = !!fieldData?.get('Saved')?.value && this.isDBFields(typeName, true);
+      // L-F3: a user-field DB row has `DDFieldLFN` but no `LocationToStore`, so the check above misses it.
+      const userFieldDbRow = !!fieldData?.get('DDFieldLFN')?.value && !fieldData?.get('LocationToStore')?.value;
+      isResponseDisable = savedFormatting || userFieldDbRow;
+    }
+
     return isResponseDisable;
   }
 
@@ -723,6 +820,65 @@ export class FieldTabService {
       this.tabvalid.next(false);
     }
   }
+  /** Server Layout defaults keyed by upper-cased response type (legacy `mhtLayoutDefaults`); `null` until loaded. */
+  private layoutDefaults: Record<string, UserFormDefnLayoutDefault> | null = null;
+  private layoutDefaultsRequested = false;
+
+  /** Fetch the per-type Layout defaults once (legacy `CreateLayoutDefaultsHashTable`, `UserFormDefinition.vb:12088`). */
+  public loadLayoutDefaults(): void {
+    if (this.layoutDefaultsRequested) {
+      return;
+    }
+    this.layoutDefaultsRequested = true;
+    this.formDefinitionService.getUserFormDefnLayoutDefaults().subscribe({
+      next: (response) => {
+        const table: Record<string, UserFormDefnLayoutDefault> = {};
+        (response?.LayoutDefaults ?? []).forEach((item) => {
+          if (item?.FieldTypeName) {
+            table[item.FieldTypeName.toUpperCase()] = item;
+          }
+        });
+        this.layoutDefaults = table;
+      },
+      error: () => (this.layoutDefaultsRequested = false),
+    });
+  }
+
+  /**
+   * The Field Width / Field Height a row of this response type defaults to, as the strings the row controls
+   * hold. The server table wins; until it has loaded (or if the call fails) `ResponseTypeLayoutDefaults` is
+   * used. Like legacy (`grdFocus_AfterEdit`, `UserFormDefinition.vb:19870-19890`) a size the type doesn't
+   * take comes back blank. A type in neither table has no default, and the row's sizes are left alone.
+   */
+  public layoutDefaultFor(responseType: string): { FieldWidth?: string; FieldHeight?: string } | undefined {
+    const type = String(responseType ?? '').toUpperCase();
+    const defaults = this.layoutDefaults?.[type] ?? ResponseTypeLayoutDefaults[type];
+    if (!defaults) {
+      return undefined;
+    }
+    return {
+      // A null GRID width means "sum of the column widths", so it stays blank.
+      FieldWidth: LayoutNoFieldWidthTypes.includes(type) ? '' : (defaults.Width ?? ''),
+      FieldHeight: LayoutFieldHeightTypes.includes(type) && defaults.Height != null ? String(defaults.Height) : '',
+    };
+  }
+
+  /**
+   * Put the response type's default back into a Field Width / Field Height box the user left blank (legacy
+   * `txtFieldWidth_Validated` / `txtFieldHeight_Validated`, `UserFormDefinition.vb:21930-21960`).
+   */
+  public restoreBlankLayoutSize(row: FormGroup, controlName: 'FieldWidth' | 'FieldHeight'): void {
+    const control = row?.get(controlName);
+    if (!control || String(control.value ?? '').trim() !== '') {
+      return;
+    }
+    const value = this.layoutDefaultFor(row.getRawValue()?.ResponseValidation?.Name)?.[controlName];
+    if (value) {
+      control.setValue(value);
+      this.validateTabOnChange(row);
+    }
+  }
+
   validateTabOnChange(definitionGridData) {
     const checkform = this?.customizeFormValidate(definitionGridData);
     if (checkform.status === 'INVALID') {

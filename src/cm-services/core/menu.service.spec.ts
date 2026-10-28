@@ -19,7 +19,6 @@ import { CoreService } from './core.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Navigation } from 'src/cm-core/classes/navigation';
-import { FunctionListItem } from 'projects/cm-midas-api';
 import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -99,6 +98,7 @@ describe('MenuService', () => {
         { provide: SessionStorageService, useValue: {}                },
         { provide: CoreService,           useValue: mockCoreService   },
         { provide: SmartReportService,    useValue: jasmine.createSpyObj('SmartReportService', ['launchSmartReport']) },
+        { provide: CoreService,           useValue: mockCoreService   },
       ],
     });
 
@@ -813,31 +813,6 @@ describe('MenuService', () => {
     });
   });
 
-  // ─── openRemoteDataEntryParameterLookup ───────────────────────────────────
-
-  describe('openRemoteDataEntryParameterLookup', () => {
-    beforeEach(() => {
-      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-    });
-
-    it('should call originalEvent.preventDefault() when event.originalEvent exists', () => {
-      const preventSpy = jasmine.createSpy('preventDefault');
-      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { originalEvent: { preventDefault: preventSpy } });
-      expect(preventSpy).toHaveBeenCalled();
-    });
-
-    it('should call event.preventDefault() when event has no originalEvent', () => {
-      const preventSpy = jasmine.createSpy('preventDefault');
-      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { preventDefault: preventSpy });
-      expect(preventSpy).toHaveBeenCalled();
-    });
-
-    it('should call modalService.show', () => {
-      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { originalEvent: { preventDefault: () => {} } });
-      expect(mockModalService.show).toHaveBeenCalled();
-    });
-  });
-
   // ─── openEmployeeLookup ──────────────────────────────────────────────────
 
   describe('openEmployeeLookup', () => {
@@ -877,25 +852,6 @@ describe('MenuService', () => {
       const fn = makeCMFunction();
       expect(() => service.openEmployeeLookup(fn, undefined)).not.toThrow();
       expect(mockModalService.show).toHaveBeenCalled();
-    });
-  });
-
-  // ─── openUserFieldDefinitionLookup ────────────────────────────────────────
-
-  describe('openUserFieldDefinitionLookup', () => {
-    type UICMFunction = FunctionListItem & CMFunction;
-
-    it('should call modalService.show', () => {
-      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-      const args = { FunctionCode: 'ESD', DisplayName: 'UFD', ClickAction: '', LookupOptions: {} } as unknown as UICMFunction;
-      service.openUserFieldDefinitionLookup(args);
-      expect(mockModalService.show).toHaveBeenCalled();
-    });
-
-    it('should return false', () => {
-      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-      const args = { FunctionCode: 'ESD', DisplayName: 'UFD', ClickAction: '', LookupOptions: {} } as unknown as UICMFunction;
-      expect(service.openUserFieldDefinitionLookup(args)).toBeFalse();
     });
   });
 
