@@ -37,9 +37,9 @@
   }
 }
 :host ::ng-deep .comments textarea {
-  height: calc(25vh - 52px);
-  min-height: 128px;
-  max-width: 355px;
+   max-height: calc(20vh - 54px);
+  min-height: 126px;
+  max-width: 356px;
 }
 :host ::ng-deep .comments-inquiry-only textarea {
   max-width: 100%;
@@ -91,7 +91,7 @@
   .comments-popout textarea {
     height: calc(15vh - 46px);
     min-width: 748px;
-    min-height: 72px;
+    max-height: 48px;
   }
   .sidebar-comment-Inquiry {
     height: 9.5vh !important;
