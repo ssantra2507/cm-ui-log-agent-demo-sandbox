@@ -60,10 +60,19 @@ export interface DocumentDefinitionLoadResult {
   ConcurrencyToken: string;
 }
 
-/** D2 result — the body as DOCX base64; `Exists` false means a server seed for a new document. */
+/**
+ * D2 result — the body as DOCX base64; `Exists` false means a server seed for a new document.
+ * A password-encrypted body (Word "Encrypt with Password") comes back with `IsEncrypted` and no `DocxBase64`
+ * until D2b (`openEncryptedDocumentBody`) opens it with the password.
+ */
 export interface DocumentBodyResult {
   Exists: boolean;
   DocxBase64: string;
+  IsEncrypted?: boolean;
+  /** Encrypted with a method the server can't decrypt — the body can't be opened on the web. */
+  EncryptionUnsupported?: boolean;
+  /** `Compatible` | `Strong` once opened; posted back by D3 so a Save As keeps the encryption. */
+  EncryptionType?: string | null;
 }
 
 /** D6 result — `<Name>_KEYFIELDS` and `<Name>_DEFAULTFIELDS` (`ReporTrack.vb:5730-5771`). */
@@ -99,6 +108,9 @@ export interface DocumentSaveRequest {
   ConcurrencyToken: string | null;
   ConflictResolution: 'None' | 'Overwrite';
   SaveAsFromOid: number;
+  /** The template's password to open, when its body is encrypted — the server re-encrypts the stored `.DOC` with it. */
+  EncryptionPassword?: string;
+  EncryptionType?: string | null;
 }
 
 /** D3 result — the report result plus the new token, a conflict, and the document as now stored. */
@@ -1799,6 +1811,15 @@ export class ReportingService {
       )}`,
       { params }
     );
+  }
+
+  /** D2b — an encrypted body opened with its password (Word's "Enter password to open file"); the password goes in the body, never the URL. */
+  public openEncryptedDocumentBody(name: string, documentType: number, password: string): Observable<DocumentBodyResult> {
+    return this.httpClient.post<DocumentBodyResult>(`${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentBodyOpen`, {
+      Name: (name ?? '').trim(),
+      DocumentType: documentType ?? 2,
+      Password: password ?? '',
+    });
   }
 
   /** D6 — the two side lists. */
