@@ -707,12 +707,17 @@ export class SupportServicesEntryComponent
     } else {
       this.documentGenerateSelectied = null; // reset document generation selection to null
       this.submittedInvalid = true;
-      this.processInvalidSave(HCMSupportTabs);
+      // Toasts from processInvalidSave and subTabValidation are suppressed so that a single
+      // "Cannot Save Form" toast is shown, even when both episode and series user fields are invalid.
+      this.processInvalidSave(HCMSupportTabs, false);
+      // Setting timeProcess keeps subTabValidation from showing its own toast.
+      this.timeProcess = new Date();
       this.subTabValidation(supportServiceSubTabs, true);
-      // processInvalidSave only toasts when a main-form tab is invalid; nested user field
-      // errors are tracked later in subTabValidation, so show the toast here for that case.
-      // Setting timeProcess also keeps subTabValidation from showing a duplicate toast.
-     if (this.seriesUserFields?.theModel?.invalidGrids.length > 0 || this.issubtabUserFieldTabInvalid) {
+      if (
+        this.invalidTabAndFields?.size > 0 ||
+        this.seriesUserFields?.theModel?.invalidGrids?.length > 0 ||
+        this.issubtabUserFieldTabInvalid
+      ) {
         this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       }
       this.ErrorAccordionSettings();
