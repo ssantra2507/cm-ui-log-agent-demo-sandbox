@@ -19,6 +19,16 @@ export interface RipDialogButton {
 const hidden = (modalService: BsModalService, ref: BsModalRef | undefined): Observable<unknown> =>
   (ref?.onHidden ?? modalService.onHidden) as Observable<unknown>;
 
+/** User feedback (AB): a long stacked check message (e.g. several rejected terms, one paragraph each —
+ * see `tabs/tab-actions.ts`'s `screenTerms()`) used to grow the whole dialog taller than the viewport
+ * instead of scrolling. Added alongside (never instead of) the shared `'message-dialog'` class so the
+ * scroll-with-fixed-header/footer CSS (`rule-indicator-processing.component.scss`'s own `::ng-deep`
+ * block, the same pattern already used there for `rule-indicator-dictionary-lookup-modal`) only applies
+ * to RIP's own dialogs, entirely from within this module — `MessageComponent` itself
+ * (`cm-core/modal/message/message.component.html`) and its ~many other call sites app-wide are
+ * untouched. */
+const RIP_MESSAGE_DIALOG_CLASS = 'rip-message-dialog';
+
 /**
  * Opens `MessageComponent` and resolves once with the chosen button's value, or `null` for a cancel button,
  * the ✕, Esc or a backdrop click. Callers branch on `null` and return `EMPTY`, never `of('')` — the
@@ -49,7 +59,7 @@ export const openRipDialog = (
         action: b.role === 'confirm' ? MessageAction.save : MessageAction.close,
       })),
     },
-    'message-dialog'
+    `message-dialog ${RIP_MESSAGE_DIALOG_CLASS}`
   );
   options.ignoreBackdropClick = true;
   const ref = modalService.show(MessageComponent, options);

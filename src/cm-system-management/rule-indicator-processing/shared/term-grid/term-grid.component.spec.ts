@@ -147,6 +147,32 @@ describe('RipTermGridComponent', () => {
       component.onDetails(row);
       expect(component.details.emit).toHaveBeenCalledWith(term(1, 'Rule One'));
     });
+
+    // AB (user feedback): clearing the dictionary lookup used to leave "View details" clickable, opening
+    // the modal with no OID instead of just staying disabled.
+    it('does not emit when the term has been cleared back to blank', () => {
+      setUp(spec('none', 'rule'), buildTermArray(cv, 'none', []));
+      const row = buildTermRow(cv, 'none', { term: term(0, ''), start: '', end: '', monthsBack: '' });
+      spyOn(component.details, 'emit');
+      component.onDetails(row);
+      expect(component.details.emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('hasTerm', () => {
+    it('is true once a term with a real OID is picked', () => {
+      setUp(spec('none', 'rule'), buildTermArray(cv, 'none', []));
+      const row = buildTermRow(cv, 'none', { term: term(1, 'Rule One'), start: '', end: '', monthsBack: '' });
+      expect(component.hasTerm(row)).toBeTrue();
+    });
+
+    it('is false for a blank/zero-OID term, including null', () => {
+      setUp(spec('none', 'rule'), buildTermArray(cv, 'none', []));
+      const zeroOidRow = buildTermRow(cv, 'none', { term: term(0, ''), start: '', end: '', monthsBack: '' });
+      expect(component.hasTerm(zeroOidRow)).toBeFalse();
+      const nullTermRow = buildTermRow(cv, 'none', { term: null as never, start: '', end: '', monthsBack: '' });
+      expect(component.hasTerm(nullTermRow)).toBeFalse();
+    });
   });
 
   describe('otherTerms', () => {

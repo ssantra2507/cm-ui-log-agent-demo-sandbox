@@ -37,6 +37,7 @@ import {
   DELETE_CALLOUTS,
   DELETE_FOCUS_NOTE,
   DELETE_GRIDS,
+  DELETE_RESULT_TITLE,
   DELETE_SUCCEEDED_HEADER,
   entriesClearedToast,
   TOAST_UNABLE_TO_DELETE,
@@ -194,12 +195,26 @@ export class DeleteEntriesTabComponent implements OnInit {
     return this.service.loadTermDictData(`delete.${this.selectedOption()}.0` as LookupKey);
   }
 
+  /** The success toast after a delete: the server's own result message (BR-14) under `DELETE_RESULT_TITLE`
+   * when it returns one, otherwise the generic cleared-count toast (D-32). User feedback (AB): shared by
+   * `onDelete()` and `submitDirect()` so the tab's own Delete button and the shell's Save Changes path
+   * (reached via footer Cancel/pill X → Unsaved Changes → Save Changes) show identical toast content
+   * instead of two different ones. */
+  private showDeleteResultToast(message: string | undefined, rowCount: number): void {
+    if (message?.trim()) {
+      this.toastService.genericToast(DELETE_RESULT_TITLE, message, 'success');
+    } else {
+      this.toastService.genericToast(DELETE_SUCCEEDED_HEADER, entriesClearedToast(rowCount), 'success');
+    }
+  }
+
   /**
    * Footer `Delete` (destructive): confirm → `POST delete` (`DeleteItems[]`, `DeleteOption`). A cancelled
    * confirm returns `EMPTY` (CF-008). The server's result message — how many entries were deleted (BR-14) —
    * is shown as a toast when it has one (user feedback — this used to block on its own "Delete Entries" /
    * "<n> worklist entries have been deleted" popup, the same complaint `submitDirect()` below already fixed
-   * for the shell's Save-Changes path); otherwise the toast states how many rules were cleared (D-32).
+   * for the shell's Save-Changes path); otherwise the toast states how many rules were cleared (D-32). See
+   * `showDeleteResultToast()`.
    *
    * User feedback: clicking Delete with no rows in the grid used to no-op silently — now names the
    * on-screen option in an info popup instead, mirroring the Process tab's own empty-grid message.
@@ -239,11 +254,7 @@ export class DeleteEntriesTabComponent implements OnInit {
                   this.gridArray(option)?.clear();
                   this.emitState();
                   this.deleteSucceeded.emit();
-                  if (message?.trim()) {
-                    this.toastService.genericToast(CONFIRM_DELETE_TITLE, message, 'success');
-                  } else {
-                    this.toastService.genericToast(DELETE_SUCCEEDED_HEADER, entriesClearedToast(rows.length), 'success');
-                  }
+                  this.showDeleteResultToast(message, rows.length);
                 })
               )
         ),
@@ -263,14 +274,13 @@ export class DeleteEntriesTabComponent implements OnInit {
 
   /**
    * The shell's Unsaved-Changes modal **Save Changes** (`submitAllTabsDirect()`) — same `POST delete` as
-   * `onDelete()`, but skips the confirm dialog *and* the server-message info popup: the shell's own
-   * modal already asked once, and a result popup shouldn't block/survive a close already in progress
-   * (user feedback — the exact "Delete Entries / 0 worklist entries have been deleted" popup reported
-   * appearing mid-close). Always shows the generic cleared-count toast instead, regardless of whether
-   * the server returned a message, for the same non-blocking feedback `onDelete()`'s own toast branch
-   * gives. `settled` fires on every exit, including the early-return one, so the shell's sequencer can
-   * never stall waiting on a tab with nothing to submit. Discard Changes does **not** call this — see
-   * `discardDrafts()`.
+   * `onDelete()`, but skips the confirm dialog: the shell's own modal already asked once. User feedback
+   * (AB): the success toast now matches `onDelete()`'s exactly (`showDeleteResultToast()`) — it used to
+   * always show the generic cleared-count toast here regardless of whether the server returned a result
+   * message, while `onDelete()` showed the server's own message when it had one, so the two paths
+   * displayed two different toasts for the same delete. `settled` fires on every exit, including the
+   * early-return one, so the shell's sequencer can never stall waiting on a tab with nothing to submit.
+   * Discard Changes does **not** call this — see `discardDrafts()`.
    */
   submitDirect(): void {
     const option = this.selectedOption();
@@ -290,11 +300,11 @@ export class DeleteEntriesTabComponent implements OnInit {
     this.service
       .deleteItems(payload)
       .pipe(
-        tap(() => {
+        tap((message) => {
           this.gridArray(option)?.clear();
           this.emitState();
           this.deleteSucceeded.emit();
-          this.toastService.genericToast(DELETE_SUCCEEDED_HEADER, entriesClearedToast(rows.length), 'success');
+          this.showDeleteResultToast(message, rows.length);
         }),
         finalize(() => {
           this.busy.set(false);

@@ -157,13 +157,32 @@ describe('DeleteEntriesTabComponent (T10)', () => {
     let succeeded = 0;
     component.deleteSucceeded.subscribe(() => succeeded++);
     component.onDelete();
-    expect(toast.genericToast).toHaveBeenCalledWith('Delete Entries', '12 entries were deleted.', 'success');
+    expect(toast.genericToast).toHaveBeenCalledWith('Delete Entries Success', '12 entries were deleted.', 'success');
     expect(component.rowCount()).toBe(0);
     expect(succeeded).toBe(1);
 
     create(withRows('Focus', [1, 2]));
     api.deleteItems.and.returnValue(of(''));
     component.onDelete();
+    expect(toast.genericToast).toHaveBeenCalledWith('Delete Success!', '2 entries cleared.', 'success');
+  });
+
+  // AB: submitDirect() (the shell's Unsaved-Changes "Save Changes" path) used to always show the generic
+  // cleared-count toast, never the server's own message — so Save Changes and the tab's own Delete button
+  // showed two different toasts for the same delete. It must now match onDelete() exactly.
+  it('submitDirect shows the same server-message-or-count toast as onDelete (AB)', () => {
+    create(withRows('Worklists', [1]));
+    api.deleteItems.and.returnValue(of('12 entries were deleted.'));
+    let succeeded = 0;
+    component.deleteSucceeded.subscribe(() => succeeded++);
+    component.submitDirect();
+    expect(toast.genericToast).toHaveBeenCalledWith('Delete Entries Success', '12 entries were deleted.', 'success');
+    expect(component.rowCount()).toBe(0);
+    expect(succeeded).toBe(1);
+
+    create(withRows('Focus', [1, 2]));
+    api.deleteItems.and.returnValue(of(''));
+    component.submitDirect();
     expect(toast.genericToast).toHaveBeenCalledWith('Delete Success!', '2 entries cleared.', 'success');
   });
 
