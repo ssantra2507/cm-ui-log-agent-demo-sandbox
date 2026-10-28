@@ -238,6 +238,22 @@
           <div class="editor-canvas d-flex">
             <div class="rich-edit-area">
               <cm-app-dde-rich-edit-host></cm-app-dde-rich-edit-host>
+              @if (bodyLock()) {
+                <!-- Covers the shared iframe, which can still hold the previous pill's body. -->
+                <div class="body-locked empty-state" [attr.data-testid]="testIds.bodyLocked">
+                  <sympl-icon name="si-lock" size="lg"></sympl-icon>
+                  <p class="empty-state-text">{{ bodyLockMessage() }}</p>
+                  @if (bodyLock() === 'encrypted') {
+                    <sympl-secondary-button
+                      type="button"
+                      text="Enter password"
+                      [attr.disabled]="openingBody() ? '' : null"
+                      [attr.data-testid]="testIds.bodyLockedPassword"
+                      (click)="retryOpenPassword()"
+                    ></sympl-secondary-button>
+                  }
+                </div>
+              }
             </div>
             @if (fieldsOpen()) {
               @if (!hasSources()) {

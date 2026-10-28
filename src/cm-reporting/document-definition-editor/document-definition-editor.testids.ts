@@ -30,6 +30,8 @@ export const DocumentDefinitionEditorTestIds = {
   actionGenerateMenu: 'document-definition-editor-action-generate-menu',
 
   editorCard: 'document-definition-editor-card',
+  bodyLocked: 'document-definition-editor-body-locked',
+  bodyLockedPassword: 'document-definition-editor-body-locked-password',
   loadFailed: 'document-definition-editor-load-failed',
   schedulePanel: 'document-definition-editor-schedule-panel',
 
