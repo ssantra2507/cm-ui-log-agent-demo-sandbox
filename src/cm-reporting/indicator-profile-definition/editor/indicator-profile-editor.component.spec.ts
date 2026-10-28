@@ -1653,6 +1653,96 @@ describe('IndicatorProfileEditorComponent', () => {
   // (AB#1783045): the FormArray's own `duplicates` validator (variable picked twice) AND the child
   // CrosstabGridComponent's own local free-text error state (a case this form's validators can't see at all).
   // ---------------------------------------------------------------------------
+  describe('indicator row required validation', () => {
+    beforeEach(() => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+    });
+
+    it('should mark a cleared (null) indicator as required', () => {
+      component['addIndicatorRow']();
+      const control = component['indicators'].at(0).get('Indicator');
+      control?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+      expect(control?.valid).toBeTrue();
+      control?.setValue(null);
+      expect(control?.hasError('required')).toBeTrue();
+    });
+
+    it('should still mark an empty term (OID 0) as required', () => {
+      component['addIndicatorRow']();
+      expect(component['indicators'].at(0).get('Indicator')?.hasError('required')).toBeTrue();
+    });
+
+    it('should cap a label row\'s text at 60 characters', () => {
+      component['addLabelRow']();
+      const control = component['indicators'].at(0).get('LabelText');
+      control?.setValue('a'.repeat(60));
+      expect(control?.hasError('maxlength')).toBeFalse();
+      control?.setValue('a'.repeat(61));
+      expect(control?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should never require an indicator on a label row', () => {
+      component['addLabelRow']();
+      const control = component['indicators'].at(0).get('Indicator');
+      control?.setValue(null);
+      expect(control?.hasError('required')).toBeFalse();
+    });
+  });
+
+  describe('syncLabelText', () => {
+    beforeEach(() => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+    });
+
+    it("should clear the grid row's label (marked dirty, so the grid shows Required) when the panel clears it", () => {
+      component['addLabelRow']();
+      const label = component['indicators'].at(0).get('LabelText');
+      label?.setValue('erereerer');
+      component['openDisplayProperties'](0);
+      component['syncLabelText']('');
+      expect(label?.value).toBe('');
+      expect(label?.dirty).toBeTrue();
+      expect(label?.hasError('required')).toBeTrue();
+    });
+
+    it('should copy typed panel text into the grid row', () => {
+      component['addLabelRow']();
+      component['openDisplayProperties'](0);
+      component['syncLabelText']('New heading');
+      expect(component['indicators'].at(0).get('LabelText')?.value).toBe('New heading');
+    });
+
+    it('should ignore indicator rows, read-only mode, and no open row', () => {
+      component['syncLabelText']('x');
+      component['addIndicatorRow']();
+      component['openDisplayProperties'](0);
+      component['syncLabelText']('x');
+      expect(component['indicators'].at(0).get('LabelText')?.value).toBe('');
+
+      component['addLabelRow']();
+      component['openDisplayProperties'](1);
+      component['readOnly'].set(true);
+      component['syncLabelText']('x');
+      expect(component['indicators'].at(1).get('LabelText')?.value).toBe('');
+    });
+  });
+
+  describe('onIndicatorsReordered', () => {
+    it('should recompute the indicators array and mark it dirty after a drag-reorder', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+      component['addIndicatorRow']();
+      component['addLabelRow']();
+      component['indicators'].markAsPristine();
+      const recompute = spyOn(component['indicators'], 'updateValueAndValidity').and.callThrough();
+      component['onIndicatorsReordered']();
+      expect(recompute).toHaveBeenCalled();
+      expect(component['indicators'].dirty).toBeTrue();
+    });
+  });
+
   describe('closeCrosstabList', () => {
     beforeEach(() => {
       component['openPanel'].set('crosstab-list');
@@ -2009,6 +2099,113 @@ describe('IndicatorProfileEditorComponent', () => {
   // Pill state round trip (getDataToStore / assignDataFromStorage)
   // ---------------------------------------------------------------------------
   describe('getDataToStore / assignDataFromStorage', () => {
+    describe('inline row errors', () => {
+      beforeEach(() => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+        component.ngOnInit();
+        component['loaded'] = true;
+      });
+
+      it('should store the indexes of rows showing an error without a save attempt', () => {
+        component['addIndicatorRow']();
+        component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+        component['addLabelRow']();
+        const label = component['indicators'].at(1).get('LabelText');
+        label?.setValue('x');
+        label?.setValue('');
+        label?.markAsDirty();
+        expect(component['getDataToStore']().errorRowIndexes).toEqual([1]);
+      });
+
+      it('should not store untouched new rows (their errors are not on screen yet)', () => {
+        component['addLabelRow']();
+        expect(component['getDataToStore']().errorRowIndexes).toEqual([]);
+      });
+
+      it('should re-show a cleared row error after a pill round trip', () => {
+        component['addIndicatorRow']();
+        component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+        component['addLabelRow']();
+        component['indicators'].at(1).get('LabelText')?.markAsDirty();
+        const stored = component['getDataToStore']();
+
+        component['assignDataFromStorage'](stored);
+
+        const restoredLabel = component['indicators'].at(1).get('LabelText');
+        expect(restoredLabel?.hasError('required')).toBeTrue();
+        expect(restoredLabel?.dirty).toBeTrue();
+        expect(restoredLabel?.touched).toBeTrue();
+        expect(component['indicators'].at(0).get('Indicator')?.dirty).toBeFalse();
+      });
+
+      it('should ignore out-of-range or malformed stored row indexes', () => {
+        component['addLabelRow']();
+        const stored = { ...component['getDataToStore'](), errorRowIndexes: [5, -1, 'x'] as never };
+        expect(() => component['assignDataFromStorage'](stored)).not.toThrow();
+        expect(component['indicators'].at(0).get('LabelText')?.dirty).toBeFalse();
+      });
+
+      it('should store the open Display-properties draft and hand it back when the panel reopens', () => {
+        component['addIndicatorRow']();
+        component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+        component['openDisplayProperties'](0);
+        const draft = { labelText: '', color: '#zz', fontSize: '99', bold: false };
+        component['propertiesDraft'] = draft;
+        const stored = component['getDataToStore']();
+        expect(stored.propertiesDraft).toEqual(draft);
+
+        component['closePanel']();
+        component['assignDataFromStorage'](stored);
+        component['restorePendingPanel']();
+        expect(component['openPanel']()).toBe('properties');
+        expect(component['propertiesDraftInput']()).toEqual(draft);
+      });
+
+      it('should drop a malformed stored draft', () => {
+        component['addIndicatorRow']();
+        component['openDisplayProperties'](0);
+        const stored = { ...component['getDataToStore'](), propertiesDraft: { fontSize: 99 } as never };
+        component['assignDataFromStorage'](stored);
+        component['restorePendingPanel']();
+        expect(component['propertiesDraftInput']()).toBeNull();
+      });
+
+      it('should clear the draft when another row is opened or the panel closes', () => {
+        component['addIndicatorRow']();
+        component['addLabelRow']();
+        component['openDisplayProperties'](0);
+        component['propertiesDraft'] = { labelText: '', color: '#zz', fontSize: '', bold: false };
+        component['openDisplayProperties'](1);
+        expect(component['propertiesDraft']).toBeNull();
+        component['propertiesDraft'] = { labelText: '', color: '#zz', fontSize: '', bold: false };
+        component['closePanel']();
+        expect(component['propertiesDraft']).toBeNull();
+      });
+
+      it('should keep the draft captured in the destroy-time snapshot', () => {
+        component['addIndicatorRow']();
+        component['openDisplayProperties'](0);
+        const draft = { labelText: '', color: '#zz', fontSize: '99', bold: false };
+        component['propertiesDraft'] = draft;
+        component['panelSnapshot'] = { panel: 'properties', index: 0, draft };
+        component['propertiesDraft'] = null;
+        expect(component['getDataToStore']().propertiesDraft).toEqual(draft);
+      });
+
+      it('should store and re-check a duplicate Code on restore', () => {
+        component['codeDuplicateFound'].set(true);
+        component['theForm'].get('Code')?.setValue('DUP1');
+        const stored = component['getDataToStore']();
+        expect(stored.codeDuplicate).toBeTrue();
+
+        profileServiceMock.codeDuplicate.calls.reset();
+        profileServiceMock.codeDuplicate.and.returnValue(of('Existing profile'));
+        component['assignDataFromStorage'](stored);
+        expect(profileServiceMock.codeDuplicate).toHaveBeenCalled();
+        expect(component['theForm'].get('Code')?.hasError('duplicateCode')).toBeTrue();
+      });
+    });
+
     it('should round-trip headerConfirmed through storage', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();

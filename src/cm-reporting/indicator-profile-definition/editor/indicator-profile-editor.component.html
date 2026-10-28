@@ -262,6 +262,7 @@
                 (addLabel)="addLabelRow()"
                 (removeRow)="removeIndicatorRow($event)"
                 (rowSelected)="openDisplayProperties($event)"
+                (reordered)="onIndicatorsReordered()"
               ></cm-indicators-grid>
               } @else {
               <!--
@@ -367,6 +368,9 @@
         [isInquiry]="readOnly()"
         (closePanel)="closePanel()"
         (apply)="applyFormat($event)"
+        (labelTextChange)="syncLabelText($event)"
+        [draft]="propertiesDraftInput()"
+        (draftChange)="propertiesDraft = $event"
       ></cm-ipd-display-properties-panel>
       } } @case ('crosstab') {
       <!-- D-2: the SHIPPED crosstab panel, reused in its additive definition mode — not rebuilt. -->

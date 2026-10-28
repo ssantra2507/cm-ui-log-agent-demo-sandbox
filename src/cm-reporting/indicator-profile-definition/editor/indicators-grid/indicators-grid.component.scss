@@ -1,10 +1,10 @@
 @use 'src/cm-app/commonmixins' as *;
 
+// Height of a cm-text / cm-dictionary input, used to center the grip and remove icons on the field line.
+$ipd-field-height: 2.75rem;
+
 .required::before {
   margin-left: 0 !important;
-}
-.margin_t_adjust_4 {
-  margin-top: 0.4rem;
 }
 .ipd-grid {
   &__header {
@@ -19,10 +19,47 @@
     gap: 0.5rem;
   }
 
+  &__handle-col {
+    width: 2rem;
+    text-align: center;
+  }
+
+  /* `width: 100%` + `justify-content: center` centers the grip on both axes, independent of row height. */
+  &__handle {
+    cursor: grab;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+  }
+
   /* Indicator/label field fills the cell; the Display properties button sits right after it. */
   &__field {
     flex: 1 1 auto;
     min-width: 0;
+  }
+
+  /* Label field: tag icon inside the field's right end (like the indicator search icon), with cm-text's clear
+   * (×) button shifted left of it — the same "× then icon" pair the indicator lookup shows. */
+  &__field--label {
+    position: relative;
+
+    ::ng-deep .form-icon.fa-times {
+      right: 2.125rem; // tag offset (0.5rem) + its width + a ~0.5rem gap, so × and tag don't touch
+    }
+
+    ::ng-deep input.form-control {
+      padding-right: 3.75rem;
+    }
+  }
+
+  &__field-icon {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem; // lines the tag up under cm-dictionary's search icon (slightly wider glyph)
+    transform: translateY(-50%);
+    color: var(--alloy-alias-color-background-strong);
+    pointer-events: none;
   }
 
   &__skip-col {
@@ -98,17 +135,23 @@
     background-color: var(--alloy-alias-color-background-primary-subtle);
   }
 
+  /*
+   * Top-align every cell (same as the RIP term grid): an inline error under one field makes the row taller,
+   * and middle-alignment would push the other cells' fields down out of line with it.
+   */
   .p-datatable-tbody > tr > td {
-    vertical-align: middle;
+    vertical-align: top;
     padding: 0.5rem;
   }
 
-  /*
-   * AB#1783028: the delete icon never grows (unlike the indicator/skip-col cells, which can
-   * show an inline error line below the field) — top-aligning them against a row whose height is set by
-   * those taller siblings stranded them near the top instead of centered on the row.
-   */
-  .p-datatable-tbody > tr > td.ipd-grid__delete-col {
-    vertical-align: middle;
+  /* The grip and remove icons get the field's height so they stay centered on the field line, not the row. */
+  .p-datatable-tbody > tr > td.ipd-grid__handle-col .ipd-grid__handle,
+  .p-datatable-tbody > tr > td.ipd-grid__delete-col sympl-icon {
+    height: $ipd-field-height;
+  }
+
+  .p-datatable-tbody > tr > td.ipd-grid__delete-col sympl-icon {
+    display: inline-flex;
+    align-items: center;
   }
 }
