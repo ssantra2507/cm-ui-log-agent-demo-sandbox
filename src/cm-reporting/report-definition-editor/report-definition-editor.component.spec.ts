@@ -2895,4 +2895,352 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       });
     });
   });
+  // ---------------------------------------------------------------------------------------------------------------
+  // Branch coverage: empty-definition fallbacks and remaining guard paths
+  // ---------------------------------------------------------------------------------------------------------------
+
+  describe('branch coverage: fallbacks and guards', () => {
+    const stubCanvas = () => {
+      const canvas = {
+        activeSectionOid: () => null as number | null,
+        selectedOid: { set: jasmine.createSpy('set') },
+        setAddFieldOpen: () => undefined,
+      };
+      (component as unknown as Record<string, unknown>)['reportCanvas'] = () => canvas;
+      return canvas;
+    };
+    const lastInitialState = (): Record<string, unknown> =>
+      (modalService.show.calls.mostRecent().args[1] as unknown as { initialState: Record<string, unknown> }).initialState;
+    const fieldItems = [
+      { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+      { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+    ];
+
+    it('loads from the route paramMap stream when the route exposes one', () => {
+      editorService.load.calls.reset();
+      fixture = TestBed.createComponent(ReportDefinitionEditorComponent);
+      component = fixture.componentInstance;
+      (component as unknown as Record<string, unknown>)['route'] = {
+        snapshot: { paramMap: mockParamMap },
+        paramMap: of({ get: () => null }, { get: () => 'ABC' }),
+      };
+      spyOn(component, 'getOrInitializePill').and.returnValue(false);
+      spyOn(component, 'getStoredData').and.returnValue(null as never);
+      fixture.detectChanges();
+      expect(editorService.load).toHaveBeenCalledWith('ABC', false);
+    });
+
+    it('treats a stored pill without a report name as a fresh load', () => {
+      recreate({}, { stored: { report: {}, confirmed: false } });
+      expect(component.activePanel()).toBeNull();
+    });
+
+    it('restores an open Formulas panel and loads the library for it', () => {
+      reportingService.getAvailableFormulas.calls.reset();
+      recreate(
+        { name: 'R' },
+        {
+          stored: {
+            report: { Name: 'R', ReportStyle: 0, DataSources: [patientDs] },
+            confirmed: true,
+            formValues: { Name: 'R', FriendlyName: '', Tracer: '', Comments: '' },
+            activePanel: 'formulas',
+          },
+        }
+      );
+      expect(component.activePanel()).toBe('formulas');
+      expect(reportingService.getAvailableFormulas).toHaveBeenCalled();
+    });
+
+    it('derives empty header state from a missing definition and unnamed sources', () => {
+      component['theData'] = undefined as never;
+      component['theForm'].patchValue({ FriendlyName: null, Tracer: null }, { emitEvent: false });
+      component['refreshDerivedState']();
+      expect(component['reportName']()).toBe('');
+      expect(component.titleChip()).toBe('');
+      expect(component.tracerChip()).toBe('');
+      expect(component.sources()).toEqual([]);
+      component['theData'] = { DataSources: [{}] };
+      component['refreshDerivedState']();
+      expect(component.dataSourceNames()).toEqual(['.']);
+    });
+
+    it('opens Report details with empty defaults for an unnamed, unsaved definition', () => {
+      component['theData'] = {};
+      component['theForm'].patchValue({ FriendlyName: null, Tracer: null, Comments: null }, { emitEvent: false });
+      component.openReportDetails();
+      expect(lastInitialState()).toEqual(
+        jasmine.objectContaining({ reportName: '', reportOid: 0, friendlyName: '', tracer: '', comments: '' })
+      );
+    });
+
+    it('applies Report details to an unnamed definition without staging a rename', () => {
+      component['theData'] = { OID: 5 };
+      component['applyReportDetails']({ Name: '', FriendlyName: '', Tracer: '', Comments: '' } as never);
+      expect(component['renameFrom']).toBe('');
+      expect(component['theData'].Name).toBe('');
+
+      component['theData'] = {};
+      component['applyReportDetails']({ Name: 'NEW', FriendlyName: '', Tracer: '', Comments: '' } as never);
+      expect(component['renameFrom']).toBe('');
+      expect(component['theData'].Name).toBe('NEW');
+    });
+
+    it('skips the formula library call for a definition without a source list', () => {
+      component['theData'] = { ...component['theData'], DataSources: undefined };
+      reportingService.getAvailableFormulas.calls.reset();
+      component.loadFormulaLibrary();
+      expect(reportingService.getAvailableFormulas).not.toHaveBeenCalled();
+    });
+
+    it('reports a refused delete of an unnamed collection', () => {
+      reportingService.deleteColumnCollection.and.returnValue(of(false));
+      const confirm = answer('OK');
+      component.onDeleteCollection({ CollectionOID: 3 });
+      confirm.onHidden.next();
+      expect(reportingService.deleteColumnCollection).toHaveBeenCalledWith(3);
+      expect(lastInitialState()['message']).toBe(' could not be deleted.');
+    });
+
+    it('switches the library kind without refetching while nothing shows it', () => {
+      const load = spyOn(component, 'loadFormulaLibrary');
+      component.activePanel.set(null);
+      component.addFieldOpen.set(false);
+      component.onActiveSectionChanged('Page Header');
+      expect(component.formulaKind()).toBe('Group');
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it('places nothing when the definition has no band', () => {
+      const canvas = stubCanvas();
+      component['theData'] = { ReportItems: [] };
+      const before = component['theData'];
+      component.onAddFormulaToCanvas({ OID: 4, DisplayName: 'Age' });
+      expect(component['theData']).toBe(before);
+      expect(canvas.selectedOid.set).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the first band without a Details band, keeping an absent source list empty', () => {
+      const canvas = stubCanvas();
+      component['theData'] = { ReportItems: [{ OID: -900, Type: ReportItemType.Section, SectionName: SectionName.PageHeader }] };
+      component.onAddFormulaToCanvas({ OID: 4, DisplayName: 'Age', ResultDataType: 'Numeric' } as never);
+      expect(component['theData'].DataSources).toEqual([]);
+      expect(canvas.selectedOid.set).toHaveBeenCalled();
+    });
+
+    it('reports a collection that matches no field, named or not', () => {
+      component.sourceTrees.set(new Map([['CSQL.Patient', { ...patientDs, Fields: [{ SQLField: 'X' }] } as never]]));
+      component.onAddCollectionToCanvas({ CollectionName: 'zzz' });
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to add collection', "zzz was not found in this report's data sources.");
+      component.sourceTrees.set(new Map());
+      component.onAddCollectionToCanvas({});
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to add collection', " was not found in this report's data sources.");
+    });
+
+    it('asks for the SQL type of an unnamed definition and tolerates empty answers', () => {
+      component['theData'] = {};
+      reportingService.getReportSqlType.and.returnValue(of(null as never));
+      reportingService.getColumnCollectionForEdit.and.returnValue(of(null as never));
+      reportingService.getReportSqlType.calls.reset();
+      component.openFormulaBuilder(null);
+      component.onCreateCollection();
+      component.onEditCollection({ CollectionOID: 3 });
+      expect(reportingService.getReportSqlType.calls.allArgs()).toEqual([[''], [''], ['']]);
+      expect(lastInitialState()['collection']).toBeNull();
+      expect(lastInitialState()['reportSqlType']).toBe('');
+    });
+
+    it('resyncs the temp OID past items and criteria, tolerating missing ids', () => {
+      component['tempOid'] = 0;
+      component['resyncTempOid']({ ReportItems: [{}], Parameters: [{ OID: -50, ContainerParameterOID: -60 }, {}] });
+      expect(component['tempOid']).toBe(-60);
+    });
+
+    it('treats a definition without a source list as having no sources', () => {
+      modalService.show.calls.reset();
+      component['theData'] = {};
+      component.onJoinToggled(0);
+      expect(component['theData'].DataSources).toEqual([]);
+
+      component['theData'] = {};
+      component.onRemoveDataSource(0);
+      component.openLinks();
+      expect(modalService.show).not.toHaveBeenCalled();
+
+      addSource(patientDs);
+      expect(component['theData'].DataSources?.length).toBe(1);
+    });
+
+    it('opens links with no initial links when the definition has none', () => {
+      component['theData'] = { DataSources: [patientDs, encounterDs] };
+      component.openLinks();
+      expect(lastInitialState()['initialLinks']).toEqual([]);
+    });
+
+    it('resolves a formula whose read returned nothing to no sources', () => {
+      component['theData'] = { ReportItems: [{ OID: -1, FormulaOID: 4 }] };
+      reportingService.getFormula.and.returnValue(of(null));
+      let sources: readonly string[] | undefined;
+      component.resolveFormulaSources().subscribe((map) => (sources = map.get(4)));
+      expect(sources).toEqual([]);
+    });
+
+    it('accepts a canvas edit whose report carries no source list', () => {
+      component.onCanvasChanged({ report: { Name: 'X' } } as never);
+      expect(component['theData'].DataSources).toEqual([]);
+    });
+
+    it('opens layout settings for a missing definition with an empty report', () => {
+      component['theData'] = undefined as never;
+      component.openLayoutSettings();
+      expect(lastInitialState()['report']).toEqual({});
+      component['theData'] = {};
+    });
+
+    it('applies the label font to FreeText items and tolerates a definition without items', () => {
+      const font = { applyToExisting: true, family: 'Arial', size: 9, style: 0, color: 'red' };
+      component['theData'] = { ReportItems: [{ OID: 1, Type: ReportItemType.FreeText }] };
+      component['applyLayoutSettings']({ report: {}, label: font, data: null } as never);
+      expect(component['theData'].ReportItems?.[0].Font).toBe('Arial');
+
+      component['theData'] = {};
+      component['applyLayoutSettings']({ report: {}, label: null, data: null } as never);
+      expect(component['theData'].ReportItems).toEqual([]);
+    });
+
+    it('edits criteria on a definition without a parameter list', () => {
+      const run = (edit: () => void): void => {
+        component['theData'] = {};
+        edit();
+      };
+      run(() => component.onAddGroup(0));
+      expect(component.parameters().length).toBe(1);
+      run(() => component.onLevelJoinChanged({ containerOid: 0, join: 'OR' }));
+      run(() => component.onRemoveCriterion(dataCriterion(1)));
+      run(() => component.onUngroup(dataCriterion(1)));
+      run(() => component.onMoveCriterion({ parameter: dataCriterion(1), containerOid: 0, before: null } as never));
+      run(() => component.onRenameGroup({ group: dataCriterion(1), name: 'X' }));
+      expect(component.parameters()).toEqual([]);
+      component['theData'] = {};
+      expect(typeof component['joinForNew'](0)).toBe('string');
+    });
+
+    it('renames only the matching group and replaces only the edited criterion', () => {
+      const group: ReporTrackReportParameter = { OID: 9, ParameterType: ParameterType.ParameterGroup, DisplayName: 'Old', ContainerParameterOID: 0 };
+      component['setParameters']([group, dataCriterion(1)]);
+      component.onRenameGroup({ group: component.parameters().find((p) => p.OID === 9), name: 'New' });
+      expect(component.parameters().find((p) => p.OID === 1)?.DisplayName).toBe('Field 1');
+
+      const [first, second] = [dataCriterion(1), dataCriterion(2)];
+      component['theData'] = { Parameters: [first, second] };
+      component['upsertParameter'](first, { ...first, DisplayName: 'Edited' });
+      expect(component.parameters().find((p) => p.OID === 1)?.DisplayName).toBe('Edited');
+      expect(component.parameters().find((p) => p.OID === 2)?.DisplayName).toBe('Field 2');
+    });
+
+    it('adds a saved criterion to a definition without a source list', () => {
+      component['theData'] = { Parameters: [] };
+      component['onCriterionSaved'](null, { parameter: dataCriterion(1) } as never);
+      expect(component['theData'].DataSources).toEqual([]);
+      expect(component.parameters().length).toBe(1);
+    });
+
+    it('compiles straight away for a definition without criteria, and prompts an unnamed one', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const viewer = spyOn<any>(component, 'openCompileViewer').and.stub();
+      component['askRuntimeCriteria']({} as never, 'pdf' as never);
+      expect(viewer).toHaveBeenCalled();
+
+      component['askRuntimeCriteria']({ Parameters: [{ OID: 1, PromptForValues: true }] } as never, 'pdf' as never);
+      expect(lastModal()).toBe(RuntimeCriteriaModalComponent);
+      expect(lastInitialState()['name']).toBe('');
+    });
+
+    it('offers a zero preview count when the definition has none', () => {
+      confirmReport();
+      component['theData'] = { ...component['theData'], PreviewSampleSize: undefined, ReportItems: fieldItems };
+      component.requestPreview();
+      expect(lastModal()).toBe(PreviewCountModalComponent);
+      expect(lastInitialState()['current']).toBe(0);
+    });
+
+    it('refreshes the associated view name of an unnamed definition', () => {
+      component['theData'] = {};
+      reportingService.getReportDefinition.calls.reset();
+      component['refreshAssociatedViewName']();
+      expect(reportingService.getReportDefinition).toHaveBeenCalledWith('', true);
+    });
+
+    it('uses the default "later release" detail for a stubbed action', () => {
+      component['notAvailable']('Print');
+      expect(toast.genericToast).toHaveBeenCalledWith(
+        'Print is not available in this release.',
+        'This action will be enabled in a later release.',
+        'warning'
+      );
+    });
+
+    it('refuses to save a definition without a detail field', () => {
+      confirmReport();
+      component['theData'] = { ...component['theData'], ReportItems: [] };
+      editorService.save.calls.reset();
+      component.saveForm(false);
+      expect(toast.ErrorToast).toHaveBeenCalledWith(
+        'Unable to save the report',
+        'The report must contain at least one field. Operation aborted.'
+      );
+      expect(editorService.save).not.toHaveBeenCalled();
+    });
+
+    it('saves in place when a rename is staged on a definition without an OID', () => {
+      confirmReport();
+      spyOn(component, 'afterSuccessfulSave');
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      spyOn<any>(component, 'loadDefinition');
+      spyOrReset(component['location'], 'replaceState').and.stub();
+      component['theData'] = { ...component['theData'], OID: undefined, ReportItems: fieldItems };
+      component['renameFrom'] = 'OLD';
+      editorService.rename.calls.reset();
+      component.saveForm(false);
+      expect(editorService.rename).not.toHaveBeenCalled();
+      expect(editorService.save).toHaveBeenCalled();
+    });
+
+    it('renames an unnamed, unsaved definition with empty defaults', () => {
+      component['theData'] = {};
+      component['renameFrom'] = 'OLD';
+      editorService.rename.and.returnValue(of({ Validated: false, Message: 'No.' } as never));
+      component['renameThenSave'](false, false);
+      expect(editorService.rename).toHaveBeenCalledWith(0, 'OLD', '', false, true);
+    });
+
+    it('renames after save with a zero OID when neither the result nor the payload has one', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      spyOn<any>(component, 'completeSave').and.stub();
+      component['pendingRename'] = { oldName: 'A', newName: 'B', confirmedViewDrop: false };
+      editorService.rename.and.returnValue(of({ Renamed: false } as never));
+      component['renameAfterSave']({} as never, { OID: 0 } as never, false, 'Modify' as never);
+      expect(editorService.rename).toHaveBeenCalledWith(0, 'A', 'B', false, false);
+    });
+
+    it('builds the surfaced values with empty defaults', () => {
+      component['theData'] = {};
+      component['theForm'].patchValue({ Name: null, FriendlyName: null, Tracer: null, Comments: null }, { emitEvent: false });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      spyOn<any>(component, 'prepCommentForSave').and.returnValue(undefined);
+      expect(component['surfacedValues']()).toEqual({ Name: '', FriendlyName: '', Tracer: '', Comments: '' });
+    });
+
+    it('flags the list stale after the first save of a definition with no identity yet', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      spyOn<any>(component, 'afterAccessLoggedSave').and.stub();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      spyOn<any>(component, 'updateIdentity').and.stub();
+      spyOn(component, 'afterSuccessfulSave');
+      component['theData'] = {};
+      reportingService.markReportDocumentListStale.calls.reset();
+      component['completeSave']({} as never, { OID: 0 } as never, false, false, 'Add' as never);
+      expect(reportingService.markReportDocumentListStale).toHaveBeenCalled();
+    });
+  });
 });
