@@ -117,8 +117,8 @@ export const assigneeRulesText = (rules: number): string => `${rules} ${rules ==
  *
  * **`SearchIndices`:** an unsearched list (`Input` `?`) is sent on the `Name` index. Left to the server's default
  * it walks the Name and the Code index and returns every rule twice (same OID, once per index; verified on CMDEV1:
- * 555 rows against 282), so `NumResults` and the grid are doubled. A typed term keeps the default so a Code search
- * still matches.
+ * 555 rows against 282), so `NumResults` and the grid are doubled. A typed term is sent on `NameCode` so it matches
+ * a rule's Name or its Code, as Indicator Definition searches.
  */
 export const worklistRuleListParameters = (
   term: string,
@@ -132,7 +132,7 @@ export const worklistRuleListParameters = (
     FilterParameter: buildWorklistRuleFilterParameter(filters),
     DisplayFields: DictDisplayFields.WorklistDefnList,
     Input: input,
-    ...(input === '?' ? { SearchIndices: DictSearchIndices.Name } : {}),
+    SearchIndices: input === '?' ? DictSearchIndices.Name : DictSearchIndices.NameCode,
     PageSize: pageSize,
     ...(maxToReturn ? { MaxToReturn: maxToReturn } : {}),
   };
