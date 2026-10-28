@@ -3,8 +3,6 @@ import { Subject } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { DocumentPrompt, promptMergeName } from '../../services/document-items';
-import { MergeFieldHit } from '../../services/rich-edit-bridge';
-import { PromptUsageDialogComponent } from '../prompt-usage-dialog/prompt-usage-dialog.component';
 import { PROMPT_MAX_LENGTH, UserPromptsModalComponent, UserPromptsSaved } from './user-prompts-modal.component';
 import { UserPromptsModalTestIds } from './user-prompts-modal.testids';
 
@@ -14,9 +12,6 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
   let modalRef: jasmine.SpyObj<BsModalRef>;
   let modalService: jasmine.SpyObj<BsModalService>;
   let messageHidden: Subject<void>;
-  let goToSubject: Subject<MergeFieldHit>;
-
-  const hit: MergeFieldHit = { subDocument: 'Main', count: 1, excerpt: 'x', index: 0 };
 
   const detail = <T>(value: T): Event => new CustomEvent('symplvalue', { detail: value });
 
@@ -41,9 +36,7 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
     modalRef = jasmine.createSpyObj('BsModalRef', ['hide']);
     modalService = jasmine.createSpyObj('BsModalService', ['show']);
     messageHidden = new Subject<void>();
-    goToSubject = new Subject<MergeFieldHit>();
-    modalService.show.and.callFake(((type: unknown) =>
-      type === PromptUsageDialogComponent ? { content: { goTo: goToSubject } } : { content: {}, onHidden: messageHidden }) as never);
+    modalService.show.and.returnValue({ content: {}, onHidden: messageHidden } as never);
 
     await TestBed.configureTestingModule({
       imports: [UserPromptsModalComponent],
@@ -56,11 +49,9 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
   });
 
   describe('initial state', () => {
-    it('starts with four empty slots and no error', () => {
+    it('starts with four empty slots', () => {
       expect(component.slots).toEqual([1, 2, 3, 4]);
       expect(component.texts()).toEqual(['', '', '', '']);
-      expect(component.checking()).toBeFalse();
-      expect(component.errorMessage()).toBe('');
       expect(component.maxLength).toBe(PROMPT_MAX_LENGTH);
     });
   });
@@ -108,39 +99,24 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       component.onText(0, detail(null));
       expect(component.texts()[0]).toBe('');
     });
-
-    it('clears a previous error message', () => {
-      component.errorMessage.set('boom');
-      component.onText(0, detail('a'));
-      expect(component.errorMessage()).toBe('');
-    });
   });
 
   describe('save', () => {
-    it('is a no-op when read-only', async () => {
+    it('is a no-op when read-only', () => {
       const comp = create({ readOnly: true });
       type(comp, ['A']);
       const spy = jasmine.createSpy('saved');
       comp.saved.subscribe(spy);
-      await comp.save();
+      comp.save();
       expect(spy).not.toHaveBeenCalled();
       expect(modalRef.hide).not.toHaveBeenCalled();
     });
 
-    it('is a no-op while a usage check is running', async () => {
-      type(component, ['A']);
-      component.checking.set(true);
-      const spy = jasmine.createSpy('saved');
-      component.saved.subscribe(spy);
-      await component.save();
-      expect(spy).not.toHaveBeenCalled();
-    });
-
-    it('warns when no prompt is entered and focuses Prompt 1 after the message closes', async () => {
+    it('warns when no prompt is entered and focuses Prompt 1 after the message closes', () => {
       type(component, ['  ', '', '', '']);
       const field = byId(`${UserPromptsModalTestIds.prompt}-1`) as HTMLElement;
       const focusSpy = spyOn(field, 'focus');
-      await component.save();
+      component.save();
       expect(modalService.show.calls.mostRecent().args[0]).toBe(MessageComponent);
       expect(messageArgs().message).toBe('At least one prompt must be defined.');
       expect(modalRef.hide).not.toHaveBeenCalled();
@@ -148,128 +124,63 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       expect(focusSpy).toHaveBeenCalled();
     });
 
-    it('emits compacted prompts and hides when nothing was cleared', async () => {
+    it('emits compacted prompts, no renames and no removals when nothing was cleared', () => {
       const saved: UserPromptsSaved[] = [];
       component.saved.subscribe((s) => saved.push(s));
       type(component, ['  First ', '', 'Third', '']);
-      await component.save();
+      component.save();
       expect(saved[0].prompts).toEqual([
         { promptNumber: 1, text: 'First' },
         { promptNumber: 2, text: 'Third' },
       ]);
       expect(saved[0].renames).toEqual([]);
+      expect(saved[0].removedMergeNames).toEqual([]);
       expect(modalRef.hide).toHaveBeenCalled();
-      expect(component.checking()).toBeFalse();
     });
 
-    it('does not check usage for slots that are still filled', async () => {
-      const findUsage = jasmine.createSpy('findUsage').and.resolveTo([]);
-      const comp = create({ prompts: [{ promptNumber: 1, text: 'A' }], findUsage });
-      await comp.save();
-      expect(findUsage).not.toHaveBeenCalled();
+    // Without this, a prompt still placed in the document body refused the save instead of matching
+    // legacy's `DeletePrompt` (`ReporTrack.vb:6562-6598`), which deletes the Word field directly.
+    it('reports the merge name of a cleared prompt so the host can delete it from the body', () => {
+      const saved: UserPromptsSaved[] = [];
+      const comp = create({ prompts: [{ promptNumber: 2, text: 'B' }] });
+      comp.saved.subscribe((s) => saved.push(s));
+      type(comp, ['A', '', '', '']);
+      comp.save();
+      expect(saved[0].removedMergeNames).toEqual([promptMergeName({ promptNumber: 2, text: 'B' })]);
+      expect(modalRef.hide).toHaveBeenCalled();
     });
 
-    it('checks usage of each cleared prompt in ascending order and saves when unused', async () => {
-      const findUsage = jasmine.createSpy('findUsage').and.resolveTo([]);
+    it('reports every cleared prompt, not just the first', () => {
+      const saved: UserPromptsSaved[] = [];
       const comp = create({
         prompts: [
+          { promptNumber: 1, text: 'A' },
+          { promptNumber: 2, text: 'B' },
           { promptNumber: 3, text: 'C' },
-          { promptNumber: 1, text: 'A' },
-          { promptNumber: 2, text: 'B' },
         ],
-        findUsage,
       });
+      comp.saved.subscribe((s) => saved.push(s));
       type(comp, ['A', '', '', '']);
-      await comp.save();
-      expect(findUsage.calls.allArgs()).toEqual([[2], [3]]);
-      expect(modalRef.hide).toHaveBeenCalled();
-    });
-
-    it('a cleared prompt still used in the body opens the usage dialog and blocks the save', async () => {
-      const findUsage = jasmine.createSpy('findUsage').and.resolveTo([hit]);
-      const comp = create({ prompts: [{ promptNumber: 2, text: 'B' }], findUsage });
-      type(comp, ['A', '', '', '']);
-      const spy = jasmine.createSpy('saved');
-      comp.saved.subscribe(spy);
-      await comp.save();
-      expect(modalService.show.calls.mostRecent().args[0]).toBe(PromptUsageDialogComponent);
-      const state = (modalService.show.calls.mostRecent().args[1] as { initialState: { promptLabel: string; hits: MergeFieldHit[] } })
-        .initialState;
-      expect(state.promptLabel).toBe('Prompt 2');
-      expect(state.hits).toEqual([hit]);
-      expect(spy).not.toHaveBeenCalled();
-      expect(comp.checking()).toBeFalse();
-      expect(modalRef.hide).not.toHaveBeenCalled();
-    });
-
-    it('stops at the first prompt that is still in use', async () => {
-      const findUsage = jasmine.createSpy('findUsage').and.resolveTo([hit]);
-      const comp = create({
-        prompts: [
-          { promptNumber: 1, text: 'A' },
-          { promptNumber: 2, text: 'B' },
-        ],
-        findUsage,
-      });
-      type(comp, ['', '', 'C', '']);
-      await comp.save();
-      expect(findUsage).toHaveBeenCalledTimes(1);
-      expect(findUsage).toHaveBeenCalledWith(1);
-    });
-
-    it('treats a null usage result as unused', async () => {
-      const findUsage = jasmine.createSpy('findUsage').and.resolveTo(null);
-      const comp = create({ prompts: [{ promptNumber: 2, text: 'B' }], findUsage });
-      type(comp, ['A', '', '', '']);
-      await comp.save();
-      expect(modalRef.hide).toHaveBeenCalled();
-    });
-
-    it('Go to from the usage dialog calls goTo and hides this modal', async () => {
-      const goTo = jasmine.createSpy('goTo');
-      const findUsage = jasmine.createSpy('findUsage').and.resolveTo([hit]);
-      const comp = create({ prompts: [{ promptNumber: 2, text: 'B' }], findUsage, goTo });
-      type(comp, ['A', '', '', '']);
-      await comp.save();
-      goToSubject.next(hit);
-      expect(goTo).toHaveBeenCalledOnceWith(hit);
-      expect(modalRef.hide).toHaveBeenCalled();
-    });
-
-    it('a failing usage check shows the error message and does not save', async () => {
-      const findUsage = jasmine.createSpy('findUsage').and.rejectWith(new Error('network down'));
-      const comp = create({ prompts: [{ promptNumber: 2, text: 'B' }], findUsage });
-      type(comp, ['A', '', '', '']);
-      const spy = jasmine.createSpy('saved');
-      comp.saved.subscribe(spy);
-      await comp.save();
-      expect(comp.errorMessage()).toBe('network down');
-      expect(comp.checking()).toBeFalse();
-      expect(spy).not.toHaveBeenCalled();
-      expect(modalRef.hide).not.toHaveBeenCalled();
-    });
-
-    it('a failure without a message falls back to the generic text', async () => {
-      const findUsage = jasmine.createSpy('findUsage').and.rejectWith(undefined);
-      const comp = create({ prompts: [{ promptNumber: 2, text: 'B' }], findUsage });
-      type(comp, ['A', '', '', '']);
-      await comp.save();
-      expect(comp.errorMessage()).toBe('Unable to check where the prompts are used.');
+      comp.save();
+      expect(saved[0].removedMergeNames).toEqual([
+        promptMergeName({ promptNumber: 2, text: 'B' }),
+        promptMergeName({ promptNumber: 3, text: 'C' }),
+      ]);
     });
   });
 
   describe('renames on save', () => {
-    const run = async (prompts: DocumentPrompt[], texts: string[]): Promise<UserPromptsSaved> => {
-      const comp = create({ prompts, findUsage: () => Promise.resolve([]) });
+    const run = (prompts: DocumentPrompt[], texts: string[]): UserPromptsSaved => {
+      const comp = create({ prompts });
       type(comp, texts);
       let result!: UserPromptsSaved;
       comp.saved.subscribe((s) => (result = s));
-      await comp.save();
+      comp.save();
       return result;
     };
 
-    it('renumbers a surviving prompt that moves up when an earlier slot is cleared', async () => {
-      const result = await run(
+    it('renumbers a surviving prompt that moves up when an earlier slot is cleared', () => {
+      const result = run(
         [
           { promptNumber: 1, text: 'A' },
           { promptNumber: 2, text: 'B' },
@@ -279,22 +190,23 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       expect(result.renames).toEqual([
         { oldName: promptMergeName({ promptNumber: 2, text: 'B' }), newName: promptMergeName({ promptNumber: 1, text: 'B' }) },
       ]);
+      expect(result.removedMergeNames).toEqual([promptMergeName({ promptNumber: 1, text: 'A' })]);
     });
 
-    it('renames when the text of a kept slot changes', async () => {
-      const result = await run([{ promptNumber: 1, text: 'Old' }], ['New', '', '', '']);
+    it('renames when the text of a kept slot changes', () => {
+      const result = run([{ promptNumber: 1, text: 'Old' }], ['New', '', '', '']);
       expect(result.renames).toEqual([
         { oldName: promptMergeName({ promptNumber: 1, text: 'Old' }), newName: promptMergeName({ promptNumber: 1, text: 'New' }) },
       ]);
     });
 
-    it('emits no rename for unchanged prompts', async () => {
-      const result = await run([{ promptNumber: 1, text: 'Same' }], ['Same', '', '', '']);
+    it('emits no rename for unchanged prompts', () => {
+      const result = run([{ promptNumber: 1, text: 'Same' }], ['Same', '', '', '']);
       expect(result.renames).toEqual([]);
     });
 
-    it('emits no rename for cleared prompts', async () => {
-      const result = await run(
+    it('emits no rename for cleared prompts', () => {
+      const result = run(
         [
           { promptNumber: 1, text: 'A' },
           { promptNumber: 2, text: 'B' },
@@ -327,19 +239,6 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       create({ readOnly: true });
       expect(byId(UserPromptsModalTestIds.save)).toBeNull();
       expect(textProp(UserPromptsModalTestIds.cancel)).toBe('Close');
-    });
-
-    it('shows the error message when set', () => {
-      expect(byId(UserPromptsModalTestIds.error)).toBeNull();
-      component.errorMessage.set('bad');
-      fixture.detectChanges();
-      expect(byId(UserPromptsModalTestIds.error)?.textContent).toContain('bad');
-    });
-
-    it('disables Save while checking', () => {
-      component.checking.set(true);
-      fixture.detectChanges();
-      expect(byId(UserPromptsModalTestIds.save)?.hasAttribute('disabled')).toBeTrue();
     });
 
     it('Save button runs save() and Cancel/close icon hide', () => {

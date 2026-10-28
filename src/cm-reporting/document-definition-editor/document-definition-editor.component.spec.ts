@@ -3521,33 +3521,15 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       expect(modalService.show).not.toHaveBeenCalled();
     }));
 
-    it('hands the dialog find-usage and go-to callbacks backed by the bridge', fakeAsync(() => {
-      bridge.request.and.resolveTo({ type: 'rtd:found', v: 1, hits: [{ subDocument: 'main', index: 2 }] });
-      emitting('saved');
-      settle(component.openUserPrompts());
-      const state = lastInitialState() as {
-        findUsage: (n: number) => Promise<unknown[]>;
-        goTo: (hit: { subDocument: string; index: number }) => void;
-      };
-      expect(settle(state.findUsage(2))).toEqual([{ subDocument: 'main', index: 2 }]);
-      expect(bridge.request).toHaveBeenCalledWith('rtd:findMergeFields', { prefix: 'Prompt_2_' });
-      state.goTo({ subDocument: 'main', index: 2 });
-      flushMicrotasks();
-      expect(bridge.request).toHaveBeenCalledWith('rtd:selectField', { name: '', subDocument: 'main', index: 2 });
-    }));
-
-    it('find-usage yields an empty list when the reply carries no hits', fakeAsync(() => {
-      emitting('saved');
-      settle(component.openUserPrompts());
-      const state = lastInitialState() as { findUsage: (n: number) => Promise<unknown[]> };
-      expect(settle(state.findUsage(1))).toEqual([]);
-    }));
-
     it('saved prompts rename the merge fields then rebuild the prompt items', fakeAsync(() => {
       confirmDoc();
       const saved = emitting('saved');
       settle(component.openUserPrompts());
-      saved.next({ prompts: [{ promptNumber: 1, text: 'Name' }], renames: [{ oldName: 'a', newName: 'b' }] });
+      saved.next({
+        prompts: [{ promptNumber: 1, text: 'Name' }],
+        renames: [{ oldName: 'a', newName: 'b' }],
+        removedMergeNames: [],
+      });
       flushMicrotasks();
       expect(bridge.request).toHaveBeenCalledWith('rtd:renameMergeField', { oldName: 'a', newName: 'b' });
       expect(component.prompts()).toEqual([{ promptNumber: 1, text: 'Name' }]);
@@ -3559,10 +3541,38 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       bridge.request.and.rejectWith(new Error('rename failed'));
       const saved = emitting('saved');
       settle(component.openUserPrompts());
-      saved.next({ prompts: [{ promptNumber: 1, text: 'Name' }], renames: [{ oldName: 'a', newName: 'b' }] });
+      saved.next({
+        prompts: [{ promptNumber: 1, text: 'Name' }],
+        renames: [{ oldName: 'a', newName: 'b' }],
+        removedMergeNames: [],
+      });
       flushMicrotasks();
       expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to rename the prompt fields', 'rename failed');
       expect(component.prompts()).toEqual([{ promptNumber: 1, text: 'Name' }]);
+    }));
+
+    // Without this, a prompt still placed in the body refused the save instead of matching legacy's
+    // `DeletePrompt` (`ReporTrack.vb:6562-6598`), which deletes the Word field directly.
+    it('a cleared prompt deletes its merge field from the body instead of blocking the save', fakeAsync(() => {
+      confirmDoc();
+      bridge.request.and.resolveTo({ type: 'rtd:ok', v: 1 });
+      const saved = emitting('saved');
+      settle(component.openUserPrompts());
+      saved.next({ prompts: [], renames: [], removedMergeNames: ['Prompt_2_B'] });
+      flushMicrotasks();
+      expect(bridge.request).toHaveBeenCalledWith('rtd:deleteMergeField', { name: 'Prompt_2_B' });
+      expect(component.prompts()).toEqual([]);
+    }));
+
+    it('a failed delete toasts but still applies the prompts', fakeAsync(() => {
+      confirmDoc();
+      bridge.request.and.rejectWith(new Error('delete failed'));
+      const saved = emitting('saved');
+      settle(component.openUserPrompts());
+      saved.next({ prompts: [], renames: [], removedMergeNames: ['Prompt_2_B'] });
+      flushMicrotasks();
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to remove the prompt field from the document', 'delete failed');
+      expect(component.prompts()).toEqual([]);
     }));
   });
 

@@ -17,17 +17,19 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { compactPrompts, DocumentPrompt, promptMergeName } from '../../services/document-items';
-import { MergeFieldHit } from '../../services/rich-edit-bridge';
-import { PromptUsageDialogComponent } from '../prompt-usage-dialog/prompt-usage-dialog.component';
 import { UserPromptsModalTestIds } from './user-prompts-modal.testids';
 
 /** Legacy `txtPrompt1..4.MaxLength = 80` (`UserPrompts.designer.vb:95`, `:121`, `:147`, `:173`). */
 export const PROMPT_MAX_LENGTH = 80;
 
-/** What Save hands back: the compacted prompts and every merge field the host must rename in the body. */
+/** What Save hands back: the compacted prompts, every merge field the host must rename in the body, and
+ *  every merge field the host must delete outright (a prompt cleared here that was still placed in the
+ *  body — legacy's `DeletePrompt`, `ReporTrack.vb:6562-6598`, deletes the Word field directly rather than
+ *  refusing the save). */
 export interface UserPromptsSaved {
   prompts: DocumentPrompt[];
   renames: { oldName: string; newName: string }[];
+  removedMergeNames: string[];
 }
 
 /** User prompts — legacy `Reporting/UserPrompts.vb` define mode ("User Prompts", Prompt 1-4, `ReporTrack.vb:6660-6760`). */
@@ -51,14 +53,10 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
   // ---- initialState
   prompts: DocumentPrompt[] = [];
   readOnly = false;
-  findUsage: (promptNumber: number) => Promise<MergeFieldHit[]> = () => Promise.resolve<MergeFieldHit[]>([]);
-  goTo: (hit: MergeFieldHit) => void = () => undefined;
 
   readonly saved = new EventEmitter<UserPromptsSaved>();
 
   readonly texts = signal<string[]>(['', '', '', '']);
-  readonly checking = signal(false);
-  readonly errorMessage = signal('');
 
   constructor(public bsModalRef: BsModalRef) {}
 
@@ -79,12 +77,16 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
   onText(index: number, event: Event): void {
     const value = String((event as CustomEvent<string>).detail ?? '').slice(0, PROMPT_MAX_LENGTH);
     this.texts.update((list) => list.map((t, i) => (i === index ? value : t)));
-    this.errorMessage.set('');
   }
 
-  /** Save — legacy order: none entered (`UserPrompts.vb:133-137`), U-9 usage guard, then compaction (`:139-160`). */
-  async save(): Promise<void> {
-    if (this.readOnly || this.checking()) {
+  /**
+   * Save — legacy order: none entered (`UserPrompts.vb:133-137`), then compaction (`:139-160`). A prompt
+   * cleared here that is still placed in the body is NOT refused: legacy's `DeletePrompt`
+   * (`ReporTrack.vb:6562-6598`) deletes that Word field outright, so the host does the same — this just
+   * reports which merge names it needs to delete.
+   */
+  save(): void {
+    if (this.readOnly) {
       return;
     }
     const texts = this.texts().map((t) => (t ?? '').trim());
@@ -92,25 +94,11 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
       this.showMessage('At least one prompt must be defined.', () => this.focusPrompt(1));
       return;
     }
-    const cleared = (this.prompts ?? []).filter((p) => !texts[p.promptNumber - 1]).sort((a, b) => a.promptNumber - b.promptNumber);
-    this.checking.set(true);
-    try {
-      for (const prompt of cleared) {
-        const hits = await this.findUsage(prompt.promptNumber);
-        if (hits?.length) {
-          this.checking.set(false);
-          this.showUsage(`Prompt ${prompt.promptNumber}`, hits);
-          return;
-        }
-      }
-    } catch (error: unknown) {
-      this.checking.set(false);
-      this.errorMessage.set((error as Error)?.message || 'Unable to check where the prompts are used.');
-      return;
-    }
-    this.checking.set(false);
+    const removedMergeNames = (this.prompts ?? [])
+      .filter((p) => !texts[p.promptNumber - 1])
+      .map((p) => promptMergeName(p));
     const compacted = compactPrompts(texts);
-    this.saved.emit({ prompts: compacted, renames: this.renamesFor(texts, compacted) });
+    this.saved.emit({ prompts: compacted, renames: this.renamesFor(texts, compacted), removedMergeNames });
     this.bsModalRef.hide();
   }
 
@@ -142,17 +130,6 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
       `[data-testid="${this.testIds.prompt}-${promptNumber}"]`
     );
     field?.focus();
-  }
-
-  private showUsage(promptLabel: string, hits: MergeFieldHit[]): void {
-    const ref = this.modalService.show(
-      PromptUsageDialogComponent,
-      Utilities.getModalOptions<PromptUsageDialogComponent>({ promptLabel, hits }, 'modal-md modal-dialog-centered dde-prompt-usage-dialog')
-    );
-    ref.content?.goTo?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((hit: MergeFieldHit) => {
-      this.goTo(hit);
-      this.bsModalRef.hide();
-    });
   }
 
   private showMessage(message: string, onClose?: () => void): void {
