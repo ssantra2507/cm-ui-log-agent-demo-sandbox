@@ -576,6 +576,21 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(titleCell.textContent?.trim()).toBe('My Title');
     });
 
+    it('should truncate a long Name with an ellipsis and keep the full name for the tooltip', () => {
+      const longName = 'DV AHRQ Inpatient Quality Indicators (v2020):AHRQ Inpatient Quality Indicators (v2020) - Inpatients';
+      profileServiceMock.loadAllProfiles.and.returnValue(
+        of({ items: [{ OID: 4, Code: 'DV-12-3-2', Name: longName, Title: '', LastModified: '' }], truncated: false })
+      );
+      fixture.detectChanges();
+      const nameCell: HTMLTableCellElement = fixture.nativeElement.querySelectorAll('.ipd-list__row')[0].querySelectorAll('td')[0];
+      const span = nameCell.querySelector('.ipd-list__link') as HTMLElement;
+      expect(span.classList).toContain('ipd-list__truncate');
+      expect(span.textContent?.trim()).toBe(longName);
+      const style = getComputedStyle(span);
+      expect(style.textOverflow).toBe('ellipsis');
+      expect(style.whiteSpace).toBe('nowrap');
+    });
+
     it('should render the row Delete action with the si-trash-2 icon', () => {
       profileServiceMock.loadAllProfiles.and.returnValue(
         of({ items: [{ OID: 3, Code: 'C3', Name: 'Del', Title: '', LastModified: '' }], truncated: false })

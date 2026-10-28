@@ -1835,6 +1835,58 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('A profile');
       component['theForm'].get('Code')?.setValue('PROF-100');
+      // These tests exercise the post-Confirm save rules; the unconfirmed-header gate has its own tests below.
+      component['headerConfirmed'].set(true);
+    });
+
+    describe('unconfirmed header (Create / Duplicate)', () => {
+      for (const route of ['new-1', 'dup-42-1']) {
+        for (const saveAndClose of [false, true]) {
+          it(`should warn and not save when Description/Code are filled but not confirmed (${route}, ${saveAndClose ? 'Save & close' : 'Save'})`, () => {
+            paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? route : null));
+            component.ngOnInit();
+            component['theForm'].get('Name')?.setValue('A profile');
+            component['theForm'].get('Code')?.setValue('PROF-100');
+            expect(component['headerConfirmed']()).toBeFalse();
+            toastServiceMock.genericToast.calls.reset();
+
+            component.saveForm(saveAndClose);
+
+            expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith(
+              'Cannot Save Form',
+              'Confirm the Description and Code for this indicator profile',
+              'warning'
+            );
+            expect(profileServiceMock.set).not.toHaveBeenCalled();
+            expect(component['indicatorArrayError']()).toBe('');
+          });
+        }
+      }
+
+      it('should show the Required error toast (not the confirm warning) when Description/Code are empty', () => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+        component.ngOnInit();
+        component['theForm'].get('Name')?.setValue('');
+        component['theForm'].get('Code')?.setValue('');
+        toastServiceMock.genericToast.calls.reset();
+        component.saveForm();
+        expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+      });
+
+      it('should not warn once the header is confirmed', () => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+        component.ngOnInit();
+        component['theForm'].get('Name')?.setValue('A profile');
+        component['theForm'].get('Code')?.setValue('PROF-100');
+        component['headerConfirmed'].set(true);
+        toastServiceMock.genericToast.calls.reset();
+        component.saveForm();
+        expect(toastServiceMock.genericToast).not.toHaveBeenCalledWith(
+          'Cannot Save Form',
+          'Confirm the Description and Code for this indicator profile',
+          'warning'
+        );
+      });
     });
 
     it('should refuse to save when read-only', () => {
@@ -1867,13 +1919,46 @@ describe('IndicatorProfileEditorComponent', () => {
 
     // No auto-popup of Profile detail — processInvalidSave's own toast is the only surfaced feedback; the
     // compact header shows its own inline "Required" line (template-level, not exercised here).
-    it('should block the save via processInvalidSave when Name is invalid, without reopening Profile detail', () => {
+    it('should block the save with the error toast when Name is invalid, without reopening Profile detail', () => {
       component['addIndicatorRow']();
       component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
       component['theForm'].get('Name')?.setValue('');
+      toastServiceMock.genericToast.calls.reset();
       component.saveForm();
-      expect(component.processInvalidSave).toHaveBeenCalled();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+      expect(profileServiceMock.set).not.toHaveBeenCalled();
       expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    // Description and Code empty + nothing in the grid: Save / Save & close must toast, like Confirm does.
+    for (const saveAndClose of [false, true]) {
+      it(`should toast and show Required when Description and Code are empty (${saveAndClose ? 'Save & close' : 'Save'})`, () => {
+        component['theForm'].get('Name')?.setValue('');
+        component['theForm'].get('Code')?.setValue('');
+        toastServiceMock.genericToast.calls.reset();
+        component.saveForm(saveAndClose);
+        expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+        expect(component['submittedInvalid']).toBeTrue();
+        expect(component['theForm'].get('Name')?.touched).toBeTrue();
+        expect(component['theForm'].get('Code')?.touched).toBeTrue();
+        expect(component['headerFieldError']('Name')).toBe('Required');
+        expect(component['headerFieldError']('Code')).toBe('Required');
+        expect(profileServiceMock.set).not.toHaveBeenCalled();
+      });
+    }
+
+    it('should toast when only the Code is empty', () => {
+      component['theForm'].get('Code')?.setValue('');
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+    });
+
+    it('should toast when Profile title has a special character', () => {
+      component['theForm'].get('ProfileTitle')?.setValue('a~b');
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
     });
 
     it('should block the save when only label rows exist (no real indicator)', () => {
@@ -1954,6 +2039,8 @@ describe('IndicatorProfileEditorComponent', () => {
       component['theForm'].get('Code')?.setValue('PROF-100');
       component['addIndicatorRow']();
       component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+      // Save tests run post-Confirm; the unconfirmed-header gate is covered under saveForm.
+      component['headerConfirmed'].set(true);
     });
 
     it('should rewrite the URL and mark the form pristine after a successful save', () => {
@@ -2014,6 +2101,7 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('  My Profile  ');
       component['theForm'].get('Code')?.setValue('PROF-100');
+      component['headerConfirmed'].set(true);
     });
 
     it('should trim Name and only include crosstab/restriction rows with a real term', () => {

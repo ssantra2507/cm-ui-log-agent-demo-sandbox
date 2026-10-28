@@ -171,6 +171,17 @@ button.search-trigger {
   &__link {
     color: var(--alloy-alias-color-text-primary-default);
   }
+
+  // Long names stop at ~60 characters with an ellipsis (full name in the cell's tooltip). `text-truncate` on
+  // the td alone can't do it — the auto-layout table just widens the column to fit the text.
+  &__truncate {
+    display: inline-block;
+    max-width: 60ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
 }
 
 th.ipd-list__actions-col {

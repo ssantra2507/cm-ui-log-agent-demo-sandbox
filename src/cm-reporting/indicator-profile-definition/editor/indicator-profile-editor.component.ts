@@ -1934,6 +1934,27 @@ export class IndicatorProfileEditorComponent
     this.indicatorArrayError.set('');
     this.beforeSave();
 
+    // Same gate as Confirm: a missing/invalid Description or Code (header fields) blocks Save / Save & close
+    // with the error toast and inline errors — checked first, so an empty indicator grid can't skip it.
+    const headerFields = ['Name', 'Code', 'ProfileTitle'].map((f) => this.theForm.get(f));
+    if (headerFields.some((c) => c?.invalid)) {
+      headerFields.forEach((c) => c?.markAsTouched());
+      this.submittedInvalid = true;
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.cd?.detectChanges();
+      return;
+    }
+
+    // Create / Duplicate: a filled-in but unconfirmed header must be confirmed before the profile can save.
+    if (!this.headerConfirmed()) {
+      this.toastService.genericToast(
+        'Cannot Save Form',
+        'Confirm the Description and Code for this indicator profile',
+        'warning'
+      );
+      return;
+    }
+
     if (!this.indicators.controls.some((row) => this.rowHasContent(row))) {
       this.submittedInvalid = true;
       this.indicatorArrayError.set('noIndicators');
