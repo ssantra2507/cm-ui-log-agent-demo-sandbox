@@ -1,4 +1,52 @@
-<div class="container-fluid form-section text-wrap">
+<div class="crystal-viewer-container">
   <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" />
-  <iframe id="crystalViewerFrame" style="position: absolute; left: 0%; top: 5%; width: 100%; height: 100%"></iframe>
+  @if (ready()) {
+  <div class="container-fluid toolbar-spacing form-top-bar">
+    <div class="d-flex flex-wrap align-items-center">
+      <div class="toolbar-title-row">
+        <span class="doc-name-text">{{ reportName() }}</span>
+      </div>
+      <div class="d-flex flex-wrap align-items-center toolbar-controls-row">
+        <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
+          <sympl-paginator
+            compact="true"
+            [current]="page()"
+            insert-text="Page"
+            (paginate)="onPageChange($event)"
+            page-size="1"
+            [total]="pageCount()"
+          ></sympl-paginator>
+        </div>
+        <div class="d-flex align-items-center flex-wrap">
+          <div class="form-icon-wrapper search-box-wrapper">
+            <cm-text
+              name="reportSearch"
+              placeholder="Find text in report"
+              [ngModel]="searchTerm()"
+              (ngModelChange)="searchTerm.set($event)"
+              (cleared)="searchTerm.set('')"
+              (keyup.enter)="findNext()"
+            ></cm-text>
+          </div>
+          <sympl-tertiary-button
+            icon="si-arrow-down"
+            text="Find Next"
+            class="mirror-sympl-tools-menu"
+            aria-label="Find Next"
+            [disabled]="!searchTerm()"
+            (click)="findNext()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            icon="si-file-down"
+            text="Download"
+            class="mirror-sympl-tools-menu"
+            aria-label="Download PDF"
+            (click)="downloadPdf()"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+  <iframe id="crystalViewerFrame" class="crystal-viewer-frame"></iframe>
 </div>

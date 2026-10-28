@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { CommentTemplate, Dictionary, HCMService, IndicatorProfileService, MidasFunctions, QMService } from 'projects/cm-midas-api';
 import { CommentsTemplateDefinitionComponent, CommentsTemplateDefinitionStorageEntity, TemplateModuleConfig } from './comments-template-definition.component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -1652,4 +1652,922 @@ describe('CommentsTemplateDefinitionComponent - status filter and search (AB#177
     const matches = component.filteredTemplates();
     expect(matches.some((row) => row.Name === 'user@example.com')).toBe(true);
   }));
+});
+
+/**
+ * Broad coverage of the grid, the drawer hand-off, activation and loading paths, driven directly
+ * through the component API (ngOnInit is called explicitly so the template never renders).
+ */
+describe('CommentsTemplateDefinitionComponent - coverage', () => {
+  let fixture: ComponentFixture<CommentsTemplateDefinitionComponent>;
+  let component: CommentsTemplateDefinitionComponent;
+  let sidebarService: SidebarCommentsService;
+  let hcmService: jasmine.SpyObj<HCMService>;
+  let toastService: jasmine.SpyObj<ToastNotificationService>;
+  let dictionaryService: jasmine.SpyObj<DictionaryService>;
+  let indicatorProfileService: jasmine.SpyObj<IndicatorProfileService>;
+  let sessionStorageService: jasmine.SpyObj<SessionStorageService>;
+  let authService: { getSideBarState: jasmine.Spy; setSideBarState: jasmine.Spy };
+  let modalService: { show: jasmine.Spy; onHidden: Subject<unknown> };
+  let openItems: Record<string, unknown> & { pillCloseEvent: Subject<{ id: number } | null> };
+  let router: { navigate: jasmine.Spy; url: string };
+  let helpService: { loadHelpDocument: jasmine.Spy };
+  let routeParams: Map<string, string>;
+
+  const area = (oid: number): { OID: number; Name: string; Code: string } => ({
+    OID: oid,
+    Name: `Area ${oid}`,
+    Code: `A${oid}`,
+  });
+
+  const detailFor = (oid: number, over: Partial<CommentTemplate> = {}): CommentTemplate => ({
+    OID: oid,
+    LockID: 90 + oid,
+    Name: `Template ${oid}`,
+    Code: `${oid}`,
+    Functions: [{ CTFunction: area(7) }],
+    Prompts: [{ Comments: 'Text', Lines: '1' }],
+    ...over,
+  });
+
+  const dictResponse = (dict: unknown[]): unknown => ({ ColumnHeaders: ['Name', 'Code'], Results: { Dict: dict } });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const row = (over: Record<string, unknown> = {}): any => ({
+    OID: 1,
+    Name: 'Row',
+    Code: 'R',
+    Deactivated: false,
+    Functions: [],
+    Prompts: [],
+    detailLoaded: true,
+    ...over,
+  });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const priv = (): any => component as any;
+
+  beforeEach(async () => {
+    hcmService = jasmine.createSpyObj<HCMService>('HCMService', [
+      'hCMCmtTemplDefnGet',
+      'hCMCmtTemplDefnSet',
+      'codeCheckDuplicate',
+    ]);
+    hcmService.hCMCmtTemplDefnGet.and.callFake(((oid: number) => of(detailFor(oid))) as never);
+    hcmService.hCMCmtTemplDefnSet.and.returnValue(of(12) as never);
+    hcmService.codeCheckDuplicate.and.returnValue(of('') as never);
+
+    toastService = jasmine.createSpyObj<ToastNotificationService>('ToastNotificationService', [
+      'genericToast',
+      'ErrorToast',
+      'successToast',
+    ]);
+
+    dictionaryService = jasmine.createSpyObj<DictionaryService>('DictionaryService', [
+      'getDictionary',
+      'getAutoAssignCode',
+      'cancelAutoAssignCode',
+    ]);
+    dictionaryService.cancelAutoAssignCode.and.returnValue(of(true) as never);
+    dictionaryService.getDictionary.and.returnValue(
+      of(
+        dictResponse([
+          { OID: 12, Name: 'Denial', Code: '4' },
+          { OID: 13, Name: 'Bravo@', Code: '5' },
+        ])
+      ) as never
+    );
+    dictionaryService.getAutoAssignCode.and.returnValue(of('5') as never);
+
+    indicatorProfileService = jasmine.createSpyObj<IndicatorProfileService>('IndicatorProfileService', [
+      'smartMenuUpdateCount',
+    ]);
+    indicatorProfileService.smartMenuUpdateCount.and.returnValue(of(42) as never);
+
+    sessionStorageService = jasmine.createSpyObj<SessionStorageService>('SessionStorageService', [
+      'getItemAsValue',
+      'getItemAsString',
+      'setItem',
+      'removeItem',
+    ]);
+    sessionStorageService.getItemAsValue.and.returnValue(null);
+
+    authService = {
+      getSideBarState: jasmine.createSpy('getSideBarState').and.returnValue(true),
+      setSideBarState: jasmine.createSpy('setSideBarState'),
+    };
+    modalService = { show: jasmine.createSpy('show'), onHidden: new Subject() };
+    openItems = {
+      pillCloseEvent: new Subject<{ id: number } | null>(),
+      accessArray: [],
+      getItemList: () => [{ name: 'Home' }],
+      getItemIndexByProp: () => 0,
+      registerItem: () => 0,
+      selectItem: jasmine.createSpy('selectItem'),
+      setItemRoute: jasmine.createSpy('setItemRoute'),
+      removeItem: jasmine.createSpy('removeItem'),
+      setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
+      getTraversalIndex: () => 0,
+      getPreviousAvailablePill: () => 0,
+      getItemProp: () => '/home',
+    };
+    router = { navigate: jasmine.createSpy('navigate'), url: '/' };
+    helpService = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
+    routeParams = new Map([['FunctionCode', 'HCMCT']]);
+
+    await TestBed.configureTestingModule({
+      imports: [CommentsTemplateDefinitionComponent],
+      providers: [
+        { provide: HCMService, useValue: hcmService },
+        { provide: QMService, useValue: createQmServiceSpy() },
+        { provide: DictionaryService, useValue: dictionaryService },
+        { provide: IndicatorProfileService, useValue: indicatorProfileService },
+        { provide: ToastNotificationService, useValue: toastService },
+        { provide: HelpService, useValue: helpService },
+        { provide: AuthenticationService, useValue: authService },
+        { provide: OpenitemsService, useValue: openItems },
+        { provide: BsModalService, useValue: modalService },
+        { provide: Router, useValue: router },
+        { provide: FieldRulesService, useValue: { showRules$: of(false), setShowRules: () => undefined } },
+        { provide: SessionStorageService, useValue: sessionStorageService },
+        { provide: LockingService, useValue: createLockingServiceSpy() },
+        { provide: AccessLogService, useValue: createAccessLogServiceSpy() },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: routeParams, data: { templateConfig: hcmTemplateConfig } } },
+        },
+      ],
+    })
+      // CmCoreModule (imported by the standalone component) supplies its own BsModalService
+      .overrideProvider(BsModalService, { useValue: modalService })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(CommentsTemplateDefinitionComponent);
+    component = fixture.componentInstance;
+    sidebarService = TestBed.inject(SidebarCommentsService);
+  });
+
+  const init = (): void => component.ngOnInit();
+
+  const lastStored = (): CommentsTemplateDefinitionStorageEntity =>
+    sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
+
+  describe('ngOnInit / restore', () => {
+    it('keeps the config title when nothing is stored', () => {
+      init();
+      expect(component.title).toBe(hcmTemplateConfig.title);
+      expect(component.functionCode).toBe(MidasFunctions.CMTD as never);
+      expect(component.templates().length).toBe(2);
+    });
+
+    it('uses the stored title when present', () => {
+      sessionStorageService.getItemAsValue.and.returnValue({ Title: 'Stored title' });
+      init();
+      expect(component.title).toBe('Stored title');
+      expect(component.panelOpen()).toBeFalse();
+    });
+
+    it('does not read stored data when the pill is new', () => {
+      openItems['getItemIndexByProp'] = () => -1;
+      openItems['registerItem'] = () => 3;
+      sessionStorageService.getItemAsValue.and.returnValue({ Title: 'Stored title', panelOpen: true });
+      init();
+      expect(component.title).toBe(hcmTemplateConfig.title);
+      expect(component.panelOpen()).toBeFalse();
+    });
+
+    it('restores an edit panel with defaults when panelMode and template data are missing', () => {
+      sessionStorageService.getItemAsValue.and.returnValue({ Title: 'T', panelOpen: true, editingOID: 12 });
+      init();
+      expect(component.panelOpen()).toBeTrue();
+      expect(component.panelMode()).toBe('new');
+      expect(component.editingOID()).toBe(12);
+      const details = sidebarService.commentTemplateDetails.value;
+      expect(details?.mode).toBe('edit');
+      expect(details?.name).toBe('');
+      expect(details?.code).toBe('');
+      expect(details?.functions).toEqual([]);
+      expect(details?.prompts).toEqual([{ Comments: '', Lines: '' }]);
+      expect(priv().panelTarget).toEqual({ oid: 12, isNew: false });
+    });
+
+    it('restores the panel signals only for an edit panel without an OID', () => {
+      sessionStorageService.getItemAsValue.and.returnValue({ Title: 'T', panelOpen: true, panelMode: 'edit' });
+      init();
+      expect(component.panelOpen()).toBeTrue();
+      expect(component.editingOID()).toBeNull();
+      expect(sidebarService.commentTemplateDetails.value).toBeNull();
+      expect(priv().panelTarget).toEqual({ oid: null, isNew: false });
+    });
+
+    it('restores a new panel with the stored template data', () => {
+      sessionStorageService.getItemAsValue.and.returnValue({
+        Title: 'T',
+        panelOpen: true,
+        panelMode: 'new',
+        templateName: 'N',
+        templateCode: 'C',
+        templateFunctions: [area(1)],
+        templatePrompts: [{ Comments: 'x', Lines: '1' }],
+      });
+      init();
+      const details = sidebarService.commentTemplateDetails.value;
+      expect(details?.mode).toBe('new');
+      expect(details?.name).toBe('N');
+      expect(details?.code).toBe('C');
+      expect(details?.functions.length).toBe(1);
+    });
+
+    it('cancels the form when its own pill is closed', () => {
+      init();
+      openItems.pillCloseEvent.next({ id: 99 });
+      expect(router.navigate).not.toHaveBeenCalled();
+      openItems.pillCloseEvent.next(null);
+      expect(router.navigate).not.toHaveBeenCalled();
+      openItems.pillCloseEvent.next({ id: component.footerItemIndex });
+      expect(openItems['removeItem']).toHaveBeenCalledWith(component.footerItemIndex);
+      expect(router.navigate).toHaveBeenCalledWith(['/home']);
+    });
+
+    it('loadHelpDocument delegates to the help service', () => {
+      component.loadHelpDocument();
+      expect(helpService.loadHelpDocument).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('hands back an unsaved reserved code', () => {
+      init();
+      priv().assignedCode = '77';
+      component.ngOnDestroy();
+      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.HCMCommentsTemplates531, '77');
+      expect(priv().assignedCode).toBe('');
+    });
+
+    it('does not cancel anything when no code is reserved', () => {
+      init();
+      component.ngOnDestroy();
+      expect(dictionaryService.cancelAutoAssignCode).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('sidebar subscriptions', () => {
+    it('saves when the sidebar closes while the panel is open', () => {
+      init();
+      component.openNewPanel();
+      expect(priv().sidebarEnabled).toBeTrue();
+      sessionStorageService.setItem.calls.reset();
+      sidebarService.setCommentTemplateSidebarStatus(false);
+      expect(sessionStorageService.setItem).toHaveBeenCalled();
+      expect(priv().sidebarEnabled).toBeFalse();
+    });
+
+    it('does not save when the sidebar closes with no panel open', () => {
+      init();
+      sidebarService.setCommentTemplateSidebarStatus(true);
+      sessionStorageService.setItem.calls.reset();
+      sidebarService.setCommentTemplateSidebarStatus(false);
+      expect(sessionStorageService.setItem).not.toHaveBeenCalled();
+    });
+
+    it('ignores drawer details while the panel is closed', () => {
+      init();
+      sidebarService.setCommentTemplateDetails({ mode: 'new', name: 'x', code: '', functions: [], prompts: [] });
+      expect(priv().lastKnownTemplateData).toBeNull();
+    });
+
+    it('marks the pill dirty only when the drawer differs from the initial state', () => {
+      init();
+      component.openNewPanel();
+      const setDirty = openItems['setItemIsDirty'] as jasmine.Spy;
+      setDirty.calls.reset();
+      sidebarService.setCommentTemplateDetails({
+        mode: 'new',
+        name: 'changed',
+        code: '',
+        functions: [],
+        prompts: [{ Comments: '', Lines: '' }],
+        showMultiSelect: true,
+        multiSelectLabel: 'Areas where available',
+        allServices: false,
+      });
+      expect(setDirty).toHaveBeenCalledWith(component.footerItemIndex, true);
+      expect(priv().isDirty()).toBeTrue();
+
+      // Matches the shape the drawer initialized with (openNewPanel's newTemplateState), so this is
+      // the one payload that round-trips back to "no changes" rather than staying dirty.
+      sidebarService.setCommentTemplateDetails({
+        mode: 'new',
+        name: '',
+        code: '',
+        functions: [],
+        prompts: [{ Comments: '', Lines: '' }],
+        showMultiSelect: true,
+        multiSelectLabel: 'Areas where available',
+        allServices: false,
+      });
+      expect(setDirty).toHaveBeenCalledWith(component.footerItemIndex, false);
+      expect(priv().isDirty()).toBeFalse();
+    });
+
+    it('does not touch the dirty flag without an initial state', () => {
+      init();
+      component.panelOpen.set(true);
+      const setDirty = openItems['setItemIsDirty'] as jasmine.Spy;
+      setDirty.calls.reset();
+      sidebarService.setCommentTemplateDetails({ mode: 'new', name: 'x', code: '', functions: [], prompts: [] });
+      expect(priv().lastKnownTemplateData?.name).toBe('x');
+      expect(setDirty).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('assignCodeForNewTemplate', () => {
+    it('always refreshes the SmartMenu count, since functionCode now comes from the route-data templateConfig', () => {
+      routeParams.delete('FunctionCode');
+      init();
+      sidebarService.requestCommentTemplateCode();
+      expect(indicatorProfileService.smartMenuUpdateCount).toHaveBeenCalledWith(MidasFunctions.CMTD as never);
+      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
+    });
+
+    it('swallows a SmartMenu count failure', () => {
+      indicatorProfileService.smartMenuUpdateCount.and.returnValue(throwError(() => new Error('x')) as never);
+      init();
+      expect(() => sidebarService.requestCommentTemplateCode()).not.toThrow();
+      expect(toastService.ErrorToast).not.toHaveBeenCalled();
+    });
+
+    it('answers a null code with a blank', () => {
+      dictionaryService.getAutoAssignCode.and.returnValue(of(null) as never);
+      init();
+      const assigned: string[] = [];
+      sidebarService.commentTemplateCodeAssigned$.subscribe((code) => assigned.push(code));
+      sidebarService.requestCommentTemplateCode();
+      expect(assigned).toEqual(['']);
+      expect(priv().assignedCode).toBe('');
+    });
+
+    it('does not release a held code that comes back unchanged', () => {
+      dictionaryService.getAutoAssignCode.and.returnValue(of(' 9 ') as never);
+      init();
+      priv().assignedCode = '9';
+      sidebarService.requestCommentTemplateCode();
+      expect(dictionaryService.cancelAutoAssignCode).not.toHaveBeenCalled();
+      expect(priv().assignedCode).toBe('9');
+    });
+
+    it('falls back to the client message when the error carries no server wording', () => {
+      dictionaryService.getAutoAssignCode.and.returnValue(throwError(() => ({ message: 'Http failure' })) as never);
+      init();
+      sidebarService.requestCommentTemplateCode();
+      expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to assign a code', 'Http failure');
+    });
+
+    it('falls back to the default hint when the error is empty', () => {
+      dictionaryService.getAutoAssignCode.and.returnValue(throwError(() => null) as never);
+      init();
+      sidebarService.requestCommentTemplateCode();
+      expect(toastService.ErrorToast).toHaveBeenCalledWith(
+        'Unable to assign a code',
+        'Enter a code, or leave it blank to have one assigned on save.'
+      );
+    });
+  });
+
+  describe('grid', () => {
+    beforeEach(() => {
+      dictionaryService.getDictionary.and.returnValue(
+        of(
+          dictResponse([
+            { OID: 1, Name: 'Charlie', Code: 'ZZ' },
+            { OID: 2, Name: 'Al@pha', Code: 'C2' },
+            { OID: 3, Name: 'Bravo', Code: 'C3' },
+            { OID: null, Name: 'No OID', Code: 'X' },
+          ])
+        ) as never
+      );
+      init();
+    });
+
+    it('drops terms without an OID and sorts on the stripped name', () => {
+      expect(component.templates().length).toBe(3);
+      expect(component.filteredTemplates().map((r) => r.OID)).toEqual([2, 3, 1]);
+      expect(component.templates().find((r) => r.OID === 2)?.Deactivated).toBeTrue();
+    });
+
+    it('filters by name or code and resets the page', () => {
+      component.currentPage.set(3);
+      // Codes are refreshed from the fetched detail (detailFor uses the OID as code)
+      component.onSearchChange('  3 ');
+      expect(component.filteredTemplates().map((r) => r.OID)).toEqual([3]);
+      expect(component.currentPage()).toBe(1);
+      // Search matches the raw Name (the "@" is never stripped before comparing, so this has to
+      // be a substring that survives on either side of the embedded "@" in "Al@pha").
+      component.onSearchChange('pha');
+      expect(component.filteredTemplates().map((r) => r.OID)).toEqual([2]);
+    });
+
+    it('treats a null search as empty and a null code as no match', () => {
+      component.templates.update((rows) => rows.map((r) => ({ ...r, Code: null as unknown as string })));
+      component.onSearchChange('c2');
+      expect(component.totalCount()).toBe(0);
+      component.onSearchChange(null);
+      expect(component.search()).toBe('');
+      expect(component.totalCount()).toBe(3);
+    });
+
+    it('toggleSort flips direction and resets paging', () => {
+      component.currentPage.set(2);
+      component.overflowOID.set(1);
+      component.toggleSort();
+      expect(component.sortAscending()).toBeFalse();
+      expect(component.currentPage()).toBe(1);
+      expect(component.overflowOID()).toBeNull();
+      expect(component.filteredTemplates().map((r) => r.OID)).toEqual([1, 3, 2]);
+    });
+
+    it('toggleSort does nothing for an empty grid', () => {
+      component.onSearchChange('no such template');
+      component.toggleSort();
+      expect(component.sortAscending()).toBeTrue();
+    });
+
+    it('onPageChange reads page, then current, then falls back to 1', () => {
+      component.onPageChange({ detail: { page: 2 } } as never);
+      expect(component.currentPage()).toBe(2);
+      component.onPageChange({ detail: { current: 3 } } as never);
+      expect(component.currentPage()).toBe(3);
+      component.onPageChange({ detail: {} } as never);
+      expect(component.currentPage()).toBe(1);
+      component.onPageChange(null);
+      expect(component.currentPage()).toBe(1);
+      expect(component.panelOpen()).toBeFalse();
+    });
+
+    it('splits areas into visible and overflow', () => {
+      const r = row({ Functions: [area(1), area(2), area(3), area(4), area(5)] });
+      expect(component.visibleAreas(r).length).toBe(3);
+      expect(component.overflowAreas(r).map((a) => a.OID)).toEqual([4, 5]);
+    });
+
+    it('toggleOverflow opens and closes the callout and stops propagation', () => {
+      const event = jasmine.createSpyObj<Event>('Event', ['stopPropagation']);
+      component.toggleOverflow(row({ OID: 5 }), event);
+      expect(component.overflowOID()).toBe(5);
+      expect(event.stopPropagation).toHaveBeenCalled();
+      component.toggleOverflow(row({ OID: 5 }), event);
+      expect(component.overflowOID()).toBeNull();
+    });
+
+    it('closeOverflow clears an open callout and leaves a closed one alone', () => {
+      component.closeOverflow();
+      expect(component.overflowOID()).toBeNull();
+      component.overflowOID.set(4);
+      component.closeOverflow();
+      expect(component.overflowOID()).toBeNull();
+    });
+
+    it('displayName reflects the row', () => {
+      expect(component.displayName(row({ Name: 'A @' }))).toBe('A @');
+    });
+  });
+
+  describe('openEditPanel', () => {
+    beforeEach(() => init());
+
+    it('does nothing when the detail cannot be fetched', () => {
+      hcmService.hCMCmtTemplDefnGet.and.returnValue(throwError(() => new Error('x')) as never);
+      component.openEditPanel(row({ OID: 12, detailLoaded: false }));
+      expect(toastService.ErrorToast).toHaveBeenCalledWith('Failed to load template', 'Please try again.');
+      expect(component.panelOpen()).toBeFalse();
+    });
+
+    it('returns null when the fetched row is no longer in the grid', () => {
+      hcmService.hCMCmtTemplDefnGet.and.returnValue(of(detailFor(500)) as never);
+      component.openEditPanel(row({ OID: 500, detailLoaded: false }));
+      expect(component.panelOpen()).toBeFalse();
+    });
+
+    it('re-fetches detail even for an already-loaded row, to pick up a fresh lock', () => {
+      hcmService.hCMCmtTemplDefnGet.calls.reset();
+      // OID 12 is one of the rows loadVisibleDetails() already merged detail into (detailLoaded
+      // true) — ensureDetail() still re-fetches it rather than trusting the cached copy.
+      component.openEditPanel(row({ OID: 12, Name: 'Loaded', Prompts: [{ Comments: 'a', Lines: '1' }] }));
+      expect(hcmService.hCMCmtTemplDefnGet).toHaveBeenCalledWith(12);
+      expect(component.panelMode()).toBe('edit');
+      expect(component.editingOID()).toBe(12);
+      // mergeDetails() never overwrites Name — it keeps whatever the grid (dictionary) already
+      // has for this OID ('Denial'), regardless of the row argument's own Name or the fetched detail's.
+      expect(sidebarService.commentTemplateDetails.value?.name).toBe('Denial');
+    });
+
+    describe('locked record', () => {
+      // ensureDetail() re-fetches from the server rather than trusting the row argument, so the
+      // lock has to come back from hCMCmtTemplDefnGet for an OID the grid actually loaded (12).
+      beforeEach(() => {
+        hcmService.hCMCmtTemplDefnGet.and.callFake(
+          ((oid: number) => of(detailFor(oid, { LockMessage: '  Locked by ADMIN ' }))) as never
+        );
+      });
+
+      const lockedRow = (): unknown => row({ OID: 12, Name: 'Locked', Functions: [area(1)] });
+
+      it('shows the locked modal and opens read-only on request', () => {
+        modalService.show.and.returnValue({ content: { formclosed: true, value: 'oaro' } });
+        component.openEditPanel(lockedRow() as never);
+        expect(modalService.show).toHaveBeenCalled();
+        const options = modalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
+        expect(options.initialState.message).toBe('Locked by ADMIN');
+        modalService.onHidden.next(null);
+        expect(component.panelOpen()).toBeTrue();
+        expect(component.editingOID()).toBe(12);
+        expect(sidebarService.commentTemplateDetails.value?.mode).toBe('readonly');
+      });
+
+      it('leaves the drawer closed when cancelled', () => {
+        modalService.show.and.returnValue({ content: { formclosed: true, value: 'Cancel' } });
+        component.openEditPanel(lockedRow() as never);
+        modalService.onHidden.next(null);
+        expect(component.panelOpen()).toBeFalse();
+      });
+
+      it('leaves the drawer closed when the modal was dismissed', () => {
+        modalService.show.and.returnValue({ content: { formclosed: false, value: 'oaro' } });
+        component.openEditPanel(lockedRow() as never);
+        modalService.onHidden.next(null);
+        expect(component.panelOpen()).toBeFalse();
+      });
+    });
+  });
+
+  describe('pushToSidebar', () => {
+    it('opens the sidebar container when it is collapsed', () => {
+      authService.getSideBarState.and.returnValue(false);
+      init();
+      component.openNewPanel();
+      expect(authService.setSideBarState).toHaveBeenCalledWith(true, false);
+    });
+
+    it('does not re-announce the status when the drawer is already open', () => {
+      init();
+      component.openNewPanel();
+      const spy = spyOn(sidebarService, 'setCommentTemplateSidebarStatus').and.callThrough();
+      component.openNewPanel();
+      expect(spy).not.toHaveBeenCalled();
+      expect(authService.setSideBarState).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('savePanel', () => {
+    const save = (over: Record<string, unknown> = {}): void =>
+      sidebarService.requestCommentTemplateSave({
+        name: 'Name',
+        code: '17',
+        functions: [area(7)],
+        prompts: [],
+        ...over,
+      } as never);
+
+    beforeEach(() => init());
+
+    it('refuses a blank name', () => {
+      component.openNewPanel();
+      save({ name: '   ' });
+      expect(toastService.ErrorToast).toHaveBeenCalledWith(
+        'Unable to save the template',
+        'Enter a template name before saving.'
+      );
+      save({ name: undefined });
+      expect(hcmService.hCMCmtTemplDefnSet).not.toHaveBeenCalled();
+    });
+
+    it('refuses a template without applicable areas', () => {
+      component.openNewPanel();
+      save({ functions: [] });
+      save({ functions: undefined });
+      expect(toastService.ErrorToast).toHaveBeenCalledWith(
+        'Unable to save the template',
+        'You must either select "All Services" or choose at least one areas where available before data can be saved.'
+      );
+      expect(toastService.ErrorToast).toHaveBeenCalledTimes(2);
+      expect(hcmService.hCMCmtTemplDefnSet).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the panel signals when the target was cleared (insert)', () => {
+      component.panelMode.set('new');
+      priv().panelTarget = null;
+      save({ prompts: [{ Comments: undefined, Lines: '1' }, { Comments: 'kept', Lines: '1' }] });
+      const sent = hcmService.hCMCmtTemplDefnSet.calls.mostRecent().args[0] as CommentTemplate;
+      expect(sent.OID).toBeUndefined();
+      expect(sent.AllServices).toBeFalse();
+      expect(sent.Prompts).toEqual([{ Comments: 'kept', Lines: '1' }]);
+      expect(hcmService.codeCheckDuplicate).toHaveBeenCalledWith(Dictionary.HCMCommentsTemplates531, '17', undefined);
+      expect(toastService.genericToast).toHaveBeenCalledWith('Template created', '"Name" has been created.', 'success');
+    });
+
+    it('falls back to the panel signals when the target was cleared (update)', () => {
+      component.panelMode.set('edit');
+      component.editingOID.set(12);
+      priv().panelTarget = null;
+      save({ code: 'NEWCODE' });
+      expect(hcmService.codeCheckDuplicate).toHaveBeenCalledWith(Dictionary.HCMCommentsTemplates531, 'NEWCODE', 12);
+      const sent = hcmService.hCMCmtTemplDefnSet.calls.mostRecent().args[0] as CommentTemplate;
+      expect(sent.OID).toBe(12);
+      expect(toastService.genericToast).toHaveBeenCalledWith('Template saved', '"Name" has been updated.', 'success');
+    });
+
+    it('treats a whitespace-only duplicate answer as no conflict', () => {
+      hcmService.codeCheckDuplicate.and.returnValue(of('   ') as never);
+      component.openNewPanel();
+      save();
+      expect(hcmService.hCMCmtTemplDefnSet).toHaveBeenCalled();
+    });
+
+    it('treats a null duplicate answer as no conflict', () => {
+      hcmService.codeCheckDuplicate.and.returnValue(of(null) as never);
+      component.openNewPanel();
+      save();
+      expect(hcmService.hCMCmtTemplDefnSet).toHaveBeenCalled();
+    });
+
+    it('releases an auto-assigned code when the save fails, with a default message', () => {
+      hcmService.hCMCmtTemplDefnSet.and.returnValue(throwError(() => ({})) as never);
+      dictionaryService.getAutoAssignCode.and.returnValue(of('55') as never);
+      component.openNewPanel();
+      save({ code: '' });
+      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.HCMCommentsTemplates531, '55');
+      expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to save the template', 'Please try again.');
+    });
+
+    it('forgets the drawer-held code once a failing save releases it', () => {
+      dictionaryService.getAutoAssignCode.and.returnValue(of('13') as never);
+      hcmService.hCMCmtTemplDefnSet.and.returnValue(throwError(() => ({ message: 'nope' })) as never);
+      component.openNewPanel();
+      sidebarService.requestCommentTemplateCode();
+      expect(priv().assignedCode).toBe('13');
+      save({ code: '13' });
+      expect(priv().assignedCode).toBe('');
+      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.HCMCommentsTemplates531, '13');
+      expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to save the template', 'nope');
+    });
+
+    it('keeps the drawer-held code when a different auto code fails', () => {
+      dictionaryService.getAutoAssignCode.and.returnValues(of('13') as never, of('14') as never);
+      hcmService.hCMCmtTemplDefnSet.and.returnValue(throwError(() => ({ message: 'nope' })) as never);
+      component.openNewPanel();
+      sidebarService.requestCommentTemplateCode();
+      save({ code: '' });
+      expect(priv().assignedCode).toBe('13');
+      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.HCMCommentsTemplates531, '14');
+    });
+
+    it('reloads the saved OID, falling back to the edited OID when the API returns none', () => {
+      hcmService.hCMCmtTemplDefnSet.and.returnValue(of(null) as never);
+      const edited = component.templates()[0];
+      component.openEditPanel(edited as never);
+      const loads = dictionaryService.getDictionary.calls.count();
+      save({ code: edited.Code });
+      expect(hcmService.codeCheckDuplicate).not.toHaveBeenCalled();
+      expect(dictionaryService.getDictionary.calls.count()).toBe(loads + 1);
+      expect(component.panelOpen()).toBeFalse();
+    });
+  });
+
+  describe('persist', () => {
+    beforeEach(() => init());
+
+    it('uses the LockID from the cached detail when the row has none', () => {
+      component.templates.set([row({ OID: 30, LockID: undefined, Detail: { LockID: 555, LockMessage: 'x' } })]);
+      priv().pendingFunctions = [area(1)];
+      priv().pendingPrompts = [];
+      priv().persist(30, 'Name', 'C').subscribe();
+      const sent = hcmService.hCMCmtTemplDefnSet.calls.mostRecent().args[0] as CommentTemplate;
+      expect(sent.LockID).toBe(555);
+      expect(sent.LockMessage).toBeUndefined();
+      expect(sent.Functions).toEqual([{ CTFunction: area(1) }]);
+    });
+
+    it('sends no OID and no lock when inserting', () => {
+      hcmService.hCMCmtTemplDefnSet.and.returnValue(of(undefined) as never);
+      priv().pendingFunctions = [];
+      priv().pendingPrompts = [];
+      priv().persist(null, 'Name', 'C').subscribe();
+      const sent = hcmService.hCMCmtTemplDefnSet.calls.mostRecent().args[0] as CommentTemplate;
+      expect(sent.OID).toBeUndefined();
+      expect(sent.LockID).toBeUndefined();
+    });
+  });
+
+  describe('activation', () => {
+    const click = (): Event => jasmine.createSpyObj<Event>('Event', ['stopPropagation']);
+
+    beforeEach(() => init());
+
+    it('deactivates a row after confirmation, appending a single marker', () => {
+      modalService.show.and.returnValue({ content: { value: 'Confirm' } });
+      const target = row({ OID: 12, Name: 'Denial', Code: '4', Functions: [area(7)], Prompts: [] });
+      component.confirmActivationChange(target, click());
+      const options = modalService.show.calls.mostRecent().args[1] as {
+        initialState: { title: string };
+        ignoreBackdropClick: boolean;
+      };
+      expect(options.initialState.title).toBe('Deactivate Template');
+      expect(options.ignoreBackdropClick).toBeTrue();
+      modalService.onHidden.next(null);
+      const sent = hcmService.hCMCmtTemplDefnSet.calls.mostRecent().args[0] as CommentTemplate;
+      expect(sent.Name).toBe('Denial@');
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'Template deactivated',
+        '"Denial" has been deactivated.',
+        'success'
+      );
+    });
+
+    it('activates a row, stripping every marker, and closes the drawer editing it', () => {
+      modalService.show.and.returnValue({ content: { value: 'Confirm' } });
+      component.editingOID.set(13);
+      component.panelOpen.set(true);
+      // confirmActivationChange() only reads Deactivated off the row argument — ensureDetail()
+      // re-resolves the row (and its Name) from the loaded grid by OID, so the multi-marker name
+      // has to be set there instead of on the argument passed in.
+      component.templates.update((rows) => rows.map((r) => (r.OID === 13 ? { ...r, Name: 'Br@vo  @' } : r)));
+      const target = row({ OID: 13, Name: 'Br@vo  @', Deactivated: true });
+      component.confirmActivationChange(target, click());
+      expect((modalService.show.calls.mostRecent().args[1] as { initialState: { title: string } }).initialState.title).toBe(
+        'Activate Template'
+      );
+      modalService.onHidden.next(null);
+      const sent = hcmService.hCMCmtTemplDefnSet.calls.mostRecent().args[0] as CommentTemplate;
+      expect(sent.Name).toBe('Brvo');
+      expect(toastService.genericToast).toHaveBeenCalledWith('Template activated', '"Brvo" is now active.', 'success');
+      expect(component.panelOpen()).toBeFalse();
+    });
+
+    it('does nothing when cancelled', () => {
+      modalService.show.and.returnValue({ content: { value: 'Cancel' } });
+      component.confirmActivationChange(row(), click());
+      modalService.onHidden.next(null);
+      expect(hcmService.hCMCmtTemplDefnSet).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the modal has no content', () => {
+      modalService.show.and.returnValue({});
+      component.confirmActivationChange(row(), click());
+      modalService.onHidden.next(null);
+      expect(hcmService.hCMCmtTemplDefnSet).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the detail cannot be loaded', () => {
+      modalService.show.and.returnValue({ content: { value: 'Confirm' } });
+      hcmService.hCMCmtTemplDefnGet.and.returnValue(of(null) as never);
+      component.confirmActivationChange(row({ OID: 12, detailLoaded: false }), click());
+      modalService.onHidden.next(null);
+      expect(hcmService.hCMCmtTemplDefnSet).not.toHaveBeenCalled();
+    });
+
+    it('reports a failed deactivation with the server wording', () => {
+      modalService.show.and.returnValue({ content: { value: 'Confirm' } });
+      hcmService.hCMCmtTemplDefnSet.and.returnValue(throwError(() => ({ error: { Error: ' Locked ' } })) as never);
+      // ensureDetail() resolves the row from the loaded grid by OID, so this must be one of the
+      // rows the default dictionary mock actually loaded (OID 12, 'Denial').
+      component.confirmActivationChange(row({ OID: 12 }), click());
+      modalService.onHidden.next(null);
+      expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to deactivate the template', 'Locked');
+    });
+
+    it('reports a failed activation with the default wording', () => {
+      modalService.show.and.returnValue({ content: { value: 'Confirm' } });
+      hcmService.hCMCmtTemplDefnSet.and.returnValue(throwError(() => ({ error: { Error: '  ' } })) as never);
+      component.confirmActivationChange(row({ OID: 13, Deactivated: true, Name: 'X@' }), click());
+      modalService.onHidden.next(null);
+      expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to activate the template', 'Please try again.');
+    });
+  });
+
+  describe('loading', () => {
+    it('reports a failed dictionary load and shows an empty grid', () => {
+      dictionaryService.getDictionary.and.returnValue(throwError(() => new Error('x')) as never);
+      init();
+      expect(toastService.ErrorToast).toHaveBeenCalledWith('Failed to load templates', 'Please try again.');
+      expect(component.templates()).toEqual([]);
+    });
+
+    it('defaults a missing name and code, and keeps already-loaded detail across a reload', () => {
+      dictionaryService.getDictionary.and.returnValue(of(dictResponse([{ OID: 8, Name: '' }, { OID: 9, Name: 'Nine' }])) as never);
+      init();
+      const eight = component.templates().find((r) => r.OID === 8);
+      expect(eight?.Code).toBe('8');
+      expect(eight?.detailLoaded).toBeTrue();
+      hcmService.hCMCmtTemplDefnGet.calls.reset();
+      priv().loadTemplates();
+      expect(hcmService.hCMCmtTemplDefnGet).not.toHaveBeenCalled();
+      priv().loadTemplates(9);
+      expect(hcmService.hCMCmtTemplDefnGet).toHaveBeenCalledWith(9);
+    });
+
+    it('builds a row with blank name and code from a bare term', () => {
+      const built = priv().toRow({ OID: '4' });
+      expect(built.OID).toBe(4);
+      expect(built.Name).toBe('');
+      expect(built.Code).toBe('');
+      expect(built.Deactivated).toBeFalse();
+      expect(built.detailLoaded).toBeFalse();
+    });
+
+    it('reopens the edit panel after load when flagged for restore', () => {
+      init();
+      priv().restorePanelAfterLoad = true;
+      component.editingOID.set(12);
+      priv().loadTemplates();
+      expect(priv().restorePanelAfterLoad).toBeFalse();
+      expect(component.panelMode()).toBe('edit');
+      expect(component.panelOpen()).toBeTrue();
+    });
+
+    it('skips the restore when the edited row is gone', () => {
+      init();
+      priv().restorePanelAfterLoad = true;
+      component.editingOID.set(999);
+      priv().loadTemplates();
+      expect(priv().restorePanelAfterLoad).toBeFalse();
+      expect(component.panelOpen()).toBeFalse();
+    });
+
+    it('keeps the restore flag while there is no OID to restore', () => {
+      init();
+      priv().restorePanelAfterLoad = true;
+      priv().loadTemplates();
+      expect(priv().restorePanelAfterLoad).toBeTrue();
+    });
+
+    it('clamps the page when the reload has fewer rows', () => {
+      init();
+      component.currentPage.set(5);
+      priv().loadTemplates();
+      expect(component.currentPage()).toBe(1);
+    });
+  });
+
+  describe('mergeDetails', () => {
+    beforeEach(() => init());
+
+    it('ignores details without an OID', () => {
+      const before = component.templates();
+      priv().mergeDetails([null, { Name: 'x' }]);
+      expect(component.templates()).toBe(before);
+    });
+
+    it('defaults missing detail fields and drops areas without an OID', () => {
+      const previousCode = component.templates().find((t) => t.OID === 12)?.Code;
+      priv().mergeDetails([{ OID: 12, Code: null, Functions: null, Prompts: null }]);
+      let r = component.templates().find((t) => t.OID === 12);
+      expect(r?.Code).toBe(previousCode);
+      expect(r?.Functions).toEqual([]);
+      expect(r?.Prompts).toEqual([]);
+
+      priv().mergeDetails([
+        {
+          OID: 12,
+          Code: 'NEW',
+          Functions: [null, { CTFunction: null }, { CTFunction: { Name: 'no oid' } }, { CTFunction: area(3) }],
+          Prompts: [null, { Comments: null, Lines: null }, { Comments: 'c', Lines: '2' }],
+        },
+      ]);
+      r = component.templates().find((t) => t.OID === 12);
+      expect(r?.Code).toBe('NEW');
+      expect(r?.Functions).toEqual([area(3)]);
+      expect(r?.Prompts).toEqual([
+        { Comments: '', Lines: '' },
+        { Comments: '', Lines: '' },
+        { Comments: 'c', Lines: '2' },
+      ]);
+    });
+  });
+
+  describe('getDataToStore', () => {
+    beforeEach(() => init());
+
+    it('stores only panel state when the panel is closed', () => {
+      const entity = priv().getDataToStore();
+      expect(entity.panelOpen).toBeFalse();
+      expect(entity.templateName).toBeUndefined();
+    });
+
+    it('stores no template data when the panel is open but nothing is known', () => {
+      component.panelOpen.set(true);
+      sidebarService.commentTemplateDetails.next(null);
+      priv().lastKnownTemplateData = null;
+      const entity = priv().getDataToStore();
+      expect(entity.panelOpen).toBeTrue();
+      expect(entity.templateName).toBeUndefined();
+    });
+
+    it('stores the cached template data when the service has none', () => {
+      component.openNewPanel();
+      priv().lastKnownTemplateData = { mode: 'new', name: 'cached', code: 'c', functions: [], prompts: [] };
+      sidebarService.commentTemplateDetails.next(null);
+      component.pagehideHandler();
+      expect(lastStored().templateName).toBe('cached');
+    });
+  });
 });

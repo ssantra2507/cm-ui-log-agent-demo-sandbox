@@ -114,6 +114,7 @@ export interface FieldData {
   isComputed?: boolean;
   parentFieldID?: string;
   onChange?;
+  onBlur?;
   promptWidth?: string;
   rulesDisplayData?;
   fieldID: string;

@@ -63,6 +63,7 @@ describe('StaffWorklistPendingReviewsComponent', () => {
     toastService = jasmine.createSpyObj<ToastNotificationService>('ToastNotificationService', [
       'successToast',
       'ErrorToast',
+      'genericToast',
     ]);
 
     await TestBed.configureTestingModule({
@@ -142,13 +143,14 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(component.validationError(dateControl, 'Date')).toBe('');
     });
 
-    it('should keep Save disabled while the date is invalid', () => {
+    it('should keep Save enabled (saveDisabled is always false) even while the date is invalid', () => {
       component.pendingCases = [buildRow()];
       component.markDirty();
       expect(component.saveDisabled()).toBeFalse();
 
       component.theForm.get('Date')?.setValue('01/01/2700');
-      expect(component.saveDisabled()).toBeTrue();
+      // save() itself guards against an invalid date, so the button is never disabled.
+      expect(component.saveDisabled()).toBeFalse();
     });
   });
 
@@ -442,6 +444,11 @@ describe('StaffWorklistPendingReviewsComponent', () => {
   });
 
   describe('save', () => {
+    beforeEach(() => {
+      // save() only persists when there are unsaved changes
+      component.isDirty = true;
+    });
+
     it('should call hCMPendingReviewSet with the mapped payload', () => {
       hcmService.hCMPendingReviewSet.and.returnValue(of(1) as never);
       component.theForm.get('Date')?.setValue('01/01/2026');
@@ -507,9 +514,17 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(toastService.ErrorToast).toHaveBeenCalled();
     });
 
-    it('should send an empty ReviewDate when no date is set', () => {
-      hcmService.hCMPendingReviewSet.and.returnValue(of(1) as never);
+    it('should not save when the date is empty (required)', () => {
       component.theForm.get('Date')?.setValue('');
+      expect(component.save()).toBeUndefined();
+      expect(hcmService.hCMPendingReviewSet).not.toHaveBeenCalled();
+    });
+
+    it('should send an empty ReviewDate when no date is set and the control has no validators', () => {
+      hcmService.hCMPendingReviewSet.and.returnValue(of(1) as never);
+      const dateControl = component.theForm.get('Date');
+      dateControl?.clearValidators();
+      dateControl?.setValue('');
       component.pendingCases = [buildRow()];
       component.save();
       const payload: HCMPendingReview = hcmService.hCMPendingReviewSet.calls.mostRecent().args[0];
@@ -531,10 +546,10 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(modalService.show).toHaveBeenCalled();
     });
 
-    it('should not open the lookup when no reviewer is selected', () => {
+    it('should still open the lookup when no reviewer is selected', () => {
       component.theForm.get('Reviewer')?.setValue(null);
       component.addCases();
-      expect(modalService.show).not.toHaveBeenCalled();
+      expect(modalService.show).toHaveBeenCalled();
     });
 
     it('should not open the lookup when the date is invalid', () => {
@@ -783,6 +798,388 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(component.sortColumn).toBe('Location');
       expect(component.sortAscending).toBeFalse();
       expect(component.saveDisabled()).toBeFalse();
+    });
+  });
+  describe('additional coverage', () => {
+    const lookup = {
+      Name: 'Smith, Ann',
+      OID: 7,
+      SelectedEncounter: { OID: 55, FacilityName: 'ER', StartDate: '02/02/2026' },
+    };
+    const emitLookup = (value: unknown): void =>
+      (patientService.patientLookupDetails as BehaviorSubject<unknown>).next(value);
+
+    describe('save guards', () => {
+      it('should show a generic toast when there are no unsaved changes', () => {
+        component.isDirty = false;
+        expect(component.save()).toBeUndefined();
+        expect(toastService.genericToast).toHaveBeenCalledWith(
+          'No changes to save',
+          'There are no unsaved changes to save.'
+        );
+        expect(hcmService.hCMPendingReviewSet).not.toHaveBeenCalled();
+      });
+
+      it('should refuse to save when a case has no reviewer', () => {
+        component.pendingCases = [buildRow({ Reviewer: '  ' })];
+        component.markDirty();
+        expect(component.save()).toBeUndefined();
+        expect(toastService.ErrorToast).toHaveBeenCalledWith(
+          'Unable to save',
+          'Reviewer must be assigned for all cases before saving.'
+        );
+        expect(hcmService.hCMPendingReviewSet).not.toHaveBeenCalled();
+      });
+
+      it('should toast an invalid date when the date becomes invalid between checks', () => {
+        component.isDirty = true;
+        const dateControl = component.theForm.get('Date');
+        let reads = 0;
+        Object.defineProperty(dateControl, 'invalid', { get: () => reads++ > 0, configurable: true });
+        expect(component.save()).toBeUndefined();
+        expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to save', 'The date is invalid.');
+        expect(hcmService.hCMPendingReviewSet).not.toHaveBeenCalled();
+      });
+
+      it('should default nullable payload fields to null/false', () => {
+        hcmService.hCMPendingReviewSet.and.returnValue(of(1) as never);
+        component.isDirty = true;
+        component.theForm.get('Reviewer')?.setValue(undefined);
+        component.pendingCases = [
+          buildRow({ ReviewerTerm: undefined, OriginalReviewerTerm: undefined, Remove: undefined }),
+        ];
+        component.save();
+        const payload: HCMPendingReview = hcmService.hCMPendingReviewSet.calls.mostRecent().args[0];
+        expect(payload.Reviewer).toBeNull();
+        expect(payload.Cases?.[0].Reviewer).toBeNull();
+        expect(payload.Cases?.[0].OriginalReviewer).toBeNull();
+        expect(payload.Cases?.[0].Remove).toBeFalse();
+      });
+    });
+
+    describe('hasError / validationError', () => {
+      it('should return false / empty for a missing field', () => {
+        expect(component.hasError(null)).toBeFalse();
+        expect(component.validationError(null)).toBe('');
+      });
+
+      it('should report required once the field is touched', () => {
+        const dateControl = component.theForm.get('Date');
+        dateControl?.setValue('');
+        dateControl?.markAsTouched();
+        expect(component.hasError(dateControl)).toBeTrue();
+        expect(component.validationError(dateControl, 'Date')).toBe('Date is required');
+        expect(component.validationError(dateControl)).toBe('Required');
+      });
+
+      it('should report required once the field is dirty', () => {
+        const dateControl = component.theForm.get('Date');
+        dateControl?.setValue('');
+        dateControl?.markAsDirty();
+        expect(component.hasError(dateControl)).toBeTrue();
+        expect(component.validationError(dateControl, 'Date')).toBe('Date is required');
+      });
+
+      it('should defer to Utilities when required but pristine and untouched', () => {
+        const dateControl = component.theForm.get('Date');
+        dateControl?.setValue('');
+        expect(component.hasError(dateControl)).toBeFalsy();
+        expect(component.validationError(dateControl, 'Date')).toBe('Required');
+      });
+    });
+
+    describe('sorting / paging edge cases', () => {
+      it('should treat missing text values as empty when sorting', () => {
+        component.pendingCases = [
+          buildRow({ Location: undefined }),
+          buildRow({ Location: 'B' }),
+          buildRow({ Location: undefined }),
+        ];
+        component.toggleSort('Location');
+        expect(component.pendingCases[2].Location).toBe('B');
+      });
+
+      it('should sort descending when toggled twice', () => {
+        component.pendingCases = [buildRow({ PatientName: 'A' }), buildRow({ PatientName: 'B' })];
+        component.toggleSort('PatientName');
+        expect(component.sortAscending).toBeFalse();
+        expect(component.pendingCases[0].PatientName).toBe('B');
+        expect(component.sortIcon('PatientName')).toBe('si-arrow-down');
+        expect(component.sortDirection('PatientName')).toBe('descending');
+        expect(component.sortIcon('Location')).toBe('si-arrow-up-down');
+        expect(component.sortDirection('Location')).toBe('none');
+      });
+
+      it('onPageChange should use detail.current when page is absent', () => {
+        component.onPageChange({ detail: { current: 3 } } as never);
+        expect(component.currentPage).toBe(3);
+      });
+
+      it('onPageChange should fall back to page one for a null event', () => {
+        component.currentPage = 4;
+        component.onPageChange(null);
+        expect(component.currentPage).toBe(1);
+      });
+
+      it('updatePendingCount should cope with a null pendingCases', () => {
+        component.pendingCases = null;
+        component.markDirty();
+        expect(component.visibleCases).toEqual([]);
+        expect(component.pendingCount).toBe(0);
+      });
+    });
+
+    describe('loadPendingCases edge cases', () => {
+      it('should send reviewer OID 0 when no reviewer is selected', () => {
+        component.theForm.get('Date')?.setValue('01/01/2026');
+        component.theForm.get('Reviewer')?.setValue(null);
+        component.loadPendingCases();
+        expect(hcmService.hCMPendingReviewGet).toHaveBeenCalledWith('01-01-2026', 0);
+      });
+
+      it('should send reviewer OID 0 when the reviewer has no OID', () => {
+        component.theForm.get('Date')?.setValue('01/01/2026');
+        component.theForm.get('Reviewer')?.setValue({ Name: 'X' });
+        component.loadPendingCases();
+        expect(hcmService.hCMPendingReviewGet).toHaveBeenCalledWith('01-01-2026', 0);
+      });
+
+      it('should default every missing case field and drop removed cases', () => {
+        component.theForm.get('Date')?.setValue('01/01/2026');
+        hcmService.hCMPendingReviewGet.and.returnValue(
+          of({ Cases: [{}, { Remove: true, PatientOID: 3, EncounterOID: 4 }] }) as never
+        );
+        component.loadPendingCases();
+        expect(component.pendingCases.length).toBe(1);
+        const row = component.pendingCases[0];
+        expect(row.PatientName).toBe('');
+        expect(row.EncounterNo).toBe('');
+        expect(row.Location).toBe('');
+        expect(row.StartDate).toBe('');
+        expect(row.Reviewer).toBe('');
+        expect(row.ReviewerTerm).toBeNull();
+        expect(row.OriginalReviewerTerm).toBeNull();
+        expect(row.Remove).toBeFalse();
+        expect(row.PatientOID).toBe(0);
+        expect(row.EncounterOID).toBe(0);
+        expect(row.ReviewDate).toBe('');
+        expect(row.ReviewOID).toBe(0);
+        expect(row.ReviewSubOID).toBe(0);
+        expect(component.selectedCase).toBe(row);
+        expect(component.patientEncDetails).toEqual([
+          { PatientOID: 0, EncounterOID: 0 },
+          { PatientOID: 3, EncounterOID: 4 },
+        ]);
+      });
+
+      it('should show the lock message popup and apply the cases only once it closes', () => {
+        component.theForm.get('Date')?.setValue('01/01/2026');
+        hcmService.hCMPendingReviewGet.and.returnValue(
+          of({
+            ReviewDate: '01-01-2026',
+            LockMessages: ['<b>User A</b>', '', null],
+            Cases: [{ PatientName: 'Doe', EncounterNumber: '1' }],
+          }) as never
+        );
+        component.loadPendingCases();
+
+        expect(modalService.show).toHaveBeenCalled();
+        const options = modalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
+        expect(options.initialState.message).toContain('Record(s) currently being processed by:');
+        expect(options.initialState.message).toContain('&lt;b&gt;User A&lt;/b&gt;');
+        expect(component.casesLoaded).toBeFalse();
+
+        modalService.onHidden.emit();
+        expect(component.casesLoaded).toBeTrue();
+        expect(component.pendingCases.length).toBe(1);
+        expect(component.pendingCases[0].ReviewDate).toBe('01-01-2026');
+      });
+    });
+
+    describe('addCases edge cases', () => {
+      beforeEach(() => {
+        component.theForm.get('Date')?.setValue('02/02/2026');
+        modalService.show.and.returnValue({ onHidden: new EventEmitter() } as never);
+      });
+
+      it('should mark the date touched and stop when no date is set', () => {
+        component.theForm.get('Date')?.setValue('');
+        component.addCases();
+        expect(modalService.show).not.toHaveBeenCalled();
+        expect(component.theForm.get('Date')?.touched).toBeTrue();
+      });
+
+      it('should pass reviewer OID 0 and fall back to lookup details when the response is sparse', () => {
+        component.theForm.get('Reviewer')?.setValue(null);
+        hcmService.hCMPendingReviewAddCase.and.returnValue(of({ EncounterNumber: 'E1', Location: 'L1' }) as never);
+        component.addCases();
+        emitLookup(lookup);
+
+        expect(hcmService.hCMPendingReviewAddCase).toHaveBeenCalledWith(7, 55, '02-02-2026', 0);
+        const row = component.pendingCases[0];
+        expect(row.PatientName).toBe('Smith, Ann');
+        expect(row.Reviewer).toBe('');
+        expect(row.ReviewerTerm).toBeNull();
+        expect(row.OriginalReviewerTerm).toBeNull();
+        expect(row.StartDate).toBe('');
+        expect(row.Remove).toBeFalse();
+        expect(row.EncounterOID).toBe(55);
+        expect(row.ReviewOID).toBe(0);
+        expect(row.ReviewSubOID).toBe(0);
+        expect(row.ReviewDate).toBe('02/02/2026');
+        expect(encounterService.getEncounter).not.toHaveBeenCalled();
+      });
+
+      it('should default name and patient OID when neither source has them', () => {
+        hcmService.hCMPendingReviewAddCase.and.returnValue(of({ Location: 'L1' }) as never);
+        component.addCases();
+        emitLookup({ SelectedEncounter: { OID: 55 } });
+        const row = component.pendingCases[0];
+        expect(row.PatientName).toBe('');
+        expect(row.PatientOID).toBe(0);
+        expect(row.EncounterOID).toBe(55);
+        // PatientOID is 0, so the encounter cannot be hydrated
+        expect(encounterService.getEncounter).not.toHaveBeenCalled();
+      });
+
+      it('should toast a default message when the add response is empty', () => {
+        hcmService.hCMPendingReviewAddCase.and.returnValue(of(null) as never);
+        component.addCases();
+        emitLookup(lookup);
+        expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to add review', 'The review could not be added.');
+        expect(component.pendingCases.length).toBe(0);
+      });
+
+      it('should toast a default message when the server errors without a message', () => {
+        hcmService.hCMPendingReviewAddCase.and.returnValue(of({ Error: true }) as never);
+        component.addCases();
+        emitLookup(lookup);
+        expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to add review', 'The review could not be added.');
+      });
+
+      it('should toast the error message when the add call fails', () => {
+        hcmService.hCMPendingReviewAddCase.and.returnValue(throwError(() => new Error('boom')));
+        component.addCases();
+        emitLookup(lookup);
+        expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to add review', 'boom');
+      });
+
+      it('should toast with an undefined message when the error is empty', () => {
+        hcmService.hCMPendingReviewAddCase.and.returnValue(throwError(() => null));
+        component.addCases();
+        emitLookup(lookup);
+        expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to add review', undefined);
+      });
+
+      it('should stop listening once the lookup modal closes', () => {
+        const onHidden = new EventEmitter();
+        modalService.show.and.returnValue({ onHidden } as never);
+        component.addCases();
+        onHidden.emit();
+        emitLookup(lookup);
+        expect(hcmService.hCMPendingReviewAddCase).not.toHaveBeenCalled();
+      });
+
+      it('should leave the row blank when getEncounter returns nothing', () => {
+        hcmService.hCMPendingReviewAddCase.and.returnValue(of({ EncounterOID: 55 }) as never);
+        encounterService.getEncounter.and.returnValue(of(null) as never);
+        component.addCases();
+        emitLookup(lookup);
+        expect(encounterService.getEncounter).toHaveBeenCalled();
+        expect(component.pendingCases[0].EncounterNo).toBe('');
+        expect(component.pendingCases[0].Location).toBe('');
+      });
+
+      it('should keep an existing Encounter No. and only hydrate the missing Location', () => {
+        hcmService.hCMPendingReviewAddCase.and.returnValue(of({ EncounterOID: 55, EncounterNumber: 'KEEP' }) as never);
+        encounterService.getEncounter.and.returnValue(of({ Data: { AccountNo: 'NEW', Location: null } }) as never);
+        component.addCases();
+        emitLookup(lookup);
+        expect(component.pendingCases[0].EncounterNo).toBe('KEEP');
+        expect(component.pendingCases[0].Location).toBe('');
+      });
+    });
+
+    describe('hydrateEncounterDetails', () => {
+      it('should do nothing without an encounter OID', () => {
+        component['hydrateEncounterDetails'](buildRow({ EncounterOID: 0 }));
+        expect(encounterService.getEncounter).not.toHaveBeenCalled();
+      });
+
+      it('should fall back to empty strings when the encounter lacks the fields', () => {
+        const row = buildRow({ EncounterNo: '', Location: '' });
+        encounterService.getEncounter.and.returnValue(of({ Data: {} }) as never);
+        component['hydrateEncounterDetails'](row);
+        expect(row.EncounterNo).toBe('');
+        expect(row.Location).toBe('');
+      });
+    });
+
+    describe('confirmRemoveCase / removeCase edge cases', () => {
+      it('should not remove when the modal has no content', () => {
+        const row = buildRow();
+        component.pendingCases = [row];
+        modalService.show.and.returnValue({} as never);
+        component.confirmRemoveCase(row);
+        modalService.onHidden.emit();
+        expect(row.Remove).toBeFalse();
+      });
+
+      it('should escape missing values as empty strings', () => {
+        const row = buildRow({ PatientName: undefined, Location: 'A&B "x"' });
+        modalService.show.and.returnValue({ content: {} } as never);
+        component.confirmRemoveCase(row);
+        const options = modalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
+        expect(options.initialState.message).toContain('<strong>Patient:</strong> </div>');
+        expect(options.initialState.message).toContain('A&amp;B &quot;x&quot;');
+      });
+
+      it('removeCase should still mark dirty when the row is not in the grid', () => {
+        component.pendingCases = [buildRow()];
+        component.removeCase(buildRow());
+        expect(component.pendingCases[0].Remove).toBeFalse();
+        expect(component.isDirty).toBeTrue();
+      });
+    });
+
+    describe('storage edge cases', () => {
+      it('assignDataFromStorage should fall back to defaults for missing fields', () => {
+        component.assignDataFromStorage({} as never);
+        expect(component.theForm.get('Date')?.value).toBe(moment().format('MM/DD/YYYY'));
+        expect(component.theForm.get('Reviewer')?.value).toBeNull();
+        expect(component.pendingCases).toEqual([]);
+        expect(component.patientEncDetails).toEqual([]);
+        expect(component.casesLoaded).toBeFalse();
+        expect(component.isDirty).toBeFalse();
+        expect(component.sortColumn).toBe('PatientName');
+        expect(component.sortAscending).toBeTrue();
+        expect(component.currentPage).toBe(1);
+        expect(component.selectedCase).toBeNull();
+      });
+
+      it('getDataToStore should default the filter bar when the form is missing', () => {
+        component.theForm = undefined;
+        const state = component.getDataToStore();
+        expect(state.Date).toBe('');
+        expect(state.Reviewer).toBeNull();
+      });
+
+      it('getDataToStore should default empty form values', () => {
+        component.theForm.get('Date')?.setValue(null);
+        component.theForm.get('Reviewer')?.setValue(undefined);
+        const state = component.getDataToStore();
+        expect(state.Date).toBe('');
+        expect(state.Reviewer).toBeNull();
+      });
+    });
+
+    describe('onReviewerChange edge cases', () => {
+      it('should treat a term without a name as clearing the reviewer', () => {
+        const row = buildRow();
+        component.onReviewerChange(row, {} as never);
+        expect(row.Reviewer).toBe('');
+        expect(component.isDirty).toBeTrue();
+      });
     });
   });
 });

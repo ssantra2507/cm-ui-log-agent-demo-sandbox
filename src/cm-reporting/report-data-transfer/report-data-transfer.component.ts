@@ -9,6 +9,7 @@ import { switchMap, tap, catchError, map } from 'rxjs/operators';
 import { of, EMPTY, Observable } from 'rxjs';
 import { saveAs } from 'file-saver';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -17,15 +18,32 @@ import { OpenitemsService, closePillEventData } from 'src/cm-services/app/openit
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
-import { ReportDataTransferService, PreCheckRequest, PreCheckResponse, FacilityDto, FileGetFromDiskResponse } from 'src/cm-services/reporting/report-data-transfer.service';
+import { ReportDataTransferService, PreCheckRequest, PreCheckResponse, FacilityDto } from 'src/cm-services/reporting/report-data-transfer.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
+import { AccessLog, AccessLogAction, CoreService as ApiCoreService, MidasFunctions } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { GetTabularReportRequest } from 'projects/cm-midas-api/model/getTabularReportRequest';
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
+
+/** Warning messages and dialog titles for Report Data Transfer */
+const REPORT_DATA_TRANSFER_CONSTANTS = {
+  /** Warning message for DVN (Report Tool Pack) mode */
+  DVN_WARNING_MESSAGE: '<div style="text-align: left !important;"><strong>Please note:</strong><br>Excel will warn you that the file\'s format and extension don\'t match — that\'s expected here, so click <strong>Yes</strong> to open it.<br><br>Then click <strong>"Click here to download Macro"</strong> in the workbook\'s first row to finish setup. The macro can take a few minutes to install, so leave Excel open until it completes.</div>',
+
+  /** Warning message for standard Report Data Transfer mode */
+  STANDARD_WARNING_MESSAGE: '<div style="text-align: left !important;"><strong>Please note:</strong><br>Excel will warn you that the file\'s format and extension don\'t match — that\'s expected here, so click <strong>Yes</strong> to open it.</div>',
+
+  /** Dialog title for DVN mode */
+  DVN_DIALOG_TITLE: 'Confirm Report Tool Pack Excel download',
+
+  /** Dialog title for standard mode */
+  STANDARD_DIALOG_TITLE: 'Confirm Report Data Transfer',
+};
 
 interface ReportDataTransferState extends DatavisionNavigatorState {
   formData?: unknown;
@@ -59,6 +77,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private patientService = inject(PatientService);
   private apiCoreService = inject(ApiCoreService);
   private helpService = inject(HelpService);
+  private accessLogService = inject(AccessLogService);
   private commonPropertiesService = inject(CommonPropertiesService);
 
   /** CPT copyright notice shown at the bottom of the standalone Report Tool Pack page. */
@@ -336,25 +355,77 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       return;
     }
 
-    this.isCompiling.set(true);
-    this.progress.set(0);
-    this.subSink.sink = this.performCompileFlow().subscribe();
+    const isDvn = this.route.snapshot.paramMap.get('FunctionCode') === 'DVN';
+    const warningMessage = isDvn
+      ? REPORT_DATA_TRANSFER_CONSTANTS.DVN_WARNING_MESSAGE
+      : REPORT_DATA_TRANSFER_CONSTANTS.STANDARD_WARNING_MESSAGE;
+
+    const confirmRef = this.modalService.show(
+      MessageComponent,
+      Utilities.getModalOptions<MessageComponent>(
+        {
+          title: isDvn ? REPORT_DATA_TRANSFER_CONSTANTS.DVN_DIALOG_TITLE : REPORT_DATA_TRANSFER_CONSTANTS.STANDARD_DIALOG_TITLE,
+          message: warningMessage,
+          icon: MessageIcon.warning,
+          iconDisplay: true,
+          responseButtons: [
+            {
+              text: 'Cancel',
+              value: 'Cancel',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.close,
+            },
+            {
+              text: 'Confirm',
+              value: 'Confirm',
+              buttonType: MessageButtonType.primary,
+              action: MessageAction.save,
+            },
+          ],
+        },
+        'message-dialog'
+      )
+    );
+
+    const sub = confirmRef.onHidden.subscribe(() => {
+      sub.unsubscribe();
+      if (confirmRef.content?.value === 'Confirm') {
+        this.logCompileClick();
+        this.isCompiling.set(true);
+        this.progress.set(0);
+        this.subSink.sink = this.performCompileFlow().subscribe();
+      }
+    });
   }
 
   private performCompileFlow(): Observable<unknown> {
     const request = this.buildPreCheckRequest();
+    const isDvn = this.route.snapshot.paramMap.get('FunctionCode') === 'DVN';
 
-    return of(undefined).pipe(
-      switchMap(() => this.service.preCheckReport(request)),
+    return this.service.preCheckReport(request).pipe(
       tap((result: PreCheckResponse) => this.handlePreCheckResponse(result)),
-      switchMap(() => this.service.reportDataTsfr(request)),
+      switchMap(() => isDvn ? this.service.reportDataTsfrWithRflag(request) : this.service.reportDataTsfr(request)),
       tap((result) => this.validateTsfrResponse(result)),
       switchMap((tsfResult) => this.checkReportStatus(tsfResult)),
-      switchMap((tsfResult) => this.getFileFromDisk(tsfResult)),
-      switchMap(({ fileResult, tsfResult }) => this.downloadExcelFile(fileResult, tsfResult)),
-      tap(({ blob, dataFileName }) => this.processDownloadedFile(blob, dataFileName)),
+      switchMap((tsfResult) => this.performStandardFlow(tsfResult)),
       catchError((error) => this.handleError(error))
     );
+  }
+
+  private performStandardFlow(tsfResult: unknown): Observable<unknown> {
+    return this.getFileFromDiskAsBlob(tsfResult as { Filename?: string, Name?: string }).pipe(
+      switchMap(({ blob, filename, name }) => this.downloadReport(blob, filename, name))
+    );
+  }
+
+  private downloadReport(response: Blob, dataFileName: string, name: string): Observable<unknown> {
+    const baseName = this.buildLegacyFileBaseName(name);
+    const fileName = `${baseName}.xls`;
+    saveAs(response, fileName);
+    this.progress.set(100);
+    this.isCompiling.set(false);
+    this.toastService.genericToast('Success', 'Report downloaded successfully', 'success');
+    return of(null);
   }
 
   private handlePreCheckResponse(result: PreCheckResponse): void {
@@ -377,7 +448,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     this.progress.set(40);
   }
 
-  private checkReportStatus(tsfResult: { ReportID?: number; Filename?: string }): Observable<{ ReportID?: number; Filename?: string }> {
+  private checkReportStatus(tsfResult: { ReportID?: number; Filename?: string, FilenameNoPath?: string }): Observable<{ ReportID?: number; Filename?: string, FilenameNoPath?: string }> {
     if (!tsfResult.ReportID) {
       return of(tsfResult);
     }
@@ -396,115 +467,16 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     );
   }
 
-  private getFileFromDisk(tsfResult: { Filename?: string }): Observable<{ fileResult: FileGetFromDiskResponse; tsfResult: { Filename?: string } }> {
+  private getFileFromDiskAsBlob(tsfResult: { Filename?: string, FilenameNoPath?: string }): Observable<{ blob: Blob; filename: string, name: string }> {
     if (!tsfResult.Filename) {
       throw new Error('No filename available');
     }
-    return this.service.fileGetFromDisk(tsfResult.Filename).pipe(
+    const filename = tsfResult.Filename;
+    const name = tsfResult.FilenameNoPath ;
+    return this.service.fileGetFromDiskAsBlob(filename).pipe(
       tap(() => this.progress.set(60)),
-      map((fileResult) => ({ fileResult, tsfResult }))
+      map((blob) => ({ blob, filename, name }))
     );
-  }
-
-  private downloadExcelFile(fileResult: FileGetFromDiskResponse, tsfResult: { Filename?: string }): Observable<{ blob: Blob; dataFileName: string }> {
-    return this.service.getExcelFieldInfo().pipe(
-      catchError(() => of(null)),
-      tap(() => this.progress.set(80)),
-      switchMap(() => {
-        if (fileResult.FileStream || fileResult.FileData) {
-          return this.decodeBase64ToBlob(fileResult, tsfResult);
-        }
-        const filePath = fileResult.OriginalFilename || fileResult.FilePath || fileResult.Name || tsfResult.Filename;
-        const dataFileName = fileResult.Name || tsfResult.Filename || 'Report.xls';
-        return this.service.downloadFile(filePath).pipe(
-          map((blob) => ({ blob, dataFileName }))
-        );
-      })
-    );
-  }
-
-  private decodeBase64ToBlob(fileResult: FileGetFromDiskResponse, tsfResult: { Filename?: string }): Observable<{ blob: Blob; dataFileName: string }> {
-    const base64Data = fileResult.FileStream || fileResult.FileData;
-    const binaryString = atob(base64Data);
-    const bytes = new Uint8Array(binaryString.length);
-    for (let i = 0; i < binaryString.length; i++) {
-      bytes[i] = binaryString.charCodeAt(i);
-    }
-    const blob = new Blob([bytes], { type: 'application/vnd.ms-excel' });
-    const dataFileName = fileResult.Name || tsfResult.Filename || 'Report.xls';
-    return of({ blob, dataFileName });
-  }
-
-  private processDownloadedFile(blob: Blob, dataFileName: string): void {
-    if (this.isMacroMode()) {
-      this.progress.set(90);
-      this.downloadMacroFile();
-      return;
-    }
-
-    // Convert blob to text and parse for Utilities.exportToExcelFile
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const text = e.target?.result as string;
-        const lines = text.split('\n').filter((line) => line.trim());
-        const colHeaderIndex = lines.findIndex((line) => line.includes('\t'));
-        const metaLines = colHeaderIndex > 0 ? lines.slice(0, colHeaderIndex) : [];
-        const tabBlock = colHeaderIndex >= 0 ? lines.slice(colHeaderIndex) : lines;
-
-        // Trailing lines with no tab are the footer (e.g. CPT copyright notice) that the
-        // server appends after the data rows. Split them off so we can insert a blank row
-        // between the last data row and the CPT line (legacy keeps a space there).
-        let lastTabIndex = -1;
-        for (let i = tabBlock.length - 1; i >= 0; i--) {
-          if (tabBlock[i].includes('\t')) {
-            lastTabIndex = i;
-            break;
-          }
-        }
-        const dataLines = lastTabIndex >= 0 ? tabBlock.slice(0, lastTabIndex + 1) : tabBlock;
-        const footerLines = lastTabIndex >= 0 ? tabBlock.slice(lastTabIndex + 1) : [];
-
-        // Determine column count from header line
-        const colCount = Math.max((dataLines[0] || '').split('\t').length, 7);
-        const blank = () => Object.fromEntries(Array.from({ length: colCount }, (_, i) => [`col${i}`, '']));
-        const metaRow = (line: string) => ({ col0: line.trim(), ...Object.fromEntries(Array.from({ length: colCount - 1 }, (_, i) => [`col${i + 1}`, ''])) });
-        const splitRow = (line: string) => Object.fromEntries(line.split('\t').map((c, i) => [`col${i}`, c.trim()]));
-
-        const excelData = [
-          blank(),                              // Row 1: blank at top
-          ...metaLines.map(metaRow),            // Indicator, Start/End, facility name(s) in col A only
-          blank(),                              // blank gap after last facility
-          ...dataLines.map(splitRow),           // Column headers + data rows (tab-split)
-          // Insert a blank row between the data and the CPT copyright footer (Issue 3).
-          ...(footerLines.length ? [blank(), ...footerLines.map(metaRow)] : []),
-        ];
-
-        // Legacy names the workbook (and the worksheet tab) "{login}.{TRANS…}"
-        // e.g. "sxgfamie.TRANS124588". Build the same base name here.
-        const baseName = this.buildLegacyFileBaseName(dataFileName);
-        const fileName = `${baseName}.xlsx`;
-        // Worksheet tab matches the file name; Excel caps sheet names at 31 chars.
-        const sheetName = baseName.substring(0, 31);
-
-        // forceTextFormat = true keeps every cell as TEXT so values are not altered
-        // (no "General" reformat, no dropped leading zeros) — matches legacy (Issue 2).
-        Utilities.exportToExcelFile(excelData, fileName, [], undefined, true, sheetName);
-
-        this.progress.set(100);
-        this.isCompiling.set(false);
-        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
-      } catch (error) {
-        console.error('Error processing Excel file:', error);
-        // Fallback: download blob as-is, keeping the legacy "{login}.{TRANS…}" name.
-        const fileName = `${this.buildLegacyFileBaseName(dataFileName)}.xls`;
-        saveAs(blob, fileName);
-        this.progress.set(100);
-        this.isCompiling.set(false);
-        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
-      }
-    };
-    reader.readAsText(blob);
   }
 
   /**
@@ -671,6 +643,25 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   /** Opens Help documentation for the Report Tool Pack page. */
   loadHelpDocument(): void {
     this.helpService.loadHelpDocument('Report_Tool_Pack');
+  }
+
+  /** logCompileClick - fires an Access audit-log entry each time the Compile button is clicked,
+   * matching DataVision Navigator's per-action-button audit logging. */
+  private logCompileClick(): void {
+    const compileLog: AccessLog = this.accessLogService.setAccessLogAction(
+      AccessLogAction.Access,
+      undefined,
+      GetDefaultAccessLog()
+    );
+    const patientInfo = this.patientService.getPatient()?.Info;
+    const selectedIndicator = this.reportForm.get('indicator')?.value as { OID?: number; Name?: string } | undefined;
+    compileLog.GenericID = selectedIndicator?.OID ? String(selectedIndicator.OID) : '0';
+    compileLog.EncounterOID = patientInfo?.EncounterOID || 0;
+    compileLog.PatientOID = patientInfo?.PatientOID || 0;
+    compileLog.FunctionCode = this.functionCode as MidasFunctions;
+    compileLog.ReportName = selectedIndicator?.Name || '';
+
+    this.accessLogService.addAuditLog(compileLog).subscribe();
   }
 
   /** Clears all form fields in place (both the embedded Report Data Transfer tab and the

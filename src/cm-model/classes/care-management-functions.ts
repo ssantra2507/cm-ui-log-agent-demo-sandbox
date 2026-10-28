@@ -1938,7 +1938,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.RSPRE,
       DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.SR,
@@ -2683,7 +2682,13 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [
+              MidasFunctions.URET,
+              MidasFunctions.URMDS,
+              MidasFunctions.URMDS,
+              MidasFunctions.CSA,
+              MidasFunctions.SRF,
+            ],
           },
         ],
       },
