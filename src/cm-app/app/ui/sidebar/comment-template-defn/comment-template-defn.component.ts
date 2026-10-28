@@ -80,6 +80,12 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   /** Whether "All Services" checkbox is checked (QM templates only) */
   public allServicesChecked: boolean = false;
 
+  /** Whether to show the Services/Areas validation error */
+  public showServicesError: boolean = false;
+
+  /** Whether to show the Content validation error */
+  public showContentError: boolean = false;
+
   /** Exposed so the drawer's inputs cap typing at the same limits the form validates against. */
   public readonly commentTemplateLimits = COMMENT_TEMPLATE_LIMITS;
 
@@ -132,6 +138,9 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
         this.commentTemplateFunctions = [...details.functions];
         this.allServicesChecked = details.allServices ?? false;
         this.commentTemplateForm = this.buildCommentTemplateForm(details);
+        // Reset validation error flags when opening/switching templates
+        this.showServicesError = false;
+        this.showContentError = false;
         // A fresh template is a fresh chance to be assigned a code, whatever happened on the last one.
         this.commentTemplateCodeRequested = false;
 
@@ -317,6 +326,8 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
 
   addCommentTemplatePrompt(): void {
     this.commentTemplatePromptsArray.push(this.buildCommentTemplatePrompt());
+    // Reset content error when user adds a prompt
+    this.showContentError = false;
   }
 
   removeCommentTemplatePrompt(index: number): void {
@@ -336,6 +347,8 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
     if (this.allServicesChecked) {
       this.commentTemplateFunctions = [];
     }
+    // Reset services error when user toggles "All Services"
+    this.showServicesError = false;
     this.publishCurrentStateToService();
     this.cdr.detectChanges();
   }
@@ -372,6 +385,8 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
         ...this.commentTemplateFunctions,
         ...selected.filter((fn) => fn?.OID != null && !known.has(fn.OID)),
       ];
+      // Reset services error when user adds functions
+      this.showServicesError = false;
       // AB#1749793: Publish updated state after adding functions
       this.publishCurrentStateToService();
       this.cdr.detectChanges();
@@ -385,7 +400,40 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
    * field is cleared, so Save is the one point guaranteed to run before every save.
    */
   saveCommentTemplate(): void {
-    // Check that at least one Content field has non-empty text
+    // Reset validation error flags
+    this.showServicesError = false;
+    this.showContentError = false;
+
+    // Mark all form controls as touched so validation errors will display
+    this.commentTemplateForm.markAllAsTouched();
+
+    // Check ALL validations first and set ALL error flags before showing any toast
+    let hasErrors = false;
+    let firstErrorMessage = '';
+
+    // 1. Check Template Name (form validation)
+    const nameControl = this.commentTemplateForm.get('Name');
+    if (nameControl?.invalid) {
+      hasErrors = true;
+      firstErrorMessage = 'Template name is required.';
+    }
+
+    // 2. Check Services/Areas validation (only if multi-select is enabled)
+    const requiresMultiSelect = this.commentTemplateDetails?.showMultiSelect === true;
+    const hasAllServices = this.allServicesChecked === true;
+    const hasSpecificSelections = this.commentTemplateFunctions && this.commentTemplateFunctions.length > 0;
+
+    if (requiresMultiSelect && !hasAllServices && !hasSpecificSelections) {
+      this.showServicesError = true;
+      hasErrors = true;
+      // Only set as first error message if no earlier error
+      if (!firstErrorMessage) {
+        const label = this.commentTemplateDetails?.multiSelectLabel || 'applicable area';
+        firstErrorMessage = `You must either select "All Services" or choose at least one ${label.toLowerCase()} before data can be saved.`;
+      }
+    }
+
+    // 3. Check that at least one Content field has non-empty text
     const prompts = this.getCommentTemplatePromptControls();
     const hasContent = prompts.some((prompt) => {
       const comments = ((prompt.get('Comments')?.value as string) ?? '').trim();
@@ -393,21 +441,25 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
     });
 
     if (!hasContent) {
-      this.toastService.ErrorToast('Unable to save the template', 'At least one Content text field is required.');
-      return;
+      this.showContentError = true;
+      hasErrors = true;
+      // Only set as first error message if no earlier error
+      if (!firstErrorMessage) {
+        firstErrorMessage = 'At least one Content text field is required.';
+      }
     }
 
-    if (this.commentTemplateForm.invalid) {
-      // Touching every control puts the inline message under the offending field. On its own that was not
-      // enough: the panel body scrolls, so the field at fault can sit off screen and Save then reads as a
-      // dead button that does nothing. Hence the toast and the scroll to the first offender as well.
-      this.commentTemplateForm.markAllAsTouched();
+    // 4. Check remaining form fields (Code validation, etc.)
+    if (!firstErrorMessage && this.commentTemplateForm.invalid) {
+      hasErrors = true;
+      firstErrorMessage = 'Correct the fields marked in red, then save again.';
+    }
+
+    // If ANY validation failed, show the first error in toast and stop
+    if (hasErrors) {
       this.cdr.detectChanges();
       this.revealFirstInvalidCommentTemplateField();
-      this.toastService.ErrorToast(
-        'Unable to save the template',
-        'Correct the fields marked in red, then save again.'
-      );
+      this.toastService.ErrorToast('Unable to save the template', firstErrorMessage);
       return;
     }
     const codeControl = this.commentTemplateForm.get('Code');
