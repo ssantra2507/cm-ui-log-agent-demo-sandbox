@@ -2000,9 +2000,14 @@ export class FormDefinitionComponent
             : ((this.fdList ?? []) as unknown as Array<{ type: string }>),
         nameMaxLength: this.isEsd ? 41 : 35,
         // Medical Records Definition (D-14): name only — every MRS definition is Encounter — with its own
-        // duplicate-name wording (D-17). Absent for every other code, which keeps the modal as before.
+        // duplicate-name wording (D-17) and title (AB#1788195). Absent for every other code, which keeps the
+        // modal as before.
         ...(this.isMrs
-          ? { showType: false, duplicateNameMessage: constantMedicalRecordsDefinition.duplicateEntryMsg }
+          ? {
+              showType: false,
+              duplicateNameMessage: constantMedicalRecordsDefinition.duplicateEntryMsg,
+              headerTitle: 'Medical Record Definition details',
+            }
           : {}),
       },
       'study-details-modal modal-dialog-centered'

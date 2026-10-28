@@ -167,7 +167,7 @@ describe('StudyDetailsModalComponent', () => {
   describe('header / label text', () => {
     it('uses Focus wording for a Focus definition', () => {
       component.isFocusDefinition = true;
-      expect(component.headerText).toBe('Focus Study detail');
+      expect(component.headerText).toBe('Focus Study Definition details');
       expect(component.nameLabel).toBe('Focus Study name');
       expect(component.typeLabel).toBe('Focus Study type');
     });
@@ -182,7 +182,7 @@ describe('StudyDetailsModalComponent', () => {
     it('uses Remote Data Entry wording for an RDE definition', () => {
       component.isFocusDefinition = false;
       component.isRDE = true;
-      expect(component.headerText).toBe('Remote Data Entry detail');
+      expect(component.headerText).toBe('Remote Data Entry Definition details');
       expect(component.nameLabel).toBe('Remote Data Entry name');
       expect(component.typeLabel).toBe('Remote Data Entry type');
     });
