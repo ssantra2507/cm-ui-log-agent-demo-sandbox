@@ -2283,6 +2283,7 @@ export class DocumentDefinitionEditorComponent
     renames: { oldName: string; newName: string }[],
     removedMergeNames: string[]
   ): Promise<void> {
+    const previous = this.prompts();
     try {
       for (const r of renames) {
         await this.bridge.request('rtd:renameMergeField', { oldName: r.oldName, newName: r.newName });
@@ -2302,6 +2303,24 @@ export class DocumentDefinitionEditorComponent
     const hadNoPrompts = !this.prompts().length;
     this.theData = setPromptItems(this.theData, prompts, this.tempOidFactory);
     this.markDefinitionChanged();
+    // A brand-new prompt (not carried over from a previous one by rename or left unchanged) is placed
+    // into the body right away, the same as it already appears in the Prompts rail list — otherwise it
+    // only exists in the definition until the user separately adds it to the layout, and a Save made
+    // before that step effectively drops it (it is not yet a real MERGEFIELD in the document).
+    const removedSet = new Set(removedMergeNames);
+    const survivedNames = new Set<string>();
+    previous.forEach((old) => {
+      const oldName = promptMergeName(old);
+      if (removedSet.has(oldName)) {
+        return;
+      }
+      const renamed = renames.find((r) => r.oldName === oldName);
+      survivedNames.add(renamed ? renamed.newName : oldName);
+    });
+    const newPrompts = prompts.filter((p) => !survivedNames.has(promptMergeName(p)));
+    for (const p of newPrompts) {
+      await this.insertMergeField(promptMergeName(p), false);
+    }
     // First prompt added: open the insert panel so the user does not have to click Prompts again.
     if (hadNoPrompts && this.prompts().length && this.activePanel() !== 'prompts') {
       this.togglePanel('prompts');
