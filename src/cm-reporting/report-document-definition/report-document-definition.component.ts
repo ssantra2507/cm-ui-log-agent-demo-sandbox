@@ -132,6 +132,16 @@ export class ReportDocumentDefinitionComponent
   readonly searchTerm = signal('');
   readonly typeFilter = signal<ReportDocumentFilter>('ALL');
 
+  /**
+   * What `filteredRows` actually reads. `searchTerm` updates on every keystroke (drives the box's own
+   * `[value]`, so it must stay immediate), but re-filtering several thousand rows on every keystroke is
+   * wasted work the user never sees individually — only the settled term matters. `onSearchChange` debounces
+   * writes here; Enter/search-icon (`onSearch`), Clear (`onSearchCleared`) and pill restore all flush
+   * immediately, so no explicit user action ever waits on the debounce.
+   */
+  private readonly debouncedSearchTerm = signal('');
+  private searchDebounceHandle?: ReturnType<typeof setTimeout>;
+
   /** Restored view state handed down to the grid on first render. */
   readonly restoredPage = signal(1);
   readonly restoredSortField = signal('name');
@@ -142,7 +152,7 @@ export class ReportDocumentDefinitionComponent
   private listSortOrder = 1;
 
   readonly filteredRows = computed<ReportDocumentRow[]>(() => {
-    const term = this.searchTerm().toLowerCase().trim();
+    const term = this.debouncedSearchTerm().toLowerCase().trim();
     const chip = this.typeFilter();
     return this.rows().filter((row) => {
       // Search is NAME-ONLY, deliberately: matching the Type column too would make the chip redundant and
@@ -252,6 +262,7 @@ export class ReportDocumentDefinitionComponent
       const storedData = this.getStoredData();
       if (storedData) {
         this.searchTerm.set(storedData.searchTerm ?? '');
+        this.debouncedSearchTerm.set(storedData.searchTerm ?? '');
         this.typeFilter.set(storedData.typeFilter ?? 'ALL');
         this.listPage = storedData.pageNumber || 1;
         this.listSortField = storedData.sortField || 'name';
@@ -277,6 +288,13 @@ export class ReportDocumentDefinitionComponent
           this.closePill();
         }
       });
+
+    // A pending search debounce must not fire a `set()` on a signal whose component has already gone.
+    this.destroyRef.onDestroy(() => {
+      if (this.searchDebounceHandle) {
+        clearTimeout(this.searchDebounceHandle);
+      }
+    });
   }
 
   /**
@@ -345,16 +363,35 @@ export class ReportDocumentDefinitionComponent
     }
     this.searchTerm.set(value ?? '');
     this.saveDataToSessionStorage();
+
+    // Debounced: `filteredRows` re-filters the whole in-memory set on every write to `debouncedSearchTerm`,
+    // so a keystroke-driven update here waits for a pause in typing. `onSearch`/`onSearchCleared`/restore all
+    // flush immediately, so no explicit action is ever delayed by this.
+    if (this.searchDebounceHandle) {
+      clearTimeout(this.searchDebounceHandle);
+    }
+    const settled = this.searchTerm();
+    this.searchDebounceHandle = setTimeout(() => this.debouncedSearchTerm.set(settled), 200);
   }
 
-  /** `search` already fires on Enter, and the predicate is live, so this only persists the state. */
+  /** `search` already fires on Enter, and the predicate is live, so this flushes the debounce and persists state. */
   onSearch(): void {
+    if (this.searchDebounceHandle) {
+      clearTimeout(this.searchDebounceHandle);
+      this.searchDebounceHandle = undefined;
+    }
+    this.debouncedSearchTerm.set(this.searchTerm());
     this.saveDataToSessionStorage();
   }
 
   /** `sympl-search-box` emits `clear` but NOT `search`, so the term must be reset explicitly. */
   onSearchCleared(): void {
+    if (this.searchDebounceHandle) {
+      clearTimeout(this.searchDebounceHandle);
+      this.searchDebounceHandle = undefined;
+    }
     this.searchTerm.set('');
+    this.debouncedSearchTerm.set('');
     this.saveDataToSessionStorage();
   }
 

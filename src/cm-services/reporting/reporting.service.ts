@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
-import { catchError, map, switchMap, tap } from 'rxjs/operators';
+import { catchError, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { Configuration } from 'projects/cm-midas-api/configuration';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
@@ -746,6 +746,7 @@ export class ReportingService {
   /** Resets the prime cache so the next session login re-primes from the server. */
   public resetLookupCache(): void {
     this.lookupsWerePrimed = false;
+    this.dataSourceTreeCache.clear();
   }
 
   /** Rebuild the Crystal report file lookup set — legacy re-primes after File Maintenance closes. */
@@ -1447,15 +1448,40 @@ export class ReportingService {
     );
   }
 
+  /**
+   * One `SCHEMA.TABLE`'s subtable tree, shared across every editor pill for the lifetime of the session.
+   *
+   * Both `document-definition-editor` and `report-definition-editor` clear their OWN `sourceTrees` map and
+   * re-fetch on every pill restore (deliberately — see those components' "per-pill isolation" comments, which
+   * stop a stale document's tables leaking into a different document's field tree). That per-pill map holds
+   * only KEYS the component chose to keep; the underlying tree CONTENT for a given table never differs by
+   * document (`getDataSourceTree` takes no document-specific params), so re-fetching it from the server on
+   * every pill switch is wasted latency once another pill has already paid for it this session. Caching the
+   * in-flight/completed request HERE (keyed by schema+table) lets a re-open reuse that result instead of
+   * round-tripping again, while leaving each component's own per-pill filtering untouched.
+   */
+  private readonly dataSourceTreeCache = new Map<string, Observable<ReporTrackDataSource>>();
+
   /** One saved source's full subtable tree — how legacy rebuilds the field tree on re-open (`ReporTrack.vb:4532`). */
   public getDataSourceTree(schema: string, table: string): Observable<ReporTrackDataSource> {
+    const key = `${schema ?? ''}|${table ?? ''}`.toUpperCase();
+    const cached = this.dataSourceTreeCache.get(key);
+    if (cached) {
+      return cached;
+    }
     const params = new HttpParams().set('children', 'true').set('hideInvisible', 'true');
-    return this.httpClient.get<ReporTrackDataSource>(
-      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDataSourceGet/${encodeURIComponent(
-        schema ?? ''
-      )}/${encodeURIComponent(table ?? '')}`,
-      { params }
-    );
+    const request = this.httpClient
+      .get<ReporTrackDataSource>(
+        `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDataSourceGet/${encodeURIComponent(
+          schema ?? ''
+        )}/${encodeURIComponent(table ?? '')}`,
+        { params }
+      )
+      // `resetOnError` defaults true: a failed fetch tears the replay down so the NEXT caller retries against
+      // the server instead of replaying the same failure for the rest of the session.
+      .pipe(shareReplay({ bufferSize: 1, refCount: false }));
+    this.dataSourceTreeCache.set(key, request);
+    return request;
   }
 
   /** The server's auto-links for a set of `SCHEMA.TABLE` sources (`ReporTrackAutoLinksGet`, `ServerCall.vb:162-175`). */

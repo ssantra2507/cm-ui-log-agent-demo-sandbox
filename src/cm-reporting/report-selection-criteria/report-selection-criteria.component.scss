@@ -1,5 +1,11 @@
 .selection-criteria-container {
   display: block;
+
+  // Report & Document Definition only (`isReportDocumentDefinition` in the .ts) — every other caller of this
+  // shared component keeps whatever color sympl-card-header applies by default.
+  .selection-criteria-heading-strong {
+    color: var(--alloy-alias-color-text-strong) !important;
+  }
 }
 
 // Leads the label, as the app's global `.required::before` does (cm-core/styles/controls.scss).

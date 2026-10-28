@@ -4,7 +4,7 @@
   || (isGroupReport() && (groupHasFunction() || visibleGroupItems().length > 0))
 ) {
 <div class="selection-criteria-container">
-  <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
+  <sympl-card-header size="sm" class="pb-2" [class.selection-criteria-heading-strong]="isReportDocumentDefinition()">Selection criteria</sympl-card-header>
 
   <!-- Single ReporTrack Document: function dropdown + episode picker -->
   @if (isDocumentReport() && functionList().length > 0) {
