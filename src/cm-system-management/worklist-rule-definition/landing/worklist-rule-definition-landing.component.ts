@@ -195,13 +195,18 @@ export class WorklistRuleDefinitionLandingComponent
     value: this.searchSeed(),
   }));
 
-  protected readonly paging = computed<ListingPaging>(() => ({
-    currentPage: this.currentPage(),
-    pageSize: this.pageSize(),
-    total: this.total(),
-    pageSizeOptions: WORKLIST_RULE_LIST_PAGE_SIZES,
-    showTotal: false,
-  }));
+  protected readonly paging = computed<ListingPaging | null>(() => {
+    const total = this.total();
+    return total
+      ? {
+          currentPage: this.currentPage(),
+          pageSize: this.pageSize(),
+          total,
+          pageSizeOptions: WORKLIST_RULE_LIST_PAGE_SIZES,
+          showTotal: false,
+        }
+      : null;
+  });
 
   /** Shown only for a narrowed list (a search term or a filter), never for the full list. */
   protected readonly resultCount = computed(() => {
