@@ -146,7 +146,7 @@ import { RuntimeCriteriaModalComponent } from '../report-definition-editor/compo
 import { RichEditHostComponent } from './components/rich-edit-host/rich-edit-host.component';
 import { EditorStripComponent } from './components/editor-strip/editor-strip.component';
 import { DisplayFieldsModalComponent } from './components/display-fields-modal/display-fields-modal.component';
-import { UserPromptsModalComponent } from './components/user-prompts-modal/user-prompts-modal.component';
+import { UserPromptsModalComponent, UserPromptsSaved } from './components/user-prompts-modal/user-prompts-modal.component';
 import { PromptsInsertPanelComponent } from './components/prompts-insert-panel/prompts-insert-panel.component';
 import { FormatDateTimeModalComponent } from './components/format-date-time-modal/format-date-time-modal.component';
 import { PasswordEntryModalComponent } from './components/password-entry-modal/password-entry-modal.component';
@@ -189,7 +189,6 @@ import {
   mergeableItems,
   newDocumentSkeleton,
   promptMergeName,
-  promptMergePrefix,
   promptsOf,
   setPromptItems,
 } from './services/document-items';
@@ -2257,26 +2256,35 @@ export class DocumentDefinitionEditorComponent
         {
           prompts: this.prompts(),
           readOnly: this.readOnly(),
-          findUsage: (n: number) => this.findMergeFields(promptMergePrefix(n)),
-          goTo: (hit: MergeFieldHit) => void this.bridgeCall('rtd:selectField', { name: '', subDocument: hit.subDocument, index: hit.index }),
         },
         'modal-dialog-centered dde-user-prompts-dialog'
       )
     );
     ref.content?.saved
       ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      ?.subscribe((result: { prompts: DocumentPrompt[]; renames: { oldName: string; newName: string }[] }) =>
-        void this.applyPrompts(result.prompts, result.renames)
-      );
+      ?.subscribe((result: UserPromptsSaved) => void this.applyPrompts(result.prompts, result.renames, result.removedMergeNames));
   }
 
-  private async applyPrompts(prompts: DocumentPrompt[], renames: { oldName: string; newName: string }[]): Promise<void> {
+  private async applyPrompts(
+    prompts: DocumentPrompt[],
+    renames: { oldName: string; newName: string }[],
+    removedMergeNames: string[]
+  ): Promise<void> {
     try {
       for (const r of renames) {
         await this.bridge.request('rtd:renameMergeField', { oldName: r.oldName, newName: r.newName });
       }
     } catch (error) {
       this.toastService.ErrorToast('Unable to rename the prompt fields', DocumentDefinitionEditorComponent.errorText(error));
+    }
+    // A prompt cleared here that is still placed in the body is not refused: legacy's `DeletePrompt`
+    // (`ReporTrack.vb:6562-6598`) deletes that Word field directly rather than blocking the save.
+    for (const name of removedMergeNames) {
+      try {
+        await this.bridge.request('rtd:deleteMergeField', { name });
+      } catch (error) {
+        this.toastService.ErrorToast('Unable to remove the prompt field from the document', DocumentDefinitionEditorComponent.errorText(error));
+      }
     }
     const hadNoPrompts = !this.prompts().length;
     this.theData = setPromptItems(this.theData, prompts, this.tempOidFactory);
