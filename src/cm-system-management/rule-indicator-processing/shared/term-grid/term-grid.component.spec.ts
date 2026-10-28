@@ -77,7 +77,7 @@ describe('RipTermGridComponent', () => {
     });
 
     it('controls() reflects the current rows and bumps on a push', () => {
-      // Starts empty: a non-empty rows() input would render a real cm-dictionarylocal per row on the
+      // Starts empty: a non-empty rows() input would render a real cm-dictionary per row on the
       // setUp() detectChanges() below, which this spec does not provide the deep DI for
       // (DictionaryService/AuthenticationService/etc.) — rows pushed afterwards are read only through
       // the signal, never re-rendered (OnPush, no further detectChanges() call), so they stay safe to push.

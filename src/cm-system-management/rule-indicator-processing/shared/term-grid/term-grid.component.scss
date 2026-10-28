@@ -71,3 +71,17 @@
 .invalid-row > td:first-child {
   box-shadow: none;
 }
+
+// User feedback: the term cell's `cm-dictionary` "No results found." message (dictionary.component.html;
+// `.dictionary-no-results`, `position: absolute; top: 100%`) renders below the search input, but PrimeNG's
+// own scrollable wrapper (`.p-datatable-wrapper { overflow: auto; }`) clips anything that pokes out past
+// its box — which happens whenever the message's row is the grid's last row, since the box ends right at
+// that row's bottom edge. Flipping the message to open upward only for the last row keeps it inside the
+// wrapper's own bounds instead. Scoped to this grid (not `dictionary.component`, which is shared by every
+// other `cm-dictionary` usage in the app) via `::ng-deep` under `.rip-term-grid`.
+.rip-term-grid {
+  ::ng-deep tr:last-child .dictionary-no-results {
+    top: auto;
+    bottom: 100%;
+  }
+}
