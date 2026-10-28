@@ -164,4 +164,41 @@ describe('MissingDataScanComponent', () => {
       expect(component.isScanning).toBeFalse();
     });
   });
+
+  describe('branch edge cases', () => {
+    it('should snapshot null days when there is no form yet', () => {
+      component.theForm = undefined;
+
+      expect(component.getDataToStore()).toEqual({ numberOfDays: null, scanResultMessage: '' });
+    });
+
+    it('should default missing stored values via assignDataFromStorage', () => {
+      component.theForm.get('numberOfDays').setValue(9);
+      component.scanResultMessage = 'old';
+
+      component.assignDataFromStorage({} as never);
+
+      expect(component.theForm.get('numberOfDays').value).toBeNull();
+      expect(component.scanResultMessage).toBe('');
+    });
+
+    it('should show nothing when the API response is null', () => {
+      hcmService.hCMMissingDataScanSet.and.returnValue(of(null) as never);
+      component.theForm.get('numberOfDays').setValue(4);
+
+      component.runScan();
+
+      expect(component.scanResultMessage).toBe('');
+      expect(component.isScanning).toBeFalse();
+    });
+
+    it('should use a generic error message when the error has no message', () => {
+      hcmService.hCMMissingDataScanSet.and.returnValue(throwError(() => null) as never);
+      component.theForm.get('numberOfDays').setValue(4);
+
+      component.runScan();
+
+      expect(toastService.ErrorToast).toHaveBeenCalledWith('Scan failed', 'An error occurred');
+    });
+  });
 });

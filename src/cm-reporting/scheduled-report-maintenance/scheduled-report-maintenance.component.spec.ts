@@ -9,6 +9,9 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduledReportMaintenanceComponent, ScheduledReportMaintenancePillState } from './scheduled-report-maintenance.component';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
+import { EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 describe('ScheduledReportMaintenanceComponent', () => {
   let component: ScheduledReportMaintenanceComponent;
@@ -17,6 +20,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
   let mockRouter: jasmine.SpyObj<Router>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockHelpService: jasmine.SpyObj<HelpService>;
+  let mockScheduledReportService: jasmine.SpyObj<ScheduledReportService>;
 
   const mockScheduledReportsState: ScheduledReportsState = {
     formValues: {
@@ -60,6 +64,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
     mockRouter = jasmine.createSpyObj('Router', ['navigate']);
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
+    mockScheduledReportService = jasmine.createSpyObj('ScheduledReportService', ['releaseLock']);
 
     await TestBed.configureTestingModule({
       imports: [ScheduledReportMaintenanceComponent],
@@ -69,6 +74,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
         { provide: BsModalService, useValue: mockModalService },
         { provide: Router, useValue: mockRouter },
         { provide: HelpService, useValue: mockHelpService },
+        { provide: ScheduledReportService, useValue: mockScheduledReportService },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { params: { FunctionCode: 'RSMAI' } } },
@@ -310,6 +316,103 @@ describe('ScheduledReportMaintenanceComponent', () => {
       fixture.detectChanges();
       component.loadHelpDocument();
       expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Scheduled_Report_Maintenance');
+    });
+  });
+
+  // ─── edit sidebar state management ───────────────────────────────────────
+
+  const mockEditSidebarData: EditScheduleData = {
+    report: {
+      oid: '1001',
+      reportName: 'TEST_REPORT',
+      userReportName: 'Test Report',
+      recurrencePatternOID: '6837',
+      scheduledStart: new Date('2026-07-25T05:01:00'),
+      processingStarted: null,
+      compiledServerDate: null,
+      compiledLocalDate: null,
+      recipientName: 'Dinesh,V',
+      recipientOID: '1603',
+      reportType: 'IndGraph',
+      reportStyle: 9,
+      compress: false,
+      lockID: 42,
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      items: [{ oid: '1001', recipientName: 'Dinesh,V' }],
+    },
+    editMode: 'all-future' as RecurrenceScopeMode,
+    recurrenceData: null,
+    recipientList: [],
+    selectedOids: ['1001'],
+  };
+
+  describe('onEditReport', () => {
+    it('should set editSidebarData and show the edit sidebar', () => {
+      fixture.detectChanges();
+      component.onEditReport({
+        report: mockEditSidebarData.report,
+        editMode: 'all-future' as RecurrenceScopeMode,
+        recurrenceData: null,
+        recipientList: [],
+        selectedOids: ['1001'],
+      });
+
+      expect(component.editSidebarData()).toEqual(mockEditSidebarData);
+      expect(component.showEditSidebar()).toBe(true);
+    });
+  });
+
+  describe('closeEditSidebar', () => {
+    it('should hide sidebar and clear editSidebarData', () => {
+      fixture.detectChanges();
+      component.showEditSidebar.set(true);
+      component.editSidebarData.set(mockEditSidebarData);
+
+      component.closeEditSidebar();
+
+      expect(component.showEditSidebar()).toBe(false);
+      expect(component.editSidebarData()).toBeNull();
+    });
+
+    it('should call releaseLock with the lockID from editSidebarData', () => {
+      fixture.detectChanges();
+      component.editSidebarData.set(mockEditSidebarData); // report.lockID = 42
+
+      component.closeEditSidebar();
+
+      expect(mockScheduledReportService.releaseLock).toHaveBeenCalledWith(42);
+    });
+
+    it('should call releaseLock with 0 when editSidebarData is null', () => {
+      fixture.detectChanges();
+      component.editSidebarData.set(null);
+
+      component.closeEditSidebar();
+
+      expect(mockScheduledReportService.releaseLock).toHaveBeenCalledWith(0);
+    });
+  });
+
+  describe('onEditSaved', () => {
+    it('should call scheduledReportTab.reloadAfterEdit when edit is saved', () => {
+      fixture.detectChanges();
+      const mockTab = jasmine.createSpyObj('ScheduledReportTabComponent', ['reloadAfterEdit']);
+      // Inject the mock tab via ViewChild reference
+      (component as unknown as { scheduledReportTab: unknown }).scheduledReportTab = mockTab;
+
+      component.onEditSaved();
+
+      expect(mockTab.reloadAfterEdit).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not throw when scheduledReportTab is undefined', () => {
+      fixture.detectChanges();
+      (component as unknown as { scheduledReportTab: unknown }).scheduledReportTab = undefined;
+
+      expect(() => component.onEditSaved()).not.toThrow();
     });
   });
 });

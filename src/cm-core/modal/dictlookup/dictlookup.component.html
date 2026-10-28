@@ -5,7 +5,9 @@
         @if (fieldLabelText && (lookuptitle || title)) {
         <div class="col px-0">
           <div class="modal-title">{{ fieldLabelText }}</div>
+          @if (!hideSubtitle) {
           <div class="modal-subtitle">{{ lookuptitle ? lookuptitle : title }} Dictionary</div>
+          }
         </div>
         }
       </div>

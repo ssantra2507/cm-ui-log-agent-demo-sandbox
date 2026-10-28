@@ -94,4 +94,10 @@ describe('TextTabComponent', () => {
       expect(component.definitionGridData).toBe(mockFormGroup);
     });
   });
+
+  describe('disable input', () => {
+    it('should default to editable', () => {
+      expect(component.disable).toBeFalse();
+    });
+  });
 });

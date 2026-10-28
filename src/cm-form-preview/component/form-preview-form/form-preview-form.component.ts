@@ -31,6 +31,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CoreService, LockingService } from 'src/cm-services/public-api';
@@ -168,6 +169,7 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
   private readonly customValidators = inject(CMValidators);
   private readonly helpService = inject(HelpService);
   private readonly rulesService = inject(RulesService);
+  private readonly fieldRulesService = inject(FieldRulesService);
   private readonly toastService = inject(ToastNotificationService);
   private readonly datePipe = inject(DatePipe);
   private readonly cdRef = inject(ChangeDetectorRef);
@@ -232,6 +234,7 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
     this.formSaved = false;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setclikedsaveformStatus(false);
+    this.resetFieldRulesIcon();
 
     // Announce dirtiness from the header form (date / focus ID).
     this.watchHeaderDirty();
@@ -293,11 +296,16 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
     // preview would open already showing validation errors the user never triggered.
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setclikedsaveformStatus(false);
+    this.resetFieldRulesIcon();
     this.watchHeaderDirty();
     this.cdRef.markForCheck();
     if (this.formOID) {
       this.loadBasicInfo();
     }
+  }
+
+  private resetFieldRulesIcon(): void {
+    this.fieldRulesService.setHasRules(false);
   }
 
   /** returns Form Type based on Form Data Origin

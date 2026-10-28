@@ -7,4 +7,5 @@ export const CategoricalTabTestIds = {
   displayValue: 'categorical-tab-display-value',
   symplQuickMenu: 'categorical-tab-sympl-quick-menu',
   addRowBtn: 'categorical-tab-add-row-btn',
+  dragHandle: 'categorical-tab-drag-handle',
 } as const;

@@ -1,6 +1,7 @@
 import { OpenitemsService, LockingService, AuthenticationService, EncounterService, NeonatalService } from 'src/cm-services/public-api';
 import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
+import { take } from 'rxjs/operators';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
@@ -372,12 +373,12 @@ export class Navigation {
               ]);
               return;
             }
-            this.obstetricsLockCheckAndNavigate(routeparams);
+            this.obstetricsLockCheckAndNavigate(routeparams, FMDictNo);
           },
-          () => this.obstetricsLockCheckAndNavigate(routeparams)
+          () => this.obstetricsLockCheckAndNavigate(routeparams, FMDictNo)
         );
       } else {
-        this.obstetricsLockCheckAndNavigate(routeparams);
+        this.obstetricsLockCheckAndNavigate(routeparams, FMDictNo);
       }
     } else if (globref === 'MIDNEO') {
       // Neonatal mother eligibility gate (legacy Neonatal.vb NeonatalEncounterInOB / IsBabyAMother).
@@ -437,24 +438,28 @@ export class Navigation {
       // criticalCareLockCheck resolves it from BOTH OIDs server-side (mirrors the MIDBB arm above; unlike
       // Blood Bank it needs the episode too, because CriticalCareGet is episode-keyed). On 'Locked' the
       // Cancel / Open-as-Read-Only modal fires before navigation, and 'oaro' re-navigates CE->CI.
-      // A new episode (episodeOID 0) resolves OID 0 server-side and reports 'Not Locked'.
-      this.lockingService.criticalCareLockCheck(this.encounterOID, this.episodeOID ?? 0).subscribe({
-        next: (lockStatus) => {
-          if (lockStatus.Result === 'Not Locked') {
+      // A new episode (episodeOID 0) resolves OID 0 server-side and reports 'Not Locked' WITHOUT looking at
+      // the User Fields Definition lock, so check that first (mirrors obstetricsLockCheckAndNavigate) —
+      // otherwise the refusal only surfaces after navigation, from the component's load-time gate.
+      this.userFieldsDefinitionLockCheck('MIDCC', this.encounterOID, FMDictNo, () => {
+        this.lockingService.criticalCareLockCheck(this.encounterOID, this.episodeOID ?? 0).subscribe({
+          next: (lockStatus) => {
+            if (lockStatus.Result === 'Not Locked') {
+              this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+              this.close();
+            } else if (lockStatus.Result === 'Locked') {
+              this.showRecordIsLockedMessage(lockStatus);
+            } else {
+              this.showFormIsLockedMessage(lockStatus);
+            }
+          },
+          // Lock-check call failed (network/server error) — fall through to navigation rather than leaving
+          // the modal stuck with no feedback, matching the MIDBB/MIDOB/MIDNEO fallback behavior.
+          error: () => {
             this.router.navigate(routeparams, { state: { navParams: this.navParams } });
             this.close();
-          } else if (lockStatus.Result === 'Locked') {
-            this.showRecordIsLockedMessage(lockStatus);
-          } else {
-            this.showFormIsLockedMessage(lockStatus);
-          }
-        },
-        // Lock-check call failed (network/server error) — fall through to navigation rather than leaving
-        // the modal stuck with no feedback, matching the MIDBB/MIDOB/MIDNEO fallback behavior.
-        error: () => {
-          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
-          this.close();
-        },
+          },
+        });
       });
     } else if (this.functioncode === MidasFunctions.MICE) {
       // Microbiology record-lock gate: the MICE lock is keyed on the micro result OID (episodeOID),
@@ -464,8 +469,11 @@ export class Navigation {
       // Use explicit 'MIDMICR' constant rather than globref to prevent silent breakage if GlobalReference
       // array order changes (MIDMICR is the lock global, MIDMICRE is the extended fields global).
       if (!this.episodeOID || this.episodeOID === 0) {
-        this.router.navigate(routeparams, { state: { navParams: this.navParams } });
-        this.close();
+        // New record has no record lock, but the User Fields Definition lock still applies.
+        this.userFieldsDefinitionLockCheck('MIDMICR', this.encounterOID, FMDictNo, () => {
+          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+          this.close();
+        });
       } else {
         this.lockingService.lockCheck('MIDMICR', this.episodeOID, null, FMDictNo).subscribe({
           next: (lockStatus) => {
@@ -546,16 +554,37 @@ export class Navigation {
    * eligibility gate resolves. Behavior is unchanged from the original inline block.
    * @param routeparams the router navigation parameters resolved by renavigate()
    */
-  private obstetricsLockCheckAndNavigate(routeparams: (string | number)[]): void {
-    this.lockingService.obstetricsLockCheck(this.encounterOID).subscribe((lockStatus) => {
-      if (lockStatus.Result === 'Not Locked') {
-        this.router.navigate(routeparams, { state: { navParams: this.navParams } });
-        this.close();
-      } else if (lockStatus.Result === 'Locked') {
-        this.showRecordIsLockedMessage(lockStatus);
-      } else {
-        this.showFormIsLockedMessage(lockStatus);
-      }
+  private obstetricsLockCheckAndNavigate(routeparams: (string | number)[], FMDictNo?: number): void {
+    // obstetricsLockCheck cannot see the User Fields Definition lock, so check it first.
+    this.userFieldsDefinitionLockCheck('MIDOB', this.encounterOID, FMDictNo, () => {
+      this.lockingService.obstetricsLockCheck(this.encounterOID).subscribe((lockStatus) => {
+        if (lockStatus.Result === 'Not Locked') {
+          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+          this.close();
+        } else if (lockStatus.Result === 'Locked') {
+          this.showRecordIsLockedMessage(lockStatus);
+        } else {
+          this.showFormIsLockedMessage(lockStatus);
+        }
+      });
+    });
+  }
+
+  /** userFieldsDefinitionLockCheck - shows "Form is Locked" if the module's User Fields Definition is being modified, else runs `proceed` (also on error). */
+  private userFieldsDefinitionLockCheck(globref: string, oid: number, FMDictNo: number, proceed: () => void): void {
+    if (!FMDictNo) {
+      proceed();
+      return;
+    }
+    this.lockingService.lockCheck(globref, oid, null, FMDictNo).subscribe({
+      next: (lockStatus) => {
+        if (lockStatus.Result === 'Not Locked' || lockStatus.Result === 'Locked') {
+          proceed();
+        } else {
+          this.showFormIsLockedMessage(lockStatus);
+        }
+      },
+      error: () => proceed(),
     });
   }
 
@@ -600,6 +629,16 @@ export class Navigation {
    * @param lockStatus is the lock status of the resource
    */
   showFormIsLockedMessage(lockStatus: UIUXLockStatus) {
+    if (LockingService.isUserFieldsDefinitionLock(lockStatus.Result)) {
+      // The module's User Fields Definition is open: the module can't be entered at all, read-only included.
+      this.openMessage('Midas', lockStatus.Result + ' Data cannot be entered at this time.', MessageIcon.warning, [
+        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
+      // Nothing can be opened, so dismissing the message also closes the modal navigation came from (e.g. Patient Explorer).
+      // Listens on this message's own ref, not the global modalService.onHidden, so other modals can't trigger it.
+      this.messageRef?.onHidden?.pipe(take(1)).subscribe(() => this.close());
+      return;
+    }
     this.openMessage('Form is Locked', lockStatus.Result, MessageIcon.warning, [
       { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
       { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },

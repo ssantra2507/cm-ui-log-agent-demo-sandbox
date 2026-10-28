@@ -1,20 +1,24 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { BehaviorSubject, Observable, Subject, of } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, config as rxjsConfig, of, throwError } from 'rxjs';
 
 import { FieldsTabV2Component } from './fields-tab-v2.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { FieldNameMaxLengthPipe } from 'src/cm-core/pipes/field-name-max-length.pipe';
 import { PROBLEMS_FOUND_TOAST_TITLE } from 'src/cm-core/classes/grid-messages';
-import { DEFAULT_FOCUS_DICTIONARY, DICTIONARY_BACKED_RESPONSE_TYPES } from 'src/cm-core/classes/constant';
+import { DEFAULT_FOCUS_DICTIONARY, DICTIONARY_BACKED_RESPONSE_TYPES, warningMessages } from 'src/cm-core/classes/constant';
+import { validationMessage } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { RulesTabService, escapeRuleMessageHtml } from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /**
@@ -29,6 +33,17 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
  * The grid itself is not instantiated (CUSTOM_ELEMENTS_SCHEMA), so these exercise the component's
  * event handlers exactly as DevExtreme would call them.
  */
+/**
+ * What `FieldTabService.layoutDefaultFor` returns once the server table (`GetUserFormDefnLayoutDefaults`) has
+ * loaded: a size the type does not take comes back blank. Types not listed have no default (as before load).
+ */
+const LAYOUT_DEFAULTS: Record<string, { FieldWidth: string; FieldHeight: string }> = {
+  TEXT: { FieldWidth: '210', FieldHeight: '' },
+  TAB: { FieldWidth: '', FieldHeight: '150' },
+  SPACE: { FieldWidth: '50', FieldHeight: '25' },
+  LABEL: { FieldWidth: '', FieldHeight: '' },
+};
+
 describe('FieldsTabV2Component', () => {
   let component: FieldsTabV2Component;
   let fixture: ComponentFixture<FieldsTabV2Component>;
@@ -36,6 +51,7 @@ describe('FieldsTabV2Component', () => {
   let addtopRow: Subject<void>;
   let addbottomRow: Subject<void>;
   let addaboveSelectedRow: Subject<void>;
+  let addbelowSelectedRow: Subject<void>;
   let tabvalid: BehaviorSubject<boolean>;
   /**
    * `CommonPropertiesService.inlineError` — how `cm-comment` reports the errors it is *showing* on every
@@ -65,6 +81,9 @@ describe('FieldsTabV2Component', () => {
     ResponseType?: string;
     MemberOf?: string;
     MidicDictionary?: unknown;
+    FieldWidth?: string;
+    FieldHeight?: string;
+    CriteriaCode?: string;
   }
 
   const realRow = (values: RowSeed = {}): FormGroup =>
@@ -74,6 +93,7 @@ describe('FieldsTabV2Component', () => {
       Mandatory: new FormControl(values.Mandatory ?? false),
       Edited: new FormControl(false),
       FieldID: new FormControl(values.FieldID ?? 1),
+      CriteriaCode: new FormControl(values.CriteriaCode ?? ''),
       SystemField: new FormControl(values.SystemField ?? false),
       isCustomize: new FormControl(false),
       LocationToStore: new FormControl(''),
@@ -93,6 +113,8 @@ describe('FieldsTabV2Component', () => {
       // field-tab.service.spec.ts, which has the real service rather than this stub.
       MidicDictionary: new FormControl(values.MidicDictionary ?? ''),
       DictTermsToUse: new FormControl(null),
+      FieldWidth: new FormControl(values.FieldWidth ?? ''),
+      FieldHeight: new FormControl(values.FieldHeight ?? ''),
     });
 
   /** Push seeded rows and bring `rows` / the Member Of cache in step, as a real mutation would. */
@@ -113,12 +135,13 @@ describe('FieldsTabV2Component', () => {
     addtopRow = new Subject<void>();
     addbottomRow = new Subject<void>();
     addaboveSelectedRow = new Subject<void>();
+    addbelowSelectedRow = new Subject<void>();
     tabvalid = new BehaviorSubject<boolean>(false);
     inlineError = new BehaviorSubject<boolean>(false);
 
     await TestBed.configureTestingModule({
       declarations: [FieldsTabV2Component],
-      imports: [ReactiveFormsModule],
+      imports: [ReactiveFormsModule, FieldNameMaxLengthPipe],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       providers: [
         { provide: BsModalService, useValue: modalService },
@@ -132,6 +155,12 @@ describe('FieldsTabV2Component', () => {
           useValue: {
             populateFieldTable: (rowData: RowSeed) => realRow(rowData ?? {}),
             isRDEForm: () => false,
+            // Task 11.11: every row is a user field unless a test says otherwise.
+            rdeFieldKind: () => 'userField',
+            // No DB key and no L-F7 lock unless a test says otherwise; the real rules live in field-tab.service.spec.ts.
+            rdeDbFieldKey: () => '',
+            eventDateNameLockForRDE: () => false,
+            workId: undefined,
             modalServiceResposeCheck: () => true,
             fieldDisableCheck: () => false,
             checkRDEDBFormFields: () => false,
@@ -148,6 +177,8 @@ describe('FieldsTabV2Component', () => {
                   data?.get('MemberOf')?.get('Name')?.value === selectedField?.get('Criteria')?.value
               ),
             isResponseTypeDisabled: () => false,
+            loadLayoutDefaults: jasmine.createSpy('loadLayoutDefaults'),
+            layoutDefaultFor: (type: string) => LAYOUT_DEFAULTS[String(type ?? '').toUpperCase()],
             fieldFacilityCheckForRDE: () => false,
             // Mirrors the real service: the FOCUS-SUBCRITERIA default for a dictionary-backed row that
             // names no dictionary of its own, and a no-op everywhere else. The component calls this from
@@ -170,6 +201,8 @@ describe('FieldsTabV2Component', () => {
               }
               return true;
             },
+            // Covered in field-tab.service.spec; the hydration paths only need it to exist.
+            normalizeCommentLineEndings: jasmine.createSpy('normalizeCommentLineEndings'),
             // Panel-only validity: the real service clones the row through populateFieldTable and drops
             // `Criteria`, so the customize panel's own fields are all that is left. The seeded clone
             // carries no validators, i.e. "panel valid" — tests that need a blocked panel reassign this.
@@ -201,12 +234,25 @@ describe('FieldsTabV2Component', () => {
             addtopRow$: addtopRow.asObservable(),
             addbottomRow$: addbottomRow.asObservable(),
             addaboveSelectedRow$: addaboveSelectedRow.asObservable(),
+            addbelowSelectedRow$: addbelowSelectedRow.asObservable(),
             // Reads the definition chosen in the "Copy fields from" lookup; tests that care override it.
             getRdeUserFormData: () => of({ Criteria: [] }),
+            // R-6's rule-usage message; tests that care spy on it.
+            userResponseModal: () => of(true),
           },
         },
         { provide: CommonPropertiesService, useValue: { inlineError } },
-        { provide: RdeService, useValue: { getRDEFormTypeMandatoryFields: () => [] } },
+        {
+          provide: RdeService,
+          useValue: {
+            getRDEFormTypeMandatoryFields: () => [],
+            // Task 11.11: the RDE grids / required list the tab resolves under an RDE code.
+            getRDEFOrmMandatoryFields: () => of({ Fields: [] }),
+            getRdeGrids: () => of({}),
+            unloadDatabaseField: () => of(true),
+            getDatabaseFields: () => of({ Criteria: [] }),
+          },
+        },
         { provide: NgxSpinnerService, useValue: jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']) },
       ],
     }).compileComponents();
@@ -218,6 +264,9 @@ describe('FieldsTabV2Component', () => {
     // ngOnInit hydrates from IndexedDB; every test drives the FormArray directly instead, so the
     // store read is neutralised rather than mocked out per test.
     spyOn(component, 'getFieldsData').and.stub();
+    // The deferred grid remeasure touches the DevExtreme instance, which most suites mock only in part, so
+    // a timer that outlives its test would throw. Its own describe restores the real implementation.
+    spyOn(component, 'repaintGrid').and.stub();
   });
 
   it('should create', () => {
@@ -250,7 +299,7 @@ describe('FieldsTabV2Component', () => {
     });
 
     it('assigns a non-colliding FieldID to each new row', () => {
-      seedRows({ FieldID: 7 });
+      seedRows({ Criteria: 'A', FieldID: 7 });
       component.addRow();
       expect(component.fieldsTab.at(1).get('FieldID')?.value).toBe(8);
     });
@@ -309,6 +358,56 @@ describe('FieldsTabV2Component', () => {
       expect(component.rows().length).toBe(1);
       expect(component.rows()[0].get('Criteria')?.value).toBe('A');
     });
+  });
+
+  /**
+   * AB#1767922: the grid can measure 0px inside a not-yet-laid-out `sympl-tab` panel and then render no
+   * rows until something forces a remeasure, so the tab asks for one itself.
+   */
+  describe('repaintGrid', () => {
+    beforeEach(() => (component.repaintGrid as jasmine.Spy).and.callThrough());
+
+    it('remeasures the grid on the next tick, not synchronously', fakeAsync(() => {
+      const instance = { updateDimensions: jasmine.createSpy('updateDimensions') };
+      component['grid'] = { instance } as never;
+
+      component.repaintGrid();
+      expect(instance.updateDimensions).not.toHaveBeenCalled();
+
+      tick();
+      expect(instance.updateDimensions).toHaveBeenCalledTimes(1);
+    }));
+
+    it('collapses back-to-back requests into one remeasure', fakeAsync(() => {
+      const instance = { updateDimensions: jasmine.createSpy('updateDimensions') };
+      component['grid'] = { instance } as never;
+
+      component.repaintGrid();
+      component.repaintGrid();
+      tick();
+
+      expect(instance.updateDimensions).toHaveBeenCalledTimes(1);
+    }));
+
+    it('does nothing when the grid is not rendered yet', fakeAsync(() => {
+      component['grid'] = undefined as never;
+
+      expect(() => {
+        component.repaintGrid();
+        tick();
+      }).not.toThrow();
+    }));
+
+    it('never fires after the component is destroyed', fakeAsync(() => {
+      const instance = { updateDimensions: jasmine.createSpy('updateDimensions') };
+      component['grid'] = { instance } as never;
+
+      component.repaintGrid();
+      fixture.destroy();
+      tick();
+
+      expect(instance.updateDimensions).not.toHaveBeenCalled();
+    }));
   });
 
   describe('empty state', () => {
@@ -399,6 +498,60 @@ describe('FieldsTabV2Component', () => {
       expect(component.hasNoFields()).toBeFalse();
     });
 
+    // The source definition's codes (HT01, TX01…) mean nothing here and can clash with this one's own; legacy
+    // copies on the server (`UserFormDefnCopy`), which allocates fresh ones.
+    it('clears each copied field’s response code and saved flag', () => {
+      spyOn(TestBed.inject(FieldTabService), 'populateFieldTable').and.callFake(((seed: RowSeed) => {
+        const row = realRow(seed ?? {});
+        row.addControl('Saved', new FormControl(''));
+        return row;
+      }) as never);
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        of({
+          Criteria: [
+            { Criteria: 'Source HTML', FieldID: 11, CriteriaCode: 'HT01', Saved: true },
+            { Criteria: 'Source Text', FieldID: 12, CriteriaCode: 'TX01', Saved: true },
+          ],
+        }) as never,
+      );
+      lookupReturning([{ OID: 42 }]);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      expect(component.fieldsTab.getRawValue().map((row) => row.CriteriaCode)).toEqual(['', '']);
+      expect(component.fieldsTab.getRawValue().map((row) => row.Saved)).toEqual(['', '']);
+    });
+
+    it('copies the chosen definition’s rules into the Rules tab, re-pointed at the copied fields', () => {
+      const rulesTab = new FormArray<FormGroup>([]);
+      component.theForm.addControl('rulesTab', rulesTab);
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        of({
+          Criteria: [{ Criteria: 'Source A', FieldID: 11 }],
+          Rules: [
+            {
+              Name: 'Copied rule',
+              RootCondition: { Conditions: [{ FieldID: 11, FieldTerm: { OID: 11, Name: 'Source A' } }] },
+              Actions: [{ FieldIDs: [{ OID: 11, Name: 'Source A' }] }],
+            },
+          ],
+        }) as never,
+      );
+      lookupReturning([{ OID: 42 }]);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      const newFieldId = component.fieldsTab.at(0).get('FieldID')?.value;
+      expect(newFieldId).not.toBe(11);
+      expect(rulesTab.length).toBe(1);
+      const rule = rulesTab.at(0).getRawValue();
+      expect(rule.Name).toBe('Copied rule');
+      expect(rule.RootCondition.Conditions[0].FieldID).toBe(newFieldId);
+      expect(rule.Actions[0].FieldIDs[0].OID).toBe(newFieldId);
+    });
+
     it('repoints a copied member at its copied container, not at the source FieldID', () => {
       // MemberOf.OID holds the container's FieldID, and reissuing the IDs would otherwise leave it
       // pointing into the definition that was copied from.
@@ -441,6 +594,18 @@ describe('FieldsTabV2Component', () => {
       onHide.next();
 
       expect(formDefinitionService.getRdeUserFormData).toHaveBeenCalledWith(42, true);
+    });
+
+    // The overlay is raised only once there is a request to hide it again.
+    it('raises no overlay when the definition read cannot be made', () => {
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(undefined as never);
+      lookupReturning([{ OID: 42 }]);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      expect(TestBed.inject(NgxSpinnerService).show).not.toHaveBeenCalled();
+      expect(component.fieldsTab.length).toBe(0);
     });
   });
 
@@ -511,6 +676,63 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['A', 'B', 'D', 'C']);
     });
 
+    /**
+     * AB#1785567. A long drag auto-scrolls the grid, so the window at drop time is not the window the
+     * drag started in. `toIndex` is relative to the drop-time window, but `fromIndex` is still the
+     * drag-start index — so the dragged row has to come from `itemData`, not `visible[fromIndex]`.
+     */
+    describe('after the drag has scrolled the rendered window (AB#1785567)', () => {
+      const seedSix = () =>
+        seedRows(
+          { Criteria: 'A', FieldID: 1 },
+          { Criteria: 'B', FieldID: 2 },
+          { Criteria: 'C', FieldID: 3 },
+          { Criteria: 'D', FieldID: 4 },
+          { Criteria: 'E', FieldID: 5 },
+          { Criteria: 'F', FieldID: 6 },
+        );
+
+      it('moves the dragged row, not whatever now sits at its drag-start index', () => {
+        const rows = seedSix();
+        // Drag began on F at index 2 of the window [D, E, F]; the drag scrolled up to [A, B, C].
+        visibleRows(rows.slice(0, 3));
+        component.onReorder({ fromIndex: 2, toIndex: 0, itemData: rows[5] });
+        // Pre-fix, `visible[2]` was C, so C moved to the top and F stayed put.
+        expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['F', 'A', 'B', 'C', 'D', 'E']);
+        expect(component['selectedRow']()).toBe(rows[5]);
+      });
+
+      it('still drops when the drag-start index is outside the drop-time window', () => {
+        const rows = seedSix();
+        // Drag began on F at index 5 of a taller window; the drop-time window holds only A and B.
+        visibleRows(rows.slice(0, 2));
+        component.onReorder({ fromIndex: 5, toIndex: 0, itemData: rows[5] });
+        // Pre-fix, `visible[5]` was undefined and the drop was silently refused.
+        expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['F', 'A', 'B', 'C', 'D', 'E']);
+      });
+
+      it('takes the drag direction from array positions, not from indexes in two different windows', () => {
+        const rows = seedSix();
+        // Upward drag of F onto D, but the raw indexes (fromIndex 1 < toIndex 3) read as downward.
+        visibleRows(rows.slice(0, 4));
+        component.onReorder({ fromIndex: 1, toIndex: 3, itemData: rows[5] });
+        // F takes D's slot; pre-fix it landed one row too low, after D.
+        expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['A', 'B', 'C', 'F', 'D', 'E']);
+      });
+
+      it('treats a drop onto the dragged row itself as a no-op', () => {
+        const rows = seedSix();
+        visibleRows(rows.slice(3));
+        const before = [...component.fieldsTab.controls];
+        component.onReorder({ fromIndex: 0, toIndex: 0, itemData: rows[3] });
+        // Same control instances in the same order — D was neither removed nor re-inserted. (Not asserted
+        // via `dirty`: `seedRows` already leaves the array dirty.) Pre-fix, D was appended to the end.
+        expect(component.fieldsTab.length).toBe(before.length);
+        before.forEach((control, i) => expect(component.fieldsTab.at(i)).toBe(control));
+        expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+      });
+    });
+
     it('treats a drop onto an expanded row detail row as a drop onto that row', () => {
       const rows = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 }, { Criteria: 'C', FieldID: 3 });
       // B is expanded, so its detail row takes visible index 2 and C is pushed to 3.
@@ -573,6 +795,38 @@ describe('FieldsTabV2Component', () => {
   });
 
   describe('duplicate row', () => {
+    /**
+     * Legacy paste (`UserFormDefinition.vb:20180-20194`) clears the response code, saved flag and
+     * LocationToStore so the server allocates a new code (`mmUserFormDefn2.MAC:724`, only when blank). A copy
+     * that kept its source's `HT01` shared it, and the server stores per-field text under the code, so the two
+     * HTML CODE fields overwrote each other's HTML on save.
+     */
+    it('clears the response code so the server allocates the copy its own', () => {
+      const [source] = seedRows({ Criteria: 'html bug', FieldID: 57, ResponseType: 'HTML CODE', CriteriaCode: 'HT01' });
+
+      component.duplicateRow(0);
+
+      expect(component.fieldsTab.at(1).get('CriteriaCode')?.value).toBe('');
+      expect(source.get('CriteriaCode')?.value).toBe('HT01');
+    });
+
+    it('marks the copy unsaved outside RDE too, as legacy paste does', () => {
+      // The real row carries `Saved`; the stub only adds it where a test needs it.
+      spyOn(TestBed.inject(FieldTabService), 'populateFieldTable').and.callFake(((seed: RowSeed) => {
+        const row = realRow(seed ?? {});
+        row.addControl('Saved', new FormControl(''));
+        return row;
+      }) as never);
+      const [source] = seedRows({ Criteria: 'html bug', FieldID: 57 });
+      source.addControl('Saved', new FormControl(true));
+
+      component.duplicateRow(0);
+
+      expect(component.fieldsTab.at(1).get('Saved')?.value).toBe('');
+      expect(source.get('Saved')?.value).toBeTrue();
+      expect(component.hasUnsavedRows()).toBeTrue();
+    });
+
     it('inserts the copy directly beneath the source with a fresh FieldID', () => {
       seedRows({ Criteria: 'Alpha', FieldID: 3 }, { Criteria: 'Beta', FieldID: 4 });
       component.duplicateRow(0);
@@ -659,13 +913,18 @@ describe('FieldsTabV2Component', () => {
       expect(component.selectedIndex).toBe(0);
     });
 
-    it('still clones a valid row after an invalid one has been refused', () => {
+    it('refuses to clone any row while another is invalid, and clones again once it is fixed', () => {
       const [first, second] = seedRows({ Criteria: '', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
       first.get('Criteria')?.setErrors({ required: true });
 
       component.duplicateRow(0);
       expect(component.fieldsTab.length).toBe(2);
 
+      // A valid row is refused too while `first` holds an error, matching the Rules tab.
+      component.duplicateRow(component.indexOf(second));
+      expect(component.fieldsTab.length).toBe(2);
+
+      first.get('Criteria')?.setValue('Alpha');
       component.duplicateRow(component.indexOf(second));
       expect(component.fieldsTab.length).toBe(3);
       expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta Copy');
@@ -688,7 +947,8 @@ describe('FieldsTabV2Component', () => {
   });
 
   describe('delete row', () => {
-    it('removes the row and any rows that are members of it', () => {
+    // Legacy `grdFocus_BeforeDelete` (`RemoveMembersFromContainer`): a tab or group keeps its members and clears their Member Of.
+    it('removes a container and releases its members rather than deleting them', () => {
       seedRows(
         { Criteria: 'Tab A', FieldID: 1 },
         { Criteria: 'Child 1', FieldID: 2, MemberOf: 'Tab A' },
@@ -701,8 +961,217 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.length).toBe(3);
       onHide.next();
 
+      expect(component.fieldsTab.controls.map((row) => row.get('Criteria')?.value)).toEqual(['Child 1', 'Unrelated']);
+      expect(component.fieldsTab.at(0).get('MemberOf')?.value).toEqual({ Name: '', OID: '', Code: '' });
+    });
+
+    it('marks a released member edited so the save path picks up its cleared Member Of', () => {
+      const [, member, unrelated] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1 },
+        { Criteria: 'Child 1', FieldID: 2, MemberOf: 'Tab A' },
+        { Criteria: 'Unrelated', FieldID: 3 },
+      );
+      modalService.show.and.returnValue({ content: {} } as never);
+
+      component.deleteRow(0);
+      onHide.next();
+
+      expect(member.get('Edited')?.value).toBeTrue();
+      expect(member.dirty).toBeTrue();
+      expect(unrelated.get('Edited')?.value).toBeFalse();
+    });
+
+    it('recomputes a released member’s Member Of lock against its now-empty container', () => {
+      const [, member] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1 },
+        { Criteria: 'Child 1', FieldID: 2, MemberOf: 'Tab A' },
+      );
+      // A stale lock from the old container must not survive the release.
+      member.get('MemberOfDisabled')?.setValue(true);
+      modalService.show.and.returnValue({ content: {} } as never);
+
+      component.deleteRow(0);
+      onHide.next();
+
+      expect(member.get('MemberOfDisabled')?.value).toBeFalse();
+    });
+
+    it('keeps a released system-field member locked', () => {
+      const [, member] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1 },
+        { Criteria: 'System child', FieldID: 2, MemberOf: 'Tab A', SystemField: true },
+      );
+      modalService.show.and.returnValue({ content: {} } as never);
+
+      component.deleteRow(0);
+      onHide.next();
+
+      expect(member.get('MemberOf')?.get('Name')?.value).toBe('');
+      expect(member.get('MemberOfDisabled')?.value).toBeTrue();
+    });
+
+    // Bug 1784786: only direct members are released; a member that is itself a container keeps its own members.
+    it('releases only direct members, so a nested container keeps its own members', () => {
+      const [, group, grandchild] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1 },
+        { Criteria: 'Group B', FieldID: 2, MemberOf: 'Tab A' },
+        { Criteria: 'Child C', FieldID: 3, MemberOf: 'Group B' },
+      );
+      modalService.show.and.returnValue({ content: {} } as never);
+
+      component.deleteRow(0);
+      onHide.next();
+
+      expect(component.fieldsTab.length).toBe(2);
+      expect(group.get('MemberOf')?.get('Name')?.value).toBe('');
+      expect(grandchild.get('MemberOf')?.get('Name')?.value).toBe('Group B');
+      expect(grandchild.get('Edited')?.value).toBeFalse();
+    });
+
+    it('confirms with the release wording for a container whose members stay', () => {
+      seedRows({ Criteria: 'Tab A', FieldID: 1 }, { Criteria: 'Child 1', FieldID: 2, MemberOf: 'Tab A' });
+      const config = spyOn(TestBed.inject(FormDefinitionService), 'modalWindowConfig').and.callThrough();
+
+      component.deleteRow(0);
+
+      expect(config).toHaveBeenCalledWith(warningMessages.warningStart + 'Tab A' + warningMessages.responseDeleteWarning, true, true);
+    });
+
+    // Outside RDE a GRID's members are not predefined, so they are released like any other container's.
+    it('releases a GRID’s members outside RDE', () => {
+      const [, member] = seedRows(
+        { Criteria: 'Grid A', FieldID: 1, ResponseType: 'GRID' },
+        { Criteria: 'Child 1', FieldID: 2, MemberOf: 'Grid A' },
+      );
+      const config = spyOn(TestBed.inject(FormDefinitionService), 'modalWindowConfig').and.callThrough();
+      modalService.show.and.returnValue({ content: {} } as never);
+
+      component.deleteRow(0);
+      onHide.next();
+
+      expect(config).toHaveBeenCalledWith(warningMessages.warningStart + 'Grid A' + warningMessages.responseDeleteWarning, true, true);
       expect(component.fieldsTab.length).toBe(1);
-      expect(component.fieldsTab.at(0).get('Criteria')?.value).toBe('Unrelated');
+      expect(member.get('MemberOf')?.get('Name')?.value).toBe('');
+    });
+
+    describe('on an RDE', () => {
+      beforeEach(() => {
+        spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+        modalService.show.and.returnValue({ content: {} } as never);
+      });
+
+      it('confirms with the delete wording and deletes a GRID’s predefined members with it', () => {
+        seedRows(
+          { Criteria: 'Injury Grid', FieldID: 1, ResponseType: 'GRID' },
+          { Criteria: 'Member A', FieldID: 2, MemberOf: 'Injury Grid' },
+          { Criteria: 'Unrelated', FieldID: 3 },
+        );
+        const config = spyOn(TestBed.inject(FormDefinitionService), 'modalWindowConfig').and.callThrough();
+
+        component.deleteRow(0);
+        onHide.next();
+
+        expect(config).toHaveBeenCalledWith(
+          warningMessages.warningStart + 'Injury Grid' + warningMessages.rdeGridDeleteWarning,
+          true,
+          true,
+        );
+        expect(component.fieldsTab.controls.map((row) => row.get('Criteria')?.value)).toEqual(['Unrelated']);
+      });
+
+      it('releases, not deletes, the members of a non-GRID container', () => {
+        const [, member] = seedRows(
+          { Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB' },
+          { Criteria: 'Child 1', FieldID: 2, MemberOf: 'Tab A' },
+        );
+        const config = spyOn(TestBed.inject(FormDefinitionService), 'modalWindowConfig').and.callThrough();
+
+        component.deleteRow(0);
+        onHide.next();
+
+        expect(config).toHaveBeenCalledWith(warningMessages.warningStart + 'Tab A' + warningMessages.responseDeleteWarning, true, true);
+        expect(component.fieldsTab.length).toBe(1);
+        expect(member.get('MemberOf')?.get('Name')?.value).toBe('');
+      });
+    });
+
+    it('keeps the container and its members when the user declines the confirm', () => {
+      spyOn(TestBed.inject(FieldTabService), 'modalServiceResposeCheck').and.returnValue(false as never);
+      const [, member] = seedRows({ Criteria: 'Tab A', FieldID: 1 }, { Criteria: 'Child 1', FieldID: 2, MemberOf: 'Tab A' });
+      modalService.show.and.returnValue({ content: {} } as never);
+
+      component.deleteRow(0);
+      onHide.next();
+
+      expect(component.fieldsTab.length).toBe(2);
+      expect(member.get('MemberOf')?.get('Name')?.value).toBe('Tab A');
+    });
+
+    it('deletes a non-container row without asking, as legacy does', () => {
+      seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha 01', FieldID: 2 });
+
+      component.deleteRow(1);
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(component.fieldsTab.length).toBe(1);
+      expect(component.fieldsTab.at(0).get('Criteria')?.value).toBe('Alpha');
+    });
+
+    it('refuses a row saved in non-Draft mode with the legacy message', () => {
+      const [row] = seedRows({ Criteria: 'Saved', FieldID: 1 });
+      row.get('LocationToStore')?.setValue('UDF1');
+      const config = spyOn(TestBed.inject(FormDefinitionService), 'modalWindowConfig').and.callThrough();
+
+      component.deleteRow(0);
+
+      expect(config).toHaveBeenCalledWith(warningMessages.nonDraftModeWarning, false, false);
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+      onHide.next();
+      expect(component.fieldsTab.length).toBe(1);
+    });
+
+    // A saved row duplicated and renamed back to its source's name: the original is refused, the copy goes.
+    it('deletes a copy renamed to its saved source, but refuses the source', () => {
+      const [source] = seedRows({ Criteria: 'Alpha', FieldID: 1 });
+      source.get('LocationToStore')?.setValue('UDF1');
+      component.duplicateRow(0);
+      const copy = component.fieldsTab.at(1);
+      expect(copy.get('LocationToStore')?.value).toBe('');
+      copy.get('Criteria')?.setValue('Alpha');
+
+      component.deleteRow(0);
+      expect(component.fieldsTab.length).toBe(2);
+      modalService.show.calls.reset();
+
+      component.deleteRow(1);
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(component.fieldsTab.length).toBe(1);
+      expect(component.fieldsTab.at(0)).toBe(source);
+    });
+
+    it("leaves the original container's members alone when its same-named copy is deleted", () => {
+      const [, member] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1 },
+        { Criteria: 'Child 1', FieldID: 2, MemberOf: 'Tab A' },
+        { Criteria: 'Tab A', FieldID: 3 },
+      );
+      member.get('MemberOf')?.get('OID')?.setValue(1);
+
+      component.deleteRow(2);
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(component.fieldsTab.length).toBe(2);
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Child 1');
+    });
+
+    it('offers Delete row whatever the Draft state', () => {
+      fixture.componentRef.setInput('isDraft', false);
+      const builder = spyOn(TestBed.inject(FieldTabService), 'setDefaultMenuItems').and.callThrough();
+      const [row] = seedRows({ Criteria: 'Alpha', FieldID: 1 });
+
+      component.rowMenuItemsFor(row);
+
+      expect(builder.calls.mostRecent().args[5]).toBeTrue();
     });
 
     it('does not delete a system field', () => {
@@ -762,6 +1231,21 @@ describe('FieldsTabV2Component', () => {
       seedRows({ Criteria: 'deact - Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
       component.refreshDuplicateNames();
       expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+    });
+
+    // The cell's max-length branch shows `validationError`, the shared "Exceeds max length." message —
+    // and only when the name's own part is over 80, never because of the `deact - ` prefix.
+    it('shows the shared max-length message only when the name without its deact - prefix exceeds 80', () => {
+      const eighty = 'A'.repeat(80);
+      const criteria = new FormControl('', new CMValidators().fieldNameMaxLength(80));
+
+      criteria.setValue(`deact - ${eighty}`);
+      expect(criteria.errors?.['maxlength']).toBeUndefined();
+      expect(component.validationError(criteria)).toBe('');
+
+      criteria.setValue(`deact - ${eighty}B`);
+      expect(criteria.errors?.['maxlength']).toBeTruthy();
+      expect(component.validationError(criteria)).toBe('Exceeds max length.');
     });
 
     it('ignores blank names, which `required` already covers', () => {
@@ -923,6 +1407,66 @@ describe('FieldsTabV2Component', () => {
         expect(changed).not.toHaveBeenCalled();
       });
     });
+
+    it('shows the generic message on a Focus Definition', () => {
+      const [row] = seedRows({ Criteria: 'Alpha', ResponseType: 'TAB', FieldID: 1 });
+      expect(component.duplicateNameMessage(row)).toBe('Field name must be unique.');
+    });
+
+    // D-27: legacy RDE lets two fields share a name; only two TABs or two GROUPs may not.
+    describe('on an RDE', () => {
+      beforeEach(() => {
+        spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      });
+
+      it('allows duplicate field names', () => {
+        seedRows(
+          { Criteria: 'Alpha', ResponseType: 'TEXT', FieldID: 1 },
+          { Criteria: 'alpha', ResponseType: 'TEXT', FieldID: 2 },
+          { Criteria: 'Alpha', ResponseType: 'LABEL', FieldID: 3 },
+        );
+        expect(component.refreshDuplicateNames()).toEqual([]);
+        expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeUndefined();
+        expect(component.fieldsTab.status).not.toBe('INVALID');
+      });
+
+      it('flags two TAB rows, or two GROUP rows, with the same name', () => {
+        seedRows(
+          { Criteria: 'Main', ResponseType: 'TAB', FieldID: 1 },
+          { Criteria: 'main', ResponseType: 'TAB', FieldID: 2 },
+          { Criteria: 'Box', ResponseType: 'GROUP', FieldID: 3 },
+          { Criteria: 'deact - Box', ResponseType: 'GROUP', FieldID: 4 },
+        );
+        expect(component.refreshDuplicateNames()).toEqual(['Main', 'Box']);
+        expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+        expect(component.fieldsTab.at(3).get('Criteria')?.errors?.duplicateName).toBeTrue();
+      });
+
+      it('lets a TAB and a GROUP, or a TAB and a field, share a name', () => {
+        seedRows(
+          { Criteria: 'Alpha', ResponseType: 'TAB', FieldID: 1 },
+          { Criteria: 'Alpha', ResponseType: 'GROUP', FieldID: 2 },
+          { Criteria: 'Alpha', ResponseType: 'TEXT', FieldID: 3 },
+        );
+        expect(component.refreshDuplicateNames()).toEqual([]);
+      });
+
+      it('clears a stale flag once the definition is an RDE', () => {
+        const [row] = seedRows({ Criteria: 'Alpha', ResponseType: 'TEXT', FieldID: 1 });
+        row.get('Criteria')?.setErrors({ duplicateName: true });
+        component.refreshDuplicateNames();
+        expect(row.get('Criteria')?.errors).toBeNull();
+      });
+
+      it('names the type in the message', () => {
+        const [tab, group] = seedRows(
+          { Criteria: 'A', ResponseType: 'TAB', FieldID: 1 },
+          { Criteria: 'B', ResponseType: 'GROUP', FieldID: 2 },
+        );
+        expect(component.duplicateNameMessage(tab)).toBe('Tab field names must be unique.');
+        expect(component.duplicateNameMessage(group)).toBe('Group field names must be unique.');
+      });
+    });
   });
 
   describe('row locking', () => {
@@ -938,6 +1482,185 @@ describe('FieldsTabV2Component', () => {
     it('locks the field name of a system field', () => {
       expect(component.isFieldNameLocked(realRow({ SystemField: true }))).toBeTrue();
       expect(component.isFieldNameLocked(realRow())).toBeFalse();
+    });
+  });
+
+  /**
+   * A row with a validation error locks the rest of the grid until it is resolved — the restriction the
+   * Rules tab puts on an invalid rule. The invalid rows stay editable and deletable; a duplicate name is an
+   * error on both of its rows, so either may be fixed or deleted.
+   */
+  describe('resyncRowLockAfterRender', () => {
+    /** Beta goes invalid and is snapshotted, then turns valid again without any event re-taking it. */
+    const seedStaleLock = (): { alpha: FormGroup; beta: FormGroup } => {
+      const [alpha, beta] = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+      beta.get('Criteria')?.setValue('');
+      component['refreshInvalidRows']();
+      beta.get('Criteria')?.setValue('Beta');
+      return { alpha, beta };
+    };
+
+    it('re-takes a stale snapshot after the first render and repaints the grid', fakeAsync(() => {
+      const instance = { repaint: jasmine.createSpy('repaint') };
+      component['grid'] = { instance } as never;
+      const { alpha } = seedStaleLock();
+      expect(component.isLockedByInvalidRow(alpha)).toBeTrue();
+
+      component['lockResyncPending'] = true;
+      component.resyncRowLockAfterRender();
+      tick();
+
+      expect(component.isLockedByInvalidRow(alpha)).toBeFalse();
+      expect(instance.repaint).toHaveBeenCalledTimes(1);
+    }));
+
+    it('is one-shot: later content-ready events do nothing', fakeAsync(() => {
+      const instance = { repaint: jasmine.createSpy('repaint') };
+      component['grid'] = { instance } as never;
+      const { alpha } = seedStaleLock();
+
+      component.resyncRowLockAfterRender();
+      tick();
+
+      expect(component.isLockedByInvalidRow(alpha)).toBeTrue();
+      expect(instance.repaint).not.toHaveBeenCalled();
+    }));
+
+    it('does not repaint when the lock did not change', fakeAsync(() => {
+      const instance = { repaint: jasmine.createSpy('repaint') };
+      component['grid'] = { instance } as never;
+      seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+
+      component['lockResyncPending'] = true;
+      component.resyncRowLockAfterRender();
+      tick();
+
+      expect(instance.repaint).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('invalid row lock', () => {
+    const menuState = (row: FormGroup): Record<string, boolean> =>
+      Object.fromEntries(component.rowMenuItemsFor(row).map((item) => [item.key, !!item.disabled]));
+
+    /** Alpha, its copy renamed back to "Alpha" (the duplicate pair), and an unrelated valid Beta. */
+    const seedDuplicatePair = (): { source: FormGroup; copy: FormGroup; other: FormGroup } => {
+      const [source, other] = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+      component.duplicateRow(0);
+      const copy = component.fieldsTab.at(1) as FormGroup;
+      copy.get('Criteria')?.setValue('Alpha');
+      component.onFieldNameChange(copy);
+      return { source, copy, other };
+    };
+
+    it('leaves the grid unlocked while every row is valid', () => {
+      const [alpha, beta] = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+      expect(component.isLockedByInvalidRow(alpha)).toBeFalse();
+      expect(component.isLockedByInvalidRow(beta)).toBeFalse();
+      expect(menuState(beta)).toEqual(jasmine.objectContaining({ CloneRow: false, Delete: false }));
+    });
+
+    it('disables Duplicate and Customize on a duplicate-named row, but keeps Delete', () => {
+      const { source, copy } = seedDuplicatePair();
+      expect(copy.get('Criteria')?.errors?.['duplicateName']).toBeTruthy();
+      expect(menuState(source)).toEqual({ CloneRow: true, Customize: true, Delete: false });
+      expect(menuState(copy)).toEqual({ CloneRow: true, Customize: true, Delete: false });
+    });
+
+    it('locks every other row: no row actions, no editing, no reordering', () => {
+      const { other } = seedDuplicatePair();
+      expect(menuState(other)).toEqual({ CloneRow: true, Customize: true, Delete: true });
+      expect(component.isLockedByInvalidRow(other)).toBeTrue();
+      expect(component.isRowReadOnly(other)).toBeTrue();
+      expect(component.isRequiredLocked(other)).toBeTrue();
+      const drag = { fromData: other, cancel: false };
+      component.onDragStart(drag);
+      expect(drag.cancel).toBeTrue();
+    });
+
+    it('keeps both rows of a duplicate pair editable', () => {
+      const { source, copy } = seedDuplicatePair();
+      expect(component.isRowReadOnly(source)).toBeFalse();
+      expect(component.isRowReadOnly(copy)).toBeFalse();
+    });
+
+    it('refuses selecting another row and holds the selection on the invalid one', () => {
+      const { source, copy, other } = seedDuplicatePair();
+      component.onSelectionChanged({ selectedRowsData: [copy] });
+
+      component.onSelectionChanged({ selectedRowsData: [other] });
+      expect(component.selectedIndex).toBe(component.indexOf(copy));
+
+      // Its duplicate partner holds the same error, so moving onto it to fix that side is allowed.
+      component.onSelectionChanged({ selectedRowsData: [source] });
+      expect(component.selectedIndex).toBe(component.indexOf(source));
+    });
+
+    it('refuses a row action picked from another row', () => {
+      const { other } = seedDuplicatePair();
+      component.onRowMenuSelected('Delete', other);
+      expect(component.fieldsTab.length).toBe(3);
+      expect(component.fieldsTab.controls).toContain(other);
+    });
+
+    it('refuses Add Row and Duplicate row while a row is invalid', () => {
+      const { other } = seedDuplicatePair();
+      component.addRow();
+      component.duplicateRow(component.indexOf(other));
+      expect(component.fieldsTab.length).toBe(3);
+    });
+
+    it('unlocks the grid once the duplicate is deleted', () => {
+      const { copy, other } = seedDuplicatePair();
+      component.onRowMenuSelected('Delete', copy);
+
+      expect(component.fieldsTab.length).toBe(2);
+      expect(component.isLockedByInvalidRow(other)).toBeFalse();
+      expect(menuState(other)).toEqual(jasmine.objectContaining({ CloneRow: false, Delete: false }));
+      component.addRow();
+      expect(component.fieldsTab.length).toBe(3);
+    });
+
+    it('unlocks the grid once the duplicate is renamed', () => {
+      const { copy, other } = seedDuplicatePair();
+      copy.get('Criteria')?.setValue('Gamma');
+      component.onFieldNameChange(copy);
+      expect(component.isLockedByInvalidRow(other)).toBeFalse();
+    });
+
+    it('refuses Customize picked on the invalid row itself while its error is outside the panel', () => {
+      const { copy } = seedDuplicatePair();
+      const toggle = spyOn(component, 'toggleConfig');
+      component.onRowMenuSelected('Customize', copy);
+      expect(toggle).not.toHaveBeenCalled();
+      expect(component.selectedIndex).toBe(component.indexOf(copy));
+    });
+
+    it('refuses Duplicate picked on the invalid row itself, but still lets it be deleted', () => {
+      const { copy } = seedDuplicatePair();
+      component.onRowMenuSelected('CloneRow', copy);
+      expect(component.fieldsTab.length).toBe(3);
+      component.onRowMenuSelected('Delete', copy);
+      expect(component.fieldsTab.length).toBe(2);
+    });
+
+    it('lets Customize through on an invalid row whose error can only be in its panel', () => {
+      const [alpha] = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+      alpha.get('ResponseValidation')?.get('Name')?.setValue('Text');
+      alpha.get('Active')?.setErrors({ invalid: true });
+      const toggle = spyOn(component, 'toggleConfig');
+      component.onRowMenuSelected('Customize', alpha);
+      expect(toggle).toHaveBeenCalledWith(alpha);
+    });
+
+    it('keeps Customize row on an invalid row whose error can only be in its panel', () => {
+      const [alpha, beta] = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+      alpha.get('ResponseValidation')?.get('Name')?.setValue('Text');
+      alpha.get('Active')?.setErrors({ invalid: true });
+      component.markInvalidRowsAsTouched();
+      expect(component.isLockedByInvalidRow(beta)).toBeTrue();
+      expect(menuState(alpha)['Customize']).toBeFalse();
+      expect(menuState(beta)['Customize']).toBeTrue();
     });
   });
 
@@ -1045,6 +1768,70 @@ describe('FieldsTabV2Component', () => {
    * panel reads the same `ExcludeList.ExcludeFromMandatory` list, so the grid's Required cell must agree
    * with it rather than only honouring the row-level read-only state.
    */
+  /** Legacy `mhtLayoutDefaults` (server `GetUserFormDefnLayoutDefaults`): a type change seeds the layout size. */
+  describe('layout defaults by response type', () => {
+    it('loads the server layout defaults on init', () => {
+      component.ngOnInit();
+
+      expect(TestBed.inject(FieldTabService).loadLayoutDefaults).toHaveBeenCalled();
+    });
+
+    it('sets Field Height 150 and blanks Field Width when the type changes to TAB', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', FieldWidth: '80' });
+
+      component.onResponseTypeChange(row, 'TAB');
+
+      expect(row.get('FieldHeight')?.value).toBe('150');
+      // TAB takes no Field Width (legacy `msExcludeFieldWidth`), and legacy blanks it on the type change.
+      expect(row.get('FieldWidth')?.value).toBe('');
+    });
+
+    it('sets Field Width 50 and Field Height 25 when the type changes to SPACE', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT' });
+
+      component.onResponseTypeChange(row, 'SPACE');
+
+      expect(row.get('FieldWidth')?.value).toBe('50');
+      expect(row.get('FieldHeight')?.value).toBe('25');
+    });
+
+    it('seeds the server default for an ordinary type too (TEXT -> width 210, no height)', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'SPACE', FieldWidth: '50', FieldHeight: '25' });
+
+      component.onResponseTypeChange(row, 'TEXT');
+
+      expect(row.get('FieldWidth')?.value).toBe('210');
+      expect(row.get('FieldHeight')?.value).toBe('');
+    });
+
+    it('blanks both sizes for a type that takes neither (LABEL)', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'SPACE', FieldWidth: '50', FieldHeight: '25' });
+
+      component.onResponseTypeChange(row, 'LABEL');
+
+      expect(row.get('FieldWidth')?.value).toBe('');
+      expect(row.get('FieldHeight')?.value).toBe('');
+    });
+
+    it('leaves the size alone when there is no default for the type (or the table has not loaded)', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', FieldWidth: '80', FieldHeight: '20' });
+
+      component.onResponseTypeChange(row, 'DATE');
+
+      expect(row.get('FieldWidth')?.value).toBe('80');
+      expect(row.get('FieldHeight')?.value).toBe('20');
+    });
+
+    it('does not overwrite a saved size when the row already has the type', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'SPACE', FieldWidth: '70', FieldHeight: '30' });
+
+      component.onResponseTypeChange(row, 'SPACE');
+
+      expect(row.get('FieldWidth')?.value).toBe('70');
+      expect(row.get('FieldHeight')?.value).toBe('30');
+    });
+  });
+
   describe('Required lock by response type', () => {
     const excluded = [
       'CATEGORICAL',
@@ -1078,6 +1865,58 @@ describe('FieldsTabV2Component', () => {
         expect(row.get('Mandatory')?.value).toBeFalse();
         expect(component.isRequiredLocked(row)).toBeTrue();
       });
+    });
+
+    // D-20: an RDE required DB field is always Required — checked and locked, even on an excluded type.
+    ['TEXT', 'CHECKBOX'].forEach((responseType) => {
+      it(`forces Required checked and disabled on an RDE required DB row (${responseType})`, () => {
+        spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+        spyOn(TestBed.inject(FieldTabService), 'checkRDEDBFormFields').and.returnValue(true as never);
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: responseType, Mandatory: false });
+
+        component['applyMandatoryEnablement'](row);
+
+        expect(row.get('Mandatory')?.value).toBeTrue();
+        expect(row.get('Mandatory')?.disabled).toBeTrue();
+        expect(component.isRequiredLocked(row)).toBeTrue();
+        // A disabled control still reaches the save payload through `getRawValue()`.
+        expect(row.getRawValue().Mandatory).toBeTrue();
+      });
+    });
+
+    it('keeps Required as the user set it on a non-required RDE row', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Mandatory: false });
+
+      component['applyMandatoryEnablement'](row);
+
+      expect(row.get('Mandatory')?.value).toBeFalse();
+      expect(row.get('Mandatory')?.enabled).toBeTrue();
+    });
+
+    // A DB row that is not on the type's required list keeps Active and Required editable.
+    it('lets a non-required RDE DB row toggle Active and Required', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true, Mandatory: false });
+      expect(component.isRdeDbRow(row)).toBeTrue();
+
+      component['applyMandatoryEnablement'](row);
+      expect(component.isRequiredLocked(row)).toBeFalse();
+
+      component.onActiveChange(row, false);
+      expect(row.get('Active')?.value).toBeFalse();
+      component.onActiveChange(row, true);
+      expect(row.get('Active')?.value).toBeTrue();
+    });
+
+    it('ignores an Active toggle on an RDE required DB row', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      spyOn(TestBed.inject(FieldTabService), 'checkRDEDBFormFields').and.returnValue(true as never);
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true });
+
+      component.onActiveChange(row, false);
+
+      expect(row.get('Active')?.value).toBeTrue();
     });
 
     it('leaves Required editable for an answerable response type', () => {
@@ -1149,6 +1988,63 @@ describe('FieldsTabV2Component', () => {
 
       expect(row.get('Mandatory')?.disabled).toBeTrue();
       expect(component.fieldsTab.disabled).toBeTrue();
+    });
+  });
+
+  /**
+   * The shell's save-time "update any user-defined reporting templates" warning reads
+   * `FormDefinitionService.fieldActiveStatusChanged`. Legacy raises it on *any* Active change of a saved
+   * definition (`UserFormDefinition.vb:19274-19277`), so a plain field's own toggle must set it — not
+   * only the cascade onto a container's members.
+   */
+  describe('Active toggle flags the reporting-templates warning', () => {
+    let formDefinitionService: FormDefinitionService;
+
+    beforeEach(() => {
+      formDefinitionService = TestBed.inject(FormDefinitionService);
+    });
+
+    it('sets the flag when a plain field on a saved definition is toggled', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true });
+      component.formOID = 4321;
+      formDefinitionService.fieldActiveStatusChanged = false;
+
+      component.onActiveChange(row, false);
+
+      expect(row.get('Active')?.value).toBeFalse();
+      expect(formDefinitionService.fieldActiveStatusChanged).toBeTrue();
+    });
+
+    it('does not set the flag on a new definition', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true });
+      component.formOID = 0;
+      formDefinitionService.fieldActiveStatusChanged = false;
+
+      component.onActiveChange(row, false);
+
+      expect(formDefinitionService.fieldActiveStatusChanged).toBeFalse();
+    });
+
+    it('does not set the flag for the echo of an unchanged value', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true });
+      component.formOID = 4321;
+      formDefinitionService.fieldActiveStatusChanged = false;
+
+      component.onActiveChange(row, true);
+
+      expect(formDefinitionService.fieldActiveStatusChanged).toBeFalse();
+    });
+
+    it('does not set the flag when the toggle is refused on an RDE required DB row', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      spyOn(TestBed.inject(FieldTabService), 'checkRDEDBFormFields').and.returnValue(true as never);
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true });
+      component.formOID = 4321;
+      formDefinitionService.fieldActiveStatusChanged = false;
+
+      component.onActiveChange(row, false);
+
+      expect(formDefinitionService.fieldActiveStatusChanged).toBeFalse();
     });
   });
 
@@ -1550,13 +2446,15 @@ describe('FieldsTabV2Component', () => {
       expect(component.panelInvalid()).toBeFalse();
     });
 
-    it('releases the panel when the invalid open row goes as a member of a deleted container', () => {
+    it('releases the panel when the invalid open row goes as a member of a deleted RDE grid', () => {
       // The cascade takes the open row out without it being the row the user chose to delete, so the
       // release cannot key off the deleted index — it asks whether the open row is still in the
       // FormArray at all, which is why it sits after the MemberOf loop rather than beside `removeAt`.
+      // Only an RDE grid deletes its members; any other container releases them (Bug 1784786).
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
       const [, child] = seedRows(
-        { Criteria: 'Tab A', FieldID: 1 },
-        { Criteria: 'Child', FieldID: 2, MemberOf: 'Tab A' },
+        { Criteria: 'Grid A', FieldID: 1, ResponseType: 'GRID' },
+        { Criteria: 'Child', FieldID: 2, MemberOf: 'Grid A' },
       );
       stubGrid();
       component.onRowExpanded({ key: component.rowKey(child) });
@@ -1572,6 +2470,23 @@ describe('FieldsTabV2Component', () => {
       expect(event.cancel).toBeFalse();
       expect(grid.collapseAll).toHaveBeenCalled();
       expect(component.panelInvalid()).toBeFalse();
+    });
+
+    it('keeps the panel on an invalid open row that a deleted container only released', () => {
+      const [, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1 },
+        { Criteria: 'Child', FieldID: 2, MemberOf: 'Tab A' },
+      );
+      stubGrid();
+      component.onRowExpanded({ key: component.rowKey(child) });
+      blockPanels();
+
+      component['removeRowAndChildren'](0);
+      const grid = stubGrid();
+
+      expect(component.fieldsTab.length).toBe(1);
+      expect(component['openConfigRow']()).toBe(child);
+      expect(grid.collapseAll).not.toHaveBeenCalled();
     });
   });
 
@@ -2434,6 +3349,23 @@ describe('FieldsTabV2Component', () => {
       addaboveSelectedRow.next();
       expect(component.fieldsTab.at(0).get('Criteria')?.value).toBe('');
     });
+
+    it('inserts below the selected row for "add below selected"', () => {
+      component.onSelectionChanged({ selectedRowsData: [component.fieldsTab.at(0) as FormGroup] });
+      addbelowSelectedRow.next();
+      expect(component.fieldsTab.length).toBe(3);
+      expect(component.fieldsTab.at(0).get('Criteria')?.value).toBe('A');
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('');
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('B');
+      expect(component.selectedIndex).toBe(1);
+    });
+
+    it('appends when "add below selected" fires with no selection', () => {
+      component.selectedIndex = -1;
+      addbelowSelectedRow.next();
+      expect(component.fieldsTab.length).toBe(3);
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('');
+    });
   });
 
   describe('field rename', () => {
@@ -3027,7 +3959,7 @@ describe('FieldsTabV2Component', () => {
       component.ngOnInit();
       seedRows({ Criteria: 'A' });
       component.fieldsTab.at(0).get('Criteria')?.setErrors({ required: true });
-      component.addRow();
+      component.markInvalidRowsAsTouched();
       expect(tabvalid.value).toBeTrue();
     });
 
@@ -3037,10 +3969,106 @@ describe('FieldsTabV2Component', () => {
 
       component.markInvalidRowsAsTouched();
 
-      // `markAsTouched()` marks the row group and its ancestors, not its descendants — the row is what
-      // the grid reads to apply the invalid treatment, so the nested control stays untouched.
+      // The failing control is marked as well as the row, so the row's `touched` survives a re-derive.
+      // The valid name is left alone — the reveal must not splash anything onto it.
       expect(row.touched).toBeTrue();
-      expect(row.get('ResponseValidation')?.get('Name')?.touched).toBeFalse();
+      expect(row.get('ResponseValidation')?.get('Name')?.touched).toBeTrue();
+      expect(row.get('Criteria')?.touched).toBeFalse();
+    });
+
+    it('keeps revealed errors after a child control is re-enabled (pill switch)', () => {
+      const [row] = seedRows({ Criteria: '' });
+      row.get('Criteria')?.setErrors({ required: true });
+      row.get('ResponseValidation')?.get('Name')?.setErrors({ required: true });
+
+      component.markInvalidRowsAsTouched();
+      // What the enablement passes / restored editors do: re-derives the row's `touched` from its children.
+      row.get('Mandatory')?.disable({ emitEvent: false });
+      row.get('Mandatory')?.enable({ emitEvent: false });
+
+      expect(row.touched).toBeTrue();
+      expect(component.isFieldNameTouched(row)).toBeTrue();
+    });
+
+    it('marks any invalid descendant, not only Criteria and the response type', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      // Stands in for a field added to the row later, nested so the walk has to recurse.
+      row.addControl('Extra', new FormGroup({ Value: new FormControl('', Validators.required) }));
+
+      component.markInvalidRowsAsTouched();
+      row.get('Mandatory')?.disable({ emitEvent: false });
+      row.get('Mandatory')?.enable({ emitEvent: false });
+
+      expect(row.get('Extra')?.get('Value')?.touched).toBeTrue();
+      expect(row.touched).toBeTrue();
+      expect(row.get('Criteria')?.touched).toBeFalse();
+    });
+
+    describe('scrolling the inline error into view', () => {
+      /** Take control of the frame callback `scrollFirstInlineErrorIntoView` schedules. */
+      const captureFrame = (): (() => void)[] => {
+        const callbacks: (() => void)[] = [];
+        spyOn(window, 'requestAnimationFrame').and.callFake((callback: FrameRequestCallback) => {
+          callbacks.push(() => callback(0));
+          return 1;
+        });
+        return callbacks;
+      };
+
+      it('scrolls the first inline error into view on the next frame', () => {
+        // The bottom row's error line lands just below the viewport — it must be scrolled to, not just the row.
+        const [row] = seedRows({ Criteria: '' });
+        row.get('Criteria')?.setErrors({ required: true });
+        const error = document.createElement('span');
+        const scrollSpy = spyOn(error, 'scrollIntoView');
+        const querySpy = spyOn(component['host'].nativeElement, 'querySelector').and.returnValue(error);
+        const frames = captureFrame();
+
+        component.markInvalidRowsAsTouched();
+
+        // Nothing scrolls until the error line has rendered.
+        expect(scrollSpy).not.toHaveBeenCalled();
+        expect(frames.length).toBe(1);
+
+        frames[0]();
+
+        expect(querySpy).toHaveBeenCalledWith('.dx-data-row .fields-tab-v2__error');
+        expect(scrollSpy).toHaveBeenCalledOnceWith({ block: 'nearest' });
+      });
+
+      it('does nothing when no inline error is rendered', () => {
+        seedRows({ Criteria: 'A' });
+        spyOn(component['host'].nativeElement, 'querySelector').and.returnValue(null);
+        const frames = captureFrame();
+
+        component.markInvalidRowsAsTouched();
+
+        expect(() => frames[0]()).not.toThrow();
+      });
+
+      it('cancels a pending frame when the tab is destroyed', () => {
+        seedRows({ Criteria: 'A' });
+        captureFrame();
+        const cancelSpy = spyOn(window, 'cancelAnimationFrame');
+
+        component.markInvalidRowsAsTouched();
+        fixture.destroy();
+
+        expect(cancelSpy).toHaveBeenCalledWith(1);
+      });
+
+      it('drops its destroy hook once the frame has run, so repeated saves do not accumulate them', () => {
+        seedRows({ Criteria: 'A' });
+        const frames = captureFrame();
+        const cancelSpy = spyOn(window, 'cancelAnimationFrame');
+
+        component.markInvalidRowsAsTouched();
+        component.markInvalidRowsAsTouched();
+        frames.forEach((frame) => frame());
+        fixture.destroy();
+
+        expect(cancelSpy).not.toHaveBeenCalledWith(1);
+      });
     });
   });
 
@@ -3232,8 +4260,8 @@ describe('FieldsTabV2Component', () => {
       expect(component['indexToSelect']).toBe(1);
     });
 
-    // `loadData` writes `{ Criteria }` alone, and a fresh load of a definition selects nothing.
-    it('selects nothing when the stored record carries no caret', () => {
+    // `loadData` writes `{ Criteria }` alone, and a fresh load of a definition selects the first row.
+    it('queues the first row when the stored record carries no caret', () => {
       const dataRequest = {
         onsuccess: null as never,
         onerror: null as never,
@@ -3251,8 +4279,8 @@ describe('FieldsTabV2Component', () => {
       (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
       (dataRequest.onsuccess as () => void)();
 
-      expect(component['indexToSelect']).toBe(-1);
-      expect(component.selectedIndex).toBe(-1);
+      // No grid instance here, so the restore stays queued for `ngAfterViewInit` (see the test above).
+      expect(component['indexToSelect']).toBe(0);
     });
 
     it('shows the empty state when the store exists but holds no fields', () => {
@@ -3270,6 +4298,8 @@ describe('FieldsTabV2Component', () => {
       (dataRequest.onsuccess as () => void)();
 
       expect(component.hasNoFields()).toBeTrue();
+      // No first row to default to, so nothing is queued for a row added later to inherit.
+      expect(component['indexToSelect']).toBe(-1);
       expect(database.close).toHaveBeenCalled();
     });
 
@@ -3467,6 +4497,24 @@ describe('FieldsTabV2Component', () => {
       spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
       component.rdeResponseTypes.set([{ DisplayValue: 'RDE TYPE' }]);
       expect(component.responseTypeItemsFor(realRow())).toEqual([{ key: 'RDE TYPE', text: 'RDE TYPE' }]);
+    });
+
+    /** An RDE DB row keeps its database type, which is on neither RDE list — the cell must not go blank. */
+    it('keeps a type absent from the list on the items, so the selected dropdown is not blank', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      component.rdeResponseTypes.set([{ DisplayValue: 'LABEL' }]);
+      const row = realRow({ ResponseType: 'YES/NO/UNKNOWN' });
+      expect(component.responseTypeItemsFor(row)).toEqual([
+        { key: 'YES/NO/UNKNOWN', text: 'YES/NO/UNKNOWN' },
+        { key: 'LABEL', text: 'LABEL' },
+      ]);
+      // Same array on the next pass, so the dropdown is not re-rendered every change detection.
+      expect(component.responseTypeItemsFor(row)).toBe(component.responseTypeItemsFor(row));
+    });
+
+    it('does not duplicate a type that is already on the list', () => {
+      component.responseTypes.set([{ DisplayValue: 'TEXT' }]);
+      expect(component.responseTypeItemsFor(realRow({ ResponseType: 'TEXT' }))).toEqual([{ key: 'TEXT', text: 'TEXT' }]);
     });
 
     it('caches the FD list under FD and the RDE list under RDEDP', () => {
@@ -3803,7 +4851,7 @@ describe('FieldsTabV2Component', () => {
     it('routes Delete row to deleteRow', () => {
       const [row] = seedRows({ Criteria: 'A' });
       component.onRowMenuSelected('Delete', row);
-      expect(modalService.show).toHaveBeenCalled();
+      expect(component.fieldsTab.length).toBe(0);
     });
 
     it('does nothing for a key it does not recognise', () => {
@@ -3866,6 +4914,8 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.at(0).get('Criteria')?.value).toBe('');
       expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('A');
 
+      // Named, so the blank new row does not refuse the next Add Row.
+      component.fieldsTab.at(0).get('Criteria')?.setValue('B');
       component.addRow(999);
       expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('');
     });
@@ -3885,6 +4935,31 @@ describe('FieldsTabV2Component', () => {
 
       expect(spinner.hide).toHaveBeenCalled();
     });
+
+    it('stops the spinner when appending the copied rules throws', fakeAsync(() => {
+      const formDefinitionService = TestBed.inject(FormDefinitionService);
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        of({ Criteria: [{ Criteria: 'Source A', FieldID: 11 }], Rules: [{ Name: 'R' }] }) as never,
+      );
+      spyOn(TestBed.inject(RulesTabService), 'appendCopiedRules').and.throwError('boom');
+      modalService.show.and.returnValue({ content: { selectedData: [{ OID: 42 }] } } as never);
+      const spinner = TestBed.inject(NgxSpinnerService);
+      // RxJS reports a throw from `next` on a later timer tick, reading `config.onUnhandledError` only
+      // then — so capture it and `flush()` before restoring, or it escapes into a later spec.
+      const unhandled = jasmine.createSpy('onUnhandledError');
+      const previous = rxjsConfig.onUnhandledError;
+      rxjsConfig.onUnhandledError = unhandled;
+      try {
+        component.openCopyFieldsLookup();
+        onHide.next();
+        flush();
+      } finally {
+        rxjsConfig.onUnhandledError = previous;
+      }
+
+      expect(spinner.hide).toHaveBeenCalled();
+      expect(unhandled).toHaveBeenCalled();
+    }));
   });
 
   describe('appended copies guard', () => {
@@ -4396,11 +5471,34 @@ describe('FieldsTabV2Component', () => {
       expect(row.get('Active')?.disabled).toBeTrue();
     });
 
-    it('disables Active when row is inactive, has memberOf, but criteria is not a container', () => {
-      const [row] = seedRows({ Criteria: 'Child', FieldID: 1, Active: false, MemberOf: 'Parent' });
-      component['memberOfNameSet'].clear();
-      component['applyActiveEnablement'](row, new Set());
+    it('keeps Active editable on an inactive member whose container is still active', () => {
+      const [, row] = seedRows(
+        { Criteria: 'Parent', FieldID: 1, Active: true, ResponseType: 'GRID' },
+        { Criteria: 'Quantity', FieldID: 2, Active: false, MemberOf: 'Parent', ResponseType: 'NUMERIC' },
+      );
+      component['applyActiveEnablement'](row, new Set(['Quantity']));
+      expect(row.get('Active')?.disabled).toBeFalse();
+    });
+
+    it('disables Active on a non-container member whose container is deactivated', () => {
+      const [, row] = seedRows(
+        { Criteria: 'Parent', FieldID: 1, Active: false, ResponseType: 'GRID' },
+        { Criteria: 'Child', FieldID: 2, Active: false, MemberOf: 'Parent' },
+      );
+      component['applyActiveEnablement'](row, new Set(['Parent', 'Child']));
       expect(row.get('Active')?.disabled).toBeTrue();
+    });
+
+    it('keeps Active editable after the user unticks a member and shows inactive items', () => {
+      const [, row] = seedRows(
+        { Criteria: 'Parent', FieldID: 1, Active: true, ResponseType: 'GRID' },
+        { Criteria: 'Quantity', FieldID: 2, Active: true, MemberOf: 'Parent', ResponseType: 'NUMERIC' },
+      );
+      component.onActiveChange(row, false);
+      fixture.componentRef.setInput('displayDeactivatedItems', true);
+      fixture.detectChanges();
+      expect(row.get('Active')?.value).toBeFalse();
+      expect(row.get('Active')?.disabled).toBeFalse();
     });
 
     it('disables Active when row is a container and its parent is deactivated', () => {
@@ -4805,5 +5903,902 @@ describe('FieldsTabV2Component', () => {
       expect(() => component['applyActiveEnablement'](row, new Set())).not.toThrow();
     });
   });
-});
+  /**
+   * Task 11.11 — RDE database fields. A DB row (module field, user field, Employee Health sub-field) is
+   * added through `addDatabaseRows`, pre-loaded once on a new definition (D-19), keeps its old FieldID when
+   * it comes back in the same session (L-F13), and is released from the work area when a saved one is
+   * removed. These pin the legacy shapes the shell, the Rules tab and the server all rely on.
+   */
+  describe('RDE database fields (Task 11.11)', () => {
+    let fieldTabService: FieldTabService;
+    let rdeService: RdeService;
+    let formDefinitionService: FormDefinitionService;
+    let rulesTabService: RulesTabService;
+    let toast: jasmine.Spy;
+    let isRde: jasmine.Spy;
+    let rdeFieldKind: jasmine.Spy;
 
+    /** Key a DB field by its LocationToStore, whether it is a row FormGroup or a lookup record (L-F14). */
+    const keyOf = (source: unknown): string =>
+      String(
+        (source instanceof AbstractControl
+          ? source.get('LocationToStore')?.value
+          : (source as { LocationToStore?: string })?.LocationToStore) ?? '',
+      );
+
+    /** Give a seeded row the DB link and saved flag a hydrated RDE row carries. */
+    const asDbRow = (row: FormGroup, link: { LocationToStore?: string; DDFieldLFN?: string; Saved?: unknown } = {}) => {
+      row.get('LocationToStore')?.setValue(link.LocationToStore ?? '');
+      if (link.DDFieldLFN !== undefined) {
+        row.addControl('DDFieldLFN', new FormControl(link.DDFieldLFN));
+      }
+      if (link.Saved !== undefined) {
+        row.addControl('Saved', new FormControl(link.Saved));
+      }
+      return row;
+    };
+
+    const criteria = (): string[] => component.fieldsTab.controls.map((row) => row.get('Criteria')?.value);
+
+    beforeEach(() => {
+      fieldTabService = TestBed.inject(FieldTabService);
+      rdeService = TestBed.inject(RdeService);
+      formDefinitionService = TestBed.inject(FormDefinitionService);
+      rulesTabService = TestBed.inject(RulesTabService);
+      toast = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
+      isRde = spyOn(fieldTabService, 'isRDEForm').and.returnValue(true as never);
+      rdeFieldKind = spyOn(fieldTabService, 'rdeFieldKind').and.returnValue('userField' as never);
+      spyOn(fieldTabService, 'rdeDbFieldKey').and.callFake(keyOf as never);
+      component.functionCode = 'RDEDR' as never;
+    });
+
+    describe('rdeFilemanNo', () => {
+      it('maps each RDE type to its Fileman file (11 Risk, 36 Pat Rel, 40 Emp Health)', () => {
+        expect(component.rdeFilemanNo).toBe(11);
+        component.functionCode = 'RDEDP' as never;
+        expect(component.rdeFilemanNo).toBe(36);
+        component.functionCode = 'RDEEHE' as never;
+        expect(component.rdeFilemanNo).toBe(40);
+      });
+
+      it('is 0 for the grouped RDED code, which has no file of its own', () => {
+        component.functionCode = 'RDED' as never;
+        expect(component.rdeFilemanNo).toBe(0);
+      });
+
+      it('is 0 outside RDE', () => {
+        isRde.and.returnValue(false as never);
+        expect(component.rdeFilemanNo).toBe(0);
+      });
+    });
+
+    describe('isRdeDbRow', () => {
+      it('is true for an RDE row backed by a database field', () => {
+        expect(component.isRdeDbRow(realRow())).toBeTrue();
+      });
+
+      it('is false for an RDE formatting row', () => {
+        rdeFieldKind.and.returnValue('formatting' as never);
+        expect(component.isRdeDbRow(realRow())).toBeFalse();
+      });
+
+      it('is false outside RDE', () => {
+        isRde.and.returnValue(false as never);
+        expect(component.isRdeDbRow(realRow())).toBeFalse();
+      });
+    });
+
+    describe('applyRdeFunctionCode (S2 context)', () => {
+      it('resolves the response types and the RDE context again under the chosen type', () => {
+        const loadResponseTypes = spyOn<any>(component, 'loadResponseTypes');
+        const mandatory = spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.callThrough();
+        const grids = spyOn(rdeService, 'getRdeGrids').and.callThrough();
+
+        component.applyRdeFunctionCode('RDEDP' as never);
+
+        expect(component.functionCode).toBe('RDEDP' as never);
+        expect(loadResponseTypes).toHaveBeenCalled();
+        expect(mandatory).toHaveBeenCalledWith(36);
+        expect(grids).toHaveBeenCalledWith(36);
+      });
+
+      it('only reloads the response types when the code is not an RDE type', () => {
+        isRde.and.returnValue(false as never);
+        const loadResponseTypes = spyOn<any>(component, 'loadResponseTypes');
+        const mandatory = spyOn(rdeService, 'getRDEFOrmMandatoryFields');
+
+        component.applyRdeFunctionCode('FD' as never);
+
+        expect(loadResponseTypes).toHaveBeenCalled();
+        expect(mandatory).not.toHaveBeenCalled();
+      });
+
+      it('asks for nothing under a code with no Fileman file', () => {
+        const mandatory = spyOn(rdeService, 'getRDEFOrmMandatoryFields');
+        const grids = spyOn(rdeService, 'getRdeGrids');
+
+        component.applyRdeFunctionCode('RDED' as never);
+
+        expect(mandatory).not.toHaveBeenCalled();
+        expect(grids).not.toHaveBeenCalled();
+      });
+
+      it('re-applies Active / Required enablement once the required list arrives (D-20)', () => {
+        const [row] = seedRows({ Criteria: 'Event Date', FieldID: 1, ResponseType: 'TEXT', Mandatory: false });
+        const required = { Fields: [{ LocatationToStore: '11.01' }] };
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(required) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of({ '11.50': { Grid: { Criteria: [] } } }) as never);
+        // Required only once the list is known — before it arrives the row is an ordinary DB row.
+        spyOn(fieldTabService, 'checkRDEDBFormFields').and.callFake(
+          ((_row: AbstractControl, _isRde: boolean, list: { Fields?: unknown[] }) => !!list?.Fields?.length) as never,
+        );
+        expect(row.get('Mandatory')?.enabled).toBeTrue();
+
+        component.applyRdeFunctionCode('RDEDR' as never);
+
+        expect(component['rdeFormMandatoryFields']).toBe(required as never);
+        expect(component['rdeGrids']).toEqual({ '11.50': { Grid: { Criteria: [] } } } as never);
+        expect(row.get('Mandatory')?.value).toBeTrue();
+        expect(row.get('Mandatory')?.disabled).toBeTrue();
+        expect(row.get('Active')?.disabled).toBeTrue();
+      });
+
+      it('keeps the required list it had and an empty grid map when the requests fail', () => {
+        const previous = { Fields: [{ LocatationToStore: '11.09' }] };
+        component['rdeFormMandatoryFields'] = previous;
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(throwError(() => new Error('down')) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(throwError(() => new Error('down')) as never);
+
+        component.applyRdeFunctionCode('RDEDR' as never);
+
+        expect(component['rdeFormMandatoryFields']).toBe(previous as never);
+        expect(component['rdeGrids']).toEqual({});
+      });
+
+      it('treats an empty reply as "nothing new"', () => {
+        const previous = { Fields: [] };
+        component['rdeFormMandatoryFields'] = previous;
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(null) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
+
+        component.applyRdeFunctionCode('RDEDR' as never);
+
+        expect(component['rdeFormMandatoryFields']).toBe(previous as never);
+        expect(component['rdeGrids']).toEqual({});
+      });
+
+      it('tolerates a form with no fields array yet', () => {
+        component.theForm = new FormGroup({});
+        expect(() => component.applyRdeFunctionCode('RDEDR' as never)).not.toThrow();
+      });
+    });
+
+    describe('existingDbKeys', () => {
+      it('lists the DB keys already on the definition, skipping rows with none', () => {
+        const [a, b] = seedRows({ Criteria: 'Event Date', FieldID: 1 }, { Criteria: 'Note', FieldID: 2 });
+        asDbRow(a, { LocationToStore: '11.01' });
+        asDbRow(b);
+        expect(component.existingDbKeys()).toEqual(['11.01']);
+      });
+
+      it('is empty when there is no fields array', () => {
+        component.theForm = new FormGroup({});
+        expect(component.existingDbKeys()).toEqual([]);
+      });
+    });
+
+    describe('addDatabaseRows', () => {
+      let added: jasmine.Spy;
+
+      beforeEach(() => {
+        added = jasmine.createSpy('databaseRowsAdded');
+        component.databaseRowsAdded.subscribe(added);
+      });
+
+      it('appends each field Active and Edited under a fresh FieldID, and reports the add', () => {
+        seedRows({ Criteria: 'Existing', FieldID: 5 });
+
+        component.addDatabaseRows([
+          { Criteria: 'Event Date', LocationToStore: '11.01', DDFieldLFN: '11.01' },
+          { Criteria: 'Location', LocationToStore: '11.02', DDFieldLFN: '11.02' },
+        ] as never);
+
+        expect(criteria()).toEqual(['Existing', 'Event Date', 'Location']);
+        const [, first, second] = component.fieldsTab.controls;
+        expect(first.get('FieldID')?.value).toBe(6);
+        expect(second.get('FieldID')?.value).toBe(7);
+        expect(first.get('Active')?.value).toBeTrue();
+        expect(first.get('Edited')?.value).toBeTrue();
+        expect(first.get('LocationToStore')?.value).toBe('11.01');
+        expect(first.dirty).toBeTrue();
+        expect(component.fieldsTab.dirty).toBeTrue();
+        // L-F13: remembered so a remove-then-add in this session gets the same FieldID back.
+        expect(component.rdeFieldIdByLfn).toEqual({ '11.01': 6, '11.02': 7 });
+        expect(added).toHaveBeenCalledOnceWith({ preloaded: false });
+      });
+
+      it('skips a field already on the definition, and a key picked twice', () => {
+        const [existing] = seedRows({ Criteria: 'Event Date', FieldID: 1 });
+        asDbRow(existing, { LocationToStore: '11.01' });
+
+        component.addDatabaseRows([
+          { Criteria: 'Event Date', LocationToStore: '11.01' },
+          { Criteria: 'Location', LocationToStore: '11.02' },
+          { Criteria: 'Location', LocationToStore: '11.02' },
+        ] as never);
+
+        expect(criteria()).toEqual(['Event Date', 'Location']);
+      });
+
+      it('adds nothing and reports nothing when every pick is already there', () => {
+        const [existing] = seedRows({ Criteria: 'Event Date', FieldID: 1 });
+        asDbRow(existing, { LocationToStore: '11.01' });
+
+        component.addDatabaseRows([{ Criteria: 'Event Date', LocationToStore: '11.01' }] as never);
+
+        expect(component.fieldsTab.length).toBe(1);
+        expect(added).not.toHaveBeenCalled();
+      });
+
+      it('never adds Pat Rel Person Interviewed on its own (only as a grid member)', () => {
+        component.addDatabaseRows([{ Criteria: 'Person Interviewed', LocationToStore: '36.037||3' }] as never);
+
+        expect(component.fieldsTab.length).toBe(0);
+        expect(added).not.toHaveBeenCalled();
+      });
+
+      it('adds a keyless record every time it is picked', () => {
+        component.addDatabaseRows([{ Criteria: 'Note A' }, { Criteria: 'Note B' }] as never);
+
+        expect(criteria()).toEqual(['Note A', 'Note B']);
+      });
+
+      it('follows a grid field with its predefined members, each a member of the grid (recursively)', () => {
+        component['rdeGrids'] = {
+          '11.50': {
+            Grid: {
+              Criteria: [
+                { Criteria: 'Member A', LocationToStore: '11.51' },
+                { Criteria: 'Member B', LocationToStore: '11.52', DDFieldLFN: '11.52' },
+              ],
+            },
+          },
+          '11.52': { Grid: { Criteria: [{ Criteria: 'Nested', LocationToStore: '11.53' }] } },
+        } as never;
+
+        component.addDatabaseRows([{ Criteria: 'Injury Grid', LocationToStore: '11.50', DDFieldLFN: '11.50' }] as never);
+
+        expect(criteria()).toEqual(['Injury Grid', 'Member A', 'Member B', 'Nested']);
+        const [grid, memberA, memberB, nested] = component.fieldsTab.controls;
+        expect(grid.get('MemberOf')?.get('Name')?.value).toBe('');
+        expect(memberA.get('MemberOf')?.value).toEqual(
+          jasmine.objectContaining({ Name: 'Injury Grid', OID: grid.get('FieldID')?.value }),
+        );
+        expect(memberB.get('MemberOf')?.get('Name')?.value).toBe('Injury Grid');
+        expect(nested.get('MemberOf')?.value).toEqual(
+          jasmine.objectContaining({ Name: 'Member B', OID: memberB.get('FieldID')?.value }),
+        );
+        expect(added).toHaveBeenCalledTimes(1);
+      });
+
+      it('skips a record the row builder cannot build', () => {
+        spyOn(fieldTabService, 'populateFieldTable').and.returnValue(null as never);
+
+        component.addDatabaseRows([{ Criteria: 'Event Date', LocationToStore: '11.01' }] as never);
+
+        expect(component.fieldsTab.length).toBe(0);
+        expect(added).not.toHaveBeenCalled();
+      });
+
+      it('does nothing outside RDE', () => {
+        isRde.and.returnValue(false as never);
+        component.addDatabaseRows([{ Criteria: 'Event Date', LocationToStore: '11.01' }] as never);
+        expect(component.fieldsTab.length).toBe(0);
+      });
+
+      it('does nothing in inquiry mode', () => {
+        fixture.componentRef.setInput('isInquiryMode', true);
+        component.addDatabaseRows([{ Criteria: 'Event Date', LocationToStore: '11.01' }] as never);
+        expect(component.fieldsTab.length).toBe(0);
+      });
+
+      it('does nothing for an empty or missing selection', () => {
+        component.addDatabaseRows([]);
+        component.addDatabaseRows(null as never);
+        expect(component.fieldsTab.length).toBe(0);
+        expect(added).not.toHaveBeenCalled();
+      });
+
+      it('is refused while another row has an open, invalid panel', () => {
+        spyOn<any>(component, 'blockedByOpenPanel').and.returnValue(true);
+        component.addDatabaseRows([{ Criteria: 'Event Date', LocationToStore: '11.01' }] as never);
+        expect(component.fieldsTab.length).toBe(0);
+      });
+    });
+
+    /** L-F13: a DB field removed and added again this session gets its old FieldID back. */
+    describe('FieldID for a re-added field (L-F13)', () => {
+      it('reuses the FieldID the field had earlier in the session', () => {
+        seedRows({ Criteria: 'Other', FieldID: 9 });
+        component.rdeFieldIdByLfn = { '11.01': 3 };
+
+        component.addDatabaseRows([{ Criteria: 'Event Date', LocationToStore: '11.01', DDFieldLFN: '11.01' }] as never);
+
+        expect(component.fieldsTab.at(1).get('FieldID')?.value).toBe(3);
+      });
+
+      it('never reuses a FieldID another row now holds', () => {
+        seedRows({ Criteria: 'Other', FieldID: 9 });
+        component.rdeFieldIdByLfn = { '11.01': 9 };
+
+        component.addDatabaseRows([{ Criteria: 'Event Date', LocationToStore: '11.01', DDFieldLFN: '11.01' }] as never);
+
+        expect(component.fieldsTab.at(1).get('FieldID')?.value).toBe(10);
+        expect(component.rdeFieldIdByLfn['11.01']).toBe(10);
+      });
+
+      it('issues a new FieldID above every remembered one', () => {
+        seedRows({ Criteria: 'Other', FieldID: 1 });
+        component.rdeFieldIdByLfn = { '11.99': 20 };
+
+        component.addDatabaseRows([{ Criteria: 'Event Date', LocationToStore: '11.01', DDFieldLFN: '11.01' }] as never);
+
+        expect(component.fieldsTab.at(1).get('FieldID')?.value).toBe(21);
+      });
+
+      it('remembers nothing for a field with no LFN', () => {
+        component.addDatabaseRows([{ Criteria: 'Event Date', LocationToStore: '11.01' }] as never);
+
+        expect(component.fieldsTab.at(0).get('FieldID')?.value).toBe(1);
+        expect(component.rdeFieldIdByLfn).toEqual({});
+      });
+
+      it('falls back to FieldID 1 when there is no max to go on', () => {
+        spyOn(formDefinitionService, 'ReturnMax').and.returnValue(undefined as never);
+        expect(component['rdeFieldIdFor']({ DDFieldLFN: '11.01' } as never)).toBe(1);
+      });
+
+      it('works out a FieldID before the fields array exists', () => {
+        component.theForm = new FormGroup({});
+        expect(component['rdeFieldIdFor']({ DDFieldLFN: '11.01' } as never)).toBe(1);
+        expect(component.rdeFieldIdByLfn).toEqual({ '11.01': 1 });
+      });
+    });
+
+    /** D-19: a brand-new RDE definition starts with the type's required DB fields. */
+    describe('preloadRequiredDbRows (D-19)', () => {
+      let getDatabaseFields: jasmine.Spy;
+      let added: jasmine.Spy;
+
+      beforeEach(() => {
+        component.formOID = 0;
+        getDatabaseFields = spyOn(rdeService, 'getDatabaseFields').and.callThrough();
+        added = jasmine.createSpy('databaseRowsAdded');
+        component.databaseRowsAdded.subscribe(added);
+      });
+
+      it('adds every required field the lookup has, once, and reports it as a pre-load', () => {
+        const required = { Fields: [{ LocatationToStore: '11.01' }, { LocatationToStore: '' }] };
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(required) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
+        getDatabaseFields.and.returnValue(
+          of({
+            Criteria: [
+              { Criteria: 'Event Date', LocationToStore: '11.01' },
+              { Criteria: 'Optional', LocationToStore: '11.09' },
+            ],
+          }) as never,
+        );
+
+        component.preloadRequiredDbRows(7);
+
+        expect(getDatabaseFields).toHaveBeenCalledWith(11, 7);
+        expect(criteria()).toEqual(['Event Date']);
+        expect(component.rdeRequiredPreloaded).toBeTrue();
+        expect(component['rdeFormMandatoryFields']).toBe(required as never);
+        expect(component['rdeGrids']).toEqual({});
+        expect(added).toHaveBeenCalledOnceWith({ preloaded: true });
+      });
+
+      it('does not invent a row for a required key the lookup lacks', () => {
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(null) as never);
+        getDatabaseFields.and.returnValue(of(null) as never);
+
+        component.preloadRequiredDbRows(7);
+
+        expect(component.fieldsTab.length).toBe(0);
+        // Still marked done, so a user who deleted every row is not handed them again.
+        expect(component.rdeRequiredPreloaded).toBeTrue();
+        // AB#1773998: With the empty-Fields guard, null is treated as empty (size 0), so it emits.
+        expect(added).toHaveBeenCalledOnceWith({ preloaded: true });
+      });
+
+      it('runs on a form with no fields array yet', () => {
+        component.theForm = new FormGroup({});
+
+        component.preloadRequiredDbRows(7);
+
+        expect(getDatabaseFields).toHaveBeenCalledWith(11, 7);
+      });
+
+      it('does not pre-load outside RDE', () => {
+        isRde.and.returnValue(false as never);
+        component.preloadRequiredDbRows(7);
+        expect(getDatabaseFields).not.toHaveBeenCalled();
+      });
+
+      it('does not pre-load twice (a pill restore is not a create)', () => {
+        component.rdeRequiredPreloaded = true;
+        component.preloadRequiredDbRows(7);
+        expect(getDatabaseFields).not.toHaveBeenCalled();
+      });
+
+      it('does not pre-load onto a saved definition', () => {
+        component.formOID = 5;
+        component.preloadRequiredDbRows(7);
+        expect(getDatabaseFields).not.toHaveBeenCalled();
+      });
+
+      it('does not pre-load without a work area', () => {
+        component.preloadRequiredDbRows(0);
+        expect(getDatabaseFields).not.toHaveBeenCalled();
+      });
+
+      it('does not pre-load onto a grid that already has rows', () => {
+        seedRows({ Criteria: 'Typed by the user', FieldID: 1 });
+        component.preloadRequiredDbRows(7);
+        expect(getDatabaseFields).not.toHaveBeenCalled();
+      });
+
+      it('waits for the stored rows to load, then runs once they settle', () => {
+        (component.getFieldsData as jasmine.Spy).and.callThrough();
+        fixture.componentRef.setInput('storeName', 'RDEDR|0');
+        component['isFieldsLoading'].set(true);
+
+        component.preloadRequiredDbRows(7);
+        expect(getDatabaseFields).not.toHaveBeenCalled();
+
+        // No IndexedDB: the load settles at once, which is where the deferred pre-load runs.
+        spyOn(window.indexedDB, 'open').and.returnValue(undefined as never);
+        component.getFieldsData(false);
+
+        expect(getDatabaseFields).toHaveBeenCalledOnceWith(11, 7);
+        expect(component['pendingPreloadWorkId']).toBeNull();
+      });
+
+      it('tells the user when the required fields cannot be loaded', () => {
+        getDatabaseFields.and.returnValue(throwError(() => new Error('down')) as never);
+
+        component.preloadRequiredDbRows(7);
+
+        expect(toast).toHaveBeenCalledWith('Required database fields could not be loaded.', '', 'error');
+        expect(component.rdeRequiredPreloaded).toBeFalse();
+        expect(component.fieldsTab.length).toBe(0);
+      });
+
+      it('shows RDE_Select_Database_Fields modal when no required DB fields exist for the type (AB#1773998)', () => {
+        const emptyRequired = { Fields: [] };
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(emptyRequired) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
+        getDatabaseFields.and.returnValue(
+          of({
+            Criteria: [{ Criteria: 'Event Date', LocationToStore: '11.01' }],
+          }) as never,
+        );
+        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+
+        component.preloadRequiredDbRows(7);
+
+        expect(userResponseSpy).toHaveBeenCalledWith(validationMessage.RDE_Select_Database_Fields, false);
+        expect(component.rdeRequiredPreloaded).toBeTrue();
+        expect(added).toHaveBeenCalledOnceWith({ preloaded: true });
+        expect(component.fieldsTab.length).toBe(0);
+      });
+
+      it('passes the exact RDE_Select_Database_Fields literal text to userResponseModal (AB#1773998)', () => {
+        const emptyRequired = { Fields: [] };
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(emptyRequired) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
+        getDatabaseFields.and.returnValue(
+          of({
+            Criteria: [{ Criteria: 'Event Date', LocationToStore: '11.01' }],
+          }) as never,
+        );
+        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+
+        component.preloadRequiredDbRows(7);
+
+        expect(userResponseSpy).toHaveBeenCalledWith(
+          'All required Field Names are missing. Click the Add Database fields button to add them to the form before saving the definition.<br>Any changes made to the data on this form were not saved.',
+          false
+        );
+      });
+
+      it('does NOT show RDE_Select_Database_Fields modal when required DB fields exist', () => {
+        const required = { Fields: [{ LocatationToStore: '11.01' }] };
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(required) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
+        getDatabaseFields.and.returnValue(
+          of({
+            Criteria: [{ Criteria: 'Event Date', LocationToStore: '11.01' }],
+          }) as never,
+        );
+        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+
+        component.preloadRequiredDbRows(7);
+
+        expect(userResponseSpy).not.toHaveBeenCalled();
+        expect(component.fieldsTab.length).toBe(1);
+      });
+    });
+
+    /** Legacy `RDEBeforeDelete`: a removed saved DB field is released from the work area's LOADED list. */
+    describe('removing a DB row', () => {
+      let unload: jasmine.Spy;
+
+      const confirmDelete = (index: number): void => {
+        modalService.show.and.returnValue({ content: {} } as never);
+        component.deleteRow(index);
+        onHide.next();
+      };
+
+      beforeEach(() => {
+        unload = spyOn(rdeService, 'unloadDatabaseField').and.callThrough();
+        fieldTabService.workId = 99;
+      });
+
+      it('releases a saved DB field and remembers its FieldID', () => {
+        const [row] = seedRows({ Criteria: 'Event Date', FieldID: 4 });
+        asDbRow(row, { LocationToStore: '11.01', DDFieldLFN: '11.01', Saved: true });
+
+        confirmDelete(0);
+
+        expect(component.fieldsTab.length).toBe(0);
+        expect(unload).toHaveBeenCalledOnceWith('11.01', 99);
+        expect(component.rdeFieldIdByLfn).toEqual({ '11.01': 4 });
+      });
+
+      it('releases a grid’s predefined members with it', () => {
+        const [grid, member] = seedRows(
+          { Criteria: 'Injury Grid', FieldID: 1, ResponseType: 'GRID' },
+          { Criteria: 'Member A', FieldID: 2, MemberOf: 'Injury Grid' },
+        );
+        asDbRow(grid, { LocationToStore: '11.50', DDFieldLFN: '11.50', Saved: true });
+        asDbRow(member, { LocationToStore: '11.51', DDFieldLFN: '11.51', Saved: true });
+
+        confirmDelete(0);
+
+        expect(component.fieldsTab.length).toBe(0);
+        expect(unload).toHaveBeenCalledWith('11.50', 99);
+        expect(unload).toHaveBeenCalledWith('11.51', 99);
+        expect(component.rdeFieldIdByLfn).toEqual({ '11.50': 1, '11.51': 2 });
+      });
+
+      it('remembers but does not release an unsaved DB field (it was never loaded)', () => {
+        const [row] = seedRows({ Criteria: 'Event Date', FieldID: 4 });
+        asDbRow(row, { LocationToStore: '11.01', DDFieldLFN: '11.01', Saved: '' });
+
+        confirmDelete(0);
+
+        expect(unload).not.toHaveBeenCalled();
+        expect(component.rdeFieldIdByLfn).toEqual({ '11.01': 4 });
+      });
+
+      it('does not release without a work area', () => {
+        fieldTabService.workId = undefined;
+        const [row] = seedRows({ Criteria: 'Event Date', FieldID: 4 });
+        asDbRow(row, { LocationToStore: '11.01', DDFieldLFN: '11.01', Saved: true });
+
+        confirmDelete(0);
+
+        expect(unload).not.toHaveBeenCalled();
+      });
+
+      it('releases nothing for a DB row with no LFN', () => {
+        seedRows({ Criteria: 'Event Date', FieldID: 4 });
+
+        confirmDelete(0);
+
+        expect(unload).not.toHaveBeenCalled();
+        expect(component.rdeFieldIdByLfn).toEqual({});
+      });
+
+      it('leaves a formatting row out of it', () => {
+        rdeFieldKind.and.returnValue('formatting' as never);
+        const [row] = seedRows({ Criteria: 'Header', FieldID: 4 });
+        asDbRow(row, { DDFieldLFN: '11.01', Saved: true });
+
+        confirmDelete(0);
+
+        expect(component.fieldsTab.length).toBe(0);
+        expect(unload).not.toHaveBeenCalled();
+        expect(component.rdeFieldIdByLfn).toEqual({});
+      });
+
+      it('still removes the row when the release fails', () => {
+        unload.and.returnValue(throwError(() => new Error('down')) as never);
+        const [row] = seedRows({ Criteria: 'Event Date', FieldID: 4 });
+        asDbRow(row, { LocationToStore: '11.01', DDFieldLFN: '11.01', Saved: true });
+
+        expect(() => confirmDelete(0)).not.toThrow();
+        expect(component.fieldsTab.length).toBe(0);
+      });
+    });
+
+    describe('delete guards', () => {
+      beforeEach(() => {
+        modalService.show.and.returnValue({ content: {} } as never);
+      });
+
+      it('refuses to delete a required DB field (D-20)', () => {
+        spyOn(fieldTabService, 'checkRDEDBFormFields').and.returnValue(true as never);
+        seedRows({ Criteria: 'Event Date', FieldID: 1 });
+
+        component.deleteRow(0);
+
+        expect(toast).toHaveBeenCalledWith("You can't delete Event Date. It is a required Field Name.", '', 'error');
+        expect(modalService.show).not.toHaveBeenCalled();
+        expect(component.fieldsTab.length).toBe(1);
+      });
+
+      it('refuses to delete a DB member of a grid', () => {
+        seedRows({ Criteria: 'Injury Grid', FieldID: 1, ResponseType: 'GRID' }, { Criteria: 'Member A', FieldID: 2, MemberOf: 'Injury Grid' });
+        component['refreshMemberOfNames']();
+
+        component.deleteRow(1);
+
+        expect(toast).toHaveBeenCalledWith('You can deactivate but not delete a member of a grid.', '', 'error');
+        expect(modalService.show).not.toHaveBeenCalled();
+      });
+
+      it('lets a formatting member of a grid be deleted', () => {
+        rdeFieldKind.and.returnValue('formatting' as never);
+        seedRows({ Criteria: 'Injury Grid', FieldID: 1, ResponseType: 'GRID' }, { Criteria: 'Note', FieldID: 2, MemberOf: 'Injury Grid' });
+        component['refreshMemberOfNames']();
+
+        component.deleteRow(1);
+
+        expect(toast).not.toHaveBeenCalled();
+        expect(component.fieldsTab.length).toBe(1);
+      });
+
+      /** R-6 (legacy `FieldIDUsedInRules`): a field a rule uses can't be deleted. */
+      describe('field used in a rule (R-6)', () => {
+        let rulesTab: FormArray;
+        let getRulesUsingFields: jasmine.Spy;
+        let userResponseModal: jasmine.Spy;
+
+        beforeEach(() => {
+          rulesTab = new FormArray([new FormGroup({ Name: new FormControl('Rule 1') })]);
+          component.theForm.addControl('rulesTab', rulesTab);
+          spyOn(rulesTabService, 'toRulesPayload').and.returnValue([{ Name: 'Rule 1' }] as never);
+          getRulesUsingFields = spyOn(rulesTabService, 'getRulesUsingFields').and.returnValue([]);
+          userResponseModal = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(true));
+        });
+
+        it('blocks the delete and names every rule that uses a grid or one of the members it deletes', () => {
+          getRulesUsingFields.and.returnValue(['Rule <1>', 'Rule 2']);
+          seedRows(
+            { Criteria: 'Grid <A>', FieldID: 3, ResponseType: 'GRID' },
+            { Criteria: 'Member', FieldID: 4, MemberOf: 'Grid <A>' },
+            { Criteria: 'Unsaved member', FieldID: 0, MemberOf: 'Grid <A>' },
+            { Criteria: 'Unrelated', FieldID: 5 },
+          );
+
+          component.deleteRow(0);
+
+          expect(rulesTabService.toRulesPayload).toHaveBeenCalledWith(rulesTab);
+          // FieldID 0 is not a real field, so it is not looked up.
+          expect(getRulesUsingFields).toHaveBeenCalledWith([{ Name: 'Rule 1' }] as never, new Set([3, 4]));
+          expect(userResponseModal).toHaveBeenCalledWith(
+            `The following Rule(s) use ${escapeRuleMessageHtml('Grid <A>')} in a Condition and/or Action. ` +
+              'It must be removed from each Rule before deleting the field.<br><br>' +
+              `${escapeRuleMessageHtml('Rule <1>')}<br>Rule 2`,
+            false,
+          );
+          expect(modalService.show).not.toHaveBeenCalled();
+          expect(component.fieldsTab.length).toBe(4);
+        });
+
+        // Legacy `:19556`: a released member stays on the form, so a rule using it is no reason to block.
+        it('checks only the container itself when its members are released, not deleted', () => {
+          seedRows(
+            { Criteria: 'Group A', FieldID: 3, ResponseType: 'TAB' },
+            { Criteria: 'Member', FieldID: 4, MemberOf: 'Group A' },
+          );
+
+          component.deleteRow(0);
+
+          expect(getRulesUsingFields).toHaveBeenCalledWith(jasmine.anything(), new Set([3]));
+          expect(userResponseModal).not.toHaveBeenCalled();
+        });
+
+        it('checks only the row itself when it has no name to be a container under', () => {
+          seedRows({ Criteria: '', FieldID: 3 }, { Criteria: 'Other', FieldID: 4 });
+
+          component.deleteRow(0);
+
+          expect(getRulesUsingFields).toHaveBeenCalledWith(jasmine.anything(), new Set([3]));
+        });
+
+        it('goes on to delete when no rule uses the field', () => {
+          seedRows({ Criteria: 'Event Date', FieldID: 3 });
+
+          component.deleteRow(0);
+
+          expect(userResponseModal).not.toHaveBeenCalled();
+          expect(component.fieldsTab.length).toBe(0);
+        });
+
+        it('skips the check when the definition has no rules', () => {
+          rulesTab.clear();
+          seedRows({ Criteria: 'Event Date', FieldID: 3 });
+
+          component.deleteRow(0);
+
+          expect(getRulesUsingFields).not.toHaveBeenCalled();
+          expect(component.fieldsTab.length).toBe(0);
+        });
+
+        it('is not applied outside RDE', () => {
+          isRde.and.returnValue(false as never);
+          getRulesUsingFields.and.returnValue(['Rule 1']);
+          seedRows({ Criteria: 'Event Date', FieldID: 3 });
+
+          component.deleteRow(0);
+
+          expect(getRulesUsingFields).not.toHaveBeenCalled();
+          expect(component.fieldsTab.length).toBe(0);
+        });
+      });
+    });
+
+    describe('row menu (D-20 / D-21 / D-22)', () => {
+      const keys = (row: FormGroup): string[] => component.rowMenuItemsFor(row).map((item) => item.key as string);
+
+      it('drops Duplicate on a DB row but keeps Delete', () => {
+        const [row] = seedRows({ Criteria: 'Event Date', FieldID: 1 });
+        expect(keys(row)).toEqual(['Customize', 'Delete']);
+      });
+
+      it('drops Delete too on a required DB row', () => {
+        spyOn(fieldTabService, 'checkRDEDBFormFields').and.returnValue(true as never);
+        const [row] = seedRows({ Criteria: 'Event Date', FieldID: 1 });
+        expect(keys(row)).toEqual(['Customize']);
+      });
+
+      it('keeps Duplicate, renamed, on a formatting row', () => {
+        rdeFieldKind.and.returnValue('formatting' as never);
+        const [row] = seedRows({ Criteria: 'Header', FieldID: 1 });
+        expect(component.rowMenuItemsFor(row).find((item) => item.key === 'CloneRow')?.text).toBe('Duplicate row');
+      });
+
+      it('asks for Delete on a non-draft RDE, as legacy does', () => {
+        const builder = spyOn(fieldTabService, 'setDefaultMenuItems').and.callThrough();
+        const [row] = seedRows({ Criteria: 'Event Date', FieldID: 1 });
+
+        component.rowMenuItemsFor(row);
+
+        expect(builder.calls.mostRecent().args[5]).toBeTrue();
+      });
+    });
+
+    describe('duplicate row', () => {
+      it('does not duplicate a DB row (D-22)', () => {
+        seedRows({ Criteria: 'Event Date', FieldID: 1 });
+        component.duplicateRow(0);
+        expect(component.fieldsTab.length).toBe(1);
+      });
+
+      it('duplicates a formatting row as a new, unsaved row', () => {
+        rdeFieldKind.and.returnValue('formatting' as never);
+        spyOn(fieldTabService, 'populateFieldTable').and.callFake(((seed: RowSeed) =>
+          asDbRow(realRow(seed ?? {}), { Saved: '' })) as never);
+        const [row] = seedRows({ Criteria: 'Header', FieldID: 1 });
+        asDbRow(row, { Saved: true });
+
+        component.duplicateRow(0);
+
+        expect(component.fieldsTab.length).toBe(2);
+        // L-F2 locks a saved row's type; the copy is not saved.
+        expect(component.fieldsTab.at(1).get('Saved')?.value).toBe('');
+      });
+    });
+
+    describe('cell locks', () => {
+      it('locks the field name of the RDE event date (L-F7)', () => {
+        const lock = spyOn(fieldTabService, 'eventDateNameLockForRDE').and.returnValue(true as never);
+        const row = realRow();
+
+        expect(component.isFieldNameLocked(row)).toBeTrue();
+        expect(lock).toHaveBeenCalledWith(row, 'RDEDR' as never);
+      });
+
+      it('leaves an ordinary RDE field name editable', () => {
+        expect(component.isFieldNameLocked(realRow())).toBeFalse();
+      });
+
+      it('keeps Active editable on a non-required DB row unticked under an active grid', () => {
+        const [grid, row] = seedRows(
+          { Criteria: 'Types', FieldID: 1, ResponseType: 'GRID' },
+          { Criteria: 'Quantity', FieldID: 2, ResponseType: 'NUMERIC', MemberOf: 'Types' },
+        );
+        asDbRow(grid, { LocationToStore: '36.50' });
+        asDbRow(row, { LocationToStore: '36.51' });
+
+        component.onActiveChange(row, false);
+        fixture.componentRef.setInput('displayDeactivatedItems', true);
+        fixture.detectChanges();
+
+        expect(row.get('Active')?.value).toBeFalse();
+        expect(row.get('Active')?.disabled).toBeFalse();
+      });
+
+      it('applies a Member Of change on a DB row, as the legacy tab does', () => {
+        seedRows({ Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB' });
+        // `seedRows` returns only the rows it was handed, so this call's one row is index 0.
+        const [row] = seedRows({ Criteria: 'Event Date', FieldID: 2 });
+
+        component.onMemberOfChange(row, 'Tab A');
+
+        expect(row.get('MemberOf')?.get('Name')?.value).toBe('Tab A');
+        expect(row.get('Edited')?.value).toBeTrue();
+      });
+    });
+
+    it('rechecks duplicate names when an RDE row changes type (D-27)', () => {
+      const [, tab] = seedRows(
+        { Criteria: 'Main', FieldID: 1, ResponseType: 'TEXT' },
+        { Criteria: 'Main', FieldID: 2, ResponseType: 'TAB' },
+      );
+      expect(component.refreshDuplicateNames()).toEqual([]);
+
+      component.onResponseTypeChange(component.fieldsTab.at(0) as FormGroup, 'TAB');
+
+      expect(tab.get('Criteria')?.errors?.duplicateName).toBeTrue();
+    });
+
+    it('never treats rows with no response type as duplicates on an RDE', () => {
+      const [a, b] = seedRows({ Criteria: 'Main', FieldID: 1 }, { Criteria: 'Main', FieldID: 2 });
+      a.get('ResponseValidation')?.get('Name')?.setValue(null);
+      b.get('ResponseValidation')?.get('Name')?.setValue(null);
+
+      expect(component.refreshDuplicateNames()).toEqual([]);
+    });
+
+    it('words the duplicate message without a type when the row has none', () => {
+      expect(component.duplicateNameMessage(null as never)).toBe(' field names must be unique.');
+    });
+  });
+
+  describe('name cell activation', () => {
+    it('is inactive for a missing row', () => {
+      expect(component.isNameActive(null as never)).toBeFalse();
+    });
+
+    it('is inactive in inquiry mode, even on the selected row', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component['selectedRow'].set(row);
+      fixture.componentRef.setInput('isInquiryMode', true);
+      expect(component.isNameActive(row)).toBeFalse();
+    });
+
+    it('is active only on the selected row, even with its panel open', () => {
+      const [row, other] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      row.get('isCustomize')?.setValue(true);
+      expect(component.isNameActive(row)).toBeFalse();
+
+      component['selectedRow'].set(row);
+
+      expect(component.isNameActive(row)).toBeTrue();
+      expect(component.isNameActive(other)).toBeFalse();
+    });
+  });
+
+  it('leaves the layout size alone when the row has no response type', () => {
+    const row = realRow({ FieldWidth: '80', FieldHeight: '20' });
+    component['applyLayoutDefaults'](row, undefined as never);
+    expect(row.get('FieldWidth')?.value).toBe('80');
+    expect(row.get('FieldHeight')?.value).toBe('20');
+  });
+});

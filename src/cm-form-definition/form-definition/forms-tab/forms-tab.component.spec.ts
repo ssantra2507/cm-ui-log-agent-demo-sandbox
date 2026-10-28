@@ -1,12 +1,20 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { FormControl, FormGroup, ReactiveFormsModule, UntypedFormBuilder, Validators } from '@angular/forms';
+import {
+  ControlValueAccessor,
+  FormControl,
+  FormGroup,
+  NG_VALUE_ACCESSOR,
+  ReactiveFormsModule,
+  UntypedFormBuilder,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AuthService, CoreService, FocusService, HelpService, RDEService } from 'projects/cm-midas-api';
 import { FormsTabComponent } from './forms-tab.component';
-import { Injectable, SimpleChange, SimpleChanges } from '@angular/core';
+import { Component, Injectable, SimpleChange, SimpleChanges, forwardRef } from '@angular/core';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Keepalive } from '@ng-idle/keepalive';
@@ -883,6 +891,115 @@ describe('FormsTabComponent', () => {
     it('should accept focusRestrictionDropdown input', () => {
       component.focusRestrictionDropdown = true;
       expect(component.focusRestrictionDropdown).toBe(true);
+    });
+  });
+});
+
+/** The Default prompt width field on `cm-text` (engg-task 11.4 Task 3c / D-7). */
+describe('FormsTabComponent — Default prompt width on cm-text', () => {
+  @Component({
+    standalone: false,
+    selector: 'cm-text',
+    template: '',
+    providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => MockTextComponent), multi: true }],
+  })
+  class MockTextComponent implements ControlValueAccessor {
+    writeValue(): void {}
+    registerOnChange(): void {}
+    registerOnTouched(): void {}
+  }
+
+  let fixture: ComponentFixture<FormsTabComponent>;
+  let component: FormsTabComponent;
+  let form: FormGroup;
+
+  beforeEach(async () => {
+    const validators = new CMValidators();
+    form = new FormGroup({
+      PromptColumnWidth: new FormControl(120, [
+        validators.noInvalidCacheCharacters(),
+        validators.positiveNumeric(1, 999),
+        Validators.required,
+        Validators.min(1),
+        Validators.max(999),
+      ]),
+      AllowLoadFromLastEntry: new FormControl(false),
+      FocusRestriction: new FormGroup({ Code: new FormControl(''), Name: new FormControl(''), OID: new FormControl('') }),
+    });
+    const dictionaryServiceSpy = jasmine.createSpyObj('DictionaryService', ['getSelectedValue']);
+    // Silent: `ngOnInit` runs here (the template is rendered), and a `null` selection would be written
+    // into `FocusRestriction` — the focus-restriction picker is not what this block covers.
+    dictionaryServiceSpy.getSelectedValue.and.returnValue(new Subject());
+
+    await TestBed.configureTestingModule({
+      imports: [ReactiveFormsModule, RouterTestingModule, HttpClientTestingModule, ToastrModule.forRoot()],
+      declarations: [FormsTabComponent, MockTextComponent],
+      providers: [
+        BsModalRef,
+        { provide: BsModalService, useValue: jasmine.createSpyObj('BsModalService', ['show']) },
+        { provide: DictionaryService, useValue: dictionaryServiceSpy },
+        { provide: FormDefinitionService, useValue: {} },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ FunctionCode: 'ESD' }) } } },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(FormsTabComponent);
+    component = fixture.componentInstance;
+    component.theForm = form;
+    component.focusRestriction = { Name: '', Code: '', OID: 0 } as never;
+    fixture.detectChanges();
+  });
+
+  it('binds the width to a cm-text control, not a raw input', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('cm-text#PromptColumnWidth')).toBeTruthy();
+    expect(el.querySelector('input#PromptColumnWidth')).toBeNull();
+    expect(el.querySelector('cm-text#PromptColumnWidth').getAttribute('maxlength')).toBe('3');
+  });
+
+  it('marks the label mandatory', () => {
+    expect(fixture.nativeElement.querySelector('label[for="PromptColumnWidth"]').classList).toContain('req_field');
+  });
+
+  it('surfaces the required error when the width is cleared (CF-001)', () => {
+    form.get('PromptColumnWidth').setValue('');
+    form.get('PromptColumnWidth').markAsTouched();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.prompt-required-error')).toBeTruthy();
+  });
+
+  it('surfaces the range error for 0', () => {
+    form.get('PromptColumnWidth').setValue('0');
+    form.get('PromptColumnWidth').markAsTouched();
+    fixture.detectChanges();
+    expect(form.get('PromptColumnWidth').invalid).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.prompt-required-error')).toBeTruthy();
+  });
+
+  describe('allowDigitsOnly', () => {
+    const keyEvent = (key: string, init: KeyboardEventInit = {}): KeyboardEvent =>
+      new KeyboardEvent('keydown', { key, cancelable: true, ...init });
+
+    it('blocks a letter', () => {
+      const event = keyEvent('a');
+      component.allowDigitsOnly(event);
+      expect(event.defaultPrevented).toBeTrue();
+    });
+
+    it('lets a digit through', () => {
+      const event = keyEvent('7');
+      component.allowDigitsOnly(event);
+      expect(event.defaultPrevented).toBeFalse();
+    });
+
+    it('lets editing keys and shortcuts through', () => {
+      const backspace = keyEvent('Backspace');
+      const paste = keyEvent('v', { ctrlKey: true });
+      component.allowDigitsOnly(backspace);
+      component.allowDigitsOnly(paste);
+      expect(backspace.defaultPrevented).toBeFalse();
+      expect(paste.defaultPrevented).toBeFalse();
     });
   });
 });

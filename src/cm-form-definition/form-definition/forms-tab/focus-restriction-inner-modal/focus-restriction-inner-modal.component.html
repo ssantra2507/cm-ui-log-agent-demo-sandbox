@@ -7,7 +7,7 @@
         </div>
       </div>
       <div class="col-2 text-end">
-        <button type="button" class="border-0 px-0 bg-transparent" aria-label="Help" (click)="loadHelpDocument()">
+        <button type="button" class="border-0 px-0 bg-transparent" aria-label="Help" (click)="loadHelpDocument()" [attr.data-testid]="testIds.helpBtn">
           <i class="si si-help-circle si-sm mr-2"></i>
         </button>
 
@@ -16,6 +16,7 @@
           class="text-conduentblue border-0 bg-white pe-1 pr-0 modal-close-button"
           aria-label="Close"
           (click)="closeModal()"
+          [attr.data-testid]="testIds.closeBtn"
         >
           <i class="si si-x si-sm"></i>
         </button>
@@ -54,6 +55,7 @@
                 ? 'form-icon-field-invalid'
                 : ''
             "
+            [attr.data-testid]="testIds.description"
           >
           </cm-text>
           @if ( restricionInnerForm.get('description')?.value === '' && restricionInnerForm.get('description')?.touched
@@ -101,6 +103,7 @@
                 ? 'form-icon-field-invalid'
                 : ''
             "
+            [attr.data-testid]="testIds.code"
           >
           </cm-text>
           @if (restricionInnerForm.get('code')?.value === '' && restricionInnerForm.get('code')?.touched) {
@@ -129,6 +132,7 @@
             text="Dictionary lookup"
             disabled="false"
             (click)="reDirectLookDictModal()"
+            [attr.data-testid]="testIds.dictionaryLookupBtn"
           >
           </sympl-tertiary-button>
         </div>
@@ -139,6 +143,7 @@
             text="Cancel"
             disabled="false"
             (click)="reDirectLookDictModal()"
+            [attr.data-testid]="testIds.cancelBtn"
           >
           </sympl-secondary-button>
         </div>
@@ -149,6 +154,7 @@
             text="Save to dictionary"
             [disabled]="restricionInnerForm?.invalid || !uniqueCode"
             (click)="saveDictData()"
+            [attr.data-testid]="testIds.saveToDictionaryBtn"
           >
           </sympl-primary-button>
         </div>
