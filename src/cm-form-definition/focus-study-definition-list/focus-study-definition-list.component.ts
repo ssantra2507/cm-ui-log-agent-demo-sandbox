@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { saveAs } from 'file-saver';
@@ -53,6 +53,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { QualifyingCreteriaModalComponent } from '../form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { allocateNewDefinitionSlot } from './new-definition-slot';
+import { DEFINITION_NO_ACCESS_MESSAGE, DefinitionListConfig, FD_LIST_CONFIG } from './definition-list-config';
 import {
   DuplicateFocusStudyModalComponent,
   DuplicateFocusStudyResult,
@@ -133,6 +134,11 @@ export const FOCUS_IMPORT_CODE = MidasFunctions.FDI;
 export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyDefnListEntity> implements OnInit {
   readonly testIds: Readonly<Record<string, string>> = FocusStudyDefinitionListTestIds;
 
+  /**
+   * What this listing lists. The FD route passes nothing, so every value is FD's original literal;
+   * the RDE host (`rde-definition-list`) passes the RDE values (Task 11.11, 3.2).
+   */
+  public readonly config = input<DefinitionListConfig>(FD_LIST_CONFIG);
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly focusService = inject(FocusService);
@@ -218,7 +224,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
         switchMap((requestedPage) =>
           this.focusService
             .getFocusCriteriaDefnList(
-              FocusDefnCriteriaOrigin.Focus,
+              this.config().origin,
               requestedPage,
               this.pageSize(),
               this.searchTerm().trim()
@@ -235,8 +241,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
           this.total.set(0);
           this.pageCount.set(0);
           this.loading.set(false);
-          this.loadError.set('Focus study definitions could not be loaded.');
-          this.toastService.genericToast('Unable to load focus study definitions', '', 'warning');
+          this.loadError.set(this.config().loadError);
+          this.toastService.genericToast(this.config().loadErrorToast, '', 'warning');
           return;
         }
 
@@ -251,7 +257,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
           return;
         }
 
-        this.pageRows.set(response?.FocusCriteriaDefnList ?? []);
+        this.pageRows.set(this.visibleRows(response?.FocusCriteriaDefnList ?? []));
         this.total.set(response?.TotalCount ?? 0);
         this.pageCount.set(pages);
         this.currentPage.set(requestedPage);
@@ -283,29 +289,83 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
    * permission. Same shape as `DLDEL` (`document-list.component.ts:321`) and `ESCM`
    * (`avoidable-denied.component.ts:692`).
    */
-  private readonly canExport = computed(() =>
-    this.authService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FDE, true, false, false, false)
+  private readonly canExport = computed(
+    () =>
+      this.config().showExport &&
+      this.authService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FDE, true, false, false, false)
   );
 
   /** Import has its own node — `FDI`, see `FOCUS_IMPORT_CODE`. Button-level, so `moduleFunction = false`. */
-  private readonly canImport = computed(() =>
-    this.authService.hasFunctionOrWorklistFunctionSecurity(FOCUS_IMPORT_CODE, true, false, false, false)
+  private readonly canImport = computed(
+    () =>
+      this.config().showImport &&
+      this.authService.hasFunctionOrWorklistFunctionSecurity(FOCUS_IMPORT_CODE, true, false, false, false)
   );
 
-  public readonly columns: ListingColumn[] = [
+  /** Create: the config's own gate when it has one (RDE: any per-type grant), else FD's `canDefine()`. */
+  private readonly canCreate = computed(() => {
+    const canCreate = this.config().canCreate;
+    return canCreate ? canCreate() : this.canDefine();
+  });
+
+  /**
+   * Row writes (Duplicate, Activate/Deactivate). FD: `canDefine()`, as before. RDE: the row's own type
+   * must resolve to a code the user holds, so one granted type never writes another type's row.
+   */
+  private canWriteRow(row: FocusDefnRow): boolean {
+    const rowCode = this.config().rowCode;
+    return rowCode ? rowCode(row) !== undefined : this.canDefine();
+  }
+
+  /**
+   * The function code a row opens and is audited under. FD: always `FD`. RDE: the row's per-type code,
+   * or `undefined` when the user lacks it (an explicit map, no fall-through to another type).
+   */
+  private codeForRow(row: FocusDefnRow): MidasFunctions | undefined {
+    const rowCode = this.config().rowCode;
+    return rowCode ? rowCode(row) : MidasFunctions.FD;
+  }
+
+  /** `pageRows` keeps only the rows the config accepts (RDE: granted, mapped types). FD keeps all. */
+  private visibleRows(rows: FocusDefnRow[]): FocusDefnRow[] {
+    const rowVisible = this.config().rowVisible;
+    return rowVisible ? rows.filter((row) => rowVisible(row)) : rows;
+  }
+
+  /**
+   * Read as a property (the template and the spec both use `columns`), backed by a `computed` so the
+   * array keeps one identity per config and `cm-listing-page` does not see a new input every cycle.
+   */
+  public get columns(): ListingColumn[] {
+    return this.columnDefs();
+  }
+
+  private readonly columnDefs = computed<ListingColumn[]>(() => {
+    const typeLabel = this.config().typeLabel;
+    return [
     {
       field: 'Name',
       header: 'Name',
       type: 'link',
-      // 438/1168 (Figma 17639:112283) — the other three columns keep their existing 14.5% each,
-      // and the actions column absorbs the remainder (`.actions-column` in listing-page.component.scss).
-      width: '37.5%',
+      // The other three columns keep their existing 14.5% each, and the actions column absorbs the
+      // remainder (`.actions-column` in listing-page.component.scss) — 48.5% leaves it ~8%, enough for
+      // the meatball menu (Figma 17639:112283 had Name at 37.5%, leaving actions ~19%).
+      width: '48.5%',
       dataType: 'string',
       // The stored name is shown verbatim, trailing '@' included — the '@' is the Deactivated
       // storage flag (the Status column states it in words), but the grid shows the real stored name.
       value: (row: unknown) => (row as FocusDefnRow)?.Name ?? '',
     },
-    { field: 'Type', header: 'Type', type: 'text', width: '14.5%', dataType: 'string' },
+    {
+      field: 'Type',
+      header: 'Type',
+      type: 'text',
+      width: '14.5%',
+      dataType: 'string',
+      // RDE (D-13): the label for the row's origin, so the cell and the sort (which compares
+      // `value(row)`) both use `Risk` / `Patient Relations` / `Employee Health`. FD: the raw field.
+      ...(typeLabel ? { value: (row: unknown) => typeLabel(row as FocusDefnRow) } : {}),
+    },
     { field: 'LastUpdate', header: 'Last Modified', type: 'date', width: '14.5%', dataType: 'date' },
     {
       field: 'Status',
@@ -318,7 +378,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       value: (row: unknown) => this.statusText(row as FocusDefnRow),
       tagSeverity: (_value: unknown, row: unknown) => this.statusSeverity(row as FocusDefnRow),
     },
-  ];
+    ];
+  });
 
   /**
    * The term the search box is *seeded* with — set once, on the pill restore, and never on a
@@ -349,15 +410,17 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
 
   public readonly toolbarActions = computed<ListingAction[]>(() => [
     ...(this.canImport() ? [{ id: 'import', text: 'Import', variant: 'tertiary' as const }] : []),
-    ...(this.canDefine()
-      ? [{ id: 'create', text: 'Create Focus Study', icon: 'si-plus', variant: 'primary' as const }]
+    ...(this.canCreate()
+      ? [{ id: 'create', text: this.config().createLabel, icon: 'si-plus', variant: 'primary' as const }]
       : []),
     { id: 'help', text: 'Help', icon: 'si-help-circle', slot: 'title' as const },
   ]);
 
-  public readonly rowMenu = computed<ListingRowMenuItem[]>(() => [
+  public readonly rowMenu = computed<ListingRowMenuItem[]>(() => {
+    const { showViewCriteria } = this.config();
+    const items: ListingRowMenuItem[] = [
     // The one row action that is not an immediate write — it opens the §3a modal first.
-    { id: 'duplicate', text: 'Duplicate', icon: 'si-copy', hidden: () => !this.canDefine() },
+    { id: 'duplicate', text: 'Duplicate', icon: 'si-copy', hidden: (row: unknown) => !this.canWriteRow(row as FocusDefnRow) },
 
     // The label flips on the ACTIVE flag, not on the displayed status: a Draft row still carries
     // an underlying active/deactivated state, so binding to the status would show the wrong verb.
@@ -365,7 +428,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       id: 'toggle-active',
       text: (row: unknown) => (this.isDeactivated(row as FocusDefnRow) ? 'Activate' : 'Deactivate'),
       icon: (row: unknown) => (this.isDeactivated(row as FocusDefnRow) ? 'si-power' : 'si-power-off'),
-      hidden: () => !this.canDefine(),
+      hidden: (row: unknown) => !this.canWriteRow(row as FocusDefnRow),
       disabled: (row: unknown) => !!(row as FocusDefnRow)?.SystemFocus,
     },
 
@@ -385,7 +448,11 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       disabled: (row: unknown) => !this.isExportable(row as FocusDefnRow),
     },
     { id: 'view-criteria', text: 'View qualifying criteria', icon: 'si-list-checks' },
-  ]);
+    ];
+    // Export is already hidden through `canExport` (config `showExport`); View qualifying criteria
+    // has no permission gate in FD, so the RDE config drops the item outright (D-4).
+    return showViewCriteria ? items : items.filter((item) => item.id !== 'view-criteria');
+  });
 
   public readonly paging = computed<ListingPaging>(() => ({
     currentPage: this.currentPage(),
@@ -404,10 +471,10 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   protected override initializePageTracking(): void {
     const route = this.router.url;
     const fromStorage = this.getOrInitializePill({
-      Name: 'Focus Study Definition',
+      Name: this.config().pillName,
       Description: '',
       Route: route,
-      componentKey: 'FD|',
+      componentKey: this.config().componentKey,
     });
 
     let restored = false;
@@ -427,9 +494,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
         // Ask the *service* — not this instance — whether the snapshot is stale. This component was
         // destroyed while the editor pill saved, so it cannot have observed the notification itself;
         // `FormDefinitionService` is the singleton that survived to record it.
-        const hasStaleData = stored.pageRows?.some(row =>
-          this.formDefinitionService.isDefinitionStale(row.OID)
-        ) ?? false;
+        // F-6 (Task 11.11, 3.11): **any** stale definition reloads, not only a row on the stored page,
+        // so a definition created or moved onto this page by a save is picked up too.
+        const hasStaleData = this.formDefinitionService.hasStaleDefinitions();
 
         if (!hasStaleData) {
           // Data is fresh, restore it
@@ -492,6 +559,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     if (!this.pageCleanup) {
       this.saveDataToSessionStorage();
     }
+    this.closeModalsOnLogout(this.authService.isUserLoggedIn());
     super.ngOnDestroy();
   }
 
@@ -632,7 +700,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
         this.chooseImportFile();
         break;
       case 'help':
-        this.helpService.loadHelpDocument('');
+        this.helpService.loadHelpDocument(this.config().helpTopic);
         break;
     }
   }
@@ -667,9 +735,15 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     if (!definition?.OID || definition.OID <= 0) {
       return;
     }
+    const code = this.codeForRow(definition);
+    if (!code) {
+      // RDE: an unmapped origin or a type the user lacks opens nothing; never another type's code.
+      this.toastService.genericToast(DEFINITION_NO_ACCESS_MESSAGE, '', 'warning');
+      return;
+    }
     this.saveDataToSessionStorage();
     this.nv.navigate(
-      MidasFunctions.FD,
+      code,
       0,
       0,
       0,
@@ -690,8 +764,12 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   private createDefinition(): void {
     this.saveDataToSessionStorage();
     this.openItemsService.newPageStatus = true;
-    const slot = allocateNewDefinitionSlot(this.openItemsService.getItemList(), MidasFunctions.FD);
-    this.nv.navigate(MidasFunctions.FD, 0, 0, 0, '', this.messageRef, this.navModalRef, this.navParams, slot);
+    const createCode = this.config().createCode;
+    const slot = allocateNewDefinitionSlot(
+      this.openItemsService.getItemList(),
+      this.config().slotCodes ?? createCode
+    );
+    this.nv.navigate(createCode, 0, 0, 0, '', this.messageRef, this.navModalRef, this.navParams, slot);
   }
 
   private viewQualifyingCriteria(row: FocusDefnRow): void {
@@ -718,7 +796,12 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
    * so the `finalize` is load-bearing, not defensive (G6). It runs on success, on error, and on
    * the `LockMessage` abort.
    */
-  private mutateDefinition(oid: number, mutate: (dto: FocusCriteriaDefn) => FocusCriteriaDefn, successMsg: string): void {
+  private mutateDefinition(
+    oid: number,
+    mutate: (dto: FocusCriteriaDefn) => FocusCriteriaDefn,
+    successMsg: string,
+    functionCode: MidasFunctions = MidasFunctions.FD
+  ): void {
     if (!oid || oid <= 0) {
       return; // CF-024 — never act on a non-positive OID
     }
@@ -753,7 +836,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       )
       .subscribe({
         next: () => {
-          this.logMutateAccess(oid, savedName);
+          this.logMutateAccess(oid, savedName, functionCode);
           this.toastService.genericToast(successMsg, '', 'success');
           this.loadList(); // reload, never patch (§6.5 contract rule 4)
         },
@@ -773,14 +856,15 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
    * `logDuplicateAccess`.
    *
    * @param name the name as saved, so the row shows the `@` state the action produced
+   * @param functionCode FD, or the RDE row's own per-type code (the code its editor opens under)
    */
-  private logMutateAccess(oid: number, name: string): void {
+  private logMutateAccess(oid: number, name: string, functionCode: MidasFunctions): void {
     const log: AccessLog = GetDefaultAccessLog();
     log.Action = AccessLogAction.Modify;
     log.DataSaved = true;
     log.EntryLog = true;
     log.OID = oid ?? 0;
-    log.FunctionCode = MidasFunctions.FD;
+    log.FunctionCode = functionCode;
     log.FocusName = name ?? '';
     log.Application = AccessLogApplication.Web;
     this.subSink.sink = this.accesslogService.addAuditLog(log).subscribe({
@@ -802,7 +886,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
           // would store, and NOT truncated — the full value is shown; over 35 characters the modal blocks
           // Duplicate and shows a validation message instead.
           proposedName: `COPY OF ${this.displayName(row)}`.toUpperCase(),
-          sourceType: row.Type,
+          // Display only: RDE shows its type label (`Risk` / �); the copy still uses `row.Type`.
+          sourceType: this.config().typeLabel?.(row) ?? row.Type,
+          isRDE: this.config().origin === FocusDefnCriteriaOrigin.RemoteDataEntry,
           authentication: !!row.AuthenticationRequired,
           displayDeactivatedItems: !!row.DisplayDeactivatedItems,
           preview: !!row.Preview,
@@ -854,9 +940,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
         next: (newOID: number) => {
           // Audited before the toast/refetch: `loadList` is the only other work on this path and it
           // does not tear the component down, but the log belongs with the write that caused it.
-          this.logDuplicateAccess(result.name, newOID);
+          this.logDuplicateAccess(result.name, newOID, this.codeForRow(row) ?? MidasFunctions.FD);
           // The copy is LISTED, not opened — no new pill.
-          this.toastService.genericToast('Focus study duplicated', '', 'success');
+          this.toastService.genericToast(`${this.config().itemNoun} duplicated`, '', 'success');
           this.loadList();
         },
         error: () => this.toastService.genericToast('Duplicate failed', '', 'warning'),
@@ -892,14 +978,15 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
    *
    * @param name the copy's name, as typed in the Duplicate modal
    * @param newOID the OID `UserFormDefnSet` allocated for the copy
+   * @param functionCode FD, or for RDE the source row's per-type code (a copy keeps the source's type)
    */
-  private logDuplicateAccess(name: string, newOID: number): void {
+  private logDuplicateAccess(name: string, newOID: number, functionCode: MidasFunctions): void {
     const log: AccessLog = GetDefaultAccessLog();
     log.Action = AccessLogAction.Create;
     log.DataSaved = true;
     log.EntryLog = true;
     log.OID = newOID ?? 0;
-    log.FunctionCode = MidasFunctions.FD;
+    log.FunctionCode = functionCode;
     log.FocusName = name ?? '';
     log.Application = AccessLogApplication.Web;
     this.subSink.sink = this.accesslogService.addAuditLog(log).subscribe({
@@ -956,7 +1043,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     this.mutateDefinition(
       row?.OID,
       (dto) => ({ ...dto, Name: (dto?.Name ?? '').endsWith('@') ? dto.Name : `${dto?.Name ?? ''}@` }),
-      'Focus study deactivated'
+      `${this.config().itemNoun} deactivated`,
+      this.codeForRow(row) ?? MidasFunctions.FD
     );
   }
 
@@ -964,7 +1052,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     this.mutateDefinition(
       row?.OID,
       (dto) => ({ ...dto, Name: (dto?.Name ?? '').replace(/@+$/, '') }),
-      'Focus study activated'
+      `${this.config().itemNoun} activated`,
+      this.codeForRow(row) ?? MidasFunctions.FD
     );
   }
 
@@ -1005,6 +1094,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   }
 
   private chooseImportFile(): void {
+    // eslint-disable-next-line @typescript-eslint/no-shadow
     const input = this.importInput()?.nativeElement;
     if (input) {
       input.value = ''; // so re-picking the same file still raises `change`
@@ -1013,6 +1103,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   }
 
   public onImportFileSelected(event: Event): void {
+    // eslint-disable-next-line @typescript-eslint/no-shadow
     const input = event?.target as HTMLInputElement;
     const file = input?.files?.[0];
     if (!file) {
@@ -1034,7 +1125,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     ];
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: 'Import focus study definition',
+        title: 'Import focus definition',
         message: `Import ${file.name}? This action cannot be undone.`,
         icon: MessageIcon.warning,
         responseButtons: buttons,

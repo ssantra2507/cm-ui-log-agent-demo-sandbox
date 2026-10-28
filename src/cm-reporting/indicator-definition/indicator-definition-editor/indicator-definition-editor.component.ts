@@ -657,7 +657,6 @@ export class IndicatorDefinitionEditorComponent
     const copy = takeIndicatorCopySource(this.nonce);
     if (copy?.source) {
       this.applyCopy(copy.source, copy.from);
-      return;
     }
     // An untouched new indicator is not dirty, so Cancel / the pill X leave without the Unsaved Changes prompt.
     this.resetPristine();

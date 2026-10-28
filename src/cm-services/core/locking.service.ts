@@ -16,6 +16,18 @@ export class LockingService {
     private apiNeonatalService: NeonatalService
   ) {}
 
+  /** Text the server reports (lock check `Result` / Get `LockMessage`) while the module's User Fields
+   * Definition is open for editing (mmLock.MAC / CheckLockInfo). */
+  static readonly userFieldsDefinitionLockMessage = 'User fields definition is being modified.';
+
+  /** Whether a lock message means the module's User Fields Definition is open — entry to the whole module
+   * is refused then, not just the record, so no read-only fallback is offered.
+   * @param message the lock check `Result` or the Get's `LockMessage`
+   */
+  static isUserFieldsDefinitionLock(message: string | null | undefined): boolean {
+    return !!message?.startsWith(LockingService.userFieldsDefinitionLockMessage);
+  }
+
   /** setLock sets a lock in a given function to allow for direct sets
    * @param file is the file/table reference
    * @param oid is the object id within the file/table

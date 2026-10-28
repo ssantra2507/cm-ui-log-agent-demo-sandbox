@@ -11,6 +11,8 @@
           [detachFromBody]="true"
           [IsDisabledTooltip]="true"
           formControlName="TextValidation"
+          [readonly]="disable"
+          [attr.data-testid]="testIds.textValidation"
         ></cm-dictionary>
       </div>
     </div>
@@ -22,6 +24,7 @@
     <cm-text
       type="text"
       formControlName="DefaultAreaCode"
+      [readonly]="disable"
       onkeypress="return event.charCode > 47 && event.charCode < 58;"
       pattern="\d*"
       [placeholder]=""
@@ -32,6 +35,7 @@
       [cmclass]="definitionGridData?.get('DefaultAreaCode')?.invalid ? 'form-icon-field-invalid' : ''"
       [setTooltip]="false"
       (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+      [attr.data-testid]="testIds.defaultAreaCode"
     ></cm-text>
   </div>
   }

@@ -37,8 +37,11 @@
   }
 }
 
+// padding-top: 0 cancels the global `label { padding-top: 0.5rem }` (cm-core/styles/controls.scss)
+// so the Employee / Provider / Send email labels sit closer to the "Assign to" radios.
 .wrd-label {
   display: block;
+  padding-top: 0;
   padding-bottom: 0.25rem;
   font-size: 0.75rem;
   font-weight: 600;
@@ -55,18 +58,27 @@
   color: var(--alloy-alias-color-text-subtle);
 }
 
-// Override of Alloy internals: the "Assign to" radio circle sits off-centre from its text, and the
-// label's top padding pushes the text below it (same fix as the Indicator Definition sidebar).
-:host ::ng-deep .wrd-assign-kind .sympl-radio {
-  align-items: center;
-}
-
-:host ::ng-deep .wrd-assign-kind .sympl-radio__label {
-  padding-top: 0;
-}
-
 .form-icon-wrapper {
   position: relative;
+}
+
+// The Send email dropdowns stay `Isdisabled` (Alloy's `readOnly` still lets a focused dropdown change value by
+// type-ahead), but Alloy draws disabled at 50% opacity. Restyle it as the read-only fill the cm-dictionary
+// lookups beside it use (`.form-control[readonly]`, cm-core/styles/controls.scss).
+// Scoped to the two Send email dropdowns (`.wrd-send-email`) so any other cm-staticdropdown added here keeps Alloy's look.
+:host ::ng-deep cm-staticdropdown.wrd-send-email {
+  .sympl-dropdown-disabled {
+    opacity: 1;
+    background-color: var(--alloy-alias-color-background-subtle);
+    border-color: var(--alloy-alias-color-background-subtle);
+  }
+
+  .sympl-dropdown-disabled .sympl-dropdown-input:disabled,
+  .sympl-dropdown-disabled .sympl-dropdown-chevron {
+    opacity: 1;
+    background-color: var(--alloy-alias-color-background-subtle);
+    color: var(--alloy-alias-color-text-default);
+  }
 }
 
 .wrd-recipients {

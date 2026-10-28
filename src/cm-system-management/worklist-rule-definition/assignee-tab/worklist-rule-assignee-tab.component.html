@@ -1,62 +1,75 @@
 <div class="wrd-assignee" [formGroup]="form()" [attr.data-testid]="testIds.tab">
   <div class="wrd-section">
     <span class="wrd-section-title">Primary assignee</span>
-    <div class="row">
-      <div class="col-md-3 mb-3">
-        <sympl-radio-group
-          class="wrd-assign-kind"
-          label="Assign to"
-          inline="true"
-          [options]="assignKindOptions"
-          [value]="kind()"
-          [attr.disabled]="readOnly() ? true : null"
-          [attr.data-testid]="testIds.assignKind"
-          (symplvalue)="onKindChange($event)"
-        ></sympl-radio-group>
+    <div class="d-flex flex-column gap-4 mb-3">
+      <!-- Native radios in the shared mirror-sympl-radio-group row, as the General tab's Monitor level,
+           so hover/focus behaviour matches (sympl-radio-group adds a hover background and border). -->
+      <div>
+        <span class="wrd-label" id="wrdAssignKindLabel">Assign to</span>
+        <div class="d-flex flex-wrap gap-4" role="radiogroup" aria-labelledby="wrdAssignKindLabel" [attr.data-testid]="testIds.assignKind">
+          @for (option of assignKindOptions; track option.key) {
+            <div class="mirror-sympl-radio-group align-items-center">
+              <input
+                type="radio"
+                name="wrd-assign-kind"
+                [id]="'wrd-assign-kind-' + option.key"
+                [value]="option.key"
+                [checked]="kind() === option.key"
+                [disabled]="readOnly()"
+                [attr.data-testid]="testIds.assignKind + '-' + option.key"
+                (change)="onKindChange(option.key)"
+              />
+              <label class="pt-0 mb-0" [for]="'wrd-assign-kind-' + option.key">{{ option.text }}</label>
+            </div>
+          }
+        </div>
       </div>
-      <div class="col-md-4 mb-3">
-        @if (kind() === 'Employee') {
-          <label class="wrd-label" for="wrdAssignTo">Employee</label>
-          <div class="form-icon-wrapper">
-            <cm-dictionary
-              id="wrdAssignTo"
-              formControlName="AssignTo"
-              dictionary="Employees"
-              [functionCode]="functionCode()"
-              [readonly]="readOnly()"
-              fieldLabelText="Employee"
-              lookuptitle="Employee"
-              [attr.data-testid]="testIds.assignTo"
-              (changed)="onAssignToChanged($event)"
-            ></cm-dictionary>
-          </div>
-        } @else {
-          <label class="wrd-label" for="wrdProvider">Provider</label>
-          <div class="form-icon-wrapper">
-            <cm-dictionary
-              id="wrdProvider"
-              formControlName="ProviderAssignTo"
-              dictionary="Providers"
-              [functionCode]="functionCode()"
-              [readonly]="readOnly()"
-              fieldLabelText="Provider"
-              lookuptitle="Provider"
-              [attr.data-testid]="testIds.provider"
-              (changed)="onProviderChanged($event)"
-            ></cm-dictionary>
-          </div>
-        }
-      </div>
-      <div class="col-md-3 mb-3">
-        <label class="wrd-label" for="wrdSendEmail">Send email</label>
-        <cm-staticdropdown
-          Id="wrdSendEmail"
-          [optionList]="$any(sendEmailOptions)"
-          [value]="sendEmailValue()"
-          [Isdisabled]="readOnly() || matrix().sendEmailDisabled"
-          [attr.data-testid]="testIds.sendEmail"
-          (dropdownValueChanged)="onSendEmailChanged($event)"
-        ></cm-staticdropdown>
+      <div class="row">
+        <div class="col-md-4">
+          @if (kind() === 'Employee') {
+            <label class="wrd-label" for="wrdAssignTo">Employee</label>
+            <div class="form-icon-wrapper">
+              <cm-dictionary
+                id="wrdAssignTo"
+                formControlName="AssignTo"
+                dictionary="Employees"
+                [functionCode]="functionCode()"
+                [readonly]="readOnly()"
+                fieldLabelText="Employee"
+                lookuptitle="Employee"
+                [attr.data-testid]="testIds.assignTo"
+                (changed)="onAssignToChanged($event)"
+              ></cm-dictionary>
+            </div>
+          } @else {
+            <label class="wrd-label" for="wrdProvider">Provider</label>
+            <div class="form-icon-wrapper">
+              <cm-dictionary
+                id="wrdProvider"
+                formControlName="ProviderAssignTo"
+                dictionary="Providers"
+                [functionCode]="functionCode()"
+                [readonly]="readOnly()"
+                fieldLabelText="Provider"
+                lookuptitle="Provider"
+                [attr.data-testid]="testIds.provider"
+                (changed)="onProviderChanged($event)"
+              ></cm-dictionary>
+            </div>
+          }
+        </div>
+        <div class="col-md-4">
+          <label class="wrd-label" for="wrdSendEmail">Send email</label>
+          <cm-staticdropdown
+            class="wrd-send-email"
+            Id="wrdSendEmail"
+            [optionList]="$any(sendEmailOptions)"
+            [value]="sendEmailValue()"
+            [Isdisabled]="readOnly() || matrix().sendEmailDisabled"
+            [attr.data-testid]="testIds.sendEmail"
+            (dropdownValueChanged)="onSendEmailChanged($event)"
+          ></cm-staticdropdown>
+        </div>
       </div>
     </div>
     <p class="wrd-help" [attr.data-testid]="testIds.assigneeHelp">If left blank, this worklist appears for all worklist users.</p>
@@ -142,6 +155,7 @@
               </td>
               <td>
                 <cm-staticdropdown
+                  class="wrd-send-email"
                   [Id]="'wrdRecipientOption' + i"
                   [optionList]="$any(recipientOptions)"
                   [value]="row.get('EmailOption')?.value"

@@ -4,10 +4,12 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
   input,
   model,
   output,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { AbstractControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -72,10 +74,10 @@ export class WorklistRuleGeneralTabComponent {
   readonly conditionsValidity = output<boolean>();
   readonly conditionsEdited = output<void>();
   readonly summaryRequested = output<void>();
-  readonly indicatorDetailsRequested = output<void>();
 
   /** The parent reaches the builder for `settled()` / `revealErrors()` / `reveal(index)`. */
   readonly builder = viewChild(SmartrackConditionBuilderComponent);
+  private readonly monitorRadios = viewChildren<ElementRef<HTMLInputElement>>('monitorRadio');
 
   protected control(name: string): AbstractControl | null {
     return this.form()?.get(name) ?? null;
@@ -111,8 +113,15 @@ export class WorklistRuleGeneralTabComponent {
     };
   });
 
+  /**
+   * The checked radio is owned by `monitor()`, not the browser: the click is undone here and the editor's
+   * confirmation (D-7) moves the selection through the input. Declining leaves `monitor()` unchanged, so
+   * without this the clicked radio would stay checked over the kept data.
+   */
   protected onMonitor(key: MonitorKey): void {
-    if (!this.readOnly() && key !== this.monitor()) {
+    const current = this.monitor();
+    this.monitorRadios().forEach(({ nativeElement }) => (nativeElement.checked = nativeElement.value === current));
+    if (!this.readOnly() && key !== current) {
       this.monitorSelected.emit(key);
     }
   }
@@ -125,5 +134,10 @@ export class WorklistRuleGeneralTabComponent {
     if (Number(term?.OID) > 0) {
       this.copyFromSelected.emit(term);
     }
+  }
+
+  protected onRuleSummary(): void {
+    this.summaryRequested.emit();
+    (document.activeElement as HTMLElement | null)?.blur();
   }
 }

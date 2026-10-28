@@ -302,6 +302,37 @@ modal-container .form-preview-modal {
   width: 690px;
 }
 
+.message-dialog-scroll {
+  padding-top: 1.6rem !important; // same top offset as .qualifying-criteria-modal
+}
+
+.message-dialog-scroll .modal-content {
+  // 100% of the dialog's content box (`modal-container .modal-dialog` is a fixed 90vh, minus the
+  // padding-top above) — a viewport-based cap overshoots it and centering then pushes the box up
+  // through the padding.
+  max-height: 100%;
+  overflow: hidden;
+  cm-message,
+  cm-message > div {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  cm-message > div > .row {
+    flex: 0 0 auto;
+  }
+  cm-message > div > .row + .row {
+    margin-top: 0 !important;
+  }
+  cm-message > div > .row:has(.warning-text) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+}
+
 .patient-lookup-modal .modal-content {
   @extend .large-modal-content;
   min-width: min(750px, 95vw);
@@ -359,12 +390,6 @@ modal-container .form-preview-modal {
   min-width: 470px;
   max-width: 470px !important;
   resize: none;
-}
-.rde-parameter-lookup-modal .modal-content {
-  @extend .large-modal-content;
-  min-width: min(750px, 95vw);
-  min-height: min(680px, 92vh);
-  width: 895px;
 }
 
 .select-focus-modal .modal-content {

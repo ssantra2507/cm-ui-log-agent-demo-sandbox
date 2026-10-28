@@ -175,6 +175,27 @@ describe('WorklistRuleDefinitionLandingComponent', () => {
     expect(dictionaryService.getDictionary.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ FilterParameter: 'F^Inactive' }));
   });
 
+  it('hides Search by assignee for Focus / Patient tracking and drops a picked assignee in the same re-query', () => {
+    create();
+    call('onAssigneeSelect', { OID: 42, Name: 'DOE,JANE', Rules: 3 });
+    expect(read<boolean>('showAssigneeSearch')).toBeTrue();
+    for (const type of ['F', 'P']) {
+      call('toggleFilters');
+      call('onTypeFilter', { detail: type } as unknown as Event);
+      const before = dictionaryService.getDictionary.calls.count();
+      call('applyFilters');
+      expect(read<boolean>('showAssigneeSearch')).toBeFalse();
+      expect(read('filterAssignee')).toBeNull();
+      expect(read('assigneeText')).toBe('');
+      expect(dictionaryService.getDictionary.calls.count()).toBe(before + 1);
+      expect(dictionaryService.getDictionary.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ FilterParameter: `${type}^` }));
+    }
+    call('toggleFilters');
+    call('onTypeFilter', { detail: 'W' } as unknown as Event);
+    call('applyFilters');
+    expect(read<boolean>('showAssigneeSearch')).toBeTrue();
+  });
+
   it('searches Name + Code as a contains term', () => {
     create();
     call('onSearch', 'ash');

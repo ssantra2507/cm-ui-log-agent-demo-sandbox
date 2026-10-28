@@ -12,7 +12,7 @@
 }
 
 <cm-listing-page
-  pageTitle="Focus Study Definition"
+  [pageTitle]="config().pageTitle"
   [columns]="columns"
   [rows]="pageRows()"
   rowKey="OID"

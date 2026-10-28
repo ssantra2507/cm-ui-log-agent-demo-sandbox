@@ -189,13 +189,13 @@
           <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{
             ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
           }}</span>
-          }
-          @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
+          } @if (maxCharacters ? maxCharacters < commentForm?.get('NewComment')?.value?.length :
+          textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
           commentForm?.get('NewComment')?.value?.length) {
           <span class="text-invalid pt-1 error--char-limit">
             Total
             {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
-            length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
+            length cannot exceed {{ maxCharacters || (this.fieldDataType === 'WordProcessing' ? 240 : 32500) }}.</span
           >
           } @if (showCounter  && !documentList) {
           <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">

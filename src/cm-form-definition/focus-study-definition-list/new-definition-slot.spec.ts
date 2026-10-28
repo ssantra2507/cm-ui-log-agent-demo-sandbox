@@ -46,4 +46,13 @@ describe('allocateNewDefinitionSlot', () => {
     const items = [pill('FD|0|0|-1|0'), pill('ESD|0|0|-1|0')];
     expect(allocateNewDefinitionSlot(items, 'ESD')).toBe(-2);
   });
+
+  it('treats an array of function codes as one shared slot space', () => {
+    const items = [pill('RDED|0|0|-1|0'), pill('RDEA|0|0|-2|0'), pill('FD|0|0|-3|0')];
+    expect(allocateNewDefinitionSlot(items, ['RDED', 'RDEA', 'RDEB', 'RDEC'])).toBe(-3);
+  });
+
+  it('ignores a null entry in the open-items list', () => {
+    expect(allocateNewDefinitionSlot([null as unknown as CMComponent, pill('FD|0|0|-1|0')])).toBe(-2);
+  });
 });

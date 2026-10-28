@@ -931,6 +931,34 @@ export class CMValidators {
     };
   }
 
+  /** The server prefixes a deactivated field's name (Criteria) with this on save; it is not part of the
+   * name the user typed and must not count toward the name's length. */
+  public static readonly deactivatedFieldNamePrefix = 'deact - ';
+
+  /** The length of a field name, excluding a leading `deact - ` (case-insensitive). */
+  public static fieldNameLength(value: unknown): number {
+    const name = typeof value === 'string' ? value : '';
+    const prefix = CMValidators.deactivatedFieldNamePrefix;
+    return name.toLowerCase().startsWith(prefix) ? name.length - prefix.length : name.length;
+  }
+
+  /** The `maxlength` to put on a field-name input: `max`, plus room for a `deact - ` prefix already on it. */
+  public static fieldNameInputMaxLength(value: unknown, max: number): number {
+    const name = typeof value === 'string' ? value : '';
+    return max + (name.length - CMValidators.fieldNameLength(name));
+  }
+
+  /** fieldNameMaxLength Validator is `Validators.maxLength` for a field (Criteria) name, ignoring the
+   * server's `deact - ` prefix — a deactivated 80-character name reopened as `deact - <80 chars>` stays valid.
+   * @return a JSON object with the validation error ({maxlength: {requiredLength, actualLength}}) or null
+   */
+  fieldNameMaxLength(max: number): ValidatorFn {
+    return (control: AbstractControl): { maxlength: { requiredLength: number; actualLength: number } } | null => {
+      const actualLength = CMValidators.fieldNameLength(control.value);
+      return actualLength > max ? { maxlength: { requiredLength: max, actualLength } } : null;
+    };
+  }
+
   public noWhitespaceValidator() {
     return (control: AbstractControl): { whitespace: boolean } | null => {
       const isWhitespace = control.value !== '' && (control.value || '').trim().length === 0;
@@ -1819,6 +1847,33 @@ export class CMValidators {
 
     return null;
   };
+
+  /** encounterTypesValidator Validator that checks the value is a comma-separated list of only the codes
+   * allowed for this report/field (from its dictionary-driven Values[0].Name, e.g. "I,O,E,S,P") and is not empty.
+   * @param validCsv comma-separated list of allowed codes, sourced from the field's ValidationCode="Enc Types" Values entry.
+   * @return a JSON object with the validation error ({encounterTypes: {message}}) or null
+   */
+  encounterTypesValidator(validCsv: string) {
+    const validCodes = (validCsv ?? '')
+      .split(',')
+      .map((v) => v.trim().toUpperCase())
+      .filter((v) => v);
+    const message =
+      validCodes.length > 1
+        ? `Enter ${validCodes.slice(0, -1).join(', ')}, or ${validCodes[validCodes.length - 1]} separated by commas.`
+        : `Enter ${validCodes[0] ?? ''} separated by commas.`;
+
+    return (control: AbstractControl): { encounterTypes: { message: string } } | null => {
+      const raw = (control?.value ?? '').toString().trim();
+      // Blank is not an error — it gets auto-filled with the report's default codes at compile/schedule time.
+      if (!raw) {
+        return null;
+      }
+      const entered = raw.split(',').map((v: string) => v.trim().toUpperCase());
+      const hasInvalid = entered.some((v: string) => !v || !validCodes.includes(v));
+      return hasInvalid ? { encounterTypes: { message } } : null;
+    };
+  }
 
   toMonthIndex(value: string): number | null {
     if (!value) return null;

@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  ElementRef,
+  EventEmitter,
+  OnInit,
+  Output,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -57,6 +66,13 @@ export class StudyDetailsModalComponent implements OnInit {
   public isNewDefinition = false;
   /** Focus Definition (`FD`) — drives the Focus wording and whether Type is offered at all. */
   public isFocusDefinition = false;
+  /** Remote Data Entry Definition (any RDE code) — the RDE title and labels (Task 11.11, 3.3). */
+  public isRDE = false;
+  /**
+   * A new definition launched from the combined RDE listing (`RDED`): the user picks the RDE type here,
+   * from the types they are granted (`typeOptions`), and the host swaps to that type's code.
+   */
+  public isRDEListing = false;
   /** Selectable types, empty when Type is not editable. */
   public typeOptions: Array<{ type: string }> = [];
   /** Name cap: 35 for a definition, 41 for a User Field screen. */
@@ -86,12 +102,20 @@ export class StudyDetailsModalComponent implements OnInit {
    * modal shows no error, and `Apply` stays enabled so the click is what asks for the verdict.
    */
   private saveAttempted = false;
+  /** The pending focus hop, cancelled on destroy so it can never run against a detached modal. */
+  private focusTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     public modalRef: BsModalRef,
     private formDefinitionService: FormDefinitionService,
-    private customValidators: CMValidators
-  ) {}
+    private customValidators: CMValidators,
+    private hostRef: ElementRef<HTMLElement>,
+    destroyRef: DestroyRef
+  ) {
+    // A backdrop or Escape dismiss tears the modal down without going through `cancel()`, so the
+    // timer is cleared here rather than in `hide()` — this is the one path every exit takes.
+    destroyRef.onDestroy(() => this.clearFocusTimer());
+  }
 
   public ngOnInit(): void {
     // `^ ~ \` are hard-rejected on this field by legacy (`DictLU/DLUcontrol.vb:864-885`). Attached here,
@@ -109,7 +133,7 @@ export class StudyDetailsModalComponent implements OnInit {
 
   /** Type is a choice only while the definition is new **and** the function code offers types. */
   public get isTypeEditable(): boolean {
-    return this.isNewDefinition && this.isFocusDefinition;
+    return this.isNewDefinition && (this.isFocusDefinition || this.isRDEListing);
   }
 
   /**
@@ -130,15 +154,24 @@ export class StudyDetailsModalComponent implements OnInit {
 
   /** Figma `18440:23760` titles this `Focus Study detail` — singular, and it names Focus explicitly. */
   public get headerText(): string {
-    return this.isFocusDefinition ? 'Focus Study detail' : 'Details';
+    if (this.isFocusDefinition) {
+      return 'Focus Study detail';
+    }
+    return this.isRDE ? 'Remote Data Entry detail' : 'Details';
   }
 
   public get nameLabel(): string {
-    return this.isFocusDefinition ? 'Focus Study name' : 'Name';
+    if (this.isFocusDefinition) {
+      return 'Focus Study name';
+    }
+    return this.isRDE ? 'Remote Data Entry name' : 'Name';
   }
 
   public get typeLabel(): string {
-    return this.isFocusDefinition ? 'Focus Study type' : 'Type';
+    if (this.isFocusDefinition) {
+      return 'Focus Study type';
+    }
+    return this.isRDE ? 'Remote Data Entry type' : 'Type';
   }
 
   /** The canonical name: trimmed and uppercased, matching the editor's `ValidateFormName`. */
@@ -205,7 +238,9 @@ export class StudyDetailsModalComponent implements OnInit {
   }
 
   public onNameBlur(): void {
-    this.nameControl.setValue((this.nameControl.value ?? '').toUpperCase());
+    // Uppercase **and** trim before the duplicate check, so the check runs on the value that is saved
+    // (legacy `ValidateFormName`).
+    this.nameControl.setValue((this.nameControl.value ?? '').trim().toUpperCase());
     this.checkForDuplicate();
   }
 
@@ -218,7 +253,10 @@ export class StudyDetailsModalComponent implements OnInit {
 
   /** `sympl-dropdown` emits the selected `key` on `event.detail`, not a PrimeNG `{ value }`. */
   public onTypeChange(event: { detail?: string }): void {
-    const selected = event?.detail ?? '';
+    // Only a key the list actually offers is a selection; anything else (Alloy's type-ahead emits `0`
+    // for string keys, AB#1774740) is "nothing chosen", so Type stays blank and Apply still says Required.
+    // The option's own key, not `detail`: always a `string`, so the control is never set to `undefined`/`null`.
+    const selected = this.typeDropdownOptions.find((option) => option.key === event?.detail)?.key ?? '';
     if (selected === this.typeControl.value) {
       return;
     }
@@ -229,6 +267,7 @@ export class StudyDetailsModalComponent implements OnInit {
   public save(): void {
     this.saveAttempted = true;
     if (this.isSaveDisabled) {
+      this.focusFirstInvalidField();
       return;
     }
     if (this.isCheckingName) {
@@ -241,6 +280,47 @@ export class StudyDetailsModalComponent implements OnInit {
     // time), and emitting while still shown would stack one modal on top of another.
     this.hide();
     this.confirmed.emit(result);
+  }
+
+  /**
+   * Puts the caret in the first field in error after a refused `Apply`.
+   *
+   * Without this the focus stayed on the `Apply` button: the click surfaces the messages but moves
+   * nothing, so a keyboard user had to walk back up the modal to find the field `Required` was about.
+   * Name is checked first because it is the first field on the modal — that is the field order the
+   * user reads, and the messages are read from the same getters the template renders.
+   *
+   * Each field is matched against **its own** message rather than inferring Type from "not Name":
+   * the two messages do not have to be exhaustive, so a refusal neither of them explains must move
+   * no focus at all instead of sending the caret to a field that is perfectly valid.
+   *
+   * Two details the DOM forces:
+   * - the `setTimeout` waits for the change-detection pass this click schedules, so the field the
+   *   message belongs to has rendered before it is looked for;
+   * - the Type field is an Alloy `sympl-dropdown`, and `focus()` on a custom element is a silent
+   *   no-op — the caret has to go to the `input` the component renders inside it.
+   */
+  private focusFirstInvalidField(): void {
+    this.clearFocusTimer();
+    this.focusTimer = setTimeout(() => {
+      this.focusTimer = null;
+      const selector = this.validationMessage
+        ? '#study-details-name input'
+        : this.typeValidationMessage
+          ? '.study-details-type input'
+          : '';
+      if (!selector) {
+        return;
+      }
+      this.hostRef?.nativeElement?.querySelector<HTMLElement>(selector)?.focus();
+    });
+  }
+
+  private clearFocusTimer(): void {
+    if (this.focusTimer !== null) {
+      clearTimeout(this.focusTimer);
+      this.focusTimer = null;
+    }
   }
 
   public cancel(): void {

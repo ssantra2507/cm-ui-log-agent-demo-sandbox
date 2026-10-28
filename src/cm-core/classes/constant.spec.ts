@@ -44,7 +44,7 @@ describe('constant classes', () => {
     });
 
     it('should have FocusDefinition', () => {
-      expect(constantRDE.FocusDefinition).toBe('Focus Study Definition');
+      expect(constantRDE.FocusDefinition).toBe('Focus Definition');
     });
 
     it('should have FocusDefnPatRelations', () => {
@@ -168,7 +168,7 @@ describe('constant classes', () => {
   // -------------------------------------------------------
   describe('constantFocusDefinition', () => {
     it('should have FocusDefinitionToolTip', () => {
-      expect(constantFocusDefinition.FocusDefinitionToolTip).toContain('existing Focus Study Definition');
+      expect(constantFocusDefinition.FocusDefinitionToolTip).toContain('existing Focus Definition');
     });
 
     it('should have PrimaryLabel', () => {
@@ -278,7 +278,7 @@ describe('constant classes', () => {
     });
 
     it('should have computaionChangeWarning', () => {
-      expect(warningMessages.computaionChangeWarning).toContain('Save the Focus Study Definition first');
+      expect(warningMessages.computaionChangeWarning).toContain('Save the Focus Definition first');
     });
 
     it('should have nonDraftModeWarning', () => {
@@ -418,8 +418,8 @@ describe('constant classes', () => {
       expect(defTypeArray.ESDI).toBe('User Fields Definition');
     });
 
-    it('should map FD to Focus Study Definition', () => {
-      expect(defTypeArray.FD).toBe('Focus Study Definition');
+    it('should map FD to Focus Definition', () => {
+      expect(defTypeArray.FD).toBe('Focus Definition');
     });
 
     it('should not carry an FDI key — Focus Definition Import never routes to a screen', () => {

@@ -119,7 +119,7 @@ export class WorklistRuleDefinitionApiService {
       .pipe(map((body) => unwrapTextResult(body)));
   }
 
-  /** Name (Description) duplicate check on `SmarTrackRules_136` — a hard block in the target (D-6). */
+  /** Name (Description) duplicate check on `SmarTrackRules_136` — a "Proceed?" prompt on Confirm / Save (D-6). */
   isNameDuplicate(name: string, oid: number): Observable<boolean> {
     return this.api.worklistRuleDefinitionNameDuplicate(name ?? '', oid ?? 0);
   }

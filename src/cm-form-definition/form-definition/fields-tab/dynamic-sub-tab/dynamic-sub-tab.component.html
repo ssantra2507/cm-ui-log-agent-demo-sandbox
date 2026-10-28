@@ -6,14 +6,14 @@
         <form [formGroup]="theForm" class="d-flex width-100">
           <label class="width-20 label-style"> Dictionary: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="dictionary"></cm-text>
+            <cm-text formControlName="dictionary" [attr.data-testid]="testIds.dictionary"></cm-text>
           </div>
         </form>
       </div>
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 d-flex">
         <label class="width-20 ps-3 label-style"> Terms: </label>
         <div class="radio-wrapper width-80">
-          <input class="radio-input ms-3" [(ngModel)]="termsModel" type="radio" id="all" name="terms" value="All" />
+          <input class="radio-input ms-3" [(ngModel)]="termsModel" type="radio" id="all" name="terms" value="All" [attr.data-testid]="testIds.terms" />
           <label class="label-style" for="all">All</label>
           <input
             type="radio"
@@ -22,9 +22,10 @@
             id="selected"
             name="terms"
             value="Selected"
+            [attr.data-testid]="testIds.terms2"
           />
           <label class="label-style" for="selected">Selected</label>
-          <input class="radio-input ms-3" [(ngModel)]="termsModel" type="radio" id="begin" name="terms" value="begin" />
+          <input class="radio-input ms-3" [(ngModel)]="termsModel" type="radio" id="begin" name="terms" value="begin" [attr.data-testid]="testIds.terms3" />
           <label class="label-style" for="begin">Begin/End</label>
         </div>
       </div>
@@ -94,6 +95,7 @@
                 ng-true-value="true"
                 ng-false-value="false"
                 [checked]="definitionGridData.RadioButtonActive"
+                [attr.data-testid]="testIds.input"
               />
               <span class="ml-2 checkbox"></span>
             </label>
@@ -106,6 +108,7 @@
                 ng-true-value="true"
                 ng-false-value="false"
                 [checked]="definitionGridData.RadioGroupDefault"
+                [attr.data-testid]="testIds.input2"
               />
               <span class="ml-4 checkbox"></span>
             </label>
@@ -121,14 +124,14 @@
         <div class="row">
           <div class="col-sm-3"><label class="label-style"> Text Format: </label></div>
           <div class="col-sm-9">
-            <cm-text formControlName="dictionary"></cm-text>
+            <cm-text formControlName="dictionary" [attr.data-testid]="testIds.dictionary2"></cm-text>
           </div>
         </div>
         @if (showDefaultArea) {
         <div class="row">
           <label class="width-20 label-style"> Default Area Code:</label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="areaCode"></cm-text>
+            <cm-text formControlName="areaCode" [attr.data-testid]="testIds.areaCode"></cm-text>
           </div>
         </div>
         }
@@ -142,7 +145,7 @@
         <div class="row d-flex">
           <div class="col-sm-3"><label class="label-style">Numeric Format:</label></div>
           <div class="col-sm-9">
-            <cm-text formControlName="dictionary"></cm-text>
+            <cm-text formControlName="dictionary" [attr.data-testid]="testIds.dictionary3"></cm-text>
           </div>
           <label class="width-20 label-style"></label>
         </div>
@@ -160,6 +163,7 @@
           name="chkEnableSpellChecker"
           id="comments"
           [(ngModel)]="termsModel"
+          [attr.data-testid]="testIds.chkEnableSpellChecker"
         />
       </div>
     </div>
@@ -193,19 +197,19 @@
         <div class="d-flex">
           <label class="width-20 label-style"> Color: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="lineColor"></cm-text>
+            <cm-text formControlName="lineColor" [attr.data-testid]="testIds.lineColor"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20 label-style"> Width: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="lineWidth"></cm-text>
+            <cm-text formControlName="lineWidth" [attr.data-testid]="testIds.lineWidth"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20 label-style"> Alignmnet: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="lineAlignment"></cm-text>
+            <cm-text formControlName="lineAlignment" [attr.data-testid]="testIds.lineAlignment"></cm-text>
           </div>
         </div>
       </form>
@@ -218,25 +222,25 @@
         <div class="d-flex">
           <label class="width-20"> Font: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="font"></cm-text>
+            <cm-text formControlName="font" [attr.data-testid]="testIds.font"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20"> Style: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="fontStyle"></cm-text>
+            <cm-text formControlName="fontStyle" [attr.data-testid]="testIds.fontStyle"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20">Size: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="fontSize"></cm-text>
+            <cm-text formControlName="fontSize" [attr.data-testid]="testIds.fontSize"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20">Color: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="labelColor"></cm-text>
+            <cm-text formControlName="labelColor" [attr.data-testid]="testIds.labelColor"></cm-text>
           </div>
         </div>
       </form>
@@ -248,7 +252,7 @@
       <div class="col-sm-11 col-lg-11 py-0 ps-0 pe-0 d-flex mt-3">
         <label class="width-20 label-style"> HTML Code: </label>
         <div class="ps-3 width-80">
-          <cm-comment id="html" formControlName="fieldHTMLCode"></cm-comment>
+          <cm-comment id="html" formControlName="fieldHTMLCode" [attr.data-testid]="testIds.fieldHtmlCode"></cm-comment>
         </div>
       </div>
     </form>
@@ -260,13 +264,13 @@
         <div class="d-flex">
           <label class="width-20 label-style"> Start Date: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="startDate"></cm-text>
+            <cm-text formControlName="startDate" [attr.data-testid]="testIds.startDate"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20 label-style"> End Date: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="endDate"></cm-text>
+            <cm-text formControlName="endDate" [attr.data-testid]="testIds.endDate"></cm-text>
           </div>
         </div>
       </div>
@@ -280,7 +284,7 @@
           <label class="label-style"> Start Combo Date/Time: </label>
         </div>
         <div class="col-md-6 ps-0">
-          <cm-text formControlName="startDateTime"></cm-text>
+          <cm-text formControlName="startDateTime" [attr.data-testid]="testIds.startDateTime"></cm-text>
         </div>
       </div>
       <div class="d-flex">
@@ -288,7 +292,7 @@
           <label class="label-style"> End Combo Date/Time: </label>
         </div>
         <div class="col-md-6 ps-0">
-          <cm-text formControlName="endDateTime"></cm-text>
+          <cm-text formControlName="endDateTime" [attr.data-testid]="testIds.endDateTime"></cm-text>
         </div>
       </div>
     </form>
@@ -300,13 +304,13 @@
         <div class="d-flex">
           <label class="width-20 label-style"> Start Time: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="startTime"></cm-text>
+            <cm-text formControlName="startTime" [attr.data-testid]="testIds.startTime"></cm-text>
           </div>
         </div>
         <div class="d-flex">
           <label class="width-20 label-style"> End Time: </label>
           <div class="ps-3 width-80">
-            <cm-text formControlName="endTime"></cm-text>
+            <cm-text formControlName="endTime" [attr.data-testid]="testIds.endTime"></cm-text>
           </div>
         </div>
       </div>
@@ -319,7 +323,7 @@
         <label class="width-10 label-style"> Field: </label>
         <div class="ps-3 width-80">
           <div class="width-80">
-            <cm-text formControlName="categoricalField"></cm-text>
+            <cm-text formControlName="categoricalField" [attr.data-testid]="testIds.categoricalField"></cm-text>
           </div>
           <div class="mt-3 width-80">
             <p-table [id]="'tblRadioGroup'" [value]="tcategoricalData" [columns]="tcategoricalColumns">
@@ -352,7 +356,7 @@
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 mt-3 d-flex">
         <label class="width-20 label-style"> File Name: </label>
         <div class="ps-3 width-80">
-          <cm-text formControlName="imagePath"></cm-text>
+          <cm-text formControlName="imagePath" [attr.data-testid]="testIds.imagePath"></cm-text>
         </div>
       </div>
     </form>
@@ -371,6 +375,7 @@
               id="displayField"
               ng-true-value="true"
               ng-false-value="false"
+              [attr.data-testid]="testIds.displayField"
             />
             <span class="checkbox"></span>
           </label>
@@ -379,7 +384,7 @@
       <div class="row mt-2">
         <div class="col-sm-2"><label>Column Header</label></div>
         <div class="col-sm-4">
-          <cm-text formControlName="columnHeader" id="columnHeader"></cm-text>
+          <cm-text formControlName="columnHeader" id="columnHeader" [attr.data-testid]="testIds.columnHeader"></cm-text>
         </div>
       </div>
     </form>
@@ -398,6 +403,7 @@
               id="lookupField"
               ng-true-value="true"
               ng-false-value="false"
+              [attr.data-testid]="testIds.lookupField"
             />
             <span class="checkbox"></span>
           </label>
@@ -406,7 +412,7 @@
       <div class="row mt-2">
         <div class="col-sm-2"><label>Column Header</label></div>
         <div class="col-sm-4">
-          <cm-text formControlName="columnHeader" id="columnHeader"></cm-text>
+          <cm-text formControlName="columnHeader" id="columnHeader" [attr.data-testid]="testIds.columnHeader2"></cm-text>
         </div>
       </div>
     </form>

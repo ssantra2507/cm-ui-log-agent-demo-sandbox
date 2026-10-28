@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-export type FocusDefnCriteriaOrigin = 'Focus' | 'ExtendedScreen' | 'MedicalRecordsQM' | 'CCMAssessment' | 'RiskManagement' | 'PatientRelations' | 'OnlineApplication' | 'RiskRdeEmphealth';
+export type FocusDefnCriteriaOrigin = 'Focus' | 'ExtendedScreen' | 'MedicalRecordsQM' | 'CCMAssessment' | 'RiskManagement' | 'PatientRelations' | 'OnlineApplication' | 'RiskRdeEmphealth' | 'RemoteDataEntry';
 
 export const FocusDefnCriteriaOrigin = {
     Focus: 'Focus' as FocusDefnCriteriaOrigin,
@@ -20,5 +20,6 @@ export const FocusDefnCriteriaOrigin = {
     RiskManagement: 'RiskManagement' as FocusDefnCriteriaOrigin,
     PatientRelations: 'PatientRelations' as FocusDefnCriteriaOrigin,
     OnlineApplication: 'OnlineApplication' as FocusDefnCriteriaOrigin,
-    RiskRdeEmphealth: 'RiskRdeEmphealth' as FocusDefnCriteriaOrigin
+    RiskRdeEmphealth: 'RiskRdeEmphealth' as FocusDefnCriteriaOrigin,
+    RemoteDataEntry: 'RemoteDataEntry' as FocusDefnCriteriaOrigin
 };

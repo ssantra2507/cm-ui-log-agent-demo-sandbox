@@ -4,8 +4,14 @@ import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject } from 'rxjs';
 import { RulesTabComponent } from './rules-tab.component';
-import { RulesTabService, RuleBuilderMode } from 'src/cm-services/core/rules-tab.service';
-import { RuleAction, UserFormDefnRule } from 'projects/cm-midas-api';
+import {
+  RulesTabService,
+  RuleBuilderMode,
+  RULE_EVENT_ON_LOAD_CHANGE,
+  RULE_EVENT_ON_SAVE,
+  RuleMessages,
+} from 'src/cm-services/core/rules-tab.service';
+import { RuleAction, RuleOperator, UserFormDefnRule } from 'projects/cm-midas-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 // ---------------------------------------------------------------------------
@@ -45,8 +51,10 @@ describe('RulesTabComponent', () => {
   let svc: jasmine.SpyObj<RulesTabService>;
   let modalShowSpy: jasmine.Spy;
   let modalOnHide: Subject<string>;
+  let rulesAppended: Subject<void>;
 
   beforeEach(async () => {
+    rulesAppended = new Subject<void>();
     modalOnHide = new Subject<string>();
     modalShowSpy = jasmine.createSpy('show');
 
@@ -58,7 +66,6 @@ describe('RulesTabComponent', () => {
 
     svc = jasmine.createSpyObj<RulesTabService>('RulesTabService', [
       'populateRules',
-      'buildSystemFieldIdSet',
       'buildResponseTypeMap',
       'getRowChangeBlockMessage',
       'isRuleReadOnly',
@@ -69,8 +76,10 @@ describe('RulesTabComponent', () => {
       'buildRuleGroup',
       'applyAlwaysConflictsWithAction',
       'ruleHasRealConditions',
-      'seedEmptyCondition',
       'clearRuleConditions',
+      'clearRuleActions',
+      'buildConditionGroup',
+      'buildGroupCondition',
       'getActionsForEventType',
       'addDuplicateNameValidator',
       'getConditionsBlockMessage',
@@ -87,13 +96,12 @@ describe('RulesTabComponent', () => {
     (svc as any).isEditing = computed(() => _builderMode() === 'edit');
     (svc as any).tabValid = _tabValid.asReadonly();
     (svc as any).criteria = _criteria.asReadonly();
-    (svc as any).systemFieldIds = computed(() => new Set<number>());
+    (svc as any).rulesAppended$ = rulesAppended.asObservable();
     svc.setSelectedIndex.and.callFake((i: number) => _selectedIndex.set(i));
     svc.setBuilderMode.and.callFake((m: RuleBuilderMode) => _builderMode.set(m));
     svc.setTabValid.and.callFake((v: boolean) => _tabValid.set(v));
     svc.setCriteria.and.callFake((c: any[]) => _criteria.set(c));
 
-    svc.buildSystemFieldIdSet.and.returnValue(new Set<number>());
     svc.buildResponseTypeMap.and.returnValue(new Map());
     svc.getRowChangeBlockMessage.and.returnValue(null);
     svc.isRuleReadOnly.and.returnValue(false);
@@ -225,10 +233,10 @@ describe('RulesTabComponent', () => {
       expect(component.parentDisabled).toBeTrue();
     });
 
-    it('should return true when systemFocus is true', () => {
+    it('should return false when only systemFocus is true (system rules lock per row; Add rule stays enabled)', () => {
       component.isInquiry = false;
       component.systemFocus = true;
-      expect(component.parentDisabled).toBeTrue();
+      expect(component.parentDisabled).toBeFalse();
     });
 
     it('should return false when both are false', () => {
@@ -257,6 +265,15 @@ describe('RulesTabComponent', () => {
       svc.isRuleReadOnly.and.returnValue(false);
       expect(component.selectedReadOnly).toBeFalse();
     });
+
+    it('should keep the builder editable whenever the row is, including on a System Focus', () => {
+      component.theForm = makeForm([makeRuleGroup()]);
+      component.selectedIndex = 0;
+      component.systemFocus = true;
+      svc.isRuleReadOnly.and.returnValue(false);
+      expect(component.isRowReadOnly(0)).toBeFalse();
+      expect(component.selectedReadOnly).toBeFalse();
+    });
   });
 
   describe('selectedReadOnlyReason getter', () => {
@@ -270,8 +287,7 @@ describe('RulesTabComponent', () => {
       component.selectedIndex = 0;
       svc.getReadOnlyReason.and.returnValue('System rule');
       expect(component.selectedReadOnlyReason).toBe('System rule');
-    });
-  });
+    });  });
 
   describe('addRuleMenuItems getter', () => {
     it('should call service with parentDisabled and whether selection exists', () => {
@@ -284,7 +300,7 @@ describe('RulesTabComponent', () => {
     });
 
     it('should pass true for parentDisabled when locked', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.selectedIndex = -1;
       component.addRuleMenuItems;
       expect(svc.getAddRuleMenuItems).toHaveBeenCalledWith(true, false);
@@ -344,6 +360,39 @@ describe('RulesTabComponent', () => {
       component.theForm = makeForm([makeRuleGroup()]);
       expect(component.indexOf(makeRuleGroup())).toBe(-1);
     });
+
+    it('should resolve rows from the cached map without scanning', () => {
+      const rows = [makeRuleGroup({ Name: 'R1' }), makeRuleGroup({ Name: 'R2' }), makeRuleGroup({ Name: 'R3' })];
+      component.theForm = makeForm(rows);
+      component['markRowsChanged']();
+      const scanSpy = spyOn(component.rulesArray.controls, 'indexOf').and.callThrough();
+
+      expect(component.indexOf(rows[2])).toBe(2);
+      expect(scanSpy).not.toHaveBeenCalled();
+    });
+
+    it('should fall back to a scan when the array changed before the cache was refreshed', () => {
+      const r1 = makeRuleGroup({ Name: 'R1' });
+      const r2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([r1, r2]);
+      component['markRowsChanged']();
+      expect(component.indexOf(r2)).toBe(1);
+
+      // Structural change with no markRowsChanged() yet — the cached index for r2 is now stale.
+      component.rulesArray.insert(0, makeRuleGroup({ Name: 'New' }));
+
+      expect(component.indexOf(r2)).toBe(2);
+      expect(component.indexOf(r1)).toBe(1);
+    });
+
+    it('should pick up rows added after the cache was built', () => {
+      component.theForm = makeForm([makeRuleGroup({ Name: 'R1' })]);
+      component['markRowsChanged']();
+      const added = makeRuleGroup({ Name: 'R2' });
+      component.rulesArray.push(added);
+
+      expect(component.indexOf(added)).toBe(1);
+    });
   });
 
   // =========================================================================
@@ -351,7 +400,7 @@ describe('RulesTabComponent', () => {
   // =========================================================================
 
   describe('isRowReadOnly', () => {
-    it('should delegate to service with the row raw value, systemFieldIds, and parentDisabled', () => {
+    it('should delegate to service with the row raw value and parentDisabled', () => {
       const row = makeRuleGroup();
       component.theForm = makeForm([row]);
       component.systemFocus = false;
@@ -427,7 +476,7 @@ describe('RulesTabComponent', () => {
     });
 
     it('should set allowReordering false when parentDisabled', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.ngOnInit();
       expect((component.rowDragging as any).allowReordering).toBeFalse();
     });
@@ -450,6 +499,27 @@ describe('RulesTabComponent', () => {
     it('should not throw when theForm has no fieldsTab', () => {
       component.theForm = new FormGroup({ rulesTab: new FormArray([]) });
       expect(() => component.ngOnInit()).not.toThrow();
+    });
+
+    it('should refresh the grid and select the first rule when rules are appended by Copy fields from', () => {
+      component.ngOnInit();
+      expect(component.selectedIndex).toBe(-1);
+      const before = component.rows().length;
+      component.rulesArray.push(makeRuleGroup({ Name: 'Copied' }));
+      rulesAppended.next();
+      expect(component.rows().length).toBe(before + 1);
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('view');
+    });
+
+    it('should keep the current selection when rules are appended', () => {
+      component.rulesArray.push(makeRuleGroup({ Name: 'A' }));
+      component.rulesArray.push(makeRuleGroup({ Name: 'B' }));
+      component.ngOnInit();
+      component.selectedIndex = 1;
+      component.rulesArray.push(makeRuleGroup({ Name: 'Copied' }));
+      rulesAppended.next();
+      expect(component.selectedIndex).toBe(1);
     });
   });
 
@@ -560,6 +630,76 @@ describe('RulesTabComponent', () => {
       expect(component.selectedIndex).toBe(1);
       expect(component.builderMode).toBe('view');
     });
+
+    // Verifies either row of a duplicate-name pair can be opened for renaming, not only the newer one.
+    it('should allow moving from a duplicate-named rule onto its duplicate partner', () => {
+      const original = makeRuleGroup({ Name: 'Dup' });
+      const added = makeRuleGroup({ Name: ' dup ' });
+      added.get('Name')!.setErrors({ duplicate: true });
+      component.theForm = makeForm([original, added]);
+      component.selectedIndex = 1;
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onRowClick({ rowType: 'data', data: original });
+      expect(blockSpy).not.toHaveBeenCalled();
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('view');
+    });
+
+    // Verifies the exemption is limited to the partner — a third, unrelated rule is still refused.
+    it('should still refuse moving from a duplicate-named rule onto an unrelated rule', () => {
+      const original = makeRuleGroup({ Name: 'Dup' });
+      const other = makeRuleGroup({ Name: 'Other' });
+      const added = makeRuleGroup({ Name: 'Dup' });
+      added.get('Name')!.setErrors({ duplicate: true });
+      component.theForm = makeForm([original, other, added]);
+      component.selectedIndex = 2;
+      component['grid'] = { instance: { selectRows: jasmine.createSpy('selectRows') } } as any;
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onRowClick({ rowType: 'data', data: other });
+      expect(blockSpy).toHaveBeenCalledWith(2, true);
+      expect(component.selectedIndex).toBe(2);
+    });
+
+    describe('duplicate partner when the selected rule has other errors too', () => {
+      let original: FormGroup;
+      let added: FormGroup;
+      let blockSpy: jasmine.Spy;
+
+      beforeEach(() => {
+        original = makeRuleGroup({ Name: 'Dup' });
+        added = makeRuleGroup({ Name: 'Dup' });
+        component.theForm = makeForm([original, added]);
+        component.selectedIndex = 1;
+        component['grid'] = { instance: { selectRows: jasmine.createSpy('selectRows') } } as any;
+        blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      });
+
+      function expectRefused(): void {
+        component.onRowClick({ rowType: 'data', data: original });
+        expect(blockSpy).toHaveBeenCalledWith(1, true);
+        expect(component.selectedIndex).toBe(1);
+      }
+
+      // Verifies legacy's row-change gate (e.g. no condition) still pins the user to the rule.
+      it('should refuse when the row-change gate also fails', () => {
+        added.get('Name')!.setErrors({ duplicate: true });
+        svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) => (row === added ? 'needs a condition' : null));
+        expectRefused();
+      });
+
+      // Verifies a second error on Name itself is not bypassed.
+      it('should refuse when Name carries another error alongside duplicate', () => {
+        added.get('Name')!.setErrors({ duplicate: true, maxlength: true });
+        expectRefused();
+      });
+
+      // Verifies an invalid sibling control (e.g. Apply Rule required) is not bypassed.
+      it('should refuse when another control on the row is invalid', () => {
+        added.get('Name')!.setErrors({ duplicate: true });
+        added.get('EventType')!.setErrors({ required: true });
+        expectRefused();
+      });
+    });
   });
 
   // =========================================================================
@@ -601,7 +741,7 @@ describe('RulesTabComponent', () => {
 
   describe('onAddRuleClick', () => {
     it('should do nothing when parentDisabled is true', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.addRuleMenuVisible = false;
       component.onAddRuleClick();
       expect(component.addRuleMenuVisible).toBeFalse();
@@ -635,7 +775,7 @@ describe('RulesTabComponent', () => {
     });
 
     it('should do nothing when parentDisabled', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.onAddRuleMenu('AddTop');
       expect(svc.buildNewRuleGroup).not.toHaveBeenCalled();
     });
@@ -691,6 +831,91 @@ describe('RulesTabComponent', () => {
       component.onAddRuleMenu('AddTop');
       expect(component.rulesArray.dirty).toBeTrue();
       expect(component.builderMode).toBe('edit');
+    });
+
+    // A new rule is always On Load/Change — it never inherits On Save from existing rows.
+    describe('new rule Apply Rule default', () => {
+      it('should default to On Load/Change even when every existing rule is On Save', () => {
+        component.theForm = makeForm([
+          makeRuleGroup({ Name: 'R1', EventType: RULE_EVENT_ON_SAVE }),
+          makeRuleGroup({ Name: 'R2', EventType: RULE_EVENT_ON_SAVE }),
+        ]);
+        component.onAddRuleMenu('AddBottom');
+        expect(svc.buildNewRuleGroup).toHaveBeenCalledWith(RULE_EVENT_ON_LOAD_CHANGE);
+      });
+
+      it('should default to On Load/Change when the study mixes event types', () => {
+        component.theForm = makeForm([
+          makeRuleGroup({ Name: 'R1', EventType: RULE_EVENT_ON_SAVE }),
+          makeRuleGroup({ Name: 'R2', EventType: RULE_EVENT_ON_LOAD_CHANGE }),
+        ]);
+        component.onAddRuleMenu('AddBottom');
+        expect(svc.buildNewRuleGroup).toHaveBeenCalledWith(RULE_EVENT_ON_LOAD_CHANGE);
+      });
+
+      it('should default to On Load/Change when there are no rules yet', () => {
+        component.theForm = makeForm([]);
+        component.onAddRuleMenu('AddTop');
+        expect(svc.buildNewRuleGroup).toHaveBeenCalledWith(RULE_EVENT_ON_LOAD_CHANGE);
+      });
+
+      it('should not change any existing rule when a rule is added', () => {
+        const existing = [
+          makeRuleGroup({ Name: 'R1', EventType: RULE_EVENT_ON_SAVE }),
+          makeRuleGroup({ Name: 'R2', EventType: RULE_EVENT_ON_SAVE }),
+        ];
+        // A copy: FormArray adopts the array it's given as its `controls`, so the insert would mutate it.
+        component.theForm = makeForm([...existing]);
+        component.onAddRuleMenu('AddTop');
+        expect(existing.map((r) => r.get('EventType')!.value)).toEqual([RULE_EVENT_ON_SAVE, RULE_EVENT_ON_SAVE]);
+      });
+    });
+  });
+
+  // =========================================================================
+  // Cell handlers resolve their row from cell.data, not cell.rowIndex (AB#1769602)
+  // =========================================================================
+
+  describe('cell row resolution under virtual rendering (AB#1769602)', () => {
+    // With `rowRenderingMode="virtual"` DevExtreme's `cell.rowIndex` counts from the first *rendered* row,
+    // so a scrolled grid hands a cell an index offset from its FormArray position. The template resolves
+    // the row with `indexOf(cell.data)`; these pin that the resolved index targets the cell's own rule.
+    let rows: FormGroup[];
+
+    beforeEach(() => {
+      rows = [
+        makeRuleGroup({ Name: 'R1', EventType: RULE_EVENT_ON_SAVE }),
+        makeRuleGroup({ Name: 'R2', EventType: RULE_EVENT_ON_SAVE }),
+        makeRuleGroup({ Name: 'New', EventType: RULE_EVENT_ON_LOAD_CHANGE }),
+      ];
+      component.theForm = makeForm(rows);
+    });
+
+    it('should map an offset cell back to its own FormArray index', () => {
+      const cell = { rowIndex: 0, data: rows[2] };
+      expect(component.indexOf(cell.data)).toBe(2);
+    });
+
+    it('should apply an Apply Rule change only to the cell\'s own rule', () => {
+      const cell = { rowIndex: 0, data: rows[2] };
+      component.onEventTypeChange(component.indexOf(cell.data), RULE_EVENT_ON_SAVE);
+      expect(rows[2].get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+      expect(rows[0].get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+      expect(rows[0].dirty).toBeFalse();
+    });
+
+    it('should not write an echoed initial value onto an existing rule', () => {
+      const cell = { rowIndex: 0, data: rows[2] };
+      component.onEventTypeChange(component.indexOf(cell.data), RULE_EVENT_ON_LOAD_CHANGE);
+      expect(rows[0].get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+      expect(rows[1].get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+    });
+
+    it('should apply an Apply Always change only to the cell\'s own rule', () => {
+      const cell = { rowIndex: 0, data: rows[2] };
+      component.onApplyAlwaysChange(component.indexOf(cell.data), true);
+      expect(rows[2].get('ApplyAlways')!.value).toBeTrue();
+      expect(rows[0].get('ApplyAlways')!.value).toBeFalse();
     });
   });
 
@@ -879,7 +1104,7 @@ describe('RulesTabComponent', () => {
 
   describe('onDragStart', () => {
     it('should cancel when parentDisabled', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       const event = { fromIndex: 0, cancel: false };
       component.onDragStart(event);
       expect(event.cancel).toBeTrue();
@@ -902,6 +1127,34 @@ describe('RulesTabComponent', () => {
       const event = { fromIndex: 0, cancel: false };
       component.onDragStart(event);
       expect(event.cancel).toBeTrue();
+    });
+
+    it('should cancel a valid rule while another rule is invalid', () => {
+      const valid = makeRuleGroup({ Name: 'Valid' });
+      const invalid = makeRuleGroup({ Name: 'Invalid' });
+      component.theForm = makeForm([valid, invalid]);
+      component.isInquiry = false;
+      svc.isRuleReadOnly.and.returnValue(false);
+      svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) => (row === invalid ? 'Incomplete' : null));
+      component['grid'] = { instance: { getVisibleRows: () => [{ rowType: 'data', data: valid }] } } as any;
+
+      const event = { fromIndex: 0, cancel: false };
+      component.onDragStart(event);
+      expect(event.cancel).toBeTrue();
+    });
+
+    it('should not cancel the invalid rule itself', () => {
+      const valid = makeRuleGroup({ Name: 'Valid' });
+      const invalid = makeRuleGroup({ Name: 'Invalid' });
+      component.theForm = makeForm([valid, invalid]);
+      component.isInquiry = false;
+      svc.isRuleReadOnly.and.returnValue(false);
+      svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) => (row === invalid ? 'Incomplete' : null));
+      component['grid'] = { instance: { getVisibleRows: () => [{ rowType: 'data', data: invalid }] } } as any;
+
+      const event = { fromIndex: 0, cancel: false };
+      component.onDragStart(event);
+      expect(event.cancel).toBeFalse();
     });
 
     it('should not cancel when row is not read-only', () => {
@@ -1034,6 +1287,56 @@ describe('RulesTabComponent', () => {
       component['grid'] = { instance: mockInstance } as any;
 
       expect(() => component.onReorder({ fromIndex: 0, toIndex: 1 })).not.toThrow();
+    });
+
+    // AB#1785567: a long drag auto-scrolls the virtual-rendered grid, so `fromIndex` (drag-start window)
+    // no longer indexes the drop-time window — the dragged row must come from `itemData`.
+    describe('after the drag has scrolled the rendered window (AB#1785567)', () => {
+      const setup = () => {
+        const rules = ['R1', 'R2', 'R3', 'R4', 'R5'].map((Name) => makeRuleGroup({ Name }));
+        component.theForm = makeForm(rules);
+        const setWindow = (window: FormGroup[]) => {
+          component['grid'] = {
+            instance: {
+              getVisibleRows: () => window.map((data) => ({ rowType: 'data', data })),
+              navigateToRow: jasmine.createSpy('navigateToRow'),
+              clearSelection: jasmine.createSpy('clearSelection'),
+            },
+          } as any;
+        };
+        const order = () => component.rulesArray.controls.map((c) => c.get('Name')?.value);
+        return { rules, setWindow, order };
+      };
+
+      it('moves the dragged row, not whatever now sits at its drag-start index', () => {
+        const { rules, setWindow, order } = setup();
+        // Drag began on R5 at index 1 of [R4, R5]; the drag scrolled up to [R1, R2].
+        setWindow(rules.slice(0, 2));
+        component.onReorder({ fromIndex: 1, toIndex: 0, itemData: rules[4] });
+        expect(order()).toEqual(['R5', 'R1', 'R2', 'R3', 'R4']);
+      });
+
+      it('still drops when the drag-start index is outside the drop-time window', () => {
+        const { rules, setWindow, order } = setup();
+        setWindow(rules.slice(0, 2));
+        component.onReorder({ fromIndex: 4, toIndex: 0, itemData: rules[4] });
+        expect(order()).toEqual(['R5', 'R1', 'R2', 'R3', 'R4']);
+      });
+
+      it('takes the drag direction from array positions, not from indexes in two different windows', () => {
+        const { rules, setWindow, order } = setup();
+        // Upward drag of R5 onto R3, though the raw indexes (fromIndex 0 < toIndex 2) read as downward.
+        setWindow(rules.slice(0, 3));
+        component.onReorder({ fromIndex: 0, toIndex: 2, itemData: rules[4] });
+        expect(order()).toEqual(['R1', 'R2', 'R5', 'R3', 'R4']);
+      });
+
+      it('treats a drop onto the dragged row itself as a no-op', () => {
+        const { rules, setWindow, order } = setup();
+        setWindow(rules.slice(2));
+        component.onReorder({ fromIndex: 0, toIndex: 0, itemData: rules[2] });
+        expect(order()).toEqual(['R1', 'R2', 'R3', 'R4', 'R5']);
+      });
     });
   });
 
@@ -1228,13 +1531,16 @@ describe('RulesTabComponent', () => {
       expect(row.get('EventType')!.value).toBe('OnOpen');
     });
 
-    it('should reset action when current action is not in the legal list for new event type', () => {
+    // AB#1769341: an action the new event type no longer offers is no longer silently swapped for legal[0] —
+    // the legacy "Apply Rule Entry" confirm opens instead (its OK/Cancel paths are covered below).
+    it('should confirm (not silently reset) when current action is not in the legal list for new event type', () => {
       const row = makeRuleGroup({ EventType: 'OnSave', Action: 'PreventSave' });
       component.theForm = makeForm([row]);
       svc.getActionsForEventType.and.returnValue([{ key: RuleAction.Warning, text: 'Warning' }]);
       component.onEventTypeChange(0, 'OnOpen');
       const actionGroup = (row.get('Actions') as FormArray).at(0) as FormGroup;
-      expect(actionGroup.get('Action')!.value).toBe(RuleAction.Warning);
+      expect(component['openMessage']).toHaveBeenCalled();
+      expect(actionGroup.get('Action')!.value).toBe('PreventSave');
     });
 
     it('should leave a blank action blank (no forced default)', () => {
@@ -1274,17 +1580,81 @@ describe('RulesTabComponent', () => {
       const row = makeRuleGroup({ ApplyAlways: false });
       component.theForm = makeForm([row]);
       component.onApplyAlwaysChange(0, false);
-      expect(svc.seedEmptyCondition).not.toHaveBeenCalled();
       expect(svc.applyAlwaysConflictsWithAction).not.toHaveBeenCalled();
     });
 
-    it('should seed empty condition and update when unchecking', () => {
+    it('should re-seed one empty condition when unchecking so the logic block stays open', () => {
       const row = makeRuleGroup({ ApplyAlways: true });
+      row.addControl('RootCondition', new FormGroup({ Conditions: new FormArray([]) }));
+      const placeholder = new FormGroup({ FieldID: new FormControl(null) });
+      svc.buildConditionGroup.and.returnValue(placeholder);
       component.theForm = makeForm([row]);
+
       component.onApplyAlwaysChange(0, false);
-      expect(svc.seedEmptyCondition).toHaveBeenCalledWith(row);
+
       expect(row.get('ApplyAlways')!.value).toBeFalse();
       expect(row.dirty).toBeTrue();
+      const conditions = row.get('RootCondition.Conditions') as FormArray;
+      expect(conditions.length).toBe(1);
+      expect(conditions.at(0)).toBe(placeholder);
+    });
+
+    it('should re-seed an empty grouping when the tree Apply Always cleared was grouped', () => {
+      const row = makeRuleGroup({ ApplyAlways: false });
+      const existingGroup = new FormGroup({ Operator: new FormControl(RuleOperator.Group) });
+      row.addControl(
+        'RootCondition',
+        new FormGroup({ LogicalOperator: new FormControl('OR'), Conditions: new FormArray([existingGroup]) })
+      );
+      svc.applyAlwaysConflictsWithAction.and.returnValue(false);
+      svc.ruleHasRealConditions.and.returnValue(false);
+      svc.clearRuleConditions.and.callFake((r: FormGroup) => (r.get('RootCondition.Conditions') as FormArray).clear());
+      const seededGroup = new FormGroup({ Conditions: new FormArray([]) });
+      const leaf = new FormGroup({ FieldID: new FormControl(null) });
+      svc.buildGroupCondition.and.returnValue(seededGroup);
+      svc.buildConditionGroup.and.returnValue(leaf);
+      component.theForm = makeForm([row]);
+
+      component.onApplyAlwaysChange(0, true);
+      component.onApplyAlwaysChange(0, false);
+
+      const conditions = row.get('RootCondition.Conditions') as FormArray;
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, 'OR');
+      expect(conditions.length).toBe(1);
+      expect(conditions.at(0)).toBe(seededGroup);
+      expect((seededGroup.get('Conditions') as FormArray).at(0)).toBe(leaf);
+    });
+
+    it('should re-seed a single empty condition when the tree Apply Always cleared was ungrouped', () => {
+      const row = makeRuleGroup({ ApplyAlways: false });
+      const existingLeaf = new FormGroup({ Operator: new FormControl(RuleOperator.Equal) });
+      row.addControl('RootCondition', new FormGroup({ Conditions: new FormArray([existingLeaf]) }));
+      svc.applyAlwaysConflictsWithAction.and.returnValue(false);
+      svc.ruleHasRealConditions.and.returnValue(false);
+      svc.clearRuleConditions.and.callFake((r: FormGroup) => (r.get('RootCondition.Conditions') as FormArray).clear());
+      const leaf = new FormGroup({ FieldID: new FormControl(null) });
+      svc.buildConditionGroup.and.returnValue(leaf);
+      component.theForm = makeForm([row]);
+
+      component.onApplyAlwaysChange(0, true);
+      component.onApplyAlwaysChange(0, false);
+
+      const conditions = row.get('RootCondition.Conditions') as FormArray;
+      expect(svc.buildGroupCondition).not.toHaveBeenCalled();
+      expect(conditions.length).toBe(1);
+      expect(conditions.at(0)).toBe(leaf);
+    });
+
+    it('should not seed a placeholder when unchecking a rule that still has conditions', () => {
+      const row = makeRuleGroup({ ApplyAlways: true });
+      const existing = new FormGroup({ FieldID: new FormControl(7) });
+      row.addControl('RootCondition', new FormGroup({ Conditions: new FormArray([existing]) }));
+      component.theForm = makeForm([row]);
+
+      component.onApplyAlwaysChange(0, false);
+
+      expect(svc.buildConditionGroup).not.toHaveBeenCalled();
+      expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(1);
     });
 
     it('should select the row and open Edit mode when unchecking (needs a condition authored)', () => {
@@ -1378,6 +1748,404 @@ describe('RulesTabComponent', () => {
   });
 
   // =========================================================================
+  // AB#1769341 — Apply Rule change confirm
+  // =========================================================================
+
+  describe('onEventTypeChange — Apply Rule change confirm (AB#1769341)', () => {
+    let row: FormGroup;
+    let repaintSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      row = makeRuleGroup({ EventType: RULE_EVENT_ON_LOAD_CHANGE, Action: RuleAction.Enable });
+      component.theForm = makeForm([row]);
+      // On Save offers only Prevent Save / Warning, so Enable becomes illegal.
+      svc.getActionsForEventType.and.returnValue([
+        { key: RuleAction.PreventSave, text: 'Prevent Save' },
+        { key: RuleAction.Warning, text: 'Warning' },
+      ]);
+      repaintSpy = jasmine.createSpy('repaintRows');
+      component['grid'] = { instance: { getRowIndexByKey: () => 0, repaintRows: repaintSpy } } as any;
+    });
+
+    // Verifies the confirm carries the legacy title/text and Cancel (first) + OK buttons.
+    it('should open the legacy warning with Cancel and OK when the action would be lost', () => {
+      component.onEventTypeChange(0, RULE_EVENT_ON_SAVE);
+      const args = (component['openMessage'] as jasmine.Spy).calls.mostRecent().args;
+      expect(args[0]).toBe('Apply Rule');
+      expect(args[1]).toBe(RuleMessages.applyRuleChangeDeletesActions);
+      expect(args[3].map((b: any) => b.value)).toEqual(['Cancel', 'OK']);
+    });
+
+    // Verifies the legal list is asked for the *new* event type with the row's Apply Always flag.
+    it('should look up the legal actions for the new event type and Apply Always state', () => {
+      row.get('ApplyAlways')!.setValue(true);
+      component.onEventTypeChange(0, RULE_EVENT_ON_SAVE);
+      expect(svc.getActionsForEventType).toHaveBeenCalledWith(RULE_EVENT_ON_SAVE, true);
+    });
+
+    // Verifies OK commits the new Apply Rule and clears the action like legacy ClearActionControls(True).
+    it('should commit the change and clear the action on OK', () => {
+      const validitySpy = spyOn<any>(component, 'updateTabValidity').and.stub();
+      component['messageRef'] = { content: { value: 'OK' } } as any;
+
+      component.onEventTypeChange(0, RULE_EVENT_ON_SAVE);
+
+      expect(row.get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+      expect(svc.clearRuleActions).toHaveBeenCalledWith(row);
+      expect(row.dirty).toBeTrue();
+      expect(validitySpy).toHaveBeenCalled();
+      expect(repaintSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies Cancel leaves the Apply Rule and action untouched and repaints the dropdown back.
+    it('should keep the old Apply Rule and action and repaint the row on Cancel', () => {
+      component['messageRef'] = { content: { value: 'Cancel' } } as any;
+
+      component.onEventTypeChange(0, RULE_EVENT_ON_SAVE);
+
+      expect(row.get('EventType')!.value).toBe(RULE_EVENT_ON_LOAD_CHANGE);
+      expect(((row.get('Actions') as FormArray).at(0) as FormGroup).get('Action')!.value).toBe(RuleAction.Enable);
+      expect(svc.clearRuleActions).not.toHaveBeenCalled();
+      expect(row.dirty).toBeFalse();
+      expect(repaintSpy).toHaveBeenCalledWith([0]);
+    });
+
+    // Verifies a dismissed modal (no button value) is treated as Cancel.
+    it('should treat a dismissed modal as Cancel', () => {
+      component['messageRef'] = undefined as any;
+      component.onEventTypeChange(0, RULE_EVENT_ON_SAVE);
+      expect(row.get('EventType')!.value).toBe(RULE_EVENT_ON_LOAD_CHANGE);
+      expect(svc.clearRuleActions).not.toHaveBeenCalled();
+    });
+
+    // Verifies an action both event types offer (Warning) changes silently, without clearing it.
+    it('should change silently when the current action is still legal', () => {
+      ((row.get('Actions') as FormArray).at(0) as FormGroup).get('Action')!.setValue(RuleAction.Warning);
+
+      component.onEventTypeChange(0, RULE_EVENT_ON_SAVE);
+
+      expect(component['openMessage']).not.toHaveBeenCalled();
+      expect(row.get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+      expect(svc.clearRuleActions).not.toHaveBeenCalled();
+      expect(row.dirty).toBeTrue();
+    });
+
+    // Verifies no confirm when no action has been picked yet (legacy: cboActionType.Text = "").
+    it('should change silently when no action is set', () => {
+      ((row.get('Actions') as FormArray).at(0) as FormGroup).get('Action')!.setValue(null);
+      component.onEventTypeChange(0, RULE_EVENT_ON_SAVE);
+      expect(component['openMessage']).not.toHaveBeenCalled();
+      expect(row.get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+    });
+
+    // Verifies a row with no action group at all commits without a confirm.
+    it('should change silently when the row has no action group', () => {
+      (row.get('Actions') as FormArray).clear();
+      component.onEventTypeChange(0, RULE_EVENT_ON_SAVE);
+      expect(component['openMessage']).not.toHaveBeenCalled();
+      expect(row.get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+    });
+
+    // Verifies an out-of-range index is ignored.
+    it('should do nothing when the row does not exist', () => {
+      expect(() => component.onEventTypeChange(99, RULE_EVENT_ON_SAVE)).not.toThrow();
+      expect(component['openMessage']).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // onActiveChange (AB#1769341)
+  // =========================================================================
+
+  describe('onActiveChange', () => {
+    // Verifies the [value] re-sync echo (same state) is swallowed.
+    it('should ignore the echo when checked equals the current value', () => {
+      const row = makeRuleGroup({ Active: true });
+      component.theForm = makeForm([row]);
+      const setSpy = spyOn(row.get('Active')!, 'setValue').and.callThrough();
+      component.onActiveChange(0, true);
+      expect(setSpy).not.toHaveBeenCalled();
+      expect(row.dirty).toBeFalse();
+    });
+
+    // Verifies a null Active is treated as unchecked for the echo guard.
+    it('should treat a null Active as unchecked', () => {
+      const row = makeRuleGroup();
+      row.get('Active')!.setValue(null);
+      component.theForm = makeForm([row]);
+      component.onActiveChange(0, false);
+      expect(row.dirty).toBeFalse();
+      component.onActiveChange(0, true);
+      expect(row.get('Active')!.value).toBeTrue();
+    });
+
+    // Verifies a genuine toggle commits to the model, dirties the row and re-validates the tab.
+    it('should commit the new value, mark the row dirty and update tab validity', () => {
+      const validitySpy = spyOn<any>(component, 'updateTabValidity').and.stub();
+      const row = makeRuleGroup({ Active: true });
+      component.theForm = makeForm([row]);
+
+      component.onActiveChange(0, false);
+
+      expect(row.get('Active')!.value).toBeFalse();
+      expect(row.dirty).toBeTrue();
+      expect(validitySpy).toHaveBeenCalled();
+    });
+
+    // Verifies an out-of-range index / row without Active is ignored.
+    it('should do nothing when the row or its Active control does not exist', () => {
+      component.theForm = makeForm([new FormGroup({ Name: new FormControl('x') })]);
+      expect(() => component.onActiveChange(0, true)).not.toThrow();
+      expect(() => component.onActiveChange(99, true)).not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // refuseWhileOtherRuleBlocked (private) — every per-row control (AB#1769341)
+  // =========================================================================
+
+  describe('per-row controls while the selected rule is blocked (AB#1769341)', () => {
+    let validRow: FormGroup;
+    let invalidRow: FormGroup;
+    let gridInstance: any;
+
+    beforeEach(() => {
+      validRow = makeRuleGroup({ Name: 'Valid', EventType: RULE_EVENT_ON_LOAD_CHANGE, Active: true, ApplyAlways: false });
+      invalidRow = makeRuleGroup({ Name: '' });
+      invalidRow.get('Name')!.setErrors({ required: true });
+      component.theForm = makeForm([validRow, invalidRow]);
+      component.selectedIndex = 1;
+      gridInstance = {
+        selectRows: jasmine.createSpy('selectRows'),
+        getRowIndexByKey: jasmine.createSpy('getRowIndexByKey').and.returnValue(0),
+        repaintRows: jasmine.createSpy('repaintRows'),
+        navigateToRow: jasmine.createSpy('navigateToRow'),
+        clearSelection: jasmine.createSpy('clearSelection'),
+      };
+      component['grid'] = { instance: gridInstance } as any;
+    });
+
+    /** Asserts the refused-row treatment: highlight back on the invalid rule, row-click block, row repainted. */
+    function expectRefused(blockSpy: jasmine.Spy, repainted = true): void {
+      expect(gridInstance.selectRows).toHaveBeenCalledWith([component.rowKey(invalidRow)], false);
+      expect(blockSpy).toHaveBeenCalledWith(1, true);
+      if (repainted) {
+        expect(gridInstance.getRowIndexByKey).toHaveBeenCalledWith(component.rowKey(validRow));
+        expect(gridInstance.repaintRows).toHaveBeenCalledWith([0]);
+      }
+      expect(validRow.dirty).toBeFalse();
+    }
+
+    // Verifies Apply Rule on another row is refused before any confirm or write.
+    it('should refuse an Apply Rule change on another rule', () => {
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onEventTypeChange(0, RULE_EVENT_ON_SAVE);
+      expect(validRow.get('EventType')!.value).toBe(RULE_EVENT_ON_LOAD_CHANGE);
+      expect(component['openMessage']).not.toHaveBeenCalled();
+      expectRefused(blockSpy);
+    });
+
+    // Verifies the dropdown echo is still swallowed before the guard (no spurious refusal toast).
+    it('should not refuse an Apply Rule echo of the current value', () => {
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onEventTypeChange(0, RULE_EVENT_ON_LOAD_CHANGE);
+      expect(blockSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies Active on another row is refused and the box is repainted back.
+    it('should refuse an Active toggle on another rule', () => {
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onActiveChange(0, false);
+      expect(validRow.get('Active')!.value).toBeTrue();
+      expectRefused(blockSpy);
+    });
+
+    // Verifies Apply Always on another row is refused before conflict checks/seeding.
+    it('should refuse an Apply Always toggle on another rule', () => {
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onApplyAlwaysChange(0, true);
+      expect(validRow.get('ApplyAlways')!.value).toBeFalse();
+      expect(svc.applyAlwaysConflictsWithAction).not.toHaveBeenCalled();
+      expect(svc.clearRuleConditions).not.toHaveBeenCalled();
+      expectRefused(blockSpy);
+    });
+
+    // Verifies the row menu's Copy and Delete on another row are refused (no repaint — nothing was painted).
+    it('should refuse Copy & paste and Delete from another rule\'s row menu', () => {
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      const dupSpy = spyOn<any>(component, 'duplicateRow').and.stub();
+      const delSpy = spyOn<any>(component, 'deleteRow').and.stub();
+
+      component.onRowMenuSelected('CloneRow', validRow);
+      component.onRowMenuSelected('Delete', validRow);
+
+      expect(dupSpy).not.toHaveBeenCalled();
+      expect(delSpy).not.toHaveBeenCalled();
+      expect(blockSpy).toHaveBeenCalledTimes(2);
+      expectRefused(blockSpy, false);
+    });
+
+    // Verifies the selected (invalid) rule itself stays editable — Delete is the CF-021 escape hatch.
+    it('should still allow Delete and edits on the selected invalid rule itself', () => {
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      const delSpy = spyOn<any>(component, 'deleteRow').and.stub();
+
+      component.onRowMenuSelected('Delete', invalidRow);
+      component.onActiveChange(1, false);
+
+      expect(delSpy).toHaveBeenCalledWith(1);
+      expect(invalidRow.get('Active')!.value).toBeFalse();
+      expect(blockSpy).not.toHaveBeenCalled();
+      expect(gridInstance.selectRows).not.toHaveBeenCalled();
+    });
+
+    // Verifies the invalid rule locks Add rule and Duplicate row everywhere, and Delete on every other row.
+    it('should disable Add rule and Duplicate row, and Delete on other rules, while a rule is invalid', () => {
+      expect(component.rowActionLock()).toEqual({ anyInvalid: true, selectedBlocked: true, blockedIndices: new Set([1]) });
+
+      component.rowMenuItemsFor(validRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledWith(true, true);
+      component.rowMenuItemsFor(invalidRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledWith(true, false);
+    });
+
+    // Verifies one render pass builds the response-type map once and every row's drag check reuses the lock.
+    it('should build the response-type map once per pass for every row drag check', () => {
+      svc.buildResponseTypeMap.calls.reset();
+
+      const lock = component.rowActionLock();
+      expect(component.isDragLockedByInvalidRule(0, lock)).toBeTrue();
+      expect(component.isDragLockedByInvalidRule(1, lock)).toBeFalse();
+
+      expect(svc.buildResponseTypeMap).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies the menus re-enable once the invalid rule is fixed (the cache signature carries the lock).
+    it('should re-enable Duplicate row and Delete once the invalid rule is fixed', () => {
+      component.rowMenuItemsFor(validRow);
+      invalidRow.get('Name')!.setValue('Fixed');
+      invalidRow.get('Name')!.setErrors(null);
+
+      expect(component.rowActionLock()).toEqual({ anyInvalid: false, selectedBlocked: false, blockedIndices: new Set<number>() });
+      component.rowMenuItemsFor(validRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledTimes(2);
+      expect(svc.getRowMenuItems.calls.mostRecent().args).toEqual([false, false]);
+    });
+
+    // Verifies a duplicate-name partner keeps Delete: either side of the pair may be removed.
+    it("should keep Delete on the selected rule's duplicate-name partner", () => {
+      validRow.get('Name')!.setValue('Same');
+      invalidRow.get('Name')!.setValue('Same');
+      invalidRow.get('Name')!.setErrors({ duplicate: true });
+
+      component.rowMenuItemsFor(validRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledWith(true, false);
+    });
+
+    // Verifies the Add rule button itself is rendered disabled.
+    it('should render the Add rule button disabled', () => {
+      // Through the row-change gate: rendering revalidates the form, which drops a hand-set error.
+      svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) => (row === invalidRow ? 'Incomplete' : null));
+      fixture.detectChanges();
+      const button: HTMLElement = fixture.nativeElement.querySelector('#addRuleBtn');
+      expect(button.hasAttribute('disabled')).toBeTrue();
+    });
+
+    // Verifies a selected rule blocked only by a row-change message (form still valid) also refuses.
+    it('should refuse when the selected rule is blocked by a row-change message', () => {
+      invalidRow.get('Name')!.setErrors(null);
+      svc.getRowChangeBlockMessage.and.returnValue('An Action is mandatory for Rule X.');
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onActiveChange(0, false);
+      expect(blockSpy).toHaveBeenCalledWith(1, true);
+    });
+
+    // Verifies other rows are editable again once the selected rule is valid.
+    it('should allow changes on other rules once the selected rule is valid', () => {
+      invalidRow.get('Name')!.setErrors(null);
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onActiveChange(0, false);
+      expect(validRow.get('Active')!.value).toBeFalse();
+      expect(blockSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies nothing is refused when no rule is selected.
+    it('should allow changes when no rule is selected', () => {
+      component.selectedIndex = -1;
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onActiveChange(0, false);
+      expect(validRow.get('Active')!.value).toBeFalse();
+      expect(blockSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the refusal tolerates a grid that is not yet initialised.
+    it('should refuse without throwing when the grid is not available', fakeAsync(() => {
+      component['grid'] = undefined as any;
+      expect(() => component.onActiveChange(0, false)).not.toThrow();
+      flush();
+      expect(validRow.get('Active')!.value).toBeTrue();
+    }));
+
+    // Verifies the full (unstubbed) refusal path: inline errors surfaced, but no "Cannot Save Form" toast —
+    // a click on another row is not a save.
+    it('should surface the invalid rule without a toast when a click hits two guards', fakeAsync(() => {
+      const toastSpy = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
+      // One click on another row's cell control reaches its own guard and onRowClick in the same tick.
+      component.onActiveChange(0, false);
+      component['blockOnInvalidRow'](1, true);
+      flush();
+      expect(toastSpy).not.toHaveBeenCalled();
+      expect(component['blockedRowErrors']).toBeTrue();
+      expect(component.selectedIndex).toBe(1);
+      expect(invalidRow.touched).toBeTrue();
+      expect(component['problemsToastQueued']).toBeFalse();
+    }));
+
+    // Verifies repeated refusals on other rows never toast.
+    it('should not toast for later separate refusals either', fakeAsync(() => {
+      const toastSpy = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
+      component.onActiveChange(0, false);
+      flush();
+      component.onActiveChange(0, false);
+      flush();
+      expect(toastSpy).not.toHaveBeenCalled();
+    }));
+  });
+
+  // =========================================================================
+  // repaintRuleRow (private)
+  // =========================================================================
+
+  describe('repaintRuleRow (private)', () => {
+    // Verifies the rendered-row index is resolved from the row key (virtual rendering offset, AB#1769602).
+    it('should repaint the rendered row resolved from the row key', () => {
+      const row = makeRuleGroup();
+      component.theForm = makeForm([makeRuleGroup(), row]);
+      const instance = { getRowIndexByKey: jasmine.createSpy().and.returnValue(3), repaintRows: jasmine.createSpy() };
+      component['grid'] = { instance } as any;
+      component['repaintRuleRow'](row);
+      expect(instance.getRowIndexByKey).toHaveBeenCalledWith(component.rowKey(row));
+      expect(instance.repaintRows).toHaveBeenCalledWith([3]);
+    });
+
+    // Verifies a row that is not rendered (index -1) is not repainted.
+    it('should not repaint when the row is not rendered', () => {
+      const instance = { getRowIndexByKey: () => -1, repaintRows: jasmine.createSpy() };
+      component['grid'] = { instance } as any;
+      component['repaintRuleRow'](makeRuleGroup());
+      expect(instance.repaintRows).not.toHaveBeenCalled();
+    });
+
+    // Verifies a missing grid / getRowIndexByKey is tolerated.
+    it('should not throw when the grid or getRowIndexByKey is unavailable', () => {
+      component['grid'] = { instance: { repaintRows: jasmine.createSpy() } } as any;
+      expect(() => component['repaintRuleRow'](makeRuleGroup())).not.toThrow();
+      component['grid'] = undefined as any;
+      expect(() => component['repaintRuleRow'](makeRuleGroup())).not.toThrow();
+    });
+  });
+
+  // =========================================================================
   // onNameBlur
   // =========================================================================
 
@@ -1401,15 +2169,33 @@ describe('RulesTabComponent', () => {
       expect(component['openMessage']).not.toHaveBeenCalled();
     });
 
-    it('should open message when duplicate error is present on the blurred row', () => {
+    // A duplicate name is surfaced inline only — no popup — but still turns on the blocked-row error surface.
+    it('should show the inline error without a popup when duplicate error is present on the blurred row', () => {
       const r1 = makeRuleGroup({ Name: 'Same' });
       component.theForm = makeForm([r1]);
       // Add a persistent validator that always returns duplicate error
       r1.get('Name')!.addValidators(() => ({ duplicate: true }));
       r1.get('Name')!.updateValueAndValidity({ emitEvent: false });
       component.onNameBlur(0);
-      expect(component['openMessage']).toHaveBeenCalled();
+      expect(component['openMessage']).not.toHaveBeenCalled();
       expect(component['blockedRowErrors']).toBeTrue();
+    });
+
+    // Matches the Fields tab: the duplicate is held back while typing and revealed on both rows at focus-out.
+    it('should hide a duplicate error until focus-out, then show it on both rows of the pair', () => {
+      const r1 = makeRuleGroup({ Name: 'Dup' });
+      const r2 = makeRuleGroup({ Name: 'Dup' });
+      [r1, r2].forEach((r) => r.get('Name')!.addValidators(() => ({ duplicate: true })));
+      component.theForm = makeForm([r1, r2]);
+      r2.get('Name')!.updateValueAndValidity({ emitEvent: false });
+      r2.get('Name')!.markAsTouched();
+
+      expect(component.hasError(r2.get('Name')!)).toBeFalse();
+      expect(component.validationError(r2.get('Name')!)).toBe('');
+
+      component.onNameBlur(1);
+      expect(component.hasError(r1.get('Name')!)).toBeTrue();
+      expect(component.hasError(r2.get('Name')!)).toBeTrue();
     });
 
     it('should call markRowsChanged when error state changes on any sibling', () => {
@@ -1671,6 +2457,19 @@ describe('RulesTabComponent', () => {
       expect(selector).not.toContain('ng-invalid');
     });
 
+    it('builder selector should not match through an ng-invalid ancestor (blank Rule Name must not focus Field name)', () => {
+      const selector: string = (RulesTabComponent as any).INVALID_SELECTOR;
+      expect(selector).not.toContain('.ng-invalid input');
+      expect(selector).not.toContain('.ng-invalid select');
+    });
+
+    it('builder selector should not match a valid input under an invalid rule FormGroup', () => {
+      const host = document.createElement('div');
+      host.innerHTML =
+        '<form class="ng-invalid"><div class="ng-invalid"><input id="field-name" class="ng-valid"></div></form>';
+      expect(host.querySelector((RulesTabComponent as any).INVALID_SELECTOR)).toBeNull();
+    });
+
     it('should skip the row lookup when the row is not rendered in the grid (index -1)', fakeAsync(() => {
       arrange({ builderHasError: true, rowHasError: true });
       gridInstance.getRowIndexByKey.and.returnValue(-1);
@@ -1747,6 +2546,32 @@ describe('RulesTabComponent', () => {
       expect(component.builderMode).toBe('edit');
       expect(focusSpy).toHaveBeenCalledWith(1, false);
     });
+
+    // Verifies Save on a rule with no conditions surfaces Done's "At least one Condition" banner.
+    it('should show the builder gate banner when a rule with no conditions blocks the save', () => {
+      const emptyRule = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([makeRuleGroup({ Name: 'R1' }), emptyRule]);
+      svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) =>
+        row === emptyRule ? RuleMessages.atLeastOneCondition('R2') : ''
+      );
+      const builder = jasmine.createSpyObj('RuleBuilderComponent', ['showGateBanner']);
+      (component as any).ruleBuilder = builder;
+
+      expect(component.validateForSave()).toBeFalse();
+      expect(component.selectedIndex).toBe(1);
+      expect(builder.showGateBanner).toHaveBeenCalled();
+    });
+
+    // Verifies a passing save never touches the builder banner.
+    it('should not show the builder gate banner when every rule is complete', () => {
+      component.theForm = makeForm([makeRuleGroup({ Name: 'R1' })]);
+      spyOn<any>(component, 'updateTabValidity').and.stub();
+      const builder = jasmine.createSpyObj('RuleBuilderComponent', ['showGateBanner']);
+      (component as any).ruleBuilder = builder;
+
+      expect(component.validateForSave()).toBeTrue();
+      expect(builder.showGateBanner).not.toHaveBeenCalled();
+    });
   });
 
   // =========================================================================
@@ -1808,12 +2633,54 @@ describe('RulesTabComponent', () => {
       expect(focusSpy).toHaveBeenCalledWith(1, false);
     });
 
-    it('should show the "Cannot Save Form" toast on the row-click path too', fakeAsync(() => {
+    it('should not show the "Cannot Save Form" toast on the row-click path', fakeAsync(() => {
       const toastSpy = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
       component['blockOnInvalidRow'](1, true);
       flush();
+      expect(toastSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should still show the "Cannot Save Form" toast on the Save / Add / Copy path', fakeAsync(() => {
+      const toastSpy = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
+      component['blockOnInvalidRow'](1);
+      flush();
       expect(toastSpy).toHaveBeenCalled();
     }));
+  });
+
+  // =========================================================================
+  // blockOnInvalidRow — surfaces the builder's Done banner on Save / Add / Copy
+  // =========================================================================
+
+  describe('blockOnInvalidRow (private) — builder gate banner', () => {
+    let builder: jasmine.SpyObj<{ showGateBanner: () => void }>;
+
+    beforeEach(() => {
+      component.theForm = makeForm([makeRuleGroup({ Name: 'Valid' }), makeRuleGroup({ Name: 'Empty' })]);
+      builder = jasmine.createSpyObj('RuleBuilderComponent', ['showGateBanner']);
+      (component as any).ruleBuilder = builder;
+    });
+
+    it('should ask the builder to show its gate banner on the Add / Copy / Save paths', () => {
+      component['blockOnInvalidRow'](1);
+      expect(builder.showGateBanner).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not show the gate banner on the refused row-click path', () => {
+      component['blockOnInvalidRow'](1, true);
+      expect(builder.showGateBanner).not.toHaveBeenCalled();
+    });
+
+    it('should show the banner only after the builder has received the blocked rule', () => {
+      const detectSpy = component['detectChanges'] as unknown as jasmine.Spy;
+      component['blockOnInvalidRow'](1);
+      expect(detectSpy).toHaveBeenCalledBefore(builder.showGateBanner);
+    });
+
+    it('should not throw when the builder is not rendered', () => {
+      (component as any).ruleBuilder = undefined;
+      expect(() => component['blockOnInvalidRow'](1)).not.toThrow();
+    });
   });
 
 
@@ -2307,16 +3174,42 @@ describe('RulesTabComponent', () => {
   // =========================================================================
 
   describe('revertApplyAlways (private)', () => {
-    it('should set ApplyAlways to false and repaint the row', () => {
+    it('should set ApplyAlways to false and repaint the row at its rendered index', () => {
       const row = makeRuleGroup({ ApplyAlways: true });
       component.theForm = makeForm([row]);
       const repaintSpy = jasmine.createSpy('repaintRows');
-      component['grid'] = { instance: { repaintRows: repaintSpy } } as any;
+      // AB#1769602 — `repaintRows` takes a rendered-row index, resolved from the row's key, not the
+      // FormArray index (they differ once the virtual grid scrolls).
+      const getRowIndexByKey = jasmine.createSpy('getRowIndexByKey').and.returnValue(3);
+      component['grid'] = { instance: { repaintRows: repaintSpy, getRowIndexByKey } } as any;
 
-      component['revertApplyAlways'](row, 0);
+      component['revertApplyAlways'](row);
 
       expect(row.get('ApplyAlways')!.value).toBeFalse();
-      expect(repaintSpy).toHaveBeenCalledWith([0]);
+      expect(getRowIndexByKey).toHaveBeenCalledWith(component.rowKey(row));
+      expect(repaintSpy).toHaveBeenCalledWith([3]);
+    });
+
+    it('should skip the repaint when the row is not rendered', () => {
+      const row = makeRuleGroup({ ApplyAlways: true });
+      component.theForm = makeForm([row]);
+      const repaintSpy = jasmine.createSpy('repaintRows');
+      const getRowIndexByKey = jasmine.createSpy('getRowIndexByKey').and.returnValue(-1);
+      component['grid'] = { instance: { repaintRows: repaintSpy, getRowIndexByKey } } as any;
+
+      component['revertApplyAlways'](row);
+
+      expect(row.get('ApplyAlways')!.value).toBeFalse();
+      expect(repaintSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not throw when the grid is not available', () => {
+      const row = makeRuleGroup({ ApplyAlways: true });
+      component.theForm = makeForm([row]);
+      component['grid'] = undefined as any;
+
+      expect(() => component['revertApplyAlways'](row)).not.toThrow();
+      expect(row.get('ApplyAlways')!.value).toBeFalse();
     });
   });
 
@@ -2445,17 +3338,15 @@ describe('RulesTabComponent', () => {
       expect(() => component.onReorder({ fromIndex: 0, toIndex: 1 })).not.toThrow();
     });
 
-    // (6) onEventTypeChange: `legal[0]?.key ?? RuleAction.Warning`
-    it('onEventTypeChange should fall back to RuleAction.Warning when legal list has no key', () => {
+    // (6) onEventTypeChange: an empty legal list means no action survives → confirm, never a forced default
+    it('onEventTypeChange should confirm when the legal list is empty', () => {
       const row = makeRuleGroup({ EventType: 'OnSave', Action: 'PreventSave' });
       component.theForm = makeForm([row]);
-      // Return an empty array so legal[0]?.key is undefined → fallback to RuleAction.Warning
       svc.getActionsForEventType.and.returnValue([]);
 
       component.onEventTypeChange(0, 'OnOpen');
 
-      const actionGroup = (row.get('Actions') as FormArray).at(0) as FormGroup;
-      expect(actionGroup.get('Action')!.value).toBe(RuleAction.Warning);
+      expect(component['openMessage']).toHaveBeenCalled();
     });
 
     // (7) onApplyAlwaysChange: `row.get('Name')?.value || ''` (the || '' fallback)

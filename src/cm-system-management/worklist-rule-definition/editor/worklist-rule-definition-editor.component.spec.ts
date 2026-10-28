@@ -54,6 +54,8 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
   let lockingService: { removeLock: jasmine.Spy };
   let lockedPrompt: jasmine.Spy;
   let sessions: Record<string, jasmine.Spy>;
+  let sidebarAction$: Subject<any>;
+  let sidebarService: Record<string, any>;
 
   const c = (): any => component as any;
   const h = (name: string) => c().headerForm.get(name);
@@ -134,6 +136,13 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       handOff: jasmine.createSpy('handOff'),
       takeHandOff: jasmine.createSpy('takeHandOff').and.returnValue(null),
     };
+    sidebarAction$ = new Subject<any>();
+    sidebarService = {
+      smartrackDefinitionAction$: sidebarAction$.asObservable(),
+      setSmarTrackDefinitionDetails: jasmine.createSpy('setSmarTrackDefinitionDetails'),
+      setSmarTrackDefinitionSidebarStatus: jasmine.createSpy('setSmarTrackDefinitionSidebarStatus'),
+      setSmarTrackDefinitionCloseBlocked: jasmine.createSpy('setSmarTrackDefinitionCloseBlocked'),
+    };
     const modalService = {
       show: jasmine.createSpy('show').and.callFake((_type: unknown, options: any) => {
         shown.push({ message: `${options?.initialState?.message ?? ''}` });
@@ -213,14 +222,7 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
         { provide: DictionaryService, useValue: dictionaryService },
         { provide: Location, useValue: { go: jasmine.createSpy('go') } },
         { provide: DocumentService, useValue: { countOfList: () => undefined } },
-        {
-          provide: SidebarCommentsService,
-          useValue: {
-            smartrackDefinitionAction$: new Subject<any>().asObservable(),
-            setSmarTrackDefinitionDetails: jasmine.createSpy('setSmarTrackDefinitionDetails'),
-            setSmarTrackDefinitionSidebarStatus: jasmine.createSpy('setSmarTrackDefinitionSidebarStatus'),
-          },
-        },
+        { provide: SidebarCommentsService, useValue: sidebarService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -399,6 +401,45 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
     });
   });
 
+  describe('dirty state of a new pill', () => {
+    const duplicateSource = { TypeOfRule: 'Worklist', Name: 'Falls' } as SmarTrackRules;
+
+    const open = (): void => {
+      create();
+      fixture.detectChanges();
+      component.theForm.markAsDirty();
+    };
+
+    it("opens the landing's Duplicate pristine until a name or title is entered", fakeAsync(() => {
+      stashWorklistRuleCopy(5, duplicateSource, { OID: 9, Name: 'Falls' });
+      open();
+      tick();
+      expect(c().duplicated()).toBeTrue();
+      expect(component.theForm.pristine).toBeTrue();
+      expect(TestBed.inject(OpenitemsService).setItemIsDirty).toHaveBeenCalledWith(3, false);
+    }));
+
+    it('keeps the Duplicate dirty when a name is typed before the reset', fakeAsync(() => {
+      stashWorklistRuleCopy(5, duplicateSource, { OID: 9, Name: 'Falls' });
+      open();
+      h('Name').setValue('Falls follow-up');
+      tick();
+      expect(c().duplicated()).toBeTrue();
+      expect(component.theForm.dirty).toBeTrue();
+    }));
+
+    it("keeps the empty state's Copy from dirty", fakeAsync(() => {
+      api.copyRule.and.returnValue(of(duplicateSource));
+      open();
+      tick();
+      c().onCopyFromSelected({ OID: 9, Name: 'Falls' });
+      tick();
+      expect(c().copied()).toBeTrue();
+      expect(c().duplicated()).toBeFalse();
+      expect(component.theForm.dirty).toBeTrue();
+    }));
+  });
+
   describe('pill restore: active tab', () => {
     const restore = (activeTab: string, submittedInvalid: boolean, invalidTabs: string[]): void => {
       init();
@@ -456,12 +497,13 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       init();
       api.isNameDuplicate.and.returnValue(of(true));
       h('Name').setValue('Falls');
+      answers.push('no');
       await c().runSave(false);
       h('Name').markAsUntouched();
-      expect(c().headerErrors().Name).toBe(WRD_MESSAGES.nameDuplicateBlock);
+      expect(c().headerErrors().Name).toBe('Required');
       switchPill();
       expect(c().headerSubmitted).toBeTrue();
-      expect(c().headerErrors().Name).toBe(WRD_MESSAGES.nameDuplicateBlock);
+      expect(c().headerErrors().Name).toBe('Required');
     });
 
     it('keeps the touched state of General, Settings and recipient-row fields', () => {
@@ -506,20 +548,38 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
   });
 
   describe('header checks', () => {
-    it('D-6: a duplicate Name blocks Confirm with the legacy text inline, without a prompt', (done) => {
+    it('a duplicate Name is flagged inline on blur, without a prompt', () => {
+      init();
+      api.isNameDuplicate.and.returnValue(of(true));
+      h('Name').setValue('Falls');
+      c().onNameBlur();
+      expect(h('Name').errors).toEqual({ customPattern: WRD_MESSAGES.nameDuplicateBlock });
+      expect(shown.length).toBe(0);
+    });
+
+    it('a duplicate Name asks to proceed on Confirm, and Yes keeps the name', async () => {
       init();
       api.isNameDuplicate.and.returnValue(of(true));
       h('Name').setValue('Falls');
       h('Title').setValue('Falls title');
-      c()
-        .confirmHeader()
-        .subscribe((ok: boolean) => {
-          expect(ok).toBeFalse();
-          expect(c().headerConfirmed()).toBeFalse();
-          expect(h('Name').errors).toEqual({ customPattern: WRD_MESSAGES.nameDuplicateBlock });
-          expect(shown.length).toBe(0);
-          done();
-        });
+      c().onNameBlur();
+      answers.push('yes');
+      expect(await firstValueFrom(c().confirmHeader())).toBeTrue();
+      expect(shown.length).toBe(1);
+      expect(shown[0].message).toContain('A term already exists with this name.');
+      expect(c().headerConfirmed()).toBeTrue();
+      expect(c().committedHeader().Name).toBe('Falls');
+    });
+
+    it('No on the duplicate Name prompt clears the name and does not confirm', async () => {
+      init();
+      api.isNameDuplicate.and.returnValue(of(true));
+      h('Name').setValue('Falls');
+      h('Title').setValue('Falls title');
+      answers.push('no');
+      expect(await firstValueFrom(c().confirmHeader())).toBeFalse();
+      expect(c().headerConfirmed()).toBeFalse();
+      expect(h('Name').value).toBe('');
     });
 
     it('confirms a clean header and enables the body', (done) => {
@@ -549,6 +609,10 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
         hidden = new Subject<void>();
         content = { saved: false };
         (TestBed.inject(BsModalService).show as jasmine.Spy).and.callFake((type: unknown, options: any) => {
+          if (type !== WorklistRuleDetailsModalComponent) {
+            shown.push({ message: `${options?.initialState?.message ?? ''}` });
+            return { content: { value: answers.shift() ?? '' }, onHidden: of(undefined), onHide: of(undefined) };
+          }
           initialState = options?.initialState;
           return { content, onHidden: hidden };
         });
@@ -602,10 +666,23 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
         expect(h('Name').valid).toBeTrue();
       });
 
-      it('Cancel after OK was blocked by a duplicate name leaves the restored name valid', async () => {
+      it('OK with a duplicate name asks to proceed, and Yes saves it', async () => {
         c().openDetails();
         api.isNameDuplicate.and.returnValue(of(true));
         h('Name').setValue('Dup');
+        answers.push('yes');
+        expect(await firstValueFrom(initialState.save())).toBeTrue();
+        expect(shown.length).toBe(1);
+        content.saved = true;
+        hidden.next();
+        expect(c().committedHeader().Name).toBe('Dup');
+      });
+
+      it('Cancel after No on the duplicate-name prompt leaves the restored name valid', async () => {
+        c().openDetails();
+        api.isNameDuplicate.and.returnValue(of(true));
+        h('Name').setValue('Dup');
+        answers.push('no');
         expect(await firstValueFrom(initialState.save())).toBeFalse();
         hidden.next();
         expect(h('Name').value).toBe('Falls');
@@ -840,6 +917,25 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(c().invalidTabAndFields.get('General')).toEqual(new Set(['Module']));
       expect(c().tabValid().General).toBeFalse();
     });
+
+    it('revives the pill-storage tab entries (Sets serialised as {}) so bump keeps working after a pill switch', () => {
+      init();
+      // `saveDataToSessionStorage` + `getStoredData`: Array.from(entries) → JSON → new Map, the Sets come back as {}.
+      const restored = new Map(JSON.parse(JSON.stringify([['Header', new Set(['Name'])], ['General', new Set(['Monitor'])]])));
+      const revived = c().reviveInvalidTabs(restored);
+      expect(revived.get('Header')).toEqual(new Set(['Name', 'Code', 'Title']));
+      expect(revived.get('General') instanceof Set).toBeTrue();
+      c().invalidTabAndFields = revived;
+      const before = c().revision();
+      expect(() => c().bump()).not.toThrow();
+      expect(c().revision()).toBe(before + 1);
+    });
+
+    it('treats a missing or non-Map stored value as no invalid tabs', () => {
+      init();
+      expect(c().reviveInvalidTabs(undefined).size).toBe(0);
+      expect(c().reviveInvalidTabs({}).size).toBe(0);
+    });
   });
 
   describe('conditions validity', () => {
@@ -853,6 +949,80 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       sub.unsubscribe();
       expect(g('Conditions').valid).toBeTrue();
       expect(events).toBeGreaterThan(0);
+    });
+  });
+
+  it('Follow-up after shows one error at a time: Required, then "Cannot contain", then the elapsed checks', () => {
+    validWorklist();
+    g('Monitor').setValue('Elapsed Time');
+    g('Module').setValue({ OID: 7, Name: 'Falls' });
+    c().syncSignals();
+    g('ElapsedTime').setValue('');
+    expect(g('ElapsedTime').errors).toEqual({ required: true });
+    g('ElapsedTime').setValue('2~');
+    expect(g('ElapsedTime').errors).toEqual({ invalidCacheCharacters: '~' });
+    g('ElapsedTime').setValue('0');
+    expect(g('ElapsedTime').errors).toEqual({ customPattern: 'The Follow-up After must be greater than 0' });
+  });
+
+  describe('closing Settings while it has errors', () => {
+    beforeEach(() => {
+      validWorklist();
+      s('AccessFunction').setValue(null);
+      c().openSettings();
+      expect(c().settingsInvalid()).toBeTrue();
+    });
+
+    it('closes when the errors are not yet showing', () => {
+      c().toggleSettings();
+      expect(c().settingsOpen()).toBeFalse();
+      expect(sidebarService.setSmarTrackDefinitionDetails).toHaveBeenCalledWith(null);
+    });
+
+    it('stays open and reveals the first invalid field once errors are showing', () => {
+      component.submittedInvalid = true;
+      const tick = c().settingsRevealTick;
+      c().toggleSettings();
+      expect(c().settingsOpen()).toBeTrue();
+      expect(c().settingsRevealTick).toBe(tick + 1);
+      expect(sidebarService.setSmarTrackDefinitionDetails).not.toHaveBeenCalledWith(null);
+    });
+
+    it('stays open for a format error such as a backslash in Notes, even before any save', () => {
+      s('Notes').setValue('\\');
+      expect(component.submittedInvalid).toBeFalse();
+      c().toggleSettings();
+      expect(c().settingsOpen()).toBeTrue();
+    });
+
+    it('tells the service when an error is showing, so Favorites/Notifications are blocked too', () => {
+      expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+      s('Notes').setValue('\\');
+      expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeTrue();
+      s('Notes').setValue('ok');
+      expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+      s('Notes').setValue('\\');
+      c().hideSidebar();
+      expect(sidebarService.setSmarTrackDefinitionCloseBlocked.calls.mostRecent().args[0]).toBeFalse();
+    });
+
+    it('blocks the toggle, the sidebar close action and the switch to Rule summary', () => {
+      component.submittedInvalid = true;
+      c().toggleSettings();
+      expect(c().settingsOpen()).toBeTrue();
+      sidebarAction$.next({ type: 'close' });
+      expect(c().settingsOpen()).toBeTrue();
+      c().toggleSummary();
+      expect(c().settingsOpen()).toBeTrue();
+      expect(c().summaryOpen()).toBeFalse();
+    });
+
+    it('closes and switches to Rule summary once the error is fixed', () => {
+      component.submittedInvalid = true;
+      s('AccessFunction').setValue({ OID: 8, Name: 'Risk' });
+      c().toggleSummary();
+      expect(c().settingsOpen()).toBeFalse();
+      expect(c().summaryOpen()).toBeTrue();
     });
   });
 

@@ -5,10 +5,16 @@ export class constantRDE {
   static riskRDE = 'Risk Remote Data Entry Definition';
   static employeeHealthRDE = 'Employee Health Remote Data Entry Definition';
   static patrelRDE = 'Pat Rel Remote Data Entry Definition';
+  /** Short per-type names for the footer pill's main title. */
+  static riskRDEPill = 'Risk RDE';
+  static employeeHealthRDEPill = 'Employee Health RDE';
+  static patrelRDEPill = 'Pat Rel RDE';
+  /** A new definition opened from the combined listing (`RDED`), before its type is chosen. */
+  static RDEDefinition = 'Remote Data Entry Definition';
   static UserFieldDefinition = 'User Field Definition';
   static FocusDefnRisk = 'FocusDefnRisk';
   static FocusDefnEmpHealth = 'FocusDefnEmpHealth';
-  static FocusDefinition = 'Focus Study Definition';
+  static FocusDefinition = 'Focus Definition';
   static FocusDefnPatRelations = 'FocusDefnPatRelations';
   static DuplicateMessage = ' is an existing Remote Data Entry name. Use another name.';
   static Name = 'Name';
@@ -87,7 +93,7 @@ export class constantNumber {
 
 export class constantFocusDefinition {
   static FocusDefinitionToolTip =
-    'To select an existing Focus Study Definition, click the ellipsis button and select the Focus Study Definition you want to edit. To add a new Focus Study Definition, click the Add button and enter a name for the Focus Study. ';
+    'To select an existing Focus Definition, click the ellipsis button and select the Focus Definition you want to edit. To add a new Focus Definition, click the Add button and enter a name for the Focus Study. ';
   static PrimaryLabel = 'Focus';
   static SecondaryLabel = 'Name';
   static missedTypewarningmsg =
@@ -169,6 +175,14 @@ export class deleteFMsg {
   static caseEMsg = ' will be deleted. Continue?';
   static indStartMsg = 'You must delete the indicator definitions ';
   static indEndMsg = ' before you can delete ';
+  /** User Fields (`ESD`) delete confirm: `<name> contains data on <n> records. …` (legacy `UserFormDefinition.vb:8832`, Figma `17794:108465`). */
+  static ufDataMidMsg = ' contains data on ';
+  static ufDataEndMsg = ' records. All User Field data will be deleted. Are you sure you want to delete the record?';
+  /** Appended for standard file numbers 90 / 91 (legacy `:8833-8835`). */
+  static ufTemplateMsg =
+    'Any online application template definitions referencing User Fields from this definition need to be updated due to this deletion.';
+  /** Post-delete toast header (Figma `17639:111781`, its "delete" typo corrected). */
+  static ufDeletedMsg = 'Your record has been deleted successfully';
 }
 export class warningMessages {
   static warningStart = 'Field name ';
@@ -176,10 +190,11 @@ export class warningMessages {
     ' has members associated with it. If you change the response type, the data in the Member Of column will be removed for each member.';
   static responseDeleteWarning =
     ' has members associated with it. If you delete it, the data in the Member Of column will be removed for each member.';
+  static rdeGridDeleteWarning = ' has members associated with it. If you delete it, each member will also be deleted.';
   static activeChangeWarning =
     ' has members associated with it. If you deactivate it, each of the  members will also be deactivated.';
   static computaionStart = 'Cannot enter a ';
-  static computaionChangeWarning = ' for a new Focus Study Definition. Save the Focus Study Definition first';
+  static computaionChangeWarning = ' for a new Focus Definition. Save the Focus Definition first';
   static nonDraftModeWarning =
     'You cannot delete a Field Name that has previously been saved in non-Draft mode.<br> You can deactivate a Field Name by clearing the Active checkbox.';
   static DBFieldWarning = 'You can deactivate but not delete a member of a grid.';
@@ -228,6 +243,7 @@ export const placeHolderText = {
 };
 
 export const defTypeArray = {
+  RDED: 'Remote Data Entry Definition',
   RDEDR: 'Risk Remote Data Entry Definition',
   RDEDRI: 'Risk Remote Data Entry Definition',
   RDEEHE: 'Employee Health Remote Data Entry Definition',
@@ -239,7 +255,7 @@ export const defTypeArray = {
   // No `FDI` row: this map is keyed by the **route's** function code (see `setBreadCrumbValues`), and
   // `FDI` is Focus Definition *Import* — it never routes to a screen. Read-only Focus Definition routes
   // as `FD` and carries its mode on a flag.
-  FD: 'Focus Study Definition',
+  FD: 'Focus Definition',
 };
 export interface theDataInterface {
   OID?: number;

@@ -371,6 +371,10 @@ export class AuthenticationService {
     this.groupAuthFunctions(user, ['FPE', 'FEE', 'FPRE'], 'ANGFE');
     this.groupAuthFunctions(user, ['FCI', 'FPRI'], 'ANGFI');
 
+    // Add Angular RDE Definition Auth Function ('RDED'), if applicable
+    // this is a special grouped function for the combined Remote Data Entry Definition listing
+    this.groupAuthFunctions(user, [MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE], MidasFunctions.RDED);
+
     this.midasUser = user;
     this.commonProperties.setMidasUser(this.midasUser);
 
@@ -632,7 +636,7 @@ export class AuthenticationService {
       this.authService.logout().subscribe(() => {
         this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
           if (data) {
-            this.logoutOkta();
+            this.LogoutSSO();
           } else {
             const signonurl = this.sessionStorage.getItemAsString('signonurl');
             window.location.href = signonurl;
@@ -641,7 +645,7 @@ export class AuthenticationService {
       });
     }
   }
-  logoutOkta() {
+  LogoutSSO() {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
     const [base, hash] = window.location.href.split('#/');
@@ -653,7 +657,7 @@ export class AuthenticationService {
       SessionIndex: this.sessionIndex,
       baseUrl,
     };
-    this.authService.logoutOkta(payload).subscribe((response) => {
+    this.authService.LogoutSSO(payload).subscribe((response) => {
       this.CMCleanup(true);
       this.sessionStorage.clear();
       const form = document.createElement('form');
