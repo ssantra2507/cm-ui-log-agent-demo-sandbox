@@ -115,6 +115,19 @@ export class RuleBuilderComponent implements OnChanges {
 
   /** `Add grouping` / `Add condition` are hidden when the rule applies unconditionally (legacy evaluates
    * no conditions then) — matching the `If` pane, which shows the always-applies note instead. */
+  /** Whether the rule has any root-level condition or grouping. */
+  public get hasConditions(): boolean {
+    return !!this.rootConditions?.length;
+  }
+
+  /** A new rule (and one whose Apply Always was just unchecked) starts with no conditions: in Edit the
+   * builder shows only its `Add grouping` / `Add condition` buttons, and the When/Then logic block renders
+   * once the user picks one — so the first entry can be a grouping. Apply Always rules have no condition
+   * pane and View always renders the block, so both show it as before. */
+  public get showLogicBlock(): boolean {
+    return this.hasConditions || this.applyAlways || this.mode !== 'edit';
+  }
+
   public get applyAlways(): boolean {
     return !!this.rule?.get('ApplyAlways')?.value;
   }
@@ -148,7 +161,8 @@ export class RuleBuilderComponent implements OnChanges {
   }
 
   /** Focuses the first invalid input/select inside the builder body. Deferred so Angular has applied
-   * the error classes and change detection has run. */
+   * the error classes and change detection has run. `.ng-invalid` ancestors are not matched — see
+   * `scrollFirstProblemIntoView` (D-22): they hit the first valid input under an invalid group/rule. */
   private focusFirstErrorInBuilder(): void {
     setTimeout(() => {
       const builderEl = document.querySelector('.cm-fd-builder-body');
@@ -157,9 +171,8 @@ export class RuleBuilderComponent implements OnChanges {
       }
       const invalidEl = builderEl.querySelector<HTMLElement>(
         'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
-        '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
-        '.ng-invalid input, .ng-invalid select, ' +
-        'input.ng-invalid, select.ng-invalid'
+        '.form-icon-field-invalid input:not([type="hidden"]), .form-icon-field-invalid select, ' +
+        'input.ng-invalid:not([type="hidden"]), select.ng-invalid'
       );
       invalidEl?.focus();
     }, 150);
@@ -171,6 +184,7 @@ export class RuleBuilderComponent implements OnChanges {
       return;
     }
     this.rootConditions?.push(this.rulesTabService.buildConditionGroup());
+    this.clearAtLeastOneConditionBanner();
     this.rootCondition?.markAsDirty();
     this.treeChanged.emit();
   }
@@ -191,8 +205,23 @@ export class RuleBuilderComponent implements OnChanges {
     const group = this.rulesTabService.buildGroupCondition(existingGroups, logicalOperator);
     (group.get('Conditions') as FormArray).push(this.rulesTabService.buildConditionGroup());
     conditions.push(group);
+    this.clearAtLeastOneConditionBanner();
     this.rootCondition?.markAsDirty();
     this.treeChanged.emit();
+  }
+
+  /** A blocked Done on an empty rule leaves "At least one Condition is required" in the banner; adding the
+   * first condition or grouping resolves it, so drop it then rather than leaving it up until the next Done.
+   * The empty-grouping message isn't fixed by an add and stays.
+   *
+   * Not an equality check against `atLeastOneCondition(<current name>)`: that message embeds the rule name
+   * as it was when Done ran, so renaming the rule afterwards would make it never match. `bannerMessageFor`
+   * only ever puts those two messages in the banner, and the empty-grouping one is a fixed string, so
+   * "anything other than it" is the no-conditions message whatever the name is now. */
+  private clearAtLeastOneConditionBanner(): void {
+    if (this.blockMessage && this.blockMessage !== RuleMessages.condFieldMandatoryDelete) {
+      this.blockMessage = '';
+    }
   }
 
   /** Clicking anywhere in the view-mode logic area opens Edit, the same as the header Edit button.
@@ -253,6 +282,15 @@ export class RuleBuilderComponent implements OnChanges {
     this.mode = 'view';
     this.modeChange.emit('view');
     this.done.emit();
+  }
+
+  /** Shows the banner a blocked Done would, for a Save / Add / Copy the parent blocked on this rule — the
+   * structural messages ("At least one Condition…") have no inline home, so without this they never surface. */
+  public showGateBanner(): void {
+    const responseTypes = this.rulesTabService.buildResponseTypeMap(this.criteria);
+    const gateMessage = this.rulesTabService.getRowChangeBlockMessage(this.rule, responseTypes);
+    this.blockMessage = this.bannerMessageFor(gateMessage, (this.rule?.get('Name')?.value as string) || '');
+    this.cdRef.markForCheck();
   }
 
   /** The banner text for a blocked Done, given the row-change gate's first failing message. Every

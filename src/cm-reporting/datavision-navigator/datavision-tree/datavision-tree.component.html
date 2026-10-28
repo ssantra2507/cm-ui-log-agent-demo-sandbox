@@ -43,7 +43,7 @@
                 <!-- Items that do not contain other items and are not Indicator-type display the default leaf icon -->
                 <sympl-icon name="si-file" class="node-icon"></sympl-icon>
               }
-              <span class="node-text">{{ node.Description }}</span>
+              <span class="node-text">@for (segment of getDescriptionSegments(node); track $index) {@if (segment.match) {<mark class="node-text-match">{{ segment.text }}</mark>} @else {{{ segment.text }}}}</span>
             </div>
 
             @if (isNodeLoading(node)) {

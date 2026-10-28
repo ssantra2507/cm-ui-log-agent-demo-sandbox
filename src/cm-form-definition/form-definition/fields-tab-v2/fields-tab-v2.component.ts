@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-shadow */
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -23,8 +24,8 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/mod
 import { DxDataGridComponent } from 'devextreme-angular';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { MidasFunctions } from 'projects/cm-midas-api';
-import { Subscription, skip } from 'rxjs';
+import { FocusCriteriaDefnCriteria, MidasFunctions, UserFormDefnGrid } from 'projects/cm-midas-api';
+import { Observable, Subscription, catchError, forkJoin, map, of, skip, take } from 'rxjs';
 
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -33,12 +34,20 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { warningMessages, DICTIONARY_BACKED_RESPONSE_TYPES } from 'src/cm-core/classes/constant';
 import { countInlineErrors, showProblemsFoundToast } from 'src/cm-core/classes/grid-messages';
-import { ExcludeList, FORM_DEFINITION_SPINNER, MemberOfTypes } from 'src/cm-model/form-definition';
+import {
+  ExcludeList,
+  FORM_DEFINITION_SPINNER,
+  MemberOfTypes,
+  RDEFormTypeWithMandatory,
+  validationMessage,
+} from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { RulesTabService, escapeRuleMessageHtml } from 'src/cm-services/core/rules-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { FieldsTabV2TestIds } from './fields-tab-v2.testids';
 
 /** One selectable response type as returned by `FormDefinitionService.ResponseType()`. */
@@ -112,6 +121,9 @@ const CONFIG_REQUIRED_RESPONSE_TYPES = new Set([
 /** A row FormGroup once `rowKey` has stamped it. See `GRID_ROW_KEY`. */
 type KeyedRow = FormGroup & { [GRID_ROW_KEY]?: number };
 
+/** `lockingRows` when nothing is invalid. One shared instance, so the computed settles on it. */
+const NO_ROWS: ReadonlySet<FormGroup> = new Set();
+
 /**
  * Source of the stamped keys. Module-level and never reset, so keys stay unique across a pill switch
  * that rebuilds this component against the same `theForm`, and across the two tabs coexisting.
@@ -134,6 +146,8 @@ interface DxRowEvent {
 interface DxReorderEvent {
   fromIndex: number;
   toIndex: number;
+  /** The dragged row's data, captured by the grid at drag start (`m_row_dragging` `onDragStart`). */
+  itemData?: FormGroup;
 }
 
 /**
@@ -162,7 +176,6 @@ interface DxReorderEvent {
 })
 export class FieldsTabV2Component extends MidasTabPushComponent<unknown> implements OnInit, AfterViewInit {
   readonly testIds: Readonly<Record<string, string>> = FieldsTabV2TestIds;
-
 
   /*
    * `theForm` and `theModel` are **decorator** inputs, not signal inputs, and cannot be converted.
@@ -219,6 +232,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * and this is the same shape the Rules tab uses for the identical guard (`RulesTabComponent`).
    */
   private readonly toastService = inject(ToastNotificationService);
+  /**
+   * R-6: the rule-usage check before a row delete. `Copy fields from` also uses it to bring the source
+   * definition's rules across into the Rules tab's FormArray.
+   */
+  private readonly rulesTabService = inject(RulesTabService);
 
   /** Response-type options for a normal Form Definition. */
   readonly responseTypes = signal<ResponseTypeOption[]>([]);
@@ -234,14 +252,17 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * changed, and a fresh `.map()` on every call would not — which would reopen/reposition the dropdown's
    * callout on every change-detection pass instead of just when the option list actually changes.
    */
-  private readonly responseTypeItems = computed<ISymplDropdownOption[]>(() => this.toDropdownOptions(this.responseTypes()));
+  private readonly responseTypeItems = computed<ISymplDropdownOption[]>(() =>
+    this.toDropdownOptions(this.responseTypes())
+  );
   private readonly rdeResponseTypeItems = computed<ISymplDropdownOption[]>(() =>
-    this.toDropdownOptions(this.rdeResponseTypes()),
+    this.toDropdownOptions(this.rdeResponseTypes())
   );
   private readonly singleResponseTypeItems = computed<ISymplDropdownOption[]>(() =>
-    this.toDropdownOptions(this.singleResponseTypes()),
+    this.toDropdownOptions(this.singleResponseTypes())
   );
-
+  /** `withCurrentResponseType`'s per-(list, value) arrays; keyed weakly so a reloaded list drops its entries. */
+  private readonly currentResponseTypeItemsCache = new WeakMap<ISymplDropdownOption[], Map<string, ISymplDropdownOption[]>>();
 
   private readonly rowsRevision = signal(0);
   private readonly isFieldsLoading = signal(false);
@@ -355,9 +376,38 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** Live subscriptions behind `panelInvalid`, one set at a time — only one panel can be open. */
   private panelValiditySub: Subscription | null = null;
 
+  /**
+   * The rows that were INVALID when `refreshInvalidRows` last ran. A snapshot because row validity is not
+   * a signal and `lockingRows` is read by per-row cell bindings on every pass. Refreshed on the discrete
+   * row events `publishTabValidity` already runs on (a name commit, a response-type pick, add / duplicate /
+   * delete, hydration), on every edit in the open panel, and before any guard that acts on it.
+   */
+  private readonly invalidRows = signal<ReadonlySet<FormGroup>>(NO_ROWS);
+
+  /**
+   * The rows holding a validation error (a duplicate or missing name, a missing response type, an
+   * unresolved Customizations panel). While there are any, every *other* row is locked — not selectable,
+   * editable, draggable or deletable — and Add Row, Duplicate row and Customize row are off: the restriction
+   * the Rules tab puts on an invalid rule. These rows stay editable and deletable, since that is how the
+   * error gets resolved; a duplicate name is an error on both of its rows, so either side can be fixed.
+   *
+   * Visible rows only: a hidden deactivated row cannot be reached to fix, so it must not lock the grid.
+   */
+  private readonly lockingRows = computed<ReadonlySet<FormGroup>>(() => {
+    const invalid = this.invalidRows();
+    const open = this.openConfigRow();
+    const openInvalid = !!open && this.panelInvalid();
+    if (!invalid.size && !openInvalid) {
+      return NO_ROWS;
+    }
+    const locking = new Set(this.rows().filter((row) => invalid.has(row)));
+    if (openInvalid) {
+      locking.add(open);
+    }
+    return locking.size ? locking : NO_ROWS;
+  });
+
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: ISymplContextualMenuItem[] }>();
-
-
 
   public rowDragging: Record<string, unknown> = {};
 
@@ -374,6 +424,31 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** RDE form types whose DB-backed fields must stay enabled/undeletable. */
   private rdeFormMandatoryFields;
 
+  /** RDE grid DB fields -> predefined members, keyed by `GridDDFieldLfn` (legacy `mhtRDEGrids`). */
+  private rdeGrids: Record<string, UserFormDefnGrid> = {};
+
+  /**
+   * L-F13: `DDFieldLFN` -> FieldID for every DB row added or removed this session (legacy `mhtRDEDDLFNs`),
+   * so a DB field removed and added again gets its old FieldID back. The shell owns the object (it is
+   * mutated in place here) and keeps it in the pill state.
+   */
+  @Input() rdeFieldIdByLfn: Record<string, number> = {};
+
+  /**
+   * D-19: whether the required DB rows were already pre-loaded for this new definition. Bound by the
+   * shell from the pill state, so a restore (or a user who deleted every row) never re-adds them.
+   */
+  @Input() rdeRequiredPreloaded = false;
+
+  /** Raised after DB rows are pushed into `fieldsTab` (modal Select or the D-19 pre-load). */
+  readonly databaseRowsAdded = output<{ preloaded: boolean }>();
+
+  /** A D-19 pre-load asked for while the IndexedDB read was still in flight; run when it settles. */
+  private pendingPreloadWorkId: number | null = null;
+
+  /** Pat Rel *Person Interviewed*: only ever added as a member of the Interview grid (legacy `:9725-9728`). */
+  private static readonly RDE_GRID_ONLY_FIELD = '36.037||3';
+
   /** Field name before the current rename, so Member Of references can follow the rename. */
   private previousFieldName = '';
 
@@ -381,10 +456,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   private suppressRowEvents = 0;
 
-
   private readonly prerenderedRowCount = 10;
   private readonly prerenderedRowChunkSize = 5;
-
 
   constructor(
     private readonly fieldTabService: FieldTabService,
@@ -394,12 +467,17 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     private readonly spinner: NgxSpinnerService,
     private readonly route: ActivatedRoute,
     modalService: BsModalService,
-    cdRef: ChangeDetectorRef,
+    cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
+    this.destroyRef.onDestroy(() => {
+      clearTimeout(this.repaintTimer);
+      clearTimeout(this.lockResyncTimer);
+    });
   }
 
   ngOnInit(): void {
+    this.fieldTabService.loadLayoutDefaults();
     this.rowDragging = {
       allowReordering: !this.isInquiryMode(),
       // Our own grip column supplies the handle (see the template), so DevExtreme's built-in icon is
@@ -408,12 +486,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       showDragIcons: false,
       handle: '.fields-tab-v2__drag-handle',
       dropFeedbackMode: 'push',
+      // Custom drag image. Without this DevExtreme deep-clones the whole row for the floating preview,
+      // and the cloned Alloy web components (`cm-staticdropdown`, `sympl-quick-menu`) re-hydrate inside
+      // the clone, doubling every dropdown and the ellipsis menu. Same fix as the Rules tab.
+      dragTemplate: this.dragTemplate,
       onDragStart: this.onDragStart,
       onReorder: this.onReorder,
     };
     this.resolveFunctionCode();
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'), 10);
     this.loadResponseTypes();
+    if (this.isRdeForm) {
+      this.prepareRdeContext().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    }
     // The single load owner for this tab. Every path that reveals the tab (definition loaded, new
     // definition, pill restore) comes through here exactly once; the shell no longer pushes a load.
     this.getFieldsData(false);
@@ -425,6 +510,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Hydration can finish before the grid exists, in which case both restores above deferred to here.
     this.restoreSelection();
     this.containDropdownWheel();
+    this.repaintGrid();
+  }
+
+  /**
+   * Force DevExtreme to remeasure the grid (AB#1767922). The grid is created the moment the shell flips
+   * `isDataLoaded`, inside a `sympl-tab` panel that lays itself out on its own schedule, and its height
+   * is a `100%` chain through that panel. When DevExtreme measures before the panel has its size it caches
+   * 0px, and with `rowRenderingMode: 'virtual'` it then renders no rows until something makes it remeasure
+   * — the intermittent "data loaded but the grid stays blank until I click" symptom. Deferred a tick so
+   * the panel's layout is applied first. Same fix as `RulesTabComponent.repaintGrid`.
+   */
+  private repaintTimer: ReturnType<typeof setTimeout> | undefined;
+
+  public repaintGrid(): void {
+    // One pending remeasure at a time (view-init and hydration can both ask in the same tick), and never
+    // after the view is gone — the timer would otherwise reach a disposed grid instance.
+    clearTimeout(this.repaintTimer);
+    this.repaintTimer = setTimeout(() => this.grid?.instance?.updateDimensions());
   }
 
   /**
@@ -457,12 +560,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.destroyRef.onDestroy(() => el.removeEventListener('wheel', onWheel, { capture: true }));
   }
 
-
   public onGridInitialized(event: { component?: { option?: (name: string, value: unknown) => void } }): void {
     event?.component?.option?.('scrolling.prerenderedRowCount', this.prerenderedRowCount);
     event?.component?.option?.('scrolling.prerenderedRowChunkSize', this.prerenderedRowChunkSize);
   }
-
 
   private initShellActions(): void {
     this.formDefinitionService?.addtopRow$?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.addRow(0));
@@ -472,6 +573,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.formDefinitionService?.addaboveSelectedRow$
       ?.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.addRow(this.selectedIndex >= 0 ? this.selectedIndex : 0));
+    // The shell disables the menu item without a selection; falling back to the bottom matches the Rules tab.
+    this.formDefinitionService?.addbelowSelectedRow$
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.addRow(this.selectedIndex >= 0 ? this.selectedIndex + 1 : (this.fieldsTab?.length ?? 0)));
     this.fieldTabService?.selectMultiple?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (this.selectedIndex >= 0) {
         this.expandConfig(this.selectedIndex);
@@ -513,14 +618,20 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * Whether all fields are inactive (hidden when displayDeactivatedItems is off). True when there are
    * fields in the FormArray but none are visible because they're all deactivated.
    */
-  readonly hasOnlyInactiveFields = computed<boolean>(() =>
-    !this.isFieldsLoading() &&
-    this.rows().length === 0 &&
-    (this.fieldsTab?.length ?? 0) > 0 &&
-    !this.displayDeactivatedItems()
+  readonly hasOnlyInactiveFields = computed<boolean>(
+    () =>
+      !this.isFieldsLoading() &&
+      this.rows().length === 0 &&
+      (this.fieldsTab?.length ?? 0) > 0 &&
+      !this.displayDeactivatedItems()
   );
 
-  public get isRdeForm(): boolean {
+  /** User Fields Definition (`ESD`): no Copy-from, and its own empty-state wording (Figma `17639:111781`). */
+  public get isUserFieldsForm(): boolean {
+    return this.functionCode === MidasFunctions.ESD;
+  }
+
+    public get isRdeForm(): boolean {
     return this.fieldTabService?.isRDEForm(this.functionCode);
   }
 
@@ -542,11 +653,241 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   public set selectedIndex(index: number) {
-    this.selectedRow.set(index >= 0 ? ((this.fieldsTab?.at(index) as FormGroup) ?? null) : null);
+    this.selectedRow.set(index >= 0 ? (this.fieldsTab?.at(index) as FormGroup) ?? null : null);
   }
 
   private markRowsChanged(): void {
     this.rowsRevision.update((revision) => revision + 1);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // RDE database fields (Task 11.11, 3.5)
+  // ---------------------------------------------------------------------------------------------
+
+  /** Fileman file number for the RDE type (11 Risk, 36 Pat Rel, 40 Emp Health); 0 outside RDE. */
+  public get rdeFilemanNo(): number {
+    return this.isRdeForm ? Number(RDEFormTypeWithMandatory[this.functionCode] ?? 0) : 0;
+  }
+
+  /**
+   * D-31: an RDE row backed by a database field (module, user field or Employee Health sub-field). Its
+   * Field Name, Active, Required and Member Of are editable (Active / Required are locked only on a required
+   * DB row, D-20; Member Of follows `MemberOfDisabled`, as in the legacy tab); the other cells are locked by
+   * binding, never `control.disable()`.
+   */
+  public isRdeDbRow(row: AbstractControl): boolean {
+    return this.isRdeForm && this.fieldTabService?.rdeFieldKind(row, this.functionCode) !== 'formatting';
+  }
+
+  /** D-20: an RDE row whose `LocationToStore` is on the type's required DB-field list. */
+  private isRdeRequiredRow(row: AbstractControl): boolean {
+    return !!this.fieldTabService?.checkRDEDBFormFields(row, this.isRdeForm, this.rdeFormMandatoryFields);
+  }
+
+  /**
+   * The editor swapped the function code from the grouped `RDED` to the chosen type (Task 3.3). The
+   * response types and the RDE context were resolved under `RDED` at init, so resolve them again.
+   */
+  public applyRdeFunctionCode(code: MidasFunctions): void {
+    this.functionCode = code;
+    this.loadResponseTypes();
+    if (this.isRdeForm) {
+      this.prepareRdeContext().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    }
+  }
+
+  /**
+   * S2: wait for the required DB-field list and the grid map before the locks, D-20 and grid expansion
+   * rely on them. Both are cached in `RdeService` per file number, so a pill restore reuses them. Replaces
+   * the synchronous cache read the hydration path did on a first-ever open.
+   */
+  private prepareRdeContext(): Observable<void> {
+    const filemanNo = this.rdeFilemanNo;
+    if (!filemanNo) {
+      return of(undefined);
+    }
+    return forkJoin([
+      this.rdeService.getRDEFOrmMandatoryFields(filemanNo).pipe(catchError(() => of(null))),
+      this.rdeService.getRdeGrids(filemanNo).pipe(catchError(() => of({} as Record<string, UserFormDefnGrid>))),
+    ]).pipe(
+      map(([mandatory, grids]) => {
+        this.rdeFormMandatoryFields = mandatory ?? this.rdeFormMandatoryFields;
+        this.rdeGrids = grids ?? {};
+        // The required list decides Active / Required enablement and the D-20 menu, so re-apply them now it is here.
+        const deactivated = this.deactivatedNames();
+        this.fieldsTab?.controls?.forEach((row) => {
+          this.applyActiveEnablement(row as FormGroup, deactivated);
+          this.applyMandatoryEnablement(row as FormGroup);
+        });
+        this.markRowsChanged();
+      })
+    );
+  }
+
+  /** Keys (L-F14) of the DB rows already on the definition, for the modal's exclusion and the add skip. */
+  public existingDbKeys(): string[] {
+    return (this.fieldsTab?.controls ?? [])
+      .map((row) => this.fieldTabService?.rdeDbFieldKey(row, this.functionCode))
+      .filter((key) => !!key);
+  }
+
+  /**
+   * L-F13: the FieldID a DB field is added under: its old one if it was on this definition earlier in
+   * the session, else the next free id. Never one another row now holds.
+   */
+  private rdeFieldIdFor(data: FocusCriteriaDefnCriteria): number {
+    const lfn = String(data?.DDFieldLFN ?? '');
+    const used = new Set((this.fieldsTab?.controls ?? []).map((row) => Number(row.get('FieldID')?.value)));
+    const remembered = lfn ? this.rdeFieldIdByLfn[lfn] : undefined;
+    if (remembered && !used.has(remembered)) {
+      return remembered;
+    }
+    const highestRemembered = Math.max(0, ...Object.values(this.rdeFieldIdByLfn).map(Number));
+    const fieldId = Math.max(Number(this.nextFieldId()) || 1, highestRemembered + 1);
+    if (lfn) {
+      this.rdeFieldIdByLfn[lfn] = fieldId;
+    }
+    return fieldId;
+  }
+
+  /**
+   * Push selected DB fields into `fieldsTab` (the Rules tab's field domain, so never a side array). Legacy
+   * add path exactly (`UpdateFocusGrid` -> `LoadRDEDBFieldIntoObject`, `UserFormDefinition.vb:18820-18872`):
+   * each field is appended Active; a grid field is followed at once by its predefined members, each with
+   * `MemberOf` = the grid (recursive). A key already on the grid is skipped. `36.037||3` is never added
+   * on its own. Used by the DB-fields modal's Select and by the D-19 pre-load.
+   */
+  public addDatabaseRows(rows: FocusCriteriaDefnCriteria[], preloaded = false): void {
+    if (!this.isRdeForm || this.isInquiryMode() || !rows?.length || this.blockedByOpenPanel()) {
+      return;
+    }
+    const existing = new Set(this.existingDbKeys());
+    const added: FormGroup[] = [];
+
+    const append = (data: FocusCriteriaDefnCriteria, memberOf?: { Name: string; OID: number }): void => {
+      const key = this.fieldTabService?.rdeDbFieldKey(data, this.functionCode);
+      if (key && existing.has(key)) {
+        return;
+      }
+      if (key) {
+        existing.add(key);
+      }
+      const row = this.fieldTabService?.populateFieldTable(data);
+      if (!row) {
+        return;
+      }
+      row.patchValue(data);
+      this.fieldTabService?.applyDefaultDictionary(row);
+      this.fieldTabService?.normalizeCommentLineEndings(row);
+      const fieldId = this.rdeFieldIdFor(data);
+      row.get('FieldID')?.setValue(fieldId);
+      row.get('Active')?.setValue(true);
+      if (memberOf) {
+        row.get('MemberOf')?.patchValue({ Name: memberOf.Name, OID: memberOf.OID });
+      }
+      row.get('Edited')?.setValue(true);
+      this.applyMandatoryEnablement(row);
+      row.markAsDirty();
+      this.fieldsTab?.push(row);
+      added.push(row);
+
+      const grid = data?.DDFieldLFN ? this.rdeGrids[data.DDFieldLFN] : undefined;
+      (grid?.Grid?.Criteria ?? []).forEach((member) =>
+        append({ ...member }, { Name: row.get('Criteria')?.value, OID: fieldId })
+      );
+    };
+
+    this.suppressRowEvents++;
+    try {
+      rows
+        .filter((data) => data?.LocationToStore !== FieldsTabV2Component.RDE_GRID_ONLY_FIELD)
+        .forEach((data) => append({ ...data }));
+    } finally {
+      this.suppressRowEvents--;
+    }
+    if (!added.length) {
+      return;
+    }
+    this.fieldsTab?.markAsDirty();
+    this.refreshMemberOfNames();
+    const deactivated = this.deactivatedNames();
+    added.forEach((row) => this.applyActiveEnablement(row, deactivated));
+    this.invalidateMemberOfOptions();
+    this.refreshDuplicateNames();
+    this.publishTabValidity();
+    this.markRowsChanged();
+    this.databaseRowsAdded.emit({ preloaded });
+  }
+
+  /**
+   * D-19: on a brand-new RDE definition, add every field on the type's required DB-field list, through the
+   * same path as the modal's Select. Only on create (`FormOID <= 0`), only once (`rdeRequiredPreloaded`),
+   * and only onto an empty grid after the IndexedDB read has settled; a pill restore is not a create.
+   * A required key with no lookup row is not invented; the editor's save gate then names it.
+   */
+  public preloadRequiredDbRows(workID: number): void {
+    if (!this.isRdeForm || this.rdeRequiredPreloaded || !(this.formOID <= 0) || !workID) {
+      return;
+    }
+    if (this.isFieldsLoading()) {
+      this.pendingPreloadWorkId = workID;
+      return;
+    }
+    if ((this.fieldsTab?.length ?? 0) > 0) {
+      return;
+    }
+    const filemanNo = this.rdeFilemanNo;
+    forkJoin([
+      this.rdeService.getRDEFOrmMandatoryFields(filemanNo),
+      this.rdeService.getDatabaseFields(filemanNo, workID),
+      this.rdeService.getRdeGrids(filemanNo),
+    ])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ([mandatory, lookup, grids]) => {
+          this.rdeFormMandatoryFields = mandatory;
+          this.rdeGrids = grids ?? {};
+          const required = new Set(
+            (mandatory?.Fields ?? []).map((field) => field?.LocatationToStore).filter((key) => !!key)
+          );
+          const rows = (lookup?.Criteria ?? []).filter((row) => required.has(row?.LocationToStore));
+          this.rdeRequiredPreloaded = true;
+          // AB#1773998: a type with no required DB fields has nothing to pre-load, so ask the user to pick
+          // database fields (legacy message). The emit records the pre-load so a pill restore doesn't repeat it.
+          if (!required.size) {
+            this.formDefinitionService
+              .userResponseModal(validationMessage.RDE_Select_Database_Fields, false)
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe();
+            this.databaseRowsAdded.emit({ preloaded: true });
+            return;
+          }
+          this.addDatabaseRows(rows, true);
+        },
+        error: () => this.toastService.genericToast('Required database fields could not be loaded.', '', 'error'),
+      });
+  }
+
+  /**
+   * Legacy `RDEBeforeDelete` (`UserFormDefinition.vb:19627-19673`): release a removed *saved* DB field
+   * from the work area's LOADED list so the lookup offers it again. Unsaved rows were never loaded, so
+   * there is nothing to release. The FieldID is remembered for L-F13.
+   */
+  private releaseRemovedDbRow(row: AbstractControl): void {
+    if (!this.isRdeDbRow(row)) {
+      return;
+    }
+    const lfn = String(row.get('DDFieldLFN')?.value ?? '');
+    if (lfn) {
+      this.rdeFieldIdByLfn[lfn] = Number(row.get('FieldID')?.value);
+    }
+    const workId = Number(this.fieldTabService?.workId) || 0;
+    if (lfn && workId && row.get('Saved')?.value) {
+      this.rdeService
+        .unloadDatabaseField(lfn, workId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ error: () => undefined });
+    }
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -566,10 +907,37 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /** `responseTypeOptionsFor`, but as the `{key, text}` options `sympl-dropdown` takes. */
   public responseTypeItemsFor(row: FormGroup): ISymplDropdownOption[] {
+    let items: ISymplDropdownOption[];
     if (this.isStoredSingleSelectRow(row)) {
-      return this.singleResponseTypeItems();
+      items = this.singleResponseTypeItems();
+    } else {
+      items = this.isRdeForm ? this.rdeResponseTypeItems() : this.responseTypeItems();
     }
-    return this.isRdeForm ? this.rdeResponseTypeItems() : this.responseTypeItems();
+    return this.withCurrentResponseType(items, row?.get('ResponseValidation')?.get('Name')?.value);
+  }
+
+  /**
+   * A dropdown whose value is absent from its options renders blank. An RDE DB row keeps its database
+   * type (TEXT, DATE, YES/NO/UNKNOWN…), which is on neither the RDE formatting list (`FocusDefnLabelTypes`)
+   * nor the single-select list, and its type is locked — so on selection the cell went empty with no way
+   * to pick anything. The current type is kept on the list it is shown with. Cached per (list, value) so
+   * the array identity is stable across change-detection passes (see `responseTypeItems`).
+   */
+  private withCurrentResponseType(items: ISymplDropdownOption[], current: string): ISymplDropdownOption[] {
+    if (!current || items.some((item) => item.key === current)) {
+      return items;
+    }
+    let byValue = this.currentResponseTypeItemsCache.get(items);
+    if (!byValue) {
+      byValue = new Map();
+      this.currentResponseTypeItemsCache.set(items, byValue);
+    }
+    let withCurrent = byValue.get(current);
+    if (!withCurrent) {
+      withCurrent = [{ key: current, text: current }, ...items];
+      byValue.set(current, withCurrent);
+    }
+    return withCurrent;
   }
 
   /**
@@ -581,9 +949,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private isStoredSingleSelectRow(row: FormGroup): boolean {
     const current = row?.get('ResponseValidation')?.get('Name')?.value;
     const isSingle = !current || current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
-    return !!row?.get('LocationToStore')?.value && isSingle;
+    // L-F1: in RDE every select-type DB row gets the single list, stored or not (legacy).
+    return (!!row?.get('LocationToStore')?.value || (this.isRdeDbRow(row) && !!current)) && isSingle;
   }
-
 
   /**
    * "New" here means *never saved*, not "no rows cached". `fieldsData` is seeded from this pill's
@@ -687,6 +1055,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const finishLoading = (): void => {
       this.isFieldsLoading.set(false);
       this.fieldsLoaded.emit();
+      // The rows (and the `hasNoFields`-driven height) reach the grid only now, after it was first
+      // measured empty — remeasure so it lays them out against its real height. See `repaintGrid`.
+      this.repaintGrid();
+      if (this.pendingPreloadWorkId !== null) {
+        const workId = this.pendingPreloadWorkId;
+        this.pendingPreloadWorkId = null;
+        this.preloadRequiredDbRows(workId);
+      }
     };
     const request = window?.indexedDB?.open(store);
     if (!request) {
@@ -720,9 +1096,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           const record = dataRequest?.result?.[0];
           this.fieldsData = new Set(record?.Criteria ?? []);
           // Read off the same record as the rows, so restoring the caret needs no plumbing through the
-          // shell. Absent on the record `loadData` writes (`{ Criteria }` alone), which is correct: a fresh
-          // load of a definition selects nothing.
-          this.indexToSelect = record?.selectedFieldIndex ?? -1;
+          // shell. Absent on the record `loadData` writes (`{ Criteria }` alone): a fresh load of a
+          // definition selects the first row, so `Add below selected` is available straight away. An empty
+          // definition has no first row, so it queues nothing (-1) rather than a stale 0 a later row would take.
+          this.indexToSelect = this.fieldsData.size ? (record?.selectedFieldIndex ?? 0) : -1;
           if (this.fieldsData.size) {
             if (this.isRdeForm) {
               this.rdeFormMandatoryFields = this.rdeService?.getRDEFormTypeMandatoryFields(this.functionCode);
@@ -745,7 +1122,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     };
     request.onerror = () => finishLoading();
   }
-
 
   private populateData(newForm: boolean): void {
     const stored = [...this.fieldsData];
@@ -788,8 +1164,42 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.applyInquiryLock();
     this.publishTabValidity();
     this.markRowsChanged();
+    this.lockResyncPending = true;
     this.queueOpenConfigRestore();
     this.queueSelectionRestore();
+  }
+
+  /**
+   * Set by hydration; consumed by the grid's next `onContentReady` (`resyncRowLockAfterRender`).
+   *
+   * `publishTabValidity` above snapshots `invalidRows` *before* the grid has rendered, and rows can still
+   * be settling at that point — categorical rows were measured invalid in the snapshot yet valid moments
+   * later. A stale snapshot locks every other row (no drag grip, no selection) until some user event
+   * happens to re-take it; and since DevExtreme does not re-render a cell template on its own, the grips
+   * stay missing even after the lock is gone.
+   */
+  private lockResyncPending = false;
+
+  private lockResyncTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * One-shot after the first render following hydration: re-take the invalid-row snapshot and, only if
+   * the lock actually changed, repaint so the drag / Active / Required cells re-read `isRowReadOnly`.
+   * Deferred a tick so the cell components' own init writes onto their rows have landed first.
+   */
+  public resyncRowLockAfterRender(): void {
+    if (!this.lockResyncPending) {
+      return;
+    }
+    this.lockResyncPending = false;
+    clearTimeout(this.lockResyncTimer);
+    this.lockResyncTimer = setTimeout(() => {
+      const before = this.lockingRows();
+      this.refreshInvalidRows();
+      if (this.lockingRows() !== before) {
+        this.grid?.instance?.repaint();
+      }
+    });
   }
 
   /** Write one stored field onto its row. Shared by the two `populateData` paths. */
@@ -805,10 +1215,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // in. It is filled in here instead, so the row loads with the same working default a newly typed row
     // gets and the save gate is never blocked by data the user never had a chance to fix.
     this.fieldTabService?.applyDefaultDictionary(row, { emitEvent: false });
+    this.fieldTabService?.normalizeCommentLineEndings(row, { emitEvent: false });
     this.applyActiveEnablement(row, deactivatedNames);
     this.applyMandatoryEnablement(row);
   }
-
 
   private deactivatedNamesOf(stored: Record<string, unknown>[]): Set<string> {
     const names = new Set<string>();
@@ -831,7 +1241,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return names;
   }
 
-
   private applyInquiryLock(): void {
     if (!this.isInquiryMode()) {
       return;
@@ -847,7 +1256,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   // ---------------------------------------------------------------------------------------------
   // Pill state
   // ---------------------------------------------------------------------------------------------
-
 
   private queueOpenConfigRestore(): void {
     this.rowToRestore =
@@ -934,15 +1342,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   private applyActiveEnablement(row: FormGroup, deactivatedNames: Set<string>): void {
     const active = row.get('Active');
-    const criteria = row.get('Criteria')?.value;
-    const memberOfName = row.get('MemberOf')?.get('Name')?.value;
 
+    // A member is locked only while its container is switched off — never merely because it is itself
+    // inactive. Keying off the row's own `Active` locked a member the user had just unticked (e.g. a
+    // non-required DB field under its grid), so it came back greyed out under "Display inactive items".
     if (
       this.fieldTabService?.fieldDisableCheck(row, this.isInquiryMode(), this.isRdeForm) ||
       this.fieldTabService?.checkRDEDBFormFields(row, this.isRdeForm, this.rdeFormMandatoryFields) ||
-      (!active?.value && memberOfName !== '' && !this.memberOfNameSet.has(criteria)) ||
-      (this.memberOfNameSet.has(criteria) &&
-        this.fieldTabService?.isParentDeactivated(row, this.fieldsTab, deactivatedNames))
+      this.fieldTabService?.isParentDeactivated(row, this.fieldsTab, deactivatedNames)
     ) {
       active?.disable({ emitEvent: false });
     } else {
@@ -978,6 +1385,13 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (!mandatory) {
       return;
     }
+    // An RDE required DB field (D-20) is always Required: forced on and locked, whatever its response type.
+    if (this.isRdeForm && this.isRdeRequiredRow(row)) {
+      this.mandatoryBeforeLock.delete(row);
+      mandatory.setValue(true, { emitEvent: false });
+      mandatory.disable({ emitEvent: false });
+      return;
+    }
     if (ExcludeList.ExcludeFromMandatory?.includes(row.get('ResponseValidation')?.get('Name')?.value)) {
       if (!this.mandatoryBeforeLock.has(row)) {
         this.mandatoryBeforeLock.set(row, !!mandatory.value);
@@ -994,6 +1408,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       if (!this.isInquiryMode()) {
         mandatory.enable({ emitEvent: false });
       }
+    }
+  }
+
+  /**
+   * Put the response type's Layout defaults onto the row (`FieldTabService.layoutDefaultFor`: the server
+   * table, legacy `mhtLayoutDefaults`). Called only when the type actually changes, so it never overwrites
+   * the sizes of a row that is reopened or re-rendered; like legacy, a type change resets them.
+   */
+  private applyLayoutDefaults(row: FormGroup, responseType: string): void {
+    const defaults = this.fieldTabService.layoutDefaultFor(responseType);
+    if (!defaults) {
+      return;
+    }
+    if (defaults.FieldWidth !== undefined) {
+      row.get('FieldWidth')?.setValue(defaults.FieldWidth, { emitEvent: false });
+    }
+    if (defaults.FieldHeight !== undefined) {
+      row.get('FieldHeight')?.setValue(defaults.FieldHeight, { emitEvent: false });
     }
   }
 
@@ -1018,13 +1450,33 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return this.gridFieldNames.has(row?.get('MemberOf')?.get('Name')?.value);
   }
 
-  /** Mark rows that arrived invalid as touched so their inline errors show without a click. */
+  /**
+   * Mark rows that arrived invalid as touched so their inline errors show without a click.
+   *
+   * The failing controls are marked too, not only the row: a group's `touched` is not sticky. Any
+   * later `enable()`/`disable()` on one of its children (the enablement passes, the editors binding
+   * after a pill switch restores the row) re-derives it via `_updateTouched` as "is any child
+   * touched" — and with only the group marked that answer is `false`, which silently dropped both
+   * `Required` messages after a failed save once the user switched pills and came back.
+   *
+   * Walks the whole row rather than naming the controls, so a control added to the row later is
+   * covered without touching this. Valid controls are left alone, so the reveal never splashes
+   * anything onto them.
+   */
   private revealInvalidRows(): void {
-    this.fieldsTab?.controls?.forEach((row) => {
-      if (row.get('Criteria')?.invalid || row.get('ResponseValidation')?.get('Name')?.invalid) {
-        row.markAsTouched();
-      }
-    });
+    this.fieldsTab?.controls?.forEach((row) => this.markInvalidLeavesTouched(row));
+  }
+
+  /** Marks every invalid leaf under `control` as touched; `markAsTouched` carries it up to the row. */
+  private markInvalidLeavesTouched(control: AbstractControl): void {
+    if (!control?.invalid) {
+      return;
+    }
+    if (control instanceof FormGroup || control instanceof FormArray) {
+      Object.values(control.controls).forEach((child) => this.markInvalidLeavesTouched(child));
+      return;
+    }
+    control.markAsTouched();
   }
 
   /**
@@ -1033,7 +1485,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * pristine, so this is what tells the shell's `Preview` that legacy's Save button would be enabled.
    */
   public hasUnsavedRows(): boolean {
-    return !!this.fieldsTab?.controls?.some((row) => { const ctrl = row.get('Saved'); return ctrl != null && ctrl.value !== true; });
+    return !!this.fieldsTab?.controls?.some((row) => {
+      const ctrl = row.get('Saved');
+      return ctrl != null && ctrl.value !== true;
+    });
   }
 
   /**
@@ -1191,6 +1646,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   public markInvalidRowsAsTouched(): void {
     this.revealInvalidRows();
     this.publishTabValidity();
+    this.scrollFirstInlineErrorIntoView();
+  }
+
+  /**
+   * The error line makes its row taller than the row it was measured at, so on the last row of the grid
+   * it lands just below the viewport — the red border shows but the message needs a scroll. Deferred to
+   * the next frame so the error line has rendered; `block: 'nearest'` scrolls only as far as it takes.
+   */
+  private scrollFirstInlineErrorIntoView(): void {
+    // The destroy hook is dropped once the frame has run, so repeated failed saves do not pile them up.
+    let frame = 0;
+    const unregister = this.destroyRef.onDestroy(() => cancelAnimationFrame(frame));
+    frame = requestAnimationFrame(() => {
+      unregister();
+      this.host?.nativeElement
+        ?.querySelector<HTMLElement>('.dx-data-row .fields-tab-v2__error')
+        ?.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   /**
@@ -1204,6 +1677,81 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private publishTabValidity(): void {
     const status = this.fieldsTab?.status;
     this.fieldTabService?.tabvalid?.next(status !== 'VALID' && status !== 'DISABLED');
+    this.refreshInvalidRows();
+  }
+
+  /** Re-take the `invalidRows` snapshot, writing the signal only when the membership actually changed. */
+  private refreshInvalidRows(): void {
+    const invalid = this.isInquiryMode()
+      ? []
+      : ((this.fieldsTab?.controls ?? []) as FormGroup[]).filter((row) => row.invalid);
+    const current = this.invalidRows();
+    if (invalid.length !== current.size || invalid.some((row) => !current.has(row))) {
+      this.invalidRows.set(invalid.length ? new Set(invalid) : NO_ROWS);
+    }
+  }
+
+  /** Whether `row` is locked because a *different* row holds a validation error — see `lockingRows`. */
+  public isLockedByInvalidRow(row: FormGroup | null | undefined): boolean {
+    const locking = this.lockingRows();
+    return locking.size > 0 && !!row && !locking.has(row);
+  }
+
+  /**
+   * Active and Required are off on *every* row while any row holds a validation error — the invalid rows
+   * included, which otherwise stay editable (`lockingRows`). Neither checkbox resolves an error, and
+   * unticking Active on an invalid row would hide it, and its error, from the grid.
+   */
+  public areCheckboxesLocked(): boolean {
+    return this.lockingRows().size > 0;
+  }
+
+  /**
+   * Refuse an action because a row holds a validation error, and take the user to that row: the selected
+   * row when it is one of them, else the first. Its errors are shown, it is re-selected (the grid has
+   * already moved its own highlight on a refused click) and its Field Name is focused. `toast` is for the
+   * row-creating actions, matching `blockedByOpenPanel`; a refused click explains itself in place.
+   *
+   * An invalid `target` is let through unless `action` names a row-menu item `isActionLockedByInvalidRow`
+   * disables on it (Duplicate, or Customize while the error is outside the panel); that row is then the one
+   * revealed, since its own errors are what refused the action.
+   *
+   * @returns `true` when the action was refused and the caller must not apply it.
+   */
+  private refuseWhileRowInvalid(target: FormGroup | null, toast: boolean, action?: string | number): boolean {
+    this.refreshInvalidRows();
+    const locking = this.lockingRows();
+    if (!locking.size) {
+      return false;
+    }
+    const targetInvalid = !!target && locking.has(target);
+    if (targetInvalid && (action === undefined || !this.isActionLockedByInvalidRow(action, target))) {
+      return false;
+    }
+    const selected = this.selectedRow();
+    const row = targetInvalid
+      ? target
+      : selected && locking.has(selected)
+        ? selected
+        : this.rows().find((r) => locking.has(r));
+    if (!row) {
+      return false;
+    }
+    this.markInvalidLeavesTouched(row);
+    this.selectedRow.set(row);
+    const key = this.rowKey(row);
+    this.grid?.instance?.selectRows?.([key], false);
+    // Repainted so `onRowPrepared` applies the `.invalid-row` tint to a row that has only now been touched.
+    const rowIndex = this.grid?.instance?.getRowIndexByKey?.(key) ?? -1;
+    if (rowIndex >= 0) {
+      this.grid?.instance?.repaintRows?.([rowIndex]);
+    }
+    this.detectChanges();
+    this.scheduleRevealAndFocus(row);
+    if (toast) {
+      setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.host?.nativeElement)));
+    }
+    return true;
   }
 
   /** Clear the per-row edited flags once the parent has applied the changes. */
@@ -1277,7 +1825,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const options = (this.formDefinitionService?.validateMemberOfList(
       row,
       [...this.memberOfNames],
-      this.fieldsTab?.value,
+      this.fieldsTab?.value
     ) ?? []) as unknown as string[];
     this.memberOfOptionsByFieldId.set(fieldId, options);
     return options;
@@ -1307,7 +1855,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.memberOfItemsByFieldId.set(fieldId, items);
     return items;
   }
-
 
   public isRowActive(row: FormGroup): boolean {
     if (!row || this.isInquiryMode() || this.isConfigOpen(row)) {
@@ -1393,9 +1940,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return this.isInquiryMode() || !!row?.get('SystemField')?.value;
   }
 
-
   public isRowReadOnly(row: FormGroup): boolean {
-    return this.isRowLocked(row) || this.isConfigOpen(row);
+    return this.isRowLocked(row) || this.isConfigOpen(row) || this.isLockedByInvalidRow(row);
   }
 
   /** Field name is fixed for system fields, RDE facility fields and inquiry mode. */
@@ -1403,7 +1949,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return !!(
       this.isInquiryMode() ||
       row?.get('SystemField')?.value ||
-      (this.isRdeForm && this.fieldTabService?.fieldFacilityCheckForRDE(row))
+      (this.isRdeForm && this.fieldTabService?.fieldFacilityCheckForRDE(row)) ||
+      // L-F7
+      (this.isRdeForm && this.fieldTabService?.eventDateNameLockForRDE(row, this.functionCode))
     );
   }
 
@@ -1418,7 +1966,30 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * with it, the same shape the Active cell uses.
    */
   public isRequiredLocked(row: AbstractControl): boolean {
-    return this.isRowReadOnly(row as FormGroup) || !!row?.get('Mandatory')?.disabled;
+    // RDE: only a required DB row's Required is locked, and `applyMandatoryEnablement` disables that control.
+    // A non-required DB row's Required stays editable.
+    return this.isRowReadOnly(row as FormGroup) || this.areCheckboxesLocked() || !!row?.get('Mandatory')?.disabled;
+  }
+
+  /**
+   * Required toggled. Written onto the control here because the cell is bound with `[value]`/`(symplvalue)`
+   * (see the template for why not `formControlName`); the equality check swallows the `[value]` re-sync echo.
+   * A click that beat the `isRequiredLocked` binding is refused and the box re-synced.
+   */
+  public onRequiredChange(row: FormGroup, checked: boolean): void {
+    const mandatory = row?.get('Mandatory');
+    if (!mandatory || checked === !!mandatory.value) {
+      return;
+    }
+    this.refreshInvalidRows();
+    if (this.isRequiredLocked(row)) {
+      this.markRowsChanged();
+      this.detectChanges();
+      return;
+    }
+    mandatory.setValue(checked);
+    mandatory.markAsDirty();
+    this.markRowEdited(row);
   }
 
   /**
@@ -1444,9 +2015,16 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * Single-row selection drives the row highlight *and* which row shows editors, so the cell templates
    * have to be re-evaluated: the row being left goes back to plain text and the row being entered
    * grows its editors.
+   *
+   * Moving onto another row is refused while a row holds a validation error (see `lockingRows`), the
+   * Fields-tab counterpart of the Rules tab's `onRowClick` guard.
    */
   public onSelectionChanged(event: { selectedRowsData?: FormGroup[] }): void {
-    this.selectedRow.set(event?.selectedRowsData?.[0] ?? null);
+    const target = event?.selectedRowsData?.[0] ?? null;
+    if (target && this.refuseWhileRowInvalid(target, false)) {
+      return;
+    }
+    this.selectedRow.set(target);
     this.detectChanges();
   }
 
@@ -1456,6 +2034,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       event.rowElement?.classList?.add('invalid-row');
     }
   }
+
+  /**
+   * The floating drag image: a name chip instead of DevExtreme's full row clone, so no live cell control
+   * (dropdown, quick menu) is duplicated mid-drag. Mirrors `RulesTabComponent.dragTemplate`.
+   */
+  public dragTemplate = (dragInfo: { itemData?: FormGroup }): HTMLElement => {
+    const name = (dragInfo?.itemData?.get?.('Criteria')?.value as string)?.trim() || 'Field';
+    const preview = document.createElement('div');
+    preview.className = 'fields-tab-v2__drag-preview';
+    const grip = document.createElement('i');
+    grip.className = 'si-grip-vertical si-sm';
+    grip.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.textContent = name;
+    preview.appendChild(grip);
+    preview.appendChild(label);
+    return preview;
+  };
 
   /**
    * A system field must not be draggable even though the grid allows reordering generally, and neither
@@ -1469,15 +2065,25 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
   };
 
-
+  /**
+   * With `rowRenderingMode: 'virtual'`, `getVisibleRows()` is only the rendered window, and that window
+   * moves when a drag auto-scrolls the grid. `toIndex` is relative to the window at drop time, but
+   * `fromIndex` is the raw index from drag start — so after a long drag `visible[fromIndex]` is a
+   * different row or nothing at all (AB#1785567). The dragged row is therefore taken from `itemData`,
+   * which the grid captures at drag start, and the direction is decided from FormArray positions rather
+   * than by comparing indexes from two different windows.
+   */
   public onReorder = (event: DxReorderEvent): void => {
     const visible = this.grid?.instance?.getVisibleRows?.() ?? [];
-    const moved = visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined;
+    const moved =
+      event?.itemData ??
+      (visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined);
     const target = visible[event?.toIndex]?.data as FormGroup;
     const from = this.indexOf(moved);
-    if (from < 0) {
+    if (from < 0 || target === moved) {
       return;
     }
+    const targetIndex = target ? this.indexOf(target) : -1;
     const control = this.fieldsTab.at(from);
     this.fieldsTab.removeAt(from);
 
@@ -1486,7 +2092,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       to = this.fieldsTab.length;
     }
     // Dragging downwards means the row lands *after* the row it was dropped onto.
-    if (event.toIndex > event.fromIndex) {
+    if (targetIndex > from) {
       to += 1;
     }
     this.fieldsTab.insert(Math.min(to, this.fieldsTab.length), control);
@@ -1580,14 +2186,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
     this.panelValiditySub = row.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.panelValueInvalid.set(this.isPanelInvalid(row)));
+      .subscribe(() => {
+        this.panelValueInvalid.set(this.isPanelInvalid(row));
+        // A panel edit is not one of `publishTabValidity`'s row events, but it can make the row valid.
+        this.refreshInvalidRows();
+      });
     // `skip(1)`: `inlineError` is a `BehaviorSubject`, so subscribing replays whatever the last comment
     // control anywhere on the screen left behind. Only emissions raised while *this* panel is open —
     // i.e. by its own text areas — are ours to act on.
     this.panelValiditySub.add(
       this.commonProperties?.inlineError
         ?.pipe(skip(1), takeUntilDestroyed(this.destroyRef))
-        .subscribe((invalid) => this.panelInlineError.set(!!invalid && !this.isInquiryMode())),
+        .subscribe((invalid) => this.panelInlineError.set(!!invalid && !this.isInquiryMode()))
     );
   }
 
@@ -1601,8 +2211,21 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
     this.suppressRowEvents++;
     try {
-      this.fieldsTab?.controls?.forEach((control) => control.get('isCustomize')?.setValue(false));
-      row.get('isCustomize')?.setValue(expanded);
+      // Only rows whose flag actually changes are written (AB#1767922). Every `setValue` emits up through
+      // `fieldsTab`, and the Rules tab answers each `fieldsTab.valueChanges` with a full `getRawValue()`
+      // re-snapshot plus a change-detection pass (`RulesTabComponent.refreshCriteria`) — so clearing the
+      // flag on every row made each open/close O(rows²): seconds on KPGA's 465 fields, before the panel's
+      // first request could even leave. At most one row is open, so this is now one or two writes.
+      this.fieldsTab?.controls?.forEach((control) => {
+        const flag = control.get('isCustomize');
+        if (control !== row && flag?.value) {
+          flag.setValue(false);
+        }
+      });
+      const own = row.get('isCustomize');
+      if (own && own.value !== expanded) {
+        own.setValue(expanded);
+      }
     } finally {
       this.suppressRowEvents--;
     }
@@ -1673,11 +2296,44 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         this.isRdeForm,
         this.rdeFormMandatoryFields,
         this.fieldsTab,
-        this.isDraft(),
+        // Legacy never gates Delete on Draft mode: a row saved to ^DD is refused inside `deleteRow`
+        // (legacy `:19491-19500`) with its explanation, and an unsaved row (e.g. a duplicate) deletes.
+        true,
       ) as ISymplContextualMenuItem[]) ?? [];
-    const renamed = items.map((item) => (item?.key === 'CloneRow' ? { ...item, text: 'Duplicate row' } : item));
+    const rdeDbRow = this.isRdeDbRow(row);
+    const rdeRequired = this.isRdeForm && this.isRdeRequiredRow(row);
+    const renamed = items
+      // D-22: no Duplicate on an RDE DB row. D-20: no Delete on an RDE required row.
+      .filter((item) => !(rdeDbRow && item?.key === 'CloneRow') && !(rdeRequired && item?.key === 'Delete'))
+      .map((item) => (item?.key === 'CloneRow' ? { ...item, text: 'Duplicate row' } : item))
+      .map((item) => this.lockForInvalidRow(item, row));
     this.rowMenuCache.set(row, { signature, items: renamed });
     return renamed;
+  }
+
+  /**
+   * The row-menu restriction while a row holds a validation error (see `lockingRows`), matching the Rules
+   * tab: Duplicate row is off on every row, and Delete row on every row but the invalid ones — deleting
+   * one is how its error goes away. Customize row is off too, except on an invalid row whose name and
+   * response type are fine: its error can only be in the Customizations panel, so that is where the fix is.
+   */
+  private lockForInvalidRow(item: ISymplContextualMenuItem, row: FormGroup): ISymplContextualMenuItem {
+    return !item?.disabled && this.isActionLockedByInvalidRow(item?.key, row) ? { ...item, disabled: true } : item;
+  }
+
+  /**
+   * Whether row-menu action `key` on `row` is locked by `lockingRows` — the one rule behind both the
+   * disabled menu item (`lockForInvalidRow`) and the click guard in `onRowMenuSelected`, so the two
+   * cannot disagree.
+   */
+  private isActionLockedByInvalidRow(key: string | number | undefined, row: FormGroup): boolean {
+    const locking = this.lockingRows();
+    if (!locking.size) {
+      return false;
+    }
+    const invalidRow = locking.has(row);
+    const panelOnlyError = invalidRow && !row.get('Criteria')?.invalid && !row.get('ResponseValidation')?.invalid;
+    return key === 'CloneRow' || (key === 'Customize' && !panelOnlyError) || (key === 'Delete' && !invalidRow);
   }
 
   /**
@@ -1693,15 +2349,28 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       row.get('Criteria')?.value,
       row.get('SystemField')?.value,
       row.get('LocationToStore')?.value,
+      row.get('DDFieldLFN')?.value,
+      // Rebuilds a menu cached before the RDE required list arrived (D-20).
+      this.rdeFormMandatoryFields?.Fields?.length ?? 0,
       this.isInquiryMode(),
       this.fieldTabService?.formType,
       this.openConfigRow()?.status ?? '',
+      // `lockForInvalidRow`'s inputs.
+      this.lockingRows().size > 0,
+      this.lockingRows().has(row),
+      !!row.get('Criteria')?.invalid,
+      !!row.get('ResponseValidation')?.invalid,
     ]);
   }
 
   /** Dispatches a quick-menu selection to the same commands the legacy tab's context menu uses. */
   public onRowMenuSelected(key: string | number, row: FormGroup): void {
     const index = this.indexOf(row);
+    // The menu already disables these items; this catches a menu opened a tick before the lock, and
+    // applies the same per-action rule (`isActionLockedByInvalidRow`) to the invalid row itself.
+    if (this.refuseWhileRowInvalid(row, false, key)) {
+      return;
+    }
     switch (key) {
       case 'CloneRow':
         this.duplicateRow(index);
@@ -1715,15 +2384,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
   }
 
-
   public addRow(at: number = this.fieldsTab?.length ?? 0): void {
     if (this.isInquiryMode()) {
       return;
     }
     // Ahead of every mutation below, so a refusal leaves the tab exactly as it was — no inserted row, no
-    // moved selection, no republished validity. Covers all four callers: the three shell subjects
+    // moved selection, no republished validity. Covers all five callers: the four shell subjects
     // (`initShellActions`) and the empty-state Add Row button.
     if (this.blockedByOpenPanel()) {
+      return;
+    }
+    // A row with a validation error: the shell's Add Row is already disabled on `tabvalid`, so this is the
+    // fallback for a subject fired regardless.
+    if (this.refuseWhileRowInvalid(null, true)) {
       return;
     }
     // The panel survived the guard above, so it is clean — and a clean panel has nothing left to hold the
@@ -1796,15 +2469,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return rowRect.top >= viewportRect.top && rowRect.bottom <= viewportRect.bottom;
   }
 
-
   public duplicateRow(index: number): void {
     const source = this.fieldsTab?.at(index);
-    if (!source || this.isInquiryMode()) {
+    if (!source || this.isInquiryMode() || this.isRdeDbRow(source)) {
       return;
     }
     // Before the `source.invalid` branch: an open panel elsewhere blocks the duplicate regardless of
     // whether the row being duplicated is itself clean.
     if (this.blockedByOpenPanel()) {
+      return;
+    }
+    // Any row with a validation error, the source included: the menu item is already disabled for it.
+    if (this.refuseWhileRowInvalid(null, true)) {
       return;
     }
 
@@ -1821,7 +2497,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       copy.patchValue(source.value);
       copy.get('Criteria')?.setValue(this.copyNameFor(source.get('Criteria')?.value));
       copy.get('FieldID')?.setValue(this.nextFieldId());
-      copy.get('LocationToStore')?.setValue('');
+      this.clearSavedIdentity(copy);
       copy.get('isCustomize')?.setValue(false);
       // The copy carries the source's response type, so it inherits the source's Required lock too.
       this.applyMandatoryEnablement(copy);
@@ -1839,7 +2515,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.markRowsChanged();
   }
 
-
   public openCopyFieldsLookup(): void {
     if (this.isInquiryMode()) {
       return;
@@ -1854,7 +2529,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: DictionaryEnum.FocusCriteriaDefn,
-        lookuptitle: 'Focus Study Definition',
+        lookuptitle: 'Focus Definition',
         fieldLabelText: 'Copy fields from',
         selectionMode,
         searchSelectors: ['Code', 'Description'],
@@ -1862,7 +2537,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         showDeactivate: false,
       },
       'dictionary-lookup-modal',
-      false,
+      false
     );
     const modalRef = this.modalService?.show(DictLookupComponent, modalOptions);
 
@@ -1898,23 +2573,47 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // `FORM_DEFINITION_SPINNER`, not the default spinner: this screen's only `<ngx-spinner>` element is
     // the named one, so an unnamed `show()` here would raise no overlay at all.
     this.spinner?.show(FORM_DEFINITION_SPINNER, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    request
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (definition) => {
-          this.appendCopiedFields((definition?.Criteria ?? []) as unknown as Record<string, unknown>[]);
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (definition) => {
+        // `finally`, not just the `error` handler: RxJS doesn't route a throw from inside `next` to
+        // `error`, so a failure while appending would otherwise leave the screen behind the overlay.
+        try {
+          const newIdBySourceId = this.appendCopiedFields(
+            (definition?.Criteria ?? []) as unknown as Record<string, unknown>[]
+          );
+          // The source's rules come along, re-pointed at the copied fields' new `FieldID`s.
+          this.rulesTabService.appendCopiedRules(
+            this.theForm?.get('rulesTab') as FormArray,
+            definition?.Rules ?? [],
+            newIdBySourceId
+          );
+        } finally {
           this.spinner?.hide(FORM_DEFINITION_SPINNER);
-        },
-        error: () => this.spinner?.hide(FORM_DEFINITION_SPINNER),
-      });
+        }
+      },
+      error: () => this.spinner?.hide(FORM_DEFINITION_SPINNER),
+    });
   }
 
+  /**
+   * Make a copied row a new field, as legacy's paste does (`UserFormDefinition.vb:20180-20194`): clear the
+   * response code (`CriteriaCode`, e.g. `HT01`), the saved flag and `LocationToStore`. The server allocates a
+   * code only for a blank one, so a copy that kept its source's code would share it, and two HTML CODE fields
+   * with one code overwrite each other's HTML when stored. A cleared `Saved` also stops RDE's L-F2 from
+   * locking the copy's type, and lets `hasUnsavedRows` see it.
+   */
+  private clearSavedIdentity(row: AbstractControl): void {
+    row.get('CriteriaCode')?.setValue('');
+    row.get('Saved')?.setValue('');
+    row.get('LocationToStore')?.setValue('');
+  }
 
-  private appendCopiedFields(fields: Record<string, unknown>[]): void {
-    if (!fields.length) {
-      return;
-    }
+  /** @returns source `FieldID` → the copied row's new `FieldID`, for re-pointing the copied rules. */
+  private appendCopiedFields(fields: Record<string, unknown>[]): Map<number, number> {
     const newIdBySourceId = new Map<number, number>();
+    if (!fields.length) {
+      return newIdBySourceId;
+    }
     const copied: FormGroup[] = [];
 
     this.suppressRowEvents++;
@@ -1927,10 +2626,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         row.patchValue(data);
         // Same heal as `applyStoredValues`: the definition being copied from can be as old as any other.
         this.fieldTabService?.applyDefaultDictionary(row);
+        this.fieldTabService?.normalizeCommentLineEndings(row);
         const fieldId = this.nextFieldId();
         this.fieldsTab?.push(row);
         row.get('FieldID')?.setValue(fieldId);
-        row.get('LocationToStore')?.setValue('');
+        this.clearSavedIdentity(row);
         row.get('isCustomize')?.setValue(false);
         // Copied fields have never been saved here, so they are all pending changes.
         row.get('Edited')?.setValue(true);
@@ -1961,15 +2661,47 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.refreshDuplicateNames();
     this.publishTabValidity();
     this.markRowsChanged();
+    return newIdBySourceId;
   }
 
-  /** Confirm, then remove the row and any rows that named it as their container. */
+  /**
+   * Confirm, then remove the row. An RDE grid takes its members with it; any other container only
+   * releases them (see `deletesMembersWith`).
+   */
   public deleteRow(index: number): void {
     const row = this.fieldsTab?.at(index);
     if (!row || this.isRowLocked(row as FormGroup)) {
       return;
     }
-    const message = warningMessages.warningStart + row.get('Criteria')?.value + warningMessages.responseDeleteWarning;
+    // Legacy `RDEBeforeDelete` (`UserFormDefinition.vb:19627-19652`), for any path the menu doesn't cover.
+    if (this.isRdeForm && this.isRdeRequiredRow(row)) {
+      this.toastService.genericToast(`You can't delete ${row.get('Criteria')?.value}. It is a required Field Name.`, '', 'error');
+      return;
+    }
+    if (this.isRdeForm && this.isRdeDbRow(row) && this.isMemberOfGrid(row as FormGroup)) {
+      this.toastService.genericToast('You can deactivate but not delete a member of a grid.', '', 'error');
+      return;
+    }
+    // R-6 (Task 11.11, legacy `FieldIDUsedInRules` `:17906-18018`): a field a rule uses can't be deleted.
+    // It runs before the confirm and before any DB-row unload, so a blocked delete unloads nothing (D-16).
+    if (this.isRdeForm && this.blockDeleteUsedInRules(row)) {
+      return;
+    }
+    // Legacy `:19491-19500`: outside RDE, a field saved in non-Draft mode (it carries a `LocationToStore`)
+    // can only be deactivated. RDE is excluded because its non-mandatory DB fields always carry one.
+    if (!this.isRdeForm && String(row.get('LocationToStore')?.value ?? '').trim() !== '') {
+      const nonDraftModalOptions = this.formDefinitionService?.modalWindowConfig(warningMessages.nonDraftModeWarning, false, false);
+      nonDraftModalOptions.ignoreBackdropClick = true;
+      this.modalService?.show(MessageComponent, nonDraftModalOptions);
+      return;
+    }
+    // Legacy `:19538-19550` asks only when a container has members; any other row goes without a prompt.
+    if (!this.memberRowsOf(row).length) {
+      this.removeRowAndChildren(index);
+      return;
+    }
+    const warning = this.deletesMembersWith(row) ? warningMessages.rdeGridDeleteWarning : warningMessages.responseDeleteWarning;
+    const message = warningMessages.warningStart + row.get('Criteria')?.value + warning;
     const modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
     modalOptions.ignoreBackdropClick = true;
     const modalRef = this.modalService?.show(MessageComponent, modalOptions);
@@ -1984,19 +2716,94 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
+  /** R-6: show the legacy message and return `true` when a rule uses the row (or one of its members). */
+  private blockDeleteUsedInRules(row: AbstractControl): boolean {
+    const rulesArray = this.theForm?.get('rulesTab') as FormArray;
+    if (!rulesArray?.length) {
+      return false;
+    }
+    const name = row.get('Criteria')?.value;
+    const ids = new Set<number>();
+    const add = (control: AbstractControl): void => {
+      const id = Number(control?.get('FieldID')?.value);
+      if (id > 0) {
+        ids.add(id);
+      }
+    };
+    add(row);
+    // Members are only checked when they go with the row; a released member stays on the form (legacy `:19556`).
+    if (this.deletesMembersWith(row)) {
+      this.memberRowsOf(row).forEach(add);
+    }
+    const ruleNames = this.rulesTabService.getRulesUsingFields(this.rulesTabService.toRulesPayload(rulesArray), ids);
+    if (!ruleNames.length) {
+      return false;
+    }
+    const message =
+      `The following Rule(s) use ${escapeRuleMessageHtml(name)} in a Condition and/or Action. ` +
+      'It must be removed from each Rule before deleting the field.<br><br>' +
+      ruleNames.map(escapeRuleMessageHtml).join('<br>');
+    this.formDefinitionService?.userResponseModal(message, false).pipe(take(1)).subscribe();
+    return true;
+  }
+
   /**
-   * Remove a row plus its members. Children are resolved from the FormArray, never from rendered
-   * rows, so this stays correct for rows the grid has virtualised away.
+   * The rows that name `row` as their container. Membership is by name (`MemberOf.Name`), but while a
+   * copy shares its source's name (the user removed the " Copy" suffix) the name no longer says which
+   * of the two is the container, so fall back to `MemberOf.OID` against the row's own `FieldID`.
+   * Otherwise deleting the duplicate would also delete — and first confirm deleting — the original's members.
+   */
+  private memberRowsOf(row: AbstractControl | null | undefined): AbstractControl[] {
+    const name = String(row?.get('Criteria')?.value ?? '');
+    const controls = this.fieldsTab?.controls ?? [];
+    if (!name) {
+      return [];
+    }
+    const nameIsShared = controls.some((c) => c !== row && String(c.get('Criteria')?.value ?? '') === name);
+    const id = String(row?.get('FieldID')?.value ?? '');
+    return controls.filter(
+      (c) =>
+        c !== row &&
+        c.get('MemberOf')?.get('Name')?.value === name &&
+        (!nameIsShared || (!!id && String(c.get('MemberOf')?.get('OID')?.value ?? '') === id))
+    );
+  }
+
+  /**
+   * Legacy `grdFocus_BeforeDelete` (`UserFormDefinition.vb:19506-19552`): only an RDE grid deletes its
+   * members, because they are predefined. Any other container (a tab or group, or a grid outside RDE)
+   * keeps its members and clears their Member Of (`RemoveMembersFromContainer`).
+   */
+  private deletesMembersWith(row: AbstractControl): boolean {
+    return this.isRdeForm && row?.get('ResponseValidation')?.get('Name')?.value === FieldsTabV2Component.gridResponseType;
+  }
+
+  /**
+   * Remove a row, then delete or release its members (`deletesMembersWith`). Members are resolved
+   * from the FormArray, never from rendered rows, so this stays correct for rows the grid has
+   * virtualised away.
    */
   private removeRowAndChildren(index: number): void {
-    const name = this.fieldsTab?.at(index)?.get('Criteria')?.value;
+    const row = this.fieldsTab?.at(index);
+    const members = this.memberRowsOf(row);
+    const deleteMembers = this.deletesMembersWith(row);
+    this.releaseRemovedDbRow(row);
     this.fieldsTab.removeAt(index);
-    if (name) {
+    if (deleteMembers) {
       for (let i = this.fieldsTab.length - 1; i >= 0; i--) {
-        if (this.fieldsTab.at(i)?.get('MemberOf')?.get('Name')?.value === name) {
+        if (members.includes(this.fieldsTab.at(i))) {
+          // An RDE grid's predefined members go with it, and are released too (legacy `:19590-19598`).
+          this.releaseRemovedDbRow(this.fieldsTab.at(i));
           this.fieldsTab.removeAt(i);
         }
       }
+    } else {
+      // Only the direct members: a member that is itself a container keeps its own members (Bug 1784786).
+      members.forEach((member) => {
+        member.get('MemberOf')?.patchValue({ Name: '', OID: '', Code: '' });
+        member.get('MemberOfDisabled')?.setValue(this.isMemberOfDisabled(member.getRawValue()));
+        this.markRowEdited(member as FormGroup);
+      });
     }
     this.selectedRow.set(null);
     // A removed row must not go on holding the panel: `openConfigRow` outlives the FormArray entry and
@@ -2107,6 +2914,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // checkbox stays live.
     this.suppressRowEvents++;
     try {
+      if (selected !== previous) {
+        this.applyLayoutDefaults(row, selected);
+      }
       this.applyMandatoryEnablement(row);
     } finally {
       this.suppressRowEvents--;
@@ -2124,6 +2934,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Same reasoning, for `dictionaryRequiredForDictionaryTypes`: switching a row into (or out of) a
     // dictionary type has to ask `MidicDictionary` to recheck itself against the new type.
     row?.get('MidicDictionary')?.updateValueAndValidity({ emitEvent: false });
+    // On an RDE the type decides whether a name may repeat (only TAB / GROUP names must be unique, D-27).
+    if (this.isRdeForm) {
+      this.refreshDuplicateNames();
+    }
     this.publishTabValidity();
     this.detectChanges();
     // The panel is where this type's required configuration lives, so it is opened for the user rather
@@ -2184,14 +2998,29 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * re-renders after this enablement pass, so re-processing can't loop.
    */
   public onActiveChange(row: FormGroup, checked?: boolean): void {
-    if (this.suppressRowEvents > 0) {
+    // Backstop: Active is read-only only on an RDE required DB row; a non-required DB row can toggle it.
+    if (this.suppressRowEvents > 0 || (this.isRdeForm && this.isRdeRequiredRow(row))) {
       return;
     }
     if (checked !== undefined) {
       if (checked === !!row.get('Active')?.value) {
         return;
       }
+      // Backstop for the `areCheckboxesLocked` binding: a click that beat the refresh is refused, and the
+      // re-render re-syncs the box to the unchanged value.
+      this.refreshInvalidRows();
+      if (this.areCheckboxesLocked()) {
+        this.markRowsChanged();
+        this.detectChanges();
+        return;
+      }
       row.get('Active')?.setValue(checked);
+    }
+    // The row's own toggle raises the save-time reporting-templates warning, not just a cascade onto
+    // members (`cascadeActiveValue` no-ops for a plain field). Legacy `UserFormDefinition.vb:19274-19277`
+    // sets `mbWarnAboutADHOC` on any Active change; only a saved definition warns (`If Not mbAddNew`).
+    if (this.formOID > 0) {
+      this.formDefinitionService.fieldActiveStatusChanged = true;
     }
     this.markRowEdited(row);
     this.selectDeselectActiveItem(row);
@@ -2379,7 +3208,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       // A field can never contain itself, so its own name is not a container — it is "no container".
       // `validateMemberOfList` already keeps the row's own name out of the options, so this only ever
       // rejects a value the control was never offered.
-      const picked = newName === ownName ? '' : (newName ?? '');
+      const picked = newName === ownName ? '' : newName ?? '';
       // Echo guard, like `onActiveChange`'s: `sympl-dropdown` emits `symplvalue` from a `@Watch('value')`,
       // so *every* write to the `[value]` binding comes back as a change event — a rename propagating
       // into the cell, or the grid re-rendering the row, not only a pick. Re-entering on those would
@@ -2470,13 +3299,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
-
-  private static readonly deactivatedPrefix = 'deact - ';
-
   /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
   private static readonly copySuffix = ' Copy';
   private static readonly nameMaxLength = 80;
-
 
   private copyNameFor(value: unknown): string {
     const name = String(value ?? '').trim();
@@ -2488,8 +3313,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const name = String(value ?? '')
       .trim()
       .toLowerCase();
-    return name.startsWith(FieldsTabV2Component.deactivatedPrefix)
-      ? name.substring(FieldsTabV2Component.deactivatedPrefix.length).trim()
+    return name.startsWith(CMValidators.deactivatedFieldNamePrefix)
+      ? name.substring(CMValidators.deactivatedFieldNamePrefix.length).trim()
       : name;
   }
 
@@ -2527,10 +3352,37 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       return;
     }
     this.duplicateValidatorAttached.add(row);
-    control.addValidators((candidate: AbstractControl): ValidationErrors | null => {
-      const key = this.duplicateKey(candidate?.value);
+    // Keyed off the row, not just the name: on an RDE the response type decides whether a name may repeat (D-27).
+    control.addValidators((): ValidationErrors | null => {
+      const key = this.rowDuplicateKey(row);
       return key && this.duplicateNameKeys.has(key) ? { duplicateName: true } : null;
     });
+  }
+
+  /** RDE response types whose names must still be unique among rows of the same type (D-27). */
+  private static readonly rdeUniqueNameTypes = ['TAB', 'GROUP'];
+
+  /**
+   * The key two rows must share to count as duplicates. A Focus Definition compares every name. An RDE
+   * allows duplicate field names, as legacy does: only two TAB rows, or two GROUP rows, with the same
+   * name clash, so the key carries the type and a TAB and a GROUP may share a name (D-27).
+   */
+  private rowDuplicateKey(row: AbstractControl): string {
+    const key = this.duplicateKey(row.get('Criteria')?.value);
+    if (!key || !this.isRdeForm) {
+      return key;
+    }
+    const type = String(row.get('ResponseValidation')?.get('Name')?.value ?? '').toUpperCase();
+    return FieldsTabV2Component.rdeUniqueNameTypes.includes(type) ? `${type}|${key}` : '';
+  }
+
+  /** The row's duplicate-name error: per-type on an RDE ("Tab field names must be unique."), else generic. */
+  public duplicateNameMessage(row: AbstractControl): string {
+    if (this.isRdeForm) {
+      const type = String(row?.get('ResponseValidation')?.get('Name')?.value ?? '').toLowerCase();
+      return `${type.charAt(0).toUpperCase()}${type.slice(1)} field names must be unique.`;
+    }
+    return 'Field name must be unique.';
   }
 
   public refreshDuplicateNames(): string[] {
@@ -2539,7 +3391,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const labels = new Map<string, string>();
     controls.forEach((row) => {
       const value = row.get('Criteria')?.value;
-      const key = this.duplicateKey(value);
+      const key = this.rowDuplicateKey(row);
       if (key) {
         counts.set(key, (counts.get(key) ?? 0) + 1);
         if (!labels.has(key)) {
@@ -2567,7 +3419,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       control?.updateValueAndValidity({ emitEvent: false });
       if (control?.errors?.duplicateName) {
         control.markAsTouched();
-        const key = this.duplicateKey(control.value);
+        const key = this.rowDuplicateKey(row);
         if (!duplicated.includes(labels.get(key))) {
           duplicated.push(labels.get(key));
         }
@@ -2576,7 +3428,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.detectChanges();
     return duplicated;
   }
-
 
   private nextFieldId(): number {
     return this.formDefinitionService?.ReturnMax(this.fieldsTab?.getRawValue());

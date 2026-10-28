@@ -45,6 +45,9 @@ export interface FormDefinitionStorageEntity extends PillEntity {
    * lookup keys its `FocusDefnConditions` `LookupID` on `SessionID.WorkID`, and without it the server
    * returns an empty list (500 in the typeahead branch). */
   workId?: number;
+  /** Whether the pill's Access entry log (`accessLogID`) already has its exit log, so a restored pill
+   * does not post a second one. See `FormDefinitionComponent.closeAccessLog`. */
+  accessExitPosted?: boolean;
   defType?: string;
   existingName?: string;
   newFormStatus?: boolean;
@@ -56,6 +59,10 @@ export interface FormDefinitionStorageEntity extends PillEntity {
    * `navParams.readOnly` and every later restore reads it from here.
    */
   readOnly?: boolean;
+  /** RDE (Task 11.11, S3): the required DB rows were pre-loaded, so a restore never re-adds them. */
+  rdeRequiredPreloaded?: boolean;
+  /** RDE (L-F13): `DDFieldLFN` -> FieldID of DB rows added/removed this session (legacy `mhtRDEDDLFNs`). */
+  rdeFieldIdByLfn?: Record<string, number>;
 }
 
 export enum UFDTabs {
@@ -409,6 +416,48 @@ export const RDEResponseTypes = [
 export const ELAPSED_RANGE_REQUIRED_MESSAGE =
   'Calculation cannot be performed until the Start and End range is defined';
 
+/** Response types that take a Field Height (legacy `msAllowFieldHeight`, `UserFormDefinition.vb:5645`). */
+export const LayoutFieldHeightTypes = ['COMMENTS', 'GRID', 'SELECT MULTIPLE', 'SPACE', 'TAB', 'WORD PROCESSING', 'MULTI-TEXT'];
+
+/** Response types that take no Field Width (legacy `msExcludeFieldWidth`, `UserFormDefinition.vb:5648`). */
+export const LayoutNoFieldWidthTypes = ['HTML CODE', 'IMAGE', 'LABEL', 'LINE', 'TAB'];
+
+/**
+ * Default Field Width / Field Height per response type, keyed like the server table (`DefineDefaults^mmUserForm`).
+ * `FieldTabService.layoutDefaultFor` falls back to this while the server table is unavailable, so a type change
+ * still fills the Layout tab. Only sizes the type takes are listed; GRID width stays blank (sum of its columns).
+ */
+export const ResponseTypeLayoutDefaults: Record<string, { Width?: string; Height?: number }> = {
+  CHECKBOX: { Width: '50' },
+  CATEGORICAL: { Width: '210' },
+  CATAGORICAL: { Width: '210' },
+  'COMBINED DATE/TIME': { Width: '180' },
+  COMMENTS: { Width: '300', Height: 120 },
+  COMPUTED: { Width: '210' },
+  DATE: { Width: '100' },
+  'DROP DOWN SINGLE SELECT': { Width: '210' },
+  'ELAPSED DAYS': { Width: '90' },
+  'ELAPSED TIME': { Width: '90' },
+  'ELAPSED COMBINED DAYS/TIME': { Width: '210' },
+  GRID: { Height: 125 },
+  GROUP: { Width: '210' },
+  'MULTI-TEXT': { Width: '210', Height: 75 },
+  NUMERIC: { Width: '210' },
+  'RADIO GROUP': { Width: '210' },
+  'SELECT MULTIPLE': { Width: '210', Height: 75 },
+  'SELECT SINGLE': { Width: '210' },
+  SPACE: { Width: '50', Height: 25 },
+  TAB: { Height: 150 },
+  TEXT: { Width: '210' },
+  TIME: { Width: '70' },
+  'WORD PROCESSING': { Width: '210', Height: 60 },
+  'YES/NO': { Width: '95' },
+  'YES/NO/BLANK': { Width: '230' },
+  'YES/NO/NA/BLANK': { Width: '230' },
+  'YES/NO/UNKNOWN': { Width: '175' },
+  'YES/NO/UNKNOWN/BLANK': { Width: '230' },
+};
+
 export const MemberOfTypes = ['GROUP', 'TAB', 'GRID'];
 export const ConditionalMemberOfTypes = ['GROUP', 'TAB'];
 /** Response types whose Customizations panel drops the Explorer tab once the field is a member of a GRID
@@ -455,6 +504,17 @@ export const ExcludeList = {
     'DROP DOWN SINGLE SELECT',
   ],
   ExcludeFromNew: ['COMPUTED', 'CATEGORICAL', 'ELAPSED DAYS', 'ELAPSED COMBINED DAYS/TIME', 'ELAPSED TIME'],
+};
+
+/**
+ * RDE type (the `focusDefnType` value `FormDefinitionService.getFormDefinitionType` gives each code) → the
+ * per-type entry code. The combined listing creates under `RDED`; the type picked in the create modal is
+ * mapped back through this to the code the editor then runs under (Task 11.11, 3.3).
+ */
+export const RDEEntryCodeByType: Readonly<Record<string, MidasFunctions>> = {
+  Risk: MidasFunctions.RDEDR,
+  'Patient Relations': MidasFunctions.RDEDP,
+  'Employee Health': MidasFunctions.RDEEHE,
 };
 
 export const RDEFormTypeWithMandatory = {
@@ -558,7 +618,7 @@ export const validationMessage = {
   Renamed_From: 'The definition will be renamed from ',
   To: ' to ',
   UserField_UncheckDraft:
-    'Once you save this definition with the Draft field unchecked, certain restrictions will apply to subsequent modifications to data on the Fields tab.' +
+    'Once you activate and save this definition, you can no longer make certain modifications to the data on the Fields tab.' +
     '<br/><br/>' +
     'This definition cannot be returned to the draft mode. Click the Help button for additional information.' +
     '<br/><br/>' +
@@ -569,4 +629,9 @@ export const validationMessage = {
   // eslint-disable-next-line quotes
   RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
   No_Fields_Added_Error: 'No fields have been added to the form. You must add at least one field before the definition can be saved.',
+  // AB#1773998: shown on create when the RDE type has no required DB fields (legacy `UserFormDefinition.vb:9418`
+  // wording, naming the "Add Database fields" button).
+  RDE_Select_Database_Fields:
+    'All required Field Names are missing. Click the Add Database fields button to add them to the form before saving the definition.' +
+    '<br>Any changes made to the data on this form were not saved.',
 };

@@ -1,40 +1,36 @@
-.button-pad {
-  margin-right: 16px;
+// Replicates the shared `cm-form-footer` styles (src/cm-core/layout/form-footer/form-footer.component.scss)
+// so this footer matches Surgery and the other modules. The band's position (fixed above the pill bar) and
+// width come from the app-wide `.lower-button-bar` / `.global-actions` rules; `.button-pad` (1rem) is global.
+:host {
+  /** Right padding of the button strip — `cm-form-footer`'s default. */
+  --cm-form-footer-padding-right: 2.35rem;
+  /** Right padding at tablet widths — `cm-form-footer`'s default. */
+  --cm-form-footer-padding-right-tablet: 0rem;
 }
-/*
- * Figma measures the action strip as 24px above and 24px below the buttons, with 16px between them
- * (`.button-pad`). The bottom 24px used to be a `mb-3` (16px) on the container in the template.
- */
-.pad {
-  padding-right: 5%;
-  padding-top: 1.5rem;
-  padding-bottom: 1.5rem;
 
-  background: var(--alloy-alias-color-background-default);
+.form-footer-container {
+  background-color: var(--alloy-alias-color-background-default);
 }
-// iPad Air 5 landscape fixed
-@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
-  .pad {
-    bottom: 1.5rem;
-    position: fixed;
-    padding-bottom: 2% !important;
+
+.padding-right {
+  padding-right: var(--cm-form-footer-padding-right) !important;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .padding-right {
+    padding-right: var(--cm-form-footer-padding-right-tablet) !important;
+    margin-left: 0.7rem;
   }
 }
-// iPad Air 5 portrait fixed
-@media only screen and (min-width: 820px) and (max-width: 1106px) and (orientation: portrait) {
-  .pad {
-    bottom: 1.5rem;
-    position: fixed;
-    padding-bottom: 1.2rem;
-    padding-right: 2%;
-  }
-}
-//iPad Pro 12.9.2022
-@media only screen and (min-width: 1024px) and (max-height: 1292px) and (-webkit-min-device-pixel-ratio: 1.5) {
-  .pad {
-    bottom: 1.5rem;
-    position: fixed;
-    padding-bottom: 2rem;
-    padding-right: 2.9%;
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .padding-right {
+    padding-right: var(--cm-form-footer-padding-right-tablet) !important;
+    margin-left: 0.7rem;
+    padding-bottom: 1.25rem !important;
   }
 }

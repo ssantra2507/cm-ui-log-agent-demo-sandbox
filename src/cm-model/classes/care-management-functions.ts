@@ -28,9 +28,8 @@ export class CMFunction {
     | 'openPatientLookup'
     | 'openEmployeeLookup'
     | 'openFocusStudy'
+    | 'openRdeDefinition'
     | 'openFormDefinitionLookup'
-    | 'openUserFieldDefinitionLookup'
-    | 'openRemoteDataEntryParameterLookup'
     | 'openDefaultRouteFunction'
     | 'openDataVisionNavigator'
     | 'openSmartReport'
@@ -828,9 +827,15 @@ export class CMFunctionsTree {
   };
   public static UserFieldDef: CMModuleFunction = {
     IDEdit: MidasFunctions.ESD,
-    IDView: 'ESDI' as MidasFunctions,
+    // No `IDView`: User Fields Definition has **no inquiry function code**. `'ESDI'` used to be cast in
+    // here, but it exists in neither `MidasFunctions` nor the WebAPI's `Security/Permissions.cs`, so a
+    // read-only open put a code no role can hold into the route that `FeatureAccessGuard` gates on.
+    // Read-only rides `Navigation.openReadOnly` instead — the same fix as `FocusDefinitionDef` above.
     FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/formdefinition/entry',
+    // The base is the module root, not the editor: `formOID === 0` means "the listing", anything
+    // else means "the editor for that definition". An extended screen with no definition yet
+    // (list OID 0) opens on the negative slot `-StandardFileNumber` — never on 0 (CF-024).
+    DefaultRoute: '/formdefinition',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 0,
     GlobalReference: ['MIDPFC'],
@@ -841,6 +846,11 @@ export class CMFunctionsTree {
       episodeOID: number,
       formOID: number
     ) => {
+      // formOID 0 = the listing pill. Its key is the function code alone so the mega menu and the
+      // Favorites rail both resolve the one listing pill regardless of patient/encounter slots.
+      if (!formOID) {
+        return functionCode + '|';
+      }
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
     },
     GetRouteParams: (
@@ -851,12 +861,56 @@ export class CMFunctionsTree {
       episodeOID: number,
       formOID: number
     ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
+      // formOID 0 → the listing route `/formdefinition/<FunctionCode>`.
+      if (!formOID) {
+        return [baseRoute, functionCode];
+      }
+      return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
+  // Remote Data Entry Definition — combined listing (grouped `RDED`, derived at login from RDEDR/RDEDP/RDEEHE).
+  public static RdeDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.RDED,
+    // No `IDView`: RDE Definition has no inquiry access (task 11.11 Q3); read-only rides the record lock only.
+    FeatureLevel: FeatureLevel.Episode,
+    // `formOID === 0` means "the combined listing", anything else the editor (opened with the per-type code,
+    // or with `RDED` for a new slot until the create modal picks the type). See GetRouteParams below.
+    DefaultRoute: '/formdefinition',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 0,
+    GlobalReference: ['MIDPFC'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 = the listing pill, keyed by the function code alone (mega menu + Favorites resolve one pill).
+      if (!formOID) {
+        return functionCode + '|';
+      }
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 → the combined listing route `/formdefinition/rde/RDED`.
+      if (!formOID) {
+        return [baseRoute + '/rde', functionCode];
+      }
+      return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
   public static RdeDefinitionRisk: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEDR,
-    IDView: 'RDEDRI' as MidasFunctions,
+    // No `IDView`: Remote Data Entry Definition has no inquiry access (task 11.11 Q3). Read-only rides the
+    // record lock only (`LockID === 0`), as Focus Definition does.
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
@@ -884,7 +938,8 @@ export class CMFunctionsTree {
   };
   public static RdeDefinitionPat: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEDP,
-    IDView: 'RDEDPI' as MidasFunctions,
+    // No `IDView`: Remote Data Entry Definition has no inquiry access (task 11.11 Q3). Read-only rides the
+    // record lock only (`LockID === 0`), as Focus Definition does.
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
@@ -912,7 +967,8 @@ export class CMFunctionsTree {
   };
   public static RdeDefinitionEmployee: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEEHE,
-    IDView: 'RDEEHEI' as MidasFunctions,
+    // No `IDView`: Remote Data Entry Definition has no inquiry access (task 11.11 Q3). Read-only rides the
+    // record lock only (`LockID === 0`), as Focus Definition does.
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
@@ -969,6 +1025,24 @@ export class CMFunctionsTree {
     },
   };
 
+  // Remote Data Entry Parameters — single-record System-level settings page (no inquiry code, no record lock).
+  public static RdeParameters: CMModuleFunction = {
+    IDEdit: MidasFunctions.RDEP,
+    FeatureLevel: FeatureLevel.System,
+    // `/formdefinition` module + the literal `rde-parameters` segment (cm-form-definition-routing.module.ts).
+    // No trailing slash: the pill route is GetRouteParams(...).join('/'), which would otherwise double it.
+    DefaultRoute: '/formdefinition/rde-parameters',
+    // Cache specific nodes (hardcoded). FeatureLevel.System → Navigation checks lockCheck('RDEP', 1), which
+    // nothing ever takes (RDE_Parameters has no LockID) — matches legacy, which has no lock either.
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RDEP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static CRStaffWorkAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.URS,
     FeatureLevel: FeatureLevel.System,
@@ -1956,7 +2030,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.RSPRE,
       DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.SR,
@@ -1979,7 +2052,7 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Focus Study Definition',
+      DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
       // Opens the Focus Study Definition listing page in a pill instead of the lookup modal.
       // `LookupOptions.ReadOnly` is deliberately dropped with the modal: it made the lookup filter
@@ -1995,44 +2068,48 @@ export class CareManagementFunctions {
     {
       DisplayName: 'User Fields Definition',
       FunctionCode: MidasFunctions.ESD,
-      ClickAction: 'openUserFieldDefinitionLookup',
-      inDevelopmentStatus: EnvironmentType.Development,
+      // Opens the User Fields Definition listing page in a pill instead of the selector modal
+      // (same move as Focus Definition above). The Favorites rail has an explicit case for it.
+      ClickAction: 'openDefaultRouteFunction',
     },
     {
+      // Combined Remote Data Entry Definition listing. Visibility comes from the grouped `RDED`
+      // (authentication.service `groupAuthFunctions`), so no `AlternateFunctionCodes`.
+      FunctionCode: MidasFunctions.RDED,
+      DisplayName: 'Remote Data Entry Definition',
+      ClickAction: 'openDefaultRouteFunction'
+    },
+    {
+      // Per-type entries stay for existing favorites; the sidebar's `openRdeDefinition` opens the combined listing.
       FunctionCode: MidasFunctions.RDEDR,
       DisplayName: 'RDE Definition - Risk',
-      ClickAction: 'openFormDefinitionLookup',
+      ClickAction: 'openRdeDefinition',
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
       DisplayName: 'RDE Definition - Patient Relations',
-      ClickAction: 'openFormDefinitionLookup',
+      ClickAction: 'openRdeDefinition',
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEEHE,
       DisplayName: 'RDE Definition - Employee Health',
-      ClickAction: 'openFormDefinitionLookup',
+      ClickAction: 'openRdeDefinition',
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
+      // Remote Data Entry Parameters page (replaces the retired RDE parameter modal). System level, so it
+      // opens on its DefaultRoute; the Favorites rail has an explicit `openDefaultRouteFunction` case.
       FunctionCode: MidasFunctions.RDEP,
-      DisplayName: 'RDE Parameters',
-      ClickAction: 'openRemoteDataEntryParameterLookup',
-      LookupOptions: {
-        ReadOnly: true,
-      },
-      inDevelopmentStatus: EnvironmentType.Development,
+      DisplayName: 'Remote Data Entry Parameters',
+      ClickAction: 'openDefaultRouteFunction',
     },
     {
       DisplayName: 'Review Criteria Assignment',
@@ -2597,13 +2674,8 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.ESD,
           },
           {
-            FunctionCode: MidasFunctions.RDEDR,
-          },
-          {
-            FunctionCode: MidasFunctions.RDEDP,
-          },
-          {
-            FunctionCode: MidasFunctions.RDEEHE,
+            // One combined Remote Data Entry Definition entry replaces the three per-type entries.
+            FunctionCode: MidasFunctions.RDED,
           },
           {
             FunctionCode: MidasFunctions.RDEP,
@@ -2667,7 +2739,13 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [
+              MidasFunctions.URET,
+              MidasFunctions.URMDS,
+              MidasFunctions.URMDS,
+              MidasFunctions.CSA,
+              MidasFunctions.SRF,
+            ],
           },
         ],
       },
@@ -2714,8 +2792,11 @@ export class CareManagementFunctions {
       if (cmFunction.DisplayName.includes('Quality Management')) {
         cmFunction.DisplayName = cmFunction.DisplayName?.replace('Quality Management', 'Quality Event');
       }
-      // Format Display Name
-      cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
+      // Format Display Name. `RDED` and `RDEP` are exempt: "Entry" is part of the name (Remote Data Entry
+      // Definition / Remote Data Entry Parameters), not an entry/inquiry mode suffix.
+      if (cmFunction.FunctionCode !== MidasFunctions.RDED && cmFunction.FunctionCode !== MidasFunctions.RDEP) {
+        cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
+      }
       // Update LookupTitle, if applicable
       if (!cmFunction.LookupOptions?.LookupTitle) {
         if (!cmFunction.LookupOptions) {

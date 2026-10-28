@@ -11,6 +11,7 @@ export interface RecipientSelectionModalData {
   recipients: RecipientItem[];
   title?: string;
   description?: string;
+  descriptionNote?: string;
   submitLabel?: string;
 }
 

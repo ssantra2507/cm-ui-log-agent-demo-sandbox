@@ -102,6 +102,9 @@ div#cm_dataEntryPrompt,
   textarea.form-control {
     resize: none;
     cursor: text !important;
+    &.scrollbar-hover {
+      cursor: default !important;
+    }
   }
   span.text-invalid,
   .counter-qualifying {

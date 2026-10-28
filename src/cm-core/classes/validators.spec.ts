@@ -2514,4 +2514,176 @@ describe('CMValidators', () => {
       expect(validator(fa)).toBeNull();
     });
   });
+
+  describe('encounterTypesValidator', () => {
+    it('should return null when value is blank (auto-fill happens elsewhere, not an error)', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null when value is whitespace only', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('   ');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null when value is null', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl(null);
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null for a single valid code', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null for multiple valid codes separated by commas', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I,O,E');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null for valid codes with surrounding whitespace', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl(' I , O , E ');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should be case-insensitive when matching against the valid codes', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('i,o,e');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return an error when an entered code is not in the valid list', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes).toBeDefined();
+    });
+
+    it('should return an error when one of several entered codes is invalid', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I,X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes).toBeDefined();
+    });
+
+    it('should return an error for a trailing comma producing an empty token', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('I,');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes).toBeDefined();
+    });
+
+    it('should build a message listing all valid codes with "or" before the last one', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      const ctrl = new UntypedFormControl('X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes.message).toBe('Enter I, O, E, S, or P separated by commas.');
+    });
+
+    it('should build a single-code message when only one valid code is configured', () => {
+      const validator = cmv.encounterTypesValidator('I');
+      const ctrl = new UntypedFormControl('X');
+      const result = validator(ctrl);
+      expect(result?.encounterTypes.message).toBe('Enter I separated by commas.');
+    });
+
+    it('should restrict to a report-specific valid set different from the default I,O,E,S,P', () => {
+      const validator = cmv.encounterTypesValidator('I,O');
+      const validCtrl = new UntypedFormControl('I,O');
+      const invalidCtrl = new UntypedFormControl('E');
+      expect(validator(validCtrl)).toBeNull();
+      expect(validator(invalidCtrl)?.encounterTypes).toBeDefined();
+    });
+
+    it('should handle an empty validCsv by invalidating any non-blank entry', () => {
+      const validator = cmv.encounterTypesValidator('');
+      const ctrl = new UntypedFormControl('I');
+      expect(validator(ctrl)?.encounterTypes).toBeDefined();
+    });
+
+    it('should return null when control is null or undefined', () => {
+      const validator = cmv.encounterTypesValidator('I,O,E,S,P');
+      expect(validator(null as unknown as AbstractControl)).toBeNull();
+    });
+  });
+
+  // The server prefixes a deactivated field's name with `deact - `; it must not count toward the 80.
+  describe('field name length (deactivated prefix)', () => {
+    const prefix = CMValidators.deactivatedFieldNamePrefix;
+    const eighty = 'A'.repeat(80);
+
+    describe('fieldNameLength', () => {
+      it('counts a plain name in full', () => {
+        expect(CMValidators.fieldNameLength('Alpha')).toBe(5);
+      });
+
+      it('excludes a leading deact - prefix', () => {
+        expect(CMValidators.fieldNameLength(prefix + 'Alpha')).toBe(5);
+      });
+
+      it('excludes the prefix case-insensitively', () => {
+        expect(CMValidators.fieldNameLength('DEACT - Alpha')).toBe(5);
+      });
+
+      it('counts deact - in full when it is not at the start', () => {
+        const name = 'Alpha deact - ';
+        expect(CMValidators.fieldNameLength(name)).toBe(name.length);
+      });
+
+      it('treats a non-string value as empty', () => {
+        expect(CMValidators.fieldNameLength(null)).toBe(0);
+        expect(CMValidators.fieldNameLength(undefined)).toBe(0);
+        expect(CMValidators.fieldNameLength(42)).toBe(0);
+      });
+    });
+
+    describe('fieldNameInputMaxLength', () => {
+      it('is the max for a plain name', () => {
+        expect(CMValidators.fieldNameInputMaxLength('Alpha', 80)).toBe(80);
+      });
+
+      it('adds room for a deact - prefix already on the name', () => {
+        expect(CMValidators.fieldNameInputMaxLength(prefix + 'Alpha', 80)).toBe(80 + prefix.length);
+      });
+
+      it('is the max for a non-string value', () => {
+        expect(CMValidators.fieldNameInputMaxLength(null, 80)).toBe(80);
+      });
+    });
+
+    describe('fieldNameMaxLength', () => {
+      const validator = (): ReturnType<CMValidators['fieldNameMaxLength']> => cmv.fieldNameMaxLength(80);
+
+      it('passes a name at exactly the max', () => {
+        expect(validator()(new FormControl(eighty))).toBeNull();
+      });
+
+      it('fails a name over the max with the standard maxlength error', () => {
+        expect(validator()(new FormControl(eighty + 'B'))).toEqual({
+          maxlength: { requiredLength: 80, actualLength: 81 },
+        });
+      });
+
+      it('passes a deactivated name whose own part is at the max', () => {
+        expect(validator()(new FormControl(prefix + eighty))).toBeNull();
+      });
+
+      it('fails a deactivated name whose own part is over the max, reporting the length without the prefix', () => {
+        expect(validator()(new FormControl(prefix + eighty + 'B'))).toEqual({
+          maxlength: { requiredLength: 80, actualLength: 81 },
+        });
+      });
+
+      it('passes an empty or null value, which required covers', () => {
+        expect(validator()(new FormControl(''))).toBeNull();
+        expect(validator()(new FormControl(null))).toBeNull();
+      });
+    });
+  });
 });

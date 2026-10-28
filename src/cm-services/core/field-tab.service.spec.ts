@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Subject } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
@@ -135,6 +135,23 @@ describe('FieldTabService', () => {
       expect(form.get('Criteria')).toBeTruthy();
       expect(form.get('ResponseValidation')).toBeTruthy();
       expect(form.get('Active')).toBeTruthy();
+    });
+    // A deactivated field reopens as `deact - <name>`; the prefix must not push an 80-char name over the limit.
+    it('Criteria allows 80 characters, excluding a deact - prefix', () => {
+      const criteria = service.populateFieldTable(null).get('Criteria');
+      const eighty = 'A'.repeat(80);
+
+      criteria?.setValue(eighty);
+      expect(criteria?.errors?.['maxlength']).toBeUndefined();
+
+      criteria?.setValue(`deact - ${eighty}`);
+      expect(criteria?.errors?.['maxlength']).toBeUndefined();
+
+      criteria?.setValue(`deact - ${eighty}B`);
+      expect(criteria?.errors?.['maxlength']).toEqual({ requiredLength: 80, actualLength: 81 });
+
+      criteria?.setValue(`${eighty}B`);
+      expect(criteria?.errors?.['maxlength']).toEqual({ requiredLength: 80, actualLength: 81 });
     });
     it('SubCriteria is a FormArray (empty when null rowData)', () => {
       const form = service.populateFieldTable(null);
@@ -400,6 +417,90 @@ describe('FieldTabService', () => {
     });
   });
 
+  // ─── normalizeCommentLineEndings ──────────────────────────────────────────
+
+  /**
+   * The server returns the Prompt / Instructions / HTML texts with `\r\n`, but `cm-comment`'s textarea only
+   * ever reports `\n`. Left as-is, a 32500-character text with six line breaks loaded as 32506 — over the
+   * row's `maxLength(32500)` and the counter's limit — until the first keystroke dropped the CRs.
+   */
+  describe('normalizeCommentLineEndings', () => {
+    const FIELDS = ['DataEntryPrompt', 'CriteriaInstructions', 'HTMLCode'];
+
+    for (const field of FIELDS) {
+      it(`replaces CRLF and bare CR with LF on ${field}`, () => {
+        const row = service.populateFieldTable(null);
+        row.get(field)?.setValue('one\r\ntwo\rthree\nfour');
+
+        service.normalizeCommentLineEndings(row);
+
+        expect(row.get(field)?.value).toBe('one\ntwo\nthree\nfour');
+      });
+    }
+
+    it('brings a loaded text at the limit back inside maxLength', () => {
+      const row = service.populateFieldTable(null);
+      const text = Array.from({ length: 7 }, () => 'x'.repeat(4642)).join('\r\n');
+      row.get('DataEntryPrompt')?.setValue(text);
+      expect(text.length).toBe(32506);
+      expect(row.get('DataEntryPrompt')?.hasError('maxlength')).toBeTrue();
+
+      service.normalizeCommentLineEndings(row);
+
+      expect(row.get('DataEntryPrompt')?.value?.length).toBe(32500);
+      expect(row.get('DataEntryPrompt')?.valid).toBeTrue();
+    });
+
+    it('drops the line terminator the server appends to a text saved at the limit', () => {
+      const row = service.populateFieldTable(null);
+      row.get('DataEntryPrompt')?.setValue('x'.repeat(32500) + '\r\n');
+      expect(row.get('DataEntryPrompt')?.hasError('maxlength')).toBeTrue();
+
+      service.normalizeCommentLineEndings(row);
+
+      expect(row.get('DataEntryPrompt')?.value?.length).toBe(32500);
+      expect(row.get('DataEntryPrompt')?.valid).toBeTrue();
+    });
+
+    it('drops only that one trailing break, keeping a break the user typed at the end', () => {
+      const row = service.populateFieldTable(null);
+      row.get('CriteriaInstructions')?.setValue('typed\r\n\r\n');
+
+      service.normalizeCommentLineEndings(row);
+
+      expect(row.get('CriteriaInstructions')?.value).toBe('typed\n');
+    });
+
+    it('leaves a CR-free value untouched and emits nothing for it', () => {
+      const row = service.populateFieldTable(null);
+      row.get('CriteriaInstructions')?.setValue('already\nclean');
+      const seen: unknown[] = [];
+      row.get('CriteriaInstructions')?.valueChanges?.subscribe((value) => seen.push(value));
+
+      service.normalizeCommentLineEndings(row);
+
+      expect(seen).toEqual([]);
+      expect(row.get('CriteriaInstructions')?.value).toBe('already\nclean');
+    });
+
+    it('writes without emitting when the caller is filling a whole definition in', () => {
+      const row = service.populateFieldTable(null);
+      row.get('DataEntryPrompt')?.setValue('a\r\nb');
+      const seen: unknown[] = [];
+      row.get('DataEntryPrompt')?.valueChanges?.subscribe((value) => seen.push(value));
+
+      service.normalizeCommentLineEndings(row, { emitEvent: false });
+
+      expect(seen).toEqual([]);
+      expect(row.get('DataEntryPrompt')?.value).toBe('a\nb');
+    });
+
+    it('survives a row without the controls', () => {
+      expect(() => service.normalizeCommentLineEndings(new FormGroup({}))).not.toThrow();
+      expect(() => service.normalizeCommentLineEndings(null)).not.toThrow();
+    });
+  });
+
   // ─── getSubCriteria ───────────────────────────────────────────────────────
 
   describe('getSubCriteria', () => {
@@ -493,6 +594,38 @@ describe('FieldTabService', () => {
     it('should return populated FormArray when data present', () => {
       const rowData = { SubCriteria: [{ SubCriteriaBeginWith: { Name: 'N', OID: '1', Code: 'C' } }] };
       expect(service.addFormArray(rowData, 'SubCriteria').length).toBe(1);
+    });
+
+    describe('Terms picker required check (subCriteriaRequired)', () => {
+      function host(termsMode: string, controlName: string, rowData: any): FormArray {
+        const parent = new FormGroup({
+          DictTermsToUse: new FormControl(termsMode),
+          [controlName]: service.addFormArray(rowData, controlName),
+        });
+        const array = parent.get(controlName) as FormArray;
+        // The validator reads DictTermsToUse off the parent, which only exists once the array is attached.
+        array.updateValueAndValidity();
+        return array;
+      }
+
+      it('should require at least one SubCriteria term when DictTermsToUse is Selected', () => {
+        const array = host('Selected', 'SubCriteria', { SubCriteria: [{}] });
+        expect(array.hasError('required')).toBeTrue();
+      });
+
+      it('should pass once a SubCriteria term with an OID is picked', () => {
+        const array = host('Selected', 'SubCriteria', { SubCriteria: [{ SubCriteria: { Name: 'N', OID: 5, Code: 'C' } }] });
+        expect(array.hasError('required')).toBeFalse();
+      });
+
+      it('should require a SubCriteriaBeginWith term only in BeginEnd mode', () => {
+        expect(host('BeginEnd', 'SubCriteriaBeginWith', {}).hasError('required')).toBeTrue();
+        expect(host('Selected', 'SubCriteriaBeginWith', {}).hasError('required')).toBeFalse();
+      });
+
+      it('should not require SubCriteria when DictTermsToUse is not Selected', () => {
+        expect(host('All', 'SubCriteria', {}).hasError('required')).toBeFalse();
+      });
     });
   });
 
@@ -862,29 +995,192 @@ describe('FieldTabService', () => {
       // false || ('' && ...) = false || '' = '' — JS || returns last evaluated operand
       expect(service.isResponseTypeDisabled(makeRow({ locationToStore: '' }), false, false)).toBeFalsy();
     });
+
+    describe('RDE rows (L-F2 / L-F3)', () => {
+      function makeRdeRow(opts: { responseTypeName?: string; saved?: boolean; lfn?: string; locationToStore?: string }) {
+        const row = makeRow({ responseTypeName: opts.responseTypeName, locationToStore: opts.locationToStore });
+        row.addControl('Saved', new FormControl(opts.saved ?? false));
+        row.addControl('DDFieldLFN', new FormControl(opts.lfn ?? ''));
+        return row;
+      }
+
+      it('should lock the type of a saved formatting / container row', () => {
+        expect(service.isResponseTypeDisabled(makeRdeRow({ responseTypeName: 'GROUP', saved: true }), false, true)).toBeTrue();
+      });
+
+      it('should NOT lock the type of an unsaved formatting row', () => {
+        expect(service.isResponseTypeDisabled(makeRdeRow({ responseTypeName: 'GROUP', saved: false }), false, true)).toBeFalse();
+      });
+
+      it('should NOT lock a saved row whose type is not a formatting type', () => {
+        expect(service.isResponseTypeDisabled(makeRdeRow({ responseTypeName: 'TEXT', saved: true }), false, true)).toBeFalse();
+      });
+
+      it('should lock a user-field DB row (DDFieldLFN without LocationToStore)', () => {
+        expect(service.isResponseTypeDisabled(makeRdeRow({ responseTypeName: 'TEXT', lfn: '19001' }), false, true)).toBeTrue();
+      });
+
+      it('should NOT lock a module DB row whose type is still valid (has LocationToStore)', () => {
+        mockFormDefinitionService.checkValidity.and.returnValue(true);
+        const row = makeRdeRow({ responseTypeName: 'TEXT', lfn: '46.016', locationToStore: 'loc' });
+        expect(service.isResponseTypeDisabled(row, false, true)).toBeFalse();
+      });
+
+      it('should keep an already-disabled RDE row disabled without re-evaluating the RDE rules', () => {
+        const row = makeRdeRow({ responseTypeName: 'TEXT', saved: false });
+        expect(service.isResponseTypeDisabled(row, true, true)).toBeTrue();
+      });
+
+      it('should ignore the RDE rules on a non-RDE form', () => {
+        expect(service.isResponseTypeDisabled(makeRdeRow({ responseTypeName: 'GROUP', saved: true, lfn: '19001' }), false, false)).toBeFalsy();
+      });
+    });
+  });
+
+  // ─── rdeFieldKind ─────────────────────────────────────────────────────────
+
+  describe('rdeFieldKind', () => {
+    function makeKindRow(lfn: string, location: string): FormGroup {
+      return new FormGroup({ DDFieldLFN: new FormControl(lfn), LocationToStore: new FormControl(location) });
+    }
+
+    it('should classify a row with neither LocationToStore nor DDFieldLFN as formatting', () => {
+      expect(service.rdeFieldKind(makeKindRow('', ''), MidasFunctions.RDEDR)).toBe('formatting');
+      expect(service.rdeFieldKind(makeKindRow('   ', '  '), MidasFunctions.RDEDR)).toBe('formatting');
+    });
+
+    it('should classify a null row as formatting', () => {
+      expect(service.rdeFieldKind(null, MidasFunctions.RDEDR)).toBe('formatting');
+    });
+
+    it('should classify an Employee Health 3-part LFN as ehSub (before the NaN user-field check)', () => {
+      expect(service.rdeFieldKind(makeKindRow('46.016.2', 'loc'), MidasFunctions.RDEEHE)).toBe('ehSub');
+    });
+
+    it('should NOT treat a 3-part LFN as ehSub outside Employee Health', () => {
+      expect(service.rdeFieldKind(makeKindRow('46.016.2', 'loc'), MidasFunctions.RDEDR)).toBe('module');
+    });
+
+    it('should classify an LFN above 19000 as a user field', () => {
+      expect(service.rdeFieldKind(makeKindRow('19001', ''), MidasFunctions.RDEDP)).toBe('userField');
+    });
+
+    it('should classify LFN 19000 itself as a module field', () => {
+      expect(service.rdeFieldKind(makeKindRow('19000', ''), MidasFunctions.RDEDP)).toBe('module');
+    });
+
+    it('should classify a row with only LocationToStore as a module field', () => {
+      expect(service.rdeFieldKind(makeKindRow('', 'loc'), MidasFunctions.RDEDR)).toBe('module');
+    });
+
+    it('should read a plain { value } row when it has no get()', () => {
+      expect(service.rdeFieldKind({ value: { DDFieldLFN: '19500' } }, MidasFunctions.RDEDR)).toBe('userField');
+      expect(service.rdeFieldKind({ value: { LocationToStore: 'loc' } }, MidasFunctions.RDEDR)).toBe('module');
+      expect(service.rdeFieldKind({ value: {} }, MidasFunctions.RDEDR)).toBe('formatting');
+    });
+
+    it('should fall back to the row value when the FormGroup lacks the control', () => {
+      const row = new FormGroup({ Other: new FormControl('x') });
+      expect(service.rdeFieldKind(row, MidasFunctions.RDEDR)).toBe('formatting');
+    });
+  });
+
+  // ─── rdeDbFieldKey ────────────────────────────────────────────────────────
+
+  describe('rdeDbFieldKey', () => {
+    it('should key an Employee Health sub-field by LocationToStore, never by its 3-part LFN', () => {
+      expect(
+        service.rdeDbFieldKey({ DDFieldLFN: '46.016.2', LocationToStore: 'EH.LOC' }, MidasFunctions.RDEEHE)
+      ).toBe('EH.LOC');
+      expect(service.rdeDbFieldKey({ DDFieldLFN: '46.016.2' }, MidasFunctions.RDEEHE)).toBe('');
+    });
+
+    it('should prefer LocationToStore when set', () => {
+      expect(service.rdeDbFieldKey({ DDFieldLFN: '19001', LocationToStore: ' LOC ' }, MidasFunctions.RDEDR)).toBe('LOC');
+    });
+
+    it('should key a user field (LFN > 19000) by its DDFieldLFN when there is no LocationToStore', () => {
+      expect(service.rdeDbFieldKey({ DDFieldLFN: '19001' }, MidasFunctions.RDEDR)).toBe('19001');
+    });
+
+    it('should return no key for a module LFN without LocationToStore', () => {
+      expect(service.rdeDbFieldKey({ DDFieldLFN: '46.016' }, MidasFunctions.RDEDR)).toBe('');
+    });
+
+    it('should return no key when neither field is set, or criteria is null', () => {
+      expect(service.rdeDbFieldKey({}, MidasFunctions.RDEDR)).toBe('');
+      expect(service.rdeDbFieldKey(null, MidasFunctions.RDEDR)).toBe('');
+    });
+
+    it('should accept a row FormGroup as well as a plain criteria object', () => {
+      const row = new FormGroup({ DDFieldLFN: new FormControl('19002'), LocationToStore: new FormControl(null) });
+      expect(service.rdeDbFieldKey(row, MidasFunctions.RDEDP)).toBe('19002');
+      const rowWithLocation = new FormGroup({ LocationToStore: new FormControl('LOC') });
+      expect(service.rdeDbFieldKey(rowWithLocation, MidasFunctions.RDEDP)).toBe('LOC');
+    });
+  });
+
+  // ─── eventDateNameLockForRDE ──────────────────────────────────────────────
+
+  describe('eventDateNameLockForRDE', () => {
+    function makeEventRow(criteria: string, location: string, lfn = ''): FormGroup {
+      return new FormGroup({
+        Criteria: new FormControl(criteria),
+        LocationToStore: new FormControl(location),
+        DDFieldLFN: new FormControl(lfn),
+      });
+    }
+
+    it('should lock the name of an "Event Date" DB row', () => {
+      expect(service.eventDateNameLockForRDE(makeEventRow('Event Date', 'loc'), MidasFunctions.RDEDR)).toBeTrue();
+    });
+
+    it('should lock the name of an "Event Date" user-field DB row', () => {
+      expect(service.eventDateNameLockForRDE(makeEventRow('Event Date', '', '19001'), MidasFunctions.RDEDR)).toBeTrue();
+    });
+
+    it('should NOT lock an "Event Date" formatting row (no DB binding)', () => {
+      expect(service.eventDateNameLockForRDE(makeEventRow('Event Date', ''), MidasFunctions.RDEDR)).toBeFalse();
+    });
+
+    it('should NOT lock a DB row with a different name', () => {
+      expect(service.eventDateNameLockForRDE(makeEventRow('Event Time', 'loc'), MidasFunctions.RDEDR)).toBeFalse();
+    });
+
+    it('should return false for a null row', () => {
+      expect(service.eventDateNameLockForRDE(null, MidasFunctions.RDEDR)).toBeFalse();
+    });
   });
 
   // ─── setCategoricalMenuItems ──────────────────────────────────────────────
 
   describe('setCategoricalMenuItems', () => {
     it('should return 2 items', () => {
-      const form = new FormGroup({ HiValue: new FormControl('10'), CodedValue: new FormControl('5') });
+      const form = new FormGroup({ LowValue: new FormControl('1'), CodedValue: new FormControl('5') });
       expect(service.setCategoricalMenuItems(form).length).toBe(2);
     });
-    it('CloneRow disabled is false when HiValue and CodedValue are both truthy', () => {
-      const form = new FormGroup({ HiValue: new FormControl('10'), CodedValue: new FormControl('5') });
+    it('CloneRow disabled is false when LowValue and CodedValue are both truthy', () => {
+      const form = new FormGroup({ LowValue: new FormControl('1'), CodedValue: new FormControl('5') });
       expect(service.setCategoricalMenuItems(form)[0].disabled).toBeFalse();
     });
-    it('CloneRow disabled is true when HiValue is empty', () => {
-      const form = new FormGroup({ HiValue: new FormControl(''), CodedValue: new FormControl('5') });
+    it('CloneRow disabled is false when HiValue is empty (High Value is optional)', () => {
+      const form = new FormGroup({
+        LowValue: new FormControl('1'),
+        HiValue: new FormControl(''),
+        CodedValue: new FormControl('5'),
+      });
+      expect(service.setCategoricalMenuItems(form)[0].disabled).toBeFalse();
+    });
+    it('CloneRow disabled is true when LowValue is empty', () => {
+      const form = new FormGroup({ LowValue: new FormControl(''), CodedValue: new FormControl('5') });
       expect(service.setCategoricalMenuItems(form)[0].disabled).toBeTrue();
     });
     it('CloneRow disabled is true when CodedValue is empty', () => {
-      const form = new FormGroup({ HiValue: new FormControl('10'), CodedValue: new FormControl('') });
+      const form = new FormGroup({ LowValue: new FormControl('1'), CodedValue: new FormControl('') });
       expect(service.setCategoricalMenuItems(form)[0].disabled).toBeTrue();
     });
     it('Delete row key is "Delete"', () => {
-      const form = new FormGroup({ HiValue: new FormControl(''), CodedValue: new FormControl('') });
+      const form = new FormGroup({ LowValue: new FormControl(''), CodedValue: new FormControl('') });
       expect(service.setCategoricalMenuItems(form)[1].key).toBe('Delete');
     });
   });
@@ -1290,6 +1586,200 @@ describe('FieldTabService', () => {
       // `CloneRow` was added alongside `Delete` (handled in `ComputedTabComponent`'s menu dispatch).
       expect(service.setComputedMenuItems().map((item) => item.key)).toEqual(['CloneRow', 'Delete']);
       expect(service.setComputedMenuItems().map((item) => item.text)).toEqual(['Duplicate row', 'Delete row']);
+    });
+  });
+
+  // ─── layout defaults (AB#1780344) ───────────────────────────────────────────
+
+  describe('layout defaults', () => {
+    const serverTable = {
+      LayoutDefaults: [
+        { FieldTypeName: 'TEXT', Height: 20, Width: '210' },
+        { FieldTypeName: 'NUMERIC', Height: 20, Width: '210' },
+        { FieldTypeName: 'TAB', Height: 150, Width: '210' },
+        { FieldTypeName: 'GRID', Height: 125 },
+        { FieldTypeName: 'SPACE', Height: 25, Width: '50' },
+        { FieldTypeName: 'COMMENTS', Height: 120, Width: '300' },
+        { FieldTypeName: 'LABEL', Height: 20, Width: '210' },
+      ],
+    };
+
+    function layoutRow(type: string, width = '', height = ''): FormGroup {
+      return new FormGroup({
+        ResponseValidation: new FormGroup({ Name: new FormControl(type) }),
+        FieldWidth: new FormControl(width),
+        FieldHeight: new FormControl(height),
+      });
+    }
+
+    beforeEach(() => {
+      mockFormDefinitionService.getUserFormDefnLayoutDefaults = jasmine
+        .createSpy('getUserFormDefnLayoutDefaults')
+        .and.returnValue(of(serverTable));
+    });
+
+    describe('loadLayoutDefaults', () => {
+      it('fetches the table only once', () => {
+        service.loadLayoutDefaults();
+        service.loadLayoutDefaults();
+        expect(mockFormDefinitionService.getUserFormDefnLayoutDefaults).toHaveBeenCalledTimes(1);
+      });
+
+      it('allows a retry after the request fails', () => {
+        mockFormDefinitionService.getUserFormDefnLayoutDefaults.and.returnValue(throwError(() => new Error('x')));
+        service.loadLayoutDefaults();
+        mockFormDefinitionService.getUserFormDefnLayoutDefaults.and.returnValue(of(serverTable));
+        service.loadLayoutDefaults();
+        expect(mockFormDefinitionService.getUserFormDefnLayoutDefaults).toHaveBeenCalledTimes(2);
+        expect(service.layoutDefaultFor('TEXT')?.FieldWidth).toBe('210');
+      });
+
+      it('copes with an empty response (falls back to the client table)', () => {
+        mockFormDefinitionService.getUserFormDefnLayoutDefaults.and.returnValue(of(null));
+        service.loadLayoutDefaults();
+        expect(service.layoutDefaultFor('TEXT')).toEqual({ FieldWidth: '210', FieldHeight: '' });
+      });
+
+      it('falls back to the client table when the request fails', () => {
+        mockFormDefinitionService.getUserFormDefnLayoutDefaults.and.returnValue(throwError(() => new Error('404')));
+        service.loadLayoutDefaults();
+        expect(service.layoutDefaultFor('DATE')).toEqual({ FieldWidth: '100', FieldHeight: '' });
+      });
+    });
+
+    describe('layoutDefaultFor', () => {
+      describe('before the server table loads (ResponseTypeLayoutDefaults fallback)', () => {
+        const expected: Record<string, { FieldWidth: string; FieldHeight: string }> = {
+          CHECKBOX: { FieldWidth: '50', FieldHeight: '' },
+          CATEGORICAL: { FieldWidth: '210', FieldHeight: '' },
+          'COMBINED DATE/TIME': { FieldWidth: '180', FieldHeight: '' },
+          COMMENTS: { FieldWidth: '300', FieldHeight: '120' },
+          COMPUTED: { FieldWidth: '210', FieldHeight: '' },
+          DATE: { FieldWidth: '100', FieldHeight: '' },
+          'DROP DOWN SINGLE SELECT': { FieldWidth: '210', FieldHeight: '' },
+          'ELAPSED DAYS': { FieldWidth: '90', FieldHeight: '' },
+          'ELAPSED TIME': { FieldWidth: '90', FieldHeight: '' },
+          'ELAPSED COMBINED DAYS/TIME': { FieldWidth: '210', FieldHeight: '' },
+          GRID: { FieldWidth: '', FieldHeight: '125' },
+          GROUP: { FieldWidth: '210', FieldHeight: '' },
+          NUMERIC: { FieldWidth: '210', FieldHeight: '' },
+          'RADIO GROUP': { FieldWidth: '210', FieldHeight: '' },
+          'SELECT MULTIPLE': { FieldWidth: '210', FieldHeight: '75' },
+          'SELECT SINGLE': { FieldWidth: '210', FieldHeight: '' },
+          SPACE: { FieldWidth: '50', FieldHeight: '25' },
+          TAB: { FieldWidth: '', FieldHeight: '150' },
+          TEXT: { FieldWidth: '210', FieldHeight: '' },
+          TIME: { FieldWidth: '70', FieldHeight: '' },
+          'WORD PROCESSING': { FieldWidth: '210', FieldHeight: '60' },
+          'YES/NO': { FieldWidth: '95', FieldHeight: '' },
+          'YES/NO/BLANK': { FieldWidth: '230', FieldHeight: '' },
+          'YES/NO/NA/BLANK': { FieldWidth: '230', FieldHeight: '' },
+          'YES/NO/UNKNOWN': { FieldWidth: '175', FieldHeight: '' },
+          'YES/NO/UNKNOWN/BLANK': { FieldWidth: '230', FieldHeight: '' },
+        };
+
+        Object.entries(expected).forEach(([type, sizes]) => {
+          it(`${type} -> width '${sizes.FieldWidth}', height '${sizes.FieldHeight}'`, () => {
+            expect(service.layoutDefaultFor(type)).toEqual(sizes);
+          });
+        });
+
+        it('has no default for HTML CODE / IMAGE / LABEL / LINE (no sizes apply)', () => {
+          ['HTML CODE', 'IMAGE', 'LABEL', 'LINE'].forEach((type) => expect(service.layoutDefaultFor(type)).toBeUndefined());
+        });
+      });
+
+      it('prefers the server table over the client fallback once loaded', () => {
+        mockFormDefinitionService.getUserFormDefnLayoutDefaults.and.returnValue(
+          of({ LayoutDefaults: [{ FieldTypeName: 'TEXT', Height: 20, Width: '150' }] })
+        );
+        service.loadLayoutDefaults();
+        expect(service.layoutDefaultFor('TEXT')?.FieldWidth).toBe('150');
+      });
+
+      describe('after load', () => {
+        beforeEach(() => service.loadLayoutDefaults());
+
+        it('returns the server width, and no height for a type that takes none', () => {
+          expect(service.layoutDefaultFor('TEXT')).toEqual({ FieldWidth: '210', FieldHeight: '' });
+        });
+
+        it('matches the response type case-insensitively', () => {
+          expect(service.layoutDefaultFor('numeric')).toEqual({ FieldWidth: '210', FieldHeight: '' });
+        });
+
+        it('TAB takes a height and no width (legacy msExcludeFieldWidth)', () => {
+          expect(service.layoutDefaultFor('TAB')).toEqual({ FieldWidth: '', FieldHeight: '150' });
+        });
+
+        it('GRID keeps a blank width (null = sum of the column widths)', () => {
+          expect(service.layoutDefaultFor('GRID')).toEqual({ FieldWidth: '', FieldHeight: '125' });
+        });
+
+        it('SPACE and COMMENTS take both sizes', () => {
+          expect(service.layoutDefaultFor('SPACE')).toEqual({ FieldWidth: '50', FieldHeight: '25' });
+          expect(service.layoutDefaultFor('COMMENTS')).toEqual({ FieldWidth: '300', FieldHeight: '120' });
+        });
+
+        it('LABEL takes neither size', () => {
+          expect(service.layoutDefaultFor('LABEL')).toEqual({ FieldWidth: '', FieldHeight: '' });
+        });
+
+        it('returns undefined for a type missing from the table, or no type', () => {
+          expect(service.layoutDefaultFor('UNKNOWN')).toBeUndefined();
+          expect(service.layoutDefaultFor(undefined as never)).toBeUndefined();
+        });
+      });
+    });
+
+    describe('restoreBlankLayoutSize', () => {
+      beforeEach(() => {
+        spyOn(service, 'validateTabOnChange');
+        service.loadLayoutDefaults();
+      });
+
+      it('puts the type default back into a blank Field Width and revalidates', () => {
+        const row = layoutRow('TEXT');
+        service.restoreBlankLayoutSize(row, 'FieldWidth');
+        expect(row.get('FieldWidth')?.value).toBe('210');
+        expect(service.validateTabOnChange).toHaveBeenCalledWith(row);
+      });
+
+      it('puts the type default back into a blank Field Height', () => {
+        const row = layoutRow('TAB');
+        service.restoreBlankLayoutSize(row, 'FieldHeight');
+        expect(row.get('FieldHeight')?.value).toBe('150');
+      });
+
+      it('treats a whitespace-only value as blank', () => {
+        const row = layoutRow('NUMERIC', '   ');
+        service.restoreBlankLayoutSize(row, 'FieldWidth');
+        expect(row.get('FieldWidth')?.value).toBe('210');
+      });
+
+      it('leaves a value the user typed alone', () => {
+        const row = layoutRow('TEXT', '99');
+        service.restoreBlankLayoutSize(row, 'FieldWidth');
+        expect(row.get('FieldWidth')?.value).toBe('99');
+        expect(service.validateTabOnChange).not.toHaveBeenCalled();
+      });
+
+      it('leaves a GRID width blank (no width default)', () => {
+        const row = layoutRow('GRID');
+        service.restoreBlankLayoutSize(row, 'FieldWidth');
+        expect(row.get('FieldWidth')?.value).toBe('');
+        expect(service.validateTabOnChange).not.toHaveBeenCalled();
+      });
+
+      it('does nothing for a type with no default', () => {
+        const row = layoutRow('UNKNOWN');
+        service.restoreBlankLayoutSize(row, 'FieldWidth');
+        expect(row.get('FieldWidth')?.value).toBe('');
+      });
+
+      it('does nothing without a row', () => {
+        expect(() => service.restoreBlankLayoutSize(null as never, 'FieldWidth')).not.toThrow();
+      });
     });
   });
 });

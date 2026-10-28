@@ -17,23 +17,53 @@ import {
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, UntypedFormControl } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
-import { BaseField, DictTerm, ReportChosenPatient, StdReport } from 'projects/cm-midas-api';
+import {
+  BaseField,
+  BaseFieldTypes,
+  BaseFormField,
+  DictTerm,
+  FocusDefnType,
+  FocusStdRpt,
+  FocusStdRptType,
+  MidasFunctions,
+  ReportChosenPatient,
+  SchedReportParams,
+  StdReport,
+} from 'projects/cm-midas-api';
+import {
+  FOCUS_FIELD_ID,
+  FocusFieldSet,
+  FocusOptionsInput,
+  FocusReportOptionsService,
+} from 'src/cm-reporting/focus-report-options/focus-report-options.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+
+type OrGroupUnit = { fieldId: string; fieldType: string }[];
+
+interface OrGroupInfo {
+  units: OrGroupUnit[];
+}
 
 export interface StandardReportCompilePayload {
   stdReport: StdReport;
   reportName: string;
   userReportName: string;
   output: 'gen' | 'pdf' | string;
+  /** FOCUS SUMMARY (FRR) only — the bespoke focus payload the Crystal viewer sends to
+   *  FocusStdRptGet instead of building a formula from stdReport.Fields. */
+  focusStdRpt?: FocusStdRpt;
 }
 
 export interface StandardReportTabState {
@@ -51,6 +81,7 @@ export interface StandardReportTabState {
   scheduleSidebarOpen: boolean;
   scheduleReportDefinition: StdReport | null;
   scheduleComponentState: ScheduleReportState | null;
+  orGroupMembers?: [string, OrGroupInfo][];
 }
 
 @Component({
@@ -70,6 +101,9 @@ export class StandardReportTabComponent implements OnInit {
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
   private customValidators = inject(CMValidators);
+  private focusOptionsService = inject(FocusReportOptionsService);
+  private formDefinitionService = inject(FormDefinitionService);
+  private toastService = inject(ToastNotificationService);
 
   readonly userOid = this.authService.getUser()?.OID ?? 0;
 
@@ -87,6 +121,13 @@ export class StandardReportTabComponent implements OnInit {
    *  call. Used to rebuild the compile payload with user-entered field values. */
   private rawStdReport: StdReport | null = null;
 
+  /** FOCUS SUMMARY (FRR): the criteria panel is generated from the selected focus definition, not
+   *  from StdReport.Fields — legacy opens the bespoke FocusRptOptions dialog and never loads
+   *  fields (StdReports.vb:2332). Both null for every other report. */
+  private focusInput: FocusOptionsInput | null = null;
+  private focusSet: FocusFieldSet | null = null;
+  private focusWatch: Subscription | null = null;
+
   standardReportList = signal<ISymplDropdownOption[]>([]);
   selectedReport = signal<string | null>(null);
   reportType = signal<string | null>(null);
@@ -96,7 +137,9 @@ export class StandardReportTabComponent implements OnInit {
   private helpSubReportName = signal<string | null>(null);
   private formatHelpTopic(name: string): string {
     return name
-      .replace(/\s*([^a-zA-Z0-9\s])\s*/g, '$1')
+      .replace(/\s*\/\s*/g, '_or_')
+      .replace(/\s*&\s*/g, '_and_')
+      .replace(/\s*([^a-zA-Z0-9\s_])\s*/g, '$1')
       .replace(/\s+/g, '_');
   }
   /** Help topic for the current selection — read by parent to route help. */
@@ -109,6 +152,16 @@ export class StandardReportTabComponent implements OnInit {
   });
   selectionCriteriaFields = signal<ExtendedFormlyFieldConfig[]>([]);
   criteriaModel: Record<string, unknown> = {};
+  // Fields under a mandatory section-header Literal (e.g. "Diagnosis:") where none of the
+  // individual fields is itself Mandatory — legacy requires at least one *unit* filled in,
+  // where consecutive same-type fields (From/To, like a date range) form a single unit that
+  // must be filled together. Keyed by the header field's id. Populated in applyFields, read by
+  // validateMandatoryFields / isOrGroupEmpty.
+  private orGroupMembers = new Map<string, OrGroupInfo>();
+  private readonly OR_GROUP_MEMBER_TYPES = new Set(['TextSingle', 'TextMultiple', 'DateField', 'MonthField']);
+  // Subset of OR_GROUP_MEMBER_TYPES that pairs into a single From/To-style unit when two
+  // consecutive members share the same type — TextMultiple (e.g. "Is Like") never pairs.
+  private readonly OR_GROUP_PAIRABLE_TYPES = new Set(['TextSingle', 'DateField', 'MonthField']);
   isLoading = signal<boolean>(false);
   isLoadingDefinition = signal<boolean>(false);
   compileAttempted = signal<boolean>(false);
@@ -116,12 +169,28 @@ export class StandardReportTabComponent implements OnInit {
   formKey = signal<number>(0);
   showScheduleSidebar = signal<boolean>(false);
   scheduleReportDefinition = signal<StdReport | null>(null);
+  /** Crystal only — the SchedReportParams row the schedule request must carry. */
+  crystalSchedParams = signal<SchedReportParams | null>(null);
   scheduleRestoredState: ScheduleReportState | null = null;
   selectedReportName = computed(() => {
     const key = this.selectedReport();
     if (!key) return '';
     return this.standardReportList().find((r) => r.key === key)?.text ?? '';
   });
+
+  canScheduleReport = computed(() => {
+    const reportName = this.selectedReportName();
+    if (!reportName) return false;
+    // Report has sub-reports but none is picked yet — nothing to schedule.
+    if (this.subReportList().length > 0 && !this.selectedSubReport()) return false;
+    // Exclude specific reports that cannot be scheduled (from StdReports.vb line 2403, 3696)
+    const excludedReports = ['CORE JOB PROCESSING', 'CORE HARVEST FILE UTILITY', 'CORE MEASURE SUMMARY'];
+    if (excludedReports.includes(reportName)) return false;
+    // Exclude reports with "DEFINITION LIST" in name (wildcard match)
+    if (reportName.includes('DEFINITION LIST')) return false;
+    return true;
+  });
+
   private scheduleReportRef = viewChild<ScheduleReportComponent>('stdScheduleReport');
   private sidebarWasOpen = false;
   private savedComponentState: ScheduleReportState | null = null;
@@ -164,6 +233,26 @@ export class StandardReportTabComponent implements OnInit {
 
   criteriaForm: FormGroup = this.fb.group({ output: [null] });
 
+  // AB#1724262: sympl-dropdown's own callout never scrolls to the selected item when reopened —
+  // it always renders the full unfiltered list from the top (see sympl-dropdown.js: select()
+  // clears filterString but nothing scrolls .sympl-dropdown-item-selected into view). No shadow
+  // root on this component, so a plain light-DOM query works. Bound to (click) rather than the
+  // dropdown's symplFocus event because select() never blurs the input — on reopen without an
+  // intervening blur, native focus wouldn't refire, so symplFocus would silently miss the repro.
+  scrollSelectedIntoView(dropdownEl: HTMLElement): void {
+    setTimeout(() => {
+      const selected = dropdownEl.querySelector('.sympl-dropdown-item-selected');
+      if (selected) {
+        selected.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      // No selection (e.g. value was cleared) — the list keeps whatever scroll position it had
+      // from before, so without this it can reopen scrolled partway down with nothing selected.
+      const content = dropdownEl.querySelector('.sympl-callout__content');
+      if (content) content.scrollTop = 0;
+    });
+  }
+
   getDictFilter(dictionary: string): string | null {
     return this.dictFilterMap[dictionary]?.filter ?? null;
   }
@@ -193,11 +282,16 @@ export class StandardReportTabComponent implements OnInit {
     this.helpSubReportName.set(null);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
+    this.orGroupMembers.clear();
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
     this.rawStdReport = null;
     this.formKey.update((k) => k + 1);
     this.criteriaForm = this.fb.group({ output: [null] });
+    this.focusInput = null;
+    this.focusSet = null;
+    this.focusWatch?.unsubscribe();
+    this.focusWatch = null;
     this.emitStateChanged();
     this.loadSubStandardReports(key);
   }
@@ -209,9 +303,14 @@ export class StandardReportTabComponent implements OnInit {
     this.helpSubReportName.set(subName);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
+    this.orGroupMembers.clear();
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
     this.criteriaForm = this.fb.group({ output: [null] });
+    this.focusInput = null;
+    this.focusSet = null;
+    this.focusWatch?.unsubscribe();
+    this.focusWatch = null;
     this.emitStateChanged();
     const reportOid = this.selectedReport();
     if (reportOid) {
@@ -236,18 +335,32 @@ export class StandardReportTabComponent implements OnInit {
     this.helpSubReportName.set(null);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
+    this.orGroupMembers.clear();
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
     this.rawStdReport = null;
     this.formKey.update((k) => k + 1);
     this.criteriaForm = this.fb.group({ output: [null] });
+    this.focusInput = null;
+    this.focusSet = null;
+    this.focusWatch?.unsubscribe();
+    this.focusWatch = null;
     this.emitStateChanged();
   }
 
   onCompile(): void {
     this.compileAttempted.set(true);
+    this.autoFillBlankEncounterTypesFields();
     this.criteriaForm.markAllAsTouched();
-    if (!this.selectedReport() || !this.definitionLoaded()) return;
+    this.cdr.detectChanges();
+    if (this.focusSet) {
+      this.compileFocusReport();
+      return;
+    }
+    if (!this.selectedReport() || !this.definitionLoaded()) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
 
     const outputVal = this.criteriaForm.get('output')?.value as string | null;
     if (!outputVal) return;
@@ -255,10 +368,44 @@ export class StandardReportTabComponent implements OnInit {
     if (!this.validateMandatoryFields()) return;
     if (!this.validateDateFields()) return;
 
+    if (!this.validateEncounterTypesFields()) {
+      this.toastService.ErrorToast('Please fix all invalid fields');
+      return;
+    }
+
     const payload = this.buildCompilePayload(outputVal);
     console.log('StandardReportTabComponent: compile payload', payload);
     if (!payload) return;
     this.compile.emit(payload);
+  }
+
+  /** Returns false if any Encounter Types field fails its allowed-codes validation. */
+  private validateEncounterTypesFields(): boolean {
+    const group = this.criteriaForm;
+    for (const key of Object.keys(group.controls)) {
+      if (group.get(key)?.errors?.encounterTypes) return false;
+    }
+    return true;
+  }
+
+  /** Mirrors legacy StdReports.vb FetchEncTypesDefault: a blank Encounter Types field is
+   *  silently filled with the report's default allowed-codes list rather than blocking compile. */
+  private autoFillBlankEncounterTypesFields(): void {
+    const raw = this.rawStdReport;
+    if (!raw?.Fields) return;
+    for (const f of raw.Fields) {
+      if (f.ValidationCode !== 'Enc Types') continue;
+      this.autoFillEncounterTypesField(this.fkey(String(f.FieldID)), f.Values?.[0]?.Name?.trim());
+    }
+  }
+
+  /** Fills a single Encounter Types control with the default codes if it is left blank on blur. */
+  private autoFillEncounterTypesField(key: string, defaultValue: string): void {
+    const ctrl = this.criteriaForm.get(key);
+    if (ctrl && !ctrl.value?.toString().trim() && defaultValue) {
+      ctrl.setValue(defaultValue);
+      ctrl.updateValueAndValidity();
+    }
   }
 
   private hasDictTermValue(term: DictTerm): boolean {
@@ -268,10 +415,158 @@ export class StandardReportTabComponent implements OnInit {
   private validateMandatoryFields(): boolean {
     const raw = this.rawStdReport;
     if (!raw?.Fields) return true;
-    for (const f of raw.Fields) {
+    for (let i = 0; i < raw.Fields.length; i++) {
+      const f = raw.Fields[i];
+      // A "Begin/End" Literal (e.g. "File Numbers: Begin End") carries the mandatory flag,
+      // but the actual value lives on the TextSingle pair that follows it — the Literal
+      // itself never has a form control. See parseBeginEndLiteral / toFormlyField('TextSingle').
+      const label = f.Label ?? '';
+      const lower = label.toLowerCase();
+      const isBeginEndLiteral =
+        (f.FieldType as string) === 'Literal' && lower.includes('begin') && lower.includes('end');
+      if (isBeginEndLiteral) {
+        const beginField = raw.Fields[i + 1];
+        const endField = raw.Fields[i + 2];
+        // Only treat as Begin/End pair if followed by two TextSingle fields; otherwise treat as regular Literal
+        const hasProperPair =
+          beginField &&
+          (beginField.FieldType as string) === 'TextSingle' &&
+          endField &&
+          (endField.FieldType as string) === 'TextSingle';
+        if (hasProperPair) {
+          // `continue` still runs the loop's own i++, so add 2 (not 3) to land past endField.
+          if (!f.Mandatory) {
+            i += 2;
+            continue;
+          }
+          if (this.collectFieldValues(beginField).length === 0 || this.collectFieldValues(endField).length === 0) {
+            return false;
+          }
+          i += 2;
+          continue;
+        }
+        // Not a proper Begin/End pair — treat as regular Literal (skip it)
+        continue;
+      }
       if (!f.Mandatory) continue;
       if ((f.FieldType as string) === 'Literal') continue;
       if (this.collectFieldValues(f).length === 0) return false;
+    }
+    for (const [groupKey] of this.orGroupMembers) {
+      if (this.isOrGroupEmpty(groupKey)) return false;
+    }
+    return true;
+  }
+
+  /** True when no unit in the given OR-group (see orGroupMembers) is fully filled — a unit is
+   *  either a single field or a paired From/To-style range, and either counts on its own. */
+  private isOrGroupEmpty(groupKey: string): boolean {
+    const group = this.orGroupMembers.get(groupKey);
+    if (!group) return false;
+    return !group.units.some((unit) => this.isUnitFilled(unit));
+  }
+
+  private isUnitFilled(unit: OrGroupUnit): boolean {
+    return unit.every((m) => !this.isFieldValueEmpty(this.fkey(m.fieldId), m.fieldType));
+  }
+
+  /** Star visibility for one OR-group member: stays on a field's own unit (even once that unit
+   *  is fully filled) and only drops once some *other* unit in the group is satisfied — so
+   *  filling From/To keeps the star on From/To and clears it from Is-Like, and vice versa. */
+  private shouldShowOrGroupStar(groupKey: string, fieldId: string): boolean {
+    const group = this.orGroupMembers.get(groupKey);
+    if (!group) return false;
+    const ownUnit = group.units.find((unit) => unit.some((m) => m.fieldId === fieldId));
+    const otherUnitSatisfied = group.units.some((unit) => unit !== ownUnit && this.isUnitFilled(unit));
+    return !otherUnitSatisfied;
+  }
+
+  /** A mandatory plain-Literal section header (not a Begin/End title, which is always forced
+   *  non-mandatory — see the Begin/End preprocessing above) means "at least one of the units
+   *  below is required," not "every field is required." Collects the run of input fields
+   *  following such a header, stopping at the first lookup/select/checkbox field or the next
+   *  section header, and pairs consecutive same-type fields (e.g. From/To) into one unit that
+   *  must be filled together — mirrors the date-range pairing used for row layout. */
+  private detectOrGroups(fields: SubReportField[]): { headerId: string; units: OrGroupUnit[] }[] {
+    const groups: { headerId: string; units: OrGroupUnit[] }[] = [];
+    for (let i = 0; i < fields.length; i++) {
+      const header = fields[i];
+      if (header.fieldType !== 'Literal' || !header.mandatory) continue;
+      const units: OrGroupUnit[] = [];
+      let j = i + 1;
+      while (j < fields.length) {
+        const f = fields[j];
+        if (f.fieldType === 'Literal') {
+          if (f.mandatory) break;
+          j++;
+          continue;
+        }
+        if (!this.OR_GROUP_MEMBER_TYPES.has(f.fieldType)) break;
+        const lastUnit = units[units.length - 1];
+        const pairsWithPrev =
+          lastUnit?.length === 1 &&
+          this.OR_GROUP_PAIRABLE_TYPES.has(f.fieldType) &&
+          lastUnit[0].fieldType === f.fieldType;
+        if (pairsWithPrev) {
+          lastUnit.push({ fieldId: f.fieldId, fieldType: f.fieldType });
+        } else {
+          units.push([{ fieldId: f.fieldId, fieldType: f.fieldType }]);
+        }
+        j++;
+      }
+      if (units.length > 0) {
+        groups.push({ headerId: header.fieldId, units });
+      }
+    }
+    return groups;
+  }
+
+  /** Returns expressions that red-border a field's wrapper once compile was attempted and its
+   *  whole OR-group (see detectOrGroups) is still empty. */
+  private orGroupErrorClassExpressions(groupKey: string, baseClass: string): FormlyFieldConfig['expressions'] {
+    const holder = { colClass: baseClass };
+    const expressions: FormlyFieldConfig['expressions'] & { _colHolder?: { colClass: string } } = {
+      className: () =>
+        `${holder.colClass}${this.compileAttempted() && this.isOrGroupEmpty(groupKey) ? ' is-invalid' : ''}`,
+    };
+    expressions._colHolder = holder;
+    return expressions;
+  }
+
+  /** Per-field 'Required' message for an OR-group member — visible under the same condition as
+   *  its star (see orGroupLabelTemplate): no unit in the group is fully filled yet. */
+  private orGroupErrorTemplate(groupKey: string): ExtendedFormlyFieldConfig {
+    return {
+      template: '<div class="invalid-feedback d-block">Required</div>',
+      hide: true,
+      expressions: {
+        hide: () => !this.compileAttempted() || !this.isOrGroupEmpty(groupKey),
+      },
+    } as ExtendedFormlyFieldConfig;
+  }
+
+  /** Label for an OR-group member with a live star — stays on a field's own unit (From/To, or
+   *  Is-Like) even once that unit is filled, and only clears once some *other* unit in the
+   *  group is satisfied (see shouldShowOrGroupStar). Unlike labelTemplate's star, this reacts
+   *  on every value change, not just after compile is attempted. */
+  private orGroupLabelTemplate(label: string, groupKey: string, fieldId: string): ExtendedFormlyFieldConfig {
+    const render = () =>
+      `<label class="form-label mb-1">${label}${
+        this.shouldShowOrGroupStar(groupKey, fieldId) ? ' <span class="text-danger">*</span>' : ''
+      }</label>`;
+    return {
+      template: render(),
+      expressions: { template: () => render() },
+    } as ExtendedFormlyFieldConfig;
+  }
+
+  /** Returns false if any SelectMultipleFromLookup field has duplicate selected entries. */
+  private validateNoDuplicateEntries(): boolean {
+    const raw = this.rawStdReport;
+    if (!raw?.Fields) return true;
+    for (const f of raw.Fields) {
+      if ((f.FieldType as string) !== 'SelectMultipleFromLookup') continue;
+      if (this.hasDuplicateEntries(this.fkey(String(f.FieldID)))) return false;
     }
     return true;
   }
@@ -370,6 +665,25 @@ export class StandardReportTabComponent implements OnInit {
         .filter((candidate): candidate is DictTerm => candidate !== null && this.hasDictTermValue(candidate));
     }
 
+    // ng-select's SelectSingleFromList control stores the whole option ({ label, value }),
+    // not a DictTerm — map its selected `value` into the Name slot before validating.
+    if (
+      (field.FieldType as string) === 'SelectSingleFromList' &&
+      typeof value === 'object' &&
+      value !== null &&
+      'value' in value
+    ) {
+      const opt = value as { value?: unknown; label?: unknown };
+      const optValue = opt.value != null ? String(opt.value).trim() : '';
+      return optValue ? [{ OID: 0, Name: optValue, Code: '' }] : [];
+    }
+
+    // CheckBox control stores a boolean — the M engine expects the legacy "Y" sentinel,
+    // matching the defaultValue === 'Y' convention used when building the field.
+    if ((field.FieldType as string) === 'CheckBox') {
+      return value === true ? [{ OID: 0, Name: 'Y', Code: '' }] : [];
+    }
+
     const singleTerm = this.toDictTerm(value);
 
     return this.hasDictTermValue(singleTerm) ? [singleTerm] : [];
@@ -413,8 +727,134 @@ export class StandardReportTabComponent implements OnInit {
     return { OID: 0, Name: s, Code: '' };
   }
 
+  /** True when the selected standard report renders through Crystal. M pads ReportType, so trim. */
+  private isCrystal(): boolean {
+    return (this.reportType() ?? '').trim() === 'Crystal';
+  }
+
+  /**
+   *  Builds the SchedReportParams row the Crystal schedule endpoint expects, from the raw
+   */
+  private buildCrystalSchedParams(std: StdReport): SchedReportParams {
+    const answers: BaseFormField[] = [];
+    (std.Fields ?? []).forEach((field, i) => {
+      answers.push({
+        FieldID: 1,
+        FieldOID: i,
+        // The legacy FieldsGet payload always emits a FieldType ordinal, not the string name.
+        FieldType: this.fieldTypeOrdinal(field.FieldType),
+        Label: field.Label ?? '',
+        NewLine: field.NewLine ?? false,
+        SQLColumn: field.SQLColumn ?? '',
+        SQLTableOrView: field.SQLTableOrView ?? '',
+        // The legacy FieldsGet payload always emits a boolean, not null.
+        DatesRelative: field.DatesRelative ?? false,
+        Monthly: field.Monthly ?? false,
+        Values: field.Values ?? [],
+        SelectItems: field.SelectItems ?? [],
+      });
+    });
+
+    // FieldID 4 — one row per CrystalReportName (StdReports.vb:2089-2095). The reader dispatches on Label alone into mReport.CrystalReportNames, and the .rpt is read from
+    // FocusStdRpt.CrystalReportName (RunningSchedReport.vb:189-192). The schedule endpoint
+    // ignores any FieldID 4 rows when a FocusStdRpt is present, so FRR needs no FieldID 4 row.
+    (std.CrystalReportNames ?? []).forEach((rpt, i) => {
+      answers.push({
+        FieldID: 4,
+        FieldOID: i,
+        Label: 'CrystalReportName',
+        Values: [{ OID: 0, Name: rpt.CrystalReportName ?? '' }],
+      });
+    });
+
+    // FieldID 7 — legacy forces the device to File at schedule time (StdReports.vb:3392),
+    // whatever was picked for a live compile.
+    answers.push({
+      FieldID: 7,
+      FieldOID: answers.length,
+      Label: 'OutputDevice',
+      Values: [{ OID: 0, Name: 'File' }],
+    });
+
+    // FieldID 2 — the FocusStdRpt row, if present. The reader dispatches on Label alone into
+    const focus = std.FocusStdRpt;
+    if (focus) {
+      const row = (Label: string, Values: DictTerm[], extra: Partial<BaseFormField> = {}): void => {
+        answers.push({ FieldID: 2, FieldOID: answers.length, Label, SQLTableOrView: 'FocusStdRpt', Values, ...extra });
+      };
+      const text = (label: string, value: string | undefined): void => {
+        if (value) row(label, [{ OID: 0, Name: value }]);
+      };
+      // Booleans are written only when true, exactly as legacy does (`If Not x = Nothing`); the
+      // reader leaves the property False when the row is absent.
+      const flag = (label: string, value: boolean | undefined): void => {
+        if (value) row(label, [{ OID: 1, Name: '1' }]);
+      };
+      // Enums travel as the VB ordinal in Values(0).OID — the reader CTypes it back
+      // (RunningSchedReport.vb:477/481). Declaration order matches the generated const objects.
+      const ordinal = (e: object, v: unknown): number => Object.keys(e).indexOf(String(v));
+
+      text('CrystalReportName', focus.CrystalReportName);
+      row('FocusType', [{ OID: ordinal(FocusDefnType, focus.FocusType), Name: String(focus.FocusType ?? '') }]);
+      row('ReportType', [{ OID: ordinal(FocusStdRptType, focus.ReportType), Name: String(focus.ReportType ?? '') }]);
+      if (focus.Focus?.OID) row('Focus', [{ OID: focus.Focus.OID, Name: focus.Focus.Name ?? '' }]);
+      // Array rows only when non-empty: the reader ReDims to Values.Length - 1, so an empty row
+      // would ReDim(-1) and abort the whole read (RunningSchedReport.vb:362).
+      if (focus.Facilities?.length) row('Facilities', focus.Facilities);
+      const dateRow: Partial<BaseFormField> = {
+        FieldType: this.fieldTypeOrdinal(BaseFieldTypes.DateField),
+        // ponytail: absolute dates, same ceiling as the FieldID 1 rows above — M would roll these
+        // per occurrence if DatesRelative were set (mmSchedReport.MAC:241).
+        DatesRelative: false,
+        Monthly: false,
+      };
+      if (focus.FocusStartDate) row('FocusStartDate', [{ OID: 0, Name: focus.FocusStartDate }], dateRow);
+      if (focus.FocusEndDate) row('FocusEndDate', [{ OID: 0, Name: focus.FocusEndDate }], dateRow);
+      text('EncounterTypes', focus.EncounterTypes);
+      flag('CompletedOnly', focus.CompletedOnly);
+      flag('IncludeDeacTerms', focus.IncludeDeacTerms);
+      text('PrimarySummaryBy', focus.PrimarySummaryBy);
+      text('PrimaryLocToStore', focus.PrimaryLocToStore);
+      text('SecondarySummaryBy', focus.SecondarySummaryBy);
+      text('SecondaryLocToStore', focus.SecondaryLocToStore);
+      if (focus.UserOID) row('UserOID', [{ OID: focus.UserOID, Name: 'UserOID' }]);
+    }
+    return {
+      // M overwrites the recurrence's report name with this one (mmRecurrencePattern.MAC:105).
+      ReportName: std.Name ?? '',
+      Code: std.Code ?? '',
+      OID: std.OID ?? 0,
+      ProductAccess: std.ProductAccess?.toString() ?? '',
+      ReportType: 'Crystal',
+      ReportSQLType: std.ReportSQLType ?? '',
+      SubOID: std.SubOID ?? 0,
+      SessionID: this.authService.getSessionId(),
+      UserOID: this.authService.getUser()?.OID ?? 0,
+      PatientOID: 0,
+      EncounterOID: 0,
+      EpisodeOID: 0,
+      // Not 'GRPT' — that switch picks the user-report render path (RunningSchedReport.vb:149).
+      // 'SR' is what the interactive standard Crystal compile already sends.
+      FuncCode: 'SR' as MidasFunctions,
+      Answers: answers,
+    };
+  }
+
+  /** BaseFieldTypes name -> its VB enum ordinal (Categorical = 0, declaration order). */
+  private fieldTypeOrdinal(type: BaseFieldTypes | undefined): number {
+    // indexOf's -1 for an unknown type is deliberate: it must not silently become Categorical.
+    return Object.keys(BaseFieldTypes).indexOf(String(type));
+  }
+
   onSchedule(): void {
+    // FOCUS SUMMARY (FRR) answers the bespoke focus panel, not StdReport.Fields, so it needs its
+    // own validation and its own params shape (FieldID 2 rows).
+    if (this.focusSet) {
+      this.scheduleFocusReport();
+      return;
+    }
     this.compileAttempted.set(true);
+    this.autoFillBlankEncounterTypesFields();
     this.criteriaForm.markAllAsTouched();
     if (!this.selectedReport() || !this.definitionLoaded()) return;
 
@@ -424,10 +864,62 @@ export class StandardReportTabComponent implements OnInit {
     if (!this.validateMandatoryFields()) return;
     if (!this.validateDateFields()) return;
 
+    if (!this.validateEncounterTypesFields()) {
+      this.toastService.ErrorToast('Please fix all invalid fields');
+      return;
+    }
+
     const payload = this.buildCompilePayload(outputVal);
     if (!payload) return;
 
-    this.scheduleReportDefinition.set(payload.stdReport);
+    this.openScheduleSidebarFor(payload.stdReport);
+  }
+
+  /**
+   * Schedule path for FOCUS SUMMARY (FRR) — the panel validation of compileFocusReport, but the
+   * report definition carries the FocusStdRpt (and legacy's Name = the .rpt, StdReports.vb:2332)
+   * so buildCrystalSchedParams emits the FieldID 2 rows the service reads back.
+   */
+  private scheduleFocusReport(): void {
+    const focusInput = this.focusInput;
+    const set = this.focusSet;
+    const raw = this.rawStdReport;
+    if (!focusInput || !set || !raw) return;
+    this.compileAttempted.set(true);
+    this.criteriaForm.markAllAsTouched();
+    this.cdr.detectChanges();
+    if (this.focusOptionsService.firstMissingMandatory(this.criteriaForm, set)) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
+    if (!this.validateEncounterTypesFields()) {
+      this.toastService.ErrorToast('Please fix all invalid fields');
+      return;
+    }
+    const focusStdRpt = this.focusOptionsService.buildPayload(this.criteriaForm, set, focusInput);
+    if (!focusStdRpt.CrystalReportName) {
+      this.toastService.ErrorToast('This focus report type is not supported yet');
+      return;
+    }
+    if (!focusStdRpt.Focus?.OID) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
+    if (focusStdRpt.UserFields?.some((uf) => uf.Values?.length)) {
+      this.toastService.ErrorToast('Remove the user field criteria to schedule this report, or compile it now.');
+      return;
+    }
+    this.openScheduleSidebarFor({
+      ...raw,
+      Name: focusStdRpt.CrystalReportName,
+      OutputDevice: 'File',
+      FocusStdRpt: focusStdRpt,
+    });
+  }
+
+  private openScheduleSidebarFor(std: StdReport): void {
+    this.scheduleReportDefinition.set(std);
+    this.crystalSchedParams.set(this.isCrystal() ? this.buildCrystalSchedParams(std) : null);
     this.showScheduleSidebar.set(true);
     document.body.classList.add('timeline-sidebar-open');
     this.sidebarService.setScheduleSidebarStatus(true);
@@ -439,6 +931,7 @@ export class StandardReportTabComponent implements OnInit {
   closeScheduleSidebar(): void {
     this.showScheduleSidebar.set(false);
     this.scheduleReportDefinition.set(null);
+    this.crystalSchedParams.set(null);
     this.scheduleRestoredState = null;
     this.savedComponentState = null;
     document.body.classList.remove('timeline-sidebar-open');
@@ -482,6 +975,7 @@ export class StandardReportTabComponent implements OnInit {
       scheduleSidebarOpen: this.showScheduleSidebar(),
       scheduleReportDefinition: this.scheduleReportDefinition(),
       scheduleComponentState: this.scheduleReportRef()?.getStateForStorage() ?? this.savedComponentState,
+      orGroupMembers: Array.from(this.orGroupMembers.entries()),
     };
   }
 
@@ -497,6 +991,7 @@ export class StandardReportTabComponent implements OnInit {
     this.criteriaModel = { ...state.criteriaModel };
     this.selectionCriteriaFields.set(state.selectionCriteriaFields);
     this.rawStdReport = state.rawStdReport ?? null;
+    this.orGroupMembers = new Map(state.orGroupMembers ?? []);
     this.definitionLoaded.set(state.definitionLoaded);
     this.formKey.update(k => k + 1);
 
@@ -507,6 +1002,9 @@ export class StandardReportTabComponent implements OnInit {
 
     if (state.scheduleSidebarOpen) {
       this.scheduleReportDefinition.set(state.scheduleReportDefinition);
+      // Rebuilt rather than persisted — it is derived purely from the stored definition.
+      const def = state.scheduleReportDefinition;
+      this.crystalSchedParams.set(def && this.isCrystal() ? this.buildCrystalSchedParams(def) : null);
       this.scheduleRestoredState = state.scheduleComponentState ?? null;
       this.showScheduleSidebar.set(true);
       document.body.classList.add('timeline-sidebar-open');
@@ -762,8 +1260,16 @@ export class StandardReportTabComponent implements OnInit {
       return !value;
     }
     if (fieldType === 'TextMultiple') {
+      // cm-multitext (see formly-multitext.component.ts) stores rows as { value: string }
+      // objects, not plain strings — check both shapes.
       if (Array.isArray(value)) {
-        return value.filter((v: unknown) => typeof v === 'string' && v.trim()).length === 0;
+        return (
+          value.filter((v: unknown) => {
+            if (typeof v === 'string') return v.trim().length > 0;
+            if (v && typeof v === 'object') return !!String((v as { value?: unknown }).value ?? '').trim();
+            return false;
+          }).length === 0
+        );
       }
       return true;
     }
@@ -780,6 +1286,63 @@ export class StandardReportTabComponent implements OnInit {
     } as ExtendedFormlyFieldConfig;
   }
 
+  /** Returns expressions that append 'is-invalid' to the outer fieldGroup wrapper once the
+   *  Encounter Types field has been touched and fails the report's allowed-codes list (or is empty). */
+  private encounterTypesErrorClassExpressions(key: string, baseClass: string): FormlyFieldConfig['expressions'] {
+    const holder = { colClass: baseClass };
+    const expressions: FormlyFieldConfig['expressions'] & { _colHolder?: { colClass: string } } = {
+      className: () => `${holder.colClass}${this.isEncounterTypesInvalid(key) ? ' is-invalid' : ''}`,
+    };
+    expressions._colHolder = holder;
+    return expressions;
+  }
+
+  private isEncounterTypesInvalid(key: string): boolean {
+    const ctrl = this.criteriaForm.get(key);
+    if (!ctrl) return false;
+    return (ctrl.dirty || ctrl.touched || this.compileAttempted()) && ctrl.hasError('encounterTypes');
+  }
+
+  private encounterTypesErrorTemplate(key: string): ExtendedFormlyFieldConfig {
+    return {
+      template: '',
+      hide: true,
+      expressions: {
+        hide: () => !this.isEncounterTypesInvalid(key),
+        template: () => {
+          const message = (this.criteriaForm.get(key)?.errors?.encounterTypes as { message?: string })?.message ?? '';
+          return `<div class="invalid-feedback d-block mt-n2">${message}</div>`;
+        },
+      },
+    } as ExtendedFormlyFieldConfig;
+  }
+
+  private duplicateErrorTemplate(key: string): ExtendedFormlyFieldConfig {
+    return {
+      template: '<div class="invalid-feedback d-block">Duplicate entries found</div>',
+      hide: true,
+      expressions: {
+        hide: () => !this.hasDuplicateEntries(key),
+      },
+    } as ExtendedFormlyFieldConfig;
+  }
+
+  /** cm-dictionarymultr swaps in its own FormArray directly on the parent form,
+   *  bypassing formly's control-level validator registration — so duplicate
+   *  detection has to read the live array value instead of control.hasError(). */
+  private hasDuplicateEntries(key: string): boolean {
+    const value = this.criteriaForm.get(key)?.value;
+    if (!Array.isArray(value)) return false;
+    const seen = new Set<number>();
+    for (const row of value) {
+      const oid = Number((row as { Name?: { OID?: unknown } })?.Name?.OID ?? 0);
+      if (!oid) continue;
+      if (seen.has(oid)) return true;
+      seen.add(oid);
+    }
+    return false;
+  }
+
   private toFormlyField(field: SubReportField): ExtendedFormlyFieldConfig {
     const key = this.fkey(field.fieldId);
     const label = field.label?.replace(/:\s*$/, '') ?? '';
@@ -791,13 +1354,26 @@ export class StandardReportTabComponent implements OnInit {
         };
 
       case 'DateField': {
+        // cm-date is a text control (its value is an MM/DD/YYYY string) — never hand it a Date.
         const rawDate = field.defaultValue ? new Date(field.defaultValue) : null;
-        const dateDefault = rawDate && !isNaN(rawDate.getTime()) ? rawDate : null;
+        const dateDefault =
+          rawDate && !isNaN(rawDate.getTime())
+            ? `${String(rawDate.getMonth() + 1).padStart(2, '0')}/${String(rawDate.getDate()).padStart(
+                2,
+                '0'
+              )}/${rawDate.getFullYear()}`
+            : null;
         return {
           className: 'col-lg-3 col-md-4',
-          expressions: field.mandatory ? this.errorClassExpressions(key, 'DateField', 'col-lg-3 col-md-4') : undefined,
+          expressions: field.orGroupKey
+            ? this.orGroupErrorClassExpressions(field.orGroupKey, 'col-lg-3 col-md-4')
+            : field.mandatory
+            ? this.errorClassExpressions(key, 'DateField', 'col-lg-3 col-md-4')
+            : undefined,
           fieldGroup: [
-            this.labelTemplate(label, field.mandatory, field.displayStar),
+            field.orGroupKey
+              ? this.orGroupLabelTemplate(label, field.orGroupKey, field.fieldId)
+              : this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-date',
@@ -818,7 +1394,11 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
-            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'DateField')] : []),
+            ...(field.orGroupKey
+              ? [this.orGroupErrorTemplate(field.orGroupKey)]
+              : field.mandatory
+              ? [this.requiredErrorTemplate(key, 'DateField')]
+              : []),
           ],
         };
       }
@@ -826,9 +1406,15 @@ export class StandardReportTabComponent implements OnInit {
       case 'MonthField':
         return {
           className: 'col-lg-3 col-md-4',
-          expressions: field.mandatory ? this.errorClassExpressions(key, 'MonthField', 'col-lg-3 col-md-4') : undefined,
+          expressions: field.orGroupKey
+            ? this.orGroupErrorClassExpressions(field.orGroupKey, 'col-lg-3 col-md-4')
+            : field.mandatory
+            ? this.errorClassExpressions(key, 'MonthField', 'col-lg-3 col-md-4')
+            : undefined,
           fieldGroup: [
-            this.labelTemplate(label, field.mandatory, field.displayStar),
+            field.orGroupKey
+              ? this.orGroupLabelTemplate(label, field.orGroupKey, field.fieldId)
+              : this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-date',
@@ -863,7 +1449,11 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
-            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'MonthField')] : []),
+            ...(field.orGroupKey
+              ? [this.orGroupErrorTemplate(field.orGroupKey)]
+              : field.mandatory
+              ? [this.requiredErrorTemplate(key, 'MonthField')]
+              : []),
           ],
         };
 
@@ -892,16 +1482,35 @@ export class StandardReportTabComponent implements OnInit {
 
       case 'TextSingle': {
         const needsValidation = field.mandatory || field.displayStar;
+        const isEncounterTypes = field.validationCode === 'Enc Types';
         return {
           className: 'col-lg-4 col-md-4',
-          expressions: needsValidation ? this.errorClassExpressions(key, 'TextSingle', 'col-lg-4 col-md-4') : undefined,
+          expressions: isEncounterTypes
+            ? this.encounterTypesErrorClassExpressions(key, 'col-lg-4 col-md-4')
+            : field.orGroupKey
+            ? this.orGroupErrorClassExpressions(field.orGroupKey, 'col-lg-4 col-md-4')
+            : needsValidation
+            ? this.errorClassExpressions(key, 'TextSingle', 'col-lg-4 col-md-4')
+            : undefined,
           fieldGroup: [
-            this.labelTemplate(label, field.mandatory, field.displayStar),
+            field.orGroupKey
+              ? this.orGroupLabelTemplate(label, field.orGroupKey, field.fieldId)
+              : this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-text',
               defaultValue: field.defaultValue ?? null,
               props: { label, required: field.mandatory, type: 'text' },
+              hooks: isEncounterTypes
+                ? {
+                    onInit: (f) => {
+                      f.formControl.addValidators([
+                        this.customValidators.encounterTypesValidator(field.defaultValue ?? ''),
+                      ]);
+                      f.formControl.updateValueAndValidity({ emitEvent: false });
+                    },
+                  }
+                : undefined,
               data: {
                 fieldID: key,
                 fieldType: 'TextSingle',
@@ -909,9 +1518,16 @@ export class StandardReportTabComponent implements OnInit {
                 fieldWidth: '100%',
                 field: null,
                 model: null,
+                onBlur: isEncounterTypes ? () => this.autoFillEncounterTypesField(key, field.defaultValue) : undefined,
               },
             }),
-            ...(needsValidation ? [this.requiredErrorTemplate(key, 'TextSingle')] : []),
+            ...(isEncounterTypes
+              ? [this.encounterTypesErrorTemplate(key)]
+              : field.orGroupKey
+              ? [this.orGroupErrorTemplate(field.orGroupKey)]
+              : needsValidation
+              ? [this.requiredErrorTemplate(key, 'TextSingle')]
+              : []),
           ],
         };
       }
@@ -966,9 +1582,15 @@ export class StandardReportTabComponent implements OnInit {
       case 'TextMultiple':
         return {
           className: 'col-lg-6 col-md-6',
-          expressions: field.mandatory ? this.errorClassExpressions(key, 'TextMultiple', 'col-lg-6 col-md-6') : undefined,
+          expressions: field.orGroupKey
+            ? this.orGroupErrorClassExpressions(field.orGroupKey, 'col-lg-6 col-md-6')
+            : field.mandatory
+            ? this.errorClassExpressions(key, 'TextMultiple', 'col-lg-6 col-md-6')
+            : undefined,
           fieldGroup: [
-            this.labelTemplate(label, field.mandatory, field.displayStar),
+            field.orGroupKey
+              ? this.orGroupLabelTemplate(label, field.orGroupKey, field.fieldId)
+              : this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-multitext',
@@ -983,14 +1605,20 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
-            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'TextMultiple')] : []),
+            ...(field.orGroupKey
+              ? [this.orGroupErrorTemplate(field.orGroupKey)]
+              : field.mandatory
+              ? [this.requiredErrorTemplate(key, 'TextMultiple')]
+              : []),
           ],
         };
 
       case 'SelectSingleFromList': {
         const rawField = this.rawStdReport?.Fields?.find((item) => String(item.FieldID) === String(field.fieldId));
 
-        const defaultValue = rawField?.Values?.[0]?.Name?.trim() || null;
+        // Focus-report fields are generated, not from StdReport.Fields — fall back to the
+        // SubReportField default so they keep their value across a panel rebuild.
+        const defaultValue = rawField?.Values?.[0]?.Name?.trim() || field.defaultValue || null;
 
         return {
           className: 'col-lg-6 col-md-6',
@@ -1006,6 +1634,7 @@ export class StandardReportTabComponent implements OnInit {
                 required: field.mandatory,
                 multiple: false,
                 hideIcons: true,
+                clearable: false,
                 options: field.selectItems.map((item) => ({
                   label: item.text,
                   value: item.key,
@@ -1034,6 +1663,7 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-dictionary',
+              defaultValue: field.defaultTerm ?? null,
               props: {
                 label,
                 required: field.mandatory,
@@ -1149,6 +1779,11 @@ export class StandardReportTabComponent implements OnInit {
         next: (res) => {
           if (!res) return;
           this.rawStdReport = res.raw;
+          const focusType = this.focusTypeForSubReport(res.raw);
+          if (focusType) {
+            this.startFocusPanel(focusType);
+            return;
+          }
           this.applyFields(res.fields);
         },
       });
@@ -1254,6 +1889,17 @@ export class StandardReportTabComponent implements OnInit {
       processed.push(field);
     }
 
+    this.orGroupMembers.clear();
+    const orGroups = this.detectOrGroups(processed);
+    for (const group of orGroups) {
+      this.orGroupMembers.set(group.headerId, { units: group.units });
+      const allMemberIds = group.units.flat().map((m) => m.fieldId);
+      for (let i = 0; i < processed.length; i++) {
+        if (!allMemberIds.includes(processed[i].fieldId)) continue;
+        processed[i] = { ...processed[i], orGroupKey: group.headerId };
+      }
+    }
+
     // Row grouping rules:
     // - Skip empty/whitespace-only Literal that is the leading field; elsewhere propagate its newLine to the next field
     // - Labeled Literal: starts a new row unless the previous was also a labeled literal with newLine=false
@@ -1312,5 +1958,111 @@ export class StandardReportTabComponent implements OnInit {
     this.definitionLoaded.set(true);
     this.emitStateChanged();
     this.cdr.markForCheck();
+  }
+
+  /** FocusDefnType for a FOCUS SUMMARY sub-report ("Encounter", "Patient", "Process"), or null
+   *  when this isn't a focus report. Mirrors the name→type mapping in StdReports.vb:2332.
+   */
+  private focusTypeForSubReport(raw: StdReport): FocusDefnType | null {
+    if (raw.Code?.trim().toUpperCase() !== 'FRR') return null;
+    const name = (this.helpSubReportName() ?? '').toUpperCase();
+    if (name.includes('PROCESS')) return FocusDefnType.Process;
+    if (name.includes('PATIENT')) return FocusDefnType.Patient;
+    // Default to Encounter for any FRR sub-report not otherwise matched.
+    return FocusDefnType.Encounter;
+  }
+
+  private startFocusPanel(focusType: FocusDefnType): void {
+    this.focusInput = {
+      userOid: this.userOid,
+      focusType,
+      reportType: FocusStdRptType.Summary,
+      primaryFacility: this.authService.getUser()?.PrimaryFacility ?? null,
+    };
+    this.applyFocusFields();
+  }
+
+  /** (Re)builds the focus criteria panel from focusInput. Called again when the focus or the
+   *  "Include Deactivated Terms" flag changes — legacy re-lays the panel too (GetPanels /
+   *  SortCriteria), since both change the user-field and Summarize By lists. */
+  private applyFocusFields(): void {
+    const focusInput = this.focusInput;
+    if (!focusInput) return;
+    const set = this.focusOptionsService.buildFields(focusInput);
+    this.focusSet = set;
+    this.applyFields(set.fields);
+    this.attachMultiselectRestoreHooks(this.selectionCriteriaFields(), set.multiDefaults);
+    this.criteriaForm.get('output')?.setValue('gen');
+    this.watchFocusPanel();
+  }
+
+  private watchFocusPanel(): void {
+    // Every rebuild makes a new form; drop the previous watcher instead of stacking one per rebuild.
+    this.focusWatch?.unsubscribe();
+    const form = this.criteriaForm;
+    let lastFocusOid = this.focusInput?.focus?.OID ?? 0;
+    let lastDeact = !!this.focusInput?.includeDeact;
+    let lastRptType = this.focusInput?.reportType;
+    this.focusWatch = form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      // A rebuild replaces criteriaForm; the old form keeps emitting while it is torn down.
+      if (this.criteriaForm !== form || !this.focusInput) return;
+      // formly registers the controls one by one — snapshotting before they all exist reads the
+      // fixed answers as blank and ping-pongs the panel through a rebuild per registration.
+      if (!form.get(this.fkey(FOCUS_FIELD_ID.focus)) || !form.get(this.fkey(FOCUS_FIELD_ID.rptType))) return;
+      const snap = this.focusOptionsService.snapshot(form);
+      this.focusInput = { ...this.focusInput, ...snap };
+      const focusOid = snap.focus?.OID ?? 0;
+      const deact = !!snap.includeDeact;
+      const rptType = snap.reportType;
+      if (focusOid === lastFocusOid && deact === lastDeact && rptType === lastRptType) return;
+      lastFocusOid = focusOid;
+      lastDeact = deact;
+      lastRptType = rptType;
+      if (!focusOid) {
+        this.focusInput = { ...this.focusInput, focusDefn: null };
+        this.applyFocusFields();
+        return;
+      }
+      this.formDefinitionService
+        .getRdeUserFormData(focusOid)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (defn) => {
+            if (!this.focusInput) return;
+            this.focusInput = { ...this.focusInput, focusDefn: defn };
+            this.applyFocusFields();
+          },
+        });
+    });
+  }
+
+  /** Compile path for FOCUS SUMMARY — validates the generated panel and emits the FocusStdRpt
+   *  payload instead of a Fields-based one (legacy ProcessCompileFocus). */
+  private compileFocusReport(): void {
+    const focusInput = this.focusInput;
+    const set = this.focusSet;
+    const raw = this.rawStdReport;
+    if (!focusInput || !set || !raw) return;
+    const missing = this.focusOptionsService.firstMissingMandatory(this.criteriaForm, set);
+    if (missing) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
+    if (!this.validateEncounterTypesFields()) {
+      this.toastService.ErrorToast('Please fix all invalid fields');
+      return;
+    }
+    const focusStdRpt = this.focusOptionsService.buildPayload(this.criteriaForm, set, focusInput);
+    if (!focusStdRpt.CrystalReportName) {
+      this.toastService.ErrorToast('This focus report type is not supported yet');
+      return;
+    }
+    this.compile.emit({
+      stdReport: { ...raw, OutputDevice: 'Standard Window' },
+      reportName: focusStdRpt.CrystalReportName,
+      userReportName: raw.Name ?? '',
+      output: 'gen',
+      focusStdRpt,
+    });
   }
 }
