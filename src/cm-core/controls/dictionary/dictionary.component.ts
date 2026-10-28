@@ -356,8 +356,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     }
 
     const CODE_FIRST_INDICES = new Set(['Code', 'CodeName']);
-    let initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
-    const searchSelectorsList = ['Code', 'Description'];
+    // A code-less dictionary (removeCode) offers no "Code" search — the lookup searches by description only.
+    const initialSearchBy =
+      !this.removeCode && CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
+    const searchSelectorsList = this.removeCode ? ['Description'] : ['Code', 'Description'];
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],
