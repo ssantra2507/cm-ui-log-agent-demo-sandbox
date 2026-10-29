@@ -59,9 +59,9 @@ describe('worklist-rule-definition.matrix', () => {
     expect(f.isFocus).toBeTrue();
   });
 
-  it('no monitor yet: nothing below the radios', () => {
+  it('no monitor yet: no module, but the conditions show (as Indicator Definition)', () => {
     const m = ruleMatrix('Worklist', '', false);
     expect(m.moduleVisible).toBeFalse();
-    expect(m.conditionsVisible).toBeFalse();
+    expect(m.conditionsVisible).toBeTrue();
   });
 });

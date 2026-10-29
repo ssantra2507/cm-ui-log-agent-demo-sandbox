@@ -453,7 +453,7 @@ export class WorklistRuleDefinitionEditorComponent
             ),
           ],
         ],
-        // Only while the builder is rendered (not for Monitor = Indicator, nor before a monitor is chosen).
+        // Only while the builder is rendered (not for Monitor = Indicator).
         Conditions: [
           [],
           [
@@ -1266,14 +1266,16 @@ export class WorklistRuleDefinitionEditorComponent
 
   /**
    * Monitor level (legacy `cboMonitor_SelectedIndexChanged` L2565-2576): a change resets the module and the
-   * conditions; on a rule that already has either, the user confirms first (D-7).
+   * conditions; on a rule that already has either, the user confirms first (D-7). The first pick keeps the
+   * conditions entered before it, unless it is Indicator (no conditions).
    */
   protected async onMonitorSelected(key: MonitorKey): Promise<void> {
     if (this.readOnly() || !MONITOR_KEYS.includes(key) || key === this.monitor()) {
       return;
     }
-    const hasContent = this.moduleOid() > 0 || this.conditions().length > 0;
-    if (hasContent && this.monitor() && !(await firstValueFrom(this.askYesNo(WRD_MESSAGES.monitorChangeConfirm, false)))) {
+    const keepConditions = !this.monitor() && key !== 'Indicator';
+    const hasContent = this.moduleOid() > 0 || (!keepConditions && this.conditions().length > 0);
+    if (hasContent && !(await firstValueFrom(this.askYesNo(WRD_MESSAGES.monitorChangeConfirm, false)))) {
       this.bump();
       return;
     }
@@ -1299,13 +1301,15 @@ export class WorklistRuleDefinitionEditorComponent
       this.assigneeForm.get('VirtualWorklist')?.setValue(null);
       this.recipients.clear();
     }
-    this.conditions.set([]);
-    this.conditionDrafts.set([]);
-    this.conditionTouchedPaths.set([]);
-    this.conditionsTouched = true;
-    // The builder is rebuilt (or gone, for Indicator): its last validity report no longer applies.
-    this.conditionsValid = true;
-    this.conditionsControlSync();
+    if (!keepConditions) {
+      this.conditions.set([]);
+      this.conditionDrafts.set([]);
+      this.conditionTouchedPaths.set([]);
+      this.conditionsTouched = true;
+      // The builder is rebuilt (or gone, for Indicator): its last validity report no longer applies.
+      this.conditionsValid = true;
+      this.conditionsControlSync();
+    }
     this.baseRecord = resetRuleForMonitor(this.baseRecord, key);
     this.syncSignals();
     this.revalidate();

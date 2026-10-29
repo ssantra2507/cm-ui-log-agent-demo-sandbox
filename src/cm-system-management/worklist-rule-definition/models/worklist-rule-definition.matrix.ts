@@ -78,7 +78,7 @@ export const ruleMatrix = (type: EditableRuleType | null, monitor: MonitorKey | 
     moduleVisible,
     moduleLabel: monitor === 'Multiples' ? 'Multiple' : isIndicator ? 'Indicator' : 'Module',
     moduleLookup,
-    conditionsVisible: !!monitor && !isIndicator,
+    conditionsVisible: !isIndicator,
     elapsedVisible: isWorklist && isElapsed && hasModule,
     referenceDateVisible: !isIndicator && !isElapsed,
     followupVisible: isWorklist && !isIndicator && !isElapsed,
