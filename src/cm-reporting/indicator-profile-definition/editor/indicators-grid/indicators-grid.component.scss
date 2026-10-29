@@ -141,7 +141,9 @@ $ipd-field-height: 2.75rem;
    */
   .p-datatable-tbody > tr > td {
     vertical-align: top;
-    padding: 0.5rem;
+    // cm-text / cm-dictionary leave ~0.5rem of extra height under the input (their floated icons), so the
+    // bottom padding is reduced by that much to give the field an equal gap above and below.
+    padding: 0.75rem 0.5rem 0.25rem;
   }
 
   /* The grip and remove icons get the field's height so they stay centered on the field line, not the row. */
