@@ -771,6 +771,11 @@ export enum DictionaryEnum {
   HCMAssignMethByRulesFacilities = 'HCMAssignMethByRulesFacilities',
   CDIAssignMethByRulesFacilities = 'CDIAssignMethByRulesFacilities',
 
+  // LDAP network user lookup (Dictionary enum -921, $$$DictionaryLDAPList from mmInclude.inc).
+  // Requires pre-population via UserDefinitionController.GetLookup(NetworkUsers) which populates
+  // ^TPO("SESSION",SessionID,"LDAPList",...) — the mmDictLU.MAC:462 handler reads that cache.
+  LDAPList1 = 'LDAPList1',
+
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
   CCMAssessments
