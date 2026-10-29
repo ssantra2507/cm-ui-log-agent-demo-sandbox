@@ -116,6 +116,21 @@ describe('StudyDetailsModalComponent', () => {
       component.isRDEListing = true;
       expect(component.isTypeEditable).toBeFalse();
     });
+
+    // Medical Records Definition (MRS, task 11.12): every MRS definition is Encounter, so Type is hidden.
+    it('is false when showType is false, even for a new Focus definition', () => {
+      component.showType = false;
+      component.isNewDefinition = true;
+      component.isFocusDefinition = true;
+      expect(component.isTypeEditable).toBeFalse();
+    });
+
+    it('is false when showType is false for a new RDE listing definition', () => {
+      component.showType = false;
+      component.isNewDefinition = true;
+      component.isRDEListing = true;
+      expect(component.isTypeEditable).toBeFalse();
+    });
   });
 
   describe('typeDropdownOptions', () => {
@@ -152,7 +167,7 @@ describe('StudyDetailsModalComponent', () => {
   describe('header / label text', () => {
     it('uses Focus wording for a Focus definition', () => {
       component.isFocusDefinition = true;
-      expect(component.headerText).toBe('Focus Study detail');
+      expect(component.headerText).toBe('Focus Study Definition details');
       expect(component.nameLabel).toBe('Focus Study name');
       expect(component.typeLabel).toBe('Focus Study type');
     });
@@ -167,7 +182,7 @@ describe('StudyDetailsModalComponent', () => {
     it('uses Remote Data Entry wording for an RDE definition', () => {
       component.isFocusDefinition = false;
       component.isRDE = true;
-      expect(component.headerText).toBe('Remote Data Entry detail');
+      expect(component.headerText).toBe('Remote Data Entry Definition details');
       expect(component.nameLabel).toBe('Remote Data Entry name');
       expect(component.typeLabel).toBe('Remote Data Entry type');
     });
@@ -644,6 +659,26 @@ describe('StudyDetailsModalComponent', () => {
       component.onNameBlur();
       settle(true);
       expect(component.duplicateMessage).toBe(`BETA ${constantRDE.DuplicateMessage}`);
+    });
+
+    // Medical Records Definition (MRS, task 11.12): custom duplicate-name wording.
+    it('uses duplicateNameMessage when supplied, overriding Focus wording', () => {
+      component.isFocusDefinition = true;
+      component.duplicateNameMessage = 'already exists. Please enter a different name.';
+      component.nameControl.setValue('BETA');
+      component.onNameBlur();
+      settle(true);
+      expect(component.isDuplicateName).toBeTrue();
+      expect(component.duplicateMessage).toBe('BETA already exists. Please enter a different name.');
+    });
+
+    it('uses duplicateNameMessage when supplied, overriding RDE wording', () => {
+      component.isFocusDefinition = false;
+      component.duplicateNameMessage = 'already exists. Please enter a different name.';
+      component.nameControl.setValue('BETA');
+      component.onNameBlur();
+      settle(true);
+      expect(component.duplicateMessage).toBe('BETA already exists. Please enter a different name.');
     });
 
     it('clears the duplicate flag when the response says not-a-duplicate', () => {

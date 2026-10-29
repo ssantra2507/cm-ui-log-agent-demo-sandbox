@@ -17,14 +17,14 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormGroup, ValidationErrors } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/model/SymplDropdownOption.model';
 import { DxDataGridComponent } from 'devextreme-angular';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { FocusCriteriaDefnCriteria, MidasFunctions, UserFormDefnGrid } from 'projects/cm-midas-api';
+import { DictFilter, FocusCriteriaDefnCriteria, MidasFunctions, UserFormDefnGrid } from 'projects/cm-midas-api';
 import { Observable, Subscription, catchError, forkJoin, map, of, skip, take } from 'rxjs';
 
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
@@ -32,7 +32,11 @@ import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { warningMessages, DICTIONARY_BACKED_RESPONSE_TYPES } from 'src/cm-core/classes/constant';
+import {
+  warningMessages,
+  DICTIONARY_BACKED_RESPONSE_TYPES,
+  constantMedicalRecordsDefinition,
+} from 'src/cm-core/classes/constant';
 import { countInlineErrors, showProblemsFoundToast } from 'src/cm-core/classes/grid-messages';
 import {
   ExcludeList,
@@ -635,6 +639,134 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return this.fieldTabService?.isRDEForm(this.functionCode);
   }
 
+  /**
+   * Medical Records Definition (`MRS`, engg-task 11.12): the `Criteria` tab. Adds the Provider Type column,
+   * the 99-per-type cap, deactivate-only for saved criteria, and its own empty state / Copy-from lookup.
+   * Every MRS-only behaviour below is gated on this, so FD / RDE / ESD are unchanged.
+   */
+  public get isMrsForm(): boolean {
+    return this.functionCode === MidasFunctions.MRS;
+  }
+
+  /**
+   * Legacy's reserved Medical Records criteria names (`FocusDefinition.vb:3489-3495`): the entry screen
+   * stores these itself, so a criterion may not take one. Matched whole and case-insensitively, plus any
+   * name ending `_PROVIDER`.
+   */
+  private static readonly MRS_RESERVED_NAMES: readonly string[] = [
+    'PATIENT',
+    'SERVICE',
+    'LOCATION',
+    'PHYSICIANS',
+    'DATE OF FOCUS',
+    'ACCTNO',
+    'COMMENTS',
+    'COMPLETED',
+  ];
+
+  /**
+   * MRS only: a reserved criteria name is refused with legacy's message, and the cell goes back to the
+   * name it had before this edit (legacy cancels the cell edit).
+   */
+  private refuseReservedMrsName(row: FormGroup): void {
+    if (!this.isMrsForm) {
+      return;
+    }
+    const name = String(row?.get('Criteria')?.value ?? '').trim();
+    const upper = name.toUpperCase();
+    if (!name || !(FieldsTabV2Component.MRS_RESERVED_NAMES.includes(upper) || upper.includes('_PROVIDER'))) {
+      return;
+    }
+    row.get('Criteria')?.setValue(this.previousFieldName ?? '');
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(
+      `${name} is a reserved name. Enter a different criteria name.`,
+      false,
+      false
+    );
+    if (modalOptions) {
+      modalOptions.ignoreBackdropClick = true;
+      this.modalService?.show(MessageComponent, modalOptions);
+    }
+  }
+
+  /** The MRS empty-state copy and its Copy-from label (Q4, D-16). */
+  public readonly mrsEmptyCriteriaText = constantMedicalRecordsDefinition.emptyCriteriaText;
+  public readonly mrsCopyCriteriaLabel = constantMedicalRecordsDefinition.copyCriteriaLabel;
+  public readonly mrsNoActiveCriteriaText = constantMedicalRecordsDefinition.noActiveCriteriaText;
+
+  /**
+   * One row `FormGroup`, built through the shared `populateFieldTable`. For `MRS` it also carries the
+   * `ProviderType` control: legacy persists and reads it per criterion (`FocusDefinition.vb:2956-2958`,
+   * `FocusCriteriaDefn_Criteria.ProviderType`), and the shared group has no such control — without it
+   * `getRawValue()` would drop the value and a save would erase every criterion's Provider Type (CF-027).
+   * Added here rather than in `populateFieldTable` so the FD / RDE / ESD payloads gain no new member.
+   */
+  private buildRow(data: unknown): FormGroup {
+    const row = this.fieldTabService?.populateFieldTable(data);
+    if (row && this.isMrsForm && !row.get('ProviderType')) {
+      const providerType = (data as { ProviderType?: unknown } | null)?.ProviderType ?? null;
+      row.addControl('ProviderType', new FormControl(providerType), { emitEvent: false });
+    }
+    return row;
+  }
+
+  /**
+   * A duplicated or copied MRS criterion is a **new** one: never saved, and no criteria code of its own —
+   * Cache allocates `<code><nn>` on save. Carrying the source's `CriteriaCode` across would give two
+   * criteria the same code, which the legacy `MRE` entry screen keys on.
+   */
+  private resetCopiedMrsRow(row: AbstractControl): void {
+    row.get('Saved')?.setValue('');
+    row.get('CriteriaCode')?.setValue('');
+  }
+
+  /**
+   * Whether this MRS criterion was saved — legacy's hidden `Saved Criteria` column. A saved criterion keeps
+   * its response type and can only be deactivated (`FocusDefinition.vb:3512-3520`, `:3596-3599`), which is
+   * also what keeps Cache's criteria codes at two digits (round 2, R1).
+   */
+  private isSavedMrsCriterion(row: AbstractControl | null | undefined): boolean {
+    return this.isMrsForm && (!!row?.get('Saved')?.value || !!String(row?.get('LocationToStore')?.value ?? '').trim());
+  }
+
+  /**
+   * The MRS 99-per-type cap (U10, D-11): refuses — with legacy's message — when adding one criterion of each
+   * type in `addedTypes` would take any type past `maxCriteriaPerResponseType`. Counts **every** row of the
+   * type, active and inactive, as legacy's session counter did. `exclude` is a row whose own type is being
+   * replaced, so it is not counted twice. No-op (returns `false`) for every non-MRS definition.
+   */
+  private refuseOverResponseTypeLimit(addedTypes: readonly string[], exclude?: AbstractControl): boolean {
+    if (!this.isMrsForm) {
+      return false;
+    }
+    const counts = new Map<string, number>();
+    const bump = (type: string): void => {
+      const key = String(type ?? '').trim().toUpperCase();
+      if (key) {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    };
+    (this.fieldsTab?.controls ?? [])
+      .filter((row) => row !== exclude)
+      .forEach((row) => bump(row.get('ResponseValidation')?.get('Name')?.value));
+    addedTypes.forEach(bump);
+    const max = constantMedicalRecordsDefinition.maxCriteriaPerResponseType;
+    const over = addedTypes.find((type) => (counts.get(String(type ?? '').trim().toUpperCase()) ?? 0) > max);
+    if (!over) {
+      return false;
+    }
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(
+      constantMedicalRecordsDefinition.responseTypeLimitMsg(over),
+      false,
+      false
+    );
+    if (modalOptions) {
+      modalOptions.ignoreBackdropClick = true;
+      this.modalService?.show(MessageComponent, modalOptions);
+    }
+    return true;
+  }
+
   /** FormArray index of a row. The grid only ever hands back the FormGroup itself. */
   public indexOf(row: FormGroup): number {
     return this.fieldsTab?.controls?.indexOf(row) ?? -1;
@@ -1012,7 +1144,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (!this.functionCode) {
       return;
     }
-    const code = this.isRdeForm ? MidasFunctions.RDEDP : MidasFunctions.FD;
+    // MRS has its own bucket — the `FocusDefnMedRecQATypes` whitelist (D-7) — keyed under `MRS`.
+    const code = this.isRdeForm ? MidasFunctions.RDEDP : this.isMrsForm ? MidasFunctions.MRS : MidasFunctions.FD;
     const cached = JSON.parse(sessionStorage?.getItem('responseType')) || {};
 
     if (cached[code]) {
@@ -1035,6 +1168,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.singleResponseTypes.set(source?.Single ?? []);
     if (code === MidasFunctions.RDEDP) {
       this.rdeResponseTypes.set(source?.[MidasFunctions.RDEDP] ?? []);
+    } else if (code === MidasFunctions.MRS) {
+      this.responseTypes.set(source?.[MidasFunctions.MRS] ?? []);
     } else {
       this.responseTypes.set(source?.[MidasFunctions.FD] ?? []);
     }
@@ -1138,7 +1273,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         });
       } else {
         const built = stored.map((data) => {
-          const row = this.fieldTabService?.populateFieldTable(data);
+          const row = this.buildRow(data);
           if (row) {
             this.applyStoredValues(row, data, deactivated);
           }
@@ -2001,6 +2136,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * locks (inquiry, system field, RDE facility) apply to a blank type.
    */
   public isResponseTypeLocked(row: AbstractControl): boolean {
+    // MRS: a saved criterion never changes type (legacy `FocusDefinition.vb:3512-3520`) — keyed on `Saved`,
+    // which the server stamps on every stored criterion whether or not it carries a `LocationToStore`.
+    if (this.isSavedMrsCriterion(row) && !!row?.get('ResponseValidation')?.get('Name')?.value) {
+      return true;
+    }
     if (!row?.get('ResponseValidation')?.get('Name')?.value) {
       return !!this.fieldTabService?.fieldDisableCheck(row, this.isInquiryMode(), this.isRdeForm);
     }
@@ -2302,6 +2442,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       ) as ISymplContextualMenuItem[]) ?? [];
     const rdeDbRow = this.isRdeDbRow(row);
     const rdeRequired = this.isRdeForm && this.isRdeRequiredRow(row);
+    // MRS keeps Delete on a saved criterion, like a saved Focus Definition field: `deleteRow` refuses it with
+    // the legacy message (`FocusDefinition.vb:3596-3599`).
     const renamed = items
       // D-22: no Duplicate on an RDE DB row. D-20: no Delete on an RDE required row.
       .filter((item) => !(rdeDbRow && item?.key === 'CloneRow') && !(rdeRequired && item?.key === 'Delete'))
@@ -2409,7 +2551,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     let row: FormGroup;
     this.suppressRowEvents++;
     try {
-      this.fieldsTab?.insert(index, this.fieldTabService?.populateFieldTable({}));
+      this.fieldsTab?.insert(index, this.buildRow({}));
       row = this.fieldsTab?.at(index) as FormGroup;
       row?.get('FieldID')?.setValue(this.nextFieldId());
       row?.get('Active')?.setValue(true);
@@ -2483,6 +2625,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (this.refuseWhileRowInvalid(null, true)) {
       return;
     }
+    // MRS 99-per-type cap (U10): the copy is one more criterion of the source's type (legacy Paste Row).
+    const sourceType = String(source.get('ResponseValidation')?.get('Name')?.value ?? '');
+    if (this.refuseOverResponseTypeLimit([sourceType])) {
+      return;
+    }
 
     if (source.invalid) {
       source.markAllAsTouched();
@@ -2493,7 +2640,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
     this.suppressRowEvents++;
     try {
-      const copy = this.fieldTabService?.populateFieldTable(source.value);
+      const copy = this.buildRow(source.value);
       copy.patchValue(source.value);
       copy.get('Criteria')?.setValue(this.copyNameFor(source.get('Criteria')?.value));
       copy.get('FieldID')?.setValue(this.nextFieldId());
@@ -2529,12 +2676,15 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: DictionaryEnum.FocusCriteriaDefn,
-        lookuptitle: 'Focus Definition',
-        fieldLabelText: 'Copy fields from',
+        lookuptitle: this.isMrsForm ? constantMedicalRecordsDefinition.title : 'Focus Definition',
+        fieldLabelText: this.isMrsForm ? constantMedicalRecordsDefinition.copyCriteriaLabel : 'Copy fields from',
         selectionMode,
         searchSelectors: ['Code', 'Description'],
         functionCode: this.functionCode,
         showDeactivate: false,
+        // MRS (D-16, R5): only Medical Records definitions — legacy's `Copy From` filter (`FocusDefinition.vb:3091`).
+        // `DictLookupComponent.filter` is what reaches the lookup as `Filter` (`dictlookup.component.ts:524`).
+        ...(this.isMrsForm ? { filter: DictFilter.FocusDefnMedRecQA } : {}),
       },
       'dictionary-lookup-modal',
       false
@@ -2578,9 +2728,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         // `finally`, not just the `error` handler: RxJS doesn't route a throw from inside `next` to
         // `error`, so a failure while appending would otherwise leave the screen behind the overlay.
         try {
+          // MRS 99-per-type cap (U10): the copy is refused whole rather than truncated, before any row lands.
+          const copiedTypes = (definition?.Criteria ?? []).map((crit) => String(crit?.ResponseValidation?.Name ?? ''));
+          if (this.refuseOverResponseTypeLimit(copiedTypes)) {
+            return;
+          }
           const newIdBySourceId = this.appendCopiedFields(
             (definition?.Criteria ?? []) as unknown as Record<string, unknown>[]
           );
+          // Medical Records Definition has no Rules tab (U7), so no rules are carried across into it.
+          if (this.isMrsForm) {
+            return;
+          }
           // The source's rules come along, re-pointed at the copied fields' new `FieldID`s.
           this.rulesTabService.appendCopiedRules(
             this.theForm?.get('rulesTab') as FormArray,
@@ -2619,7 +2778,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.suppressRowEvents++;
     try {
       fields.forEach((data) => {
-        const row = this.fieldTabService?.populateFieldTable(data);
+        const row = this.buildRow(data);
         if (!row) {
           return;
         }
@@ -2632,6 +2791,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         row.get('FieldID')?.setValue(fieldId);
         this.clearSavedIdentity(row);
         row.get('isCustomize')?.setValue(false);
+        if (this.isMrsForm) {
+          this.resetCopiedMrsRow(row);
+        }
         // Copied fields have never been saved here, so they are all pending changes.
         row.get('Edited')?.setValue(true);
         // Copied with their response type, so with that type's Required lock.
@@ -2671,6 +2833,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   public deleteRow(index: number): void {
     const row = this.fieldsTab?.at(index);
     if (!row || this.isRowLocked(row as FormGroup)) {
+      return;
+    }
+    // MRS (legacy `FocusDefinition.vb:3596-3599`, round 2 R1): a saved criterion can only be deactivated.
+    // Deleting one would free its number and let Cache's `max+1` push a later code past two digits.
+    if (this.isSavedMrsCriterion(row)) {
+      const savedModalOptions = this.formDefinitionService?.modalWindowConfig(
+        constantMedicalRecordsDefinition.savedCriteriaDeleteMsg,
+        false,
+        false
+      );
+      savedModalOptions.ignoreBackdropClick = true;
+      this.modalService?.show(MessageComponent, savedModalOptions);
       return;
     }
     // Legacy `RDEBeforeDelete` (`UserFormDefinition.vb:19627-19652`), for any path the menu doesn't cover.
@@ -2838,6 +3012,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
+   * Provider Type changed. `cm-dictionary` emits `(changed)` from `writeValue` too — a fresh instance
+   * starts at `null`, so rendering a row whose criterion already has a Provider Type emits it — which
+   * re-dirtied the definition on every load and right after Save & continue's row rebuild. A user pick
+   * goes through the ControlValueAccessor `onChange`, which dirties the control; the initial write does
+   * not, so the control's own `dirty` tells the two apart.
+   */
+  public onProviderTypeChanged(row: FormGroup): void {
+    if (row?.get('ProviderType')?.dirty) {
+      this.markRowEdited(row);
+    }
+  }
+
+  /**
    * Response type changed. `sympl-dropdown` is not a `ControlValueAccessor` — it is bound with `[value]`
    * / `(symplvalue)` like every other `sympl-dropdown` in the app (see `comment.component.html`,
    * `standard-report-tab.component.html`) — so the new `DisplayValue` is written onto `Name` here rather
@@ -2896,6 +3083,20 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         // and republishing would disable the shell's Add Row (it reads `tabvalid`) off the back of a change
         // that was undone. The revert puts the row back on the type it already had, so there is no new
         // problem to report.
+        this.detectChanges();
+      });
+      return;
+    }
+    // MRS 99-per-type cap (U10, legacy `FocusDefinition.vb:3522-3530`): fires on a type change, counting
+    // every other row of the new type; refused → the cell goes back to the type it had, as legacy cancels.
+    if (selected && selected !== previous && this.refuseOverResponseTypeLimit([selected], row)) {
+      setTimeout(() => {
+        this.suppressRowEvents++;
+        try {
+          responseValidation?.patchValue(previousTerm);
+        } finally {
+          this.suppressRowEvents--;
+        }
         this.detectChanges();
       });
       return;
@@ -3170,6 +3371,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (index < 0) {
       return;
     }
+    this.refuseReservedMrsName(row);
     this.refreshDuplicateNames();
     this.refreshMemberOfNames(row?.get('Criteria')?.value ?? '');
     this.previousFieldName = '';

@@ -314,9 +314,11 @@ export class MenuService {
     // dispatchers (this service and the Favorites rail). When the *listing* pill is open we switch to
     // it; when only editor pills are open we let the ClickAction open the listing fresh.
     // Deliberately not extended to RDE*: those still open modals and are out of scope.
+    // `MRS` (Medical Records Definition, engg-task 11.12) shares the FD listing-pill shape (`MRS|`).
     if (
       selectedMenuItem?.FunctionCode === MidasFunctions.FD ||
-      selectedMenuItem?.FunctionCode === MidasFunctions.ESD
+      selectedMenuItem?.FunctionCode === MidasFunctions.ESD ||
+      selectedMenuItem?.FunctionCode === MidasFunctions.MRS
     ) {
       // false = "handled here, don't run the ClickAction"; true = "open the listing".
       return !this.activateDefinitionListingPill(selectedMenuItem.FunctionCode);

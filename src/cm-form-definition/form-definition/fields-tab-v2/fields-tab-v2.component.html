@@ -37,8 +37,9 @@
 
     <dxi-column caption="" cellTemplate="dragCell" [width]="32" [allowResizing]="false"></dxi-column>
 
+    <!-- MRS labels the name column Criteria, as legacy `grdFocus` col 0 does. -->
     <dxi-column
-      caption="Field Name"
+      [caption]="isMrsForm ? 'Criteria' : 'Field Name'"
       cellTemplate="nameCell"
       headerCellTemplate="requiredHeader"
       [minWidth]="180"
@@ -51,13 +52,25 @@
       [minWidth]="160"
       [width]="'28%'"
     ></dxi-column>
+    <!-- Provider Type sits right after Response Type, as in legacy `grdFocus` (col 2) and the Figma (D-8,
+         `MRS` only). -->
+    <dxi-column
+      caption="Provider Type"
+      cellTemplate="providerTypeCell"
+      [visible]="isMrsForm"
+      [minWidth]="160"
+      [width]="'28%'"
+    ></dxi-column>
     <dxi-column caption="Active" cellTemplate="activeCell" [width]="72" alignment="center"></dxi-column>
     <!-- Legacy calls this Mandatory; the redesign labels it Required. Same persisted control. -->
     <dxi-column caption="Required" cellTemplate="requiredCell" [width]="84" alignment="center"></dxi-column>
+    <!-- Member Of has no counterpart in a Medical Records Definition (legacy `grdFocus` has no such column and
+         none of its response types is a container), so it is hidden for `MRS`. -->
     <dxi-column
       caption="Member Of"
       cellTemplate="memberCell"
       headerCellTemplate="memberHeader"
+      [visible]="!isMrsForm"
       [minWidth]="160"
       [width]="'28%'"
     ></dxi-column>
@@ -84,12 +97,11 @@
         <cm-text
           type="text"
           formControlName="Criteria"
-          [placeholder]="'Field name'"
+          [placeholder]="isMrsForm ? 'Criteria' : 'Field name'"
           [maxlength]="cell.data?.get('Criteria')?.value | fieldNameMaxLength: 80"
           minlength="1"
           required="true"
           [showMaxLengthError]="false"
-          [setTooltip]="false"
           class="fields-tab-v2__input"
           [id]="'fieldsV2Name' + cell.rowIndex"
           [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
@@ -182,6 +194,10 @@
           [showClear]="false"
           [className]="cell.data?.get('ResponseValidation')?.get('Name')?.invalid && cell.data?.touched ? 'form-icon-field-invalid' : ''"
           [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
+          [tooltip]="cell.data?.get('ResponseValidation')?.get('Name')?.value || null"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
           (dropdownValueChanged)="onResponseTypeChange(cell.data, $event.detail)"
         ></cm-staticdropdown>
         } @else {
@@ -270,6 +286,38 @@
       </div>
     </div>
 
+    <!-- Provider Type (`ProviderType_516`, legacy col 2, `FocusDefinition.vb:2956-2958`) — `MRS` only, optional.
+         `cm-dictionary` is a ControlValueAccessor, so it binds the row's `ProviderType` control directly (added
+         by `buildRow` for MRS rows). `fieldLabelText` is explicit because every grid row shares one `.row`
+         ancestor with the other labels (CF-011); the tooltip stays body-attached (no `detachFromBody`) so the
+         grid's `overflow: hidden` can't clip it; the wrapper carries `form-icon-wrapper` (CF-012); the
+         read-only text carries the full term as a tooltip (CF-022). -->
+    <div *dxTemplate="let cell of 'providerTypeCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
+      <div class="fields-tab-v2__cell-main form-icon-wrapper">
+        @if (isRowActive(cell.data) && cell.data?.get('ProviderType')) {
+        <cm-dictionary
+          dictionary="ProviderType"
+          formControlName="ProviderType"
+          fieldLabelText="Provider Type"
+          [readonly]="isInquiryMode() || isRowLocked(cell.data)"
+          [attr.data-testid]="'fields-tab-v2-providertype-' + cell.rowIndex"
+          (changed)="onProviderTypeChanged(cell.data)"
+          (cleared)="markRowEdited(cell.data)"
+        ></cm-dictionary>
+        } @else {
+        <span
+          class="fields-tab-v2__value fields-tab-v2__value--text"
+          [attr.data-testid]="'fields-tab-v2-providertype-' + cell.rowIndex"
+          [tooltip]="cell.data?.get('ProviderType')?.value?.Name"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ cell.data?.get('ProviderType')?.value?.Name }}</span
+        >
+        }
+      </div>
+    </div>
+
     <div *dxTemplate="let cell of 'actionsCell'" class="fields-tab-v2__cell fields-tab-v2__actions">
       @if (isConfigOpen(cell.data)) {
       <!-- `toggleConfig` collapses an open row, so the close path is the one the menu's Customize item
@@ -328,12 +376,14 @@
   <div class="fields-tab-v2__empty" data-testid="fields-tab-v2-empty">
     @if (hasOnlyInactiveFields()) {
     <p class="fields-tab-v2__empty-text">
-      No active fields available.
+      {{ isMrsForm ? mrsNoActiveCriteriaText : 'No active fields available.' }}
     </p>
     } @else {
     <p class="fields-tab-v2__empty-text">
       @if (isUserFieldsForm) {
       No fields added yet. You can start a new fresh one.
+      } @else if (isMrsForm) {
+      {{ mrsEmptyCriteriaText }}
       } @else if (isRdeForm) {
       No fields added yet. 
       } @else{
@@ -349,7 +399,7 @@
       <sympl-secondary-button
         id="fieldsV2CopyFields"
         icon="si-copy"
-        text="Copy fields from"
+        [text]="isMrsForm ? mrsCopyCriteriaLabel : 'Copy fields from'"
         size="sm"
         type="button"
         data-testid="fields-tab-v2-copy-fields"

@@ -34,6 +34,11 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
 
   @Input() responseTypeTitle;
   @Input() definitionGridData;
+  /**
+   * Medical Records Definition (`MRS`). Legacy `FocusDefinition.vb`'s tab has only the dictionary and a
+   * Subcriteria grid (`:475-477`) — no Terms picker, no Display Order — and the grid is always shown.
+   */
+  @Input() isMrs = false;
   displayOrderCollection = [];
   dictionaryToSearch: string;
   /**
@@ -100,19 +105,21 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
     this.subCriteriaEndWith = this.definitionGridData?.get('SubCriteriaEndWith')?.value;
     this.subCriteria = this.definitionGridData?.get('SubCriteria')?.value;
 
-    if (this.previousValue === 'All') {
+    // MRS keeps its Subcriteria whatever `DictTermsToUse` holds — the clearing below is Terms-mode logic.
+    const termsMode = this.isMrs ? null : this.previousValue;
+    if (termsMode === 'All') {
       this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith').patchValue({});
       this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith').patchValue({});
       this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria').patchValue({});
       this.subCriteriaBeginWith = [];
       this.subCriteriaEndWith = [];
       this.subCriteria = [];
-    } else if (this.previousValue === 'Selected') {
+    } else if (termsMode === 'Selected') {
       this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith').patchValue({});
       this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith').patchValue({});
       this.subCriteriaBeginWith = [];
       this.subCriteriaEndWith = [];
-    } else if (this.previousValue === 'BeginEnd') {
+    } else if (termsMode === 'BeginEnd') {
       this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria').patchValue({});
       this.subCriteria = [];
     }
@@ -286,6 +293,16 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
   get subCriteriaLookupTitle(): string {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.definitionGridData?.get('MidicDictionary')?.value?.Name || 'Focus-Subcriteria';
+  }
+
+  /**
+   * The dictionary is locked once the field is stored: `LocationToStore` for Form Designer modules, and for
+   * MRS a saved criterion (`FocusDefinition.vb:2586-2587`, `:3623-3627`). A copied MRS row clears `Saved`,
+   * so its dictionary stays editable, as legacy's Paste Row does (`:3727-3737`).
+   */
+  get isDictionaryReadonly(): boolean {
+    const row = this.definitionGridData?.getRawValue();
+    return !!row?.LocationToStore || (this.isMrs && !!row?.Saved);
   }
 
   validationError(validate: AbstractControl) {

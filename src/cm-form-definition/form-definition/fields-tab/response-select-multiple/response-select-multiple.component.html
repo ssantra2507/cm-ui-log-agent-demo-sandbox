@@ -14,7 +14,7 @@
             [detachFromBody]="true"
             formControlName="MidicDictionary"
             (changed)="procedureChanged()"
-            [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
+            [readonly]="isDictionaryReadonly"
             [cmclass]="definitionGridData?.get('MidicDictionary')?.invalid ? 'form-icon-field-invalid' : ''"
             [attr.data-testid]="testIds.midicDictionary"
           ></cm-dictionary>
@@ -26,7 +26,7 @@
           </span>
           }
         </div>
-        @if (previousValue === 'Selected') {
+        @if (!isMrs && previousValue === 'Selected') {
         <div>
           <label class="mb-0">Display Order:</label>
           <!-- No `appendTo="body"`: this field sits in the Customizations panel's own scroll
@@ -44,6 +44,7 @@
         </div>
         }
       </div>
+      @if (!isMrs) {
       <div class="col-sm-6 col-lg-6">
         <label class="mb-0">Terms:</label>
         <div class="radio-wrapper d-flex p-2">
@@ -89,8 +90,9 @@
           </div>
         </div>
       </div>
+      }
     </div>
-    @if (previousValue === 'Selected') {
+    @if (isMrs || previousValue === 'Selected') {
     <div class="col-md-12 border-rounded multiline-frame mt-2">
       <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} </label>
       @if (dictionaryUnresolved) {
@@ -116,7 +118,7 @@
         }
       </div>
     </div>
-    } @if (previousValue === 'BeginEnd') {
+    } @if (!isMrs && previousValue === 'BeginEnd') {
     <div class="col-md-12 mt-2 multiline-beginend">
       @if (dictionaryUnresolved) {
       <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.dictionaryUnresolved2">
