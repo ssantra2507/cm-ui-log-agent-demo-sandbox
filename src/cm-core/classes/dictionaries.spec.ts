@@ -250,8 +250,7 @@ describe('Dictionaries', () => {
     });
 
     // Rule & Indicator Processing (14.4/14.5) term-grid dictionaries — promoted from the "must be kept in
-    // sync" comment block so `DictionaryEnum[name]` resolves (same promotion IndicatorToMonitor and the
-    // Monitor* entries above already had).
+    // sync" comment block so `DictionaryEnum[name]` resolves.
     it('should have MonitorIndicatorRules enum value', () => {
       expect(DictionaryEnum.MonitorIndicatorRules).toBe('MonitorIndicatorRules');
     });
