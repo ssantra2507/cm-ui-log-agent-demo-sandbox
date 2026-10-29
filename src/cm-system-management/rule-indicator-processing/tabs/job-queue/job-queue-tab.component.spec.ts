@@ -407,6 +407,19 @@ describe('JobQueueTabComponent (T9)', () => {
     });
   });
 
+  describe('dictionaryFor', () => {
+    it('resolves the current option/grid-index LOOKUP_SPECS entry to a DictionaryEnum-keyed binding', () => {
+      create({ active: true });
+      expect(component.dictionaryFor(0)).toEqual({ dictionaryKey: 'WorklistRules' });
+    });
+
+    it('resolves Indicator-based Rules too (the term cell is reachable even though + Add is not)', () => {
+      create({ active: true });
+      component.selectOption('IndicatorBased');
+      expect(component.dictionaryFor(0)).toEqual({ dictionaryKey: 'MonitorIndicatorRules' });
+    });
+  });
+
   describe('onRemove', () => {
     it('does nothing while read-only', () => {
       create({ active: true, readOnly: ['WorklistRules'] });

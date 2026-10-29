@@ -111,6 +111,11 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
 
   public preferDisplayValue: boolean = false;
 
+  /** Hides the grid's Actions/Details column for this lookup instance even when `dictionary` matches
+   * `dictName` (set by callers, e.g. Rule & Indicator Processing, that already surface their own
+   * details affordance outside this modal). */
+  public hideActionsColumn: boolean = false;
+
   /** lookup Grid view child used for the grid control */
   @ViewChild('lookupGrid') lookupGrid: Table;
 

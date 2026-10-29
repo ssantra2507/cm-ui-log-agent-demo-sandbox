@@ -144,7 +144,7 @@ export interface SelectionGrid {
  * The action gate (legacy all-rows gate, T0.10): every row of every grid of the **selected option** is
  * checked, in grid → row → column order (legacy checks the grids in turn and stops at the first failure).
  * The term column is checked first on every row: a row reaches the grid only through the lookup, but
- * `term-grid.component.ts`'s own cell is an editable `cm-dictionarylocal`, not just a `+ Add` destination
+ * `term-grid.component.ts`'s own cell is an editable `cm-dictionary`, not just a `+ Add` destination
  * (`term-row-form.ts`), so a term picked at add-time can be cleared back to empty afterward without the
  * row leaving the grid — the date / Months Back cells are what the rest of this gate covers.
  */

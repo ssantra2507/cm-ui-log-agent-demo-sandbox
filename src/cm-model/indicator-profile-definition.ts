@@ -28,11 +28,12 @@ export interface IndicatorProfileRow {
 /** The landing grid's sortable columns. `LastModified` offers no sort affordance until it carries data (`D-22`). */
 export type IndicatorProfileSortField = '' | 'Name' | 'Code' | 'LastModified';
 
-/** Session-storage shape for the landing pill: the committed search text and sort the user left behind. */
+/** Session-storage shape for the landing pill: the committed search text, sort, and page the user left behind. */
 export interface IndicatorProfileListStorageEntity extends PillEntity {
   search: string;
   sortField: IndicatorProfileSortField;
   sortOrder: number;
+  currentPage: number;
 }
 
 /** How the "Values for <crosstab variable>" list is looked up (legacy `UpdateValuesGrid`, :1212-1217). */
