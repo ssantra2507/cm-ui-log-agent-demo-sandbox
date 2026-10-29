@@ -14,7 +14,7 @@ import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service
  * being clipped, because the full label text is longer than the pill's fixed-width single-line row
  * can show. Any module can append its own MidasFunctions code here to opt in — this is the single
  * reusable hook, so no form-specific check needs to be hardcoded in the footer template. */
-export const PILL_WRAP_LABEL_FUNCTION_CODES: string[] = [MidasFunctions.CDBM];
+export const PILL_WRAP_LABEL_FUNCTION_CODES: string[] = [MidasFunctions.CDBM, MidasFunctions.STTL];
 
 /** component declaration for the footer (open items) */
 @Component({

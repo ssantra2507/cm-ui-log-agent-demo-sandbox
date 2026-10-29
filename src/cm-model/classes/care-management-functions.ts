@@ -3740,29 +3740,6 @@ export class CareManagementFunctions {
         ],
         columnSection: 4,
       },
-      // NEW top-level group, user-directed placement: Function > Worklist > Modify Patient Tracking
-      // List. This is the 'Function' mega menu — deliberately NOT getMegaMenuSMNavigationMenu()
-      // ('System Management'), which is untouched by this change. None of the six existing Function
-      // groups is the right semantic home for a rule-maintenance utility, so a new group is added
-      // rather than forcing a fit.
-      //
-      // columnSection: 4 stacks it with the existing Focus Study / Reporting / DataVision groups in
-      // that column rather than opening a new column, keeping the dropdown's width unchanged.
-      //
-      // Note STTL is this group's ONLY child, so the group itself disappears for a user without STTL
-      // (traverseCMFunctionForAccess deletes a parent once its SubMenus empties) — unlike a
-      // multi-child group, which survives on its other codes.
-      {
-        FunctionCode: MidasFunctions.STTL,
-        DisplayName: 'Worklist',
-        icon: 'si-list-checks',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.STTL,
-          },
-        ],
-        columnSection: 4,
-      },
       {
         FunctionCode: MidasFunctions.MICE,
         DisplayName: 'Clinical Data Management',
@@ -4124,6 +4101,11 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.STDW,
+          },
+          // Modify Patient Tracking List, relocated from the 'Function' mega menu's Worklist group
+          // (which had STTL as its only child and is removed with this move).
+          {
+            FunctionCode: MidasFunctions.STTL,
           },
         ],
       },
