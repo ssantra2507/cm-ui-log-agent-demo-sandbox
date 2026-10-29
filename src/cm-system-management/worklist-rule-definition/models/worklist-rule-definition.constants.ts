@@ -195,16 +195,16 @@ export const WRD_MESSAGES = {
   followupAttributeMissing: 'Follow-up date attribute not entered.',
   /** L2318, L2655, L3766, L3780, L3555, L3590. */
   noEmailChangedToNo: (name: string): string =>
-    `${name} does not have an e-mail address defined. Send E-mail option will be changed to "No".`,
+    `${name} does not have an e-mail address defined. Send E-mail option will be changed to "None".`,
   /** L2324, L3771. */
   employeeRequiredChangedToNo:
-    'An employee must be assigned before a Send E-mail option other than "No" can be chosen. Send E-mail option will be changed to "No".',
+    'An employee must be assigned before a Send E-mail option other than "None" can be chosen. Send E-mail option will be changed to "None".',
   /** L2651 (combo change; reset to None — legacy kept the value). */
   employeeRequiredEnterRecipient:
     'An employee must be assigned before a Send E-mail option other than "None" can be chosen. Please enter an e-mail recipient or cancel to exit without saving.',
   /** L3562, L3786 — legacy typo "An Provider" kept verbatim. */
   providerRequiredChangedToNo:
-    'An Provider must be assigned before a Send E-mail option other than "No" can be chosen. Send E-mail option will be changed to "No".',
+    'An Provider must be assigned before a Send E-mail option other than "None" can be chosen. Send E-mail option will be changed to "None".',
   /** L3584 (combo change; the value IS reset to No). */
   providerRequiredEnterRecipient:
     'A Provider must be assigned before a Send E-mail option other than "None" can be chosen. Please enter an e-mail recipient or cancel to exit without saving.',
