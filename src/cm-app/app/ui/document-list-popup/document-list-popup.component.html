@@ -31,6 +31,7 @@
       [scrollable]="true"
       scrollHeight="24rem"
       dataKey="id"
+      [tableStyle]="{ 'table-layout': 'fixed', width: '100%' }"
     >
       <!-- Scrollable `p-table` renders the header and body as separate tables, each resolving
            `table-layout: fixed` column widths from its OWN first row — a per-cell [style.width] on the
@@ -59,7 +60,10 @@
             [attr.title]="col.header"
             (click)="sortBy(col.field, col.style)"
           >
-            {{ col.header }} <i class="si-sm float-end" [ngClass]="sortIcon(col.field)"></i>
+            <div class="header-cell">
+              <span class="header-label">{{ col.header }}</span>
+              <i class="si-sm" [ngClass]="sortIcon(col.field)"></i>
+            </div>
           </th>
           }
         </tr>
@@ -97,6 +101,7 @@
       [columns]="cols"
       [scrollable]="true"
       scrollHeight="flex"
+      [tableStyle]="{ 'table-layout': 'fixed', width: '100%' }"
     >
       <!-- See the single-select table's `colgroup` comment above — same scrollable/resizable header-vs-body
            width-sync requirement applies here. -->
@@ -134,9 +139,13 @@
             [ngClass]="{ 'document-table-header': true, 'sortable-header': true, 'no-column': col.header === 'No.' }"
             scope="col"
             [style.width]="columnWidth(col)"
+            [attr.title]="col.header"
             (click)="sortBy(col.field, col.style)"
           >
-            {{ col.header }} <i class="si-sm float-end" [ngClass]="sortIcon(col.field)"></i>
+            <div class="header-cell">
+              <span class="header-label">{{ col.header }}</span>
+              <i class="si-sm" [ngClass]="sortIcon(col.field)"></i>
+            </div>
           </th>
           }
         </tr>
