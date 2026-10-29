@@ -5,10 +5,14 @@ import { DictionaryObject } from 'src/cm-model/form-definition';
 import {
   CoreService,
   DictDisplayFields,
+  DictFetch,
+  DictFilter,
+  DictIndexExactMatch,
   Dictionary,
   DictLookupParameters,
   DictLookupResults,
   DictMaint,
+  DictSearchIndices,
   MidasFunctions,
   MultipleDictLookupResults,
   SortColumnDirection,
@@ -61,6 +65,38 @@ export class DictionaryService {
    * @return HTTP post object
    */
   public getDictionary(dictNum: Dictionary, addlParameters: DictLookupParameters = {}, paging: boolean = true) {
+    // `FocusDefnConditions` is a server-staged, per-session on-the-fly dictionary (legacy `dicCondField`,
+    // `UserFormDefinition.vb:12770`). It returns nothing under the default lookup shape, so it must send the
+    // exact key set legacy's `DictLookupExecute` uses. Dynamic values (`LookupID = SessionID.WorkID`,
+    // `FunctionCode`, `DisplayFields = Name`, `Input = ?`, `MaxToReturn`) arrive from the `cm-dictionary`
+    // inputs on the Rules-tab picker; the rest are the fixed legacy defaults.
+    if (dictNum === Dictionary.FocusDefnConditions) {
+      const focusBody = {
+        DictNum: dictNum,
+        Input: addlParameters?.Input ?? '?',
+        MaxToReturn: addlParameters?.MaxToReturn ?? 10000,
+        // Page the results at the app-wide default (Config.DictLookupDefaultPageSize, 50) like every other
+        // lookup, not the former hardcoded 500 — an explicit caller-supplied PageSize still wins.
+        PageSize: addlParameters?.PageSize ?? this.authenticationService.Config.DictLookupDefaultPageSize,
+        DisplayFields: addlParameters?.DisplayFields ?? DictDisplayFields.Name,
+        LookupID: addlParameters?.LookupID,
+        Filter: DictFilter.DefaultValue,
+        Fetch: DictFetch.DefaultValue,
+        FunctionCode: addlParameters?.FunctionCode,
+        EncounterOID: 0,
+        EpisodeOID: 0,
+        IndexExactMatch: DictIndexExactMatch.DefaultValue,
+        SearchIndices: DictSearchIndices.DefaultValue,
+        ShowDeactivatedTerms: false,
+        UserOID: this.authenticationService.getUser()?.OID ?? 0,
+        LookupPayerOID: 0,
+        SortColumn: 0,
+        SortColumnDirection: SortColumnDirection.Descending,
+        SearchColumn: '',
+      };
+      return this.apiCoreService.dictionaryLookup(focusBody);
+    }
+
     // Need to pass this FacilityOID in Dictionary Lookup for UnAuthenticated RDE to honor
     // Facility Restrictions for Locations. Bug #800116,#844877
     const rdeFormParams = JSON.parse(sessionStorage?.getItem('RdeFormParams')) as RdeFormStateParameters;
@@ -255,6 +291,27 @@ export class DictionaryService {
     return data?.filter((item) => {
       // Check if function is supported
       if (this.authenticationService.isFunctionSupported(item[code])) {
+        // AB#1773998: the per-type RDE Definition functions are one combined function in Angular, so a
+        // lookup keeps only the first per-type row, captioned with all three legacy types.
+        if (code === 'Code' && this.isRdeDefinitionFunction(item[code])) {
+          const firstSupported = data.find(
+            (i) =>
+              this.isRdeDefinitionFunction(i?.[code]) && this.authenticationService.isFunctionSupported(i?.[code])
+          );
+          if (firstSupported !== item) {
+            return false;
+          }
+          item[label] = DictionaryService.RDE_DEFINITION_FAVORITE_TEXT;
+          return true;
+        }
+        // The server returns a saved per-type RDE favorite with its own caption; show the combined one.
+        if (
+          code === 'FunctionCode' &&
+          item[code] !== MidasFunctions.RDED &&
+          this.isRdeDefinitionFunction(item[code])
+        ) {
+          item[label] = DictionaryService.RDE_DEFINITION_FAVORITE_TEXT;
+        }
         // If this method was invoked from a Dictionary Lookup, do not update Focus items
         if (code === 'Code' && this.favoriteService.isFocusFunction(item[code])) {
           return true;
@@ -263,6 +320,10 @@ export class DictionaryService {
           const isEdit = this.careManagementFunctions.editFunctions.find((e) => e === item[code]);
           const isView = this.careManagementFunctions.viewFunctions.find((e) => e === item[code]);
           // Rename display text, if applicable
+          // CF-037: the grouped RDED has no (or a different) Cache FunctionList caption
+          if (item[code] === MidasFunctions.RDED) {
+            item[label] = 'Remote Data Entry Definition';
+          }
           if (!item[code].startsWith('RDE')) {
             //  Generic Focus Entry/Inquiry -> 'Focus Study', and remove 'Level'
             if (this.favoriteService.isFocusFunction(item[code])) {
@@ -360,5 +421,16 @@ export class DictionaryService {
         return false;
       }
     });
+  }
+
+  /** Favorites caption for the per-type RDE Definition functions, which Angular merges into one (AB#1773998). */
+  public static readonly RDE_DEFINITION_FAVORITE_TEXT =
+    'Remote Data Entry Definition - Risk/Patient Relations/Employee Health';
+
+  /** True for the combined RDE Definition (`RDED`) and its per-type functions (Risk, Pat Rel, Employee Health). */
+  public isRdeDefinitionFunction(functionCode: string): boolean {
+    return [MidasFunctions.RDED, MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE].includes(
+      functionCode as MidasFunctions
+    );
   }
 }

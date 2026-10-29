@@ -35,6 +35,7 @@ describe('Navigation', () => {
       'obstetricsLockCheck',
       'bloodBankLockCheck',
       'criticalCareLockCheck',
+      'neonatalLockCheck',
       'getFocusLockedTitle',
       'getFocusLockedMessage',
     ]);
@@ -100,6 +101,43 @@ describe('Navigation', () => {
         MessageIcon.warning,
         jasmine.any(Array)
       );
+    });
+
+    it('should close the calling modal once the User Fields Definition message itself is dismissed', () => {
+      const globalOnHidden = new Subject<void>();
+      Object.defineProperty(modalService, 'onHidden', { get: () => globalOnHidden, configurable: true });
+      const messageOnHidden = new Subject<void>();
+      modalService.show.and.returnValue({
+        content: { formclosed: true, value: 'OK' },
+        onHidden: messageOnHidden,
+      } as unknown as BsModalRef);
+      const callingModal = jasmine.createSpyObj<BsModalRef>('BsModalRef', ['hide']);
+      navigation.modalRef = callingModal;
+
+      navigation.showFormIsLockedMessage({ Result: 'User fields definition is being modified.' } as UIUXLockStatus);
+
+      // Some other modal closing must not close the calling modal.
+      globalOnHidden.next();
+      expect(callingModal.hide).not.toHaveBeenCalled();
+
+      messageOnHidden.next();
+      messageOnHidden.next();
+      expect(callingModal.hide).toHaveBeenCalledTimes(1);
+      expect(messageOnHidden.observed).toBeFalse();
+    });
+
+    it('should leave the calling modal open for the regular Form is Locked message', () => {
+      const messageOnHidden = new Subject<void>();
+      modalService.show.and.returnValue({
+        content: { formclosed: true, value: 'Cancel' },
+        onHidden: messageOnHidden,
+      } as unknown as BsModalRef);
+      const callingModal = jasmine.createSpyObj<BsModalRef>('BsModalRef', ['hide']);
+      navigation.modalRef = callingModal;
+
+      navigation.showFormIsLockedMessage({ Result: 'Form is locked by another user' } as UIUXLockStatus);
+      messageOnHidden.next();
+      expect(callingModal.hide).not.toHaveBeenCalled();
     });
   });
 
@@ -467,15 +505,33 @@ describe('Navigation', () => {
     beforeEach(() => {
       authService.isFunctionSupported.and.returnValue(true);
       openItemsService.getItemByProp.and.returnValue(null);
+      // The User Fields Definition lock check runs first; default it to unlocked.
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
     });
 
-    it('should use obstetricsLockCheck (not the generic lockCheck) with the encounterOID', () => {
+    it('should use obstetricsLockCheck for the record lock with the encounterOID', () => {
       // OBE = Obstetrics Edit, globref MIDOB, FeatureLevel Encounter. The MIDOB record lock is keyed on the
       // OB record OID, not the encounterOID, so navigation must route through the OB-specific server check.
       lockingService.obstetricsLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('OBE', 100, 200, 0, 'name', {} as BsModalRef);
       expect(lockingService.obstetricsLockCheck).toHaveBeenCalledWith(200);
-      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+    });
+
+    it('should check the User Fields Definition lock with the module file number before the record lock', () => {
+      lockingService.obstetricsLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('OBE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDOB', 200, null, 20);
+    });
+
+    it('should show Form is Locked and not open Obstetrics while the User Fields Definition is being modified', () => {
+      lockingService.lockCheck.and.returnValue(
+        of({ Result: 'User fields definition is being modified.' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'showFormIsLockedMessage');
+      navigation.navigate('OBE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(navigation.showFormIsLockedMessage).toHaveBeenCalled();
+      expect(lockingService.obstetricsLockCheck).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
     });
 
     it('should navigate when the OB record is Not Locked', () => {
@@ -542,23 +598,30 @@ describe('Navigation', () => {
         MessageIcon.warning,
         jasmine.any(Array)
       );
-      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).not.toHaveBeenCalled();
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
     it('should run the lock check and navigate when the gate is clear (empty message)', () => {
       neonatalService.neonatalEncounterInOB.and.returnValue(of(''));
-      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      lockingService.neonatalLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).toHaveBeenCalledWith(200);
       expect(router.navigate).toHaveBeenCalled();
     });
 
     it('should fall back to lock-check-and-navigate when the gate errors', () => {
       neonatalService.neonatalEncounterInOB.and.returnValue(throwError(() => new Error('x')));
-      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      lockingService.neonatalLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should navigate anyway when the neonatal lock check itself errors', () => {
+      neonatalService.neonatalEncounterInOB.and.returnValue(of(''));
+      lockingService.neonatalLockCheck.and.returnValue(throwError(() => new Error('x')));
+      navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
       expect(router.navigate).toHaveBeenCalled();
     });
 
@@ -574,9 +637,9 @@ describe('Navigation', () => {
         lockingService,
         encounterService
       );
-      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      lockingService.neonatalLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).toHaveBeenCalled();
       expect(router.navigate).toHaveBeenCalled();
     });
   });
@@ -637,9 +700,11 @@ describe('Navigation', () => {
     beforeEach(() => {
       authService.isFunctionSupported.and.returnValue(true);
       openItemsService.getItemByProp.and.returnValue(null);
+      // The User Fields Definition lock check runs first; default it to unlocked.
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
     });
 
-    it('should use criticalCareLockCheck (not the generic lockCheck) with BOTH OIDs', () => {
+    it('should use criticalCareLockCheck for the record lock with BOTH OIDs', () => {
       // CE = Critical Care Entry, globref MIDCC, FeatureLevel Episode (D-16 CUT ⇒ Blood Bank's shape).
       // CF-024: lockCheck('MIDCC', episodeOID || encounterOID, …) would name MIDCC record #episodeOID —
       // a different, usually non-existent record — and answer 'Not Locked' forever. Unlike Blood Bank and
@@ -647,7 +712,25 @@ describe('Navigation', () => {
       lockingService.criticalCareLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('CE', 100, 200, 500, 'name', {} as BsModalRef);
       expect(lockingService.criticalCareLockCheck).toHaveBeenCalledWith(200, 500);
-      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+    });
+
+    it('should check the User Fields Definition lock with the module file number before the record lock', () => {
+      lockingService.criticalCareLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('CE', 100, 200, null, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDCC', 200, null, 13);
+    });
+
+    // A new episode resolves OID 0 server-side, where criticalCareLockCheck reports 'Not Locked' without
+    // seeing the User Fields Definition lock — the refusal must still come before navigation.
+    it('should show Form is Locked and not open Critical Care while the User Fields Definition is being modified', () => {
+      lockingService.lockCheck.and.returnValue(
+        of({ Result: 'User fields definition is being modified.' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'showFormIsLockedMessage');
+      navigation.navigate('CE', 100, 200, null, 'name', {} as BsModalRef);
+      expect(navigation.showFormIsLockedMessage).toHaveBeenCalled();
+      expect(lockingService.criticalCareLockCheck).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
     });
 
     // `this.episodeOID ?? 0` — a new episode carries no OID.
@@ -712,6 +795,7 @@ describe('Navigation', () => {
     });
 
     it('should leave the MIDOB (Obstetrics) arm routing through obstetricsLockCheck', () => {
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       lockingService.obstetricsLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('OBE', 100, 200, 0, 'name', {} as BsModalRef);
       expect(lockingService.obstetricsLockCheck).toHaveBeenCalledWith(200);
@@ -1017,8 +1101,11 @@ describe('Navigation', () => {
         GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 0]),
       };
       spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('MICE' as any, 100, 200, 0, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+      // Only the definition check (keyed on the encounter) runs — no record-level check on OID 0.
+      expect(lockingService.lockCheck).toHaveBeenCalledTimes(1);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDMICR', 200, null, 62.41);
       expect(router.navigate).toHaveBeenCalled();
     });
 
@@ -1034,9 +1121,32 @@ describe('Navigation', () => {
         GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, null]),
       };
       spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('MICE' as any, 100, 200, null, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+      expect(lockingService.lockCheck).not.toHaveBeenCalledWith('MIDMICR', null, null, 62.41);
       expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should show Form is Locked for a new record while the User Fields Definition is being modified', () => {
+      const mockModuleFunction = {
+        IDEdit: 'MICE',
+        IDView: 'MICI',
+        FeatureLevel: FeatureLevel.Encounter,
+        DefaultRoute: '/microbiology/microresult',
+        GlobalReference: ['MIDMICR', 'MIDMICRE'],
+        MidFMNumber: 62.41,
+        GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|0'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 0]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      lockingService.lockCheck.and.returnValue(
+        of({ Result: 'User fields definition is being modified.' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'showFormIsLockedMessage');
+      navigation.navigate('MICE' as any, 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDMICR', 200, null, 62.41);
+      expect(navigation.showFormIsLockedMessage).toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
     });
   });
 
@@ -1060,6 +1170,85 @@ describe('Navigation', () => {
       expect(lockingService.lockCheck).toHaveBeenCalledWith(
         'MIDPFC', 999, null, 0
       );
+    });
+
+    it('skips the lock check entirely for an unsaved definition (formOID 0 or negative)', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      const mockModuleFunction = {
+        IDEdit: 'TESTPFC',
+        IDView: 'TESTPFCI',
+        FeatureLevel: FeatureLevel.Episode,
+        DefaultRoute: '/test',
+        GlobalReference: ['MIDPFC'],
+        MidFMNumber: 0,
+        GetPillKey: jasmine.createSpy().and.returnValue('TESTPFC|100|200|-1'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/test', 'TESTPFC', 100, 200]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+
+      navigation.navigate('TESTPFC' as any, 100, 200, 300, 'name', {} as BsModalRef, undefined, {}, -1);
+
+      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
+    });
+  });
+
+  describe('renavigate - Employee FeatureLevel', () => {
+    it('uses patientOID (the employee slot) as lockCheckID when there is no case OID', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      // EMHE = Employee Health Edit, FeatureLevel = Employee, no episodeOID/case.
+      navigation.navigate('EMHE', 100, 0, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(jasmine.any(String), 100, null, jasmine.any(Number));
+    });
+
+    it('prefers episodeOID (the case OID) over the employee slot when both are present', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      // WKCPE = Workers Comp Edit, FeatureLevel = Employee, distinct cases lock independently.
+      navigation.navigate('WKCPE', 100, 0, 55, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(jasmine.any(String), 55, null, jasmine.any(Number));
+    });
+  });
+
+  describe('renavigate - Employee Health global remap (MIDEH -> MIDEMP)', () => {
+    it('checks the lock under MIDEMP, since that is what the server actually reports it under', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('EMHE', 100, 0, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDEMP', 100, null, jasmine.any(Number));
+    });
+  });
+
+  describe('renavigate - report pill switch for the scheduled/report processing screens', () => {
+    it('switches tabs on the open report-processing pill instead of opening a new route', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      Object.defineProperty(router, 'url', { value: '/reporting/userreportprocessing/', configurable: true });
+      const pillTabSwitch = new Subject<string>();
+      Object.defineProperty(openItemsService, 'pillTabSwitch', { value: pillTabSwitch, configurable: true });
+      spyOn(pillTabSwitch, 'next');
+      spyOn(navigation, 'close');
+
+      navigation.navigate('GRPT', 0, 0, 0, 'name', {} as BsModalRef);
+
+      expect(pillTabSwitch.next).toHaveBeenCalledWith('GRPT');
+      expect(navigation.close).toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('opens the route normally when the current URL is not the report-processing screen', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      Object.defineProperty(router, 'url', { value: '/some-other-page', configurable: true });
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+
+      navigation.navigate('GRPT', 0, 0, 0, 'name', {} as BsModalRef);
+
+      expect(router.navigate).toHaveBeenCalled();
     });
   });
 });

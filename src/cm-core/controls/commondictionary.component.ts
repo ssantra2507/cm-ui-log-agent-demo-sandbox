@@ -11,16 +11,7 @@ import {
 } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import {
-  DictDisplayFields,
-  DictFilter,
-  DictLookupParameters,
-  DictLookupResults,
-  DictSearchIndices,
-  DictTerm,
-  MidasFunctions,
-  SortColumnDirection,
-} from 'projects/cm-midas-api';
+import { DictDisplayFields, DictFilter, DictLookupParameters, DictLookupResults, DictSearchIndices, DictTerm, MidasFunctions, SortColumnDirection } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -72,6 +63,25 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
 
   @Input() fetch; /** Fetch all data rather then search column code/description */
   @Input() IndexExactMatch;
+  /** Extra, locally-sourced terms merged into the server typeahead results, filtered by the typed term and
+   * de-duplicated against the server rows (server row wins on an OID *or* Name match, so only terms the
+   * server does not already return are appended).
+   *
+   * Opt-in and empty by default — no existing consumer changes. The Rules-tab `Field name` picker
+   * (`FocusDefnConditions`) uses it to surface fields added on the Fields tab in the current, unsaved
+   * session: that on-the-fly dictionary is staged server-side from the *saved* definition, so a
+   * live-added field is absent from the lookup until the definition is saved and re-staged. */
+  @Input() public extraLocalTerms: DictTerm[] = [];
+
+  /** Terms pinned to the top ({@link leadingTerms}) and bottom ({@link trailingTerms}) of the server results,
+   * filtered by the typed term. A server row with the same OID or Name is moved, not repeated.
+   *
+   * Opt-in and empty by default, so no existing consumer changes. The Rules-tab condition Value picker uses
+   * it for a Select field whose Customize row uses `Begin/End` terms: its `Begin With` terms lead the list and
+   * its `End With` terms close it, with the rest of the dictionary in between. */
+  @Input() public leadingTerms: DictTerm[] = [];
+  @Input() public trailingTerms: DictTerm[] = [];
+
 
   /**
    * requestDisplayFields sets DictLookupParameters.DisplayFields on the lookup request itself
@@ -165,6 +175,25 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   /** dictLookupID getter */
   public get dictLookupID(): string {
     return this._dictLookupID;
+  }
+
+  /** dictDisplayFields attribute declaration — opt-in override for the payload's `DisplayFields`.
+   * The `displayFields` array input above only composes the *client-side* display text; the server
+   * `DisplayFields` is otherwise always sent as `DefaultValue` (see `DictionaryService.getDictionary`).
+   * Some on-the-fly dictionaries (e.g. `FocusDefnConditions`, legacy `dicCondField.DisplayFields = "Name"`)
+   * return nothing under `DefaultValue` and must ask for a specific display column. Left unset, behavior
+   * is unchanged. */
+  @HostBinding('attr.dictDisplayFields') protected _dictDisplayFields: DictDisplayFields = null;
+
+  /** dictDisplayFields setter */
+  @Input()
+  public set dictDisplayFields(value: DictDisplayFields) {
+    this._dictDisplayFields = value;
+  }
+
+  /** dictDisplayFields getter */
+  public get dictDisplayFields(): DictDisplayFields {
+    return this._dictDisplayFields;
   }
 
   /** dictEncounterOID attribute declaration */
@@ -526,6 +555,10 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     if (this.IndexExactMatch) {
       addlParams.IndexExactMatch = this.IndexExactMatch;
     }
+    if (this.dictDisplayFields) {
+      addlParams.DisplayFields = this.dictDisplayFields;
+    }
+
     const maxToReturn = this.maxToReturn();
     if (maxToReturn != null) {
       addlParams.MaxToReturn = maxToReturn;
@@ -572,6 +605,62 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     const addlParams = this.addPayerAndContext(this.getDictionaryParameters(term, searchBy));
     return this.dictionaryService
       .getDictionary(this.dictionaryList[this.dictionary], addlParams, false)
-      .pipe(map((dict) => this.parseDictionary(dict)));
+      .pipe(
+        map((dict) => this.parseDictionary(dict)),
+        map((results) => this.mergeExtraLocalTerms(results, term)),
+        map((results) => this.pinTerms(results, term))
+      );
+  }
+
+  /** Moves {@link leadingTerms} to the top and {@link trailingTerms} to the bottom of the results. Each pinned
+   * term must match the typed term (same `includes` test as {@link mergeExtraLocalTerms}), and any server row
+   * with the same OID or Name is dropped so the term shows once. A no-op when neither list is supplied. */
+  protected pinTerms(results: DictTerm[], term: string): DictTerm[] {
+    const leading = this.leadingTerms ?? [];
+    const trailing = this.trailingTerms ?? [];
+    if (!leading.length && !trailing.length) {
+      return results;
+    }
+    const needle = (term ?? '').trim().toLowerCase();
+    const nameOf = (t: DictTerm) => (t?.Name ?? '').trim().toLowerCase();
+    const matches = (t: DictTerm) => !!nameOf(t) && (!needle || nameOf(t).includes(needle));
+    const pinned = [...leading, ...trailing];
+    const pinnedOids = new Set(pinned.map((t) => Number(t?.OID)).filter(Boolean));
+    const pinnedNames = new Set(pinned.map(nameOf).filter(Boolean));
+    const middle = (results ?? []).filter(
+      (r) => !(Number(r?.OID) && pinnedOids.has(Number(r.OID))) && !pinnedNames.has(nameOf(r))
+    );
+    const leadingNames = new Set(leading.map(nameOf));
+    return [
+      ...leading.filter(matches),
+      ...middle,
+      ...trailing.filter((t) => matches(t) && !leadingNames.has(nameOf(t))),
+    ];
+  }
+
+  /** Appends {@link extraLocalTerms} that the server results don't already contain — filtered by the typed
+   * term (same as the server filters) and de-duplicated by OID or Name so the server row always wins.
+   * A no-op when no extra terms are supplied. */
+  protected mergeExtraLocalTerms(results: DictTerm[], term: string): DictTerm[] {
+    const extras = this.extraLocalTerms ?? [];
+    if (!extras.length) {
+      return results;
+    }
+    const needle = (term ?? '').trim().toLowerCase();
+    const serverOids = new Set((results ?? []).map((r) => Number(r?.OID)).filter(Boolean));
+    const serverNames = new Set(
+      (results ?? []).map((r) => (r?.Name ?? '').trim().toLowerCase()).filter(Boolean)
+    );
+    const additions = extras.filter((t) => {
+      const name = (t?.Name ?? '').trim().toLowerCase();
+      if (!name || (needle && !name.includes(needle))) {
+        return false;
+      }
+      if (Number(t?.OID) && serverOids.has(Number(t.OID))) {
+        return false;
+      }
+      return !serverNames.has(name);
+    });
+    return [...(results ?? []), ...additions];
   }
 }

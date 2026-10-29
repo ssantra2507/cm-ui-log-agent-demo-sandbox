@@ -2,15 +2,19 @@
   <div class="row col-sm-12 col-lg-12 mt-3">
     <div class="col-sm-6 col-lg-6">
       <label class="mb-0">Text Format:</label>
-      <cm-dictionary
-        dictionary="FocusEUFTextValidation"
-        filter=""
-        name="TextValidation"
-        fieldLabelText="Dictionary: "
-        [detachFromBody]="true"
-        [IsDisabledTooltip]="true"
-        formControlName="TextValidation"
-      ></cm-dictionary>
+      <div class="form-icon-wrapper">
+        <cm-dictionary
+          dictionary="FocusEUFTextValidation"
+          filter=""
+          name="TextValidation"
+          fieldLabelText="Dictionary: "
+          [detachFromBody]="true"
+          [IsDisabledTooltip]="true"
+          formControlName="TextValidation"
+          [readonly]="disable"
+          [attr.data-testid]="testIds.textValidation"
+        ></cm-dictionary>
+      </div>
     </div>
   </div>
 
@@ -20,6 +24,7 @@
     <cm-text
       type="text"
       formControlName="DefaultAreaCode"
+      [readonly]="disable"
       onkeypress="return event.charCode > 47 && event.charCode < 58;"
       pattern="\d*"
       [placeholder]=""
@@ -30,6 +35,7 @@
       [cmclass]="definitionGridData?.get('DefaultAreaCode')?.invalid ? 'form-icon-field-invalid' : ''"
       [setTooltip]="false"
       (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+      [attr.data-testid]="testIds.defaultAreaCode"
     ></cm-text>
   </div>
   }

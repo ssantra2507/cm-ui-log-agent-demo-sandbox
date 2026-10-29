@@ -1,0 +1,50 @@
+@if (theForm) {
+<div class="form-section text-wrap pt-2 over-flow-x-hidden rde-parameters-basic-info" [formGroup]="theForm">
+  <!-- Not securable (CF-006, see the Parameters tab note): explicit [secure]="false" [override]="false". -->
+  <div class="rde-parameters-section rde-parameters-section--first">
+    <div class="rde-parameters-section-title">Field help text</div>
+    <div class="row">
+      @for (field of helpFields; track field.control) {
+      <div class="col-md-4">
+        <label [for]="field.id" class="pb-1">{{ field.label }}</label>
+        <cm-comment
+          [formControlName]="field.control"
+          [id]="field.id"
+          [secure]="false"
+          [override]="false"
+          [viewonly]="isInquiry"
+          [commentRows]="4"
+          [attr.data-testid]="testIds.helpText + '-' + field.control"
+        ></cm-comment>
+        @if (theForm.get(field.control)?.hasError('maxlength')) {
+        <span class="d-block text-invalid pt-1">Cannot exceed {{ helpTextMaxLength }} characters.</span>
+        }
+      </div>
+      }
+    </div>
+  </div>
+
+  <div class="rde-parameters-section">
+    <div class="rde-parameters-section-title">General instructions</div>
+    <div class="row">
+      <div class="col-md-12 rde-parameters-general-instructions">
+        <div class="rde-parameters-helper pb-1" id="rdepGeneralInstructionsHelper">
+          Shown to users when they first open the Remote Data Entry form.
+        </div>
+        <cm-comment
+          formControlName="RDEGeneralInstructions"
+          [id]="'rdepGeneralInstructions'"
+          [secure]="false"
+          [override]="false"
+          [viewonly]="isInquiry"
+          [commentRows]="8"
+          [attr.data-testid]="testIds.generalInstructions"
+        ></cm-comment>
+        @if (theForm.get('RDEGeneralInstructions')?.hasError('maxlength')) {
+        <span class="d-block text-invalid pt-1">Cannot exceed {{ helpTextMaxLength }} characters.</span>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+}
