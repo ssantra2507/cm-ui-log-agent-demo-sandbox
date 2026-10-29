@@ -1818,6 +1818,33 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(row.get('FontStyle')?.value).toBe('');
     });
 
+    // Opening Display properties on an untouched Open/Edit replays the row's own values — no draft icon.
+    it('should not mark the row or the profile dirty for a no-op change (panel just opened)', () => {
+      component['indicators'].markAsPristine();
+      component['theForm'].markAsPristine();
+      component['applyFormat']({ labelText: '', color: '#000000', colorChanged: false, bold: false, size: 8.25, fontChanged: false });
+      expect(component['indicators'].at(0).dirty).toBeFalse();
+      expect(component['theForm'].dirty).toBeFalse();
+    });
+
+    it("should not mark a label row dirty when the panel replays the label's own text", () => {
+      component['addLabelRow']();
+      component['indicators'].at(1).get('LabelText')?.setValue('Section A');
+      component['openDisplayProperties'](1);
+      component['theForm'].markAsPristine();
+      component['applyFormat']({ labelText: 'Section A', color: '#000000', colorChanged: false, bold: false, size: 8.25, fontChanged: false });
+      expect(component['theForm'].dirty).toBeFalse();
+    });
+
+    it('should mark dirty when only the label text actually changes', () => {
+      component['addLabelRow']();
+      component['openDisplayProperties'](1);
+      component['theForm'].markAsPristine();
+      component['applyFormat']({ labelText: 'New text', color: '#000000', colorChanged: false, bold: false, size: 8.25, fontChanged: false });
+      expect(component['indicators'].at(1).get('LabelText')?.value).toBe('New text');
+      expect(component['theForm'].dirty).toBeTrue();
+    });
+
     it('should do nothing while read-only', () => {
       component['readOnly'].set(true);
       component['applyFormat']({ labelText: '', color: '#aabbcc', colorChanged: true, bold: false, size: 8.25, fontChanged: false });
