@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { UserDefinitionUserTabComponent } from './user-tab.component';
+import { UserDefinitionService } from 'src/cm-services/system-management/user-definition.service';
 
 describe('UserDefinitionUserTabComponent', () => {
   let component: UserDefinitionUserTabComponent;
@@ -12,6 +13,7 @@ describe('UserDefinitionUserTabComponent', () => {
       imports: [UserDefinitionUserTabComponent],
       providers: [
         { provide: BsModalService, useValue: {} },
+        { provide: UserDefinitionService, useValue: jasmine.createSpyObj('UserDefinitionService', []) },
       ],
     }).compileComponents();
 
