@@ -9,6 +9,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { DictLookupParameters, DictLookupResults, Dictionary } from 'projects/cm-midas-api';
 import { FocusRestrictionModalComponent } from '../../focus-restriction-modal/focus-restriction-modal.component';
+import { FocusRestrictionInnerModalTestIds } from './focus-restriction-inner-modal.testids';
 
 @Component({
   standalone: false,
@@ -17,6 +18,9 @@ import { FocusRestrictionModalComponent } from '../../focus-restriction-modal/fo
   styleUrls: ['./focus-restriction-inner-modal.component.scss'],
 })
 export class FocusRestrictionInnerModalComponent extends CleanUpComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = FocusRestrictionInnerModalTestIds;
+
+
   /** Title of the top of modal */
   public title: string = 'Add to dictionary';
   /** Flag for checking if editing entry or adding a new one */

@@ -1,6 +1,19 @@
-import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
+import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions, UserFormDefnRule } from 'projects/cm-midas-api';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { PillEntity } from './core';
+
+/**
+ * The name of the Form Designer's own `<ngx-spinner>` overlay.
+ *
+ * Deliberately **not** the default (`primary`) spinner. `ModuleComponent` toggles `primary` from
+ * places that are mid-load for this screen — `assignFields()` hides it once the app-var/user-field
+ * round trip settles (`modulecomponent.ts:1639`), which for a definition happens while `loadData` is
+ * still waiting on the IndexedDB write that reveals the Fields tab. Sharing `primary` therefore made
+ * the overlay come down and go straight back up when the tab started hydrating: two loaders for one
+ * open. Naming it hands this screen sole ownership of its overlay, so the shell can hold it open for
+ * the whole load and drop it exactly once.
+ */
+export const FORM_DEFINITION_SPINNER = 'form-definition';
 
 export interface FormDefinitionStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
@@ -13,16 +26,43 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   qualifyingCriteria?: string;
   forms: {};
   Criteria?: [];
+  /** The Rules tab's rules, so a restored pill keeps unsaved rule edits (D-12). Untyped like `Criteria`
+   * beside it, because what goes to storage is the raw FormArray value, not the API DTO. */
+  Rules?: UserFormDefnRule[];
+  /** The rule row that was selected when the pill was minimised, so the user returns to the same rule. */
+  selectedRuleIndex?: number;
+  /** The rule builder mode (`'empty'|'view'|'edit'`) when the pill was minimised, so an in-progress
+   * edit reopens in edit mode rather than collapsing to view. */
+  ruleBuilderMode?: string;
   focusRestrictionFeild?: string;
   displayDeactivatedItems: boolean;
   draft?: boolean;
   authentication?: boolean;
   preview?: boolean;
   theData?: {};
+  /** The definition's work-copy handle (`^TPO("SESSION")`) returned by the definition GET. Persisted so a
+   * pill/tab restore (which skips `loadData`) can re-seat `FieldTabService.workId` — the Rules-tab field
+   * lookup keys its `FocusDefnConditions` `LookupID` on `SessionID.WorkID`, and without it the server
+   * returns an empty list (500 in the typeahead branch). */
+  workId?: number;
+  /** Whether the pill's Access entry log (`accessLogID`) already has its exit log, so a restored pill
+   * does not post a second one. See `FormDefinitionComponent.closeAccessLog`. */
+  accessExitPosted?: boolean;
   defType?: string;
   existingName?: string;
   newFormStatus?: boolean;
   fieldActiveStatusChanged?: boolean;
+  /**
+   * Read-only mode for a definition pill, which has no inquiry function code to carry it (see
+   * `CMFunctionsTree.FocusDefinitionDef`). The route is identical to the editable pill's, so this flag
+   * is the *only* thing that survives a pill switch — `Navigation` hands it over once as
+   * `navParams.readOnly` and every later restore reads it from here.
+   */
+  readOnly?: boolean;
+  /** RDE (Task 11.11, S3): the required DB rows were pre-loaded, so a restore never re-adds them. */
+  rdeRequiredPreloaded?: boolean;
+  /** RDE (L-F13): `DDFieldLFN` -> FieldID of DB rows added/removed this session (legacy `mhtRDEDDLFNs`). */
+  rdeFieldIdByLfn?: Record<string, number>;
 }
 
 export enum UFDTabs {
@@ -371,8 +411,59 @@ export const RDEResponseTypes = [
   { label: 'TAB', value: 'TAB' },
 ];
 
+/** Standing note on the Elapsed Combo / Elapsed Days / Elapsed Time customization tabs, telling the
+ * designer up front what an elapsed field needs rather than waiting for the operands to be left empty. */
+export const ELAPSED_RANGE_REQUIRED_MESSAGE =
+  'Calculation cannot be performed until the Start and End range is defined';
+
+/** Response types that take a Field Height (legacy `msAllowFieldHeight`, `UserFormDefinition.vb:5645`). */
+export const LayoutFieldHeightTypes = ['COMMENTS', 'GRID', 'SELECT MULTIPLE', 'SPACE', 'TAB', 'WORD PROCESSING', 'MULTI-TEXT'];
+
+/** Response types that take no Field Width (legacy `msExcludeFieldWidth`, `UserFormDefinition.vb:5648`). */
+export const LayoutNoFieldWidthTypes = ['HTML CODE', 'IMAGE', 'LABEL', 'LINE', 'TAB'];
+
+/**
+ * Default Field Width / Field Height per response type, keyed like the server table (`DefineDefaults^mmUserForm`).
+ * `FieldTabService.layoutDefaultFor` falls back to this while the server table is unavailable, so a type change
+ * still fills the Layout tab. Only sizes the type takes are listed; GRID width stays blank (sum of its columns).
+ */
+export const ResponseTypeLayoutDefaults: Record<string, { Width?: string; Height?: number }> = {
+  CHECKBOX: { Width: '50' },
+  CATEGORICAL: { Width: '210' },
+  CATAGORICAL: { Width: '210' },
+  'COMBINED DATE/TIME': { Width: '180' },
+  COMMENTS: { Width: '300', Height: 120 },
+  COMPUTED: { Width: '210' },
+  DATE: { Width: '100' },
+  'DROP DOWN SINGLE SELECT': { Width: '210' },
+  'ELAPSED DAYS': { Width: '90' },
+  'ELAPSED TIME': { Width: '90' },
+  'ELAPSED COMBINED DAYS/TIME': { Width: '210' },
+  GRID: { Height: 125 },
+  GROUP: { Width: '210' },
+  'MULTI-TEXT': { Width: '210', Height: 75 },
+  NUMERIC: { Width: '210' },
+  'RADIO GROUP': { Width: '210' },
+  'SELECT MULTIPLE': { Width: '210', Height: 75 },
+  'SELECT SINGLE': { Width: '210' },
+  SPACE: { Width: '50', Height: 25 },
+  TAB: { Height: 150 },
+  TEXT: { Width: '210' },
+  TIME: { Width: '70' },
+  'WORD PROCESSING': { Width: '210', Height: 60 },
+  'YES/NO': { Width: '95' },
+  'YES/NO/BLANK': { Width: '230' },
+  'YES/NO/NA/BLANK': { Width: '230' },
+  'YES/NO/UNKNOWN': { Width: '175' },
+  'YES/NO/UNKNOWN/BLANK': { Width: '230' },
+};
+
 export const MemberOfTypes = ['GROUP', 'TAB', 'GRID'];
 export const ConditionalMemberOfTypes = ['GROUP', 'TAB'];
+/** Response types whose Customizations panel drops the Explorer tab once the field is a member of a GRID
+ * container — a GRID row's own subcriteria explorer already covers that field, so a second Explorer tab
+ * on the member itself would be redundant. */
+export const YesNoResponseTypes = ['YES/NO', 'YES/NO/BLANK', 'YES/NO/NA/BLANK', 'YES/NO/UNKNOWN', 'YES/NO/UNKNOWN/BLANK'];
 export const ExcludeGridFromListedResponseType = [
   'GRID',
   'TAB',
@@ -413,6 +504,17 @@ export const ExcludeList = {
     'DROP DOWN SINGLE SELECT',
   ],
   ExcludeFromNew: ['COMPUTED', 'CATEGORICAL', 'ELAPSED DAYS', 'ELAPSED COMBINED DAYS/TIME', 'ELAPSED TIME'],
+};
+
+/**
+ * RDE type (the `focusDefnType` value `FormDefinitionService.getFormDefinitionType` gives each code) → the
+ * per-type entry code. The combined listing creates under `RDED`; the type picked in the create modal is
+ * mapped back through this to the code the editor then runs under (Task 11.11, 3.3).
+ */
+export const RDEEntryCodeByType: Readonly<Record<string, MidasFunctions>> = {
+  Risk: MidasFunctions.RDEDR,
+  'Patient Relations': MidasFunctions.RDEDP,
+  'Employee Health': MidasFunctions.RDEEHE,
 };
 
 export const RDEFormTypeWithMandatory = {
@@ -516,7 +618,7 @@ export const validationMessage = {
   Renamed_From: 'The definition will be renamed from ',
   To: ' to ',
   UserField_UncheckDraft:
-    'Once you save this definition with the Draft field unchecked, certain restrictions will apply to subsequent modifications to data on the Fields tab.' +
+    'Once you activate and save this definition, you can no longer make certain modifications to the data on the Fields tab.' +
     '<br/><br/>' +
     'This definition cannot be returned to the draft mode. Click the Help button for additional information.' +
     '<br/><br/>' +
@@ -526,4 +628,10 @@ export const validationMessage = {
     ' missing. Click the Database Fields button to add all required fields to the form before saving the definition:',
   // eslint-disable-next-line quotes
   RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
+  No_Fields_Added_Error: 'No fields have been added to the form. You must add at least one field before the definition can be saved.',
+  // AB#1773998: shown on create when the RDE type has no required DB fields (legacy `UserFormDefinition.vb:9418`
+  // wording, naming the "Add Database fields" button).
+  RDE_Select_Database_Fields:
+    'All required Field Names are missing. Click the Add Database fields button to add them to the form before saving the definition.' +
+    '<br>Any changes made to the data on this form were not saved.',
 };

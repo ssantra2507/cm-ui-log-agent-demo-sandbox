@@ -1,0 +1,65 @@
+#tblComputedtab .p-datatable-tbody > tr {
+  position: relative;
+}
+
+// PrimeNG's scrollable table normally wants `.p-datatable-thead` pinned above the scrolling body
+// (table.css: `position: sticky; z-index: 2`), and an app-wide rule in `primeng.scss` cranks that to
+// `z-index: 556 !important` for every scrollable table in the app. That painted the header on top of
+// the row quick-menu's dropdown when flip() pushed "Duplicate row"/"Delete row" upward over it (seen
+// with the single seeded row, where there's no room below the trigger) — the dropdown is a child of
+// the row's actions cell, not portaled to <body>, so it's stuck behind anything stacked above the row.
+// The `.p-datatable-wrapper` rule below already turned off scrolling for this table (grown to fit its
+// short weighted list), so the sticky header has nothing left to float above — safe to drop its
+// z-index back down here rather than racing 556 on the row.
+#tblComputedtab .p-datatable-scrollable > .p-datatable-wrapper > .p-datatable-table > .p-datatable-thead {
+  z-index: 1 !important;
+}
+
+#tblComputedtab .p-datatable-thead > tr {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+#tblComputedtab .p-datatable .p-datatable-tbody > tr {
+  border-radius: 0.125rem;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  max-height: 4.125rem;
+}
+
+#tblComputedtab .hasTexError {
+  min-height: 1rem;
+}
+
+// Let the row quick-menu escape the table instead of being clipped.
+//
+// The menu is positioned by Floating UI's flip()/shift(), which treat the nearest clipping ancestor
+// as the boundary. A fixed-height scrolling .p-datatable-wrapper (what categorical-tab and
+// response-radiogroup both set, and what categorical-tab additionally leaks app-wide via an
+// unscoped `.p-datatable > .p-datatable-wrapper` rule) becomes that boundary: with only one or two
+// Computed rows there is no room below the trigger, so the menu flips upward and is cut off by the
+// wrapper's top edge. Growing with content removes the clipping box entirely. Computed fields are a
+// short weighted list, so losing the internal scroll costs nothing.
+#tblComputedtab .p-datatable > .p-datatable-wrapper {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+#tblComputedtab .p-datatable-table {
+  display: table !important;
+}
+
+.computed-tab-col-width {
+  width: 46%;
+}
+
+.computed-tab-actions-column {
+  width: 8%;
+  text-align: center;
+}
+
+.computed-tab-row-width {
+  width: 100% !important;
+}
