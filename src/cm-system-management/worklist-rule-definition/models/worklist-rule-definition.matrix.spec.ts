@@ -15,7 +15,7 @@ describe('worklist-rule-definition.matrix', () => {
     expect(ruleMatrix('Worklist', 'Encounter', false).fixedTargetMonitor).toBeTrue();
   });
 
-  it('Indicator hides conditions, Reference date and Follow-up; disables Send email, VWL and Remove', () => {
+  it('Indicator hides conditions, Reference date and Follow-up; disables VWL and Remove', () => {
     const m = ruleMatrix('Worklist', 'Indicator', true);
     expect(m.moduleVisible).toBeTrue();
     expect(m.moduleLabel).toBe('Indicator');
@@ -23,7 +23,6 @@ describe('worklist-rule-definition.matrix', () => {
     expect(m.conditionsVisible).toBeFalse();
     expect(m.referenceDateVisible).toBeFalse();
     expect(m.followupVisible).toBeFalse();
-    expect(m.sendEmailDisabled).toBeTrue();
     expect(m.vwlDisabled).toBeTrue();
     expect(m.removeDisabled).toBeTrue();
     expect(m.recipientsAllowed).toBeFalse();
@@ -60,9 +59,9 @@ describe('worklist-rule-definition.matrix', () => {
     expect(f.isFocus).toBeTrue();
   });
 
-  it('no monitor yet: nothing below the radios', () => {
+  it('no monitor yet: no module, but the conditions show (as Indicator Definition)', () => {
     const m = ruleMatrix('Worklist', '', false);
     expect(m.moduleVisible).toBeFalse();
-    expect(m.conditionsVisible).toBeFalse();
+    expect(m.conditionsVisible).toBeTrue();
   });
 });

@@ -10,6 +10,7 @@
           @for (option of assignKindOptions; track option.key) {
             <div class="mirror-sympl-radio-group align-items-center">
               <input
+                #kindRadio
                 type="radio"
                 name="wrd-assign-kind"
                 [id]="'wrd-assign-kind-' + option.key"
@@ -65,7 +66,7 @@
             Id="wrdSendEmail"
             [optionList]="$any(sendEmailOptions)"
             [value]="sendEmailValue()"
-            [Isdisabled]="readOnly() || matrix().sendEmailDisabled"
+            [Isdisabled]="readOnly()"
             [attr.data-testid]="testIds.sendEmail"
             (dropdownValueChanged)="onSendEmailChanged($event)"
           ></cm-staticdropdown>
