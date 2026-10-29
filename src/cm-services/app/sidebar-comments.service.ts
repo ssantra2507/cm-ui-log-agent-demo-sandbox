@@ -191,6 +191,9 @@ export interface CommentTemplateSidebarDetails {
   multiSelectLabel?: string;
   /** Whether "All Services" is checked (QM templates only) */
   allServices?: boolean;
+  /** AB#1789377: A Save was already attempted against this data and failed validation, so the
+   * drawer's inline messages should show immediately on (re)build rather than waiting for touch/blur. */
+  showValidationErrors?: boolean;
 }
 
 /** Edited template values flowing back from the drawer to the Comments Template Definition screen. */
