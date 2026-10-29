@@ -192,6 +192,7 @@ describe('UserDefinitionComponent (shell)', () => {
       'hasPasswordSecurityOnly',
       'getReminderNoteCount',
       'getLookup',
+      'primeNetworkUsersCache',
     ]);
     userDefinitionService.getUser.and.callFake((oid: number) => of(loadedUser({ OID: oid })));
     userDefinitionService.saveUser.and.returnValue(of({ Saved: true, UserOID: 10 } as never));
@@ -204,6 +205,7 @@ describe('UserDefinitionComponent (shell)', () => {
     userDefinitionService.hasPasswordSecurityOnly.and.returnValue(of(false));
     userDefinitionService.getReminderNoteCount.and.returnValue(of(0));
     userDefinitionService.getLookup.and.returnValue(of([]));
+    userDefinitionService.primeNetworkUsersCache.and.returnValue(of(undefined));
 
     dashboardService = jasmine.createSpyObj('DashboardService', ['buildDashboardLookup'], { dashboards: [] });
     dashboardService.buildDashboardLookup.and.returnValue(of(true));
