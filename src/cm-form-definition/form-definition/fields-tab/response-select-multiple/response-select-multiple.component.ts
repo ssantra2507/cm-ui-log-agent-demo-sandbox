@@ -45,7 +45,8 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
    * A dictionary is picked but its `DictionaryEnum` key could not be resolved — the call failed, or the server
    * named none. The Subcriteria lookups are then left out rather than shown keyless: a keyless lookup posts no
    * `DictNum` and the server errors. They are not `disabled` instead, because that disables the row's
-   * FormArray and drops the saved Subcriteria from the form's value.
+   * FormArray and drops the saved Subcriteria from the form's value. While a key is pending, or no dictionary
+   * is picked, neither the lookups nor this message are shown.
    */
   dictionaryUnresolved = false;
   readonly dictionaryUnresolvedMessage = warningMessages.subCriteriaDictionaryUnresolved;
@@ -219,6 +220,11 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
     const oid = this.currentDictionaryOID();
     if (oid !== this.subCriteriaDictionaryOID) {
       this.subCriteriaDictionaryOID = oid;
+      // Both belong to the previous dictionary. Until the new answer arrives the lookups are left out (the
+      // template shows them only with a key) rather than searching the old dictionary, and the previous
+      // failure's message is not shown against the new pick.
+      this.dictionaryToSearch = undefined;
+      this.dictionaryUnresolved = false;
       this.clearSubCriteria();
     }
     this.dictionaryChanged$.next();

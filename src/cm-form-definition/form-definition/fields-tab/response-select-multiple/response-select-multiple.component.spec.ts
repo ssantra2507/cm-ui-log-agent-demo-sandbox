@@ -821,6 +821,52 @@ describe('ResponseSelectMultipleComponent', () => {
       expect(component.dictionaryUnresolved).toBeFalse();
     });
 
+    it('should drop the previous failure and key as soon as another dictionary is picked', () => {
+      const pending = new Subject<string>();
+      const lookup = spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(throwError(() => new Error('500')));
+      const row = rowWith(360);
+      component.definitionGridData = row;
+      component.procedureChanged();
+      expect(component.dictionaryUnresolved).toBeTrue();
+
+      lookup.and.returnValue(pending as never);
+      row.get('MidicDictionary').setValue({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' });
+      component.procedureChanged();
+
+      // While the new answer is pending: no stale message, and no key left over to search with.
+      expect(component.dictionaryUnresolved).toBeFalse();
+      expect(component.dictionaryToSearch).toBeUndefined();
+
+      pending.next('FocusSubcriteria_144');
+      expect(component.dictionaryToSearch).toBe('FocusSubcriteria');
+      expect(component.dictionaryUnresolved).toBeFalse();
+    });
+
+    it('should not search the previous dictionary while the new one is pending', () => {
+      const lookup = spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(of('SurgGrpsSurgProcs_240') as never);
+      const row = rowWith(360);
+      component.definitionGridData = row;
+      component.procedureChanged();
+      expect(component.dictionaryToSearch).toBe('SurgGrpsSurgProcs');
+
+      lookup.and.returnValue(new Subject<string>() as never);
+      row.get('MidicDictionary').setValue({ OID: 236, Name: 'ACTION', Code: '' });
+      component.procedureChanged();
+
+      expect(component.dictionaryToSearch).toBeUndefined();
+    });
+
+    it('should keep the key when the picker reports the same dictionary', () => {
+      const lookup = spyOn(apiCoreService, 'getDictionaryEnumByOID').and.returnValue(of('SurgGrpsSurgProcs_240') as never);
+      component.definitionGridData = rowWith(360);
+      component.procedureChanged();
+
+      lookup.and.returnValue(new Subject<string>() as never);
+      component.procedureChanged();
+
+      expect(component.dictionaryToSearch).toBe('SurgGrpsSurgProcs');
+    });
+
     const rowWithSubCriteria = (oid: number) =>
       new FormGroup({
         DictTermsToUse: new FormControl('Selected'),
@@ -1135,7 +1181,9 @@ describe('ResponseSelectMultipleComponent (template)', () => {
 
     row = new FormGroup({
       Criteria: new FormControl('Procedure'),
-      DictTermsToUse: new FormControl('All'),
+      // Begin/End renders only the Subcriteria lookups — `Selected` also brings in Display Order's p-dropdown —
+      // which keeps the template to the parts under test. `multr()` is the first of them, Begin With.
+      DictTermsToUse: new FormControl('BeginEnd'),
       MidicDictionary: new FormControl({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }),
       SubCriteria: new FormArray([new FormGroup({ SubCriteria: new FormControl({ OID: 1, Code: 'A', Name: 'Alpha' }) })]),
       SubCriteriaBeginWith: new FormArray([]),
@@ -1144,8 +1192,6 @@ describe('ResponseSelectMultipleComponent (template)', () => {
 
     fixture = TestBed.createComponent(ResponseSelectMultipleComponent);
     component = fixture.componentInstance;
-    // MRS shows the one Subcriteria grid whatever Terms holds, which keeps the template to the parts under test.
-    component.isMrs = true;
     component.definitionGridData = row;
     fixture.detectChanges();
   });
@@ -1176,5 +1222,44 @@ describe('ResponseSelectMultipleComponent (template)', () => {
 
     expect((row.get('SubCriteria') as FormArray).length).toBe(1);
     expect(multr().lookuptitle).toBe('FOCUS-SUBCRITERIA');
+  });
+
+  describe('while the dictionary is resolved', () => {
+    const multrs = () => fixture.debugElement.queryAll(By.directive(DictionaryMultrStubComponent));
+    const message = () =>
+      fixture.debugElement.query(By.css(`[data-testid="${component.testIds.dictionaryUnresolved2}"]`));
+
+    it('should show the unresolved message, not the lookups, when the call fails', () => {
+      apiCoreService.getDictionaryEnumByOID.and.returnValue(throwError(() => new Error('500')));
+      row.get('MidicDictionary').setValue({ OID: 360, Name: 'SURG-GROUPS OF SURGICAL PROCEDURES', Code: '' });
+      picker().changed.emit();
+      fixture.detectChanges();
+
+      expect(message()).not.toBeNull();
+      expect(multrs().length).toBe(0);
+    });
+
+    it('should show neither the old message nor keyless lookups while a new pick is pending', () => {
+      apiCoreService.getDictionaryEnumByOID.and.returnValue(throwError(() => new Error('500')));
+      row.get('MidicDictionary').setValue({ OID: 360, Name: 'SURG-GROUPS OF SURGICAL PROCEDURES', Code: '' });
+      picker().changed.emit();
+      fixture.detectChanges();
+
+      const pending = new Subject<string>();
+      apiCoreService.getDictionaryEnumByOID.and.returnValue(pending as never);
+      row.get('MidicDictionary').setValue({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' });
+      picker().changed.emit();
+      fixture.detectChanges();
+
+      expect(message()).toBeNull();
+      expect(multrs().length).toBe(0);
+
+      pending.next('FocusSubcriteria_144');
+      fixture.detectChanges();
+
+      expect(message()).toBeNull();
+      expect(multrs().length).toBe(2);
+      expect(multr().dictionary).toBe('FocusSubcriteria');
+    });
   });
 });

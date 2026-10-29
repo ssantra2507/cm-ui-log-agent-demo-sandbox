@@ -437,8 +437,8 @@ export class FieldTabService {
         text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
-        disabled:
-          categoricalGridData?.get('HiValue')?.value && categoricalGridData?.get('CodedValue')?.value ? false : true,
+        // Gated on the row's required fields (Low + Coded); High Value is optional, as in legacy.
+        disabled: !(categoricalGridData?.get('LowValue')?.value && categoricalGridData?.get('CodedValue')?.value),
       },
       {
         text: 'Delete row',
