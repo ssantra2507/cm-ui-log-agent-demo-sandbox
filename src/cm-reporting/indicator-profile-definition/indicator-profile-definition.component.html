@@ -61,8 +61,8 @@
           ></sympl-message-bar>
           }
 
-          <!-- The FILTERED count (RPTRK's "N results" rule) — the same predicate the grid renders, so the two can
-               never disagree. A count at the one-shot lookup's cap is surfaced, never silent. -->
+          <!-- AB#1790102: the server's own total while browsing, the full matched-set length while
+               searching (`resultCount()` branches on `isSearching()`) — a count at the cap is surfaced, never silent. -->
           <div class="ipd-list__count">
             {{ resultCount() }} {{ resultCount() === 1 ? 'result' : 'results' }}
             @if (truncated()) {
@@ -73,9 +73,10 @@
           </div>
 
           <!--
-            `loadAllProfiles` asks for the whole list in one call (no `PageSize`), but the GRID still paginates —
-            RPTRK's split (`report-document-list.component.ts`: host filters, grid sorts+pages) applied inline here
-            rather than as a separate component. `pagedRows()` is the current page's slice; no more virtual scroll.
+            AB#1790102: `pagedRows()` is the server's own current page while browsing (real per-page
+            `IndicatorProfileDefnService.loadProfilesPage`/`pageProfiles` calls, matching `app-dictlookup`'s
+            own `WorkID`-based paging), or a client-side slice of the full bulk-fetched match set while a
+            search is committed (`searchAllProfiles`) — see the component's own class-level doc comment.
           -->
           <div class="ipd-list__grid">
             <p-table
@@ -107,7 +108,8 @@
                   }"
                 ></i>
               </th>
-              <!-- Title / Last Modified (D-32, landed): `loadAllProfiles`'s `DisplayFields: IndicatorProfiles` now returns both. -->
+              <!-- Title / Last Modified (D-32, landed): both `loadProfilesPage` and `searchAllProfiles` send
+                   `DisplayFields: IndicatorProfiles`, so both return them. -->
               <th class="ipd-list__title-col">Title</th>
               <!-- No sort affordance while the column is empty (D-22): it would offer a sort that does nothing. -->
               <th
