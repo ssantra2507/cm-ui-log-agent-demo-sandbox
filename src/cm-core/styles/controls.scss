@@ -1149,6 +1149,14 @@ input[type='radio']:not(:checked).radio-invalid {
     line-height: 1.5rem;
   }
 }
+// `form-icon-field-invalid` only sets `border-color` on the element carrying the class. On a native
+// input that is the bordered element, but `cm-staticdropdown` puts the class on the `sympl-dropdown`
+// host, whose visible border lives on the inner `.sympl-dropdown` div — so the class alone left the
+// dropdown border unchanged. Push the invalid border-color onto that inner div so an invalid dropdown
+// turns red like the invalid inputs beside it.
+sympl-dropdown.form-icon-field-invalid .sympl-dropdown {
+  border-color: var(--alloy-alias-color-status-critical-strong);
+}
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight,
 .p-dropdown-item:hover {
   border: none !important;

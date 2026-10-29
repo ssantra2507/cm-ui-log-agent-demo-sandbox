@@ -1,0 +1,103 @@
+<!--
+  Three stacked bands - header, body, footer - matching the Study details modal's structure so the two
+  Form Definition modals read the same. Bootstrap's `.row`/`.col` is deliberately not used: its
+  negative gutter margins pull a separator past the 16px inset.
+-->
+<div class="form-preview-modal-shell">
+  <div class="form-preview-modal-header">
+    <!--
+      Back arrow + title, per the handoff frame (Figma `Menu Structure - Form Designer - HANDOFF`,
+      node 17639:126845). The arrow is the same dismiss as `X` / `Cancel` - the preview sits over the
+      definition screen, so "back" is the modal closing. Its label is a bare `Back`, not `headerText`: the
+      title beside it already reads that text, and naming the button the same made a screen reader say it twice.
+    -->
+    <button
+      type="button"
+      class="form-preview-modal-back"
+      aria-label="Back"
+      (click)="cancel()"
+      [attr.data-testid]="testIds.backBtn"
+    >
+      <i class="si si-arrow-left"></i>
+    </button>
+    <span class="form-preview-modal-title" [attr.data-testid]="testIds.title">{{ headerText }}</span>
+    <button
+      type="button"
+      class="form-preview-modal-close"
+      aria-label="Close preview"
+      (click)="cancel()"
+      [attr.data-testid]="testIds.closeBtn"
+    >
+      <i class="si si-x"></i>
+    </button>
+  </div>
+
+  <!--
+    The renderer stays in the DOM from the first frame - it is what issues the `UserForm_Init` /
+    `UserForm_Get` pair - but its own template is gated on its `loaded` flag, so the band is empty until
+    the round trip lands. The spinner covers exactly that window, so the shell never reads as a broken
+    empty modal (B-10). It is scoped to this band, not `fullScreen`, or it would sit over the backdrop
+    and the definition screen behind it.
+  -->
+  <div class="form-preview-modal-body">
+    <ngx-spinner
+      name="formPreviewModal"
+      [showSpinner]="!previewReady"
+      [fullScreen]="false"
+      type="ball-clip-rotate"
+      size="medium"
+      color="var(--alloy-alias-color-graphic-brand)"
+      bdColor="rgba(255,255,255,0.6)"
+      [attr.data-testid]="testIds.spinner"
+    ></ngx-spinner>
+    <cm-form-preview-form
+      [formOID]="formOID"
+      [blockRules]="blockRules"
+      [allowTrialSave]="allowTrialSave"
+      [releaseLockOnInit]="false"
+      [embedded]="true"
+      (ready)="onReady()"
+      (loadFailed)="onLoadFailed($event)"
+      (formTypeChange)="onFormType($event)"
+      (completedChange)="onCompletedChange($event)"
+      [attr.data-testid]="testIds.renderer"
+    ></cm-form-preview-form>
+  </div>
+
+  <!--
+    Completed, Cancel, Save - the Focus entry's footer order. `Completed` is Focus-only and editable, as
+    legacy's preview left `chkCompleted` unlocked (Focus/WebFocusEntry.vb:1998-2004). `Save` is the trial
+    save and is enabled even over a read-only definition: it persists nothing.
+  -->
+  <div class="form-preview-modal-footer">
+    <div class="form-preview-modal-separator"></div>
+    <div class="form-preview-modal-actions" [ngClass]="{ 'pb-sm-3': isIOSDevice() }">
+      @if (isFocusForm) {
+      <sympl-toggle
+        name="chkCompleted"
+        class="mirror-sympl-toggle form-preview-modal-completed"
+        read-only="false"
+        [value]="completed"
+        text-on="Completed"
+        text-off="Completed"
+        (symplvalue)="onCompletedToggle($event)"
+        [attr.data-testid]="testIds.completedToggle"
+      ></sympl-toggle>
+      }
+      <sympl-secondary-button
+        id="form-preview-cancel"
+        type="button"
+        text="Cancel"
+        (click)="cancel()"
+        [attr.data-testid]="testIds.cancelBtn"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        id="form-preview-save"
+        type="button"
+        text="Save"
+        (click)="save()"
+        [attr.data-testid]="testIds.saveBtn"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</div>

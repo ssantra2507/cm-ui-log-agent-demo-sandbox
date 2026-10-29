@@ -150,7 +150,7 @@ describe('FieldRulesService', () => {
     it('RawData - FieldIDsAffected matches field: adds ruleData', () => {
       const rawData: any = {
         RootField: { Fields: [{ FieldID: '1' }] },
-        Rules: [{ FieldIDsAffected: '1' }],
+        Rules: [{ Active: true, FieldIDsAffected: '1' }],
         AppVars: [{ Name: 'Name', OID: '2829' }],
       };
       spyOn(service, 'buildFieldNames').and.callFake(() => {});
@@ -188,7 +188,7 @@ describe('FieldRulesService', () => {
     it('should add ruleData when rule FieldIDsAffected contains field.FieldID', () => {
       spyOn(service, 'buildRule').and.returnValue(['<tr>content</tr>']);
       const field: any = { FieldID: 'f1' };
-      const rawData: any = { Rules: [{ FieldIDsAffected: 'f1,f2' }] };
+      const rawData: any = { Rules: [{ Active: true, FieldIDsAffected: 'f1,f2' }] };
       service.extractRulesFor(field, rawData);
       expect(field.rulesDisplayData.length).toBe(1);
       expect(field.rulesDisplayData[0].index).toBe(1);
@@ -198,7 +198,12 @@ describe('FieldRulesService', () => {
     it('should increment ruleIndex for each matching rule', () => {
       spyOn(service, 'buildRule').and.returnValue([]);
       const field: any = { FieldID: 'f1' };
-      const rawData: any = { Rules: [{ FieldIDsAffected: 'f1' }, { FieldIDsAffected: 'f1' }] };
+      const rawData: any = {
+        Rules: [
+          { Active: true, FieldIDsAffected: 'f1' },
+          { Active: true, FieldIDsAffected: 'f1' },
+        ],
+      };
       service.extractRulesFor(field, rawData);
       expect(field.rulesDisplayData[0].index).toBe(1);
       expect(field.rulesDisplayData[1].index).toBe(2);
@@ -206,9 +211,71 @@ describe('FieldRulesService', () => {
 
     it('should not add ruleData when FieldIDsAffected is null/empty', () => {
       const field: any = { FieldID: 'f1' };
-      const rawData: any = { Rules: [{ FieldIDsAffected: null }, { FieldIDsAffected: '' }] };
+      const rawData: any = { Rules: [{ Active: true, FieldIDsAffected: null }, { Active: true, FieldIDsAffected: '' }] };
       service.extractRulesFor(field, rawData);
       expect(field.rulesDisplayData.length).toBe(0);
+    });
+
+    /**
+     * AB#1769091. A deactivated rule never fires - every execution path in `RulesService` gates on
+     * `Active` (`rules.service.ts:345`, `:350`, `:608`, `:624`, `:2929`). Describing one here made the
+     * display disagree with the behaviour: it counted towards `hasRules`, so the `Show Field Rules`
+     * tools-bar entry appeared for a form whose only rules were switched off, and the rule was listed in
+     * the Field Rules modal as though it applied.
+     */
+    describe('deactivated rules', () => {
+      it('should not add ruleData for a rule with Active false', () => {
+        spyOn(service, 'buildRule').and.returnValue([]);
+        const field: any = { FieldID: 'f1' };
+        const rawData: any = { Rules: [{ Active: false, FieldIDsAffected: 'f1' }] };
+        service.extractRulesFor(field, rawData);
+        expect(field.rulesDisplayData.length).toBe(0);
+      });
+
+      /** `Active` is `?? false`-defaulted on load (`rules-tab.service.ts:455`), so absent means off. */
+      it('should not add ruleData for a rule with no Active flag at all', () => {
+        spyOn(service, 'buildRule').and.returnValue([]);
+        const field: any = { FieldID: 'f1' };
+        const rawData: any = { Rules: [{ FieldIDsAffected: 'f1' }] };
+        service.extractRulesFor(field, rawData);
+        expect(field.rulesDisplayData.length).toBe(0);
+      });
+
+      /** Mixed set: the index must number the *kept* rules, not their position in `Rules`. */
+      it('should keep only the active rules and number them consecutively', () => {
+        spyOn(service, 'buildRule').and.returnValue([]);
+        const field: any = { FieldID: 'f1' };
+        const rawData: any = {
+          Rules: [
+            { Active: false, FieldIDsAffected: 'f1' },
+            { Active: true, FieldIDsAffected: 'f1' },
+            { Active: false, FieldIDsAffected: 'f1' },
+            { Active: true, FieldIDsAffected: 'f1' },
+          ],
+        };
+        service.extractRulesFor(field, rawData);
+        expect(field.rulesDisplayData.length).toBe(2);
+        expect(field.rulesDisplayData[0].index).toBe(1);
+        expect(field.rulesDisplayData[1].index).toBe(2);
+      });
+
+      /** The whole point: no active rules means nothing to latch the icon on. */
+      it('should leave the field with no rules the icon could be shown for', () => {
+        spyOn(service, 'buildRule').and.returnValue([]);
+        const field: any = { FieldID: 'f1' };
+        const rawData: any = { Rules: [{ Active: false, FieldIDsAffected: 'f1' }] };
+        service.extractRulesFor(field, rawData);
+        expect(service.checkFieldHasRules(field)).toBeFalse();
+      });
+
+      it('should skip a deactivated rule on a nested field too', () => {
+        spyOn(service, 'buildRule').and.returnValue([]);
+        const field: any = { FieldID: 'f1', Fields: [{ FieldID: 'f2' }] };
+        const rawData: any = { Rules: [{ Active: false, FieldIDsAffected: 'f1,f2' }] };
+        service.extractRulesFor(field, rawData);
+        expect(field.rulesDisplayData.length).toBe(0);
+        expect(field.Fields[0].rulesDisplayData.length).toBe(0);
+      });
     });
 
     it('should recursively process nested Fields', () => {
@@ -1118,6 +1185,22 @@ describe('FieldRulesService', () => {
       const checkSpy = spyOn(service, 'checkFieldHasRules').and.returnValue(false);
       service.showHideFieldRulesIcon(undefined);
       expect(checkSpy).toHaveBeenCalledTimes(1);
+    });
+
+    /**
+     * AB#1769091, pinning the mechanism the fix works around rather than changing it: this is a one-way
+     * latch - a field without rules does not turn the flag back off. Anything that can load a second
+     * form without a `NavigationEnd` (the Form Definition preview modal) therefore has to clear it
+     * itself; see `form-preview-form.component.ts`'s reset on `ngOnInit` / `refresh`.
+     */
+    it('is a one-way latch — a rule-less field does not clear a flag an earlier field set', () => {
+      const seen: boolean[] = [];
+      service.hasRules$.subscribe((has) => seen.push(has));
+
+      service.showHideFieldRulesIcon({ rulesDisplayData: [1] });
+      service.showHideFieldRulesIcon({ rulesDisplayData: [] });
+
+      expect(seen).toEqual([false, true]);
     });
   });
 

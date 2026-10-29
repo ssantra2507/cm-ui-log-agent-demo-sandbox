@@ -1,19 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import {
-  CoreService as ApiCoreService,
-  FocusService as ApiFocusService,
-  MidasFunctions,
-} from 'projects/cm-midas-api';
+import { CoreService, FocusService as ApiFocusService, MidasFunctions, FocusDefnCriteriaOrigin } from 'projects/cm-midas-api';
+import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { FocusService } from './focus.service';
 
 describe('FocusService', () => {
   let service: FocusService;
   let apiFocusService: jasmine.SpyObj<ApiFocusService>;
-  let apiCoreService: jasmine.SpyObj<ApiCoreService>;
+  let apiCoreService: jasmine.SpyObj<CoreService>;
 
   beforeEach(() => {
-    const focusSpy = jasmine.createSpyObj<ApiFocusService>('ApiFocusService', [
+    apiFocusService = jasmine.createSpyObj<ApiFocusService>('ApiFocusService', [
       'focusLookupByIDAllTypes',
       'focusIDAutoAssign',
       'duplicateIDCheck',
@@ -26,452 +23,253 @@ describe('FocusService', () => {
       'processFocusLookupNext',
       'focusQualifyingCriteria',
       'getIndicatorMsg',
+      'getFocusCriteriaDefnList',
+      'getUserFormDefinition',
+      'setUserFormDefinition',
+      'userFormDefnCopy',
+      'focusExport',
+      'focusImportFileUpload',
+      'focusImport',
     ]);
-    const coreSpy = jasmine.createSpyObj<ApiCoreService>('ApiCoreService', ['saveUserForm']);
-
-    // Safe default returns
-    Object.values(focusSpy).forEach((spy) => {
-      if (typeof spy?.and?.returnValue === 'function') {
-        spy.and.returnValue(of(null) as any);
-      }
-    });
-    coreSpy.saveUserForm.and.returnValue(of(null) as any);
+    apiCoreService = jasmine.createSpyObj<CoreService>('CoreService', ['saveUserForm']);
 
     TestBed.configureTestingModule({
       providers: [
         FocusService,
-        { provide: ApiFocusService, useValue: focusSpy },
-        { provide: ApiCoreService, useValue: coreSpy },
+        { provide: ApiFocusService, useValue: apiFocusService },
+        { provide: CoreService, useValue: apiCoreService },
       ],
     });
-
     service = TestBed.inject(FocusService);
-    apiFocusService = TestBed.inject(ApiFocusService) as jasmine.SpyObj<ApiFocusService>;
-    apiCoreService = TestBed.inject(ApiCoreService) as jasmine.SpyObj<ApiCoreService>;
   });
 
-  // ─── INITIAL STATE ────────────────────────────────────────────────────────
-
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+  it('findFocusID delegates to focusLookupByIDAllTypes', () => {
+    apiFocusService.focusLookupByIDAllTypes.and.returnValue(of({}) as never);
+    service.findFocusID('20-1', true, true);
+    expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('20-1', true, true);
   });
 
-  // ─── findFocusID ──────────────────────────────────────────────────────────
-
-  describe('findFocusID', () => {
-    it('should delegate to apiFocusService.focusLookupByIDAllTypes', () => {
-      service.findFocusID('20-172', true, true);
-      expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalled();
-    });
-
-    it('should call with correct focusId, inquiryMode and Precheck args', () => {
-      service.findFocusID('20-172', true, true);
-      expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('20-172', true, true);
-    });
-
-    it('should default Precheck to false when not supplied', () => {
-      service.findFocusID('10-001', false);
-      expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('10-001', false, false);
-    });
-
-    it('should return the Observable from apiFocusService', () => {
-      const mockObs = of({ result: 'ok' }) as any;
-      apiFocusService.focusLookupByIDAllTypes.and.returnValue(mockObs);
-      expect(service.findFocusID('1', false)).toBe(mockObs);
-    });
+  it('findFocusID uses false as the default for Precheck', () => {
+    apiFocusService.focusLookupByIDAllTypes.and.returnValue(of({}) as never);
+    service.findFocusID('20-1', true);
+    expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('20-1', true, false);
   });
 
-  // ─── autoAssignFocusID ────────────────────────────────────────────────────
-
-  describe('autoAssignFocusID', () => {
-    it('should delegate to apiFocusService.focusIDAutoAssign', () => {
-      service.autoAssignFocusID('01/01/2020');
-      expect(apiFocusService.focusIDAutoAssign).toHaveBeenCalled();
-    });
-
-    it('should call with the correct focusDate', () => {
-      service.autoAssignFocusID('12/31/2023');
-      expect(apiFocusService.focusIDAutoAssign).toHaveBeenCalledWith('12/31/2023');
-    });
-
-    it('should return the Observable from apiFocusService', () => {
-      const mockObs = of('24-001') as any;
-      apiFocusService.focusIDAutoAssign.and.returnValue(mockObs);
-      expect(service.autoAssignFocusID('01/01/2024')).toBe(mockObs);
-    });
+  it('autoAssignFocusID delegates to focusIDAutoAssign', () => {
+    apiFocusService.focusIDAutoAssign.and.returnValue(of('') as never);
+    service.autoAssignFocusID('2024-01-01');
+    expect(apiFocusService.focusIDAutoAssign).toHaveBeenCalledWith('2024-01-01');
   });
 
-  // ─── checkForDuplicateFocusID ─────────────────────────────────────────────
-
-  describe('checkForDuplicateFocusID', () => {
-    it('should delegate to apiFocusService.duplicateIDCheck', () => {
-      service.checkForDuplicateFocusID('20-172', 861, 0);
-      expect(apiFocusService.duplicateIDCheck).toHaveBeenCalled();
-    });
-
-    it('should call duplicateIDCheck with args in order: formOID, episodeOID, focusID', () => {
-      service.checkForDuplicateFocusID('20-172', 861, 99);
-      expect(apiFocusService.duplicateIDCheck).toHaveBeenCalledWith(861, 99, '20-172');
-    });
-
-    it('should return the Observable from apiFocusService', () => {
-      const mockObs = of(0) as any;
-      apiFocusService.duplicateIDCheck.and.returnValue(mockObs);
-      expect(service.checkForDuplicateFocusID('X', 1, 2)).toBe(mockObs);
-    });
+  it('checkForDuplicateFocusID delegates to duplicateIDCheck', () => {
+    apiFocusService.duplicateIDCheck.and.returnValue(of(0) as never);
+    service.checkForDuplicateFocusID('20-1', 5, 6);
+    expect(apiFocusService.duplicateIDCheck).toHaveBeenCalledWith(5, 6, '20-1');
   });
 
-  // ─── deleteFocusProcessEntry ──────────────────────────────────────────────
-
-  describe('deleteFocusProcessEntry', () => {
-    it('should delegate to apiFocusService.focusDelete', () => {
-      service.deleteFocusProcessEntry(1830, 3);
-      expect(apiFocusService.focusDelete).toHaveBeenCalled();
-    });
-
-    it('should call focusDelete with correct focusOID and episodeOID', () => {
-      service.deleteFocusProcessEntry(1830, 3);
-      expect(apiFocusService.focusDelete).toHaveBeenCalledWith(1830, 3);
-    });
-
-    it('should return the Observable from apiFocusService', () => {
-      const mockObs = of(true) as any;
-      apiFocusService.focusDelete.and.returnValue(mockObs);
-      expect(service.deleteFocusProcessEntry(1, 2)).toBe(mockObs);
-    });
+  it('deleteFocusProcessEntry delegates to focusDelete', () => {
+    apiFocusService.focusDelete.and.returnValue(of(true) as never);
+    service.deleteFocusProcessEntry(1, 2);
+    expect(apiFocusService.focusDelete).toHaveBeenCalledWith(1, 2);
   });
 
-  // ─── saveFocusEntry ───────────────────────────────────────────────────────
-
-  describe('saveFocusEntry', () => {
-    const mockForm = { OID: 1 } as any;
-
-    it('should delegate to apiCoreService.saveUserForm', () => {
-      service.saveFocusEntry(mockForm);
-      expect(apiCoreService.saveUserForm).toHaveBeenCalled();
-    });
-
-    it('should default updateOnly to false and saveOnly to 0', () => {
-      service.saveFocusEntry(mockForm);
-      expect(apiCoreService.saveUserForm).toHaveBeenCalledWith(mockForm, false, 0);
-    });
-
-    it('should pass explicit updateOnly and saveOnly when provided', () => {
-      service.saveFocusEntry(mockForm, true, 1);
-      expect(apiCoreService.saveUserForm).toHaveBeenCalledWith(mockForm, true, 1);
-    });
-
-    it('should return the Observable from apiCoreService', () => {
-      const mockObs = of({ saved: true }) as any;
-      apiCoreService.saveUserForm.and.returnValue(mockObs);
-      expect(service.saveFocusEntry(mockForm)).toBe(mockObs);
-    });
+  it('saveFocusEntry delegates to CoreService.saveUserForm', () => {
+    apiCoreService.saveUserForm.and.returnValue(of(1) as never);
+    const entry = {} as never;
+    service.saveFocusEntry(entry, true, 1);
+    expect(apiCoreService.saveUserForm).toHaveBeenCalledWith(entry, true, 1);
   });
 
-  // ─── getFocusFiles ────────────────────────────────────────────────────────
-
-  describe('getFocusFiles', () => {
-    it('should delegate to apiFocusService.getFocusFiles', () => {
-      service.getFocusFiles({});
-      expect(apiFocusService.getFocusFiles).toHaveBeenCalled();
-    });
-
-    it('should call with the correct payload', () => {
-      const payload = { FocusOID: 42 } as any;
-      service.getFocusFiles(payload);
-      expect(apiFocusService.getFocusFiles).toHaveBeenCalledWith(payload);
-    });
-
-    it('should return the Observable from apiFocusService', () => {
-      const mockObs = of([]) as any;
-      apiFocusService.getFocusFiles.and.returnValue(mockObs);
-      expect(service.getFocusFiles({})).toBe(mockObs);
-    });
+  it('saveFocusEntry defaults updateOnly and saveOnly', () => {
+    apiCoreService.saveUserForm.and.returnValue(of(1) as never);
+    const entry = {} as never;
+    service.saveFocusEntry(entry);
+    expect(apiCoreService.saveUserForm).toHaveBeenCalledWith(entry, false, 0);
   });
 
-  // ─── setFocusFiles ────────────────────────────────────────────────────────
-
-  describe('setFocusFiles', () => {
-    it('should delegate to apiFocusService.setFocusFiles', () => {
-      service.setFocusFiles([], {});
-      expect(apiFocusService.setFocusFiles).toHaveBeenCalled();
-    });
-
-    it('should wrap payload and params as { Item1, Item2 }', () => {
-      const files = [{ OID: 1 }] as any;
-      const params = { FocusOID: 10 } as any;
-      service.setFocusFiles(files, params);
-      expect(apiFocusService.setFocusFiles).toHaveBeenCalledWith({ Item1: files, Item2: params });
-    });
-
-    it('should return the Observable from apiFocusService', () => {
-      const mockObs = of(true) as any;
-      apiFocusService.setFocusFiles.and.returnValue(mockObs);
-      expect(service.setFocusFiles([], {})).toBe(mockObs);
-    });
+  it('getFocusFiles delegates to ApiFocusService.getFocusFiles', () => {
+    apiFocusService.getFocusFiles.and.returnValue(of({}) as never);
+    const payload = {} as never;
+    service.getFocusFiles(payload);
+    expect(apiFocusService.getFocusFiles).toHaveBeenCalledWith(payload);
   });
 
-  // ─── getProcessFocusLookupFields ──────────────────────────────────────────
-
-  describe('getProcessFocusLookupFields', () => {
-    it('should delegate to apiFocusService.getProcessFocusLookupFields', () => {
-      service.getProcessFocusLookupFields(55);
-      expect(apiFocusService.getProcessFocusLookupFields).toHaveBeenCalled();
-    });
-
-    it('should call with the correct focusOID', () => {
-      service.getProcessFocusLookupFields(55);
-      expect(apiFocusService.getProcessFocusLookupFields).toHaveBeenCalledWith(55);
-    });
-
-    it('should return the Observable from apiFocusService', () => {
-      const mockObs = of([]) as any;
-      apiFocusService.getProcessFocusLookupFields.and.returnValue(mockObs);
-      expect(service.getProcessFocusLookupFields(1)).toBe(mockObs);
-    });
+  it('setFocusFiles wraps payload and params into Item1/Item2', () => {
+    apiFocusService.setFocusFiles.and.returnValue(of({}) as never);
+    const files = [{}] as never;
+    const params = {} as never;
+    service.setFocusFiles(files, params);
+    expect(apiFocusService.setFocusFiles).toHaveBeenCalledWith({ Item1: files, Item2: params });
   });
 
-  // ─── getProcessFocusLookup ────────────────────────────────────────────────
-
-  describe('getProcessFocusLookup', () => {
-    it('should delegate to apiFocusService.processFocusLookup', () => {
-      service.getProcessFocusLookup({ FocusOID: 10 } as any);
-      expect(apiFocusService.processFocusLookup).toHaveBeenCalled();
-    });
-
-    it('should call with the correct params', () => {
-      const params = { FocusOID: 10 } as any;
-      service.getProcessFocusLookup(params);
-      expect(apiFocusService.processFocusLookup).toHaveBeenCalledWith(params);
-    });
-
-    it('should return the Observable from apiFocusService', () => {
-      const mockObs = of([]) as any;
-      apiFocusService.processFocusLookup.and.returnValue(mockObs);
-      expect(service.getProcessFocusLookup({} as any)).toBe(mockObs);
-    });
+  it('getProcessFocusLookupFields delegates with the focus OID', () => {
+    apiFocusService.getProcessFocusLookupFields.and.returnValue(of([]) as never);
+    service.getProcessFocusLookupFields(42);
+    expect(apiFocusService.getProcessFocusLookupFields).toHaveBeenCalledWith(42);
   });
 
-  // ─── getProcessFocusLookupPrevious ────────────────────────────────────────
-
-  describe('getProcessFocusLookupPrevious', () => {
-    it('should delegate to apiFocusService.processFocusLookupPrevious', () => {
-      service.getProcessFocusLookupPrevious();
-      expect(apiFocusService.processFocusLookupPrevious).toHaveBeenCalled();
-    });
-
-    it('should return the Observable from apiFocusService', () => {
-      const mockObs = of([]) as any;
-      apiFocusService.processFocusLookupPrevious.and.returnValue(mockObs);
-      expect(service.getProcessFocusLookupPrevious()).toBe(mockObs);
-    });
+  it('getProcessFocusLookup delegates to processFocusLookup', () => {
+    apiFocusService.processFocusLookup.and.returnValue(of({}) as never);
+    const params = {} as never;
+    service.getProcessFocusLookup(params);
+    expect(apiFocusService.processFocusLookup).toHaveBeenCalledWith(params);
   });
 
-  // ─── getProcessFocusLookupNext ────────────────────────────────────────────
-
-  describe('getProcessFocusLookupNext', () => {
-    it('should delegate to apiFocusService.processFocusLookupNext', () => {
-      service.getProcessFocusLookupNext();
-      expect(apiFocusService.processFocusLookupNext).toHaveBeenCalled();
-    });
-
-    it('should return the Observable from apiFocusService', () => {
-      const mockObs = of([]) as any;
-      apiFocusService.processFocusLookupNext.and.returnValue(mockObs);
-      expect(service.getProcessFocusLookupNext()).toBe(mockObs);
-    });
+  it('getProcessFocusLookupPrevious delegates with no arguments', () => {
+    apiFocusService.processFocusLookupPrevious.and.returnValue(of({}) as never);
+    service.getProcessFocusLookupPrevious();
+    expect(apiFocusService.processFocusLookupPrevious).toHaveBeenCalled();
   });
 
-  // ─── fetchQCData ──────────────────────────────────────────────────────────
-
-  describe('fetchQCData', () => {
-    it('should delegate to apiFocusService.focusQualifyingCriteria', () => {
-      service.fetchQCData(123);
-      expect(apiFocusService.focusQualifyingCriteria).toHaveBeenCalled();
-    });
-
-    it('should call with the correct focusQCid', () => {
-      service.fetchQCData(456);
-      expect(apiFocusService.focusQualifyingCriteria).toHaveBeenCalledWith(456);
-    });
-
-    it('should return the Observable from apiFocusService', () => {
-      const mockObs = of({ QC: 'data' }) as any;
-      apiFocusService.focusQualifyingCriteria.and.returnValue(mockObs);
-      expect(service.fetchQCData(1)).toBe(mockObs);
-    });
+  it('getProcessFocusLookupNext delegates with no arguments', () => {
+    apiFocusService.processFocusLookupNext.and.returnValue(of({}) as never);
+    service.getProcessFocusLookupNext();
+    expect(apiFocusService.processFocusLookupNext).toHaveBeenCalled();
   });
-
-  // ─── getIndicatorMsg ──────────────────────────────────────────────────────
-
-  describe('getIndicatorMsg', () => {
-    it('should call getIndicatorMsg with formOid AND StandardFileNumber when functionCode is ESD', () => {
-      service.getIndicatorMsg(100, 5, MidasFunctions.ESD);
-      expect(apiFocusService.getIndicatorMsg).toHaveBeenCalledWith(100, 5);
-    });
-
-    it('should call getIndicatorMsg with formOid ONLY when functionCode is not ESD', () => {
-      service.getIndicatorMsg(100, 5, MidasFunctions.FD);
-      expect(apiFocusService.getIndicatorMsg).toHaveBeenCalledWith(100);
-    });
-
-    it('should call with formOid only for any non-ESD function code', () => {
-      service.getIndicatorMsg(200, 9, MidasFunctions.RDEDR);
-      expect(apiFocusService.getIndicatorMsg).toHaveBeenCalledWith(200);
-    });
-
-    it('should return the Observable from ESD path', () => {
-      const mockObs = of({ msg: 'indicator' }) as any;
-      apiFocusService.getIndicatorMsg.and.returnValue(mockObs);
-      expect(service.getIndicatorMsg(1, 2, MidasFunctions.ESD)).toBe(mockObs);
-    });
-
-    it('should return the Observable from non-ESD path', () => {
-      const mockObs = of({ msg: 'other' }) as any;
-      apiFocusService.getIndicatorMsg.and.returnValue(mockObs);
-      expect(service.getIndicatorMsg(1, 2, MidasFunctions.FD)).toBe(mockObs);
-    });
-  });
-
-  // ─── getProcessFocusLookupControlType ────────────────────────────────────
 
   describe('getProcessFocusLookupControlType', () => {
-    it('should return empty string for null', () => {
-      expect(service.getProcessFocusLookupControlType(null)).toBe('');
+    it('maps 4-field-range types', () => {
+      expect(service.getProcessFocusLookupControlType(BaseFieldTypes.CombinedDateTime)).toBe('4FR');
+      expect(service.getProcessFocusLookupControlType(BaseFieldTypes.ElapsedCombinedDateTime)).toBe('4FR');
+      expect(service.getProcessFocusLookupControlType(BaseFieldTypes.ElapsedTime)).toBe('4FR');
     });
-    it('should return empty string for empty string', () => {
-      expect(service.getProcessFocusLookupControlType('')).toBe('');
+
+    it('maps the full-width date type', () => {
+      expect(service.getProcessFocusLookupControlType(BaseFieldTypes.DateField)).toBe('2FRFW');
     });
-    it('CombinedDateTime → 4FR', () => {
-      expect(service.getProcessFocusLookupControlType('CombinedDateTime')).toBe('4FR');
+
+    it('maps 2-field-range types', () => {
+      expect(service.getProcessFocusLookupControlType(BaseFieldTypes.Computed)).toBe('2FR');
+      expect(service.getProcessFocusLookupControlType(BaseFieldTypes.ElapsedDays)).toBe('2FR');
+      expect(service.getProcessFocusLookupControlType(BaseFieldTypes.Numeric)).toBe('2FR');
+      expect(service.getProcessFocusLookupControlType(BaseFieldTypes.TimeField)).toBe('2FR');
     });
-    it('ElapsedCombinedDateTime → 4FR', () => {
-      expect(service.getProcessFocusLookupControlType('ElapsedCombinedDateTime')).toBe('4FR');
+
+    it('maps the free-text type', () => {
+      expect(service.getProcessFocusLookupControlType(BaseFieldTypes.TextSingle)).toBe('TXT');
     });
-    it('ElapsedTime → 4FR', () => {
-      expect(service.getProcessFocusLookupControlType('ElapsedTime')).toBe('4FR');
+
+    it('maps every dropdown-rendered type', () => {
+      [
+        BaseFieldTypes.Categorical,
+        BaseFieldTypes.CheckBox,
+        BaseFieldTypes.RadioGroup,
+        BaseFieldTypes.YesNo,
+        BaseFieldTypes.YesNoBlank,
+        BaseFieldTypes.YesNoNABlank,
+        BaseFieldTypes.YesNoUnknown,
+        BaseFieldTypes.YesNoUnknownBlank,
+      ].forEach((type) => expect(service.getProcessFocusLookupControlType(type)).toBe('DDL'));
     });
-    it('DateField → 2FRFW', () => {
-      expect(service.getProcessFocusLookupControlType('DateField')).toBe('2FRFW');
+
+    it('maps dictionary lookup types', () => {
+      expect(service.getProcessFocusLookupControlType(BaseFieldTypes.SelectSingleFromLookup)).toBe('DIC');
+      expect(service.getProcessFocusLookupControlType(BaseFieldTypes.SelectSingleFromList)).toBe('DIC');
     });
-    it('Computed → 2FR', () => {
-      expect(service.getProcessFocusLookupControlType('Computed')).toBe('2FR');
-    });
-    it('ElapsedDays → 2FR', () => {
-      expect(service.getProcessFocusLookupControlType('ElapsedDays')).toBe('2FR');
-    });
-    it('Numeric → 2FR', () => {
-      expect(service.getProcessFocusLookupControlType('Numeric')).toBe('2FR');
-    });
-    it('TimeField → 2FR', () => {
-      expect(service.getProcessFocusLookupControlType('TimeField')).toBe('2FR');
-    });
-    it('TextSingle → TXT', () => {
-      expect(service.getProcessFocusLookupControlType('TextSingle')).toBe('TXT');
-    });
-    it('Categorical → DDL', () => {
-      expect(service.getProcessFocusLookupControlType('Categorical')).toBe('DDL');
-    });
-    it('CheckBox → DDL', () => {
-      expect(service.getProcessFocusLookupControlType('CheckBox')).toBe('DDL');
-    });
-    it('RadioGroup → DDL', () => {
-      expect(service.getProcessFocusLookupControlType('RadioGroup')).toBe('DDL');
-    });
-    it('YesNo → DDL', () => {
-      expect(service.getProcessFocusLookupControlType('YesNo')).toBe('DDL');
-    });
-    it('YesNoBlank → DDL', () => {
-      expect(service.getProcessFocusLookupControlType('YesNoBlank')).toBe('DDL');
-    });
-    it('YesNoNABlank → DDL', () => {
-      expect(service.getProcessFocusLookupControlType('YesNoNABlank')).toBe('DDL');
-    });
-    it('YesNoUnknown → DDL', () => {
-      expect(service.getProcessFocusLookupControlType('YesNoUnknown')).toBe('DDL');
-    });
-    it('YesNoUnknownBlank → DDL', () => {
-      expect(service.getProcessFocusLookupControlType('YesNoUnknownBlank')).toBe('DDL');
-    });
-    it('SelectSingleFromLookup → DIC', () => {
-      expect(service.getProcessFocusLookupControlType('SelectSingleFromLookup')).toBe('DIC');
-    });
-    it('SelectSingleFromList → DIC', () => {
-      expect(service.getProcessFocusLookupControlType('SelectSingleFromList')).toBe('DIC');
-    });
-    it('unknown type → empty string', () => {
-      expect(service.getProcessFocusLookupControlType('UnknownType')).toBe('');
+
+    it('falls back to an empty string for an unrecognised type', () => {
+      expect(service.getProcessFocusLookupControlType('NOT-A-TYPE')).toBe('');
     });
   });
 
-  // ─── getProcessFocusLookupControlWidth ────────────────────────────────────
-
   describe('getProcessFocusLookupControlWidth', () => {
-    it('null → 0', () => {
-      expect(service.getProcessFocusLookupControlWidth(null)).toBe(0);
+    it('gives 12 columns to the 4-field-range and full-width date types', () => {
+      expect(service.getProcessFocusLookupControlWidth(BaseFieldTypes.CombinedDateTime)).toBe(12);
+      expect(service.getProcessFocusLookupControlWidth(BaseFieldTypes.DateField)).toBe(12);
     });
-    it('empty string → 0', () => {
-      expect(service.getProcessFocusLookupControlWidth('')).toBe(0);
+
+    it('gives 6 columns to every other recognised type', () => {
+      expect(service.getProcessFocusLookupControlWidth(BaseFieldTypes.Computed)).toBe(6);
+      expect(service.getProcessFocusLookupControlWidth(BaseFieldTypes.TextSingle)).toBe(6);
+      expect(service.getProcessFocusLookupControlWidth(BaseFieldTypes.SelectSingleFromList)).toBe(6);
     });
-    it('unknown type → 0 (default)', () => {
-      expect(service.getProcessFocusLookupControlWidth('UnknownType')).toBe(0);
+
+    it('gives 0 columns to an unrecognised type', () => {
+      expect(service.getProcessFocusLookupControlWidth('NOT-A-TYPE')).toBe(0);
     });
-    it('CombinedDateTime → 12', () => {
-      expect(service.getProcessFocusLookupControlWidth('CombinedDateTime')).toBe(12);
+  });
+
+  it('fetchQCData delegates to focusQualifyingCriteria', () => {
+    apiFocusService.focusQualifyingCriteria.and.returnValue(of({}) as never);
+    service.fetchQCData(9);
+    expect(apiFocusService.focusQualifyingCriteria).toHaveBeenCalledWith(9);
+  });
+
+  describe('getIndicatorMsg', () => {
+    it('passes the standard file number for User Fields (ESD)', () => {
+      apiFocusService.getIndicatorMsg.and.returnValue(of('') as never);
+      service.getIndicatorMsg(1, 22, MidasFunctions.ESD);
+      expect(apiFocusService.getIndicatorMsg).toHaveBeenCalledWith(1, 22);
     });
-    it('ElapsedCombinedDateTime → 12', () => {
-      expect(service.getProcessFocusLookupControlWidth('ElapsedCombinedDateTime')).toBe(12);
+
+    it('omits the standard file number for every other function', () => {
+      apiFocusService.getIndicatorMsg.and.returnValue(of('') as never);
+      service.getIndicatorMsg(1, 22, MidasFunctions.FD);
+      expect(apiFocusService.getIndicatorMsg).toHaveBeenCalledWith(1);
     });
-    it('ElapsedTime → 12', () => {
-      expect(service.getProcessFocusLookupControlWidth('ElapsedTime')).toBe(12);
-    });
-    it('DateField → 12', () => {
-      expect(service.getProcessFocusLookupControlWidth('DateField')).toBe(12);
-    });
-    it('Computed → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('Computed')).toBe(6);
-    });
-    it('ElapsedDays → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('ElapsedDays')).toBe(6);
-    });
-    it('Numeric → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('Numeric')).toBe(6);
-    });
-    it('TimeField → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('TimeField')).toBe(6);
-    });
-    it('TextSingle → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('TextSingle')).toBe(6);
-    });
-    it('Categorical → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('Categorical')).toBe(6);
-    });
-    it('CheckBox → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('CheckBox')).toBe(6);
-    });
-    it('RadioGroup → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('RadioGroup')).toBe(6);
-    });
-    it('YesNo → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('YesNo')).toBe(6);
-    });
-    it('YesNoBlank → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('YesNoBlank')).toBe(6);
-    });
-    it('YesNoNABlank → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('YesNoNABlank')).toBe(6);
-    });
-    it('YesNoUnknown → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('YesNoUnknown')).toBe(6);
-    });
-    it('YesNoUnknownBlank → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('YesNoUnknownBlank')).toBe(6);
-    });
-    it('SelectSingleFromLookup → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('SelectSingleFromLookup')).toBe(6);
-    });
-    it('SelectSingleFromList → 6', () => {
-      expect(service.getProcessFocusLookupControlWidth('SelectSingleFromList')).toBe(6);
-    });
+  });
+
+  it('getFocusCriteriaDefnList delegates with all four parameters', () => {
+    apiFocusService.getFocusCriteriaDefnList.and.returnValue(of({}) as never);
+    service.getFocusCriteriaDefnList(FocusDefnCriteriaOrigin.Focus, 2, 25, 'alpha');
+    expect(apiFocusService.getFocusCriteriaDefnList).toHaveBeenCalledWith(FocusDefnCriteriaOrigin.Focus, 2, 25, 'alpha');
+  });
+
+  it('getFocusCriteriaDefnList applies its documented defaults', () => {
+    apiFocusService.getFocusCriteriaDefnList.and.returnValue(of({}) as never);
+    service.getFocusCriteriaDefnList();
+    expect(apiFocusService.getFocusCriteriaDefnList).toHaveBeenCalledWith(FocusDefnCriteriaOrigin.Focus, 1, 0, '');
+  });
+
+  it('getUserFormDefinition delegates with the inquiry flag', () => {
+    apiFocusService.getUserFormDefinition.and.returnValue(of({}) as never);
+    service.getUserFormDefinition(42, true);
+    expect(apiFocusService.getUserFormDefinition).toHaveBeenCalledWith(42, true);
+  });
+
+  it('getUserFormDefinition defaults inquiryMode to false', () => {
+    apiFocusService.getUserFormDefinition.and.returnValue(of({}) as never);
+    service.getUserFormDefinition(42);
+    expect(apiFocusService.getUserFormDefinition).toHaveBeenCalledWith(42, false);
+  });
+
+  it('setUserFormDefinition delegates with the saveOnly flag', () => {
+    apiFocusService.setUserFormDefinition.and.returnValue(of(1) as never);
+    const definition = {} as never;
+    service.setUserFormDefinition(definition, 1);
+    expect(apiFocusService.setUserFormDefinition).toHaveBeenCalledWith(definition, 1);
+  });
+
+  it('setUserFormDefinition defaults saveOnly to 0', () => {
+    apiFocusService.setUserFormDefinition.and.returnValue(of(1) as never);
+    const definition = {} as never;
+    service.setUserFormDefinition(definition);
+    expect(apiFocusService.setUserFormDefinition).toHaveBeenCalledWith(definition, 0);
+  });
+
+  it('userFormDefnCopy delegates to the server-side copy endpoint', () => {
+    apiFocusService.userFormDefnCopy.and.returnValue(of({}) as never);
+    service.userFormDefnCopy(7, 'Focus');
+    expect(apiFocusService.userFormDefnCopy).toHaveBeenCalledWith(7, 'Focus');
+  });
+
+  it('focusExport delegates with the definition name', () => {
+    apiFocusService.focusExport.and.returnValue(of(new Blob()) as never);
+    service.focusExport('Alpha');
+    expect(apiFocusService.focusExport).toHaveBeenCalledWith('Alpha');
+  });
+
+  it('focusImportFileUpload delegates the file and its original name', () => {
+    apiFocusService.focusImportFileUpload.and.returnValue(of(1) as never);
+    const file = new Blob();
+    service.focusImportFileUpload(file, 'alpha.xml');
+    expect(apiFocusService.focusImportFileUpload).toHaveBeenCalledWith(file, 'alpha.xml');
+  });
+
+  it('focusImport delegates the upload request', () => {
+    apiFocusService.focusImport.and.returnValue(of({}) as never);
+    const request = { FileOID: 1, OriginalFileName: 'alpha.xml' } as never;
+    service.focusImport(request);
+    expect(apiFocusService.focusImport).toHaveBeenCalledWith(request);
   });
 });

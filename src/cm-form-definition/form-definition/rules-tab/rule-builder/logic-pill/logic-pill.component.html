@@ -1,0 +1,12 @@
+<span
+  class="cm-fd-pill"
+  [ngClass]="treatment === 'field' ? 'cm-fd-pill-field' : 'cm-fd-pill-value'"
+  [tooltip]="showTooltip ? text : ''"
+  container="body"
+  containerClass="cm-fd-tooltip"
+>
+  @if (icon) {
+    <i class="cm-fd-pill-icon" [ngClass]="icon"></i>
+  }
+  <span class="cm-fd-pill-text">{{ text }}</span>
+</span>

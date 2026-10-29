@@ -1,24 +1,564 @@
-.normalField {
-  font-weight: lighter;
+@use 'sass:list';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+@use '../dx-grid-scrollbar' as *;
+
+/**
+ * Rules tab styling.
+ *
+ * The left rule list is a DevExtreme DataGrid (see `fields-tab-v2` for the reference implementation);
+ * the grid picks up `dx.light.css` (imported globally in styles.scss), so this file only sizes the grid
+ * inside the master/detail split and retints the few DevExtreme surfaces that would otherwise ignore the
+ * Alloy palette. This component uses the default (emulated) encapsulation, so the `dx-*` overrides go
+ * through `:host ::ng-deep` scoped to `.rules-tab__grid` — they cannot leak to other DevExtreme grids.
+ */
+
+/**
+ * Height chain (mirrors fields-tab-v2): the tab fills the definite height the shell hands down rather
+ * than re-deriving it from the viewport. `.desktop-page-wrapper` (in form-definition.component.scss) is
+ * the one viewport-pinned box — `height: calc(100vh - 10.6rem)`, already sized to sit above the header,
+ * mega menu AND the bottom Save bar — and `100%` flows down through host → form → .focus-container →
+ * .rules-tab-wrapper → .rules-tab-split. See the note on `.rules-tab-split` for the bug this replaced.
+ */
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
 }
 
-:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
-  padding: 5px !important;
-  font-size: 12px !important;
-  width: max-content !important;
+:host > form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }
-.checkboxinput {
-  padding: 0;
-  margin: 0;
+
+.focus-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
-@media screen and (max-width: 960px) {
-  :host ::ng-deep #tblRulesTab .p-datatable-thead > tr > th {
-    display: table-cell !important;
+
+.rules-tab-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  /* Clips the grid/builder overflow at the container boundary so neither pane bleeds under the
+     Favorites/sidebar rail when it opens.
+     Safety on popup menus: `overflow: hidden` only clips absolutely-positioned descendants if the
+     element is their nearest *positioned* ancestor (position: relative/absolute/fixed). This wrapper
+     is NOT positioned — so absolutely-positioned popups (row action menus, condition dropdowns) are
+     NOT clipped by it and continue to escape via the positioned ancestor further up the tree. Only
+     in-flow content (the shrunk grid pane, the shrunk builder pane) is clipped here. */
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+/* Master/detail (prototype MCM-AWS-Proto-2026-06 parity): both panes prefer a comfortable fixed width —
+   the rule list 789px (its column total, so columns never congest) and the builder the Figma 588px — and
+   neither grows past it, so a wide screen reads exactly like the prototype with the surplus left as page
+   margin. When the row is squeezed (most visibly when the Favorites/sidebar rail opens and the shell
+   narrows this page to 75%), both panes shrink together in proportion to their widths (equal
+   `flex-shrink`) to fit the remaining width: the builder wraps its rows internally (logic-block /
+   logic-container) and the grid shows a horizontal scroller once below its column total, rather than
+   either overflowing the page under the rail. See the per-pane rules below. */
+/* `align-items: flex-start`, not `stretch`: the list pane carries an explicit pinned height (below) so it
+   stays tall for its own scroll, but the builder is a bordered white card floating on the grey page — with
+   `stretch` it was forced to the list's full height, so a short rule left a tall, mostly-empty card whose
+   border ran down through what should be grey page space (the "border in the grey area"). Top-aligning lets
+   the builder card hug its own content, so its border wraps only the white content and the surrounding page
+   stays grey. */
+/**
+ * The split fills the height the flex chain hands down (host → form → .focus-container →
+ * .rules-tab-wrapper) so both panes (grid + builder) share a definite height without re-deriving it.
+ * The grid scrolls via DevExtreme's own scroller; the builder body scrolls via `overflow-y: auto`.
+ *
+ * It used to pin itself with `height: calc(100vh - <constant>rem)` in four header-variant buckets
+ * (`.edit-info`, `.fieldstab-header-small`, `.fieldstab-Esd-small`, plus the default) — a from-scratch
+ * guess of every bit of chrome *above* the split that never reserved space for the bottom Save bar. On a
+ * Focus-study definition (which shows that footer and lands in the default bucket) the guess ran the
+ * split past the viewport, so the builder's own scroll region ended behind the footer and its last row
+ * (Then → Action) could not be scrolled into view. Filling the flex chain instead — the exact pattern
+ * fields-tab-v2 uses — makes the split exactly the space `.desktop-page-wrapper`
+ * (`height: calc(100vh - 10.6rem)`, already accounting for header, mega menu and footer) actually shows,
+ * so no header/footer combination can push the bottom off-screen. The DevExtreme grid keeps its definite
+ * height because its flex parents now resolve to real pixels.
+ */
+.rules-tab-split {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 16px;
+  align-items: stretch;
+  min-height: 0;
+  height: 100%;
+}
+
+/* The grid pane. `flex: 1 1 789px; max-width: 789px` keeps it at its comfortable 789px (the sum of the
+   column widths) whenever there is room — never wider, so the builder still sits flush beside it and the
+   right-aligned Add-rule button rides the grid's right edge — but lets it *give up* width down to
+   `min-width` when the row is squeezed. That squeeze is exactly what happens when the Favorites/sidebar
+   rail opens: the shell narrows this whole page to 75% (`body.sidebar-is-open .left-container`), so the
+   list and builder must share the smaller width instead of the grid staying fixed and shoving the builder
+   out under the rail. The grid itself is bound `[width]="100%"` (see the template), so it follows this
+   pane — showing its own horizontal scroller if the pane drops below the column total — rather than
+   overflowing. */
+.rules-tab-list {
+  display: flex;
+  flex: 1 1 789px;
+  flex-direction: column;
+  /* `min-width: 0` (not `auto`) is essential: without it the flex item can't shrink below the DevExtreme
+     grid's min-content width (789px, the column total), so the pane stays 789px and shoves the builder out
+     under the rail. With it, once the builder has reached its floor the pane gives up width and the grid
+     shows its own horizontal scroller (see `[width]="100%"` in the template) instead of overflowing. */
+  min-width: 0;
+  max-width: 789px;
+  min-height: 0;
+  height: 100%;
+}
+
+/* The add-rule bar keeps its intrinsic height; the grid below absorbs the rest so its own scroller — not
+   the page — is what scrolls a long rule list. */
+.rules-add-bar {
+  flex: 0 0 auto;
+}
+
+/* The builder is the flexible pane. It keeps the Figma 588px whenever there's room (so 80% zoom is
+   unchanged) and shrinks toward a 380px floor when the viewport tightens at 100% — its inner When/Then
+   rows wrap gracefully rather than crushing (logic-block / logic-container). */
+/* The builder pane shares the row: it prefers the Figma 588px (never exceeds it, so a wide screen keeps
+   the design width and the surplus stays as page margin on the right) and shrinks toward a 360px floor —
+   its When/Then rows wrap internally (logic-block / logic-container) rather than crushing — when the row
+   is squeezed, most notably while the Favorites/sidebar rail holds this page at 75%. */
+.rules-tab-builder {
+  /* Equal shrink weight to the list (both `flex-shrink: 1`), so when the row is squeezed — most visibly
+     when the Favorites rail opens and the shell narrows this page to 75% — the deficit is shared between
+     the two panes in proportion to their widths, and *both* the grid and the builder shrink together. The
+     builder wraps its When/Then rows internally (logic-block / logic-container); the grid shows its own
+     horizontal scroller (see `[width]="100%"` in the template) once it drops below the column total. The
+     `overflow-x: hidden` on `.rules-tab-wrapper` clips anything that still overflows the split. */
+  flex: 1 1 588px;
+  min-width: 0;
+  min-height: 0;
+  max-width: 588px;
+  overflow: hidden;
+}
+
+/**
+ * The control band shared by every cell: a fixed 38px line (48px row − 2×5px td padding) that vertically
+ * centres its control. Top-anchored by the td's `vertical-align: top`, so a Rule Name cell showing its
+ * validation message grows *downward* below this band while every other cell's control stays on the same
+ * y — the input, Apply Rule dropdown and both checkboxes line up whether or not the error is shown.
+ */
+.rule-name-cell,
+.rules-tab__drag,
+.rules-tab__actions,
+.rules-tab__cell.text-center {
+  min-height: 38px;
+}
+
+.rule-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+
+  cm-text {
+    flex: 1 1 auto;
+    min-width: 0;
   }
-  :host ::ng-deep #tblRulesTab .p-datatable-tbody > tr > td {
-    display: table-cell !important;
-    width: max-content !important;
-    align-items: center;
-    justify-content: space-between;
+}
+
+:host ::ng-deep .rule-name-cell :is(input, textarea).form-control {
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  /* Also hold the border at its resting colour on focus. The control otherwise recolours the border on
+     focus, which — with the outline/glow already gone — is the last thing that made the auto-focused row
+     read as highlighted. Excludes the invalid state so a required Rule Name still shows its error border
+     (`form-icon-field-invalid`, added via the template's `cmclass`) while focused. #627388 is the resting
+     border colour the control paints when unfocused. */
+  &:not(.form-icon-field-invalid):focus,
+  &:not(.form-icon-field-invalid):focus-visible {
+    border-color: #627388;
+  }
+}
+
+/* Checkbox cells centre their box within the band. */
+.rules-tab__cell.text-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rule-lock {
+  flex: 0 0 auto;
+  color: #5f6268;
+}
+
+/**
+ * The selected ("active") row: tinted for the whole width and outlined, so it reads as the one being
+ * worked on rather than merely hovered. `table-border-strong` (#3637e6) is the design system's own
+ * table accent; the tint is `table-background-light` (#e6f7fb). Assembled cell by cell because a table
+ * row cannot carry its own outline — same technique as `fields-tab-v2`.
+ */
+$active-row-outline: var(--alloy-comp-color-table-border-strong);
+$active-row-background: var(--alloy-comp-color-table-background-light);
+
+@mixin active-row-edges($edge: null) {
+  $shadows: (inset 0 0.063rem 0 unset, inset 0 -0.063rem 0 unset);
+  @if $edge {
+    $shadows: list.append($shadows, $edge, comma);
+  }
+  box-shadow: $shadows;
+}
+
+/**
+ * DevExtreme's own hovered-row compound, reproduced verbatim from `dx.light.css` so this retint out-
+ * specifies it (nine classes) without `!important` or relying on stylesheet order. See the identical
+ * note in `fields-tab-v2.component.scss`.
+ */
+$dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-inserted):not(.dx-row-removed):not(.dx-edit-row):not(.dx-row-focused)';
+
+.rules-tab__grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  /* Pair to the pane's `min-width: 0` above — lets the grid's own scroll container narrow below the column
+     total and show a horizontal scroller, rather than forcing the pane (and the whole row) wider. */
+  min-width: 0;
+}
+
+// -- DevExtreme grid internals, scoped to this component's grid -----------------------------------
+:host ::ng-deep .rules-tab__grid {
+  /**
+   * `dx.light.css` gives the internal `<table>` `.dx-datagrid-table-fixed { table-layout: fixed; width:
+   * 100% }` whenever `columnAutoWidth` is `false` (our case, so each `dxi-column [width]` is obeyed).
+   * `table-layout: fixed` pins the table to exactly the scroll container's width no matter what the
+   * columns' own widths sum to — so the table can never become wider than its container, which is
+   * exactly what the horizontal scrollbar (`dxo-scrolling mode="standard"`) depends on to ever appear.
+   * With it, squeezing the pane (e.g. the Favorites rail) just proportionally crushes the columns —
+   * the right-most ones effectively disappear — instead of the table overflowing and scrolling. `auto`
+   * restores the standard behaviour: the table's rendered width is the sum of the column widths (785px
+   * here), so once the pane narrows below that the table genuinely overflows its scroll wrapper and the
+   * scrollbar appears, exactly as the rest of this file's shrink-chain comments assume it will.
+   */
+  .dx-datagrid-table-fixed {
+    table-layout: auto;
+  }
+
+  /**
+   * The header band, matching the sibling Fields tab: `.ControlLabel` type on `table-background-subtle`,
+   * boxed in `table-border-light`.
+   */
+  .dx-datagrid-headers {
+    background-color: var(--alloy-comp-color-table-background-subtle);
+    @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+    @include border(--alloy-comp-color-table-border-light, '');
+  }
+
+  /**
+   * The design rules *between* the header captions but not between the data cells, so the vertical lines
+   * go on the header cells rather than switched on grid-wide with `showColumnLines`.
+   */
+  .dx-datagrid-headers .dx-header-row > td:not(:last-child) {
+    @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
+  }
+
+  /**
+   * Blank out DevExtreme's placeholder texture on the virtual spacer row (`rowRenderingMode: 'virtual'`).
+   * The FormGroups are already in memory — the row simply has no DOM yet — so the skeleton bars read as
+   * content that never resolves. See the identical note in `fields-tab-v2.component.scss`.
+   */
+  .dx-datagrid-rowsview .dx-virtual-row > td::before {
+    background-image: none !important;
+  }
+
+  // Header row height (Figma "Menu Structure - Form Designer" node 17639:130760 = 32px), captions
+  // vertically centred in the band rather than pinned to its top edge.
+  .dx-datagrid-headers .dx-header-row > td {
+    height: 32px;
+    padding-top: 0;
+    padding-bottom: 0;
+    vertical-align: middle;
+  }
+
+  // The custom header template (`requiredHeader`) renders a block <div>; keep its own box flush so the
+  // cell's `vertical-align: middle` is what positions the caption.
+  .dx-datagrid-headers .dx-header-row > td .rules-tab__header-required {
+    margin: 0;
+  }
+
+  /**
+   * Rule rows: matching the Figma design (file "Menu Structure - Form Designer", node 17639:130780 "Rule
+   * Row / default" = 48px, whose cell contents all sit at y=12 and are 24px tall). `height` acts as a
+   * min-height, so the row still grows past 48px when the Rule Name cell shows its validation message
+   * (node 17639:130790, "Rule Row / edit" = 56px).
+   *
+   * `vertical-align: top` (not `middle`): each cell's control lives in a fixed 38px band (= 48px row −
+   * 2×5px padding), centred within that band by `.rules-tab__cell-band` below. Top-anchoring the bands
+   * keeps every control on the same y whether or not a row is showing its error — the validation message
+   * extends the Rule Name cell *downward* below its band rather than re-centring the whole row, which is
+   * what used to shove the input up out of line with the Apply Rule dropdown and the checkboxes.
+   */
+  .dx-datagrid-content .dx-datagrid-table .dx-data-row > td {
+    height: 48px;
+    padding: 5px;
+    font-size: 12px;
+    vertical-align: top;
+  }
+
+  // A row that failed validation, flagged from onRowPrepared.
+  .dx-data-row.invalid-row > td {
+    background-color: var(--alloy-alias-color-background-danger-subtle);
+  }
+
+  /**
+   * Empty-state (`noDataText`) message, matched to the PrimeNG `p-table` "emptymessage" cell used across
+   * the app (`<td class="text-center">No records have been added.</td>`): the same 12px body-table type,
+   * centred and in the standard text colour rather than DevExtreme's default muted grey.
+   */
+  .dx-datagrid-nodata {
+    text-align: center;
+    font-family: var(--alloy-alias-type-bodysm-font);
+    font-size: var(--alloy-alias-type-bodysm-size);
+    line-height: var(--alloy-alias-type-bodysm-height);
+    letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+    font-weight: var(--alloy-alias-type-bodysm-weight);
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  // Hover — `table-background-light`, the row hover every other grid in the app uses.
+  .dx-datagrid-table #{$dx-hovered-row} > td:not(.dx-focused) {
+    background-color: var(--alloy-comp-color-table-background-light);
+    color: inherit;
+  }
+
+  // …but an invalid row stays red while hovered (one more class than the hover rule).
+  .dx-datagrid-table #{$dx-hovered-row}.invalid-row > td:not(.dx-focused) {
+    background-color: var(--alloy-alias-color-background-danger-subtle);
+  }
+
+  // Selected row — tinted and outlined. `:hover` repeated because dx.light.css tints a hovered selected
+  // row separately; `.dx-datagrid-rowsview` out-specifies it.
+  .dx-datagrid-rowsview .dx-data-row.dx-selection > td,
+  .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td {
+    background-color: $active-row-background;
+    color: inherit;
+    @include active-row-edges;
+  }
+
+  .dx-datagrid-rowsview .dx-data-row.dx-selection > td:first-child,
+  .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td:first-child {
+    @include active-row-edges(inset 0.063rem 0 0 $active-row-outline);
+  }
+
+  .dx-datagrid-rowsview .dx-data-row.dx-selection > td:last-child,
+  .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td:last-child {
+    @include active-row-edges(inset -0.063rem 0 0 $active-row-outline);
+  }
+
+  // Scrollbars matched to the rule builder's — shared with the Fields tab grid.
+  @include dx-grid-scrollbar;
+}
+
+/**
+ * Row popups escaping the grid's clipping.
+ *
+ * The Apply Rule dropdown callout (`cm-staticdropdown` → `sympl-dropdown` → `sympl-callout`) renders
+ * *inline* in the grid's light DOM — the Alloy web components use no shadow/scoped encapsulation, and
+ * Floating UI positions the panel with the default `absolute` strategy — so any DevExtreme ancestor carrying
+ * `overflow: hidden|auto` (the rowsview, the scrollable viewport, and in standard scrolling mode the content
+ * wrapper too) clips it. (The row action menu used to share this problem; it is now `cm-fd-row-action-menu`,
+ * whose list is appended to `body`.)
+ * Most visible on a short list where the grid is a row or two tall and the popup opens downward past the
+ * last row.
+ *
+ * Trigger *only* on the components' own light-DOM open-state markers, never `:focus-within`:
+ * `sympl-dropdown` sets `aria-expanded="true"` on its combobox while the callout shows. `:focus-within` was tried as a fallback
+ * but had to be dropped — after the callout collapses the combobox trigger keeps focus, so a
+ * `:focus-within` match held the clip lifted (and the scrollbar re-layered) until focus left the cell,
+ * leaving scroll behaviour abnormal after the dropdown was already closed. The open-state markers clear
+ * the instant the popup collapses, so scroll returns to normal immediately. Editing the Rule Name input
+ * matches neither marker, so a long (>583px, genuinely scrolling) grid keeps its scroll behaviour intact.
+ *
+ * When a marker matches, the rule below re-roots the popup's containing block on the rowsview — see it for
+ * why lifting the clip on every container broke once the grid scrolls.
+ */
+/**
+ * Dropdown callout escaping the grid's clipping — the containing-block escape from `fields-tab-v2`
+ * (see `.fields-tab-v2__grid:has(...)` there for the full reasoning).
+ *
+ * The Apply Rule dropdown (`cm-staticdropdown` → `sympl-dropdown` → `sympl-callout`) renders its panel
+ * inline in the grid's light DOM. Lifting `overflow` on every container — `.dx-scrollable-container`
+ * included — and making the open row `position: relative` only worked while the grid never scrolled
+ * vertically: once a long rule list scrolls and the last row is at the bottom of the pane, the row stayed
+ * the callout's containing block, so Floating UI's `flip()` never saw the pane's clip and kept the panel
+ * opening *downward*, where the viewport-pinned shell below cut it off (items invisible).
+ *
+ * Instead: un-clip the rowsview and the containers above the scroll viewport, make the rowsview the
+ * callout's containing block, and force everything between it and the callout to `static`. The callout's
+ * clipping ancestors are then the real pane boundaries, so a low row flips its panel upward, while
+ * `.dx-scrollable-container` — left untouched, and now a *descendant* of the containing block — keeps
+ * clipping the rows (and driving horizontal scroll) without clipping the callout.
+ *
+ * The row kebab (`cm-fd-row-action-menu`) is NOT included: its ngx-bootstrap list is appended to `body`,
+ * outside the grid DOM, and is never clipped. Including it caused DevExtreme's virtual-scroll
+ * layout to collapse (overflow: visible breaks its row measurement), making the grid content flash away
+ * and reappear on every menu open.
+ */
+:host ::ng-deep .rules-tab__grid:has(cm-staticdropdown [aria-expanded='true']) {
+  &,
+  .dx-widget,
+  .dx-datagrid,
+  .dx-datagrid-rowsview {
+    overflow: visible !important;
+  }
+
+  // Containing block for the callout, lifted over the header band so an upward-flipped panel paints on top.
+  .dx-datagrid-rowsview {
+    position: relative;
+    z-index: 2;
+  }
+
+  .dx-scrollable-wrapper,
+  .dx-scrollable-content,
+  .dx-datagrid-content,
+  .dx-data-row:has([aria-expanded='true']) {
+    position: static !important;
+  }
+
+  .dx-datagrid-headers {
+    z-index: 0;
+  }
+
+  .dx-scrollable-scrollbar.dx-scrollbar-vertical {
+    z-index: 6;
+  }
+}
+
+// -- Cell content --------------------------------------------------------------------------------
+.rules-tab__cell {
+  min-width: 0;
+
+  /* `display: grid` so the dropdown still stretches to the cell's full width (grid's default
+     `justify-items: stretch`) while `align-content: center` centres it within the 38px band, keeping it
+     level with the Rule Name input and the checkboxes. */
+  cm-staticdropdown {
+    display: grid;
+    align-content: center;
+    min-height: 38px;
+    width: 100%;
+  }
+}
+
+/**
+ * The fixed-height, vertically-centred box every cell's actual control sits in — the same 38px the row's
+ * `td` used to be entirely (48px minus its 5px top/bottom padding), just carved out explicitly now instead
+ * of implied by `vertical-align: middle` on the `td` (see the note there). Because it is a fixed height
+ * rather than shrink-wrapped, and because it always comes first, it lands in the same place whether or not
+ * an error line follows it in this cell — a normal row looks exactly as it did under the old centring, and
+ * a row with an error grows the `td` below this box instead of shifting it. Mirrors `fields-tab-v2`'s
+ * `&__cell-main`.
+ */
+.rules-tab__cell-main {
+  display: flex;
+  align-items: center;
+  height: 38px;
+}
+
+/**
+ * The reorder grip. Only the glyph is the drag handle (`rowDragging.handle`), so the cursor is set here
+ * rather than on the cell — anywhere else in the row is a click-to-select target for the builder.
+ */
+.rules-tab__drag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.rules-tab__drag-handle {
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+/**
+ * The floating drag preview (`rowDragging.dragTemplate`) — a compact chip showing the rule name, used
+ * instead of DevExtreme's full row clone so the live `cm-staticdropdown` is never duplicated mid-drag.
+ * DevExtreme renders it in a detached drag container that carries none of this component's emulated-
+ * encapsulation attribute, so the rule is emitted globally via a leading `::ng-deep` (not `:host`-scoped)
+ * to reach it — mirroring why the `dx-*` overrides above use `::ng-deep`.
+ */
+::ng-deep .rules-tab__drag-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 300px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--alloy-alias-color-text-strong);
+  background: var(--alloy-comp-color-table-background-light);
+  border: 0.063rem solid var(--alloy-comp-color-table-border-strong);
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  i {
+    color: var(--alloy-alias-color-text-subtle);
+    flex: 0 0 auto;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/**
+ * The required marker on a column header (`Rule Name`, `Apply Rule`): red, appended by CSS so the caption
+ * stays a clean string for the header template to print.
+ */
+.rules-tab__header-required::before {
+  content: '*';
+  color: var(--alloy-alias-color-status-critical-strong);
+  display: inline;
+  position: relative;
+  padding-right: 0.313rem;
+}
+
+.rules-tab__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// Checkbox cells: the cell is vertically centred by `vertical-align: middle` on the td, so the checkbox
+// needs no extra top offset — just keep it inline-block so it sits on its own baseline cleanly.
+.cm-fd-rule-checkbox {
+  display: inline-block;
+
+  // Keep the box centred in its column. Two things widen the host and push the visible box off-centre:
+  //  - the app-global `input[type="checkbox"] { position: relative; margin-right: .5rem }` out-specifies
+  //    Alloy's `.sympl-checkbox--hidden { position: absolute }`, so the visually-hidden native input
+  //    (18px + 8px margin) stays in flow on the box's left — the box sat ~13px right of centre;
+  //  - the checkboxes are unlabelled (the column caption labels them), but `sympl-check-box` still
+  //    renders an empty `<label>` with an 8px `margin-left`.
+  ::ng-deep .sympl-checkbox--hidden {
+    position: absolute;
+    margin: 0;
+  }
+
+  ::ng-deep .sympl-checkbox__label:empty {
+    display: none;
   }
 }

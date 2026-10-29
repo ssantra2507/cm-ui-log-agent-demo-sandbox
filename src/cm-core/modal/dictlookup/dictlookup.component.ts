@@ -50,6 +50,8 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public title: string;
   /** lookup title */
   public lookuptitle: string;
+  /** Hides the "<title> Dictionary" subtitle under the modal title, for lookups that aren't a dictionary. */
+  public hideSubtitle = false;
   /** Field Label text of the dictionary */
   public fieldLabelText: string;
   /** search Selectors */
@@ -106,6 +108,29 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public dataInput: DictTerm[];
   /** dictionary name of the table */
   public dictName: string;
+  /** Locally-sourced terms merged into the server results (those the server does not already return are
+   * appended), filtered by the same Begins With / Contains search the grid uses. Opt-in and empty by
+   * default. The Rules-tab `Field name` picker forwards its {@link CommonDictionaryComponent.extraLocalTerms}
+   * here so a field added on the Fields tab this session — but not yet saved, and so absent from the
+   * server-staged dictionary — is still selectable from the search modal, not only from the typeahead. */
+  public extraLocalTerms: DictTerm[] = [];
+  /** Terms pinned to the top / bottom of the server results: the leading ones on the first page, the trailing
+   * ones on the last, both filtered by the current search; a server row with the same OID or Name is dropped
+   * from every page. Forwarded from {@link CommonDictionaryComponent.leadingTerms} / `trailingTerms`. Empty by
+   * default. */
+  public leadingTerms: DictTerm[] = [];
+  public trailingTerms: DictTerm[] = [];
+  /** Opt-in client-side paging for {@link localDataSearch}: the page size, or 0 (default) for the existing
+   * unpaged local behaviour. When set, the paging bar pages the filtered local rows, and a multi-select
+   * selection survives paging and filtering. Server lookups are unaffected. */
+  public localPageSize = 0;
+  /** Opt-in: OIDs that open already selected (multiple mode). Combine with {@link ignoreList} to keep them
+   * selected - `rowDisabled` then stops the user from unselecting them. Empty by default. */
+  public preselectedKeys: Array<string | number> = [];
+  /** The full filtered local rows when {@link localPageSize} pages them. */
+  private localFilteredRows: DictTerm[] = [];
+  /** {@link preselectedKeys} are applied once, on the first local load. */
+  private preselectionApplied = false;
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
@@ -267,6 +292,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
               this.paging = { TotalBatches: 0, TotalCases: 0, WorkID: null, BatchNumber: null, SelectedBatch: null };
               this.currentPageView = 0;
             }
+            // Surface caller-supplied unsaved local terms (see `extraLocalTerms`) that the server didn't
+            // return — filtered by the current search — so a live-added Fields-tab field appears here too.
+            this.rowData = this.mergeExtraLocalTerms(this.rowData);
+            this.rowData = this.pinTerms(this.rowData);
           }
           this.initializeFields();
           // This is a Special Case for Focus Lookup (Entry/Inquiry) functionality where  the Dictionary FocusCriteriaDefn
@@ -290,10 +319,40 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
 
     const filteredData = this.filterData(this.data.Results?.Dict ? this.parseDictionary(this.data) : this.data.Results);
 
-    this.rowData = filteredData ?? [];
+    if (this.localPageSize > 0) {
+      this.localFilteredRows = filteredData ?? [];
+      const totalBatches = Math.ceil(this.localFilteredRows.length / this.localPageSize);
+      this.paging = {
+        TotalBatches: totalBatches,
+        TotalCases: this.localFilteredRows.length,
+        WorkID: null,
+        BatchNumber: 1,
+        SelectedBatch: 1,
+      };
+      this.currentPageView = 1;
+      this.rowData = this.localFilteredRows.slice(0, this.localPageSize);
+    } else {
+      this.rowData = filteredData ?? [];
+    }
+    this.applyPreselection();
 
     this.isLoaded = true;
     this.updateGridHeight();
+  }
+
+  /** applyPreselection - Seeds {@link preselectedKeys} into the grid selection once. A no-op by default. */
+  private applyPreselection(): void {
+    if (this.preselectionApplied || !this.preselectedKeys?.length || !this.lookupGrid) {
+      return;
+    }
+    this.preselectionApplied = true;
+    const keys = new Set(this.preselectedKeys.map((key) => String(key)));
+    const source: DictTerm[] = this.localPageSize > 0 ? this.localFilteredRows : this.rowData ?? [];
+    const rows = source.filter((row) => keys.has(String(row?.OID)));
+    this.lookupGrid.selectionKeys = this.lookupGrid.selectionKeys ?? {};
+    keys.forEach((key) => (this.lookupGrid.selectionKeys[key] = 1));
+    this.lookupGrid.selection = [...(this.lookupGrid.selection ?? []), ...rows];
+    this.selectedRows = this.lookupGrid.selection;
   }
 
   /** filterData - Called if localDataSearch is true to filter loca results using dictBeginsWith and dictContains controls
@@ -324,6 +383,83 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     }
 
     return filteredResults.toArray();
+  }
+
+  /** mergeExtraLocalTerms - Appends the caller-supplied {@link extraLocalTerms} that the server results
+   * don't already contain, filtered by the same Begins With / Contains search the grid applies to local
+   * data ({@link filterData}) and de-duplicated by OID or Name so a server row always wins. A no-op when
+   * no extra terms are supplied. Mirrors `CommonDictionaryComponent.mergeExtraLocalTerms` so the
+   * search-modal path surfaces the same live-added terms as the typeahead.
+   * @param results - The parsed server results to append onto
+   * @return the server results plus any qualifying local additions
+   */
+  private mergeExtraLocalTerms(results: DictTerm[]): DictTerm[] {
+    const extras = this.extraLocalTerms ?? [];
+    if (!extras.length) {
+      return results ?? [];
+    }
+    const serverOids = new Set((results ?? []).map((r) => Number(r?.OID)).filter(Boolean));
+    const serverNames = new Set(
+      (results ?? []).map((r) => (r?.Name ?? '').trim().toLocaleUpperCase()).filter(Boolean)
+    );
+    const additions = extras.filter((term) => {
+      if (!this.matchesLocalSearch(term)) {
+        return false;
+      }
+      if (Number(term?.OID) && serverOids.has(Number(term.OID))) {
+        return false;
+      }
+      return !serverNames.has((term?.Name ?? '').trim().toLocaleUpperCase());
+    });
+    return [...(results ?? []), ...additions];
+  }
+
+  /** Whether a caller-supplied local term passes the grid's current Begins With / Contains search. These
+   * pickers search by Description (→ `Name`) or Code, so the local term is filtered on the same field. */
+  private matchesLocalSearch(term: DictTerm): boolean {
+    const searchByCode = this.logicalName(this.dictSearchBy) === 'Code';
+    const beginsWith = this.dictBeginsWith?.trim().toLocaleUpperCase() ?? '';
+    const contains = this.dictContains?.trim().toLocaleUpperCase() ?? '';
+    // `||`, not `??`: a term with an empty Code (e.g. a Begin/End term built with `Code: ''`) falls back to its
+    // Name, as a term with no Code does, instead of reading as blank and dropping out under Search by Code.
+    const display = String((searchByCode ? term?.Code : term?.Name) || term?.Name || '')
+      .trim()
+      .toLocaleUpperCase();
+    if (!display) {
+      return false;
+    }
+    if (beginsWith && !display.startsWith(beginsWith)) {
+      return false;
+    }
+    return !contains || display.indexOf(contains) >= 0;
+  }
+
+  /** pinTerms - Puts {@link leadingTerms} at the top of the first page and {@link trailingTerms} at the bottom
+   * of the last page, filtered by the current search, and drops any server row with the same OID or Name so
+   * each pinned term shows once. A no-op when neither list is supplied.
+   * @param results - The parsed server results for the current page
+   * @return the page with the pinned terms placed
+   */
+  private pinTerms(results: DictTerm[]): DictTerm[] {
+    const leading = this.leadingTerms ?? [];
+    const trailing = this.trailingTerms ?? [];
+    if (!leading.length && !trailing.length) {
+      return results ?? [];
+    }
+    const nameOf = (t: DictTerm) => (t?.Name ?? '').trim().toLocaleUpperCase();
+    const pinned = [...leading, ...trailing];
+    const pinnedOids = new Set(pinned.map((t) => Number(t?.OID)).filter(Boolean));
+    const pinnedNames = new Set(pinned.map(nameOf).filter(Boolean));
+    const middle = (results ?? []).filter(
+      (r) => !(Number(r?.OID) && pinnedOids.has(Number(r.OID))) && !pinnedNames.has(nameOf(r))
+    );
+    const page = Number(this.paging?.BatchNumber) || 1;
+    const lastPage = Number(this.paging?.TotalBatches) || 1;
+    const leadingNames = new Set(leading.map(nameOf));
+    const top = page <= 1 ? leading.filter((t) => this.matchesLocalSearch(t)) : [];
+    const bottom =
+      page >= lastPage ? trailing.filter((t) => this.matchesLocalSearch(t) && !leadingNames.has(nameOf(t))) : [];
+    return [...top, ...middle, ...bottom];
   }
 
   /** parseDictionary - Takes the dictionary response and parses it out into a valid dictionary object.
@@ -417,12 +553,22 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private buildSearchQuery(additionalParameters: any): string {
     let searchQuery = '';
-    if (
-      additionalParameters !== null &&
-      additionalParameters?.Input !== '' &&
-      additionalParameters?.Input !== undefined
-    ) {
-      searchQuery = additionalParameters.Input;
+    const hasExplicitSearch = !!this.dictBeginsWith?.trim() || !!this.dictContains?.trim();
+
+    // The caller's seed `Input` (e.g. the Focus rules-tab staged-dictionary "?" that loads every term on
+    // open, `logic-block.component.html` `dictInput="?"`) is the UNFILTERED-view fallback only. It must NOT
+    // be prepended to a Begins With / Contains query: doing so sent the server "?[abc" instead of "[abc",
+    // which matched nothing, so a Contains search on the field/value dictionaries came back empty. When the
+    // user has typed a filter, the query is built purely from that filter.
+    if (!hasExplicitSearch) {
+      if (
+        additionalParameters !== null &&
+        additionalParameters?.Input !== '' &&
+        additionalParameters?.Input !== undefined
+      ) {
+        searchQuery = additionalParameters.Input;
+      }
+      return searchQuery;
     }
 
     if (this.dictBeginsWith) {
@@ -444,6 +590,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    */
   public loadBatch(action: 'next' | 'previous' | 'page', batchNumber: number): void {
     // Don't update without a batch number, user could be inputting data
+    if (this.localDataSearch && this.localPageSize > 0) {
+      this.loadLocalBatch(batchNumber);
+      return;
+    }
     if (batchNumber && batchNumber !== this.currentPageView) {
       // Deselect all entries and reset selection keys
       this.deselectAll();
@@ -464,6 +614,22 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
           this.currentPageView = this.paging.BatchNumber;
         });
     }
+  }
+
+  /** loadLocalBatch - Shows one page of the paged local rows ({@link localPageSize}). The selection is kept
+   * across pages, so it is not reset here.
+   * @param batchNumber - The 1-based page to show
+   */
+  private loadLocalBatch(batchNumber: number): void {
+    const page = Math.min(Math.max(Number(batchNumber) || 1, 1), Math.max(this.paging.TotalBatches || 1, 1));
+    if (page === this.currentPageView) {
+      return;
+    }
+    const start = (page - 1) * this.localPageSize;
+    this.rowData = this.localFilteredRows.slice(start, start + this.localPageSize);
+    this.paging.BatchNumber = page;
+    this.paging.SelectedBatch = page;
+    this.currentPageView = page;
   }
 
   /** onRowSelect - Fires when a row is clicked on. Pushes row selection to internal tracking Array
@@ -582,7 +748,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     // bug: when multiple selection occurs, the selectionKeys are updated, but the selectedRows are not.
     if (this.selectionMode === 'multiple') {
       const selected = [];
-      for (let data of this.rowData) {
+      // Paged local rows: the selection spans every page and filter, so read it from the full local set.
+      const source = this.localDataSearch && this.localPageSize > 0 ? this.localRows() : this.rowData;
+      for (let data of source) {
         if (data.OID) {
           if (this.lookupGrid.selectionKeys[data.OID]) {
             selected.push(data);
@@ -598,6 +766,12 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     );
 
     this.close();
+  }
+
+  /** localRows - Every local row, unfiltered (used by a paged multi-select save). */
+  private localRows(): DictTerm[] {
+    const results = this.data?.Results?.Dict ? this.parseDictionary(this.data) : this.data?.Results;
+    return Array.isArray(results) ? (results as DictTerm[]) : [];
   }
 
   /** close - Closes the form */

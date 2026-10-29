@@ -422,8 +422,8 @@ describe('constant classes', () => {
       expect(defTypeArray.FD).toBe('Focus Definition');
     });
 
-    it('should map FDI to Focus Definition', () => {
-      expect(defTypeArray.FDI).toBe('Focus Definition');
+    it('should not carry an FDI key — Focus Definition Import never routes to a screen', () => {
+      expect((Object.keys(defTypeArray as any))).not.toContain('FDI');
     });
   });
 

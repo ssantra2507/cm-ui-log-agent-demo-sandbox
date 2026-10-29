@@ -4,6 +4,17 @@
   width: 80%;
 }
 
+/* The Categorical / Forms tabs style the same `req_field` class with `::after`; this panel puts the asterisk
+   in front of the label instead. Same glyph and colour, leading rather than trailing. */
+.req_field::before {
+  padding-left: 0.125rem;
+  content: '*';
+  color: $error;
+  display: inline;
+  margin-right: 0.125rem;
+  position: relative;
+}
+
 .icon-column {
   width: 20%;
 }
