@@ -320,6 +320,29 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['headerConfirmed']()).toBeFalse();
     });
 
+    // The grid row's own Duplicate button already fixed the source server-side — the inline header's Copy
+    // From field must not let the user silently swap it for a different source.
+    it('should disable the CopyFrom control when arriving via a "dup-<src>-<nonce>" route', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-3' : null));
+      component.ngOnInit();
+      expect(component['theForm'].get('CopyFrom')?.disabled).toBeTrue();
+    });
+
+    // A plain Create has no fixed source — the user must still be able to pick one manually.
+    it('should leave the CopyFrom control enabled for a "new-<nonce>" route', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-7' : null));
+      component.ngOnInit();
+      expect(component['theForm'].get('CopyFrom')?.disabled).toBeFalse();
+    });
+
+    // An existing record never shows the inline header/Copy From field at all, but the control itself must
+    // not be left disabled from some other record's duplicate flow.
+    it('should leave the CopyFrom control enabled for an existing numeric ProfileOID', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '123' : null));
+      component.ngOnInit();
+      expect(component['theForm'].get('CopyFrom')?.disabled).toBeFalse();
+    });
+
     // A real numeric OID — an existing record, confirmed from the start (no inline header gate).
     it('should parse a real numeric ProfileOID as an existing, confirmed record', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '123' : null));
@@ -2231,6 +2254,22 @@ describe('IndicatorProfileEditorComponent', () => {
         const stored = { ...component['getDataToStore'](), errorRowIndexes: [5, -1, 'x'] as never };
         expect(() => component['assignDataFromStorage'](stored)).not.toThrow();
         expect(component['indicators'].at(0).get('LabelText')?.dirty).toBeFalse();
+      });
+
+      it('should round-trip crosstabExpandedOIDs through a pill restore', () => {
+        component['crosstabExpandedOIDs'] = [137, 42];
+        const stored = component['getDataToStore']();
+        expect(stored.crosstabExpandedOIDs).toEqual([137, 42]);
+
+        component['crosstabExpandedOIDs'] = [];
+        component['assignDataFromStorage'](stored);
+        expect(component['crosstabExpandedOIDs']).toEqual([137, 42]);
+      });
+
+      it('should default crosstabExpandedOIDs to an empty array when stored data omits or malforms it', () => {
+        const stored = { ...component['getDataToStore'](), crosstabExpandedOIDs: undefined } as never;
+        component['assignDataFromStorage'](stored);
+        expect(component['crosstabExpandedOIDs']).toEqual([]);
       });
 
       it('should store the open Display-properties draft and hand it back when the panel reopens', () => {

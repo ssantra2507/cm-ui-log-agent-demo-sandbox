@@ -192,6 +192,9 @@ export class IndicatorProfileEditorComponent
   protected propertiesDraft: IndicatorFormatDraft | null = null;
   /** A restored draft handed back to the panel when it reopens on pill restore. */
   protected readonly propertiesDraftInput = signal<IndicatorFormatDraft | null>(null);
+  /** Crosstab Variable OIDs whose selected-values list is expanded — `CrosstabGridComponent`'s own local state,
+   *  which would otherwise reset on every pill round-trip since that panel is torn down and recreated. */
+  protected crosstabExpandedOIDs: number[] = [];
   protected readonly anyPanelOpen = computed(() => this.openPanel() !== null);
 
   /** Only present while `openPanel() === 'crosstab-list'` — used to check its local free-text error state on close. */
@@ -633,6 +636,14 @@ export class IndicatorProfileEditorComponent
     this.newNonce = newMatch ? Number(newMatch[1]) || 0 : 0;
     this.copyFromOID = dupMatch ? Number(dupMatch[1]) || 0 : 0;
     this.dupNonce = dupMatch ? Number(dupMatch[2]) || 0 : 0;
+    if (this.copyFromOID > 0) {
+      // Arrived via the grid row's own Duplicate button — that already fixed the source profile server-side
+      // (`loadProfile`'s `…Copy` call below). The inline header's Copy From field is for manually picking a
+      // source on a blank Create; here it would just let the user silently pick a *different* source out
+      // from under an already-in-flight duplicate, so it stays locked (`setDisabledState` via `cm-dictionary`'s
+      // `ControlValueAccessor`) showing the one source Duplicate already chose.
+      this.theForm.get('CopyFrom')?.disable({ emitEvent: false });
+    }
     this.isNewRecord = this.profileOID === 0;
     this.profileOIDSignal.set(this.profileOID);
     this.headerConfirmed.set(!this.isNewRecord);
@@ -2471,6 +2482,7 @@ export class IndicatorProfileEditorComponent
       codeDuplicate: this.codeDuplicateFound(),
       propertiesDraft:
         panel === 'properties' ? (this.panelSnapshot.panel ? this.panelSnapshot.draft ?? null : this.propertiesDraft) : null,
+      crosstabExpandedOIDs: this.crosstabExpandedOIDs,
     } as IndicatorProfileDefinitionStorageEntity;
   }
 
@@ -2493,6 +2505,9 @@ export class IndicatorProfileEditorComponent
     this.reservedCode = typeof stored.reservedCode === 'string' ? stored.reservedCode : '';
     this.secureComments = stored.secureComments === true;
     this.secureOverride = stored.secureOverride === true;
+    this.crosstabExpandedOIDs = Array.isArray(stored.crosstabExpandedOIDs)
+      ? stored.crosstabExpandedOIDs.map((oid) => Number(oid) || 0)
+      : [];
     if (stored.readOnly === true) {
       this.setReadOnly(true);
     }

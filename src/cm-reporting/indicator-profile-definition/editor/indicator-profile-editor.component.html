@@ -359,8 +359,10 @@
           [availableVariables]="availableCrosstabVariables()"
           [isInquiry]="readOnly()"
           [submittedInvalid]="submittedInvalid"
+          [initialExpandedOIDs]="crosstabExpandedOIDs"
           (variableToggled)="onCrosstabVariableToggle($event.term, $event.checked)"
           (selectValues)="onSelectCrosstabValues($event)"
+          (expandedOIDsChange)="crosstabExpandedOIDs = $event"
         ></cm-crosstab-grid>
       </div>
       } @case ('properties') { @if (panelRow()) {

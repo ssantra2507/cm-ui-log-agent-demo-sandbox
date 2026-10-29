@@ -202,6 +202,17 @@ describe('CrosstabGridComponent', () => {
       expect(component['isExpanded'](term(1))).toBeFalse();
     });
 
+    it('should report not expanded for a term with no row, even if its OID lingers in internal expanded state', () => {
+      // Simulates a stale OID left over from before the row was removed (e.g. a race between uncheck and
+      // cleanup) — expanded must never read true for a term that isn't included, since the FTX "Free text"
+      // block would otherwise render for it (isDictionaryFor defaults to false when there's no row).
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['X'] })]);
+      component['onSelectValues'](term(1));
+      expect(component['isExpanded'](term(1))).toBeTrue();
+      component.rows = new UntypedFormArray([]);
+      expect(component['isExpanded'](term(1))).toBeFalse();
+    });
+
     it('should track expansion per variable OID independently', () => {
       component.rows = new UntypedFormArray([
         buildRow({ oid: 1, dictionaryNumber: 137, dictionaryValues: [term(10)] }),
@@ -210,6 +221,65 @@ describe('CrosstabGridComponent', () => {
       component['toggleExpand'](term(1));
       expect(component['isExpanded'](term(1))).toBeTrue();
       expect(component['isExpanded'](term(2))).toBeFalse();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // initialExpandedOIDs / expandedOIDsChange — AB# Crosstab panel reopened via pill restore: the panel is torn
+  // down and recreated, so without seeding from the parent's persisted state the chevrons re-collapse even
+  // though the underlying selected values are still there.
+  // ---------------------------------------------------------------------------
+  describe('initialExpandedOIDs / expandedOIDsChange', () => {
+    it('should seed expanded state from initialExpandedOIDs on the first ngOnChanges', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 137, dictionaryValues: [term(10)] })]);
+      component.initialExpandedOIDs = [1];
+      component.ngOnChanges({ initialExpandedOIDs: {} as never });
+      expect(component['isExpanded'](term(1))).toBeTrue();
+    });
+
+    it('should seed from multiple OIDs independently', () => {
+      component.rows = new UntypedFormArray([
+        buildRow({ oid: 1, dictionaryNumber: 137, dictionaryValues: [term(10)] }),
+        buildRow({ oid: 2, dictionaryNumber: 137, dictionaryValues: [term(11)] }),
+      ]);
+      component.initialExpandedOIDs = [2];
+      component.ngOnChanges({ initialExpandedOIDs: {} as never });
+      expect(component['isExpanded'](term(1))).toBeFalse();
+      expect(component['isExpanded'](term(2))).toBeTrue();
+    });
+
+    it('should only seed once — a later ngOnChanges does not re-seed over user toggles', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 137, dictionaryValues: [term(10)] })]);
+      component.initialExpandedOIDs = [1];
+      component.ngOnChanges({ initialExpandedOIDs: {} as never });
+      component['toggleExpand'](term(1));
+      expect(component['isExpanded'](term(1))).toBeFalse();
+      component.ngOnChanges({ initialExpandedOIDs: {} as never });
+      expect(component['isExpanded'](term(1))).toBeFalse();
+    });
+
+    it('should emit the current expanded OIDs when toggleExpand changes state', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 137, dictionaryValues: [term(10)] })]);
+      spyOn(component.expandedOIDsChange, 'emit');
+      component['toggleExpand'](term(1));
+      expect(component.expandedOIDsChange.emit).toHaveBeenCalledWith([1]);
+      component['toggleExpand'](term(1));
+      expect(component.expandedOIDsChange.emit).toHaveBeenCalledWith([]);
+    });
+
+    it('should emit when onSelectValues expands an FTX row', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0 })]);
+      spyOn(component.expandedOIDsChange, 'emit');
+      component['onSelectValues'](term(1));
+      expect(component.expandedOIDsChange.emit).toHaveBeenCalledWith([1]);
+    });
+
+    it('should emit when addFreeTextValue expands the row', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: [] })]);
+      spyOn(component.expandedOIDsChange, 'emit');
+      component['getFreeTextControl'](term(1)).setValue('New Value');
+      component['addFreeTextValue'](term(1));
+      expect(component.expandedOIDsChange.emit).toHaveBeenCalledWith([1]);
     });
   });
 
@@ -252,6 +322,52 @@ describe('CrosstabGridComponent', () => {
       const event = new CustomEvent('symplvalue', { detail: true });
       component['onToggle'](term(1), event);
       expect(component.variableToggled.emit).not.toHaveBeenCalled();
+    });
+
+    // Unchecking must clear any expanded/free-text state so a stale OID can't leak the "Free text" block into
+    // view for a no-longer-included variable, and a later re-check starts clean.
+    describe('uncheck cleanup', () => {
+      it('should clear expanded state and emit when unchecking an expanded FTX variable', () => {
+        component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['X'] })]);
+        component['onSelectValues'](term(1));
+        expect(component['isExpanded'](term(1))).toBeTrue();
+
+        spyOn(component.expandedOIDsChange, 'emit');
+        component['onToggle'](term(1), new CustomEvent('symplvalue', { detail: false }));
+        expect(component.expandedOIDsChange.emit).toHaveBeenCalledWith([]);
+
+        // Simulate the parent removing the row in response to variableToggled.
+        component.rows = new UntypedFormArray([]);
+        expect(component['isExpanded'](term(1))).toBeFalse();
+      });
+
+      it('should not emit expandedOIDsChange when unchecking a term that was never expanded', () => {
+        component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0 })]);
+        spyOn(component.expandedOIDsChange, 'emit');
+        component['onToggle'](term(1), new CustomEvent('symplvalue', { detail: false }));
+        expect(component.expandedOIDsChange.emit).not.toHaveBeenCalled();
+      });
+
+      it('should discard the stale free-text control/error so a later re-check starts clean', () => {
+        component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['Existing'] })]);
+        component['getFreeTextControl'](term(1)).setValue('existing');
+        component['addFreeTextValue'](term(1));
+        expect(component['freeTextError'](term(1))).toBe('Duplicate entries found');
+
+        component['onToggle'](term(1), new CustomEvent('symplvalue', { detail: false }));
+
+        expect(component['freeTextError'](term(1))).toBe('');
+        expect(component['getFreeTextControl'](term(1)).value).toBe('');
+      });
+
+      it('should not touch expanded/free-text state when checking a variable on', () => {
+        component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['X'] })]);
+        component['onSelectValues'](term(1));
+        spyOn(component.expandedOIDsChange, 'emit');
+        component['onToggle'](term(1), new CustomEvent('symplvalue', { detail: true }));
+        expect(component.expandedOIDsChange.emit).not.toHaveBeenCalled();
+        expect(component['isExpanded'](term(1))).toBeTrue();
+      });
     });
   });
 
