@@ -1581,7 +1581,14 @@ export class IndicatorProfileEditorComponent
     if (!row || this.readOnly()) {
       return;
     }
-    if (row.get('__isLabel')?.value === true) {
+    const isLabel = row.get('__isLabel')?.value === true;
+    const labelChanged = isLabel && `${row.get('LabelText')?.value ?? ''}` !== change.labelText;
+    // Just opening the panel replays the row's own values (its fields fire on first render) — a no-op change
+    // must not mark the profile dirty (the pill's draft icon) on an untouched Open/Edit.
+    if (!change.colorChanged && !change.fontChanged && !labelChanged) {
+      return;
+    }
+    if (isLabel) {
       row.get('LabelText')?.setValue(change.labelText, { emitEvent: false });
     }
     if (change.colorChanged) {
