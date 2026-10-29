@@ -208,6 +208,16 @@ describe('WorklistRuleDefinitionLandingComponent', () => {
     expect((read('filterAssignee') as { OID: number }).OID).toBe(8);
   }));
 
+  it('keeps the box blank when the assignee filter is removed before the deferred name lands (AB#1788922)', fakeAsync(() => {
+    create();
+    call('onAssigneeSelect', { OID: 42, Name: 'Bell,Jason', Rules: 1 });
+    call('onAssigneeSelect', { OID: 8, Name: 'Alexander,JoAnn', Rules: 5 });
+    call('removeFilter', 'assignee');
+    tick();
+    expect(read('assigneeText')).toBe('');
+    expect(read('filterAssignee')).toBeNull();
+  }));
+
   it('narrows the assignee lookup to the grid criteria, never the picked assignee (AB#1788922)', fakeAsync(() => {
     create();
     call('onSearch', 'test');

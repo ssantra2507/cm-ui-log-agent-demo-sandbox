@@ -539,8 +539,9 @@ export class WorklistRuleDefinitionLandingComponent
     }
     this.assigneeText.set('');
     setTimeout(() => {
-      // A later keystroke or pick owns the box; don't overwrite it.
-      if (!this.assigneeText()) {
+      // Only the applied assignee's name goes back: a later keystroke owns the box, and an explicit clear
+      // (box x, chip x, Clear all, a type without assignees) drops the filter, so it must stay blank.
+      if (!this.assigneeText() && this.filterAssignee()?.Name === text) {
         this.assigneeText.set(text);
       }
     });
