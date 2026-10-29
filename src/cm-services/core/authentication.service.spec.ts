@@ -128,9 +128,12 @@ function buildMocks() {
 
   const sessionStorageMock = jasmine.createSpyObj('SessionStorageService', [
     'getItemAsString',
+    'getItemAsValue',
+    'setItem',
     'clear',
   ]);
   sessionStorageMock.getItemAsString.and.returnValue(null);
+  sessionStorageMock.getItemAsValue.and.returnValue(false);
 
   const commonPropertiesMock = jasmine.createSpyObj('CommonPropertiesService', [
     'getMidasUser',
@@ -195,6 +198,11 @@ describe('AuthenticationService', () => {
     });
 
     service = TestBed.inject(AuthenticationService);
+    // AB#1780622: getUser() (session-restore path) and setUserToken() (fresh-login path) both now
+    // call cacheSiteAuthType() -> authService.getAuthType() as a side effect. Default every test to a
+    // safe, resolved non-SSO value so a test with no reason to care about auth mode doesn't throw on
+    // an unconfigured spy; tests that DO care override this locally.
+    mocks.authServiceMock.getAuthType.and.returnValue(of('AD'));
   });
 
   // ─── INITIAL STATE ──────────────────────────────────────────────────────────
@@ -264,6 +272,42 @@ describe('AuthenticationService', () => {
       const result = service.getUser();
       expect(mocks.commonPropertiesMock.getMidasUser).toHaveBeenCalled();
       expect(result).toBe(mockMidasUser);
+    });
+
+    // AB#1780622: a page refresh wipes this service's in-memory siteAuthType (only ever set by
+    // setUserToken, which runs on a fresh login, never on a refresh), while the session itself
+    // survives via commonProperties' storage-backed restore above — so this lazy-restore branch is
+    // the only place a refreshed session ever gets its auth type cached again.
+    it('caches the site auth type on a session restored from storage, so isSiteSSO() is not stuck false after a refresh', () => {
+      mocks.commonPropertiesMock.getMidasUser.and.returnValue(mockMidasUser);
+      mocks.authServiceMock.getAuthType.and.returnValue(of('SSO'));
+
+      service.getUser();
+
+      expect(service.isSiteSSO()).toBeTrue();
+    });
+
+    it('does not re-fetch the auth type on a second getUser() call once midasUser is already set', () => {
+      mocks.commonPropertiesMock.getMidasUser.and.returnValue(mockMidasUser);
+      mocks.authServiceMock.getAuthType.and.returnValue(of('AD'));
+
+      service.getUser();
+      mocks.authServiceMock.getAuthType.calls.reset();
+      service.getUser();
+
+      expect(mocks.authServiceMock.getAuthType).not.toHaveBeenCalled();
+    });
+
+    it('does not re-fetch the auth type when it was already cached by an earlier setUserToken (fresh-login) call', () => {
+      mocks.authServiceMock.getAuthType.and.returnValue(of('SSO'));
+      service.setUserToken({ Token: 'tok', User: { ...mockMidasUser } } as any);
+      service['midasUser'] = null; // force getUser() back onto the storage-restore branch
+      mocks.commonPropertiesMock.getMidasUser.and.returnValue(mockMidasUser);
+      mocks.authServiceMock.getAuthType.calls.reset();
+
+      service.getUser();
+
+      expect(mocks.authServiceMock.getAuthType).not.toHaveBeenCalled();
     });
   });
 
@@ -351,6 +395,53 @@ describe('AuthenticationService', () => {
       } as any;
       service.setUser(user);
       expect(user.AuthFunctionsObj['ANGFE']).toBe(1); // unchanged by groupAuthFunctions
+    });
+
+    it('should add the grouped RDED auth function when any per-type RDE Definition code is present', () => {
+      for (const code of [MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE]) {
+        const user: MidasUser = {
+          ...mockMidasUser,
+          AuthFunctions: [{ FuncCode: code, SecurityLevel: 1 }],
+          WorklistFunctions: [],
+        } as any;
+        service.setUser(user);
+        expect(user.AuthFunctionsObj[MidasFunctions.RDED]).withContext(code).toBe(0);
+      }
+    });
+
+    it('should NOT add RDED when the user has none of the per-type RDE Definition codes', () => {
+      const user: MidasUser = {
+        ...mockMidasUser,
+        AuthFunctions: [{ FuncCode: 'REG' as MidasFunctions, SecurityLevel: 0 }],
+        WorklistFunctions: [],
+      } as any;
+      service.setUser(user);
+      expect(user.AuthFunctionsObj[MidasFunctions.RDED]).toBeUndefined();
+      expect(user.WorklistFunctionsObj[MidasFunctions.RDED]).toBeUndefined();
+    });
+
+    it('should add the grouped RDED worklist function when a per-type RDE Definition worklist code is present', () => {
+      const user: MidasUser = {
+        ...mockMidasUser,
+        AuthFunctions: [],
+        WorklistFunctions: [{ FuncCode: MidasFunctions.RDEDP, SecurityLevel: 2 }],
+      } as any;
+      service.setUser(user);
+      expect(user.WorklistFunctionsObj[MidasFunctions.RDED]).toBe(0);
+      expect(user.AuthFunctionsObj[MidasFunctions.RDED]).toBeUndefined();
+    });
+
+    it('should NOT overwrite an RDED worklist level the user already holds', () => {
+      const user: MidasUser = {
+        ...mockMidasUser,
+        AuthFunctions: [],
+        WorklistFunctions: [
+          { FuncCode: MidasFunctions.RDEDR, SecurityLevel: 0 },
+          { FuncCode: MidasFunctions.RDED, SecurityLevel: 2 },
+        ],
+      } as any;
+      service.setUser(user);
+      expect(user.WorklistFunctionsObj[MidasFunctions.RDED]).toBe(2);
     });
   });
 
@@ -690,8 +781,18 @@ describe('AuthenticationService', () => {
   // ─── getFunctionLevel ───────────────────────────────────────────────────────
 
   describe('getFunctionLevel', () => {
-    it('should return 2 for a Development-gated function (FD)', () => {
-      expect(service.getFunctionLevel('FD')).toBe(2);
+    it('should return 2 for a Development-gated function (RDED)', () => {
+      // FD (Focus Study Definition) was promoted to Production; the combined RDE Definition listing
+      // (RDED) is the Development-gated entry now.
+      expect(service.getFunctionLevel(MidasFunctions.RDED)).toBe(2);
+    });
+
+    it('should return 0 for FD now that Focus Study Definition is no longer development-gated', () => {
+      expect(service.getFunctionLevel('FD')).toBe(0);
+    });
+
+    it('should return 1 for a QA-gated function (RSPRE)', () => {
+      expect(service.getFunctionLevel(MidasFunctions.RSPRE)).toBe(1);
     });
 
     it('should return 0 for a Production function (CMDL)', () => {
@@ -717,12 +818,19 @@ describe('AuthenticationService', () => {
 
     it('should return false for a Development function in a Production env (functionLevel > environmentLevel)', () => {
       mocks.environmentServiceMock.Config.EnvironmentType = EnvironmentType.Production;
-      expect(service.isFunctionSupported('FD')).toBeFalse();
+      expect(service.isFunctionSupported(MidasFunctions.RDED)).toBeFalse();
     });
 
     it('should return true for a Development function in a Development env', () => {
       mocks.environmentServiceMock.Config.EnvironmentType = EnvironmentType.Development;
-      expect(service.isFunctionSupported('FD')).toBeTrue();
+      expect(service.isFunctionSupported(MidasFunctions.RDED)).toBeTrue();
+    });
+
+    it('should return false for a QA function in a Production env and true in a QA env', () => {
+      mocks.environmentServiceMock.Config.EnvironmentType = EnvironmentType.Production;
+      expect(service.isFunctionSupported(MidasFunctions.RSPRE)).toBeFalse();
+      mocks.environmentServiceMock.Config.EnvironmentType = EnvironmentType.QA;
+      expect(service.isFunctionSupported(MidasFunctions.RSPRE)).toBeTrue();
     });
 
     it('should return true for a Production function (CMDL) in a Production env', () => {
@@ -791,6 +899,30 @@ describe('AuthenticationService', () => {
       // GIND is a QA function; need QA env for it to be "supported"
       const result = service.hasFunctionOrWorklistFunctionSecurity('GIND' as MidasFunctions, true, false, false, false);
       expect(result).toBeTrue();
+    });
+
+    it('should deny GIND when the user holds none of GIND/RIND/MIND', () => {
+      service['midasUser'] = {
+        ...mockMidasUser,
+        AuthFunctionsObj: { QIND: 0 },
+        WorklistFunctionsObj: {},
+      } as any;
+      const result = service.hasFunctionOrWorklistFunctionSecurity('GIND' as MidasFunctions, true, false, false, false);
+      expect(result).toBeFalse();
+    });
+
+    it('should grant a view code when the user only holds the mapped edit code (checkEditFromView)', () => {
+      service['midasUser'] = { ...mockMidasUser, AuthFunctionsObj: { RE: 0 }, WorklistFunctionsObj: {} } as any;
+      expect(service.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RI)).toBeTrue();
+      // Without the edit-from-view expansion the same user has no RI access.
+      expect(service.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RI, true, true, false)).toBeFalse();
+    });
+
+    it('should deny a held Development-gated function in a Production env (module function)', () => {
+      service['midasUser'] = { ...mockMidasUser, AuthFunctionsObj: { RDED: 0 }, WorklistFunctionsObj: {} } as any;
+      expect(service.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RDED)).toBeFalse();
+      mocks.environmentServiceMock.Config.EnvironmentType = EnvironmentType.Development;
+      expect(service.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RDED)).toBeTrue();
     });
   });
 
@@ -1044,6 +1176,43 @@ describe('AuthenticationService', () => {
       service.setUserToken(authResult, true);
       expect(service.setIdleParameters).toHaveBeenCalled();
     });
+
+    // AB#1780622: setUserToken is the one hook every login path (standard, AD/CWUC, SSO) funnels
+    // through, so it is where the site's auth mode gets cached for isSiteSSO()'s synchronous reads.
+    describe('site auth type caching (AB#1780622)', () => {
+      it('caches the site auth type via getAuthType and makes isSiteSSO() true for SSO', () => {
+        mocks.authServiceMock.getAuthType.and.returnValue(of('SSO'));
+        service.setUserToken(authResult);
+        expect(service.isSiteSSO()).toBeTrue();
+      });
+
+      it('makes isSiteSSO() false for a non-SSO auth type', () => {
+        mocks.authServiceMock.getAuthType.and.returnValue(of('AD'));
+        service.setUserToken(authResult);
+        expect(service.isSiteSSO()).toBeFalse();
+      });
+
+      it('emits siteAuthTypeResolved once the auth type resolves', () => {
+        mocks.authServiceMock.getAuthType.and.returnValue(of('SSO'));
+        const emitted = jasmine.createSpy('siteAuthTypeResolved');
+        service.siteAuthTypeResolved.subscribe(emitted);
+
+        service.setUserToken(authResult);
+
+        expect(emitted).toHaveBeenCalled();
+      });
+
+      it('fails open (isSiteSSO() stays false) when getAuthType errors, and still emits siteAuthTypeResolved', () => {
+        mocks.authServiceMock.getAuthType.and.returnValue(throwError(() => new Error('network')));
+        const emitted = jasmine.createSpy('siteAuthTypeResolved');
+        service.siteAuthTypeResolved.subscribe(emitted);
+
+        service.setUserToken(authResult);
+
+        expect(service.isSiteSSO()).toBeFalse();
+        expect(emitted).toHaveBeenCalled();
+      });
+    });
   });
 
   // ─── CMCleanup ──────────────────────────────────────────────────────────────
@@ -1088,6 +1257,58 @@ describe('AuthenticationService', () => {
       mocks.commonPropertiesMock.setMidasUser.calls.reset();
       service.CMCleanup(true);
       expect(mocks.commonPropertiesMock.setMidasUser).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── isEmergencyAccessActive / applyEmergencyAccessResult ───────────────────
+
+  describe('isEmergencyAccessActive', () => {
+    it('should read from sessionStorage with the EmergencyAccessActive key, defaulting to false', () => {
+      mocks.sessionStorageMock.getItemAsValue.and.returnValue(false);
+      expect(service.isEmergencyAccessActive()).toBeFalse();
+      expect(mocks.sessionStorageMock.getItemAsValue).toHaveBeenCalledWith('EmergencyAccessActive', false);
+    });
+
+    it('should return true when sessionStorage has it set', () => {
+      mocks.sessionStorageMock.getItemAsValue.and.returnValue(true);
+      expect(service.isEmergencyAccessActive()).toBeTrue();
+    });
+  });
+
+  describe('applyEmergencyAccessResult', () => {
+    const authResult: AuthResult = { Token: 'new-tok', User: { ...mockMidasUser } } as any;
+
+    it('should set environmentService.ApiToken from the result Token', () => {
+      service.applyEmergencyAccessResult(authResult, true);
+      expect(mocks.environmentServiceMock.ApiToken).toBe('new-tok');
+    });
+
+    it('should call setUser with the result User', () => {
+      spyOn(service, 'setUser');
+      service.applyEmergencyAccessResult(authResult, true);
+      expect(service.setUser).toHaveBeenCalledWith(authResult.User as MidasUser);
+    });
+
+    it('should persist isActive=true to sessionStorage under the EmergencyAccessActive key', () => {
+      service.applyEmergencyAccessResult(authResult, true);
+      expect(mocks.sessionStorageMock.setItem).toHaveBeenCalledWith('EmergencyAccessActive', true);
+    });
+
+    it('should persist isActive=false to sessionStorage under the EmergencyAccessActive key', () => {
+      service.applyEmergencyAccessResult(authResult, false);
+      expect(mocks.sessionStorageMock.setItem).toHaveBeenCalledWith('EmergencyAccessActive', false);
+    });
+
+    it('should NOT set ApiToken when authResult has no Token', () => {
+      mocks.environmentServiceMock.ApiToken = 'unchanged';
+      service.applyEmergencyAccessResult({ Token: null, User: null } as any, false);
+      expect(mocks.environmentServiceMock.ApiToken).toBe('unchanged');
+    });
+
+    it('should NOT call setUser when authResult has no User', () => {
+      spyOn(service, 'setUser');
+      service.applyEmergencyAccessResult({ Token: 'tok', User: null } as any, false);
+      expect(service.setUser).not.toHaveBeenCalled();
     });
   });
 
@@ -1150,6 +1371,22 @@ describe('AuthenticationService', () => {
       expect(service.logout).not.toHaveBeenCalled();
     });
 
+    it('should toast, reset idle and stay signed in when the one dirty item (truthy index) is not the Worklist', () => {
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(1);
+      mocks.openItemsMock.getIndexOfDirty.and.returnValue(2);
+      mocks.openItemsMock.getItem.and.returnValue({ name: 'ConcurrentReview' });
+      service.logoutCheck();
+      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Unsaved Changes',
+        'A page has unsaved changes.',
+        'warning'
+      );
+      expect(service.idleReset).toHaveBeenCalled();
+      expect(mocks.routerMock.navigate).not.toHaveBeenCalled();
+      expect(service.loggingOut).toBeFalse();
+      expect(service.logout).not.toHaveBeenCalled();
+    });
+
     it('should return when dirtyItemsCount=1 but dirtyIndex is null', () => {
       mocks.openItemsMock.getDirtyItemsCount.and.returnValue(1);
       mocks.openItemsMock.getIndexOfDirty.and.returnValue(null);
@@ -1207,6 +1444,29 @@ describe('AuthenticationService', () => {
       // timestamp format: M/D/YYYY HH:MM AM/PM
       expect(result).toMatch(/\d+\/\d+\/\d{4}/);
     });
+
+    // Date.prototype.getHours/getMinutes are spied rather than using jasmine.clock() — see the
+    // note on the getTimeStamp describe at the end of this file.
+    it('should render midnight as 12 AM', () => {
+      spyOn(Date.prototype, 'getHours').and.returnValue(0);
+      spyOn(Date.prototype, 'getMinutes').and.returnValue(5);
+      mocks.commonPropertiesMock.getMidasUser.and.returnValue(null);
+      expect(service.getSecureCommentsHeader(true)).toMatch(/ 12:05 AM$/);
+    });
+
+    it('should render an afternoon hour on the 12-hour clock, zero-padded, as PM', () => {
+      spyOn(Date.prototype, 'getHours').and.returnValue(15);
+      spyOn(Date.prototype, 'getMinutes').and.returnValue(30);
+      mocks.commonPropertiesMock.getMidasUser.and.returnValue(null);
+      expect(service.getSecureCommentsHeader(true)).toMatch(/ 03:30 PM$/);
+    });
+
+    it('should render noon as 12 PM', () => {
+      spyOn(Date.prototype, 'getHours').and.returnValue(12);
+      spyOn(Date.prototype, 'getMinutes').and.returnValue(45);
+      mocks.commonPropertiesMock.getMidasUser.and.returnValue(null);
+      expect(service.getSecureCommentsHeader(true)).toMatch(/ 12:45 PM$/);
+    });
   });
 
   // ─── loginAsGuest ───────────────────────────────────────────────────────────
@@ -1261,6 +1521,12 @@ describe('AuthenticationService', () => {
       spyOn(service, 'userLogin').and.returnValue(Promise.resolve({ LoginStatus: 'Error' } as any));
       service.loginRDEForm('pt-relation');
       expect(service.userLogin).toHaveBeenCalledWith('', '', MidasAppMode.PRDE, false);
+    });
+
+    it('should use MidasAppMode.RDEEHE for employee-health formType', () => {
+      spyOn(service, 'userLogin').and.returnValue(Promise.resolve({ LoginStatus: 'Error' } as any));
+      service.loginRDEForm('employee-health');
+      expect(service.userLogin).toHaveBeenCalledWith('', '', MidasAppMode.RDEEHE, false);
     });
 
     it('should use MidasAppMode.RRDE for other formTypes', () => {
@@ -1498,6 +1764,207 @@ describe('AuthenticationService', () => {
     });
   });
 
+  // ─── idleModal onHidden - button paths ───────────────────────────────────────
+
+  describe('idleModal onHidden - button paths', () => {
+    beforeEach(() => {
+      spyOn(service, 'idleReset');
+      spyOn(service, 'logoutCheck');
+      service.idleModal();
+    });
+
+    it('should open the warning modal with backdrop click and keyboard dismissal disabled', () => {
+      expect(mocks.modalServiceMock.show).toHaveBeenCalledWith(
+        MessageComponent,
+        jasmine.objectContaining({ ignoreBackdropClick: true, keyboard: false })
+      );
+    });
+
+    it('should reset idle on "Stay Signed In"', () => {
+      service.idleModalRef.content.formsaved = true;
+      service.idleModalRef.content.value = 'stay';
+      mocks.onHiddenSubject.next();
+      expect(service.idleReset).toHaveBeenCalled();
+      expect(service.logoutCheck).not.toHaveBeenCalled();
+    });
+
+    it('should toast and reset idle on "Sign Out" when pages are dirty', () => {
+      service.idleModalRef.content.formsaved = true;
+      service.idleModalRef.content.value = 'Cancel';
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(1);
+      mocks.onHiddenSubject.next();
+      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Unsaved Changes',
+        'A page has unsaved changes.',
+        'warning'
+      );
+      expect(service.idleReset).toHaveBeenCalled();
+      expect(service.logoutCheck).not.toHaveBeenCalled();
+    });
+
+    it('should run logoutCheck on "Sign Out" when nothing is dirty', () => {
+      service.idleModalRef.content.formsaved = true;
+      service.idleModalRef.content.value = 'Cancel';
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(0);
+      mocks.onHiddenSubject.next();
+      expect(service.logoutCheck).toHaveBeenCalled();
+      expect(service.idleReset).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing when the modal is saved with an unrecognised value', () => {
+      service.idleModalRef.content.formsaved = true;
+      service.idleModalRef.content.value = 'other';
+      mocks.onHiddenSubject.next();
+      expect(service.logoutCheck).not.toHaveBeenCalled();
+      expect(service.idleReset).not.toHaveBeenCalled();
+    });
+
+    it('should run logoutCheck when the modal closes neither saved nor timed out (LOG OUT)', () => {
+      service.idleModalRef.content.formsaved = false;
+      service.idleModalRef.content.timedOut = false;
+      mocks.onHiddenSubject.next();
+      expect(service.logoutCheck).toHaveBeenCalled();
+    });
+
+    it('should unsubscribe after the first hide', () => {
+      service.idleModalRef.content.formsaved = false;
+      service.idleModalRef.content.timedOut = false;
+      mocks.onHiddenSubject.next();
+      mocks.onHiddenSubject.next();
+      expect(service.logoutCheck).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // ─── window 'storage' sloLogout listener (constructor) ───────────────────────
+
+  describe("window 'storage' sloLogout listener (constructor)", () => {
+    // The handler is captured from a stubbed window.addEventListener on a privately constructed
+    // instance and invoked directly. Dispatching a real 'storage' event on window would also fire the
+    // listener of every AuthenticationService any spec in the run has ever created (with mocks this
+    // spec doesn't control), which could throw outside the test and destabilise the shared browser.
+    let sloService: AuthenticationService;
+    let storageHandler: (event: StorageEvent) => void;
+
+    beforeEach(() => {
+      const addListenerSpy = spyOn(window, 'addEventListener');
+      sloService = new AuthenticationService(
+        mocks.httpMock as any,
+        mocks.routerMock as any,
+        mocks.openItemsMock as any,
+        mocks.idleMock as any,
+        mocks.keepAliveMock as any,
+        mocks.modalServiceMock as any,
+        mocks.toastrMock as any,
+        mocks.coreServiceMock as any,
+        mocks.authServiceMock as any,
+        mocks.environmentServiceMock as any,
+        mocks.sessionStorageMock as any,
+        mocks.commonPropertiesMock as any,
+        mocks.localStorageMock as any,
+        mocks.titleServiceMock as any,
+        mocks.indexDBMock as any,
+        mocks.toastServiceMock as any
+      );
+      const registration = addListenerSpy.calls.allArgs().find((args) => args[0] === 'storage');
+      storageHandler = registration[1] as (event: StorageEvent) => void;
+      addListenerSpy.and.callThrough();
+      spyOn(sloService, 'logoutOktaUser');
+      mocks.authServiceMock.logout.and.returnValue(of(null));
+    });
+
+    it('should register a window storage listener in the constructor', () => {
+      expect(storageHandler).toEqual(jasmine.any(Function));
+    });
+
+    it('should log the Okta user out when another tab signals sloLogout and a SAML session exists', () => {
+      mocks.sessionStorageMock.getItemAsString.and.callFake((key: string) => (key === 'NameID' ? 'NAME-1' : null));
+      sloService['midasUser'] = { ...mockMidasUser } as MidasUser;
+      storageHandler(new StorageEvent('storage', { key: 'sloLogout' }));
+      expect(mocks.authServiceMock.logout).toHaveBeenCalled();
+      expect(sloService.logoutOktaUser).toHaveBeenCalledOnceWith(LogoutReason.SessionExpired);
+    });
+
+    it('should ignore sloLogout when there is no SAML NameID', () => {
+      sloService['midasUser'] = { ...mockMidasUser } as MidasUser;
+      storageHandler(new StorageEvent('storage', { key: 'sloLogout' }));
+      expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
+      expect(sloService.logoutOktaUser).not.toHaveBeenCalled();
+    });
+
+    it('should ignore sloLogout when no user is signed in', () => {
+      mocks.sessionStorageMock.getItemAsString.and.callFake((key: string) => (key === 'NameID' ? 'NAME-1' : null));
+      sloService['midasUser'] = null;
+      mocks.commonPropertiesMock.getMidasUser.and.returnValue(null);
+      storageHandler(new StorageEvent('storage', { key: 'sloLogout' }));
+      expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
+      expect(sloService.logoutOktaUser).not.toHaveBeenCalled();
+    });
+
+    it('should ignore unrelated storage keys', () => {
+      mocks.sessionStorageMock.getItemAsString.and.callFake((key: string) => (key === 'NameID' ? 'NAME-1' : null));
+      sloService['midasUser'] = { ...mockMidasUser } as MidasUser;
+      storageHandler(new StorageEvent('storage', { key: 'other-key' }));
+      expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
+      expect(sloService.logoutOktaUser).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── userLogin ───────────────────────────────────────────────────────────────
+
+  describe('userLogin', () => {
+    beforeEach(() => {
+      spyOn(service, 'setUserToken');
+    });
+
+    it('should reset the logout flags, call AuthService.login and store the returned token', async () => {
+      const authResult = { Token: 'TOKEN', User: { Code: 'U1' } } as any as AuthResult;
+      mocks.authServiceMock.login.and.returnValue(of(authResult));
+      service.timedOut = true;
+      service.unauthorizedCall = true;
+      service.sessionExpired = true;
+
+      const result = await service.userLogin('user', 'pw', MidasAppMode.CM);
+
+      expect(result).toBe(authResult);
+      expect(mocks.authServiceMock.login).toHaveBeenCalledWith('user', 'pw', MidasPlusProduct.CareMgmt, MidasAppMode.CM);
+      expect(service.setUserToken).toHaveBeenCalledWith(authResult, true);
+      expect(service.timedOut).toBeFalse();
+      expect(service.unauthorizedCall).toBeFalse();
+      expect(service.sessionExpired).toBeFalse();
+    });
+
+    it('should pass loginUI=false through to setUserToken', async () => {
+      const authResult = { Token: 'TOKEN', User: { Code: 'U1' } } as any as AuthResult;
+      mocks.authServiceMock.login.and.returnValue(of(authResult));
+      await service.userLogin('', '', MidasAppMode.RRDE, false);
+      expect(service.setUserToken).toHaveBeenCalledWith(authResult, false);
+    });
+
+    it('should not store a token when the login result has none', async () => {
+      const authResult = { Token: null, LoginStatus: 'Error' } as any as AuthResult;
+      mocks.authServiceMock.login.and.returnValue(of(authResult));
+      const result = await service.userLogin('user', 'bad', MidasAppMode.CM);
+      expect(result).toBe(authResult);
+      expect(service.setUserToken).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── getCurrentWindowsUserToken ──────────────────────────────────────────────
+
+  describe('getCurrentWindowsUserToken', () => {
+    it('should GET <UserAuthApi>auth/user with credentials and a JSON Accept header', () => {
+      const response$ = of('WIN-TOKEN');
+      mocks.httpMock.request.and.returnValue(response$);
+      const result = service.getCurrentWindowsUserToken();
+      expect(result).toBe(response$ as any);
+      const [method, url, options] = mocks.httpMock.request.calls.mostRecent().args;
+      expect(method).toBe('get');
+      expect(url).toBe('http://localhost/auth/user');
+      expect(options.withCredentials).toBeTrue();
+      expect(String(options.headers.get('Accept'))).toContain('application/json');
+    });
+  });
+
   // ─── LogoutReason enum ───────────────────────────────────────────────────────
 
   describe('LogoutReason enum', () => {
@@ -1621,6 +2088,131 @@ describe('AuthenticationService', () => {
       service.logout(LogoutReason.CodeFlow);
       expect(service.logoutReason).toBe(LogoutReason.CodeFlow);
     });
+
+    it('should not call modalService.hide when no modal is open', () => {
+      mocks.modalServiceMock.getModalsCount.and.returnValue(0);
+      service.logout(LogoutReason.Manual);
+      expect(mocks.modalServiceMock.hide).not.toHaveBeenCalled();
+    });
+
+    it('should call modalService.hide when a modal is open', () => {
+      mocks.modalServiceMock.getModalsCount.and.returnValue(1);
+      service.logout(LogoutReason.Manual);
+      expect(mocks.modalServiceMock.hide).toHaveBeenCalledWith();
+    });
+
+    it('should default the reason to CodeFlow when none is given', () => {
+      service.logout();
+      expect(service.logoutReason).toBe(LogoutReason.CodeFlow);
+      expect(mocks.routerMock.navigate).toHaveBeenCalledWith(['/login'], { state: { reason: LogoutReason.CodeFlow } });
+    });
+
+    it('should record the session being logged out in localStorage', () => {
+      const setItemSpy = spyOn(window.localStorage, 'setItem');
+      service.logout(LogoutReason.Manual);
+      expect(setItemSpy).toHaveBeenCalledWith('LOGOUT_SESSION', '99');
+      expect(setItemSpy).toHaveBeenCalledWith('doc-viewer-session', jasmine.any(String));
+    });
+
+    it('should NOT record a logout session when there is no session id', () => {
+      service['midasUser']['SessionID'] = 0;
+      const setItemSpy = spyOn(window.localStorage, 'setItem');
+      service.logout(LogoutReason.Manual);
+      expect(setItemSpy).not.toHaveBeenCalledWith('LOGOUT_SESSION', jasmine.anything());
+    });
+
+    it('should take the standard path when a SAML NameID exists but SLO is disabled ("0")', () => {
+      mocks.sessionStorageMock.getItemAsString.and.callFake((key: string) =>
+        key === 'NameID' ? 'NAME-1' : key === 'SLO' ? '0' : null
+      );
+      service.logout(LogoutReason.Manual);
+      expect(mocks.authServiceMock.getIsLoggedInFlag).not.toHaveBeenCalled();
+      expect(service.CMCleanup).toHaveBeenCalledWith(true);
+      expect(mocks.routerMock.navigate).toHaveBeenCalledWith(['/login'], jasmine.anything());
+    });
+
+    // The IdP-reports-signed-out arm (`window.location.href = signonurl`, authentication.service.ts:641-642)
+    // writes the real window location with no injectable seam, so it is deliberately not exercised here —
+    // any value reloads the Karma page.
+    describe('SAML single-logout (NameID present, SLO enabled)', () => {
+      beforeEach(() => {
+        mocks.sessionStorageMock.getItemAsString.and.callFake((key: string) => {
+          switch (key) {
+            case 'NameID':
+              return 'NAME-1';
+            case 'SLO':
+              return '1';
+            default:
+              return null;
+          }
+        });
+        spyOn(service, 'LogoutSSO');
+      });
+
+      it('should run the Okta SLO when the IdP still reports the user signed in', () => {
+        mocks.authServiceMock.getIsLoggedInFlag.and.returnValue(of(true));
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.logout).toHaveBeenCalled();
+        expect(mocks.authServiceMock.getIsLoggedInFlag).toHaveBeenCalledWith('USER1');
+        expect(service.LogoutSSO).toHaveBeenCalled();
+        // The standard local teardown is skipped on this path.
+        expect(service.CMCleanup).not.toHaveBeenCalled();
+        expect(mocks.routerMock.navigate).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  // ─── LogoutSSO ──────────────────────────────────────────────────────────────
+
+  describe('LogoutSSO', () => {
+    let originalHash: string;
+    let submitSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      originalHash = window.location.hash;
+      mocks.sessionStorageMock.getItemAsString.and.callFake((key: string) =>
+        key === 'NameID' ? 'NAME-1' : key === 'SessionIndex' ? 'IDX-1' : null
+      );
+      mocks.authServiceMock.LogoutSSO.and.returnValue(of({ url: 'https://idp.example/slo', saml: 'SAML-REQ' }));
+      spyOn(service, 'CMCleanup');
+      // form.submit() would navigate the Karma page away.
+      submitSpy = spyOn(HTMLFormElement.prototype, 'submit');
+    });
+
+    afterEach(() => {
+      window.location.hash = originalHash;
+      document.querySelectorAll('form[action="https://idp.example/slo"]').forEach((form) => form.remove());
+      // LogoutSSO writes these to the real localStorage; don't leak them into later specs.
+      window.localStorage.removeItem('sloLogout');
+      window.localStorage.removeItem('logout-event');
+    });
+
+    it('should POST a SAMLRequest form to the IdP after local cleanup, returning to #/login', () => {
+      window.location.hash = '/home';
+      service.LogoutSSO();
+
+      const payload = mocks.authServiceMock.LogoutSSO.calls.mostRecent().args[0];
+      expect(payload.NameID).toBe('NAME-1');
+      expect(payload.SessionIndex).toBe('IDX-1');
+      expect(payload.baseUrl).toMatch(/#\/login$/);
+      expect(service.CMCleanup).toHaveBeenCalledWith(true);
+      expect(mocks.sessionStorageMock.clear).toHaveBeenCalled();
+
+      const form = document.querySelector('form[action="https://idp.example/slo"]') as HTMLFormElement;
+      expect(form).not.toBeNull();
+      expect(form.method.toLowerCase()).toBe('post');
+      const input = form.querySelector('input[name="SAMLRequest"]') as HTMLInputElement;
+      expect(input.type).toBe('hidden');
+      expect(input.value).toBe('SAML-REQ');
+      expect(submitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should return to #/rde when signing out from the RDE app', () => {
+      window.location.hash = '/rde/home';
+      service.LogoutSSO();
+      const payload = mocks.authServiceMock.LogoutSSO.calls.mostRecent().args[0];
+      expect(payload.baseUrl).toMatch(/#\/rde$/);
+    });
   });
 
   // ─── configureKeepAlive ─────────────────────────────────────────────────────
@@ -1729,6 +2321,19 @@ describe('AuthenticationService', () => {
       expect(service.idleReset).toHaveBeenCalled();
     });
 
+    it('should stop idle and clear timedOut when the idle fires on the login page', () => {
+      spyOn(service, 'isAppModeFOCUSRDE').and.returnValue(false);
+      service.timedOut = true;
+      const originalHash = window.location.hash;
+      window.location.hash = '/login';
+      mocks.onIdleStartSubject.next();
+      window.location.hash = originalHash; // restore
+      expect(mocks.idleMock.stop).toHaveBeenCalled();
+      expect(service.timedOut).toBeFalse();
+      expect(service['idleModal']).not.toHaveBeenCalled();
+      expect(service.idleReset).not.toHaveBeenCalled();
+    });
+
     it('should call idleModal when idleCloseForms=true', () => {
       spyOn(service, 'isAppModeFOCUSRDE').and.returnValue(false);
       service.idleCloseForms = true;
@@ -1755,6 +2360,8 @@ describe('AuthenticationService', () => {
 
   // ─── loginAsSSOUser ─────────────────────────────────────────────────────────
 
+  // `window.location.href = response?.url` (authentication.service.ts:280) writes the real window location
+  // with no injectable seam; any value — even a hash-only one — reloads the Karma page, so it stays uncovered.
   describe('loginAsSSOUser', () => {
     it('should redirect to SSO when authType=SSO, isLoggedIn=y, isCMLogin=y', () => {
       spyOn(window.localStorage, 'getItem').and.callFake((key: string) => {
@@ -1842,6 +2449,25 @@ describe('AuthenticationService', () => {
     it('should call CMCleanup(true)', () => {
       service.logoutOktaUser(LogoutReason.Manual);
       expect(service.CMCleanup).toHaveBeenCalledWith(true);
+    });
+
+    it('should navigate to /focus when isAppModeFOCUSRDE=true on a plain logout', () => {
+      (service.isAppModeFOCUSRDE as jasmine.Spy).and.returnValue(true);
+      service.logoutOktaUser(LogoutReason.Manual);
+      expect(mocks.routerMock.navigate).toHaveBeenCalledWith(['/focus'], jasmine.anything());
+    });
+
+    it('should navigate to /login from Focus mode when the logout was a timeout', () => {
+      (service.isAppModeFOCUSRDE as jasmine.Spy).and.returnValue(true);
+      service.logoutOktaUser(LogoutReason.Timeout);
+      expect(mocks.routerMock.navigate).toHaveBeenCalledWith(['/login'], { state: { reason: LogoutReason.Timeout } });
+    });
+
+    it('should navigate to /login from Focus preview mode', () => {
+      (service.isAppModeFOCUSRDE as jasmine.Spy).and.returnValue(true);
+      (service.isPrevieMode as jasmine.Spy).and.returnValue(true);
+      service.logoutOktaUser(LogoutReason.Manual);
+      expect(mocks.routerMock.navigate).toHaveBeenCalledWith(['/login'], jasmine.anything());
     });
   });
 

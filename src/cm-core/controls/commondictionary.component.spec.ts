@@ -30,8 +30,8 @@ describe('CommonDictionaryComponent', () => {
       ColumnWidths: [100],
       Results: { Dict: [] }
     } as DictLookupResults));
-    // Defaults to "no fallback term" so every pre-existing test keeps exercising the plain,
-    // single-search path unless a test opts into the fallback explicitly.
+    // AB#1774799. Defaults to "no fallback term" so every pre-existing test keeps exercising the
+    // plain, single-search path unless a test opts into the fallback explicitly.
     mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue(null);
 
     TestBed.configureTestingModule({
@@ -362,6 +362,45 @@ describe('CommonDictionaryComponent', () => {
 
       expect(result.length).toBe(2);
       expect(result.find((t: DictTerm) => t.OID === 2)).toBeUndefined();
+    });
+
+    // MsgBoardRecipients reports OID as a string while callers build oidIgnoreList from numbers,
+    // so the filter has to compare numerically - a strict indexOf silently matches nothing.
+    it('should filter string OIDs against a numeric oidIgnoreList', () => {
+      const mockResponse: DictLookupResults = {
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [200],
+        Results: { Dict: [] }
+      };
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: '1', Name: 'Term 1' } as unknown as DictTerm,
+        { OID: '2', Name: 'Term 2' } as unknown as DictTerm,
+        { OID: '3', Name: 'Term 3' } as unknown as DictTerm
+      ]);
+      component.oidIgnoreList = [2];
+
+      const result = (component as any).parseDictionary(mockResponse);
+
+      expect(result.length).toBe(2);
+      expect(result.find((t: DictTerm) => Number(t.OID) === 2)).toBeUndefined();
+    });
+
+    it('should filter numeric OIDs against a string oidIgnoreList', () => {
+      const mockResponse: DictLookupResults = {
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [200],
+        Results: { Dict: [] }
+      };
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Term 1' } as DictTerm,
+        { OID: 2, Name: 'Term 2' } as DictTerm
+      ]);
+      component.oidIgnoreList = ['2'] as unknown as number[];
+
+      const result = (component as any).parseDictionary(mockResponse);
+
+      expect(result.length).toBe(1);
+      expect(result.find((t: DictTerm) => Number(t.OID) === 2)).toBeUndefined();
     });
 
     it('should not filter when oidIgnoreList is null', () => {
@@ -876,9 +915,13 @@ describe('CommonDictionaryComponent', () => {
       });
     });
 
+    // AB#1777995 (reopened). isUserFunctionsSearch is now derived from the resolved dictionary
+    // value (`dictionaryList[this.dictionary] === DictionaryEnum.Favorites`), not the literal
+    // string 'Favorites' alone -- confirms the fallback-term lookup still fires for the Favorites
+    // dictionary after that change.
     it('should call getFavoritesSearchFallbackTerm when dictionary is Favorites', (done) => {
       component.dictionary = 'Favorites';
-      component.valueName = 'QM';
+      component.valueName = 'encounter';
       spyOn(Dictionaries, 'parseDictionary').and.returnValue([
         { OID: 1, Name: 'Fav1', Code: 'F1' } as DictTerm,
       ]);
@@ -892,14 +935,16 @@ describe('CommonDictionaryComponent', () => {
       ]);
 
       component.dictData.subscribe(() => {
-        expect(mockDictionaryService.getFavoritesSearchFallbackTerm).toHaveBeenCalledWith('QM');
+        expect(mockDictionaryService.getFavoritesSearchFallbackTerm).toHaveBeenCalledWith('encounter');
         done();
       });
     });
 
+    // AB#1777995 (reopened). A non-Favorites dictionary must never reach the fallback lookup at
+    // all, even though it shares the same `getDictionaryAsObservable` plumbing.
     it('should not call getFavoritesSearchFallbackTerm for a non-Favorites dictionary', (done) => {
       component.dictionary = 'Parameters';
-      component.valueName = 'QM';
+      component.valueName = 'encounter';
       spyOn(Dictionaries, 'parseDictionary').and.returnValue([
         { OID: 1, Name: 'Term 1' } as DictTerm,
       ]);
@@ -915,10 +960,13 @@ describe('CommonDictionaryComponent', () => {
       });
     });
 
+    // AB#1777995 (reopened). When a fallback term is found, the control re-searches with it and
+    // merges the two result sets, deduped by Code -- the fix for "Change Encounter Facility" not
+    // surfacing when searching "Encounter".
     it('should re-search and merge results when a fallback term is found', (done) => {
       component.dictionary = 'Favorites';
-      component.valueName = 'QM';
-      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Quality Review Template Definition');
+      component.valueName = 'encounter';
+      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Change Facility');
       mockDictionaryService.updateFavoriteList.and.callFake((arr) => arr);
 
       let callCount = 0;
@@ -926,7 +974,7 @@ describe('CommonDictionaryComponent', () => {
         callCount++;
         return callCount === 1
           ? [{ OID: 1, Name: 'Primary Term', Code: 'P1' } as DictTerm]
-          : [{ OID: 2, Name: 'QM Review Templates', Code: 'QART' } as DictTerm];
+          : [{ OID: 2, Name: 'Change Encounter Facility', Code: 'CFAC' } as DictTerm];
       });
       mockDictionaryService.getDictionary.and.returnValue(of({
         ColumnHeaders: ['Name'],
@@ -936,21 +984,25 @@ describe('CommonDictionaryComponent', () => {
 
       component.dictData.subscribe((result) => {
         expect(result.length).toBe(2);
-        expect(result.some((r) => r.Code === 'QART')).toBe(true);
+        expect(result.some((r) => r.Code === 'CFAC')).toBe(true);
         expect(result.some((r) => r.Code === 'P1')).toBe(true);
         done();
       });
     });
 
+    // AB#1777995 (reopened). The merge dedupes by Code, so a function returned by both the
+    // primary and fallback searches is not duplicated in the final result.
     it('should dedupe merged results by Code when primary and fallback overlap', (done) => {
       component.dictionary = 'Favorites';
-      component.valueName = 'QM';
-      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Quality Review Template Definition');
+      component.valueName = 'encounter';
+      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Change Facility');
       mockDictionaryService.updateFavoriteList.and.callFake((arr) => arr);
 
-      spyOn(Dictionaries, 'parseDictionary').and.callFake(() => [
-        { OID: 1, Name: 'QM Review Templates', Code: 'QART' } as DictTerm,
-      ]);
+      let callCount = 0;
+      spyOn(Dictionaries, 'parseDictionary').and.callFake(() => {
+        callCount++;
+        return [{ OID: 1, Name: 'Change Encounter Facility', Code: 'CFAC' } as DictTerm];
+      });
       mockDictionaryService.getDictionary.and.returnValue(of({
         ColumnHeaders: ['Name'],
         ColumnWidths: [100],

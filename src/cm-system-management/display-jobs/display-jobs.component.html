@@ -1,0 +1,186 @@
+<!--
+  Display Jobs shell (legacy SystemManager/JobStatus.vb, function code DJB).
+
+  The wrapper/scroll chain below is deliberate and must stay intact: .display-jobs-page ->
+  .display-jobs-content -> .form-background -> .tabs-container -> sympl-tabs is what keeps the page
+  chrome fixed and confines scrolling to the grid (D-21). It is copied from the sibling shell,
+  files-and-interfaces.component.html, whose SCSS documents each link in the chain.
+
+  There is deliberately NO bottom button band: this form has no save. Close is the footer pill's ✕,
+  handled by the pillCloseEvent subscription in ngOnInit (CF-005).
+
+  Docked sidebar layout — added to match Move Encounter's `.patient-data-management-layout-container`
+  pattern. The session panel is mounted at the SHELL level, sibling to the content area, not inside
+  the Users tab's own template. The tab owns the signals/methods; this shell reads them through `usersTab`.
+-->
+<div class="display-jobs-page position-relative">
+  <div class="display-jobs-layout-container">
+    <div class="display-jobs-content-area" [class.with-sidebar]="showSessionPanel()">
+      <div class="d-flex flex-column pt-4 scrollbar display-jobs-content">
+        <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 padding-content">
+      <div class="container-fluid form-top-bar">
+        <div class="main-title-container">
+          <div class="title title-container">
+            <h1 class="page-title mt-0">{{ title }}</h1>
+          </div>
+
+          <!--
+            Row 1: tertiary links only (Message Queue, License Info, Help). The lock-out chip and the
+            two lock/refresh actions live in the row below — matching the prototype's two-row header,
+            not one row with every control mixed together.
+          -->
+          <div class="button-group d-flex align-items-center">
+            <!--
+              Message Queue is gated on the ERR function, exactly as legacy gates btnMsgQ
+              (JobStatus.vb:612-616) — CF-026: on the TARGET's code, never on this screen's own.
+              Legacy *disables*; we HIDE, which is this codebase's convention for an ungranted traverse.
+
+              Message Queue (18.38) now has an Angular route (`/message-queue/<FunctionCode>`), so the
+              click navigates there instead of landing on the old "Available in desktop application
+              only" toast.
+            -->
+            @if (canOpenMessageQueue) {
+              <sympl-tertiary-button
+                icon="si-message-square"
+                text="Message Queue"
+                class="mirror-sympl-tools-menu -mx-1"
+                aria-label="Open Message Queue"
+                (click)="onOpenMessageQueue()"
+                [attr.data-testid]="testIds.messageQueueButton"
+              ></sympl-tertiary-button>
+            }
+
+            <sympl-tertiary-button
+              icon="si-shield"
+              text="License Info"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open License Information"
+              (click)="onLicenseInfo()"
+              [attr.data-testid]="testIds.licenseInfoButton"
+            ></sympl-tertiary-button>
+
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Help Document"
+              (click)="onHelp()"
+              [attr.data-testid]="testIds.helpButton"
+            ></sympl-tertiary-button>
+          </div>
+        </div>
+
+        <!--
+          Row 2: status chip + Lock out system / Remove lockout (outline) + Refresh (primary), all
+          right-aligned — per Target Outcome > Header & tools bar's ASCII box.
+        -->
+        <div class="lockout-row d-flex align-items-center justify-content-end">
+          <!--
+            Lock-out state chip. Legacy has no such indicator — it only relabels its button — so this
+            is a target addition (D-13). The tooltip carries the server's raw locked-areas list
+            verbatim, which is the information legacy announced in a MessageBox on every Refresh.
+          -->
+          <span
+            class="status-chip"
+            [class.status-chip--locked]="isLockedOut()"
+            [class.status-chip--open]="!isLockedOut()"
+            [tooltip]="lockedAreasTooltip()"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+            [attr.data-testid]="testIds.lockoutChip"
+          >
+            {{ isLockedOut() ? 'System locked' : 'System open' }}
+          </span>
+
+          <sympl-secondary-button
+            type="button"
+            [icon]="isLockedOut() ? 'si-unlock' : 'si-lock'"
+            [text]="isLockedOut() ? messages.removeLockTitle : messages.lockOutTitle"
+            [disabled]="isTogglingLockOut()"
+            [class.lockout-toggle--remove]="isLockedOut()"
+            (click)="onToggleLockOut()"
+            [attr.data-testid]="testIds.lockoutToggleButton"
+          ></sympl-secondary-button>
+
+          <sympl-primary-button
+            type="button"
+            icon="si-refresh-cw"
+            text="Refresh"
+            (click)="onRefresh()"
+            [attr.data-testid]="testIds.refreshButton"
+          ></sympl-primary-button>
+        </div>
+      </div>
+
+      <div class="container-fluid no-padding alloybody form-background">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+          <div class="tabs-container">
+            <!--
+              CF-031: #cmAlloyTabs is the template-ref name the shared tab plumbing looks for. The
+              (selectedTabWithInfo) event carries the tab NAME, which is why the labels are constants.
+            -->
+            <sympl-tabs
+              #cmAlloyTabs
+              has-separator="true"
+              has-extended-separator="false"
+              (selectedTabWithInfo)="onTabSelect($event.detail.name)"
+              [attr.data-testid]="testIds.tabs"
+            >
+              <sympl-tab [name]="tabs.users" [selected]="activeTab() === tabs.users">
+                <cm-display-jobs-users-tab
+                  [restoredSessionId]="restoredSessionId"
+                  (selectedSessionChange)="onSelectedSessionChange($event)"
+                ></cm-display-jobs-users-tab>
+              </sympl-tab>
+
+              <sympl-tab [name]="tabs.jobs" [selected]="activeTab() === tabs.jobs">
+                <!--
+                  Created on first visit only, so the jobs GET fires from its own ngOnInit exactly as
+                  legacy loads the Jobs tab from SelectedTabPageIndexChanged rather than on form load.
+                -->
+                @if (jobsTabVisited) {
+                  <cm-display-jobs-jobs-tab></cm-display-jobs-jobs-tab>
+                }
+              </sympl-tab>
+            </sympl-tabs>
+          </div>
+        </div>
+      </div>
+        </div>
+      </div>
+    </div>
+
+    <!--
+      Docked sidebar — mirrors Move Encounter's structure exactly (no `position: fixed`, no dark
+      overlay): a plain flex sibling of `.display-jobs-content-area` that narrows the content column.
+      This is also why the panel doesn't fight the app header's mega-menu dropdown for stacking (CF:
+      main menu rendering behind the session panel) — there's no z-index competition to have, because
+      nothing here leaves normal document flow. Favorites and this panel are mutually exclusive (the
+      component's constructor effect closes whichever is open when the other opens), so this row is
+      never asked to size against both at once.
+
+      Standalone child component with no `@if` popping it in/out of the DOM (the width/opacity transition
+      needs the wrapper to stay mounted at `width: 0`), gated on the Users tab being active AND a session
+      being selected. `usersTab` is only set once `cm-display-jobs-users-tab` is rendered — the `@if`
+      guard keeps the bindings from evaluating against `undefined` before that.
+    -->
+    <div
+      class="display-jobs-sidebar-area"
+      [class.visible]="showSessionPanel()"
+    >
+      @if (usersTab) {
+        <cm-display-jobs-session-panel
+          [session]="usersTab.selectedSession()"
+          [canOpenUserDefinition]="canOpenUserDefinition"
+          [isBusy]="usersTab.isBusy()"
+          (openUserDefinition)="onOpenUserDefinition($event)"
+          (closePanel)="usersTab.selectSession(null)"
+          (messageUser)="usersTab.onMessageUser($event)"
+          (messageAllUsers)="usersTab.onMessageAllUsers()"
+          (terminateSession)="usersTab.onTerminateSession($event)"
+        ></cm-display-jobs-session-panel>
+      }
+    </div>
+  </div>
+</div>

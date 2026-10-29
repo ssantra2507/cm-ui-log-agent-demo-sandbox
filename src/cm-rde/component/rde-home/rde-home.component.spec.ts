@@ -7,7 +7,7 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { Keepalive, NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ListboxModule } from 'primeng/listbox';
 import { CmCoreModule } from 'src/cm-core/public_api';
-import { FormsModule, ReactiveFormsModule, UntypedFormControl } from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, UntypedFormControl } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { Injectable, NO_ERRORS_SCHEMA } from '@angular/core';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -33,9 +33,12 @@ import {
   PatLUResults,
   DictLookupResults,
   HomeService as ApiHomeService,
+  EmployeeService,
+  NeonatalService,
+  QMService,
 } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { of, BehaviorSubject, throwError } from 'rxjs';
+import { of, BehaviorSubject, Subject, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
@@ -171,6 +174,9 @@ describe('RdeHomeComponent', () => {
         ApiRDEService,
         ApiFocusService,
         ApiHomeService,
+        EmployeeService,
+        QMService,
+        NeonatalService,
       ],
     }).compileComponents();
   });
@@ -194,7 +200,7 @@ describe('RdeHomeComponent', () => {
     // Setup default mocks
     spyOn(authService, 'getUser').and.returnValue(mockUser as any);
     spyOn(dictionaryService, 'getDictionaries').and.returnValue(of([mockFacilities]));
-    spyOn(rdeService, 'getFormList').and.returnValues(of(mockRiskForms), of(mockPRForms));
+    spyOn(rdeService, 'getFormList').and.returnValues(of(mockRiskForms), of(mockPRForms), of({ Forms: [] }));
     spyOn(coreService, 'getSiteParameter').and.returnValue(of({ Value: 'test' } as any));
     spyOn(location, 'getState').and.returnValue({} as any);
     spyOn(rdeService, 'stopTimeout').and.stub();
@@ -667,6 +673,113 @@ describe('RdeHomeComponent', () => {
       expect(component.rdeForm.controls.formType.value).toBe('pt-relation');
       expect((component as any).resetForm).toHaveBeenCalled();
     });
+  });
+
+  // ========================================
+  // FORM LISTS THAT ARRIVE AFTER THEIR SECTION WAS PICKED
+  // ========================================
+
+  describe('forms list for a single active section', () => {
+    const listFor = (forms: UserFormForms): UserFormForms => forms;
+    let lists: Record<string, Subject<UserFormForms>>;
+
+    beforeEach(() => {
+      lists = { RSK: new Subject(), PTRL: new Subject(), RDEEHE: new Subject() };
+      (rdeService.getFormList as jasmine.Spy).and.callFake((code: string) => lists[code]);
+    });
+
+    const ehForms: UserFormForms = {
+      Forms: [{ OID: 300, Name: 'EH Form 1', Origin: FocusDefnCriteriaOrigin.RiskRdeEmphealth, HelpText: '' }],
+    };
+
+    it('shows the Risk forms as soon as they arrive when Risk is already the active section', fakeAsync(() => {
+      fixture.detectChanges();
+      component.rdeForm.controls.formType.setValue('risk');
+      lists.RSK.next(listFor(mockRiskForms));
+      expect(component.forms).toBe(component.riskForms);
+      expect(component.forms.length).toBe(2);
+      tick(1100);
+    }));
+
+    it('shows the Patient Relations forms as soon as they arrive when that section is active', fakeAsync(() => {
+      fixture.detectChanges();
+      component.rdeForm.controls.formType.setValue('pt-relation');
+      lists.PTRL.next(listFor(mockPRForms));
+      expect(component.forms).toBe(component.prForms);
+      tick(1100);
+    }));
+
+    it('shows the Employee Health forms as soon as they arrive when that section is active', fakeAsync(() => {
+      fixture.detectChanges();
+      component.rdeForm.controls.formType.setValue('employee-health');
+      lists.RDEEHE.next(ehForms);
+      expect(component.forms).toBe(component.employeeHealthForms);
+      tick(1100);
+    }));
+
+    it('leaves the list box alone when the arriving list belongs to another section', fakeAsync(() => {
+      fixture.detectChanges();
+      component.rdeForm.controls.formType.setValue('pt-relation');
+      const before = component.forms;
+      lists.RSK.next(listFor(mockRiskForms));
+      expect(component.forms).toBe(before);
+      expect(component.riskForms.length).toBe(2);
+      tick(1100);
+    }));
+
+    it('leaves the list box alone while no section is active', fakeAsync(() => {
+      fixture.detectChanges();
+      lists.RSK.next(listFor(mockRiskForms));
+      expect(component.forms).not.toBe(component.riskForms);
+      tick(1100);
+    }));
+
+    it('does not touch the list box for an EMR launch with an InternalID', () => {
+      emrLinkService.urlParameters.InternalID = '100';
+      component.rdeForm = new FormGroup({ formType: new FormControl('risk') }) as any;
+      const before = component.forms;
+      component['showFormsIfTypeSelected']('risk', [{ label: 'x', value: {} }]);
+      expect(component.forms).toBe(before);
+    });
+
+    it('does not show the list when the active type differs (direct call)', () => {
+      component.rdeForm = new FormGroup({ formType: new FormControl('risk') }) as any;
+      const before = component.forms;
+      component['showFormsIfTypeSelected']('employee-health', [{ label: 'x', value: {} }]);
+      expect(component.forms).toBe(before);
+    });
+
+    it('does nothing for a response without forms', fakeAsync(() => {
+      fixture.detectChanges();
+      component.rdeForm.controls.formType.setValue('risk');
+      lists.RSK.next({} as UserFormForms);
+      expect(component.riskForms).toEqual([]);
+      tick(1100);
+    }));
+  });
+
+  // ========================================
+  // EMPLOYEE HEALTH DESCRIPTION
+  // ========================================
+
+  describe('Employee Health description', () => {
+    beforeEach(() => {
+      (rdeService.getFormList as jasmine.Spy).and.returnValue(of({ Forms: [] }));
+    });
+
+    it('reads the description from RDEEmployeeDescription', fakeAsync(() => {
+      (rdeService.siteParameters as any).RDEEmployeeDescription = 'Employee text';
+      fixture.detectChanges();
+      tick(1100);
+      expect(component.RDEEmployeeHealthDescription).toBe('Employee text');
+    }));
+
+    it('has no description when none is configured', fakeAsync(() => {
+      (rdeService.siteParameters as any).RDEEmployeeDescription = '';
+      fixture.detectChanges();
+      tick(1100);
+      expect(component.RDEEmployeeHealthDescription).toBeNull();
+    }));
   });
 
   // ========================================
@@ -1184,6 +1297,7 @@ describe('RdeHomeComponent', () => {
     it('should handle empty form lists gracefully', fakeAsync(() => {
       // Reset the spy
       (rdeService.getFormList as jasmine.Spy).and.returnValues(
+        of({ Forms: [] }),
         of({ Forms: [] }),
         of({ Forms: [] })
       );

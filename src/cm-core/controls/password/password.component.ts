@@ -36,8 +36,12 @@ export class PasswordComponent extends UIControlComponent<string> {
   /** value setter */
   set value(val) {
     this._value = val;
-    this.onChangeFn(val);
-    this.onTouchedFn();
+    this.runChange(val);
+  }
+
+  /** emits the inherited `onblur` output; the input's native blur never otherwise reaches the parent. */
+  public onBlur(event): void {
+    this.onblur.emit(event);
   }
 
   /** Change Password constructor empty currently */

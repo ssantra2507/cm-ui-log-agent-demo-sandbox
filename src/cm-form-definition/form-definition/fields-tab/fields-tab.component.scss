@@ -332,12 +332,14 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   max-height: 9.375rem !important;
 }
 
-.required-table-header-col::after {
+/* Before the caption, with the same 5px gap the module's other required headers use
+   (`rules-tab.component.scss`, `fields-tab-v2.component.scss`). */
+.required-table-header-col::before {
   content: '*';
   color: $error;
   display: inline;
-  margin-right: 0.125rem;
   position: relative;
+  padding-right: 0.313rem;
 }
 
 #tblFieldsTab {

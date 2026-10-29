@@ -13,7 +13,7 @@ import { PositioningService } from 'ngx-bootstrap/positioning';
 import { ResponseRadiogroupComponent } from './response-radiogroup.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { AuthService, CoreService, FocusService, NeonatalService, QMService, RDEService } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('ResponseRadiogroupComponent', () => {
@@ -57,6 +57,9 @@ describe('ResponseRadiogroupComponent', () => {
         CoreService,
         FocusService,
         AuthService,
+        // LockingService (reached via FormDefinitionService -> AuthenticationService) injects QMService + NeonatalService.
+        QMService,
+        NeonatalService,
       ],
     }).compileComponents();
 
@@ -281,6 +284,15 @@ describe('ResponseRadiogroupComponent', () => {
       expect(fieldTabService.setRadiogroupMenuItems).toHaveBeenCalledWith({}, true);
       expect(component.radiogroupContextList).toBe(mockMenuItems);
     });
+
+    it('should pass false for the single-row flag when there are several rows', () => {
+      component.radioGroupTab = new FormArray([new FormGroup({}), new FormGroup({})]);
+      spyOn(fieldTabService, 'setRadiogroupMenuItems').and.returnValue([]);
+
+      component.setHeaderItems({});
+
+      expect(fieldTabService.setRadiogroupMenuItems).toHaveBeenCalledWith({}, false);
+    });
   });
 
   describe('checkGroupDefault', () => {
@@ -303,6 +315,26 @@ describe('ResponseRadiogroupComponent', () => {
       expect(component.radioGroupTab.at(0).get('RadioGroupDefault').value).toBe(false);
       expect(component.radioGroupTab.at(1).get('RadioGroupDefault').value).toBe(true);
       expect(component.radioGroupTab.at(2).get('RadioGroupDefault').value).toBe(false);
+    });
+  });
+
+  describe('RadioButtonID allocation', () => {
+    const buttonRow = (id: string) => fieldTabService.getRadioGroups({ RadioButtonLabel: 'L' + id, RadioButtonID: id });
+
+    beforeEach(() => {
+      component['cdRef'] = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges']);
+      component.radioGroupTab = new FormArray([buttonRow('1'), buttonRow('4')]);
+    });
+
+    it('gives a new row the next RadioButtonID from the grid', () => {
+      component.addRow();
+      expect(component.radioGroupTab.at(2).get('RadioButtonID').value).toBe('5');
+    });
+
+    it("gives a cloned row its own RadioButtonID instead of its source's", () => {
+      component.cloneRow(1);
+      expect(component.radioGroupTab.at(1).get('RadioButtonID').value).toBe('4');
+      expect(component.radioGroupTab.at(2).get('RadioButtonID').value).toBe('5');
     });
   });
 });

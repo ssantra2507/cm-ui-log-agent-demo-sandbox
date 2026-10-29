@@ -1,0 +1,9 @@
+:host {
+  ::ng-deep p-tree {
+    // Remove top and bottom padding to save vertical space, since the tree's own row height is already generous and the extra padding just adds dead space.
+    .p-treenode-label {
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+  }
+}

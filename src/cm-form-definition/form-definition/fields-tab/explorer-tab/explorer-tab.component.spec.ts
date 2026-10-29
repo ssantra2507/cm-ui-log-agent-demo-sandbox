@@ -46,8 +46,8 @@ describe('ExplorerTabComponent', () => {
         CMValidators,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
-        FormDefinitionService,
-        FieldTabService,
+        { provide: FormDefinitionService, useValue: {} },
+        { provide: FieldTabService, useValue: jasmine.createSpyObj('FieldTabService', ['validateTabOnChange']) },
         RDEService,
 
         CoreService,
@@ -71,10 +71,16 @@ describe('ExplorerTabComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call ngOnInit', () => {
-    let PatientExplorerColHeader = {};
-
+  it('should build columnHeader from the grid Criteria on ngOnInit', () => {
+    component.definitionGridData = new FormGroup({ Criteria: new FormControl('Age') });
     component.ngOnInit();
+    expect(component['columnHeader']).toBe('Subcriteria - Age');
+  });
+
+  it('should fall back to undefined Criteria when definitionGridData is not set', () => {
+    component.definitionGridData = undefined;
+    component.ngOnInit();
+    expect(component['columnHeader']).toBe('Subcriteria - undefined');
   });
 
   it('should update validationError', () => {

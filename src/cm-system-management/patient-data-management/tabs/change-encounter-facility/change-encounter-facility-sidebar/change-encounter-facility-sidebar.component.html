@@ -1,0 +1,130 @@
+<!--
+  Change Encounter Facility (CFAC) — the docked panel.
+
+  Header padding, title sizing and the separator-not-border-bottom below all match
+  `move-encounter-sidebar.component.html:1-18`, which in turn matches
+  `crosstab-sidebar.component.html:1-18`/`.scss:25-58`'s `.sidebar-header`.
+-->
+<div class="change-encounter-facility-sidebar" [attr.data-testid]="testIds.panel">
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <h3 class="sidebar-title mb-0">{{ panelTitle }}</h3>
+      <sympl-icon
+        name="si-x"
+        size="sm"
+        (click)="closed.emit()"
+        [attr.data-testid]="testIds.panel + '-close-btn'"
+      ></sympl-icon>
+    </div>
+  </div>
+  <sympl-separator type="horizontal"></sympl-separator>
+
+  <div class="sidebar-body">
+    @if (lockBanner) {
+    <!--
+      Contention is announced twice, the System Security way ("the modal is once; the bar is always"):
+      a one-button modal fires from the tab's `selectEncounter` the moment a row turns out to be locked,
+      and this banner stays up for as long as the panel is open. Never a silent read-only (CF-024).
+    -->
+    <div class="warning-banner mb-3" [attr.data-testid]="testIds.lockBanner">
+      <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
+      <p class="warning-banner-text">{{ lockBanner }}</p>
+    </div>
+    }
+
+    <!--
+      Legacy's "Caution:" block (`EncFacilityChange.vb:311-313`), condensed into two short paragraphs —
+      see `change-encounter-facility.constants.ts`, which keeps the verbatim legacy paragraphs as its own
+      citation trail. Rendered as two plain paragraphs, no bold lead-in, per confirmed design.
+
+      Hand-built instead of `sympl-message-bar` for the reason documented on the sibling panel: that
+      component renders `header` and `message` as two separate flex children and has no `stacked` prop.
+    -->
+    <div class="warning-banner mb-3" [attr.data-testid]="testIds.warningBanner">
+      <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
+      <div class="warning-banner-text">
+        <p class="mb-2">{{ warningMessageHeader }}</p>
+        <p class="mb-0">{{ warningMessage }}</p>
+      </div>
+    </div>
+
+    <!--
+      Legacy's two facility fields, in legacy's order and with legacy's labels minus the trailing colon
+      (`EncFacilityChange.vb:131`, `:202`). Current Facility is read-only in legacy
+      (`FormReadOnly.MakeControlReadOnly(Me.dicCurrentFacility, True)`, :307) and is rendered as plain
+      text here rather than as a disabled dictionary: there is nothing to look up, and a disabled lookup
+      control invites the user to try.
+    -->
+    <div class="panel-section" [formGroup]="theForm">
+      <label class="field-label panel-section-title" for="changeFacilityCurrent">Current Facility</label>
+      <div
+        class="current-facility panel-section-title"
+        id="changeFacilityCurrent"
+        [attr.data-testid]="testIds.currentFacility"
+        [tooltip]="currentFacilityName || ''"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+      >
+        {{ currentFacilityName || '—' }}
+      </div>
+
+      <label class="field-label required" for="changeFacilityNew">New facility</label>
+      <div class="form-icon-wrapper">
+        <!--
+          `filter="FacilitiesForUser"` with an empty `filterParameter`, matching the Encounter General
+          tab's own Facility control (`general.component.html:70-96`) — the filter is what restricts the
+          list to facilities this user may use. The parameter is unconditionally `''` because CFAC has no
+          inquiry sibling to pass `'I'` for (there is no CFACI), unlike the entry/inquiry-paired codes
+          that branch on the code's last character.
+        -->
+        <cm-dictionary
+          formControlName="NewFacility"
+          dictionary="Facilities"
+          filter="FacilitiesForUser"
+          filterParameter=""
+          fieldLabelText="New Facility"
+          lookuptitle="Facility"
+          [readonly]="isPanelInquiry"
+          [cmclass]="newFacilityError ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="facilityChanged.emit($event)"
+          (cleared)="facilityCleared.emit()"
+          [attr.data-testid]="testIds.newFacility"
+        ></cm-dictionary>
+      </div>
+      <!--
+        The inline error the Change Facility click raises when nothing is picked — deliberately not a
+        toast and deliberately not a disabled button: the message has to sit against the field that is
+        missing, and a disabled button says nothing at all.
+      -->
+      @if (newFacilityError) {
+      <div class="validation-row">
+        <span class="text-invalid" [attr.data-testid]="testIds.newFacilityError">{{ newFacilityError }}</span>
+      </div>
+      }
+    </div>
+  </div>
+
+  <!--
+    The panel's own action bar. Change Facility lives here, next to the facility it acts on, and is the
+    only button in it — page exit (Cancel in edit mode, Close in inquiry mode) stays in the shell's
+    page-level `cm-form-footer`, which is the one thing that runs the dirty-check flow.
+
+    Deliberately NOT gated on whether a facility has been picked: clicking with a prerequisite missing
+    falls through to the tab's `changeFacility()`, which raises the specific message for whichever check
+    failed (an inline error for the field, a modal for a missing encounter or lock). `isPanelInquiry` is
+    the one thing that does disable it, honouring the lock-contention modal's own promise that every
+    action in the panel is disabled.
+  -->
+  <div class="sidebar-footer">
+    <div class="footer-buttons">
+      <sympl-primary-button
+        type="button"
+        text="Change Facility"
+        [disabled]="isPanelInquiry"
+        (click)="changeFacility.emit()"
+        [attr.data-testid]="testIds.changeBtn"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</div>

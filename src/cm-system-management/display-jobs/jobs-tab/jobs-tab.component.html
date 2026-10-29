@@ -1,0 +1,138 @@
+<!--
+  Background jobs tab (legacy JobStatus tab 2, lvJobs). Read-only: legacy offers no action on a job, so
+  there is no row selection and no detail panel here.
+
+  No summary cards, no bucketing (D-4 dropped): legacy writes `State` raw into the cell
+  (JobStatus.vb:988) and enumerates no state vocabulary, so the grid now shows exactly that raw value.
+-->
+<div class="jobs-tab">
+  <div class="jobs-tab__grid">
+    <!-- Scrollable grid with fixed header. -->
+    <p-table
+      [value]="rows()"
+      [loading]="isLoading()"
+      [rowTrackBy]="trackByIndex"
+      styleClass="p-datatable-sm display-jobs-jobs-grid"
+      [scrollable]="true"
+      scrollHeight="flex"
+      sortField="Routine"
+      [sortOrder]="1"
+      (onSort)="onSort($event)"
+      [attr.data-testid]="testIds.grid"
+    >
+      <ng-template pTemplate="header">
+        <!--
+          Sort icon is anchored to the column's trailing edge via `float-end`, matching the
+          certifications-tab/dictionary-maintenance convention — NOT `<p-sortIcon>`, which PrimeNG
+          renders immediately after the label (reported: icon sitting right next to the column name
+          instead of at the column end).
+        -->
+        <tr>
+          <th pSortableColumn="Routine" [attr.data-testid]="testIds.sortRoutine">
+            Routine
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'Routine',
+              'si-arrow-up': sortField() === 'Routine' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'Routine' && sortOrder() === -1
+            }"></i>
+          </th>
+          <th pSortableColumn="State" [attr.data-testid]="testIds.sortState">
+            State
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'State',
+              'si-arrow-up': sortField() === 'State' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'State' && sortOrder() === -1
+            }"></i>
+          </th>
+          <!-- Legacy's label for Namespace is "Area". -->
+          <th pSortableColumn="Namespace" [attr.data-testid]="testIds.sortArea">
+            Area
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'Namespace',
+              'si-arrow-up': sortField() === 'Namespace' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'Namespace' && sortOrder() === -1
+            }"></i>
+          </th>
+          <!-- D-19: sorts on the parsed kB, never on the "12 MB" display string. -->
+          <th pSortableColumn="memoryKb" [attr.data-testid]="testIds.sortMemory">
+            Memory
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'memoryKb',
+              'si-arrow-up': sortField() === 'memoryKb' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'memoryKb' && sortOrder() === -1
+            }"></i>
+          </th>
+          <th pSortableColumn="OpenDevices" [attr.data-testid]="testIds.sortOpenDevices">
+            Open devices
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'OpenDevices',
+              'si-arrow-up': sortField() === 'OpenDevices' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'OpenDevices' && sortOrder() === -1
+            }"></i>
+          </th>
+          <th pSortableColumn="IPAddress" [attr.data-testid]="testIds.sortIpAddress">
+            IP address
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'IPAddress',
+              'si-arrow-up': sortField() === 'IPAddress' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'IPAddress' && sortOrder() === -1
+            }"></i>
+          </th>
+          <th pSortableColumn="PID" [attr.data-testid]="testIds.sortPid">
+            PID
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'PID',
+              'si-arrow-up': sortField() === 'PID' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'PID' && sortOrder() === -1
+            }"></i>
+          </th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+        <tr [attr.data-testid]="testIds.row + '-' + rowIndex">
+          <!-- CF-022: ellipsis plus a tooltip carrying the full value, on every column that can overflow. -->
+          <td class="p-2 text-ellipsis" [tooltip]="row.Routine" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.Routine }}
+          </td>
+
+          <!-- Legacy shows the server's raw Cache state code as-is (JobStatus.vb:988) — no bucketing. -->
+          <td class="p-2 text-ellipsis" [tooltip]="row.State" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.State }}
+          </td>
+
+          <td class="p-2 text-ellipsis" [tooltip]="row.Namespace" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.Namespace }}
+          </td>
+
+          <!-- D-5: MB is the display unit; the server's own kB string is kept in the tooltip. -->
+          <td class="p-2 text-ellipsis" [tooltip]="row.MemoryUsed" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.memoryDisplay }}
+          </td>
+
+          <td class="p-2 text-ellipsis" [tooltip]="row.OpenDevices" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.OpenDevices }}
+          </td>
+
+          <td class="p-2 text-ellipsis" [tooltip]="row.IPAddress" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.IPAddress }}
+          </td>
+
+          <td class="p-2 text-ellipsis">{{ row.PID }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="7" class="p-2 text-center">
+            @if (loadFailed()) {
+              <span [attr.data-testid]="testIds.error">{{ messages.jobsReadFailed }}</span>
+            } @else {
+              <span [attr.data-testid]="testIds.empty">No background jobs were found.</span>
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

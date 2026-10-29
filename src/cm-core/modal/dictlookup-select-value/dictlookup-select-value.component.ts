@@ -362,13 +362,24 @@ export class DictlookupSelectValueComponent
   }
 
   /** parseDictionary - Takes the dictionary response and parses it out into a valid dictionary object.
+   * Duplicate OIDs are dropped (AB#1786837): when the server returns the same term more than once (e.g. a
+   * dictionary joined without a narrowing FunctionCode), `saveCurrentPageSelections()` iterates `rowData` in
+   * order and `delete()`s an OID from `allPageSelections` whenever it sees an *unselected* row for that OID —
+   * so a duplicate, never-checked copy of a row the user just checked silently erases that selection before
+   * `save()` reads it back out.
    * @param dictionaryResponse is the dictionary response being parsed
    * @return an array object which represents the array of dictionary entries from the response object
    */
   private parseDictionary(dictionaryResponse: DictLookupResults): DictTermWithSelection[] {
     const result: DictTermWithSelection[] = [];
+    const seenOids = new Set<string>();
     for (const entry of dictionaryResponse.Results.Dict) {
       const row = this.parseRowForDisplay(entry, dictionaryResponse.ColumnHeaders);
+      const oidKey = String(row.OID);
+      if (seenOids.has(oidKey)) {
+        continue;
+      }
+      seenOids.add(oidKey);
       result.push({ ...row, selected: this.setSelectedFromSeedValue(row.OID) });
     }
     return result;
@@ -554,10 +565,11 @@ export class DictlookupSelectValueComponent
       this.rowData.forEach((item) => {
         if (item.selected) {
           // Add to cross-page selections
-          this.allPageSelections.set(item.OID, item);
+          // Numeric key everywhere: OIDs can arrive as strings ("42"), and save() keys preserved items by Number.
+          this.allPageSelections.set(Number(item.OID), item);
         } else {
           // Remove from cross-page selections if unchecked
-          this.allPageSelections.delete(item.OID);
+          this.allPageSelections.delete(Number(item.OID));
         }
       });
     }
@@ -568,7 +580,7 @@ export class DictlookupSelectValueComponent
     if (this.rowData) {
       this.rowData.forEach((item) => {
         // Check if this item was previously selected
-        if (this.allPageSelections.has(item.OID)) {
+        if (this.allPageSelections.has(Number(item.OID))) {
           item.selected = true;
         }
       });

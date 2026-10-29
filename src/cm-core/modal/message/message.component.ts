@@ -9,6 +9,8 @@ export enum MessageIcon {
   success = 'success',
   info = 'info',
   exit = 'exit',
+  lock = 'lock',
+  unlock = 'unlock',
 }
 
 export enum MessageButtonType {
@@ -156,6 +158,14 @@ export class MessageComponent implements OnInit, OnDestroy {
       }
       case MessageIcon.exit: {
         name = 'si-log-out';
+        break;
+      }
+      case MessageIcon.lock: {
+        name = 'si-lock';
+        break;
+      }
+      case MessageIcon.unlock: {
+        name = 'si-unlock';
         break;
       }
     }

@@ -320,6 +320,7 @@ export interface ProfileTableRow {
   benchMark?: string;
   values: Record<string, string>;
   color?: string;
+  fontName?: string;
   fontStyle?: string;
   fontSize?: string;
 }

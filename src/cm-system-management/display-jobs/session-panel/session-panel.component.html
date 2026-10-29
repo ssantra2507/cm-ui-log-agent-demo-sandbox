@@ -1,0 +1,137 @@
+<!--
+  Session detail panel. Every field here is read-only: legacy's JobStatus edits nothing about a session,
+  it only acts on it.
+
+  `Message user` and `Message All Users` sit on the SAME row (D-7) — legacy has them as two separate
+  buttons in different places, and pairing them makes the scope difference legible at the moment of
+  choosing. The destructive action is last and visually separated for the same reason.
+-->
+@if (session) {
+  <aside class="session-panel" [attr.data-testid]="testIds.panel">
+    <!--
+      Header shape matches Move Encounter sidebar: fixed "Session details" title in `.sidebar-title`,
+      a close icon, and `sympl-separator` below the header row. Username appears in the header per
+      the prototype, not in the body.
+    -->
+    <div class="sidebar-header">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <h3 class="sidebar-title mb-0">Session details</h3>
+        <sympl-icon
+          name="si-x"
+          size="sm"
+          aria-label="Close the session details"
+          (click)="closePanel.emit()"
+          [attr.data-testid]="testIds.close"
+        ></sympl-icon>
+      </div>
+      <div class="session-panel__user-info">
+        <span class="session-panel__username">{{ session.UserName }}</span>
+      </div>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+
+    <div class="sidebar-body">
+      <div class="session-panel__heading">
+        <div class="session-panel__heading-info">
+          <span class="session-panel__name">{{ session.UserName }}</span>
+          <span class="session-panel__idle-time">{{ session.IdleTimeDisplay || '—' }}</span>
+        </div>
+        <!--
+          Hidden, not disabled, when the target form's function code is unknown or not held (CF-026): a
+          permanently disabled link advertises a capability that is not there.
+
+          The predicate was inverted here until User Definition (18.20) landed — it rendered the link
+          exactly when the capability was absent, and the click emitted an event the host did not handle.
+          Now that DP exists and the host navigates, the guard reads the way its own comment describes.
+        -->
+        @if (canOpenUserDefinition) {
+          <sympl-tertiary-button
+            type="button"
+            text="Open User Definition"
+            [disabled]="isBusy"
+            (click)="openUserDefinition.emit(session)"
+            [attr.data-testid]="testIds.userDefinition"
+          ></sympl-tertiary-button>
+        }
+      </div>
+
+      <!-- D-7: the two message scopes side by side, so "this user" vs "everyone" is a visible choice. -->
+      <div class="session-panel__actions-row session-panel__actions-row--right">
+        <sympl-secondary-button
+          type="button"
+          icon="si-message-square"
+          text="Message user"
+          [disabled]="isBusy"
+          (click)="messageUser.emit(session)"
+          [attr.data-testid]="testIds.messageUser"
+        ></sympl-secondary-button>
+
+        <sympl-secondary-button
+          type="button"
+          icon="si-users"
+          text="Message All Users"
+          [disabled]="isBusy"
+          (click)="messageAllUsers.emit()"
+          [attr.data-testid]="testIds.messageAll"
+        ></sympl-secondary-button>
+      </div>
+
+      <div class="session-panel__details">
+        <!-- Column 1: Session ID, Login time, IP address -->
+        <div class="session-panel__details-column">
+          <div class="session-panel__field">
+            <span class="session-panel__label">Session ID</span>
+            <span class="session-panel__value">{{ session.SessionID }}</span>
+          </div>
+
+          <!-- D-10: legacy returns LoginTime and renders it nowhere. -->
+          <div class="session-panel__field">
+            <span class="session-panel__label">Login time</span>
+            <span class="session-panel__value" [attr.data-testid]="testIds.loginTime">{{ session.LoginTime || '—' }}</span>
+          </div>
+
+          <div class="session-panel__field">
+            <span class="session-panel__label">IP address</span>
+            <span class="session-panel__value">{{ session.IPAddress || '—' }}</span>
+          </div>
+        </div>
+
+        <!-- Column 2: Area, PID, Workstation -->
+        <div class="session-panel__details-column">
+          <!-- Legacy's column label for Namespace is "Area"; kept, so the two clients read the same. -->
+          <div class="session-panel__field">
+            <span class="session-panel__label">Area</span>
+            <span class="session-panel__value">{{ session.Namespace || '—' }}</span>
+          </div>
+
+          <div class="session-panel__field">
+            <span class="session-panel__label">PID</span>
+            <span class="session-panel__value">{{ session.PID || '—' }}</span>
+          </div>
+
+          <div class="session-panel__field">
+            <span class="session-panel__label">Workstation</span>
+            <span class="session-panel__value">{{ session.Workstation || '—' }}</span>
+          </div>
+        </div>
+
+        <!-- Server spans both columns -->
+        <div class="session-panel__field session-panel__server-field">
+          <span class="session-panel__label">Server</span>
+          <span class="session-panel__value">{{ session.Server || '—' }}</span>
+        </div>
+      </div>
+
+      <div class="session-panel__danger">
+        <sympl-tertiary-button
+          type="button"
+          icon="si-log-out"
+          text="Terminate session"
+          [disabled]="isBusy"
+          (click)="terminateSession.emit(session)"
+          [attr.data-testid]="testIds.terminate"
+        ></sympl-tertiary-button>
+      </div>
+    </div>
+  </aside>
+}

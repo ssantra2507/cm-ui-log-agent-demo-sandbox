@@ -1,0 +1,143 @@
+<!--
+  Patient Data Load — load dialog. Legacy SystemManager/PatDataBatchLoad.vb, one interface at a time.
+
+  The interface is fixed by the row the user clicked (design decision D-1/D-3/D-4), so it is shown
+  read-only and there is no lookup for it. "Date Last Loaded" is read-only here exactly as it is in
+  legacy (datLastLoaded.ReadOnly = True, :164) — it is the value the duplicate-load warning is decided
+  from, so the user can see what the decision was based on.
+
+  The disk-file path is a bound, validated field (legacy's txtDiskFile), so there is a form group for
+  it; every other field on the dialog is read-only output.
+-->
+<div class="container-fluid form-section h-100" id="PatientDataUploadContainer">
+  <div class="row">
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <span class="patient-data-title">Load patient data file</span>
+    </div>
+    <div class="col-2 modal-header text-end">
+      <sympl-icon
+        name="si-x"
+        size="md"
+        aria-label="Close"
+        (click)="cancel()"
+        [attr.data-testid]="'patient-data-upload-close-icon'"
+      ></sympl-icon>
+    </div>
+  </div>
+
+  <form [formGroup]="theForm" class="px-2 pt-2">
+    <!-- Read-only: the row the user clicked is the interface, and it is not editable here. -->
+    <div class="row">
+      <div class="col-md-8">
+        <sympl-text-field
+          label="Interface"
+          [value]="interfaceName"
+          [readOnly]="true"
+          [attr.data-testid]="'patient-data-upload-interface'"
+        ></sympl-text-field>
+      </div>
+      <div class="col-md-4">
+        <sympl-text-field
+          label="Date Last Loaded"
+          [value]="dateLastLoaded"
+          [readOnly]="true"
+          [attr.data-testid]="'patient-data-upload-last-loaded'"
+        ></sympl-text-field>
+      </div>
+    </div>
+
+    <!--
+      File input: text field shows the server path + Browse button uploads from user's computer.
+      Legacy txtDiskFile was manual entry only; web adds Browse to upload from local machine.
+    -->
+    <div class="row mt-3">
+      <div class="col-md-10">
+        <sympl-text-field
+          label="File"
+          placeholder="Click Browse to select a file..."
+          formControlName="DiskFile"
+          required
+          [readOnly]="true"
+          [attr.data-testid]="'patient-data-upload-diskfile'"
+        ></sympl-text-field>
+      </div>
+      <div class="col-md-2 d-flex align-items-start pt-4">
+        <input
+          #fileInput
+          type="file"
+          class="d-none"
+          (change)="onFileSelected($event)"
+          accept=".txt,.csv"
+          [attr.data-testid]="'patient-data-upload-file-input'"
+        />
+        <sympl-secondary-button
+          type="button"
+          text="Browse"
+          class="w-100"
+          [disabled]="isBusy || loadFailed || processCompleted || isUploading"
+          (click)="fileInput.click()"
+          [attr.data-testid]="'patient-data-upload-browse-btn'"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+
+    <!-- Legacy pre-fills the box with this name; repeated here so it stays visible. -->
+    @if (suggestedFilename) {
+    <div class="row">
+      <div class="col-md-12">
+        <p class="body-sm mb-0 patient-data-hint" [attr.data-testid]="'patient-data-upload-suggested-name'">
+          This interface is normally loaded from file <strong>{{ suggestedFilename }}</strong>.
+        </p>
+      </div>
+    </div>
+    }
+    @if (uploadedFileMessage) {
+    <div class="row">
+      <div class="col-md-12">
+        <p class="body-sm mb-0 text-muted" [attr.data-testid]="'patient-data-upload-server-path'">
+          {{ uploadedFileMessage }}
+        </p>
+      </div>
+    </div>
+    }
+
+    <!--
+      wpNote. The server's own summary from PatLoadEndMessage, read-only and verbatim — record counts,
+      rejects and invalid fields are what support reads, so the text is never reformatted or truncated
+      here. Read-only, as legacy forces it to be (FormDataLoad, :303).
+    -->
+    <div class="row mt-3">
+      <div class="col-md-12">
+        <sympl-text-area
+          label="Load results"
+          [value]="noteText"
+          [readOnly]="true"
+          rows="10"
+          [attr.data-testid]="'patient-data-upload-note'"
+        ></sympl-text-area>
+      </div>
+    </div>
+  </form>
+
+  <!-- Cancel -> Process Now. All float-end, so they read left-to-right in that order. -->
+  <div class="row mt-2 mb-2 btn-footer">
+    <div class="col text-center">
+      <sympl-primary-button
+        type="button"
+        text="Process Now"
+        class="m-2 text-nowrap button-pad float-end"
+        [disabled]="processDisabled"
+        (click)="processNow()"
+        [attr.data-testid]="'patient-data-upload-process-btn'"
+      ></sympl-primary-button>
+      <sympl-tertiary-button
+        type="button"
+        [text]="cancelButtonText"
+        class="m-2 text-nowrap button-pad float-end"
+        [disabled]="isBusy"
+        (click)="cancel()"
+        [attr.data-testid]="'patient-data-upload-cancel-btn'"
+      ></sympl-tertiary-button>
+    </div>
+  </div>
+</div>

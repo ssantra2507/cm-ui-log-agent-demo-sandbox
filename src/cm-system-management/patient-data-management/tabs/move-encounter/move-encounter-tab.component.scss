@@ -1,0 +1,339 @@
+/*
+ * The docked sidebar (`.patient-data-management-layout-container`/`.with-sidebar`/`.sidebar-area`) now
+ * lives in `patient-data-management.component.scss` — `<cm-move-encounter-sidebar>` is mounted at the
+ * SHELL level, sibling to this tab's content, the same way `<cm-app-crosstab-sidebar>` is mounted one
+ * level up from `profile-tab.component` in `indicator-landing.component.html`. This component keeps
+ * only `.with-sidebar`'s effect on ITS OWN width (below) — `panelOpen()` still drives that class from
+ * here since the signal lives on this tab, but the sidebar's own dimensions are the shell's concern.
+ */
+
+/*
+ * `height: auto`, NOT `height: 100%` — confirmed empirically (via `getComputedStyle` on the live page)
+ * that an explicit percentage height here resolves against nothing definite in the flex chain above it
+ * and collapses to the content's own height (294px measured, vs. the row's real 371px). Default
+ * `align-items: stretch` (the flex default; `height: auto` is required for stretch to actually apply —
+ * a non-auto cross-size value opts an item OUT of stretch per spec) correctly filled the full 371px in
+ * the same test.
+ */
+.move-encounter-content-area {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  transition: width 0.3s ease;
+
+  /*
+   * Stage 1 (instruction line, patient card/link) keeps its natural content height — only stage 2
+   * below is allowed to flex/shrink, since it's the section whose height varies with row count and
+   * that owns the one scrollbar this tab should have (the table's own, not the page's).
+   */
+  > .instruction-text,
+  > .field-label,
+  > .d-flex,
+  > .mb-3 {
+    flex: 0 0 auto;
+  }
+
+  .field-label {
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  .instruction-text {
+    color: var(--alloy-alias-color-text-subtle);
+    margin-bottom: 1.5rem;
+    font-size: 0.815rem;
+  }
+
+  /*
+   * `flex: 1 1 auto` — NOT a percentage width. `indicator-landing.component.scss`'s `.with-sidebar {
+   * width: 70% }` is 70% of that page's near-full-viewport-width container; this component's own
+   * container sits inside a padded/gutttered `.form-area` card (`patient-data-management.component.html`),
+   * so the same percentage is 70% of a narrower number and reads as a different, wrong proportion.
+   * Letting the content area simply take "whatever's left" after the sidebar's own fixed width (now in
+   * `patient-data-management.component.scss`) keeps the sidebar a consistent, comparable size
+   * regardless of how wide the surrounding card is.
+   */
+  &.with-sidebar {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}
+
+/* ── Stage 1: source patient ────────────────────────────────────────────── */
+
+/*
+ * Colors matched to Alloy tokens by sampling the reference screenshot pixel-by-pixel (canvas
+ * `getImageData`, darkest-pixel-per-region) rather than guessed: card fill and border, and every text
+ * role below, land exactly on an existing `--alloy-alias-color-*` value — this is a design-system
+ * card, not a plain Bootstrap one.
+ */
+/*
+ * AB#1762452 (issue 3): the row that holds the patient card and the "Change patient" link. The
+ * `gap: 0.5rem` below belongs to the card's *inner* fields only, so without a gap here the link sat
+ * flush against the card's border. The gap (rather than a margin on the link) also gives the wrapped
+ * layout a row gap, since this row is `flex-wrap`.
+ */
+.patient-info-row {
+  gap: 0.75rem;
+}
+
+.patient-info-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
+  border-radius: 0.25rem;
+  background-color: var(--alloy-alias-color-background-default, #f2f6fa);
+  font-size: 0.875rem;
+  flex-wrap: wrap;
+}
+
+.patient-info-name {
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.patient-info-sep {
+  color: var(--alloy-alias-color-border-default, #627388);
+}
+
+.patient-info-field {
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  .patient-info-key {
+    font-size: 0.65rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  /*
+   * `inline-flex`, not a plain (blockified) span. An unbroken long MRN/ID has no natural line-break
+   * point, so `flex-wrap` on `.patient-info-card` alone does not stop it growing past the card
+   * (AB#1763182, reopened here — Change Encounter Facility / Record Delete already carry this fix). A
+   * plain span is wrong twice over: the label's trailing space is a valid break point, so the browser
+   * wraps the value onto its own line before `max-width` ever gets a chance to matter; and even with
+   * that suppressed, `.patient-info-mrn-value`'s `max-width: 100%` would resolve against this box's
+   * *whole* width rather than "this width minus the label's own width", so the ellipsis boundary sits
+   * past where the label ends. Flex fixes both: the label is `flex: none` (its own content size, never
+   * shrinks) and the value is `flex: 1 1 auto` with `min-width: 0` (so it can shrink below its content
+   * size), which makes "the rest of the 12rem" the value's real, computed width.
+   */
+  &--mrn {
+    display: inline-flex;
+    align-items: baseline;
+    min-width: 0;
+    max-width: 12rem;
+
+    .patient-info-key {
+      flex: none;
+    }
+  }
+}
+
+.patient-info-mrn-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Stage 2: encounters table ──────────────────────────────────────────── */
+
+/*
+ * The one flexible region of this tab: grows to fill whatever height is left under the (fixed-height)
+ * stage-1 content, and shrinks when there isn't enough room, so `p-table`'s own `scrollHeight="flex"`
+ * (below) has a bounded parent to measure against instead of growing the whole page past the viewport.
+ */
+.encounters-section {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.encounters-heading {
+  flex: 0 0 auto;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--alloy-alias-color-text-strong);
+}
+
+/*
+ * CF-022: text cells truncate instead of wrapping, and each carries its own full value as a tooltip,
+ * so a long facility, diagnosis or physician name never widens the grid past the viewport. `max-width`
+ * (a fixed px cap) is what forced the table wider than its container and produced the horizontal
+ * scrollbar; `table-layout: fixed` below makes the columns flex to the container's width instead, so
+ * truncation now comes from each `<th>`'s own percentage width rather than a fixed pixel cap.
+ */
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * `<p-table>` (the custom element) is left `display: inline` by the browser, same class of bug as
+ * `cm-patient-data-management`'s own top-level rule — without this it has no sized box to hand down to
+ * its own root `.p-datatable` div, and `[scrollable]="true" scrollHeight="flex"` (which makes that div
+ * `height: 100%`, see PrimeNG's `.p-datatable-flex-scrollable`) has nothing definite to resolve against.
+ * `flex: 1 1 auto; min-height: 0` makes it the one part of `.encounters-section` that grows/shrinks
+ * with the space `.encounters-heading` leaves it, so the table's OWN `.p-datatable-wrapper` ends up
+ * with a bounded height and scrolls internally instead of the whole page growing past the viewport.
+ */
+:host ::ng-deep p-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/*
+ * `table-layout: fixed` + a `width: 100%` on the table (no scroll wrapper) makes the grid flex to
+ * whatever width `.move-encounter-content-area` has, instead of growing to its content's natural
+ * (nowrap) width and forcing `.p-datatable-wrapper`'s own horizontal scrollbar. Column widths are
+ * percentages so they still resize together as the container resizes.
+ */
+:host ::ng-deep .move-encounter-grid {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  /*
+   * Content-based sizing to match Reports module pattern.
+   * Table scrolls internally when needed, but overall page height matches content.
+   */
+  .p-datatable-wrapper {
+    max-height: calc(100vh - 420px);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  /*
+   * `table-layout: fixed` clips a column to its own width, but NOT a cell's overflowing content —
+   * that still needs `overflow: hidden` per cell, or long text (and the "PMPATIENT TYPE..." / "Move
+   * Encount..." bleed seen once the sidebar opens and narrows every column further) paints over the
+   * neighboring cell instead of truncating. Bootstrap's `.text-nowrap` only sets `white-space:
+   * nowrap`, so every `th`/`td` needs this regardless of which nowrap/ellipsis class it also carries.
+   */
+  th,
+  td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // AB#1771383: the sort icon's `float-end` had no cap on how far it could separate from its
+  // label — on a narrow column that crowded the icon against the text (AB#1764032's symptom,
+  // fixed there by widening the column instead of touching this mechanism), and on a wide column
+  // (Diagnosis, Admitting/Attending phys.) it left a large, inconsistent-looking gap instead.
+  // `display: flex` on `th` was tried and reverted — it turns the header's text node + `<i>` into
+  // anonymous flex items, which forced the icon onto its own line once the column narrowed (e.g.
+  // Favorites panel open), a worse regression than the gap it fixed. `float: none` cancels the
+  // float in place instead, keeping `th` as a normal table-cell: the icon becomes a plain inline
+  // element sized by `margin-left`, sitting a fixed small distance after the label regardless of
+  // column width, with no effect on table/row layout.
+  th i.float-end {
+    float: none;
+    display: inline-block;
+    margin-left: 0.375rem;
+    vertical-align: middle;
+  }
+
+  th:nth-child(1),
+  td:nth-child(1) {
+    width: 10%;
+  }
+
+  // AB#1764032: 8% left the header text + floated sort icon no slack to lay out in, crowding the icon
+  // against the text — the narrowest of all 8 columns despite "Enc. type" being as long as "Start date"
+  // above it. Widened to 10%, taken from Facility (15% -> 13%) rather than Admitting phys. — an earlier
+  // version of this fix took it from Admitting phys. (13% -> 11%), but "Admitting phys." is one of the
+  // LONGEST headers in the row (15 chars, same as Attending phys.) and narrowing it wrapped its own sort
+  // icon onto a second line once the content area narrowed further (e.g. Favorites panel open).
+  // "Facility" is only 8 characters, so it has real slack to give up safely.
+  th:nth-child(2),
+  td:nth-child(2) {
+    width: 10%;
+  }
+
+  th:nth-child(3),
+  td:nth-child(3) {
+    width: 13%;
+  }
+
+  th:nth-child(4),
+  td:nth-child(4) {
+    width: 15%;
+  }
+
+  th:nth-child(5),
+  td:nth-child(5) {
+    width: 13%;
+  }
+
+  th:nth-child(6),
+  td:nth-child(6) {
+    width: 13%;
+  }
+
+  th:nth-child(7),
+  td:nth-child(7) {
+    width: 10%;
+  }
+
+  /*
+   * The action column holds a `sympl-tertiary-button`, not text — ellipsis-truncating a button is
+   * meaningless (there is no overflowing text node for the browser to shorten, so the button either
+   * paints clipped or the shrink-to-fit component squashes its own label) and there is no sibling
+   * column to its right for it to bleed into. Widened from 14% (barely enough for "Move encounter" at
+   * the default table width) to 16% by shaving a point each off `nth-child(1)`/`nth-child(2)` above —
+   * both are short, fixed-format date/type text that was never at risk of truncating — and the global
+   * `th, td { overflow/text-overflow/white-space }` rule three rules up is overridden back to `visible`/
+   * `clip`/`nowrap` here so a still-too-narrow viewport lets the button render at its own width instead
+   * of getting cut mid-label. Mirrors change-encounter-facility-tab.component.scss's identical fix.
+   */
+  th:nth-child(8),
+  td:nth-child(8) {
+    width: 16%;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+/* The whole row opens the panel (not just the "Move Encounter" link), so it must read as clickable. */
+:host ::ng-deep .move-encounter-grid tr.encounter-row {
+  cursor: pointer;
+}
+
+/* The row whose panel is open, so the table and the panel visibly agree on the same encounter. */
+:host ::ng-deep .move-encounter-grid tr.selected-encounter-row {
+  border-left: 3px solid var(--alloy-alias-color-border-primary-default);
+
+  > td {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+}
+
+/* `sympl-tertiary-button` (design-system) now owns its own look/disabled state; nothing left to style here. */
+
+:host ::ng-deep p-sorticon.p-element {
+  float: right;
+}
+
+::ng-deep .patient-info-link .sympl-tertiary-button--xs,
+.change-patient-link .sympl-tertiary-button--xs {
+  padding: 0px;
+}
+
+.adjust-btm-margin {
+  margin-bottom: -0.5rem;
+}
