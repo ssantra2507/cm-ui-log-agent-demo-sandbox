@@ -65,6 +65,7 @@ import {
   ALL_STATUSES_KEY,
   ALL_TYPES_KEY,
   assigneeRulesText,
+  buildWorklistAssigneeFilterParameter,
   toWorklistAssignees,
   WORKLIST_ASSIGNEE_DICT,
   worklistAssigneeParameters,
@@ -157,6 +158,8 @@ export class WorklistRuleDefinitionLandingComponent
     this.assignees().map((assignee) => ({ assignee, rulesText: assigneeRulesText(assignee.Rules) }))
   );
   private readonly assigneeSearch$ = new Subject<string>();
+  /** The grid criteria (`Type^Status^Search`) the assignee list was last requested for. */
+  private assigneeCriteria: string | null = null;
   /** Assignees apply to worklist rules only: the box is hidden while the list is narrowed to Focus or Patient tracking. */
   protected readonly showAssigneeSearch = computed(() => assigneeAppliesTo(this.filterType()));
 
@@ -448,7 +451,12 @@ export class WorklistRuleDefinitionLandingComponent
         switchMap((term) => {
           this.assigneeLoading.set(true);
           return this.dictionaryService
-            .getDictionary(WORKLIST_ASSIGNEE_DICT, worklistAssigneeParameters(term), false)
+            // The grid's current Type / Status / search, so the list and its counts match the visible rows.
+            .getDictionary(
+              WORKLIST_ASSIGNEE_DICT,
+              worklistAssigneeParameters(term, this.filters(), this.searchTerm()),
+              false
+            )
             .pipe(
               map((response) => toWorklistAssignees(response)),
               catchError(() => of([] as WorklistRuleAssignee[])),
@@ -462,6 +470,14 @@ export class WorklistRuleDefinitionLandingComponent
 
   /** Focusing the box lists every assignee (the prototype opens the list on focus), unless one is already picked. */
   protected onAssigneeFocus(): void {
+    // The grid's search or filters changed since the list was loaded: its entries and counts are stale, so show
+    // "Loading…" until the new lookup answers instead of flashing the previous result (AB#1788922).
+    const criteria = buildWorklistAssigneeFilterParameter(this.filters(), this.searchTerm());
+    if (criteria !== this.assigneeCriteria) {
+      this.assigneeCriteria = criteria;
+      this.assignees.set([]);
+      this.assigneeLoading.set(true);
+    }
     this.assigneeOpen.set(true);
     // A picked name is not a search term: show the whole list again, not just the match it narrowed to.
     this.assigneeSearch$.next(this.filterAssignee() ? '' : this.assigneeText().trim());
@@ -491,7 +507,7 @@ export class WorklistRuleDefinitionLandingComponent
 
   protected onAssigneeSelect(picked: WorklistRuleAssignee): void {
     this.assigneeOpen.set(false);
-    this.assigneeText.set(picked.Name);
+    this.showAssigneeText(picked.Name);
     if (this.filterAssignee()?.OID === picked.OID) {
       return;
     }
@@ -507,7 +523,27 @@ export class WorklistRuleDefinitionLandingComponent
   private closeAssigneeList(): void {
     this.assigneeOpen.set(false);
     // Abandoned typing with no pick: put the applied assignee's name (or nothing) back in the box.
-    this.assigneeText.set(this.filterAssignee()?.Name ?? '');
+    this.showAssigneeText(this.filterAssignee()?.Name ?? '');
+  }
+
+  /**
+   * Sets the assignee box's text. `sympl-search-box` skips its re-render when `value` goes from one non-empty
+   * string to another (its `componentShouldUpdate`), so the input would keep the old name (AB#1788922). Such a
+   * change passes through `''` first: blank → text always re-renders.
+   */
+  private showAssigneeText(text: string): void {
+    const current = this.assigneeText();
+    if (!current || !text || current === text) {
+      this.assigneeText.set(text);
+      return;
+    }
+    this.assigneeText.set('');
+    setTimeout(() => {
+      // A later keystroke or pick owns the box; don't overwrite it.
+      if (!this.assigneeText()) {
+        this.assigneeText.set(text);
+      }
+    });
   }
 
   /** A chip's x: drops that one filter and re-queries from page 1. */
