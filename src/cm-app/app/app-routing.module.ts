@@ -250,19 +250,6 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
-  /*
-   * Worklist / Rule Definition (System Management -> System Management Utilities, STDW, task 14.4).
-   * Top-level for the same reason as rule-indicator-processing above.
-   */
-  {
-    path: 'worklist-rule-definition',
-    loadChildren: () =>
-      import('src/cm-system-management/worklist-rule-definition/worklist-rule-definition-routing').then(
-        (m) => m.worklistRuleDefinitionRoutes
-      ),
-    canActivate: [AuthenticationGuard],
-    runGuardsAndResolvers: 'pathParamsChange',
-  },
   {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),
