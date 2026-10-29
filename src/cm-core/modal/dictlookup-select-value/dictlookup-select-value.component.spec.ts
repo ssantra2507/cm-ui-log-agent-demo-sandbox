@@ -616,6 +616,28 @@ describe('DictlookupSelectValueComponent', () => {
       // OID 5 is already in allPageSelections, ignoreList should not duplicate it
       expect(component.selectedData.length).toBe(1);
     });
+
+    // Server rows can carry the OID as a string; preserved (ignoreList) items are keyed numerically.
+    it('should not duplicate a kept value whose row OID arrives as a string', () => {
+      component.rowData = [
+        { OID: '5' as unknown as number, Name: 'Kept', selected: true } as any,
+        { OID: '6' as unknown as number, Name: 'Also kept', selected: true } as any,
+      ];
+      component.ignoreList = [{ OID: 5, Name: 'Kept', Code: 'K' } as any, { OID: 6, Name: 'Also kept', Code: 'A' } as any];
+      component.save();
+      expect(component.selectedData.length).toBe(2);
+    });
+
+    it('should drop a deselected pre-selected value and keep the rest once each', () => {
+      const kept = { OID: '5' as unknown as number, Name: 'Kept', selected: true } as any;
+      const dropped = { OID: '6' as unknown as number, Name: 'Dropped', selected: true } as any;
+      component.rowData = [kept, dropped];
+      component.ignoreList = [{ OID: 5, Name: 'Kept', Code: 'K' } as any, { OID: 6, Name: 'Dropped', Code: 'D' } as any];
+      dropped.selected = false;
+      component.onCheckboxChange({ target: { checked: false, blur: () => undefined } } as unknown as Event, dropped);
+      component.save();
+      expect(component.selectedData.map((d) => Number(d.OID))).toEqual([5]);
+    });
   });
 
   describe('close', () => {

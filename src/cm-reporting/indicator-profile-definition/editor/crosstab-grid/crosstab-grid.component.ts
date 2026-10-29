@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DictTerm } from 'projects/cm-midas-api';
@@ -35,25 +35,44 @@ const TEXT_VALUE_MAX_LENGTH = 40;
   imports: [CommonModule, ReactiveFormsModule, TooltipModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class CrosstabGridComponent {
+export class CrosstabGridComponent implements OnChanges {
   /** Included variables — one row per checked item. */
   @Input() rows: UntypedFormArray;
   /** Every variable currently valid for the profile's selected indicators (checked or not). */
   @Input() availableVariables: DictTerm[] = [];
+  /** Variable OID → DictionaryNumber (0 = free text), known even for unchecked variables. */
+  @Input() variableTypes: ReadonlyMap<number, number> = new Map();
   @Input() isInquiry = false;
   @Input() submittedInvalid = false;
+  /** Seeds {@link expandedOIDs} once, from the pill's stored `crosstabExpandedOIDs` — the panel is torn down
+   *  and recreated on every pill round-trip (`@case ('crosstab-list')`), so without this the chevrons silently
+   *  re-collapse even though the underlying selected values are still there. */
+  @Input() initialExpandedOIDs: number[] = [];
 
   /** A variable's checkbox changed. */
   @Output() readonly variableToggled = new EventEmitter<{ term: DictTerm; checked: boolean }>();
   /** "Select values" clicked for an already-included DICT-type variable (opens the dictionary picker modal). */
   @Output() readonly selectValues = new EventEmitter<DictTerm>();
+  /** Fires whenever {@link expandedOIDs} changes, so the parent can persist it for the next pill round-trip. */
+  @Output() readonly expandedOIDsChange = new EventEmitter<number[]>();
 
   /** Which items' selected-values list is expanded, keyed by variable OID. */
   private readonly expandedOIDs = new Set<number>();
+  private seededExpandedOIDs = false;
   /** One `cm-text` FormControl per FTX variable's inline "Free text" input, keyed by variable OID. */
   private readonly freeTextControls = new Map<number, UntypedFormControl>();
   private readonly freeTextErrors = new Map<number, string>();
   private readonly cv = new CMValidators();
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (this.seededExpandedOIDs || !changes.initialExpandedOIDs) {
+      return;
+    }
+    this.seededExpandedOIDs = true;
+    for (const oid of this.initialExpandedOIDs ?? []) {
+      this.expandedOIDs.add(Number(oid) || 0);
+    }
+  }
 
   protected rowIndexFor(term: DictTerm): number {
     return (this.rows?.controls ?? []).findIndex(
@@ -68,10 +87,12 @@ export class CrosstabGridComponent {
   /** `DictionaryNumber` ≠ 0 ⇒ dictionary values (the modal), 0 ⇒ free text (inline, below). */
   protected isDictionaryFor(term: DictTerm): boolean {
     const index = this.rowIndexFor(term);
-    if (index < 0) {
-      return false;
+    if (index >= 0 && Number(this.rows.at(index).get('DictionaryNumber')?.value ?? 0) !== 0) {
+      return true;
     }
-    return Number(this.rows.at(index).get('DictionaryNumber')?.value ?? 0) !== 0;
+    // No row yet (unchecked), or its DictionaryNumber fetch hasn't landed — fall back to the variable's known type,
+    // so the button reads the same ("Select values" / "Add value") before and after checking.
+    return Number(this.variableTypes?.get(Number(term?.OID ?? 0) || 0) ?? 0) !== 0;
   }
 
   /**
@@ -117,8 +138,14 @@ export class CrosstabGridComponent {
     return this.selectedValuesFor(term).length > 0;
   }
 
+  /**
+   * A term that isn't currently included (no row) is never "expanded" — a stale OID can otherwise linger in
+   * {@link expandedOIDs} between the checkbox being unchecked (which removes the row) and that OID being
+   * cleaned up, and `isDictionaryFor` defaults to `false` for a missing row, which would wrongly render the
+   * FTX inline "Free text" block for an unchecked variable.
+   */
   protected isExpanded(term: DictTerm): boolean {
-    return this.expandedOIDs.has(Number(term?.OID ?? 0) || 0);
+    return this.isIncluded(term) && this.expandedOIDs.has(Number(term?.OID ?? 0) || 0);
   }
 
   protected toggleExpand(term: DictTerm): void {
@@ -132,6 +159,7 @@ export class CrosstabGridComponent {
     } else {
       this.expandedOIDs.add(oid);
     }
+    this.expandedOIDsChange.emit([...this.expandedOIDs]);
   }
 
   /** Legacy's shared duplicate handler (:1519-1527): "You may only enter one <x> in the <caption> column." */
@@ -146,6 +174,16 @@ export class CrosstabGridComponent {
       return;
     }
     const checked = (event as CustomEvent)?.detail ?? false;
+    if (!checked) {
+      // Unchecking removes the row (parent's job) — drop any stale expanded/free-text state for this OID so
+      // a later re-check starts clean instead of silently reopening into whatever was left over.
+      const oid = Number(term?.OID ?? 0) || 0;
+      if (this.expandedOIDs.delete(oid)) {
+        this.expandedOIDsChange.emit([...this.expandedOIDs]);
+      }
+      this.freeTextControls.delete(oid);
+      this.freeTextErrors.delete(oid);
+    }
     this.variableToggled.emit({ term, checked });
   }
 
@@ -158,6 +196,7 @@ export class CrosstabGridComponent {
       this.selectValues.emit(term);
     } else {
       this.expandedOIDs.add(Number(term?.OID ?? 0) || 0);
+      this.expandedOIDsChange.emit([...this.expandedOIDs]);
     }
   }
 
@@ -249,5 +288,6 @@ export class CrosstabGridComponent {
     this.freeTextErrors.delete(oid);
     control.setValue('');
     this.expandedOIDs.add(oid);
+    this.expandedOIDsChange.emit([...this.expandedOIDs]);
   }
 }
