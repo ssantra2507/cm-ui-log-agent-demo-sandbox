@@ -15,7 +15,7 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
 import { Observable, of } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { skip, switchMap } from 'rxjs/operators';
 import { AccessLogAction, IndicatorProfiles, MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -232,12 +232,18 @@ export class IndicatorProfileDefinitionComponent
       }
     });
 
-    // An editor saved or deleted a profile — keep the list honest without a manual reload. No `skip(1)`: this
-    // component is destroyed/recreated on every navigate (`shouldReuseRoute` above), so a save made while this
-    // instance didn't exist only ever reaches the next instance as the BehaviorSubject's replayed value on
-    // subscribe — skipping that replay silently drops the one reload that matters. The `oid > 0` check alone
-    // already excludes the subject's initial/unknown value, so skip(1) was never doing useful work.
-    this.subSink.sink = this.profileService.lastSavedProfileOID$.subscribe((oid) => {
+    // An editor saved or deleted a profile WHILE THIS SAME INSTANCE stays mounted (e.g. this grid's own
+    // Delete action) — keep the list honest without a manual reload. AB#1790102 follow-up: `skip(1)` now,
+    // unlike the reasoning that used to justify leaving it out — a `BehaviorSubject` replays its current
+    // value synchronously on every `subscribe()`, and once any profile anywhere has ever been
+    // saved/deleted this session, that replay is a non-zero OID on every single future mount, firing a
+    // second, fully redundant `loadData()` right alongside the unconditional one below (confirmed live:
+    // this is exactly where the extra "2 dictionarylookup + 1 pagination" calls on a pill revisit came
+    // from). The replay was never actually needed: the unconditional `loadData(restoredPage)` a few lines
+    // down already fetches fresh data on every mount regardless of whether a save happened. `skip(1)`
+    // drops only that first, always-stale-or-redundant emission — a genuine later one (this instance's own
+    // Delete, while it stays mounted) still comes through.
+    this.subSink.sink = this.profileService.lastSavedProfileOID$.pipe(skip(1)).subscribe((oid) => {
       if (oid > 0) {
         // Refresh in place — stay on the current page/mode rather than snapping back to page 1 after a save.
         this.loadData(this.currentPage());
