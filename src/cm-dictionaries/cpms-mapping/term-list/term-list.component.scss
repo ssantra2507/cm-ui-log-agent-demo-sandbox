@@ -1,0 +1,161 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.col-code {
+  width: 6rem;
+}
+
+.cell-truncate {
+  max-width: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Flex lives on this inner div, not the <td> — flex-ifying a table-cell
+// blockifies it, breaking its border/height sync with sibling <td>s
+// Centers the toggle button against the text's height;
+// a float instead pins to the top line and drifts up when text wraps.
+.term-name-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow: hidden;
+}
+
+// Always wrapped, rest and hover alike, so row height never jumps on hover
+// (bug 1747896 issue 1). No line clamp — long-text layout is out of scope
+// (issue 3) — so the row grows to fit however many lines it needs.
+.term-name-text {
+  flex: 1;
+  min-width: 0;
+  text-transform: uppercase;
+  line-height: 1.375rem;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.term-list-row {
+  cursor: pointer;
+  transition: background-color 0.15s ease-in-out;
+
+  &:hover {
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+  }
+
+  &.inquiry {
+    cursor: default;
+  }
+}
+
+.linked-toggle {
+  // Own flex column (see .term-name-cell) instead of a float, so it stays
+  // vertically centered rather than pinned to the top of the first line.
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--alloy-alias-color-text-primary-strong);
+  background-color: var(--color-white);
+  border: 1px solid var(--alloy-alias-color-border-primary-default);
+  border-radius: 1rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease-in-out, border-color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+
+  // Not linked, at rest: no affordance at all — the bare row is the click
+  // target. `display: none` (not opacity/visibility) so the hidden button
+  // doesn't reserve a flex column while it's not actually shown.
+  display: none;
+  .link-icon-linked,
+  .linked-label,
+  .link-icon-unlink,
+  .unlink-label {
+    display: none;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  // Linked, at rest: show the "Linked" affordance. (Kept visible even when disabled/inquiry — it's
+  // still true information; only the click is gated. An unlinked, disabled row stays hidden — see
+  // the row-hover rule below, which excludes :disabled.)
+  &.is-linked {
+    display: inline-flex;
+    .link-icon-link,
+    .link-label {
+      display: none;
+    }
+    .link-icon-linked,
+    .linked-label {
+      display: inline-flex;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+}
+
+// Not linked, row hovered: reveal the "Link" affordance (symmetric with the linked→Unlink hover swap).
+.term-list-row:hover:not(.inquiry) .linked-toggle:not(.is-linked):not(:disabled) {
+  display: inline-flex;
+  background-color: var(--alloy-alias-color-background-primary-light);
+}
+
+// Linked, row hovered: swap to "Unlink". Row-scoped (not button-scoped) so
+// it's consistent with the unlinked→Link reveal above — :hover still bubbles
+// from the button itself since it's inside the row.
+.term-list-row:hover:not(.inquiry) .linked-toggle.is-linked:not(:disabled) {
+  color: var(--alloy-alias-color-text-default, #3b4655);
+  border-color: var(--alloy-alias-color-border-default, #b3bcc9);
+  background-color: var(--alloy-alias-color-background-light, #f2f6fa);
+  .link-icon-linked,
+  .linked-label {
+    display: none;
+  }
+  .link-icon-unlink,
+  .unlink-label {
+    display: inline-flex;
+  }
+}
+
+.link-icon {
+  font-size: 0.875rem;
+}
+
+// Ensure PrimeNG table fills available height
+::ng-deep {
+  p-table {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+
+    .p-datatable {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .p-datatable-wrapper {
+      flex: 1;
+      overflow-y: auto !important;
+      overflow-x: hidden;
+    }
+  }
+}

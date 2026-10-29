@@ -1,0 +1,24 @@
+<div
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden"
+  [formGroup]="theForm"
+  [attr.data-testid]="testIds.root"
+>
+  <div class="user-definition-section user-definition-top-section">
+    <!--
+      `label=""` deliberately, not omitted: the wrapper defaults it to "Facilities", and the design shows
+      no section title above this grid — the tab caption already names it, and the grid's first column
+      header ("Facility", set by the wrapper via `itemLabel`) labels the rows. The title mechanism stays
+      for the tabs that hold SEVERAL grids (User, Indicators/Focus, Worklist), where it is the only thing
+      telling them apart.
+    -->
+    <cm-facility-access-grid
+      label=""
+      [items]="facilityItems()"
+      [selection]="selection()"
+      [allFlags]="allFlags()"
+      [disabled]="isInquiry"
+      [testId]="testIds.grid"
+      (accessChange)="onAccessChange($event)"
+    ></cm-facility-access-grid>
+  </div>
+</div>

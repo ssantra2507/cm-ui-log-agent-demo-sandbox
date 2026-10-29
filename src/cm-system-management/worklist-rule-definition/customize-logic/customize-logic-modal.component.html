@@ -1,0 +1,110 @@
+<!-- Customize Logic (legacy Utilities/CustomizeLogic.vb). Nested list + up/down, no drag-drop (T0.18b). -->
+<div class="wrd-logic" data-testid="wrd-logic-modal">
+  <div class="wrd-logic__header d-flex justify-content-between align-items-start">
+    <div>
+      <div class="wrd-logic__title">Customize Logic</div>
+      <div class="wrd-logic__caption" data-testid="wrd-logic-caption">{{ caption() }}</div>
+    </div>
+    <sympl-icon-button icon="si-x" size="sm" aria-label="Close" (click)="onClose()"></sympl-icon-button>
+  </div>
+
+  <div class="wrd-logic__body d-flex gap-3">
+    <div class="wrd-logic__list-wrap flex-grow-1">
+      <div class="wrd-logic__if">IF:</div>
+      <div class="wrd-logic__list" role="listbox" aria-label="Conditions" data-testid="wrd-logic-list">
+        @for (row of rows(); track row.key) {
+        <div
+          class="wrd-logic__row"
+          role="option"
+          tabindex="0"
+          [attr.aria-selected]="isSelected(row)"
+          [class.wrd-logic__row--selected]="isSelected(row)"
+          [class.wrd-logic__row--group]="row.kind === 'group'"
+          [class.wrd-logic__row--member]="row.kind === 'member' || row.kind === 'memberOperator'"
+          [class.wrd-logic__row--operator]="row.kind === 'operator' || row.kind === 'memberOperator'"
+          (click)="select(row)"
+          (keydown.enter)="select(row)"
+          (keydown.space)="select(row)"
+          [attr.data-testid]="'wrd-logic-row-' + row.kind"
+        >
+          {{ row.text }}
+        </div>
+        } @empty {
+        <div class="wrd-logic__row wrd-logic__row--empty">If: &lt;Condition&gt;</div>
+        }
+      </div>
+    </div>
+
+    <div class="wrd-logic__tools d-flex flex-column gap-2">
+      <sympl-secondary-button text="Add Group" size="sm" (click)="onAddGroup()" data-testid="wrd-logic-add-group"></sympl-secondary-button>
+      <sympl-secondary-button
+        [text]="ungroupLabel()"
+        size="sm"
+        [disabled]="!selectedIsGroup()"
+        (click)="onUngroup()"
+        data-testid="wrd-logic-ungroup"
+      ></sympl-secondary-button>
+      <sympl-secondary-button
+        text="Rename Group"
+        size="sm"
+        [disabled]="!selectedIsGroup()"
+        (click)="startRename()"
+        data-testid="wrd-logic-rename"
+      ></sympl-secondary-button>
+      <div class="d-flex gap-2">
+        <sympl-icon-button
+          icon="si-arrow-up"
+          size="sm"
+          aria-label="Move up"
+          [disabled]="!canUp()"
+          (click)="onMoveUp()"
+          data-testid="wrd-logic-up"
+        ></sympl-icon-button>
+        <sympl-icon-button
+          icon="si-arrow-down"
+          size="sm"
+          aria-label="Move down"
+          [disabled]="!canDown()"
+          (click)="onMoveDown()"
+          data-testid="wrd-logic-down"
+        ></sympl-icon-button>
+      </div>
+
+      <fieldset class="wrd-logic__group-box">
+        <legend>Logical Operators</legend>
+        <sympl-radio-group
+          [options]="operatorOptions"
+          [value]="selectedOperator()"
+          [disabled]="!selection()?.operator"
+          inline="true"
+          (symplvalue)="onOperatorChanged($event)"
+          data-testid="wrd-logic-operator"
+        ></sympl-radio-group>
+      </fieldset>
+
+      <sympl-check-box
+        label="Not"
+        [value]="!!selectedEntry()?.cond?.NotCondition"
+        [disabled]="!selectedEntry()"
+        (symplvalue)="onNotChanged($event)"
+        data-testid="wrd-logic-not"
+      ></sympl-check-box>
+
+      @if (renaming()) {
+      <div class="wrd-logic__rename" data-testid="wrd-logic-rename-box">
+        <label for="wrdGroupName" class="pb-1">Group name</label>
+        <cm-text id="wrdGroupName" [formControl]="renameControl" [maxlength]="65"></cm-text>
+        <div class="d-flex gap-2 pt-1">
+          <sympl-tertiary-button text="Cancel" size="sm" (click)="cancelRename()"></sympl-tertiary-button>
+          <sympl-primary-button text="Apply" size="sm" (click)="applyRename()" data-testid="wrd-logic-rename-apply"></sympl-primary-button>
+        </div>
+      </div>
+      }
+    </div>
+  </div>
+
+  <div class="wrd-logic__footer d-flex justify-content-end gap-2">
+    <sympl-tertiary-button text="Close" (click)="onClose()" data-testid="wrd-logic-close"></sympl-tertiary-button>
+    <sympl-primary-button text="OK" (click)="onOk()" data-testid="wrd-logic-ok"></sympl-primary-button>
+  </div>
+</div>

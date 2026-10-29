@@ -2,6 +2,7 @@ import { AbstractControl, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Observable } from 'rxjs';
 import { map, take } from 'rxjs/operators';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { updateFormValidity, Utilities } from './utilities';
 
@@ -99,5 +100,35 @@ export const confirmDeleteRow = (modalService: BsModalService, entityLabel: stri
       modalRef?.hide();
       return confirmed;
     })
+  );
+};
+
+/** Header of the error toast raised when an action is blocked by validation errors — the same wording the
+ * module save paths use (`focus-entry`, `rde/form-entry`, `form-preview-form`).
+ */
+export const PROBLEMS_FOUND_TOAST_TITLE = 'Cannot Save Form';
+
+/** countInlineErrors counts the inline validation messages (`.text-invalid`) currently rendered under `root`.
+ * Empty placeholders and messages nested inside another message are not counted.
+ *
+ * @param root the element to search within
+ * @returns the number of visible inline errors
+ */
+export const countInlineErrors = (root: ParentNode | null | undefined): number =>
+  Array.from(root?.querySelectorAll<HTMLElement>('.text-invalid') ?? []).filter(
+    (el) => !!el.textContent?.trim() && !el.parentElement?.closest('.text-invalid')
+  ).length;
+
+/** showProblemsFoundToast raises the error toast for a blocked action: "A problem was found" for a single
+ * error, "Multiple problems found" for more than one.
+ *
+ * @param toastService the toast notification service of the calling component
+ * @param problemCount the number of validation errors; anything below 2 reads as a single problem
+ */
+export const showProblemsFoundToast = (toastService: ToastNotificationService, problemCount: number): void => {
+  toastService.genericToast(
+    PROBLEMS_FOUND_TOAST_TITLE,
+    problemCount > 1 ? 'Multiple problems found' : 'A problem was found',
+    'error'
   );
 };

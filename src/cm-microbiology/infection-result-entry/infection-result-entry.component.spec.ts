@@ -29,6 +29,7 @@ import {
   MicrobiologyResultsExtendedScreenTuple,
   MicroResultsList,
 } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -184,6 +185,9 @@ describe('InfectionResultEntryComponent', () => {
           provide: ApiNeonatalService,
           useValue: jasmine.createSpyObj('NeonatalService', ['getNeonatalLockStatus']),
         },
+        // DictionaryService (via CmCoreModule's dictionary-lookup controls) injects
+        // ApiDictionaryService — same NG0201/NG0200 chain as above.
+        { provide: ApiDictionaryService, useValue: {} },
         // RDEService and RdeService are needed by cm-tab-user-fields
         { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
         { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },
@@ -231,6 +235,10 @@ describe('InfectionResultEntryComponent', () => {
 
     fixture = TestBed.createComponent(InfectionResultEntryComponent);
     component = fixture.componentInstance;
+
+    // Default stub so setInquiryMode() (reached via initializeDetailView's LockID===0 read-only
+    // fallback) has a pill to read componentKey off; individual tests override with spyOn as needed.
+    spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICE|1|1' } as never);
 
     // The component resolves BsModalService from its own standalone environment injector, which
     // is NOT the TestBed root instance — read it off the component so the onHidden emitter the
@@ -1047,7 +1055,7 @@ describe('InfectionResultEntryComponent', () => {
     it('should disable the form in inquiry mode after restoring from storage', () => {
       setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICI' }); // Set inquiry function code
       component.functionCode = 'MICI' as never;
-      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICI|1|1' } as never);
+      (component['openItemsService'].getItem as jasmine.Spy).and.returnValue({ componentKey: 'MICI|1|1' } as never);
 
       component['assignDataFromStorage']({
         theData: buildResult(),
@@ -1103,7 +1111,7 @@ describe('InfectionResultEntryComponent', () => {
     it('should restore inquiry mode when function code is MICI', () => {
       setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICI' });
       component.functionCode = 'MICI' as never;
-      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICI|1|1' } as never);
+      (component['openItemsService'].getItem as jasmine.Spy).and.returnValue({ componentKey: 'MICI|1|1' } as never);
 
       component['assignDataFromStorage']({
         theData: buildResult(),

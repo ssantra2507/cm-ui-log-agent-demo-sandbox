@@ -129,6 +129,17 @@ export class Utilities {
     Utilities.setStyleProperty(value, '--dictionary-left');
   }
 
+  /** Whether a dictionary typeahead should open above its input: the 5-row scrollable list (~220px) doesn't
+   * fit below the input inside the window, and there is more room above. Decided before the list opens —
+   * ngx-bootstrap's own flip measures the list before its rows render, so it never sees it overflow. */
+  public static typeaheadDropup(inputRect: DOMRect | undefined, listHeight = 220): boolean {
+    if (!inputRect) {
+      return false;
+    }
+    const below = window.innerHeight - inputRect.bottom;
+    return below < listHeight && inputRect.top > below;
+  }
+
   public static setTypeaheadAt(x: string, y: string, z: string): void {
     Utilities.setStyleProperty(x, '--typeahead-x');
     Utilities.setStyleProperty(y, '--typeahead-y');
@@ -287,6 +298,15 @@ export class Utilities {
       return 'Please enter valid data';
     }
 
+    // AB#1787288: checked ahead of the generic `dateSyntax` fallback below, since `yearTooLow` is set
+    // alongside `dateSyntax` (never instead of it) — existing callers that only check `dateSyntax` are
+    // unaffected; this gives the specific legacy message precedence where it's checked.
+    if (field?.errors?.yearTooLow) {
+      return field.errors?.fieldDisplayName
+        ? `${field.errors?.fieldDisplayName} cannot be before 1/1/1800`
+        : 'Date cannot be before 1/1/1800.';
+    }
+
     if (field.errors?.dateSyntax) {
       return 'Invalid date';
     }
@@ -435,6 +455,9 @@ export class Utilities {
     }
     if (field.hasError('duplicateDashboardName')) {
       return 'A dashboard with this name already exists';
+    }
+    if (field.hasError('duplicateCode')) {
+      return 'Code already exists';
     }
     return '';
   }
@@ -1236,6 +1259,15 @@ export class Utilities {
     const urlRegex =
       /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
     return urlRegex.test(url);
+  }
+
+  // Names should always arrive as "Lastname,Firstname" but sometimes come back as
+  // "Lastname Firstname" instead - turn the separating space into a comma in that case.
+  public static formatLastFirst(name: string): string {
+    if (!name || name.includes(',')) {
+      return name;
+    }
+    return name.replace(' ', ',');
   }
 
   /** function to Format a given DOB string to mm-dd-yyyy format */

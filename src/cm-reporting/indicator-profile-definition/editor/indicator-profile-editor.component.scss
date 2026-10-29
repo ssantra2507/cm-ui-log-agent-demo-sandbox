@@ -1,0 +1,347 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/*
+ * Indicator Profile Definition editor. The flex chain (host -> page -> layout -> content -> scroll) gives the
+ * scrolling body a bounded height and leaves room for cm-form-footer's band, which is put back into flow below —
+ * the same fix, for the same reason, as user-definition.component.scss / system-security.component.scss.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ipd-editor-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.required::before {
+  margin-left: 0 !important;
+}
+
+/* Docked-sidebar layout (docked-sidebar-pattern.md): plain flex siblings, no position: fixed, no z-index. */
+.ipd-editor-layout {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ipd-editor-content {
+  flex: 1 1 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  transition: flex-basis 0.3s ease-in-out;
+
+  &.with-sidebar {
+    flex: 1 1 70%;
+  }
+}
+
+.ipd-editor-sidebar {
+  flex: 0 0 0;
+  min-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: flex-basis 0.3s ease-in-out, opacity 0.3s ease-in-out;
+
+  &.visible {
+    flex: 0 0 36%;
+    // A long Crosstab variable value (e.g. a free-text entry) needs real room before its ellipsis kicks in —
+    // 30% of a laptop-width editor was too narrow regardless of the flex fixes on the text itself.
+    min-width: 420px;
+    opacity: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border-left: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    background-color: var(--alloy-alias-color-background-light, #ffffff);
+  }
+}
+
+.ipd-editor-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+
+  .padding-content {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    padding-left: 3.5rem !important;
+    padding-right: 3.5rem !important;
+    padding-bottom: 1rem;
+  }
+}
+
+.ipd-editor-card {
+  flex: 0 0 auto;
+  overflow: visible;
+  /* Explicit, not relying on an incidental border from the grids inside (same pattern as the landing page's
+   * own `.ipd-list__grid`) — matches the bordered card in the prototype. */
+  border: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+  border-radius: 4px;
+  background-color: var(--alloy-alias-color-background-light, #ffffff);
+
+  // module-form.scss's shared `.form-area` adds its own border; `.ipd-editor-card` above already supplies
+  // the card's one border, so the inner one is dropped here (component-level override, not a common change —
+  // same pattern as critical-care/support-monitors-tab and blood-bank/general-tab).
+  .form-area {
+    overflow: visible;
+    border: none;
+  }
+}
+
+/*
+ * The confirmed-but-empty state (indicators.length === 0) inside `.ipd-editor-card` — a real, usable record
+ * with no rows yet, so Add label/Add indicator stay enabled. `.ipd-editor-card` itself is not rendered at all
+ * pre-Confirm (not even disabled) — there is no un-greyed/greyed pair here anymore, only this one active look.
+ */
+.ipd-grid-placeholder {
+  &--active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  &__title {
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+  }
+
+  &__empty {
+    margin-top: 0.5rem;
+    margin-left: -2.25rem;
+    margin-right: -2.25rem;
+    padding: 0.75rem 2.25rem;
+    font-style: italic;
+    color: var(--alloy-alias-color-text-subtle, #5b6770);
+    border-top: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+  }
+}
+
+/*
+ * Inline (unconfirmed) header — Description/Code/Profile title/Copy from + Confirm/Cancel, per the prototype.
+ * Explicit bordered card (same pattern as `.ipd-editor-card` above), margin-bottom so it reads as its own card
+ * sitting above the Indicators/Crosstab card, not fused to it.
+ */
+.ipd-inline-header {
+  display: block;
+  margin-bottom: 1rem;
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+  border-radius: 4px;
+  background-color: var(--alloy-alias-color-background-light, #ffffff);
+
+  &__row {
+    gap: 1rem;
+  }
+
+  &__field {
+    flex: 1 1 10rem;
+    min-width: 10rem;
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+  }
+
+  &__counter {
+    line-height: 1;
+    white-space: nowrap;
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  }
+
+  &__counter-row {
+    gap: 0.5rem;
+    min-height: 1.25rem;
+  }
+
+  &__error {
+    line-height: 1.1;
+  }
+
+  &__actions {
+    flex: 0 0 auto;
+  }
+
+  &__actions-spacer {
+    visibility: hidden;
+    margin-bottom: 0.25rem;
+  }
+
+  &__divider-wrap {
+    flex: 0 0 auto;
+  }
+
+  &__divider {
+    width: 1px;
+    height: 2.25rem;
+    background-color: var(--alloy-comp-color-table-border-default, #d9e1e9);
+  }
+
+  &__toolbar {
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+}
+
+/* The confirmed header's own card — same box as `.ipd-inline-header` above, so Confirm swaps the fields inside
+ * an unchanged box rather than the box itself appearing/disappearing. */
+.ipd-header-card {
+  display: block;
+  margin-bottom: 1rem;
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+  border-radius: 4px;
+  background-color: var(--alloy-alias-color-background-light, #ffffff);
+
+  // cm-form-header's own internal markup (not ours to template) applies `.form-top-bar`
+  // (module-form.scss) whenever `useTopBarHeight` is true (its default) — a tinted band that reads as a
+  // second surface inside this card's own white background. Pierced and scoped to just this card
+  // (component-level override, not a change to the shared cm-form-header/module-form.scss).
+  :host ::ng-deep & .form-top-bar {
+    background: transparent;
+  }
+
+  // AB#1783028: `.title-container` (cm-form-header's own title row) has no `align-items`, so the
+  // projected `.ipd-context` below — which sets its own `align-self: center` — centers against the `<h1>`
+  // title's stretched box rather than its visual text center. Scoped to just this card, same piercing
+  // pattern as `.form-top-bar` above.
+  :host ::ng-deep & .title-container {
+    align-items: center;
+  }
+}
+
+.ipd-context {
+  gap: 0.5rem;
+  margin-left: 1.5rem;
+  align-items: center;
+  align-self: center;
+
+  &__label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    text-transform: uppercase;
+  }
+
+  &__value {
+    //@include typography-content('bodymd', --alloy-alias-color-text-strong);
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+  }
+
+  &__divider {
+    width: 1px;
+    height: 1rem;
+    background: var(--alloy-alias-color-border-subtle);
+    margin: 0 0.5rem;
+    align-self: center;
+  }
+}
+
+.ipd-tools-group {
+  gap: 0.25rem;
+}
+
+.ipd-tool-sep {
+  width: 1px;
+  height: 2.25rem;
+  background-color: var(--alloy-comp-color-table-border-default, #d9e1e9);
+  flex-shrink: 0;
+}
+
+
+.ipd-settings-tool__dot {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--alloy-alias-color-graphic-brand, #0c6e9c);
+  pointer-events: none;
+}
+
+.ipd-editor__footer {
+  flex: 0 0 auto;
+
+  cm-form-footer {
+    --cm-form-footer-padding-right: 2rem;
+  }
+}
+
+/*
+ * AB#1783028: `cm-form-footer`'s template positions its band with Bootstrap's bare `.position-absolute`
+ * (no explicit `bottom`), which relies on styles.scss's global, non-`!important` `.lower-button-bar { bottom:
+ * 2.38rem }`. Pulling the footer into normal flow (`position: static`, mirroring user-definition.component.scss)
+ * was tried and reverted — it makes `.ipd-editor__footer` a real flex item again, which correctly sits flush
+ * at the bottom, but it also then CONSUMES real space from this flex column, shrinking `.ipd-editor-scroll`
+ * by the footer's own height and pushing the Crosstab variables launcher out of view on a short indicator
+ * list. Staying `position: absolute` (out of flow, taking nothing from `.ipd-editor-scroll`) and instead
+ * pinning it with an explicit `bottom: 0 !important` against `.ipd-editor-content` (its containing block)
+ * gets the same "flush at the bottom regardless of content height" result without the space cost — `bottom:
+ * 0` is an inset, not a content-dependent static-position fallback, so it doesn't care how short the
+ * indicator list is.
+ *
+ * `.lower-button-bar` also carries that same global `body.sidebar-is-open` rule's `width: 75%; right: 25%;
+ * left: 0`, written for a footer against the full viewport — compounding an extra 75%/25% shift on top of a
+ * container that's already the correct (narrowed) width when Favorites is open. `width: 100%` +
+ * `left`/`right: auto` cancels exactly that.
+ *
+ * All of `.position-absolute`, `.global-actions`, and `.lower-button-bar` render inside `cm-form-footer`'s
+ * OWN Emulated-encapsulated template (no `encapsulation:` override in form-footer.component.ts), so this
+ * needs `::ng-deep` to actually cross that boundary — same as the `.form-top-bar` pierce in `.ipd-header-card`
+ * above. Two earlier versions of this fix were missing `::ng-deep` on part or all of it and were silent
+ * no-ops; this is the complete fix, scoped to this editor only via the `.ipd-editor__footer` ancestor.
+ */
+:host ::ng-deep .ipd-editor__footer {
+  .position-absolute,
+  .global-actions,
+  .lower-button-bar {
+    bottom: 0 !important;
+  }
+
+  .lower-button-bar {
+    width: 100% !important;
+    left: auto !important;
+    right: auto !important;
+  }
+}
+
+/* The main content's "Crosstab variables" launcher (D-2) — `sympl-secondary-button`'s own [count] badge, no
+   inline grid (see the editor template). When indicators are present, a top border separates from the grid.
+   When the empty placeholder is shown, the placeholder's own border-bottom provides that line instead. */
+.ipd-crosstab-launcher {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+}
+
+.ipd-grid-placeholder + .ipd-crosstab-launcher {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0.75rem;
+}
+
+/* The docked "Crosstab variables" picker — the existing add/remove grid, reused in the sidebar instead of inline. */
+.ipd-crosstab-list-panel {
+  padding: 1rem 1.5rem;
+
+  &__header {
+    margin-bottom: 1rem;
+  }
+
+  &__title {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+  }
+}

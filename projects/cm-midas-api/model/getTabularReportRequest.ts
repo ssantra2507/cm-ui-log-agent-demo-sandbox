@@ -9,13 +9,12 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
+import { SelectionCriteriaPayload } from './selectionCriteriaPayload';
 
-import { ReporTrackReportParameter } from './reporTrackReportParameter';
-
-export interface GetTabularReportRequest {
+export interface GetTabularReportRequest { 
     ReportName?: string;
     OutputDevice?: string;
-    SelectionCriteria?: { Parameters: Array<ReporTrackReportParameter>; };
+    SelectionCriteria?: SelectionCriteriaPayload;
     sessionID?: number;
     UserName?: string;
     delimiter?: string;

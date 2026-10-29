@@ -1,0 +1,198 @@
+<form [formGroup]="entryForm()" (ngSubmit)="onSave()" (keydown.enter)="onEnterKeydown($event)">
+  <div class="form-content">
+  <!-- Subject -->
+  <div class="mb-3">
+    <label class="form-label pb-1 required">Subject</label>
+    <div class="form-icon-wrapper">
+      <cm-text
+        formControlName="subject"
+        [required]="true"
+        [disabled]="isReadOnly()"
+        [maxlength]="80"
+        placeholder="Enter subject..."
+        [cmclass]="hasError(entryForm()?.get('subject'), submittedInvalid()) ? 'form-icon-field-invalid' : ''"
+      ></cm-text>
+    </div>
+    <div class="field-error">
+      @if (hasError(entryForm()?.get('subject'), submittedInvalid())) {
+      <span class="text-invalid">{{ validationError(entryForm()?.get('subject'), '', submittedInvalid()) }}</span>
+      }
+    </div>
+  </div>
+
+  <!-- Message (rich text) -->
+  <div class="mb-3 message-section">
+    <label class="form-label pb-1">Message</label>
+    <cm-comment
+      formControlName="message"
+      id="messageBoardMessage"
+      [secure]="false"
+      [override]="false"
+      [viewonly]="isReadOnly()"
+      [inquire]="isReadOnly()"
+      [commentRows]="6"
+      [maxCharacters]="32500"
+      [showCounter]="true"
+      [documentList]="false"
+      placeHolder="Write your message here..."
+    ></cm-comment>
+    <div class="message-error-buffer" aria-hidden="true"></div>
+  </div>
+
+  <!-- Start Date / Time -->
+  <div class="date-time-row  end-date-time-row d-flex gap-2 mb-3">
+    <div class="date-field">
+      <label class="form-label pb-1 required">Start date</label>
+      <div class="form-icon-wrapper">
+        <cm-date
+          formControlName="startDate"
+          [required]="true"
+          [disabled]="isReadOnly()"
+          [dpConfig]="noPastDatesDpConfig"
+          placeholder="MM/DD/YYYY"
+          [cmclass]="hasError(entryForm()?.get('startDate'), submittedInvalid()) || startDatePastError() ? 'form-icon-field-invalid' : ''"
+        ></cm-date>
+      </div>
+      <div class="field-error">
+        @if (hasError(entryForm()?.get('startDate'), submittedInvalid())) {
+        <span class="text-invalid">{{ validationError(entryForm()?.get('startDate'), '', submittedInvalid()) }}</span>
+        } @else if (startDatePastError()) {
+        <span class="text-invalid">{{ startDatePastError() }}</span>
+        }
+      </div>
+    </div>
+    <div class="time-field">
+      <label class="form-label pb-1 required">Start time</label>
+      <div class="form-icon-wrapper">
+        <cm-time
+          formControlName="startTime"
+          [required]="true"
+          [disabled]="isReadOnly()"
+          placeholder="HH:MM AM"
+          [cmclass]="hasError(entryForm()?.get('startTime'), submittedInvalid()) ? 'form-icon-field-invalid' : ''"
+        ></cm-time>
+      </div>
+      <div class="field-error">
+        @if (hasError(entryForm()?.get('startTime'), submittedInvalid())) {
+        <span class="text-invalid">{{ validationError(entryForm()?.get('startTime'), '', submittedInvalid()) }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- End Date / Time -->
+  <div class="date-time-row end-date-time-row d-flex gap-2 mb-3">
+    <div class="date-field">
+      <label class="form-label pb-1 required">End date</label>
+      <div class="form-icon-wrapper">
+        <cm-date
+          formControlName="endDate"
+          [required]="true"
+          [disabled]="isReadOnly()"
+          [dpConfig]="noPastDatesDpConfig"
+          placeholder="MM/DD/YYYY"
+          [cmclass]="hasError(entryForm()?.get('endDate'), submittedInvalid()) || endDatePastError() || dateRangeError() ? 'form-icon-field-invalid' : ''"
+        ></cm-date>
+      </div>
+      <div class="field-error">
+        @if (hasError(entryForm()?.get('endDate'), submittedInvalid())) {
+        <span class="text-invalid">{{ validationError(entryForm()?.get('endDate'), '', submittedInvalid()) }}</span>
+        } @else if (endDatePastError()) {
+        <span class="text-invalid">{{ endDatePastError() }}</span>
+        } @else if (dateRangeError()) {
+        <span class="text-invalid">{{ dateRangeError() }}</span>
+        }
+      </div>
+    </div>
+    <div class="time-field">
+      <label class="form-label pb-1 required">End time</label>
+      <div class="form-icon-wrapper">
+        <cm-time
+          formControlName="endTime"
+          [required]="true"
+          [disabled]="isReadOnly()"
+          placeholder="HH:MM PM"
+          [cmclass]="hasError(entryForm()?.get('endTime'), submittedInvalid()) || dateRangeError() || endTimePastError() ? 'form-icon-field-invalid' : ''"
+        ></cm-time>
+      </div>
+      <div class="field-error">
+        @if (hasError(entryForm()?.get('endTime'), submittedInvalid())) {
+        <span class="text-invalid">{{ validationError(entryForm()?.get('endTime'), '', submittedInvalid()) }}</span>
+        } @else if (endTimePastError()) {
+        <span class="text-invalid">{{ endTimePastError() }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Send To All -->
+  <div class="mb-3 send-to-all-wrapper">
+    <sympl-check-box
+      label="Send to all"
+      [value]="sendToAll()"
+      [disabled]="isReadOnly()"
+      (symplvalue)="onSendToAllChange($event.detail)"
+    ></sympl-check-box>
+  </div>
+
+  <!-- Recipients section (visible when sendToAll is unchecked) -->
+  @if (!sendToAll()) {
+  <div class="mb-3 recipients-section">
+    <label class="form-label pb-1 required">Recipients</label>
+
+    @if (!isReadOnly()) {
+    <div class="form-icon-wrapper">
+      <cm-dictionary
+        dictionary="MsgBoardRecipients"
+        fieldLabelText="Recipients"
+        [oidIgnoreList]="selectedIds()"
+        [dictionaryFilter]="selectedIds()"
+        [formControl]="recipientSearch"
+        (changed)="onRecipientSelected($event)"
+        maxToReturn="10000"
+        [cmclass]="submittedInvalid() && recipientList().length === 0 ? 'form-icon-field-invalid' : ''"
+      ></cm-dictionary>
+    </div>
+    }
+
+    <div class="field-error">
+      @if (submittedInvalid() && recipientList().length === 0) {
+      <span class="text-invalid">At least one recipient is required when Send to all is unchecked.</span>
+      } @else if (recipientList().length > 0) {
+      <span class="count-text">{{ recipientList().length }} selected</span>
+      }
+    </div>
+
+    @if (recipientList().length > 0) {
+    <div class="recipients-list">
+      @for (recipient of recipientList(); track $index) {
+      <div class="recipient-card">
+        <span class="recipient-name">{{ formatName(recipient?.Recipient?.Name) ?? 'Recipient' }}</span>
+        @if (!isReadOnly()) {
+        <sympl-icon
+          name="si-x"
+          size="sm"
+          aria-label="Remove recipient"
+          class="remove-recipient-icon"
+          (click)="removeRecipient($index)"
+        ></sympl-icon>
+        }
+      </div>
+      }
+    </div>
+    }
+  </div>
+  }
+  </div>
+
+  <!-- Footer buttons -->
+  @if (!isReadOnly()) {
+  <div class="footer-buttons d-flex justify-content-end gap-2">
+    <sympl-primary-button
+      text="Send message"
+      type="submit"
+      [disabled]="isSaving()"
+    ></sympl-primary-button>
+  </div>
+  }
+</form>

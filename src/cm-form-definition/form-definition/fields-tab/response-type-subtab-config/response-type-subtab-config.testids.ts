@@ -1,0 +1,23 @@
+/** Test ids for response-type-subtab-config. Imported by the component and by its e2e page object. */
+export const ResponseTypeSubtabConfigTestIds = {
+  mandatory: 'response-type-subtab-config-mandatory',
+  cmAppInstructionsTab: 'response-type-subtab-config-cm-app-instructions-tab',
+  cmAppPromptTab: 'response-type-subtab-config-cm-app-prompt-tab',
+  cmAppLayoutTab: 'response-type-subtab-config-cm-app-layout-tab',
+  cmAppLineTab: 'response-type-subtab-config-cm-app-line-tab',
+  cmAppLabelTab: 'response-type-subtab-config-cm-app-label-tab',
+  cmAppResponseSelectMultiple: 'response-type-subtab-config-cm-app-response-select-multiple',
+  cmAppHtmlTab: 'response-type-subtab-config-cm-app-html-tab',
+  cmAppImageTab: 'response-type-subtab-config-cm-app-image-tab',
+  cmAppNumericTab: 'response-type-subtab-config-cm-app-numeric-tab',
+  cmAppResponseRadiogroup: 'response-type-subtab-config-cm-app-response-radiogroup',
+  cmAppTextTab: 'response-type-subtab-config-cm-app-text-tab',
+  cmAppElapsed: 'response-type-subtab-config-cm-app-elapsed',
+  cmAppElapsed2: 'response-type-subtab-config-cm-app-elapsed-2',
+  cmAppElapsed3: 'response-type-subtab-config-cm-app-elapsed-3',
+  cmAppCommentsTab: 'response-type-subtab-config-cm-app-comments-tab',
+  cmAppCategoricalTab: 'response-type-subtab-config-cm-app-categorical-tab',
+  cmAppComputedTab: 'response-type-subtab-config-cm-app-computed-tab',
+  cmAppExplorerTab: 'response-type-subtab-config-cm-app-explorer-tab',
+  cmAppLookupTab: 'response-type-subtab-config-cm-app-lookup-tab',
+} as const;

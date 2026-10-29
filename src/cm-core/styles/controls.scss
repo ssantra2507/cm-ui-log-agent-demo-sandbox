@@ -790,10 +790,12 @@ input[type='number']::-webkit-inner-spin-button {
   position: absolute;
   display: block;
   visibility: visible;
-  left: 0.313rem;
+  top: 100%;
+  left: 0;
   height: auto;
-  width: 95%;
+  width: 100%;
   border-radius: 0;
+  z-index: 1000;
 }
 
 /** no results style for dropdown for multi select dictionary - BD 2/27/2020 **/
@@ -801,10 +803,12 @@ input[type='number']::-webkit-inner-spin-button {
   position: absolute;
   display: block;
   visibility: visible;
-  left: 0rem;
+  top: 100%;
+  left: 0;
   height: auto;
-  width: 95%;
+  width: 100%;
   border-radius: 0;
+  z-index: 1000;
 }
 
 .grid-header-border {
@@ -1148,6 +1152,14 @@ input[type='radio']:not(:checked).radio-invalid {
   input {
     line-height: 1.5rem;
   }
+}
+// `form-icon-field-invalid` only sets `border-color` on the element carrying the class. On a native
+// input that is the bordered element, but `cm-staticdropdown` puts the class on the `sympl-dropdown`
+// host, whose visible border lives on the inner `.sympl-dropdown` div — so the class alone left the
+// dropdown border unchanged. Push the invalid border-color onto that inner div so an invalid dropdown
+// turns red like the invalid inputs beside it.
+sympl-dropdown.form-icon-field-invalid .sympl-dropdown {
+  border-color: var(--alloy-alias-color-status-critical-strong);
 }
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight,
 .p-dropdown-item:hover {

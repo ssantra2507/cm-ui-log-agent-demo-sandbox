@@ -109,6 +109,95 @@ patient lookup screen table height adjustments
   @return calc($tableHeight / 2);
 }
 
+/*
+  Base support for a scrollable p-table with scrollHeight="flex".
+  @include this inside the wrapper that bounds the table's height.
+  Pass the table's styleClass value (used as a scoping selector).
+
+  Forces (scoped to the given className):
+  - flex/height chain so scrollHeight="flex" has a real box to measure.
+  - table width: 100%, closing the blank-strip gap under table-layout: auto.
+
+  Use this for basic scrollable tables. For virtual scroll tables, use virtualScrollGrid instead.
+*/
+@mixin scrollableGrid($className) {
+  // p-table's own class lives on the div .p-datatable is on below, not on
+  // this host tag — so this stays a plain selector, scoped by the wrapper
+  // this mixin is @include-d into.
+  p-table {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  ::ng-deep {
+    // styleClass lands on the same div as .p-datatable — compound selector,
+    // not nested.
+    .p-datatable.#{$className} {
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100% !important;
+      min-height: 0 !important;
+
+      .p-datatable-wrapper {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+      }
+
+      .p-datatable-table {
+        width: 100% !important;
+      }
+    }
+  }
+}
+
+/*
+  Support for a p-table using CDK's fixed-size virtual scroll.
+  @include this inside the wrapper that bounds the table's height.
+  Pass the table's styleClass value and the fixed row height.
+
+  Builds on scrollableGrid and adds virtual-scroll-specific fixes:
+  - a full border on the OUTER, static `.p-datatable` box — not the inner, scrolling `<table>` — so the
+    grid always has a visible, closed boundary regardless of scroll position. Putting it on the table
+    itself (the original approach, left/right only, no top/bottom) left the box with no bottom edge:
+    scrolling to the true end of a long list showed the last row but never a line marking "this is where
+    the grid ends" (reported live, AB#1777857 Issue 5 follow-up — "grid border bottom which show like grid
+    end position is not visible", seen on every virtual-scroll grid since this mixin is shared by all of
+    them). A border on the outer box is immune to the row-math concern below, since it never participates
+    in CDK's per-row `translateY` positioning.
+  - row border swapped for a box-shadow, so CDK's translateY(n * $rowHeight)
+    row math never drifts (a real border adds to row height; box-shadow doesn't).
+
+  The $rowHeight parameter is kept for documentation/clarity but is not used in the
+  CSS output — the actual row height must be set via [virtualScrollItemSize] in the template.
+*/
+@mixin virtualScrollGrid($className, $rowHeight: 38px) {
+  // Include the base scrollable grid layout
+  @include scrollableGrid($className);
+
+  // Add virtual-scroll-specific border handling
+  ::ng-deep {
+    .p-datatable.#{$className} {
+      border: 1px solid var(--sympl-color-border-subtle, #e0e0e0) !important;
+
+      .p-datatable-table {
+        table-layout: fixed !important;
+        width: 100% !important;
+      }
+
+      .p-datatable-tbody > tr {
+        border: none !important;
+        box-shadow: inset 0 -1px 0 var(--sympl-color-border-subtle, #e0e0e0) !important;
+      }
+    }
+  }
+}
+
 // Allows tertiary buttons to display like sympl-tools-menu, when applicable
 //  Necessary due to sympl-tools-menu not supporting all functionality for current module-header icon buttons
 :host ::ng-deep .mirror-sympl-tools-menu {

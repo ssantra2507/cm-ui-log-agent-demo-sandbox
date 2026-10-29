@@ -1,0 +1,92 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/* Standalone-route chrome: the renderer sits under the app header, divided by a top rule. */
+.form-divide {
+  padding: 1.25rem;
+  border: 0.125rem;
+  border-top-style: solid;
+  border-top-color: var(--alloy-alias-color-border-subtle);
+}
+
+/*
+ * Modal chrome: the modal header already provides the divider, so drop the rule and the outer pad. No
+ * left border either - the handoff frame has the previewed form running flush inside the modal, with the
+ * header's bottom rule as the only divider.
+ */
+.form-divide-embedded {
+  padding: 0;
+
+  /*
+   * This container is the modal's `padding-content` - the repo's scroll pattern (see `.scrollbar` +
+   * `.padding-content` in `cm-encounter/emergency-room`, `cm-encounter/observation` and
+   * `cm-case-management/discharge-planning`): the scroll container owns vertical padding only and
+   * reserves the scrollbar gutter, and the symmetric horizontal padding lives on the wrapper *inside*
+   * it. That is what keeps the content's left and right gaps equal - the scrollbar sits in the
+   * reserved gutter beside this box rather than eating into its right side.
+   *
+   * 12px matches the modal header's sides, so the previewed form lines up under the title.
+   *
+   * `!important` is needed, not preference: the same element carries the global `.ipad-container-padding`
+   * (`cm-core/styles/module-form.scss`), whose 20px left/right are `!important`, so unflagged values
+   * here lose on those two sides.
+   */
+  padding-left: 0.75rem !important;
+  padding-right: 0.75rem !important;
+}
+
+/*
+ * Standalone route only: here this band owns its own scrolling, so it needs a definite height. Embedded
+ * in the preview modal it deliberately has none - the modal's body band is the single scroll container
+ * (`.form-preview-modal-body`), which is what lets the tools row and the study title strip scroll with
+ * the fields instead of staying frozen above them.
+ */
+.form-section-nonmodal-focus {
+  height: calc(100vh - 17.9rem);
+}
+
+.form-section-nonmodal {
+  height: calc(100vh - 16.3rem);
+}
+
+.container-alignment {
+  overflow-x: auto;
+  margin-left: 0.938rem;
+  margin-right: 0.938rem;
+}
+
+.left-6-px {
+  left: -0.375rem !important;
+}
+
+.rde-form-heading {
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
+}
+
+.focus-card {
+  @include commonStyles(background-color var(--alloy-alias-color-background-light));
+  margin: 0.75rem 3.5rem 0;
+}
+
+.focus-card-embedded {
+  margin: 0.5rem 0 0;
+}
+
+/*
+ * `focus-header` / `focus-label` are applied by this template (the study title / `Date` / `Focus ID`
+ * strip) but were only defined in the component-scoped `cm-focus/focus-entry/focus-entry.component.scss`,
+ * so they were inert here and the labels lost their rule and right alignment.
+ *
+ * Copied verbatim from that sheet so the preview matches the form it previews. The pair is also applied
+ * -- equally inertly -- by `cm-focus-unauth` and `cm-rde`; the real fix is to hoist these two rules into
+ * `cm-core/styles/module-form.scss` once and delete all the copies, which is its own change.
+ */
+.focus-header {
+  @include border(--alloy-alias-color-border-default, 'bottom');
+}
+
+.focus-label {
+  @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+  padding-left: 0;
+  padding-right: 0;
+  text-align: right;
+}

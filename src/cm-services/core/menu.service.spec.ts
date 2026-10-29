@@ -15,11 +15,12 @@ import {
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ToastNotificationService } from './toast-notification.service';
 import { SessionStorageService } from './session-storage.service';
+import { ModuleConflictService } from 'src/cm-services/app/module-conflict.service';
+import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
 import { CoreService } from './core.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Navigation } from 'src/cm-core/classes/navigation';
-import { FunctionListItem } from 'projects/cm-midas-api';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -47,6 +48,7 @@ describe('MenuService', () => {
   let mockOpenitemsService: any;
   let mockHelpService: any;
   let mockToastService: any;
+  let mockModuleConflictService: any;
   let mockCoreService: any;
 
   beforeEach(() => {
@@ -76,9 +78,14 @@ describe('MenuService', () => {
       genericToast: jasmine.createSpy('genericToast'),
     };
 
-    // Defaults to 'Y' for both params so existing menu-filtering tests are unaffected; tests for the
-    // new InterQual/MCG filtering override this per-case.
+    mockModuleConflictService = {
+      isRoleMaintenanceBlocked: jasmine.createSpy('isRoleMaintenanceBlocked').and.returnValue(false),
+      getBlockingModuleName: jasmine.createSpy('getBlockingModuleName').and.returnValue(null),
+    };
+
     mockCoreService = {
+      // Defaults to 'Y' for both params so existing menu-filtering tests are unaffected;
+      // tests for the new InterQual/MCG filtering override this per-case.
       getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('Y')),
     };
 
@@ -96,6 +103,9 @@ describe('MenuService', () => {
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: AuthService,           useValue: {}                },
         { provide: SessionStorageService, useValue: {}                },
+        { provide: SmartReportService,    useValue: {}                },
+        { provide: ModuleConflictService, useValue: mockModuleConflictService },
+        { provide: SmartReportService,    useValue: jasmine.createSpyObj('SmartReportService', ['launchSmartReport']) },
         { provide: CoreService,           useValue: mockCoreService   },
       ],
     });
@@ -502,6 +512,79 @@ describe('MenuService', () => {
       ]);
       expect(service.checkFooterTabsItem(selectedItem)).toBeTrue();
     });
+
+    it('should return false when FD listing pill exists and is activated', () => {
+      const selectedItem = { FunctionCode: MidasFunctions.FD };
+      const mockRouter = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+      mockOpenitemsService.selectItem = jasmine.createSpy('selectItem');
+      mockOpenitemsService.getItemList.and.returnValue([
+        { id: 123, componentKey: 'FD|', route: '/focus-definition', isHidden: false },
+      ]);
+
+      const result = service.checkFooterTabsItem(selectedItem);
+
+      expect(result).toBeFalse();
+      expect(mockOpenitemsService.selectItem).toHaveBeenCalledWith(123);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/focus-definition']);
+    });
+
+    it('should return true when FD function code but no listing pill exists (only editor pills)', () => {
+      const selectedItem = { FunctionCode: MidasFunctions.FD };
+      mockOpenitemsService.getItemList.and.returnValue([
+        { componentKey: 'FD|0|0|123|0', isHidden: false }, // editor pill
+      ]);
+
+      const result = service.checkFooterTabsItem(selectedItem);
+
+      expect(result).toBeTrue();
+    });
+
+    it('should return true when FD listing pill exists but is hidden', () => {
+      const selectedItem = { FunctionCode: MidasFunctions.FD };
+      mockOpenitemsService.getItemList.and.returnValue([
+        { componentKey: 'FD|', isHidden: true },
+      ]);
+
+      const result = service.checkFooterTabsItem(selectedItem);
+
+      expect(result).toBeTrue();
+    });
+
+    it('should return true when FD function code and getItemList returns null', () => {
+      const selectedItem = { FunctionCode: MidasFunctions.FD };
+      mockOpenitemsService.getItemList.and.returnValue(null);
+
+      const result = service.checkFooterTabsItem(selectedItem);
+
+      expect(result).toBeTrue();
+    });
+
+    // Medical Records Definition (engg-task 11.12) — shares the listing-pill shape with FD/ESD.
+    it('should return false when MRS listing pill exists and is activated', () => {
+      const selectedItem = { FunctionCode: MidasFunctions.MRS };
+      const mockRouter = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+      mockOpenitemsService.selectItem = jasmine.createSpy('selectItem');
+      mockOpenitemsService.getItemList.and.returnValue([
+        { id: 456, componentKey: 'MRS|', route: '/formdefinition/mrs', isHidden: false },
+      ]);
+
+      const result = service.checkFooterTabsItem(selectedItem);
+
+      expect(result).toBeFalse();
+      expect(mockOpenitemsService.selectItem).toHaveBeenCalledWith(456);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/formdefinition/mrs']);
+    });
+
+    it('should return true when MRS function code but no listing pill exists (only editor pills)', () => {
+      const selectedItem = { FunctionCode: MidasFunctions.MRS };
+      mockOpenitemsService.getItemList.and.returnValue([
+        { componentKey: 'MRS|0|0|789|0', isHidden: false },
+      ]);
+
+      const result = service.checkFooterTabsItem(selectedItem);
+
+      expect(result).toBeTrue();
+    });
   });
 
   // ─── buildMenuItem (private — tested directly) ────────────────────────────
@@ -570,6 +653,115 @@ describe('MenuService', () => {
       const fn = makeCMFunction({ ClickAction: 'openPatientLookup', SubMenus: undefined });
       const item = service['buildMenuItem'](fn, true);
       expect(item.badge).toBe('openPatientLookup');
+    });
+
+    it('should call defaultSubMenuAction when no ClickAction and isIPadScreen is false', () => {
+      const fn = makeCMFunction({ ClickAction: undefined, SubMenus: undefined });
+      const item = service['buildMenuItem'](fn, false, false);
+      const mockEvent = {
+        originalEvent: {
+          currentTarget: document.createElement('div'),
+          preventDefault: jasmine.createSpy('preventDefault'),
+          stopPropagation: jasmine.createSpy('stopPropagation'),
+        },
+      };
+      // Wrap in a li element as closest('li') is called
+      const li = document.createElement('li');
+      li.appendChild(mockEvent.originalEvent.currentTarget);
+
+      expect(item.command).toBeDefined();
+      item.command(mockEvent as any);
+      expect(mockEvent.originalEvent.preventDefault).toHaveBeenCalled();
+      expect(mockEvent.originalEvent.stopPropagation).toHaveBeenCalled();
+    });
+  });
+
+  // ─── defaultSubMenuAction (private) ────────────────────────────────────────
+
+  describe('defaultSubMenuAction (private)', () => {
+    it('should do nothing when event is null', () => {
+      expect(() => service['defaultSubMenuAction'](null)).not.toThrow();
+    });
+
+    it('should do nothing when event is undefined', () => {
+      expect(() => service['defaultSubMenuAction'](undefined)).not.toThrow();
+    });
+
+    it('should call preventDefault and stopPropagation on event.originalEvent when it exists', (done) => {
+      const preventSpy = jasmine.createSpy('preventDefault');
+      const stopSpy = jasmine.createSpy('stopPropagation');
+      const currentTarget = document.createElement('div');
+      const li = document.createElement('li');
+      li.appendChild(currentTarget);
+
+      const event = {
+        originalEvent: {
+          currentTarget,
+          preventDefault: preventSpy,
+          stopPropagation: stopSpy,
+        },
+      };
+
+      service['defaultSubMenuAction'](event);
+
+      expect(preventSpy).toHaveBeenCalled();
+      expect(stopSpy).toHaveBeenCalled();
+      // setTimeout is async, verify classList logic after delay
+      setTimeout(() => {
+        expect(li.classList.contains('p-menuitem-active')).toBeTrue();
+        done();
+      }, 10);
+    });
+
+    // The `else` arm calls preventDefault/stopPropagation on the event itself, but the line right
+    // after the if/else unconditionally reads `event.originalEvent.currentTarget` — so a PrimeNG-less
+    // event gets both handlers invoked and then throws before the p-menuitem-active class is applied.
+    // Pinned as-is: the two spies must still have run, and the throw is the current contract.
+    it('calls preventDefault and stopPropagation on the raw event, then throws on the missing originalEvent', (done) => {
+      const preventSpy = jasmine.createSpy('preventDefault');
+      const stopSpy = jasmine.createSpy('stopPropagation');
+      const currentTarget = document.createElement('div');
+      const li = document.createElement('li');
+      li.appendChild(currentTarget);
+
+      const event = {
+        currentTarget,
+        preventDefault: preventSpy,
+        stopPropagation: stopSpy,
+      };
+
+      expect(() => service['defaultSubMenuAction'](event)).toThrow();
+
+      expect(preventSpy).toHaveBeenCalled();
+      expect(stopSpy).toHaveBeenCalled();
+      // It threw before scheduling the setTimeout, so nothing can touch classList.
+      setTimeout(() => {
+        expect(li.classList.contains('p-menuitem-active')).toBeFalse();
+        done();
+      }, 10);
+    });
+
+    it('should NOT add p-menuitem-active class when it already exists', (done) => {
+      const currentTarget = document.createElement('div');
+      const li = document.createElement('li');
+      li.classList.add('p-menuitem-active');
+      li.appendChild(currentTarget);
+
+      const event = {
+        originalEvent: {
+          currentTarget,
+          preventDefault: jasmine.createSpy('preventDefault'),
+          stopPropagation: jasmine.createSpy('stopPropagation'),
+        },
+      };
+
+      const classListSpy = spyOn(li.classList, 'add');
+      service['defaultSubMenuAction'](event);
+
+      setTimeout(() => {
+        expect(classListSpy).not.toHaveBeenCalled();
+        done();
+      }, 10);
     });
   });
 
@@ -656,47 +848,55 @@ describe('MenuService', () => {
     });
   });
 
-  // ─── openRemoteDataEntryParameterLookup ───────────────────────────────────
+  // ─── openEmployeeLookup ──────────────────────────────────────────────────
 
-  describe('openRemoteDataEntryParameterLookup', () => {
+  describe('openEmployeeLookup', () => {
     beforeEach(() => {
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
     });
 
+    it('should call modalService.show with EmployeeLookupComponent', () => {
+      const fn = makeCMFunction({ FunctionCode: 'WCOMP' });
+      service.openEmployeeLookup(fn, null);
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
     it('should call originalEvent.preventDefault() when event.originalEvent exists', () => {
-      const preventSpy = jasmine.createSpy('preventDefault');
-      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { originalEvent: { preventDefault: preventSpy } });
-      expect(preventSpy).toHaveBeenCalled();
+      const preventDefaultSpy = jasmine.createSpy('preventDefault');
+      const fn = makeCMFunction();
+      service.openEmployeeLookup(fn, { originalEvent: { preventDefault: preventDefaultSpy } });
+      expect(preventDefaultSpy).toHaveBeenCalled();
+      expect(mockModalService.show).toHaveBeenCalled();
     });
 
-    it('should call event.preventDefault() when event has no originalEvent', () => {
-      const preventSpy = jasmine.createSpy('preventDefault');
-      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { preventDefault: preventSpy });
-      expect(preventSpy).toHaveBeenCalled();
+    it('should call event.preventDefault() when event exists but has no originalEvent', () => {
+      const preventDefaultSpy = jasmine.createSpy('preventDefault');
+      const fn = makeCMFunction();
+      service.openEmployeeLookup(fn, { preventDefault: preventDefaultSpy });
+      expect(preventDefaultSpy).toHaveBeenCalled();
+      expect(mockModalService.show).toHaveBeenCalled();
     });
 
-    it('should call modalService.show', () => {
-      service.openRemoteDataEntryParameterLookup(makeCMFunction(), { originalEvent: { preventDefault: () => {} } });
+    it('should not throw when event is null', () => {
+      const fn = makeCMFunction();
+      expect(() => service.openEmployeeLookup(fn, null)).not.toThrow();
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should not throw when event is undefined', () => {
+      const fn = makeCMFunction();
+      expect(() => service.openEmployeeLookup(fn, undefined)).not.toThrow();
       expect(mockModalService.show).toHaveBeenCalled();
     });
   });
 
-  // ─── openUserFieldDefinitionLookup ────────────────────────────────────────
+  // ─── openSmartReport ──────────────────────────────────────────────────────
 
-  describe('openUserFieldDefinitionLookup', () => {
-    type UICMFunction = FunctionListItem & CMFunction;
-
-    it('should call modalService.show', () => {
-      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-      const args = { FunctionCode: 'ESD', DisplayName: 'UFD', ClickAction: '', LookupOptions: {} } as unknown as UICMFunction;
-      service.openUserFieldDefinitionLookup(args);
-      expect(mockModalService.show).toHaveBeenCalled();
-    });
-
-    it('should return false', () => {
-      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-      const args = { FunctionCode: 'ESD', DisplayName: 'UFD', ClickAction: '', LookupOptions: {} } as unknown as UICMFunction;
-      expect(service.openUserFieldDefinitionLookup(args)).toBeFalse();
+  describe('openSmartReport', () => {
+    it('should call smartReportService.launchSmartReport', () => {
+      const smartReportService = TestBed.inject(SmartReportService) as jasmine.SpyObj<SmartReportService>;
+      service.openSmartReport();
+      expect(smartReportService.launchSmartReport).toHaveBeenCalled();
     });
   });
 
@@ -743,6 +943,28 @@ describe('MenuService', () => {
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'GRPT', AlternateFunctionCodes: ['RSPRE'] }));
       expect(navigateSpy).toHaveBeenCalledWith('GRPT', 0, 0, 0, '', null, null, null, 0);
+    });
+
+    it('should show lock modal and NOT navigate when Role Maintenance is blocked', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockModuleConflictService.isRoleMaintenanceBlocked.and.returnValue(true);
+      mockModuleConflictService.getBlockingModuleName.and.returnValue('User Definition');
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: MidasFunctions.ROLEMT }));
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('should navigate normally for Role Maintenance when NOT blocked', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockModuleConflictService.isRoleMaintenanceBlocked.and.returnValue(false);
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: MidasFunctions.ROLEMT }));
+      expect(navigateSpy).toHaveBeenCalled();
+    });
+
+    it('should NOT check blocking for non-ROLEMT functions', () => {
+      spyOn(Navigation.prototype, 'navigate');
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'DC' }));
+      expect(mockModuleConflictService.isRoleMaintenanceBlocked).not.toHaveBeenCalled();
     });
   });
 

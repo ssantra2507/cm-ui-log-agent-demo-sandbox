@@ -1,0 +1,82 @@
+@use 'src/cm-app/variables' as *;
+
+/**
+ * DevExtreme DataGrid scrollbars, matched to the rule builder's — shared by the Rules and Fields tab grids.
+ * Include it inside the grid's own scope (`:host ::ng-deep .rules-tab__grid`, `.fields-tab-v2__grid`).
+ *
+ * The rule builder scrolls natively, so it gets the app-wide `::-webkit-scrollbar` styling
+ * (`src/cm-app/styles.scss`); DevExtreme draws its own simulated scrollbar, which those pseudo-elements never
+ * reach. Same metrics here: a 10px bar on a white track, a `$greyback` thumb with a 1px `$mediumgrey` border
+ * and 0.438rem radius, `#cccccc` on hover/drag — and no DevExtreme hover-grow (8px -> 15px; its active class
+ * lingers after a drag, so the thumb would also jump sideways mid-drag). Visibility stays DevExtreme's default
+ * (`showScrollbar: onHover`): the thumb only shows while the grid is hovered or scrolled.
+ *
+ * Only *colours* toggle with that state; the thumb's shape (radius, border width) is unconditional, so it
+ * stays rounded through DevExtreme's fade-out instead of snapping square for the length of the fade. Showing
+ * is instant, like the native bar (DevExtreme would fade the colour in over 0.15s); hiding keeps DevExtreme's
+ * delayed fade (0.5s after 1s). CSS uses the *destination* state's `transition`, which is why `none` sits on
+ * the visible rules and the fade on the `.dx-state-invisible` ones.
+ *
+ * Every selector starts at `.dx-datagrid` so it out-specifies DevExtreme's own rules (`dx.light.css`, up to
+ * five classes deep) under either encapsulation — the Fields tab is `ViewEncapsulation.None`, so its scope
+ * class adds no attribute selector — rather than tying with them and depending on stylesheet order.
+ */
+@mixin dx-grid-scrollbar {
+  // White track only while the thumb is showing; while it's hidden (`.dx-state-invisible`) the bar stays
+  // transparent, as DevExtreme draws it.
+  .dx-datagrid .dx-scrollable-scrollbar {
+    transition: background-color 0.5s linear 1s;
+  }
+
+  .dx-datagrid .dx-scrollable-scrollbar:has(> .dx-scrollable-scroll:not(.dx-state-invisible)) {
+    background-color: #ffffff;
+    transition: none;
+  }
+
+  .dx-datagrid .dx-scrollable-scrollbar.dx-scrollbar-vertical {
+    &,
+    &.dx-scrollbar-hoverable.dx-state-hover,
+    &.dx-scrollbar-hoverable.dx-scrollable-scrollbar-active,
+    .dx-scrollable-scroll,
+    &.dx-scrollbar-hoverable.dx-state-hover .dx-scrollable-scroll,
+    &.dx-scrollbar-hoverable.dx-scrollable-scrollbar-active .dx-scrollable-scroll {
+      width: 0.625rem;
+    }
+  }
+
+  .dx-datagrid .dx-scrollable-scrollbar.dx-scrollbar-horizontal {
+    &,
+    &.dx-scrollbar-hoverable.dx-state-hover,
+    &.dx-scrollbar-hoverable.dx-scrollable-scrollbar-active,
+    .dx-scrollable-scroll,
+    &.dx-scrollbar-hoverable.dx-state-hover .dx-scrollable-scroll,
+    &.dx-scrollbar-hoverable.dx-scrollable-scrollbar-active .dx-scrollable-scroll {
+      height: 0.625rem;
+    }
+  }
+
+  .dx-datagrid .dx-scrollable-scrollbar .dx-scrollable-scroll {
+    padding: 0;
+  }
+
+  .dx-datagrid .dx-scrollable-scrollbar .dx-scrollable-scroll .dx-scrollable-scroll-content {
+    box-sizing: border-box;
+    border-radius: 0.438rem;
+    border: 0.063rem solid $mediumgrey;
+    background-color: $greyback;
+    transition: none;
+  }
+
+  .dx-datagrid .dx-scrollable-scrollbar .dx-scrollable-scroll.dx-state-invisible .dx-scrollable-scroll-content {
+    border-color: transparent;
+    background-color: transparent;
+    transition:
+      background-color 0.5s linear 1s,
+      border-color 0.5s linear 1s;
+  }
+
+  .dx-datagrid .dx-scrollable-scrollbar .dx-scrollable-scroll:not(.dx-state-invisible):hover .dx-scrollable-scroll-content,
+  .dx-datagrid .dx-scrollable-scrollbar-active .dx-scrollable-scroll:not(.dx-state-invisible) .dx-scrollable-scroll-content {
+    background-color: #cccccc;
+  }
+}

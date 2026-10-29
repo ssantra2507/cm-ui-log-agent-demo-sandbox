@@ -11,6 +11,7 @@
         id="cm_dataEntryPrompt"
         [showCounter]="true"
         (input)="onChange()"
+        [attr.data-testid]="testIds.dataEntryPrompt"
       ></cm-comment>
     </div>
   </div>
@@ -53,6 +54,7 @@
             [cmclass]="definitionGridData?.get('PromptID')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            [attr.data-testid]="testIds.promptId"
           ></cm-text>
         </div>
         <div class="col-sm-4 d-flex align-self-end pb-0">
@@ -66,6 +68,7 @@
                 ng-false-value="false"
                 formControlName="PromptIsBlank"
                 (change)="promptDisabled($event?.target?.checked)"
+                [attr.data-testid]="testIds.promptIsBlank"
               />
               <label class="checkboxlabel p-0" for="chkPromptEnabled">No prompt</label>
             </div>

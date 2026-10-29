@@ -1,4 +1,5 @@
-<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<!-- Named, not the default `primary` spinner — see `FORM_DEFINITION_SPINNER`. -->
+<ngx-spinner [name]="spinnerName" [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
 <form
   [formGroup]="theForm"
@@ -19,10 +20,6 @@
         'content-wrapper-sidebar-open-form-definition': authenticationService.getSideBarState()
       }"
     >
-      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 pt-3 pb-3 pl-0">
-        <cm-app-bread-crumb [breadCrumbData]="breadCrumbValues"></cm-app-bread-crumb>
-      </div>
-
       <div class="d-flex flex-column main-content-body-height col-lg-12 col-md-12 col-sm-12 col-xs-12 pl-0">
         <div class="flex-grow-1 d-flex flex-column h-100">
           <!-- main form pane -->
@@ -35,235 +32,284 @@
           >
             <div
               #headerheight
-              class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area p-3 border-radius-4 border"
+              class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area p-3 border-radius-4 border study-header-card"
             >
-              @if (!formDefinitionService?.enableEditInfo) {
-              <div id="readBInfo">
-                <div class="col-lg-14 p-relative row">
-                  <div class="col-9 row flex-grow">
-                    <div class="d-flex flex-column">
-                      <div class="d-flex flex-row">
-                        <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-1 pt-2">
-                          {{ name }}
-                        </div>
-                        @if (functionCode !== 'ESD') {
-                        <div class="col-auto secondary-content pt-2 pr-2 pb-2 pl-2">|</div>
-                        } @if (functionCode !== 'ESD') {
-                        <div class="col-auto secondary-content pt-2 pr-0 pb-2 pl-0 ps-0 pe-0">
-                          {{ deftype }}
-                        </div>
-                        }
-                      </div>
-                      <div class="col-auto">
-                        <div class="row row-cols-4">
-                          @if (draft) {
-                          <div class="col-auto draftcheckbox mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
-                            Draft
-                          </div>
-                          } @if (authentication && functionCode !== 'ESD') {
-                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
-                            Authentication
-                          </div>
-                          } @if (displayDeactivatedItems) {
-                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
-                            Display deactivated items
-                          </div>
-                          } @if (preview) {
-                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
-                            Disable rules in preview
-                          </div>
-                          }
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="col-3 row-cols-2 gx-4 px-2 mt-2 d-flex align-items-center justify-content-end">
-                    <div class="enableEditBInfo px-4 p-pe-4 col-auto">
-                      <sympl-secondary-button
-                        id="editbasiclnk"
-                        (click)="enableEditBInfo()"
-                        [disabled]="isInquiryMode ? true : false"
-                        size="sm"
-                        type="button"
-                        text="Edit"
-                        icon="si-edit"
-                      >
-                      </sympl-secondary-button>
-                    </div>
-                    <div class="quick-action-menu px-2 col-auto">
-                      <sympl-quick-menu
-                        [items]="headerContextMenu"
-                        directional-hint="bottom-end"
-                        (selected)="onHeaderMenu($event)"
-                        [disabled]="isInquiryMode ? true : false"
-                        (menuOpen)="setHeaderItems()"
-                      >
-                      </sympl-quick-menu>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              } @if (formDefinitionService?.enableEditInfo) {
-              <div class="form-def-view-Panel p-relative border-0" id="editBInfo">
-                <div class="col-12">
-                  <div class="row pb-3">
-                    <div class="col-6 pr-0 position-relative">
-                      <label class="pb-1 ControlLabel required">{{ constantRDE.Name }}</label>
-                      <cm-text
-                        [placeholder]="'Form name here'"
-                        name="name"
-                        id="formname"
-                        ngDefaultControl
-                        formControlName="name"
-                        [ngClass]="{
-                          form_type_border:
-                            (!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName
-                        }"
-                        [disabled]="isEsd"
-                        [readonly]="isEsd"
-                        (focusout)="ValidateFormName($event)"
-                        (input)="onFormNameChange($event)"
-                        [maxlength]="maxcount"
-                        [showMaxLengthError]="false"
-                        [setTooltip]="false"
-                        [hasError]="theForm?.controls?.name?.errors"
-                      ></cm-text>
-                      @if ((!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName) {
-                      <span class="text-invalid position-absolute">
-                        {{ validationError(theForm?.get('name')) }}
-                        {{ DuplicateErrorMessage }}
-                      </span>
-                      }
-                    </div>
-                    <div class="col-4 pl-3">
-                      @if (functionCode !== 'ESD') {
-                      <label class="pb-1 ControlLabel required">Type</label>
-                      }
-                      <div class="drop-down-align">
-                        @if (functionCode !== 'ESD') {
-                        <p-dropdown
-                          #formType
-                          id="formType"
-                          [ngClass]="{
-                            formtypeclass: isEdit,
-                            readonly: isEdit,
-                            form_type_border:
-                              !theForm?.controls?.focusDefnType?.valid && functionCode !== 'ESD' && deftype === null
-                          }"
-                          appendTo="body"
-                          class="p-0 form-control formType border-rounded"
-                          name="focusDefnType"
-                          optionValue="type"
-                          optionLabel="type"
-                          [options]="fdList"
-                          [placeholder]="this.deftype ? this.deftype : 'Select type'"
-                          optionLabel="type"
-                          formControlName="focusDefnType"
-                          [readonly]="isEdit"
-                          (click)="getFocusDefinitionType()"
-                          (onChange)="updatefocusDefn($event)"
-                          panelStyleClass="tabFieldsDropDown"
-                        ></p-dropdown>
-                        }
-                      </div>
-                      @if (functionCode !== 'ESD' && deftype === null) {
-                      <span class="text-invalid position-absolute">
-                        {{ validationError(theForm?.get('focusDefnType')) }}
-                      </span>
-                      }
-                    </div>
-                    <div class="col-2 pr-2">
-                      <div class="mt-0 quick-action-menu d-flex justify-content-end pr-2">
-                        <sympl-quick-menu
-                          [items]="headerContextMenu"
-                          directional-hint="bottom-end"
-                          (selected)="onHeaderMenu($event)"
-                          [disabled]="isInquiryMode ? true : false"
-                          (menuOpen)="setHeaderItems()"
-                        >
-                        </sympl-quick-menu>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="row d-flex align-items-center">
-                    <div class="col mt-1 pb-1">
-                      <label class="ControlLabel">Options</label>
-                    </div>
-                  </div>
-                  <div class="row d-flex align-items-center p-relative col-gap">
-                    <div class="checkbox-layout pr-0 col-auto d-flex justify-content-center">
-                      <input
-                        class="form-check-input checkbox"
-                        type="checkbox"
-                        name="chkDraft"
-                        id="chkDraft"
-                        value="draft"
-                        formControlName="draft"
-                      />
-                      <label class="checkbox-label-style" for="chkDraft">Draft</label>
-                    </div>
-                    @if (functionCode !== 'ESD') {
-                    <div class="check-layout col-auto d-flex justify-content-center">
-                      <input
-                        class="form-check-input checkbox"
-                        type="checkbox"
-                        name="chkAuthentication"
-                        id="chkAuthentication"
-                        [value]="authentication"
-                        formControlName="authentication"
-                      />
-                      <label class="checkbox-label-style" for="chkAuthentication">Authentication</label>
-                    </div>
+              <!--
+                Read-only header + tools bar. The old inline `Edit`/`Apply` panel is gone: name and
+                type are edited in the `Focus study details` modal, and the four display options
+                moved into the `Settings` popover. `formDefinitionService.enableEditInfo` therefore
+                stays false for the lifetime of this screen — it is still read by the tabs' height
+                classes and by the session snapshot, so it has not been removed.
+              -->
+              <div id="readBInfo" class="study-header d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center flex-wrap study-header-identity">
+                  <!--
+                    The name and its trailing `|` are their own group: the design (`18440:24097`)
+                    spaces the name from the pipe by 12px, more tightly than the 16px it puts between
+                    the pipe and the badges and between the badges themselves. One flat gap on the row
+                    cannot express both distances.
+
+                    The stored name is shown verbatim, trailing `@` included: the marker is part of
+                    the name the user typed and is not hidden from the header.
+                  -->
+                  <span class="d-flex align-items-center study-header-name">
+                    <span class="definition-name">{{ theForm?.getRawValue()?.name }}</span>
+                    @if (hasIdentityTags) {
+                    <span class="identity-divider" aria-hidden="true">|</span>
                     }
-                    <div class="check-layout col-auto d-flex justify-content-center">
-                      <input
-                        class="form-check-input checkbox"
-                        type="checkbox"
-                        name="chkDisplayDeactivatedItems"
-                        id="chkDisplayDeactivatedItems"
-                        [value]="displayDeactivatedItems"
-                        formControlName="displayDeactivatedItems"
-                      />
-                      <label class="checkbox-label-style" for="chkDisplayDeactivatedItems"
-                        >Display deactivated items</label
-                      >
-                    </div>
-                    <div class="check-layout col-auto d-flex justify-content-center">
-                      <input
-                        class="form-check-input checkbox"
-                        type="checkbox"
-                        name="chkPreview"
-                        id="chkPreview"
-                        [value]="preview"
-                        formControlName="preview"
-                      />
-                      <label class="checkbox-label-style" for="chkPreview">Disable rules in preview</label>
-                    </div>
-                    <div class="col border-0">
-                      <div class="d-flex justify-content-end applybtn pr-0 mt-0">
-                        <sympl-secondary-button
-                          id="applychangebasiclnk"
-                          (click)="applyChange()"
-                          text="Apply"
-                          icon="si-check-circle"
-                          [disabled]="
-                            (!(functionCode === 'ESD' || functionCode === 'ESDI') &&
-                              (isDuplicateName || !theForm?.controls?.name?.valid)) ||
-                            !theForm?.controls?.focusDefnType?.valid
-                          "
+                  </span>
+                  <!--
+                    The type badge is the same teal badge as `Authentication` in the design, so it
+                    reuses `.option` rather than carrying a style of its own.
+                  -->
+                  <!-- No type badge for Medical Records Definition: every MRS definition is Encounter. -->
+                  @if (functionCode !== 'ESD' && !isMrs && deftype) {
+                  <span class="option">{{ deftype }}</span>
+                  }
+                  <!--
+                    No status chip here. The design's identity row carries only the type and the
+                    display-option tags; status lives in the `Settings` popover, whose `Status options`
+                    section states it as the action it offers (`Activate study` / `Deactivate study`).
+                  -->
+                  @if (draft) {
+                  <span class="draftcheckbox">Draft</span>
+                  } @else if (isEsd) {
+                  <!-- User Fields status badge (D-6): Draft until activated and saved, then Active. -->
+                  <span class="option">Active</span>
+                  } @if (authentication && functionCode !== 'ESD') {
+                  <span class="option">Authentication</span>
+                  } @if (isMrs ? showInactiveItems : displayDeactivatedItems) {
+                  <span class="option">Display inactive items</span>
+                  } @if (preview) {
+                  <span class="option">Display rules in preview</span>
+                  }
+                </div>
+
+                <div class="d-flex align-items-center study-header-tools">
+                  <!--
+                    `Focus study details` and `Help` are the dark pair in the design (`text-strong`);
+                    `Settings` and `Preview` keep the default tertiary teal. `.tools-strong` is what
+                    makes that distinction.
+                  -->
+                  <!--
+                    No Details tool for User Fields: the name is the extended screen's (read-only, legacy
+                    `UserFormDefinition.vb:9109`) and there is no type, so there is nothing to edit.
+                  -->
+                  @if (!isEsd) {
+                  <sympl-tertiary-button
+                    id="studydetailslnk"
+                    icon="si-edit-2"
+                    [text]="detailsToolLabel"
+                    class="mirror-sympl-tools-menu tools-strong"
+                    [attr.aria-label]="detailsToolLabel"
+                    [disabled]="isInquiryMode ? true : false"
+                    (click)="openStudyDetails()"
+                    [attr.data-testid]="testIds.studydetailslnkBtn"
+                  >
+                  </sympl-tertiary-button>
+                  <span class="tools-divider" aria-hidden="true">|</span>
+                  }
+                  <sympl-tertiary-button
+                    id="studyhelplnk"
+                    icon="si-help-circle"
+                    text="Help"
+                    class="mirror-sympl-tools-menu tools-strong"
+                    aria-label="Open Help Document"
+                    (click)="loadHelpDocument()"
+                    [attr.data-testid]="testIds.helpBtn"
+                  >
+                  </sympl-tertiary-button>
+                  <!--
+                    The second and last divider. The design carries exactly two — after
+                    `Study details` and after `Help` — and `Settings` and `Preview` read as one group
+                    after it, so they are not separated from each other.
+                  -->
+                  <span class="tools-divider" aria-hidden="true">|</span>
+                  <!--
+                    Settings popover: `sympl-overlay-panel`, not `sympl-quick-menu`. A quick/contextual
+                    menu takes a flat `{text, icon, key}` list and cannot host a section heading, a
+                    checkbox or a toggle. The precedent is the Scheduled Reports calendar filter
+                    (`cm-reporting/scheduled-report-tab/report-calendar`), which shows/hides the panel
+                    the same way through a `@ViewChild`.
+                  -->
+                  <div class="settings-anchor">
+                    <sympl-tertiary-button
+                      #settingsBtn
+                      id="studysettingslnk"
+                      icon="si-settings"
+                      text="Settings"
+                      class="mirror-sympl-tools-menu"
+                      aria-label="Display options"
+                      (click)="toggleSettingsPopup()"
+                      [attr.data-testid]="testIds.settingsBtn"
+                    >
+                    </sympl-tertiary-button>
+                    <!-- `settings-overlay` is styled in this component's sheet — see the note there. -->
+                    <sympl-overlay-panel #settingsOverlay class="settings-overlay" direction="bottom" [attr.data-testid]="testIds.settingsOverlay">
+                      <div class="settings-panel-content">
+                        <!--
+                          Two sections, per the design: `Display Options` (toggles) then
+                          `Status options` (actions). Every display option is a toggle with the
+                          control on the *left* and the label on the right — checkboxes and a
+                          label-left/control-right row were the previous pass's guess.
+
+                          `Draft` has no row in the design node, which shows only the three below.
+                          It is kept because it is the only way to set the flag the header's `Draft`
+                          tag reports; do not drop it to match the node.
+                        -->
+                        <h4 class="settings-section-title">Display Options</h4>
+                        <!--
+                          `[attr.value]`, not `[value]` — on all four toggles. This is deliberate and
+                          must not be "tidied" back.
+
+                          `SymplBindingDirective` (`@symplr-ux/alloy-ng`, pulled in by this feature
+                          module's `SymplBindingModule`) matches the bare `sympl-toggle` selector and
+                          declares an `@Input() value`, so `[value]` binds to *that directive* and never
+                          reaches the element. The directive forwards to the element in exactly one
+                          place:
+
+                            ngAfterViewInit() { if (this.value) { this.el.nativeElement.value = ... } }
+
+                          — once, and only when the value is truthy. It has no `ngOnChanges`, so every
+                          later change is silently dropped. That is what made `Draft` read as always on:
+                          `draft` initialises to `true`, so the one push happened with `true` and
+                          `loadData`'s `false` never arrived; `authentication` initialises to `false`, so
+                          it was never pushed at all and stayed off even once loaded as `true`.
+
+                          An attribute binding cannot be captured by a directive input, so it goes
+                          straight to `attributeChangedCallback`, which Stencil parses back into the
+                          boolean `value` prop — and Angular rewrites it on every change, which is the
+                          behaviour the template is asking for. The directive still instantiates; its
+                          `value` input just stays `undefined`, making its one push a no-op.
+                        -->
+                        <!--
+                          No Draft toggle for User Fields (U-3): a Draft UF definition is activated
+                          through `Activate` under Status options instead, one-way.
+                        -->
+                        <!-- Medical Records Definition (U9, D-5): no Draft, Authentication or rules-in-preview
+                             toggles — legacy MR has none of them. Display inactive items stays, UI-only (Q3). -->
+                        @if (!isEsd && !isMrs) {
+                        <div class="settings-option">
+                          <sympl-toggle
+                            name="chkDraft"
+                            class="settings-toggle"
+                            read-only="false"
+                            [disabled]="isInquiryMode ? true : false"
+                            [attr.value]="draft"
+                            (symplvalue)="onSettingToggle('draft', $event)"
+                            [attr.data-testid]="testIds.chkDraft"
+                          ></sympl-toggle>
+                          <span class="settings-option-name">Draft</span>
+                        </div>
+                        }
+                        @if (functionCode !== 'ESD' && !isMrs) {
+                        <div class="settings-option">
+                          <sympl-toggle
+                            name="chkAuthentication"
+                            class="settings-toggle"
+                            read-only="false"
+                            [disabled]="isInquiryMode ? true : false"
+                            [attr.value]="authentication"
+                            (symplvalue)="onSettingToggle('authentication', $event)"
+                            [attr.data-testid]="testIds.chkAuthentication"
+                          ></sympl-toggle>
+                          <span class="settings-option-name">Required authentication</span>
+                        </div>
+                        }
+                        <div class="settings-option">
+                          <sympl-toggle
+                            name="chkDisplayDeactivatedItems"
+                            class="settings-toggle"
+                            read-only="false"
+                            [disabled]="isInquiryMode && !isMrs ? true : false"
+                            [attr.value]="isMrs ? showInactiveItems : displayDeactivatedItems"
+                            (symplvalue)="onSettingToggle('displayDeactivatedItems', $event)"
+                            [attr.data-testid]="testIds.chkDisplayDeactivatedItems"
+                          ></sympl-toggle>
+                          <span class="settings-option-name">Display inactive items</span>
+                        </div>
+                        <!--
+                          No `[disabled]` on this one: `preview` is never persisted and never dirties
+                          the form, so it stays live in inquiry mode - a read-only definition can still
+                          be previewed with or without its rules.
+                        -->
+                        @if (!isMrs) {
+                        <div class="settings-option">
+                          <sympl-toggle
+                            name="chkPreview"
+                            class="settings-toggle"
+                            read-only="false"
+                            [attr.value]="preview"
+                            (symplvalue)="onSettingToggle('preview', $event)"
+                            [attr.data-testid]="testIds.chkPreview"
+                          ></sympl-toggle>
+                          <!--
+                            `Display rules in preview`, per Figma `17639:116684`. The control is still
+                            the `preview` flag and its behaviour is untouched — only the wording
+                            changed, from the pre-design `Disable rules in preview`.
+                          -->
+                          <span class="settings-option-name">Display rules in preview</span>
+                        </div>
+                        }
+                        <!--
+                          `Status options`. These two moved off the tools bar: the design puts
+                          `Activate study` and `Delete` here, which is also why the identity row no
+                          longer carries an Active/Deactivated chip — this section *is* the status.
+                          Both are plain buttons, not toggles: they act immediately.
+                        -->
+                        @if (canToggleActivation || canDelete) {
+                        <h4 class="settings-section-title settings-section-title-divided">Status options</h4>
+                        }
+                        @if (canToggleActivation) {
+                        <button
                           type="button"
+                          id="studyactivationlnk"
+                          class="settings-action"
+                          [attr.aria-label]="activationLabel"
+                          [disabled]="isInquiryMode"
+                          (click)="onActivationFromSettings()"
+                          [attr.data-testid]="testIds.studyactivationlnkBtn"
                         >
-                        </sympl-secondary-button>
+                          <i class="si si-power" aria-hidden="true"></i>
+                          <span class="settings-option-name">{{ activationLabel }}</span>
+                        </button>
+                        }
+                        @if (canDelete) {
+                        <button
+                          type="button"
+                          id="studydeletelnk"
+                          class="settings-action"
+                          aria-label="Delete form"
+                          [disabled]="isInquiryMode"
+                          (click)="onDeleteFromSettings()"
+                          [attr.data-testid]="testIds.deleteFormBtn"
+                        >
+                          <i class="si si-trash-2" aria-hidden="true"></i>
+                          <span class="settings-option-name">Delete</span>
+                        </button>
+                        }
                       </div>
-                    </div>
+                    </sympl-overlay-panel>
                   </div>
+                  <!-- No Preview for Medical Records Definition (U8). -->
+                  @if (!isMrs) {
+                  <sympl-tertiary-button
+                    id="studypreviewlnk"
+                    icon="si-eye"
+                    text="Preview"
+                    class="mirror-sympl-tools-menu"
+                    aria-label="Preview form"
+                    (click)="onPreview()"
+                    [attr.data-testid]="testIds.previewBtn"
+                  >
+                  </sympl-tertiary-button>
+                  }
                 </div>
               </div>
-              }
             </div>
           </div>
           <div
-            class="mt-3 container-fluid ipad-form-definition-container-padding form-background patient-relations-form"
+            class="mt-3 container-fluid ipad-form-definition-container-padding form-background patient-relations-form tab-region"
             [ngClass]="{
               'content-wrapper-sidebar-open-form-definition': authenticationService.getSideBarState()
             }"
@@ -275,27 +321,35 @@
               <div
                 #tabpanel
                 id="form-def-tabpanel"
-                class="bg-white form-area br-1 px-0 p-relative"
+                class="bg-white form-area px-0 p-relative"
                 [ngClass]="{
-                  'd-none': screenMode !== 'default' && screenMode !== 'expandFeild' && screenMode !== 'iPadDefault',
-                  'col-lg-12 expanded width-95': screenMode === 'expandFeild' && !isTabDevice,
-                  'col-lg-6 col-md-12 col-sm-12': screenMode === 'default',
-                  'col-lg-12 col-md-12 col-sm-12': screenMode === 'iPadDefault'
+                  'd-none': !(usesFocusShell || usesPreviewModal) && screenMode !== 'default' && screenMode !== 'expandFeild' && screenMode !== 'iPadDefault',
+                  'col-lg-12 expanded width-95': !(usesFocusShell || usesPreviewModal) && screenMode === 'expandFeild' && !isTabDevice,
+                  'col-lg-6 col-md-12 col-sm-12': !(usesFocusShell || usesPreviewModal) && screenMode === 'default',
+                  'col-lg-12 col-md-12 col-sm-12': (usesFocusShell || usesPreviewModal) || screenMode === 'iPadDefault'
                 }"
               >
                 <div class="sympalloy-icon">
-                  <div class="mt-2">
-                    <sympl-icon-button
+                  <!--
+                    The design puts "Add Row" on the tab strip as an outlined button rather than as one
+                    more entry in the icon rail beside "Database fields"/"Preview", so it reads as the
+                    tab's primary action. It stays the contextual menu's `[target]`; the menu itself
+                    offers top, bottom and below selected (see `getMenuList`).
+                  -->
+                  <div class="add-row-button">
+                    @if (showAddRow) {
+                    <sympl-secondary-button
                       #Addrow1
                       id="Addrow1"
                       icon="si-plus"
-                      text="Add row"
+                      [text]="isRDE ? 'Add formatting' : 'Add Row'"
                       size="sm"
                       type="button"
                       [disabled]="isInquiryMode || CriteriaInvalid || tabvalid ? true : false"
-                      (click)="contextVisible = !contextVisible"
+                      (click)="getMenuList(); contextVisible = !contextVisible"
+                      [attr.data-testid]="testIds.addRowBtn"
                     >
-                    </sympl-icon-button>
+                    </sympl-secondary-button>
                     <sympl-contextual-menu
                       #contextualMenu
                       [ngClass]="{ 'sym-context-menu-istab': isTabDevice }"
@@ -306,60 +360,28 @@
                       (selected)="onbuttonMenuClick($event.detail)"
                       (menuClose)="contextVisible = false"
                       (menuOpen)="getMenuList()"
+                      [attr.data-testid]="testIds.contextualMenu"
                     ></sympl-contextual-menu>
+                    }
                   </div>
-                  <div class="mt-2">
-                    @if (isRDE) {
-                    <sympl-icon-button
+                  <!-- RDE: a labelled button styled as "Add formatting" (user 2026-10-01), not an icon-rail entry. -->
+                  @if (isRDE && showAddRow) {
+                  <div class="add-row-button">
+                    <sympl-secondary-button
                       #DatabaseFileds
                       id="Databasefields"
-                      icon="si-database"
-                      text="Database fields"
+                      icon="si-plus"
+                      text="Add Database fields"
                       size="sm"
                       type="button"
                       [disabled]="isInquiryMode || !theForm?.controls?.focusDefnType?.valid ? true : false"
+                      (click)="openDatabaseFields()"
+                      [attr.data-testid]="testIds.databaseFieldsBtn"
                     >
-                    </sympl-icon-button>
-                    }
+                    </sympl-secondary-button>
                   </div>
-                  @if (!isTabDevice) {
-                  <div
-                    class="mt-2"
-                    (click)="
-                      togglePanel(
-                        isTabDevice
-                          ? screenMode === 'iPadDefault'
-                            ? 'iPadPreview'
-                            : 'iPadDefault'
-                          : screenMode === 'expandFeild'
-                          ? 'default'
-                          : 'expandFeild'
-                      )
-                    "
-                  >
-                    @if (isTabPanelMaximize) {
-                    <sympl-icon-button
-                      icon="si-maximize-2"
-                      text="Expand"
-                      size="sm"
-                      type="button"
-                      disabled="false"
-                      (click)="isTabPanelMaximize = !isTabPanelMaximize"
-                    >
-                    </sympl-icon-button>
-                    } @if (!isTabPanelMaximize) {
-                    <sympl-icon-button
-                      icon="si-minimize-2 "
-                      text="Collapse"
-                      size="sm"
-                      type="button"
-                      disabled="false"
-                      (click)="isTabPanelMaximize = !isTabPanelMaximize"
-                    >
-                    </sympl-icon-button>
-                    }
-                  </div>
-                  } @if (isTabDevice) {
+                  }
+                  @if (isTabDevice && !(usesFocusShell || usesPreviewModal)) {
                   <div class="mt-2">
                     <sympl-icon-button
                       icon="si-eye"
@@ -377,12 +399,13 @@
                             : 'iPadPreview'
                         )
                       "
+                      [attr.data-testid]="testIds.previewBtn2"
                     >
                     </sympl-icon-button>
                   </div>
                   }
                 </div>
-                <div class="Tabwidth mt-2" id="Tab-width-id">
+                <div class="Tabwidth mt-4" id="Tab-width-id">
                   <sympl-tabs
                     has-separator="false"
                     active-index="0"
@@ -390,14 +413,18 @@
                     has-extended-separator="false"
                     #cmAlloyTabs
                     (selectedTabWithInfo)="tabSelect($event)"
+                    [attr.data-testid]="testIds.cmAlloyTabs"
                   >
-                    <sympl-tab [selected]="activeIndex === 'Fields'" name="Fields">
+                    <!-- The tab *key* is always `Fields`; only its label is `Criteria` for MRS (U7) — see `tabKeyForName`. -->
+                    <sympl-tab [selected]="activeIndex === 'Fields'" [name]="fieldsTabLabel" [attr.data-testid]="testIds.fields">
                       @if (isDataLoaded) {
-                      <cm-app-fields-tab
+                      <cm-app-fields-tab-v2
                         [theForm]="theForm"
-                        [displayDeactivatedItems]="displayDeactivatedItems"
+                        [displayDeactivatedItems]="isMrs ? showInactiveItems : displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"
+                        [isDraft]="draft"
                         [screenModeValue]="screenMode"
+                        [storeName]="storeName"
                         [ngClass]="{
                           'edit-info': formDefinitionService?.enableEditInfo,
                           'fieldstab-Esd-small':
@@ -409,63 +436,93 @@
                             !formDefinitionService?.enableEditInfo &&
                             !isEsd
                         }"
-                      ></cm-app-fields-tab>
+                        [attr.data-testid]="testIds.cmAppFieldsTabV2"
+                        [rdeRequiredPreloaded]="rdeRequiredPreloaded"
+                        [rdeFieldIdByLfn]="rdeFieldIdByLfn"
+                        (fieldsLoaded)="onFieldsLoaded()"
+                        (databaseRowsAdded)="onDatabaseRowsAdded($event)"
+                      ></cm-app-fields-tab-v2>
                       }
                     </sympl-tab>
-                    <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules"> Rules </sympl-tab>
-                    @if (isFD) {
-                    <sympl-tab [selected]="activeIndex === 'Qualifying Criteria'" name="Qualifying Criteria">
+                    <!-- No Rules tab for Medical Records Definition (U7). -->
+                    @if (!isMrs) {
+                    <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules" [attr.data-testid]="testIds.rules2">
+                      @if (isDataLoaded) {
+                      <cm-app-rules-tab
+                        #rulesTab
+                        [theForm]="theForm"
+                        [theModel]="rulesTabData"
+                        [fieldsCriteria]="fieldsTabData"
+                        [systemFocus]="systemFocus"
+                        [displayDeactivatedItems]="displayDeactivatedItems"
+                        [isInquiry]="isInquiryMode"
+                        [screenModeValue]="screenMode"
+                        [storeName]="storeName"
+                        [ngClass]="{
+                          'edit-info': formDefinitionService?.enableEditInfo,
+                          'fieldstab-Esd-small':
+                            (draft || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo &&
+                            isEsd,
+                          'fieldstab-header-small':
+                            (draft || authentication || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo &&
+                            !isEsd
+                        }"
+                        [attr.data-testid]="testIds.rulesTab"
+                      ></cm-app-rules-tab>
+                      }
+                    </sympl-tab>
+                    }
+                    @if (isFD || isMrs) {
+                    <sympl-tab [selected]="activeIndex === 'Qualifying Criteria'" name="Qualifying Criteria" [attr.data-testid]="testIds.qualifyingCriteria">
                       <cm-app-qualifying-criteria-tab
                         [theModel]="qualifyingCriteria"
-                        [placeHolder]="placeHolderText.quality"
+                        [placeHolder]="isMrs ? placeHolderText.qualityMedicalRecords : placeHolderText.quality"
                         [theForm]="theForm.get('qualifyingTab')"
-                        class="textarea-comment"
-                        [ngClass]="{
-                          'textarea-comment-small': formDefinitionService?.enableEditInfo,
-                          'textarea-header-small':
-                            (draft || authentication || displayDeactivatedItems || preview) &&
-                            !formDefinitionService?.enableEditInfo
-                        }"
+                        [secure]="isMrs ? secureDescription : false"
+                        [override]="isMrs ? secureOverride : false"
+                        [active]="activeIndex === 'Qualifying Criteria'"
+                        [attr.data-testid]="testIds.cmAppQualifyingCriteriaTab"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     } @if (isRDE) {
-                    <sympl-tab [selected]="activeIndex === 'Description'" name="Description">
+                    <sympl-tab [selected]="activeIndex === 'Description'" name="Description" [attr.data-testid]="testIds.description">
                       <cm-app-qualifying-criteria-tab
                         [theModel]="qualifyingCriteria"
                         [theForm]="theForm.get('qualifyingTab')"
                         [placeHolder]="''"
-                        class="textarea-comment"
-                        [ngClass]="{
-                          'textarea-comment-small': formDefinitionService?.enableEditInfo,
-                          'textarea-header-small':
-                            (draft || authentication || displayDeactivatedItems || preview) &&
-                            !formDefinitionService?.enableEditInfo
-                        }"
+                        [secure]="secureDescription"
+                        [override]="secureOverride"
+                        [active]="activeIndex === 'Description'"
+                        [attr.data-testid]="testIds.cmAppQualifyingCriteriaTab2"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     }
-                    <sympl-tab [selected]="activeIndex === 'Form'" name="Form">
+                    <!-- No Form tab for Medical Records Definition (U7); `loadData` keeps its group hydrated. -->
+                    @if (!isMrs) {
+                    <sympl-tab [selected]="activeIndex === 'Form'" name="Form" [attr.data-testid]="testIds.form">
                       <cm-app-forms-tab
                         [theForm]="theForm.get('formTab')"
                         [formDesignerType]="isFD"
                         [focusRestrictionDropdown]="draft || authentication || displayDeactivatedItems || preview"
                         [theModel]="formsTabData"
                         [focusRestrictionValue]="focusRestrictionValue"
+                        [attr.data-testid]="testIds.cmAppFormsTab"
                       ></cm-app-forms-tab>
                     </sympl-tab>
+                    }
                     @if (isRDE) {
-                    <sympl-tab [selected]="activeIndex === 'Save Options'" name="Save Options">
+                    <sympl-tab [selected]="activeIndex === 'Save Options'" name="Save Options" [attr.data-testid]="testIds.saveOptions">
                       <cm-app-rde-save-options-tab
                         [theModel]="rdesaveOptionsData"
+                        [secure]="secureSaveText"
+                        [override]="secureOverride"
                         [ngClass]="scrollbarRDE"
                         class="rde-save-options"
-                        [ngClass]="{
-                          'edit-info': formDefinitionService?.enableEditInfo,
-                          'SaveOption-header-small':
-                            (draft || authentication || displayDeactivatedItems || preview) &&
-                            !formDefinitionService?.enableEditInfo
-                        }"
+                        [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }"
                         [rdeSaveForm]="theForm"
+                        [attr.data-testid]="testIds.cmAppRdeSaveOptionsTab"
                       ></cm-app-rde-save-options-tab>
                     </sympl-tab>
                     }
@@ -473,6 +530,8 @@
                 </div>
               </div>
 
+              <!-- The pre-redesign split view (min panels + side preview). Focus and User Fields preview in a modal. -->
+              @if (!(usesFocusShell || usesPreviewModal)) {
               <div
                 #minviewpanel
                 id="minviewpanel-div"
@@ -495,6 +554,7 @@
                         type="button"
                         disabled="false"
                         (click)="toggleMinMax('Preview')"
+                        [attr.data-testid]="testIds.expandBtn"
                       >
                       </sympl-icon-button>
                     </div>
@@ -507,6 +567,7 @@
                         type="button"
                         disabled="false"
                         (click)="tabView($event)"
+                        [attr.data-testid]="testIds.fieldsBtn"
                       >
                       </sympl-icon-button>
                     </div>
@@ -544,6 +605,7 @@
                         type="button"
                         disabled="false"
                         (click)="toggleMinMax('Feild')"
+                        [attr.data-testid]="testIds.expandBtn2"
                       >
                       </sympl-icon-button>
                     </div>
@@ -556,6 +618,7 @@
                         type="button"
                         disabled="false"
                         (click)="tabView($event)"
+                        [attr.data-testid]="testIds.previewBtn3"
                       >
                       </sympl-icon-button>
                     </div>
@@ -599,6 +662,7 @@
                       name="reviewDate"
                       class="align-fix-date"
                       [placeholder]="'MM/DD/YYYY'"
+                      [attr.data-testid]="testIds.reviewDate"
                     ></cm-date>
                     @if ( hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched
                     ) {
@@ -617,7 +681,7 @@
                   >
                     <label class="ControlLabel">Focus ID</label>
                     <div>
-                      <cm-text readonly="true" [placeholder]="'Enter Focus ID'"></cm-text>
+                      <cm-text readonly="true" [placeholder]="'Enter Focus ID'" [attr.data-testid]="testIds.cmText"></cm-text>
                     </div>
                   </div>
                   }
@@ -631,6 +695,7 @@
                           size="sm"
                           type="button"
                           disabled="false"
+                          [attr.data-testid]="testIds.refreshBtn"
                         >
                         </sympl-icon-button>
                       </div>
@@ -657,6 +722,7 @@
                           type="button"
                           disabled="false"
                           (click)="isViewPanelMaximize = !isViewPanelMaximize"
+                          [attr.data-testid]="testIds.expandBtn3"
                         >
                         </sympl-icon-button>
                         } @if (!isViewPanelMaximize) {
@@ -667,6 +733,7 @@
                           type="button"
                           disabled="false"
                           (click)="isViewPanelMaximize = !isViewPanelMaximize"
+                          [attr.data-testid]="testIds.collapseBtn"
                         >
                         </sympl-icon-button>
                         }
@@ -702,6 +769,7 @@
                                 : 'iPadPreview'
                             )
                           "
+                          [attr.data-testid]="testIds.fieldsBtn2"
                         ></sympl-icon-button>
                       </div>
                       }
@@ -709,12 +777,18 @@
                   </div>
                 </div>
                 <div class="row pt-2 m-1 pl-2">
-                  <cm-app-preview-screen></cm-app-preview-screen>
+                  <cm-app-preview-screen [attr.data-testid]="testIds.cmAppPreviewScreen"></cm-app-preview-screen>
                 </div>
               </div>
+              }
             </div>
           </div>
-          <div class="col d-sm-flex d-xs-none d-md-flex mt-5"></div>
+          <!--
+            The action strip sits 24px below the tab panel (Figma). That 24px is `.pad`'s own
+            `padding-top` in `cm-app-buttons`; this spacer used to add `mt-5` (48px) on top of it,
+            which is the gap the design does not have.
+          -->
+          <div class="col d-sm-flex d-xs-none d-md-flex tab-action-spacer"></div>
         </div>
       </div>
     </div>
@@ -722,9 +796,11 @@
   <div class="button-wrapper">
     <cm-app-buttons
       [theForm]="theForm"
-      (formClose)="cancelForm(theForm, theData, this.accessLog)"
+      [isInquiryMode]="isInquiryMode"
+      (formClose)="onFormClose()"
       (formSaveAndClose)="saveForm(false)"
       (formSaveAndContinue)="saveForm(true)"
+      [attr.data-testid]="testIds.cmAppButtons"
     ></cm-app-buttons>
   </div>
 </form>

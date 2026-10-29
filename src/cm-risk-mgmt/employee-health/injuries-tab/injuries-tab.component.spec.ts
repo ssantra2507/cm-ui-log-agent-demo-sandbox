@@ -8,6 +8,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 import { AuthService, CoreService as ApiCoreService, HomeService, RiskService, EmployeeService, NeonatalService, QMService } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { AuthenticationService, CoreService, EmployeeHealthService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
@@ -44,6 +45,7 @@ describe('InjuriesTabComponent', () => {
         // needs QMService and NeonatalService alongside CoreService.
         QMService,
         NeonatalService,
+        { provide: ApiDictionaryService, useValue: {} },
         // The Injuries detail panel projects cm-comment, which injects ActivatedRoute.
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map() } } },
       ],

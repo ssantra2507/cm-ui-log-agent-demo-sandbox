@@ -1,0 +1,478 @@
+<!--
+  System Management -> Patient Data Management.
+
+  Shell only: the title bar with the single shared Help affordance and the five-tab strip. Each tab
+  renders one legacy data-correction utility and owns nothing global.
+
+  A page-level `cm-form-footer` renders below while one of the two *implemented* tabs is active; the
+  reserved tabs have nothing for it to drive. Neither variant shows a plain Save (`[showSave]="false"`) —
+  both tabs' mutating actions are atomic, so "save but stay" has no meaning:
+
+  * **Move Encounter** — page exit only (Cancel / Close), `[showSaveClose]="false"`, because the Move
+    itself is triggered from the docked sidebar's own footer.
+  * **Record Delete** — Cancel / **Delete**, the Delete in the `saveClose` slot and styled destructive,
+    matching legacy's bottom-of-form `btnDelete`. It is the only form-level Delete on this screen.
+
+  Tabs render from `accessibleTabs`, which is `PATIENT_DATA_MANAGEMENT_TABS` filtered in place, so the
+  rendered order is the fixed order and the rendered index is the index `selectTab()` clicks.
+-->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="patient-data-management-page position-relative" [attr.data-testid]="testIds.page">
+  <!--
+    Docked sidebar layout — the exact `.layout-container` > `.content-area`(`.with-sidebar`) +
+    `.sidebar-area`(`.visible`) mechanism `indicator-landing.component.html` uses for its crosstab
+    sidebar. `<cm-move-encounter-sidebar>` mounts here, at the shell level, sibling to the content area
+    — not inside `cm-move-encounter-tab`'s own template — so it renders outside the tab strip exactly
+    the way `<cm-app-crosstab-sidebar>` renders outside `cm-app-profile-tab`. The tab keeps owning its
+    signals/methods; this shell reaches them through `moveEncounterTabComponent`.
+  -->
+  <div class="patient-data-management-layout-container">
+    <!--
+      `showAnySidebar()` rather than one tab's flag: the content area narrows for WHICHEVER tab has a
+      docked panel (Move Encounter or Merge Patient), and both computeds are gated on their own tab being
+      active, so the two can never be true at once.
+    -->
+    <div class="patient-data-management-content-area" [class.with-sidebar]="showAnySidebar()">
+      <div class="d-flex flex-column pt-4 scrollbar patient-data-management-content">
+        <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+          <cm-form-header [title]="title" [attr.data-testid]="testIds.header"></cm-form-header>
+
+      @if (hasNoAccessibleTab) {
+        <div class="container-fluid no-padding alloybody form-background">
+          <div class="col-12 form-area mt-2 p-4">
+            <!--
+              `#noAccessBar` is read in `ngAfterViewInit` and `show()`n. That call is not optional
+              decoration: `sympl-message-bar` initialises its internal `state.visible` to `false` and its
+              render is gated on it (`@symplr-ux/alloy-components/dist/collection/components/
+              sympl-message-bar/sympl-message-bar.js:52, 194`), so a bar declared in a template and never
+              shown renders an **empty element** — present in the DOM, announcing nothing. The `visible`
+              prop would also work but is deprecated by the component and logs a warning; `show()` is what
+              it asks for, and `dashboard.component.ts:388-394` is the in-repo precedent.
+            -->
+            <sympl-message-bar
+              #noAccessBar
+              lang="en"
+              icon-style="standard"
+              message-bar-type="information"
+              overlay="false"
+              persistent="true"
+              message="You do not have access to any part of Patient Data Management."
+              [attr.data-testid]="testIds.noAccess"
+            ></sympl-message-bar>
+          </div>
+        </div>
+      } @else {
+        <div class="container-fluid no-padding alloybody form-background p-0">
+          <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+            <div class="tabs-container">
+              <!-- AB#1771383: Help now sits on its own row above the tab strip (not sharing the tabs'
+                   row/width via an absolute-position + max-width reservation, which starved the tab
+                   strip's own available width — most visible once Favorites also narrowed the row,
+                   forcing the scroll chevrons on). -->
+              <div class="tabs-with-help">
+                <sympl-tertiary-button
+                  icon="si-help-circle"
+                  text="Help"
+                  class="help-action pe-2"
+                  aria-label="Open Help Document"
+                  (click)="onHelpRequested()"
+                  [attr.data-testid]="testIds.help"
+                ></sympl-tertiary-button>
+                <sympl-tabs
+                  has-separator="false"
+                  has-extended-separator="false"
+                  #cmAlloyTabs
+                  (selectedTabWithInfo)="onTabSelect($event)"
+                  [attr.data-testid]="testIds.tabs"
+                >
+                  <!-- Tab 1 — Change Encounter Facility (CFAC, legacy SystemManager/EncFacilityChange.vb).
+                       Implemented by task 18.28. Same state contract as Move Encounter — [restoredState]
+                       in, (stateChange) out, the shell persisting it into the pill and releasing the
+                       encounter record lock on teardown — and the same docked-panel arrangement: the
+                       facility field, the Caution block and the Change Facility action all live in
+                       <cm-change-encounter-facility-sidebar>, mounted at shell level below. -->
+                  @if (isTabRendered(TabId.ChangeEncounterFacility)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.ChangeEncounterFacility)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.ChangeEncounterFacility)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.ChangeEncounterFacility"
+                    >
+                      <cm-change-encounter-facility-tab
+                        [functionCode]="tabDescriptor(TabId.ChangeEncounterFacility)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredEncFacilityChangeState"
+                        (stateChange)="onEncFacilityChangeStateChange($event)"
+                        (changeSucceeded)="onEncFacilityChangeSucceeded()"
+                      ></cm-change-encounter-facility-tab>
+                    </sympl-tab>
+                  }
+
+                  <!-- Tab 2 — Move Encounter (MVENC, legacy SystemManager/EncMove.vb). Implemented.
+                       Its own state survives a pill round-trip through [restoredState] in and
+                       (stateChange) out; the shell persists it and releases the lock on teardown. -->
+                  @if (isTabRendered(TabId.MoveEncounter)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.MoveEncounter)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.MoveEncounter)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.MoveEncounter"
+                    >
+                      <cm-move-encounter-tab
+                        [functionCode]="tabDescriptor(TabId.MoveEncounter)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredMoveEncounterState"
+                        (stateChange)="onMoveEncounterStateChange($event)"
+                        (moveSucceeded)="onMoveEncounterSucceeded()"
+                      ></cm-move-encounter-tab>
+                    </sympl-tab>
+                  }
+
+                  <!-- Tab 3 — Merge Patient (MG, the Patient half of legacy SystemManager/PatEncMerge.vb,
+                       task 18.26a). Implemented. Same state contract as Move Encounter: [restoredState]
+                       in, (stateChange) out, the shell persisting it into the pill and releasing the
+                       session-scoped merge lock on teardown. -->
+                  @if (isTabRendered(TabId.MergePatient)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.MergePatient)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.MergePatient)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.MergePatient"
+                    >
+                      <cm-merge-patient-tab
+                        [functionCode]="tabDescriptor(TabId.MergePatient)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredMergePatientState"
+                        [siblingTabsUsingPatients]="siblingTabsUsingPatients.bind(this)"
+                        (stateChange)="onMergePatientStateChange($event)"
+                        (mergeSucceeded)="onMergePatientSucceeded()"
+                      ></cm-merge-patient-tab>
+                    </sympl-tab>
+                  }
+
+                  <!-- Tab 4 — Merge Encounter (MGENC, the encounter half of legacy
+                       SystemManager/PatEncMerge.vb). Implemented by 18.26b. Same [restoredState] in /
+                       (stateChange) out contract as Move Encounter; the state it round-trips carries no
+                       PHI, so the tab re-GETs its cards on restore. -->
+                  @if (isTabRendered(TabId.MergeEncounter)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.MergeEncounter)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.MergeEncounter)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.MergeEncounter"
+                    >
+                      <cm-merge-encounter-tab
+                        [functionCode]="tabDescriptor(TabId.MergeEncounter)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredMergeEncounterState"
+                        (stateChange)="onMergeEncounterStateChange($event)"
+                        (mergeSucceeded)="onMergeEncounterSucceeded()"
+                      ></cm-merge-encounter-tab>
+                    </sympl-tab>
+                  }
+
+                  <!-- Tab 5 — Record Delete (PTDEL, legacy SystemManager/PatDelete.vb). Implemented by
+                       task 18.25. Same state contract as Move Encounter — [restoredState] in,
+                       (stateChange) out, the shell persisting it — plus `[entryAccessLogID]`, which
+                       hands down the access log `logAccessOnce()` wrote for this tab so the first
+                       deletion chains its exit log off it instead of writing a second entry
+                       (PatDelete.vb:227-230). `(deleteSucceeded)` deliberately does NOT close the page;
+                       see `onRecordDeleteSucceeded`. -->
+                  @if (isTabRendered(TabId.RecordDelete)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.RecordDelete)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.RecordDelete)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.RecordDelete"
+                    >
+                      <cm-record-delete-tab
+                        [functionCode]="tabDescriptor(TabId.RecordDelete)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredRecordDeleteState"
+                        [entryAccessLogID]="getTabAccessLogId(TabId.RecordDelete)"
+                        [activeSiblingTabNames]="activePatientDataManagementTabNames()"
+                        (stateChange)="onRecordDeleteStateChange($event)"
+                        (deleteSucceeded)="onRecordDeleteSucceeded()"
+                      ></cm-record-delete-tab>
+                    </sympl-tab>
+                  }
+
+                  <!-- Tab 6 — Suspected Duplicate (SDUP, legacy SystemManager/SuspectDuplicate.vb,
+                       task 18.29). Implemented. Same [restoredState] in / (stateChange) out contract as
+                       Move Encounter, with two differences worth knowing:
+                       * the state it round-trips carries NO demographics (that payload has named SSN
+                         fields for two patients, and session storage is unencrypted), so the tab
+                         re-reads the pair on restore from a stored anchor;
+                       * what it DOES carry is the pending request queue, which exists nowhere but this
+                         client until Process Requests commits it — which is why this tab contributes to
+                         the page's dirty flag.
+                       `(processedSuccessfully)` fires only on the close-after-commit path (the
+                       Unsaved-Changes modal's Save Changes = legacy's Yes); the footer's own Process
+                       Requests keeps the pill open on a reloaded queue. -->
+                  @if (isTabRendered(TabId.SuspectDuplicate)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.SuspectDuplicate)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.SuspectDuplicate)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.SuspectDuplicate"
+                    >
+                      <!--
+                        `isActive` — this tab, like every sibling here, is mounted eagerly at page load
+                        (gated on `isTabRendered` above, which is function-code access, never selection),
+                        so without this the queue GET (and its lock-contention modal) would fire the
+                        moment the page opens regardless of whether the reviewer ever clicks this tab. The
+                        component defers its own first load until this flips true — see its class doc's
+                        "Lazy load on first activation".
+                      -->
+                      <cm-suspect-duplicate-tab
+                        [functionCode]="tabDescriptor(TabId.SuspectDuplicate)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredSuspectDuplicateState"
+                        [accessLogID]="getTabAccessLogId(TabId.SuspectDuplicate)"
+                        [isActive]="isTabActive(TabId.SuspectDuplicate)"
+                        (stateChange)="onSuspectDuplicateStateChange($event)"
+                        (processedSuccessfully)="onSuspectDuplicateProcessed()"
+                      ></cm-suspect-duplicate-tab>
+                    </sympl-tab>
+                  }
+                </sympl-tabs>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+        </div>
+      </div>
+
+      <!--
+        Page exit / mutating action — moved INSIDE `.patient-data-management-content-area` (it used to sit
+        as a sibling AFTER `.patient-data-management-layout-container`, spanning the full row width
+        including the docked sidebar). Nesting it here makes `cm-form-footer` a flex child of the content
+        column, so it sizes to the CONTENT AREA's width (the same width `.tabs-container` above it has),
+        not the full page width — the footer no longer runs under the docked sidebar. The side effect is
+        the one that was actually wanted: the docked sidebar, `align-items: stretch`'d against this same
+        row, now stretches to the content area's full height INCLUDING this footer band, instead of
+        stopping above it.
+
+        Only rendered while a tab with a mutating action is active: the reserved tabs have nothing for it
+        to drive.
+
+        Cancel (edit mode) / Close (inquiry mode) is all it renders: `[showSave]="false"` because Move
+        Encounter is atomic — there is no "Save, stay open" state distinct from Save & close — and
+        `[showSaveClose]="false"` because Move Encounter itself now lives in `<cm-move-encounter-sidebar>`'s
+        own footer, next to the destination patient it acts on. A second copy of it down here would be a
+        duplicate trigger for the same atomic operation, so only one of the two renders.
+
+        Cancel runs the same dirty-check flow as every other module (`onCancel` -> `cancelForm`); the
+        sidebar's own header "X" icon remains a silent, non-prompting dismiss of the panel only. `(save)`
+        stays bound because `cancelForm`'s own Unsaved-Changes "Save Changes" button still routes through
+        `saveForm()` -> the tab's `moveEncounter()`; the footer itself no longer has a button that emits it.
+
+        **Merge Encounter (18.26b) shares this footer but not its configuration.** Unlike Move Encounter, its
+        action has no sidebar to live in, so the footer IS its trigger: `[showSaveClose]="true"` with the
+        caption `Merge Encounter`. Still no plain Save (`[showSave]="false"`) — the merge is atomic, there is
+        no "merge and stay editing" state distinct from it. Hence the per-tab `[showSaveClose]`/`[labels]`
+        below rather than the single fixed pair this footer carried when only one tab used it.
+
+        **Merge Patient (18.26a) shares this footer too, on Move Encounter's terms, not Merge Encounter's.**
+        Its single mutating action lives in the tab's own content area (not the sidebar, not the footer), so
+        `[showSaveClose]` stays `false` for it exactly as it does for Move Encounter — this footer carries
+        only the page exit (Cancel / Close) for that tab.
+
+        **Change Encounter Facility (18.28) shares it on Move Encounter's terms too (divergence D-8).** Its
+        Change Facility action lives in its own docked panel's footer, next to the facility it acts on, so
+        this footer carries only that tab's page exit — the panel's footer has exactly one button and no
+        Cancel of its own, which is why Cancel has to render here for it.
+      -->
+      @if (
+        isTabActive(TabId.ChangeEncounterFacility) ||
+        isTabActive(TabId.MoveEncounter) ||
+        isTabActive(TabId.MergeEncounter)
+      ) {
+        <cm-form-footer
+          [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+          [showSave]="false"
+          [showSaveClose]="isTabActive(TabId.MergeEncounter)"
+          [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Merge encounter', close: 'Close' }"
+          (save)="onSave($event)"
+          (cancelled)="onCancel()"
+          [attr.data-testid]="testIds.footer"
+        ></cm-form-footer>
+      }
+    </div>
+
+    <!--
+      Docked sidebar — mirrors `indicator-landing.component.html`'s crosstab sidebar: a standalone
+      child component with no `@if` popping it in/out of the DOM (the width/opacity transition needs
+      the wrapper to stay mounted at `width: 0`), gated on the Move Encounter tab being the active one.
+      `moveEncounterTabComponent` is only set once `cm-move-encounter-tab` is actually rendered — the
+      `@if` guard keeps the bindings from evaluating against `undefined` before that (e.g. right after a
+      pill restore, before the sympl-tab's content projects).
+    -->
+    <div class="patient-data-management-sidebar-area" [class.visible]="showAnySidebar()">
+      <!--
+        Each panel is gated on its OWN tab being active as well as on its ViewChild resolving. The
+        ViewChild alone was enough while one tab owned the only sidebar; now that the wrapper is shared,
+        the active-tab test is what guarantees exactly one panel can ever be inside it.
+      -->
+      @if (changeEncounterFacilityTabComponent && isTabActive(TabId.ChangeEncounterFacility)) {
+        <cm-change-encounter-facility-sidebar
+          [panelTitle]="changeEncounterFacilityTabComponent.panelTitle"
+          [lockBanner]="changeEncounterFacilityTabComponent.lockBanner()"
+          [warningMessageHeader]="changeEncounterFacilityTabComponent.warningMessageHeader"
+          [warningMessage]="changeEncounterFacilityTabComponent.warningMessage"
+          [currentFacilityName]="changeEncounterFacilityTabComponent.currentFacilityName()"
+          [theForm]="changeEncounterFacilityTabComponent.theForm"
+          [newFacilityError]="changeEncounterFacilityTabComponent.newFacilityError()"
+          [isPanelInquiry]="changeEncounterFacilityTabComponent.isPanelInquiry()"
+          (closed)="changeEncounterFacilityTabComponent.closePanel()"
+          (facilityChanged)="changeEncounterFacilityTabComponent.onNewFacilityChanged($event)"
+          (facilityCleared)="changeEncounterFacilityTabComponent.onNewFacilityCleared()"
+          (changeFacility)="changeEncounterFacilityTabComponent.changeFacility()"
+        ></cm-change-encounter-facility-sidebar>
+      }
+
+      @if (moveEncounterTabComponent && isTabActive(TabId.MoveEncounter)) {
+        <cm-move-encounter-sidebar
+          [panelTitle]="moveEncounterTabComponent.panelTitle"
+          [lockBanner]="moveEncounterTabComponent.lockBanner()"
+          [warningMessageHeader]="moveEncounterTabComponent.warningMessageHeader"
+          [warningMessage]="moveEncounterTabComponent.warningMessage"
+          [sourceSummary]="moveEncounterTabComponent.sourceSummary()"
+          [destinationPatientOID]="moveEncounterTabComponent.destinationPatientOID()"
+          [destinationPatientLabel]="moveEncounterTabComponent.destinationPatientLabel()"
+          [destinationPatientDOB]="moveEncounterTabComponent.destinationPatientDOB()"
+          [destinationPatientMRN]="moveEncounterTabComponent.destinationPatientMRN()"
+          [isPanelInquiry]="moveEncounterTabComponent.isPanelInquiry()"
+          (closed)="moveEncounterTabComponent.closePanel()"
+          (selectDestination)="moveEncounterTabComponent.openDestinationPatientLookup()"
+          (clearDestination)="moveEncounterTabComponent.clearDestinationPatient()"
+          (move)="moveEncounterTabComponent.moveEncounter()"
+        ></cm-move-encounter-sidebar>
+      }
+    </div>
+  </div>
+
+  <!--
+    Record Delete's own footer: Cancel / **Delete**, and nothing else. Rendered as a page-level sibling
+    of `.patient-data-management-layout-container`, NOT nested inside `.patient-data-management-content-area`
+    like the Move/Merge Encounter/Merge Patient footer above — Record Delete has no docked sidebar, so
+    there is nothing narrowing the content area for it to match, and the destructive band should run the
+    page's full width.
+
+    `Delete` occupies the footer's `saveClose` slot rather than a hand-built button. That is deliberate
+    reuse, not a compromise: `cm-form-footer` is the shipped footer every module uses, `saveClose` is its
+    primary-action slot, and a bespoke button in the (otherwise unused) `[actionsEnd]` projection slot
+    would put the page's most consequential action in the one part of the footer no screen in this repo
+    exercises. `[showSave]="false"` because a "delete but stay" state does not exist — the deletion is
+    immediate and irreversible, so there is exactly one mutating action and one exit.
+
+    Routing a *delete* through an output named `save` is the one wart, and `onSave` handles it by
+    dispatching on the active tab — see there. It is safe in the other direction too: the base's
+    Unsaved-Changes modal, whose "Save Changes" button also reaches `onSave`, can never appear on this
+    tab, because Record Delete never sets the dirty flag (`onRecordDeleteStateChange`).
+
+    Destructive styling comes from `.record-delete-footer` re-pointing Alloy's `primarycta` custom
+    properties at the `status-critical` tokens — Alloy publishes no destructive button variant, and
+    re-pointing the tokens the component already reads keeps the theme in charge of the actual colours.
+  -->
+  @if (isTabActive(TabId.RecordDelete)) {
+    <div class="record-delete-footer">
+      <cm-form-footer
+        [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+        [showSave]="false"
+        [showSaveClose]="true"
+        [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Delete', close: 'Close' }"
+        (save)="onSave($event)"
+        (cancelled)="onCancel()"
+        [attr.data-testid]="testIds.footer"
+      ></cm-form-footer>
+    </div>
+  }
+
+  <!-- 
+  **Merge Patient (18.26a) shares this footer with its own configuration.** Like Merge Encounter,
+  its action has no sidebar, so the footer IS its trigger: `[showSaveClose]="true"` with the caption
+  "Merge patient". The button is always enabled in edit mode (disabled only by inquiry mode for READ-ONLY),
+  with validation happening at click time rather than disabling the button. Still no plain Save
+  (`[showSave]="false"`) — the merge is atomic and irreversible.
+  -->
+  @if (isTabActive(TabId.MergePatient)) {
+    <!--
+      Wrapped in its own `flex-shrink: 0` band (`system-security.component.html`'s own pattern, and
+      Record Delete's `.record-delete-footer` above) rather than relying on `cm-form-footer`'s own height
+      alone to pin it — that is the fix that makes it stay visible under a tall tab instead of getting
+      pushed below the page's bounded frame when Merge Patient's own content grows long.
+    -->
+    <div class="merge-patient-footer">
+      <cm-form-footer
+        [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+        [showSave]="false"
+        [showSaveClose]="true"
+        [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Merge patient', close: 'Close' }"
+        (save)="onSave($event)"
+        (cancelled)="onCancel()"
+        [attr.data-testid]="testIds.footer"
+      ></cm-form-footer>
+    </div>
+  }
+
+  <!--
+    **Suspected Duplicate (18.29) — the one THREE-action footer on this screen.**
+
+    `Exit review` / `Clear All Requests` / `Process Requests (N)`, which is legacy's own
+    `btnCancel` / `btnClear` / `btnDoReqs` trio and cannot be expressed by the usual Cancel/Save pair.
+    It needs **no change to `cm-form-footer`**, though: that component already renders exactly three
+    slots with exactly the right button weights, so this is a mapping rather than a widening —
+
+      cancel    → tertiary  → `Exit review`
+      save      → secondary → `Clear All Requests`
+      saveClose → primary   → `Process Requests`
+
+    and because every button in that footer is `float-end` in DOM order saveClose → save → cancel, they
+    paint left-to-right as Exit review · Clear All Requests · Process Requests: the project's standard
+    Cancel → Save → Save&Close ordering, arrived at for free. A hand-built button in the `[actionsEnd]`
+    projection slot (the alternative the task file suggested) would have put the page's most consequential
+    action in the one part of the footer no screen in this repo exercises.
+
+    AB#1771383: both buttons are enabled while the tab is editable and the queue is NOT lock-refused —
+    a deliberate reversal of legacy's own `SetButtonStatus` disable-when-empty behaviour (`If MergeQ Is
+    Nothing AndAlso RemoveQ Is Nothing`, `:903-912`), which this mapping used to mirror via a now-removed
+    `[disabled]="!hasSuspectDuplicateRequests()"` binding (that computed signal was removed too, having
+    no other caller). Clicking either with nothing queued now surfaces an explicit message instead of
+    being unreachable: `clearAllRequests()`/`processRequests()` (`suspect-duplicate-tab.component.ts`)
+    already guard on `hasPendingRequests()` and show `NO_PENDING_REQUESTS_MESSAGE` via the same
+    `openMessage(...)` the lock-contention modal uses — that guard existed in code but was unreachable
+    while the button itself was disabled.
+
+    `[disabled]="!!suspectDuplicateLockMessage()"` is the ONE remaining disable condition — while the
+    queue lock is held by another session, there is nothing to clear or process (no patient is loaded
+    behind the lock bar), so both buttons disable rather than surfacing a message on click. Driven by
+    {@link suspectDuplicateLockMessage}, a shell-owned mirror of the tab's own `lockMessage` sourced from
+    `SuspectDuplicateState`, which already round-trips across a pill destroy/recreate — so this disabled
+    state survives a tab switch, a Favorites reopen, or leaving the module and coming back, the same way
+    the lock message itself does.
+
+    `Exit review` is never disabled; with a non-empty queue it raises legacy's own "There are pending
+    merge/remove requests. Do you wish to do them?" question (see `closeShell`), whose three answers the
+    base modal's Cancel/Discard/Save buttons already provide.
+
+    Rendered as a page-level sibling (like Record Delete's), not nested in the content area: this tab has
+    no docked sidebar narrowing that area, so the band runs the page's full width.
+  -->
+  @if (isTabActive(TabId.SuspectDuplicate)) {
+    <div class="suspect-duplicate-footer">
+      <cm-form-footer
+        [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+        [showSave]="true"
+        [showSaveClose]="true"
+        [disabled]="!!suspectDuplicateLockMessage()"
+        [labels]="suspectDuplicateFooterLabels()"
+        (save)="onSuspectDuplicateFooterSave($event)"
+        (cancelled)="onCancel()"
+        [attr.data-testid]="testIds.footer"
+      ></cm-form-footer>
+    </div>
+  }
+</div>

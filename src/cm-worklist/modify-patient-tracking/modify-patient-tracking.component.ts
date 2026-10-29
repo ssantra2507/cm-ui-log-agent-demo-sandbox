@@ -57,7 +57,7 @@ import {
 import { ModifyPatientTrackingTestIds } from './modify-patient-tracking.testids';
 
 /**
- * Function > Worklist > Modify Patient Tracking List (`STTL`, legacy
+ * System Management > System Management Utilities > Modify Patient Tracking List (`STTL`, legacy
  * `SmarTrackWorklists/PatTrackMod.vb`). Maintains the patient membership of a Patient Tracking rule.
  *
  * Extends `ModuleComponent` (not `OpenComponent`) for dirty tracking, the Modify audit entry, the pill

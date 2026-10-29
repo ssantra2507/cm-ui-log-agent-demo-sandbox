@@ -1,15 +1,18 @@
 <form [formGroup]="definitionGridData">
   <div class="row col-sm-12 col-lg-12 mt-3">
     <div class="col-sm-6 col-lg-6">
-      <label class="mb-0">Dictionary:</label>
-      <cm-dictionary
-        dictionary="FocusEUFNumericValidation"
-        filter=""
-        name="NumericValidation"
-        fieldLabelText="Dictionary: "
-        [detachFromBody]="true"
-        formControlName="NumericValidation"
-      ></cm-dictionary>
+      <label class="mb-0">Numeric Format:</label>
+      <div class="form-icon-wrapper">
+        <cm-dictionary
+          dictionary="FocusEUFNumericValidation"
+          filter=""
+          name="NumericValidation"
+          fieldLabelText="Dictionary: "
+          [detachFromBody]="true"
+          formControlName="NumericValidation"
+          [attr.data-testid]="testIds.numericValidation"
+        ></cm-dictionary>
+      </div>
     </div>
   </div>
 </form>

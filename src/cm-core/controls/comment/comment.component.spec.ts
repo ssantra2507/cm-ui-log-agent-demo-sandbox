@@ -2,7 +2,7 @@ import { waitForAsync, ComponentFixture, TestBed, fakeAsync, tick } from '@angul
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { ReactiveFormsModule, FormArray } from '@angular/forms';
+import { ReactiveFormsModule, FormArray, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
 import { CMValidators } from '../../classes/validators';
 import { CommentComponent } from './comment.component';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -15,6 +15,8 @@ import {
   Dictionary,
   DictFilter,
   HomeService as ApiHomeService,
+  QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
   BaseFieldTypes,
 } from 'projects/cm-midas-api';
 import { CoreService } from 'src/cm-services/core/core.service';
@@ -58,6 +60,11 @@ describe('CommentComponent', () => {
         CoreService,
         UIControlComponentService,
         ApiHomeService,
+        // LockingService now depends on the generated QMService (OB lock-status) and
+        // NeonatalService (MIDNEO lock-status); both are @Injectable() (not
+        // providedIn:'root'), so they must be provided here.
+        ApiQMService,
+        ApiNeonatalService,
         {
           provide: SidebarCommentsService,
           useValue: {
@@ -88,6 +95,19 @@ describe('CommentComponent', () => {
   });
 
   describe('ControlValueAccessor', () => {
+    /**
+     * The control registers *itself* as its own `NG_VALUE_ACCESSOR` through a `forwardRef`, which is
+     * the only reason `<cm-comment formControlName="...">` binds at all — without it every host tab
+     * would fail with "No value accessor for form control". Resolving the token off the component's
+     * own node injector is what forces that provider to be evaluated, so this asserts the wiring
+     * rather than assuming it.
+     */
+    it('should register itself as its own value accessor', () => {
+      const accessors = fixture.debugElement.injector.get<ControlValueAccessor[]>(NG_VALUE_ACCESSOR);
+
+      expect(accessors).toContain(component);
+    });
+
     it('writeValue should set value', () => {
       component.writeValue('test comment');
       expect(component.value).toEqual('test comment');
@@ -461,6 +481,83 @@ describe('CommentComponent', () => {
         component.maximumCharacters(-2);
         expect(component['textOverflow']).toBeFalsy();
       }
+    });
+  });
+
+  // AB#1785470: optional per-instance cap (RDE Parameters section descriptions pass 300).
+  describe('maxCharacters input', () => {
+    it('should default maxCharacters to null', () => {
+      expect(component.maxCharacters).toBeNull();
+    });
+
+    it('should use maxCharacters as the limit and maxValue when set', () => {
+      component.maxCharacters = 300;
+      const result = component.maximumCharacters(-1);
+      expect(result).toEqual(300);
+      expect(component.maxValue).toEqual(300);
+    });
+
+    it('should take precedence over the WordProcessing limit', () => {
+      component.fieldDataType = BaseFieldTypes.WordProcessing;
+      component.maxCharacters = 300;
+      expect(component.maximumCharacters(-1)).toEqual(300);
+    });
+
+    it('should show the counter against maxCharacters', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(120));
+      component.maximumCharacters(-1);
+      expect(component['counter']()).toEqual('120/300 characters');
+    });
+
+    it('should flag textOverflow only when NewComment exceeds maxCharacters', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(300));
+      component.maximumCharacters(-1);
+      expect(component['textOverflow']).toBeFalse();
+
+      component.commentForm.get('NewComment').setValue('a'.repeat(301));
+      component.maximumCharacters(-1);
+      expect(component['textOverflow']).toBeTrue();
+    });
+
+    it('should truncate NewComment to maxCharacters in onValueChange', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(350));
+      component.onValueChange(-1);
+      expect(component.commentForm.get('NewComment').value.length).toEqual(300);
+    });
+
+    it('should not truncate NewComment under maxCharacters in onValueChange', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(120));
+      component.onValueChange(-1);
+      expect(component.commentForm.get('NewComment').value.length).toEqual(120);
+    });
+
+    it('should set error on old comment at maxCharacters in onValueChange', () => {
+      component.maxCharacters = 300;
+      const oldRef = component.commentForm.get('OldComment') as FormArray;
+      oldRef.clear();
+      oldRef.push(component['fb'].group({
+        Header: 'h',
+        OriginalHeader: 'h',
+        CommentText: 'a'.repeat(300),
+        OriginalText: '',
+        IsEditMode: true,
+      }));
+      component.onValueChange(0);
+      expect(oldRef.at(0).errors).toEqual({ maxLength: true });
+    });
+
+    it('should fall back to the default limits when maxCharacters is 0', () => {
+      component.maxCharacters = 0;
+      component.fieldDataType = BaseFieldTypes.Comments;
+      expect(component.maximumCharacters(-1)).toEqual(32500);
+
+      component.commentForm.get('NewComment').setValue('a'.repeat(32501));
+      component.onValueChange(-1);
+      expect(component.commentForm.get('NewComment').value.length).toEqual(32500);
     });
   });
 
@@ -1530,6 +1627,346 @@ describe('CommentComponent', () => {
       component.commentForm.get('NewComment').setErrors({ invalid: true });
       component.onInput();
       expect(nextSpy).toHaveBeenCalledWith(true);
+    });
+  });
+
+  /**
+   * `maxCharacters` is what a host screen uses to narrow the control's storage ceiling (32,500) to the
+   * one its own record enforces — the Confidentiality Statement tab binds 500. The ceiling is not
+   * cosmetic: it feeds the counter, the textarea's `maxlength`, the overflow message and the truncation
+   * in `onValueChange` alike, so each of those is asserted against the narrowed value rather than the
+   * default.
+   */
+  describe('maxCharacters', () => {
+    it('should narrow the internal ceiling to the requested value', () => {
+      component.maxCharacters = 500;
+
+      expect(component['maxlen']).toEqual(500);
+    });
+
+    it('should fall back to 32500 when no ceiling is supplied', () => {
+      component.maxCharacters = 500;
+      component.maxCharacters = undefined;
+
+      expect(component['maxlen']).toEqual(32500);
+    });
+
+    // A zero ceiling would otherwise refuse every keystroke, so it has to read as "unset".
+    it('should fall back to 32500 for a zero ceiling', () => {
+      component.maxCharacters = 0;
+
+      expect(component['maxlen']).toEqual(32500);
+    });
+
+    it('should report the narrowed ceiling from maximumCharacters and the counter', () => {
+      component.maxCharacters = 500;
+      component.fieldDataType = BaseFieldTypes.Comments;
+      component.commentForm.get('NewComment').setValue('a'.repeat(10));
+
+      expect(component.maximumCharacters(-1)).toEqual(500);
+      expect(component.maxValue).toEqual(500);
+      expect(component['counter']()).toEqual('10/500 characters');
+    });
+
+    // WordProcessing has its own hard 240 limit, which a narrower or wider host ceiling must not move.
+    it('should keep the WordProcessing limit at 240 regardless of the requested ceiling', () => {
+      component.maxCharacters = 500;
+      component.fieldDataType = BaseFieldTypes.WordProcessing;
+
+      expect(component.maximumCharacters(-1)).toEqual(240);
+      expect(component.maxValue).toEqual(240);
+    });
+
+    it('should flag overflow on the new comment against the narrowed ceiling', () => {
+      component.maxCharacters = 500;
+      component.commentForm.get('NewComment').setValue('a'.repeat(501));
+
+      component.maximumCharacters(-1);
+
+      expect(component['textOverflow']).toBeTrue();
+    });
+
+    it('should flag overflow on an old comment against the narrowed ceiling', () => {
+      component.maxCharacters = 500;
+      const oldRef = component.commentForm.get('OldComment') as FormArray;
+      oldRef.clear();
+      oldRef.push(
+        component['fb'].group({
+          Header: 'H',
+          OriginalHeader: 'H',
+          CommentText: 'a'.repeat(502),
+          OriginalText: '',
+          IsEditMode: false,
+        })
+      );
+
+      // Index 0 so neither the -1 nor the -2 branch overwrites the flag the old-comment loop set.
+      component.maximumCharacters(0);
+
+      expect(component['textOverflow']).toBeTrue();
+    });
+
+    it('should truncate the new comment at the narrowed ceiling', () => {
+      component.maxCharacters = 500;
+      component.commentForm.get('NewComment').setValue('a'.repeat(501));
+
+      component.onValueChange();
+
+      expect(component.commentForm.get('NewComment').value.length).toEqual(500);
+    });
+
+    it('should mark an old comment invalid once it reaches the narrowed ceiling', () => {
+      component.maxCharacters = 500;
+      const oldRef = component.commentForm.get('OldComment') as FormArray;
+      oldRef.clear();
+      oldRef.push(
+        component['fb'].group({
+          Header: 'H',
+          OriginalHeader: 'H',
+          CommentText: 'a'.repeat(500),
+          OriginalText: '',
+          IsEditMode: true,
+        })
+      );
+
+      component.onValueChange(0);
+
+      expect(oldRef.at(0).errors).toEqual({ maxLength: true });
+      expect(component.commentsCSS).toEqual('form-icon-field-invalid');
+    });
+  });
+
+  /**
+   * Focus Studies get a different spell-check flow: the Keyoti control swaps the textarea for an iframe
+   * asynchronously, so the component polls for it instead of waiting a fixed 700ms. The poller must
+   * always terminate — on the user clicking away, or after the eighth attempt — because it is an
+   * interval, not a timer, and a leaked one keeps stealing focus for the life of the page.
+   */
+  describe('onChanging - focus study', () => {
+    /** The URL hash is read once during construction, so the decision is redefined on the instance. */
+    const asFocusStudy = (): void => {
+      Object.defineProperty(component, '_isFocusStudy', { value: true, configurable: true });
+    };
+
+    /** Resolves only the selectors listed; anything else reads as absent, as it would mid-swap. */
+    const stubQuerySelector = (bySelector: { [selector: string]: unknown }) =>
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.callFake(
+        (selector: string) => (bySelector[selector] ?? null) as HTMLElement
+      );
+
+    /** Eight attempts at 300ms is the whole poll window. */
+    const wholePollWindow = 300 * 8;
+
+    beforeEach(() => {
+      spyOn(Utilities, 'refreshKeyotiControls').and.callFake(() => {});
+      asFocusStudy();
+      component['spellCheckerInit'] = false;
+    });
+
+    it('should focus the iframe on every attempt and hand the caret back to the textarea on the last', fakeAsync(() => {
+      const iframeBody = { focus: jasmine.createSpy('focus') };
+      const textarea = document.createElement('textarea');
+      textarea.value = 'existing text';
+      spyOn(textarea, 'focus');
+      spyOn(textarea, 'setSelectionRange');
+      stubQuerySelector({
+        iframe: { contentDocument: { body: iframeBody } },
+        'textarea:not([readonly])': textarea,
+      });
+
+      component.onChanging();
+      tick(wholePollWindow);
+
+      expect(component.nospell).toBeFalse();
+      expect(component['spellCheckerInit']).toBeTrue();
+      expect(iframeBody.focus).toHaveBeenCalledTimes(8);
+      expect(textarea.focus).toHaveBeenCalled();
+      // Caret goes to the end of what is already typed, not to the start.
+      expect(textarea.setSelectionRange).toHaveBeenCalledWith(13, 13);
+      expect(component['_focusInterval']).toBeNull();
+    }));
+
+    it('should fall back to the iframe contentWindow document when contentDocument is unavailable', fakeAsync(() => {
+      const iframeBody = { focus: jasmine.createSpy('focus') };
+      stubQuerySelector({ iframe: { contentDocument: null, contentWindow: { document: { body: iframeBody } } } });
+
+      component.onChanging();
+      tick(wholePollWindow);
+
+      expect(iframeBody.focus).toHaveBeenCalled();
+      expect(component['_focusInterval']).toBeNull();
+    }));
+
+    // Stealing focus back after the user has deliberately moved on is the failure this guard exists for.
+    it('should stop polling and leave the caret alone once the user clicks outside the control', fakeAsync(() => {
+      const iframeBody = { focus: jasmine.createSpy('focus') };
+      const textarea = document.createElement('textarea');
+      spyOn(textarea, 'focus');
+      stubQuerySelector({
+        iframe: { contentDocument: { body: iframeBody } },
+        'textarea:not([readonly])': textarea,
+      });
+
+      component.onChanging();
+      tick(300);
+      expect(iframeBody.focus).toHaveBeenCalledTimes(1);
+
+      // Dispatched on the document, so the target sits outside the component's own element.
+      document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      tick(wholePollWindow);
+
+      expect(iframeBody.focus).toHaveBeenCalledTimes(1);
+      expect(textarea.focus).not.toHaveBeenCalled();
+      expect(component['_focusInterval']).toBeNull();
+    }));
+
+    it('should still terminate when neither the iframe nor an editable textarea ever appears', fakeAsync(() => {
+      stubQuerySelector({});
+
+      expect(() => {
+        component.onChanging();
+        tick(wholePollWindow);
+      }).not.toThrow();
+      expect(component['_focusInterval']).toBeNull();
+    }));
+
+    it('should place the caret at the start when the textarea is empty', fakeAsync(() => {
+      const textarea = document.createElement('textarea');
+      textarea.value = '';
+      spyOn(textarea, 'setSelectionRange');
+      stubQuerySelector({ 'textarea:not([readonly])': textarea });
+
+      component.onChanging();
+      tick(wholePollWindow);
+
+      expect(textarea.setSelectionRange).toHaveBeenCalledWith(0, 0);
+    }));
+
+    it('should not start a second poller when the spell checker is already initialised', () => {
+      component['spellCheckerInit'] = true;
+
+      component.onChanging();
+
+      expect(Utilities.refreshKeyotiControls).not.toHaveBeenCalled();
+      expect(component['_focusInterval']).toBeUndefined();
+    });
+  });
+
+  describe('onChanging - no iframe outside a focus study', () => {
+    it('should return without touching the selection when the iframe never renders', fakeAsync(() => {
+      component['spellCheckerInit'] = false;
+      spyOn(Utilities, 'refreshKeyotiControls').and.callFake(() => {});
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(null);
+
+      expect(() => {
+        component.onChanging();
+        tick(700);
+      }).not.toThrow();
+      expect(component['spellCheckerInit']).toBeTrue();
+    }));
+  });
+
+  describe('ngOnInit - GenericUF subscription', () => {
+    it('should refresh the spell-check controls for a non-deferred module', () => {
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls').and.callFake(() => {});
+
+      TestBed.inject(UIControlComponentService).GenericUF.next(false);
+
+      expect(refreshSpy).toHaveBeenCalled();
+    });
+
+    // A deferred module renders its textareas later, so refreshing now would bind the spell checker to
+    // controls that do not exist yet.
+    it('should skip the refresh for a deferred module', () => {
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls').and.callFake(() => {});
+
+      TestBed.inject(UIControlComponentService).GenericUF.next(true);
+
+      expect(refreshSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ngOnInit - template params without a template dropdown', () => {
+    // No dropdown to fetch, so the stream completes and the component only re-measures its own height.
+    // The measurement is deferred by 10ms to let the host finish laying the section out.
+    it('should re-measure the comment section instead of fetching a dictionary', fakeAsync(() => {
+      component.id = 'test';
+      spyOn(TestBed.inject(UIControlComponentService), 'getTemplateParams').and.returnValue(
+        of({
+          id: 'test',
+          showTemplateSelection: false,
+          templateOrigin: undefined,
+          filterTemplates: undefined,
+          templateFunction: undefined,
+        })
+      );
+      const sidebarService = TestBed.inject(SidebarCommentsService);
+      const measureSpy = spyOn(sidebarService, 'adjustCommentSectionHeight').and.returnValue({
+        element: null,
+        elemHeight: 40,
+        elemWidth: 120,
+        hostElem: document.createElement('div'),
+      });
+      const heightSpy = spyOn(component, 'adjustCommentHeight').and.callFake(() => {});
+
+      component.ngOnInit();
+      tick(10);
+
+      expect(measureSpy).toHaveBeenCalled();
+      expect(heightSpy).toHaveBeenCalled();
+      expect(component.elemDetails.elemHeight).toEqual(40);
+    }));
+  });
+
+  describe('createArray - secure with a new comment already entered', () => {
+    // The control character marks unsaved new text. If the user's own new comment starts with `---`
+    // the split would mistake it for a header, so the whole re-parse is skipped.
+    it('should leave a new comment starting with --- untouched', () => {
+      component['_secure'] = true;
+      component['firstTime'] = false;
+      component.commentForm.get('NewComment').setValue('--- keep me');
+
+      component.createArray(String.fromCharCode(4) + 'ignored\n--- Header ---\nOld comment');
+
+      expect(component.commentForm.get('NewComment').value).toEqual('--- keep me');
+    });
+  });
+
+  describe('updateValues - non-secure with no NewComment control', () => {
+    it('should not throw when the control has been removed', () => {
+      component['_secure'] = false;
+      component.commentForm.removeControl('NewComment');
+
+      expect(() => component['updateValues']()).not.toThrow();
+    });
+  });
+
+  describe('maximumCharacters - index -2 without inp', () => {
+    it('should report an empty length when there is no input element', () => {
+      component.inp = undefined;
+
+      component.maximumCharacters(-2);
+
+      expect(component['counter']()).toEqual('undefined/32500 characters');
+    });
+  });
+
+  describe('templateValueChange - no event', () => {
+    it('should clear the selection when no event is supplied', () => {
+      component.selectedTemplateOID = 7;
+
+      component.templateValueChange(undefined);
+
+      expect(component.selectedTemplateOID).toBeUndefined();
+    });
+  });
+
+  describe('applyFocusShadow - no styles yet', () => {
+    it('should not throw before commentStyles has been computed', () => {
+      component.commentStyles = undefined;
+      component.commentsCSS = undefined;
+
+      expect(() => component.applyFocusShadow(true)).not.toThrow();
     });
   });
 

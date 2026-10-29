@@ -129,7 +129,10 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Check if Account Menu (if applicable) should grant access to Change Password modal
     this.authenticationService.getAuthType().subscribe((authType) => {
-      this.showChangePassword = authType === MidasAuthType.CMU;
+      // AllowPasswordChange mirrors legacy's per-user "User Can Change Password" admin flag
+      // (UserDefn.AllowUserToChangePassword). Only an explicit false hides it, so a session
+      // missing the field doesn't regress against the documented new-user default of true.
+      this.showChangePassword = authType === MidasAuthType.CMU && this.midasUser?.AllowPasswordChange !== false;
       this.changeDetector.detectChanges();
     });
 

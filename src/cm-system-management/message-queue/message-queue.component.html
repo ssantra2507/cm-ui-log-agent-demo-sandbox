@@ -1,0 +1,79 @@
+<!--
+  System Management -> System Management Utilities -> Message Queue (engg-task 18.38).
+  Shell mirrors files-and-interfaces.component.html's chrome; body splits into results (left) and the
+  filter sidebar (right, order-last) per the UX prototype's structural contribution (D-7).
+-->
+<div class="message-queue-page position-relative">
+  <div class="d-flex flex-column pt-4 scrollbar message-queue-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+      <div class="container-fluid form-top-bar">
+        <div class="main-title-container">
+          <div class="title title-container">
+            <h1 class="page-title mt-0">{{ title }}</h1>
+          </div>
+          <div class="button-group d-flex align-items-center">
+            <sympl-tertiary-button
+              icon="si-download"
+              text="Download"
+              class="mirror-sympl-tools-menu -mx-1"
+              [disabled]="!canDownload"
+              (click)="downloadCsv()"
+              [attr.data-testid]="'message-queue-download-btn'"
+            ></sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-hard-drive"
+              text="Backup log"
+              class="mirror-sympl-tools-menu -mx-1"
+              (click)="showBackupLogs()"
+              [attr.data-testid]="'message-queue-backup-log-btn'"
+            ></sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Help Document"
+              (click)="onHelp()"
+              [attr.data-testid]="'message-queue-help-btn'"
+            ></sympl-tertiary-button>
+          </div>
+        </div>
+      </div>
+
+      <div class="container-fluid no-padding alloybody form-background">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 message-queue-body">
+          <div class="message-queue-results-region">
+            <cm-message-queue-results
+              [mode]="mode()"
+              [results]="results()"
+              [hasQueried]="hasQueried()"
+              [isLoading]="isLoading()"
+              [numberFound]="matchedMessageCount()"
+              [overCap]="overCap()"
+              [wrapText]="theForm.get('WrapText')?.value === true"
+              [backupLogs]="backupLogs()"
+              [backupFolder]="backupFolder()"
+              [checkedTypeLabels]="checkedTypeLabels"
+              (rowClick)="onMessageRowClick($event)"
+              [attr.data-testid]="testIds.resultsRegion"
+            ></cm-message-queue-results>
+          </div>
+
+          <div class="message-queue-sidebar-region order-last">
+            <cm-message-queue-filters
+              [theForm]="theForm"
+              [variables]="variables"
+              [anyTypeChecked]="anyTypeChecked"
+              [canAddVariableRow]="canAddVariableRow"
+              [isLoading]="isLoading()"
+              (refresh)="refresh()"
+              (addVariable)="addVariableRow()"
+              (removeVariable)="removeVariableRow($event)"
+              [attr.data-testid]="testIds.filtersRegion"
+            ></cm-message-queue-filters>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

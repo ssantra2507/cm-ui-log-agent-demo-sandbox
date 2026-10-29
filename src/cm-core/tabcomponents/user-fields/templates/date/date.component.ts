@@ -21,7 +21,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [disabled]="to.disabled || this.fieldData.isInquiry"
             [dpConfig]="props.dpConfig || to.dpConfig || {}"
           ></cm-date>
-          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm) {
+          <!-- With deferInitialValidation a bare 'required' is left to the wrapper, which shows it on Save. -->
+          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm &&
+          !(model?.deferInitialValidation && formControl.errors?.required)) {
           <span class="text-invalid">
             {{ validationError(formControl, '', false) }}
           </span>

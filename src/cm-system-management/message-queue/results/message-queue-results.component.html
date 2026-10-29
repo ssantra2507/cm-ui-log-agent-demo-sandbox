@@ -1,0 +1,124 @@
+<div class="message-queue-results" [attr.data-testid]="'message-queue-results'">
+  @if (overCap()) {
+    <div class="alert alert-warning" [attr.data-testid]="'message-queue-cap-banner'">
+      Your search returned more than 500 messages. Please refine your search to narrow the results.
+    </div>
+  }
+
+  <div class="message-queue-grid">
+    @if (mode() === 'backupLogs') {
+      <p-table
+        [value]="backupLogs()"
+        [scrollable]="true"
+        scrollHeight="flex"
+        styleClass="p-datatable-sm"
+        [attr.data-testid]="'message-queue-backup-table'"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 400px">Server Directory: {{ backupFolder() }}</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-log>
+          <tr>
+            <td>{{ log.Filename }}</td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr class="no-hover-row">
+            <td>No backup logs found.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    } @else {
+      <p-table
+        [value]="results() ?? []"
+        [scrollable]="true"
+        scrollHeight="flex"
+        styleClass="p-datatable-sm"
+        (onSort)="onSort($event)"
+        [attr.data-testid]="'message-queue-table'"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 130px" pSortableColumn="Queue">
+              Type
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Queue',
+                'si-arrow-up': sortField() === 'Queue' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Queue' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th style="width: 96px" pSortableColumn="Time">
+              Time
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Time',
+                'si-arrow-up': sortField() === 'Time' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Time' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="Message">
+              Message
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Message',
+                'si-arrow-up': sortField() === 'Message' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Message' && sortOrder() === -1
+              }"></i>
+            </th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr
+            class="clickable-row"
+            [class.row-selected]="row === selectedRow()"
+            (click)="onRowClick(row)"
+            [attr.data-testid]="'message-queue-row'"
+          >
+            <td style="width: 130px">
+              @if(typeLabel(row.Queue)){
+                <span class="chip" [ngClass]="typeClass(row.Queue)">{{ typeLabel(row.Queue) }}</span>
+              }
+            </td>
+            <td style="width: 96px" class="mono">{{ row.Time }}</td>
+            <td
+              class="mono"
+              [class.truncate]="!wrapText()"
+              [tooltip]="!wrapText() ? row.Message : ''"
+              container="body"
+              placement="top"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              [attr.data-testid]="'message-queue-row-message'"
+            >
+              {{ row.Message }}
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr class="no-hover-row">
+            <td colspan="3">
+              @if (!hasQueried()) {
+                <div class="message-queue-empty" [attr.data-testid]="'message-queue-empty-prequery'">
+                  Select one or more message types and click Refresh to load messages.
+                </div>
+              } @else {
+                <div class="message-queue-empty" [attr.data-testid]="'message-queue-empty-postquery'">
+                  No messages to display
+                </div>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+
+    @if (mode() === 'messages') {
+      <div class="message-queue-count-strip" [attr.data-testid]="'message-queue-count-strip'">
+        {{ displayedCount() }} message(s)
+        @if (checkedTypeLabels().length) {
+          &middot; {{ checkedTypeLabels().join(', ') }}
+        }
+      </div>
+    }
+  </div>
+</div>

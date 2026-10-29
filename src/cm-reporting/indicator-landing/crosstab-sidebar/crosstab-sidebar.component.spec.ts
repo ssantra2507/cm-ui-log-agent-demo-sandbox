@@ -1852,4 +1852,125 @@ describe('CrosstabSidebarComponent', () => {
       });
     });
   });
+
+  // ---------------------------------------------------------------------------
+  // Indicator Profile Definition (DINP) additive inputs/output — definitionMode, valuesTitle, valuesLookupID,
+  // textMaxLength, crossTabsChange. All default to the run-time (indicator-landing) behaviour, so these tests
+  // are purely additive to the existing suite above.
+  // ---------------------------------------------------------------------------
+  describe('definition-mode additive inputs (DINP reuse)', () => {
+    it('should default definitionMode, valuesTitle, valuesLookupID, and textMaxLength to the run-time defaults', () => {
+      expect(component.definitionMode).toBeFalse();
+      expect(component.valuesTitle).toBe('');
+      expect(component.valuesLookupID).toBe('');
+      expect(component.textMaxLength).toBe(0);
+    });
+
+    describe('crossTabsChange emission', () => {
+      // Run-time mode (the default, indicator-landing's own behaviour) must NOT emit crossTabsChange — this is
+      // the regression guard that keeps the additive change additive.
+      it('should not emit crossTabsChange when definitionMode is false', () => {
+        crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
+        const emitted = jasmine.createSpy('crossTabsChange');
+        component.crossTabsChange.subscribe(emitted);
+
+        component.getFTXInputControl(0).setValue('hello');
+        component.addFTXEntry(0);
+
+        expect(emitted).not.toHaveBeenCalled();
+      });
+
+      // Definition mode hands every form change straight back to the host (the editor's own form flush).
+      it('should emit crossTabsChange with the current crosstabs when definitionMode is true', () => {
+        component.definitionMode = true;
+        crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
+        const emitted: Array<unknown> = [];
+        component.crossTabsChange.subscribe((value) => emitted.push(value));
+
+        component.getFTXInputControl(0).setValue('hello');
+        component.addFTXEntry(0);
+
+        expect(emitted.length).toBeGreaterThan(0);
+        const last = emitted[emitted.length - 1] as Array<{ isSelected?: boolean }>;
+        expect(last.every((item) => item.isSelected === undefined)).toBeTrue();
+      });
+    });
+
+    describe('addFTXEntry textMaxLength guard (definition mode only)', () => {
+      beforeEach(() => {
+        component.definitionMode = true;
+        component.textMaxLength = 5;
+        crossTabDetailsSubject.next(buildCrossTabData([createCrossTab('FTX')]));
+      });
+
+      // Over the cap in definition mode: refused, with the exact "Cannot exceed N characters." message.
+      it('should refuse an entry longer than textMaxLength and set the error message', () => {
+        component.getFTXInputControl(0).setValue('123456');
+        component.addFTXEntry(0);
+
+        expect(component.getCrossTabFormData(0)!.CrossTabEntries.length).toBe(0);
+        expect(component['ftxErrorMessage'][0]).toBe('Cannot exceed 5 characters.');
+      });
+
+      // At or under the cap: allowed through to the normal duplicate/add path.
+      it('should allow an entry at exactly textMaxLength', () => {
+        component.getFTXInputControl(0).setValue('12345');
+        component.addFTXEntry(0);
+
+        expect(component.getCrossTabFormData(0)!.CrossTabEntries.length).toBe(1);
+      });
+
+      // The guard is gated on BOTH definitionMode and textMaxLength > 0 — run-time mode never enforces it,
+      // even if a host happened to set textMaxLength.
+      it('should not enforce the cap when definitionMode is false, regardless of textMaxLength', () => {
+        component.definitionMode = false;
+        component.getFTXInputControl(0).setValue('a much longer value than five');
+        component.addFTXEntry(0);
+
+        expect(component.getCrossTabFormData(0)!.CrossTabEntries.length).toBe(1);
+      });
+
+      // textMaxLength 0 (uncapped) — the guard's own `> 0` check skips it even in definition mode.
+      it('should not enforce the cap when textMaxLength is 0', () => {
+        component.textMaxLength = 0;
+        component.getFTXInputControl(0).setValue('a much longer value than five');
+        component.addFTXEntry(0);
+
+        expect(component.getCrossTabFormData(0)!.CrossTabEntries.length).toBe(1);
+      });
+    });
+
+    describe('openDictionarySearch — valuesLookupID addlParams', () => {
+      beforeEach(() => {
+        crossTabDetailsSubject.next(
+          buildCrossTabData([createCrossTab('DICT', [{ CrossTabDictEntry: { OID: 1, Name: 'Existing', Code: 'E' } }])])
+        );
+      });
+
+      // A per-session lookup id (no Dictionary enum member) is threaded onto the modal's addlParams.
+      it('should pass valuesLookupID as addlParams.LookupID when set', () => {
+        component.valuesLookupID = 'SESSION-123';
+        mockModalService.show.and.returnValue({ content: {} } as any);
+
+        component.openDictionarySearch(0);
+
+        const options = mockModalService.show.calls.mostRecent().args[1] as {
+          initialState: { addlParams?: { LookupID?: string } };
+        };
+        expect(options.initialState.addlParams?.LookupID).toBe('SESSION-123');
+      });
+
+      // No valuesLookupID (run-time's own case, where the dictionary has a real enum member) — no addlParams added.
+      it('should not add addlParams when valuesLookupID is empty', () => {
+        mockModalService.show.and.returnValue({ content: {} } as any);
+
+        component.openDictionarySearch(0);
+
+        const options = mockModalService.show.calls.mostRecent().args[1] as {
+          initialState: { addlParams?: unknown };
+        };
+        expect(options.initialState.addlParams).toBeUndefined();
+      });
+    });
+  });
 });

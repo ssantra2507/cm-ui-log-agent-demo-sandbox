@@ -693,6 +693,10 @@ export enum DictionaryEnum {
   FocusDefnDateFields = 'FocusDefnDateFields',
   FocusDefnTimeFields = 'FocusDefnTimeFields',
   FocusDefnComboDateTimeFields = 'FocusDefnComboDateTimeFields',
+  // Rule-condition field-name lookup (legacy `FocusDefnConditions`). The server resolves the
+  // definition's type-appropriate field list from the work copy carried on `LookupID`
+  // (`SessionID.WorkID`); the client passes the DictNum, not a per-type switch.
+  FocusDefnConditions = 'FocusDefnConditions',
   // SDOH Dictionaries
   SDOHGender431 = 'SDOHGender_431',
   SDOHGeography432 = 'SDOHGeography_432',
@@ -705,15 +709,65 @@ export enum DictionaryEnum {
   SDOHEnglishProf430 = 'SDOHEnglishProf_430',
   SDOHDisability429 = 'SDOHDisability_429',
   Languages191 = 'Languages_191',
+  // Confirmed live (`DictLookupExecute`'s own `DictNum`) as Provider's own "Provider Numbers" grid
+  // column picker — was never in this enum at all (not even the commented mmEnum.mac block below), so
+  // the reverse lookup this file's own `DICTIONARY_KEY_BY_ID` builds had nothing to resolve it to.
+  ProviderNumberType439 = 'ProviderNumberType_439',
   CareManagementDocuments = 'CareManagementDocuments',
   ReporTrackGroups = 'ReporTrackGroups',
   AllCareManagementDocuments = 'AllCareManagementDocuments',
   ReporTrackGroupsByProduct = 'ReporTrackGroupsByProduct',
   CareManagementDocFunctions = 'CareManagementDocFunctions',
+  // The set of fields an HCM staff-assignment rule can be defined on — the term set behind
+  // `HCMAssignMethodRules_172`'s own Field 1-4 (`AssignVar1`..`AssignVar4`). Already part of the
+  // generated `Dictionary` union and of mmEnum.mac; promoted out of the commented block below because a
+  // dictionary control resolves its id through `DictionaryEnum[name]`, so a name that is only in the
+  // union resolves to undefined and the lookup queries nothing.
+  HCMAssignWorkByRulesRuleDef = 'HCMAssignWorkByRulesRuleDef',
+  // Confirmed live (`DictLookupExecute`'s own `DictNum`) as the actual dictionary the legacy HCM Rule
+  // screen searches for its own Field 1-4 — distinct from `HCMAssignWorkByRulesRuleDef` above, which was
+  // an earlier, unconfirmed guess for the same fields. Promoted for the same reason as that one: a name
+  // left in the commented block below resolves through `DictionaryEnum[name]` to `undefined`.
+  HCMStaffAssignMethodAssignment = 'HCMStaffAssignMethodAssignment',
+  // Confirmed live (`DictLookupExecute`'s own `DictNum`) as Payer's own "Versioned Dictionary"
+  // field — the fixed set of master dictionaries eligible for version tracking (DRG, ICD9AndCPT4, ...).
+  // Distinct from `DictionaryVersions` below, which is that *chosen* dictionary's own version releases
+  // (e.g. "Medicare Severity 2009") — picking from the wrong one of this pair silently wrote a version
+  // release where a dictionary type belonged (confirmed live: corrupted the whole Payer Versions save).
+  VersionedDictionaries = 'VersionedDictionaries',
+  // Confirmed live (`DictLookupExecute`'s own `DictNum`) as Payer's own "Version Items" grid's own
+  // "Version" column — see `VersionedDictionaries`' own doc comment for the pair these two form.
+  DictionaryVersions = 'DictionaryVersions',
+  // Confirmed live (`DictLookupExecute`'s own `DictNum`, matching the generated `Dictionary.MsgBoardRecipients`
+  // API enum) as Message Board's own recipient picker. Session-scoped: the backend only populates this
+  // dictionary's results after `POST /api/MessageBoard/recipientdlusetup` (`MessageBoardService
+  // .setupMessageBoardRecipientDLU()`) has run for the current session — callers must invoke that first.
+  MsgBoardRecipients = 'MsgBoardRecipients',
   TraversibleFunctions='TraversibleFunctions',
   /** Encounter (ICD-9/ICD-10) procedures lookup used by the Infection Control encounter-procedure grid.
    *  Server-side qualification happens in `SurgBuildProcedureDictLU`, so the lookup name is a literal. */
   EncounterProcedures = 'EncounterProcedures',
+  /** Indicator Profile Definition (DINP) "Crosstab Variable" lookup — a session-scoped pseudo-dictionary
+   *  (`^TPO("SESSION")`) the server rebuilds through `IndicatorProfileDefnCTVModify` every time the profile's
+   *  indicator list changes (legacy IndicatorProfileDefn.vb:1004, :1364, :1421). Promoted out of the commented
+   *  block below for the same reason as the entries above: `DictionaryEnum[name]` must resolve. The lookup's
+   *  `LookupID` defaults to the session server-side (`CoreController.DictionaryLookup`), as legacy keys it. */
+  IndicatorProfileDefnCrosstabs = 'IndicatorProfileDefnCrosstabs',
+  // Worklist / Rule Definition (14.4, STDW) session dictionaries behind Monitor = Indicator / Elapsed Time
+  // (WorklistRuleDefn.vb L2543, L2560, L622). Already in the generated `Dictionary` union; promoted for the
+  // same reason as the entries above (`DictionaryEnum[name]` must resolve). Session-scoped: populated by
+  // `POST api/WorklistRuleDefinition/sessionprep`, which the editor calls on open.
+  IndicatorToMonitor = 'IndicatorToMonitor',
+  MonitorElapsedTimeMods = 'MonitorElapsedTimeMods',
+  MonitorElapsedTimeVars = 'MonitorElapsedTimeVars',
+  // Rule & Indicator Processing (14.4/14.5) term-grid dictionaries (IndicatorProc.vb L3978-4090,
+  // L4178-4212) — session-scoped (need `lookupSet()`/`AllWLProcLUSet` first), already in the generated
+  // `Dictionary` union, promoted for the same reason as the entries above (`DictionaryEnum[name]` must
+  // resolve).
+  MonitorIndicatorRules = 'MonitorIndicatorRules',
+  WorklistRules = 'WorklistRules',
+  FocusRules = 'FocusRules',
+  PatientTrackingRules = 'PatientTrackingRules',
   HCMAssignMethByRulesFacilities = 'HCMAssignMethByRulesFacilities',
   CDIAssignMethByRulesFacilities = 'CDIAssignMethByRulesFacilities',
 
@@ -723,8 +777,6 @@ export enum DictionaryEnum {
   CCMReferrals
   CCMReferralProblem
   HCMAvoidDenyDaysPayer
-  HCMStaffAssignMethodAssignment
-  IndicatorProfileDefnCrosstabs
   FocusDefnComboDateTimeFields
   FocusDefnComputedFields
   FocusDefnDateFields
@@ -780,9 +832,6 @@ export enum DictionaryEnum {
   ReporTrackGroupsByProduct
   ReporTrackReportsOnly
   ReporTrackDocumentsOnly
-  VersionedDictionaries
-  DictionaryVersions
-  MsgBoardRecipients
   CareManagementDocFunctions
   SeekerDocFunctions
   DocumentFunctions

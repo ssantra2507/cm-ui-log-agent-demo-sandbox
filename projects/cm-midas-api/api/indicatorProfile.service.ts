@@ -20,7 +20,10 @@ import { Observable }                                        from 'rxjs';
 import { ConfidentialityStatement } from '../model/confidentialityStatement';
 import { DVNavNode } from '../model/dVNavNode';
 import { IndicatorManual } from '../model/indicatorManual';
+import { IndicatorProfileCTVValuesLookup } from '../model/indicatorProfileCTVValuesLookup';
+import { IndicatorProfileDefnListResponse } from '../model/indicatorProfileDefnListResponse';
 import { IndicatorProfiles } from '../model/indicatorProfiles';
+import { IndicatorProfilesCrosstabVariables } from '../model/indicatorProfilesCrosstabVariables';
 import { SmarTrackCompileAllProGroupsGet } from '../model/smarTrackCompileAllProGroupsGet';
 import { SmarTrackCompileAllProvidersGet } from '../model/smarTrackCompileAllProvidersGet';
 import { SmarTrackCompileAllServicesGet } from '../model/smarTrackCompileAllServicesGet';
@@ -1876,4 +1879,580 @@ export class IndicatorProfileService {
             }
         );
     }
+
+    /**
+     *
+     *
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnCTVClear(observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public indicatorProfileDefnCTVClear(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public indicatorProfileDefnCTVClear(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public indicatorProfileDefnCTVClear(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnCTVClear`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param ctvOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnCTVGet(ctvOID: number, observe?: 'body', reportProgress?: boolean): Observable<IndicatorProfilesCrosstabVariables>;
+    public indicatorProfileDefnCTVGet(ctvOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<IndicatorProfilesCrosstabVariables>>;
+    public indicatorProfileDefnCTVGet(ctvOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<IndicatorProfilesCrosstabVariables>>;
+    public indicatorProfileDefnCTVGet(ctvOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (ctvOID === null || ctvOID === undefined) {
+            throw new Error('Required parameter ctvOID was null or undefined when calling indicatorProfileDefnCTVGet.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<IndicatorProfilesCrosstabVariables>('get',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnCTVGet/${encodeURIComponent(String(ctvOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param OldOID
+     * @param NewOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnCTVModify(OldOID?: number, NewOID?: number, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public indicatorProfileDefnCTVModify(OldOID?: number, NewOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public indicatorProfileDefnCTVModify(OldOID?: number, NewOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public indicatorProfileDefnCTVModify(OldOID?: number, NewOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (OldOID !== undefined && OldOID !== null) {
+            queryParameters = queryParameters.set('OldOID', <any>OldOID);
+        }
+        if (NewOID !== undefined && NewOID !== null) {
+            queryParameters = queryParameters.set('NewOID', <any>NewOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnCTVModify`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param dictionaryNumber
+     * @param ctvOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnCTVValuesLookup(dictionaryNumber?: number, ctvOID?: number, observe?: 'body', reportProgress?: boolean): Observable<IndicatorProfileCTVValuesLookup>;
+    public indicatorProfileDefnCTVValuesLookup(dictionaryNumber?: number, ctvOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<IndicatorProfileCTVValuesLookup>>;
+    public indicatorProfileDefnCTVValuesLookup(dictionaryNumber?: number, ctvOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<IndicatorProfileCTVValuesLookup>>;
+    public indicatorProfileDefnCTVValuesLookup(dictionaryNumber?: number, ctvOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (dictionaryNumber !== undefined && dictionaryNumber !== null) {
+            queryParameters = queryParameters.set('dictionaryNumber', <any>dictionaryNumber);
+        }
+        if (ctvOID !== undefined && ctvOID !== null) {
+            queryParameters = queryParameters.set('ctvOID', <any>ctvOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<IndicatorProfileCTVValuesLookup>('get',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnCTVValuesLookup`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param profOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnCopy(profOID: number, observe?: 'body', reportProgress?: boolean): Observable<IndicatorProfiles>;
+    public indicatorProfileDefnCopy(profOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<IndicatorProfiles>>;
+    public indicatorProfileDefnCopy(profOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<IndicatorProfiles>>;
+    public indicatorProfileDefnCopy(profOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (profOID === null || profOID === undefined) {
+            throw new Error('Required parameter profOID was null or undefined when calling indicatorProfileDefnCopy.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<IndicatorProfiles>('post',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnCopy/${encodeURIComponent(String(profOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param profOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnDelete(profOID: number, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public indicatorProfileDefnDelete(profOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public indicatorProfileDefnDelete(profOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public indicatorProfileDefnDelete(profOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (profOID === null || profOID === undefined) {
+            throw new Error('Required parameter profOID was null or undefined when calling indicatorProfileDefnDelete.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnDelete/${encodeURIComponent(String(profOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnDeletedIndicators(body?: Array<number>, observe?: 'body', reportProgress?: boolean): Observable<Array<number>>;
+    public indicatorProfileDefnDeletedIndicators(body?: Array<number>, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Array<number>>>;
+    public indicatorProfileDefnDeletedIndicators(body?: Array<number>, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Array<number>>>;
+    public indicatorProfileDefnDeletedIndicators(body?: Array<number>, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<Array<number>>('post',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnDeletedIndicators`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param search
+     * @param pageSize
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnList(search?: string, pageSize?: number, observe?: 'body', reportProgress?: boolean): Observable<IndicatorProfileDefnListResponse>;
+    public indicatorProfileDefnList(search?: string, pageSize?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<IndicatorProfileDefnListResponse>>;
+    public indicatorProfileDefnList(search?: string, pageSize?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<IndicatorProfileDefnListResponse>>;
+    public indicatorProfileDefnList(search?: string, pageSize?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (search !== undefined && search !== null) {
+            queryParameters = queryParameters.set('search', <any>search);
+        }
+        if (pageSize !== undefined && pageSize !== null) {
+            queryParameters = queryParameters.set('pageSize', <any>pageSize);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<IndicatorProfileDefnListResponse>('get',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnList`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param name
+     * @param currentOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnNameCheckDuplicate(name?: string, currentOID?: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public indicatorProfileDefnNameCheckDuplicate(name?: string, currentOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public indicatorProfileDefnNameCheckDuplicate(name?: string, currentOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public indicatorProfileDefnNameCheckDuplicate(name?: string, currentOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (name !== undefined && name !== null) {
+            queryParameters = queryParameters.set('name', <any>name);
+        }
+        if (currentOID !== undefined && currentOID !== null) {
+            queryParameters = queryParameters.set('currentOID', <any>currentOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnNameCheckDuplicate`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param code
+     * @param currentOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnCodeCheckDuplicate(code?: string, currentOID?: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public indicatorProfileDefnCodeCheckDuplicate(code?: string, currentOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public indicatorProfileDefnCodeCheckDuplicate(code?: string, currentOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public indicatorProfileDefnCodeCheckDuplicate(code?: string, currentOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (code !== undefined && code !== null) {
+            queryParameters = queryParameters.set('code', <any>code);
+        }
+        if (currentOID !== undefined && currentOID !== null) {
+            queryParameters = queryParameters.set('currentOID', <any>currentOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnCodeCheckDuplicate`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public indicatorProfileDefnSet(body?: IndicatorProfiles, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public indicatorProfileDefnSet(body?: IndicatorProfiles, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public indicatorProfileDefnSet(body?: IndicatorProfiles, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public indicatorProfileDefnSet(body?: IndicatorProfiles, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/IndicatorProfile/IndicatorProfileDefnSet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
 }

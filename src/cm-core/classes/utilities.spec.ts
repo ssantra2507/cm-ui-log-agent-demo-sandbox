@@ -165,6 +165,28 @@ describe('Utilities', () => {
     });
   });
 
+  describe('typeaheadDropup', () => {
+    const rect = (top: number, bottom: number) => ({ top, bottom } as DOMRect);
+
+    it('should open below when the list fits under the input', () => {
+      expect(Utilities.typeaheadDropup(rect(100, 130))).toBeFalse();
+    });
+
+    it('should open above when there is no room below and more room above', () => {
+      const h = window.innerHeight;
+      expect(Utilities.typeaheadDropup(rect(h - 80, h - 40))).toBeTrue();
+    });
+
+    it('should stay below when there is even less room above', () => {
+      const h = window.innerHeight;
+      expect(Utilities.typeaheadDropup(rect(10, h - 50), h)).toBeFalse();
+    });
+
+    it('should stay below without a rect', () => {
+      expect(Utilities.typeaheadDropup(undefined)).toBeFalse();
+    });
+  });
+
   describe('setTypeaheadAt', () => {
     it('should set all three properties', () => {
       spyOn(Utilities, 'setStyleProperty');
@@ -366,6 +388,20 @@ describe('Utilities', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ dateSyntax: true });
       expect(Utilities.validationError(ctrl)).toEqual('Invalid date');
+    });
+
+    // AB#1787288: yearTooLow is checked ahead of the generic dateSyntax fallback above, even though a
+    // real too-low-year error carries both keys at once (see CMValidators.dateSyntaxValidator).
+    it('should return yearTooLow message with fieldDisplayName, taking priority over dateSyntax', () => {
+      const ctrl = new UntypedFormControl('');
+      ctrl.setErrors({ dateSyntax: true, yearTooLow: true, fieldDisplayName: 'Start Date' });
+      expect(Utilities.validationError(ctrl)).toEqual('Start Date cannot be before 1/1/1800');
+    });
+
+    it('should return yearTooLow message without fieldDisplayName', () => {
+      const ctrl = new UntypedFormControl('');
+      ctrl.setErrors({ dateSyntax: true, yearTooLow: true });
+      expect(Utilities.validationError(ctrl)).toEqual('Date cannot be before 1/1/1800.');
     });
 
     it('should return yearTooHigh message with fieldDisplayName', () => {
@@ -604,6 +640,12 @@ describe('Utilities', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ duplicateDashboardName: true });
       expect(Utilities.validationError(ctrl)).toEqual('A dashboard with this name already exists');
+    });
+
+    it('should return duplicateCode message (AB#1783026)', () => {
+      const ctrl = new UntypedFormControl('');
+      ctrl.setErrors({ duplicateCode: true });
+      expect(Utilities.validationError(ctrl)).toEqual('Code already exists');
     });
 
     it('should return "invalid field" fallback when invalid error exists but value is null-ish', () => {
