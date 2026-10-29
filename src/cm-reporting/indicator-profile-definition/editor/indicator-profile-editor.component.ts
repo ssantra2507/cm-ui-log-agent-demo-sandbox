@@ -23,7 +23,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { concat, forkJoin, from, of } from 'rxjs';
@@ -126,6 +126,9 @@ const noDuplicateTerms =
   };
 
 const emptyTerm = (): DictTerm => ({ OID: 0, Name: '', Code: '' });
+
+/** How long after a nested popup (Details) closes a picker's own close is still refused (withNestedPopupCloseGuard). */
+const NESTED_POPUP_CLOSE_GUARD_MS = 500;
 
 /**
  * SmarTrack Reporting -> **Indicator Profile Definition** — the editor (`DINP`). Legacy:
@@ -627,6 +630,9 @@ export class IndicatorProfileEditorComponent
 
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    if (!this.restoreModalDefaults) {
+      this.guardDictionaryLookupsOnThisPage();
+    }
     this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? MidasFunctions.DINP;
 
     // `:ProfileOID` is a real OID, or a per-click nonce baked in by the landing page's Create/Duplicate
@@ -715,6 +721,8 @@ export class IndicatorProfileEditorComponent
    * way a legacy MDI child left in the background keeps its lock. A logout releases it.
    */
   override ngOnDestroy(): void {
+    this.restoreModalDefaults?.();
+    this.restoreModalDefaults = undefined;
     // CF-032: snapshot the open panel BEFORE anything below closes it.
     this.panelSnapshot = { panel: this.openPanel(), index: this.panelRowIndex(), draft: this.propertiesDraft };
     if (!this.pageCleanup && !this.authenticationService.isUserLoggedIn()) {
@@ -944,6 +952,80 @@ export class IndicatorProfileEditorComponent
   }
 
   /**
+   * Tracks nested popups (the lookup's Details) over a dictionary lookup. Details opens over the lookup at the same
+   * size/position, so its × sits right on the lookup's ×; closing it can let a late click land on the lookup's ×
+   * and close the whole lookup. `blocked()` is true while a nested popup is open, or for a moment after one
+   * leaves the page (`modal-container` removed). Call `dispose()` when done.
+   */
+  private createNestedPopupTracker(): { blocked: () => boolean; dispose: () => void } {
+    let nestedClosedAt = 0;
+    const markNestedRemovals = (records: MutationRecord[]): void => {
+      const nestedRemoved = records.some((record) =>
+        Array.from(record.removedNodes).some((node) => node instanceof Element && node.tagName === 'MODAL-CONTAINER')
+      );
+      if (nestedRemoved) {
+        nestedClosedAt = Date.now();
+      }
+    };
+    const observer =
+      typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => markNestedRemovals(records));
+    observer?.observe(document.body, { childList: true });
+    return {
+      blocked: () => {
+        // Observer callbacks run a moment later — pick up a removal that happened in this same tick.
+        markNestedRemovals(observer?.takeRecords() ?? []);
+        const nestedOpen = document.querySelectorAll('body > modal-container').length > 1;
+        return nestedOpen || Date.now() - nestedClosedAt < NESTED_POPUP_CLOSE_GUARD_MS;
+      },
+      dispose: () => observer?.disconnect(),
+    };
+  }
+
+  /**
+   * Keeps a picker this editor opens itself open when only its nested Details popup is being closed — via
+   * ngx-bootstrap's `closeInterceptor`, consulted before the picker hides. Done (something picked) always closes.
+   * `release()` must be called once the picker has hidden.
+   */
+  private withNestedPopupCloseGuard<T>(
+    options: ModalOptions<T>,
+    content: () => unknown
+  ): { options: ModalOptions<T>; release: () => void } {
+    const tracker = this.createNestedPopupTracker();
+    const closeInterceptor = (): Promise<void> => {
+      const picked = (content() as { selectedData?: unknown[] } | undefined)?.selectedData;
+      return !picked?.length && tracker.blocked() ? Promise.reject() : Promise.resolve();
+    };
+    return { options: { ...options, closeInterceptor }, release: tracker.dispose };
+  }
+
+  /** Undoes guardDictionaryLookupsOnThisPage — set while this editor has the page-wide guard installed. */
+  private restoreModalDefaults?: () => void;
+
+  /**
+   * The same guard for dictionary lookups this editor doesn't open itself — the Indicators grid's per-row search
+   * (`cm-dictionary` → `DictLookupComponent`). The shared controls stay untouched: while this editor is alive,
+   * BsModalService's default options (merged into every modal it opens) carry a `closeInterceptor`. ngx-bootstrap
+   * calls it with the closing modal's own options as `this`, so only dictionary lookups (`initialState.dictionary`)
+   * are held open — Details and every other popup close as normal. Pickers with their own interceptor
+   * (withNestedPopupCloseGuard) override it. Undone in ngOnDestroy.
+   */
+  private guardDictionaryLookupsOnThisPage(): void {
+    const service = this.modalService as unknown as { modalDefaultOption?: ModalOptions };
+    const previousDefaults = service.modalDefaultOption;
+    const tracker = this.createNestedPopupTracker();
+    const closeInterceptor = function (this: ModalOptions | undefined): Promise<void> {
+      const initialState = (this?.initialState ?? {}) as Record<string, unknown>;
+      const isDictionaryLookup = 'dictionary' in initialState;
+      return isDictionaryLookup && tracker.blocked() ? Promise.reject() : Promise.resolve();
+    };
+    service.modalDefaultOption = { ...(previousDefaults ?? {}), closeInterceptor };
+    this.restoreModalDefaults = () => {
+      service.modalDefaultOption = previousDefaults;
+      tracker.dispose();
+    };
+  }
+
+  /**
    * "Add indicator" (legacy `grdIndicators.AllowMultipleSelectInLookup = True`, `:425`) — the grid's own Add
    * opens the dictionary picker in multi-select mode, not a blank row with an inline per-row lookup; one row is
    * pushed per term picked. `ignoreList` keeps an already-added indicator out of the picker's results.
@@ -956,8 +1038,9 @@ export class IndicatorProfileEditorComponent
       .filter((row) => row.get('__isLabel')?.value !== true)
       .map((row) => Number(row.get('Indicator')?.value?.OID ?? 0))
       .filter((oid) => oid > 0);
-    const ref = this.modalService.show(
-      DictLookupComponent,
+    // Declared before the guard: its callback reads the ref, which only exists once the modal has opened.
+    let ref: BsModalRef | undefined;
+    const guard = this.withNestedPopupCloseGuard(
       Utilities.getModalOptions<DictLookupComponent>(
         {
           // `DictLookupComponent.dictionary` (the modal) is the `Dictionary` string-literal type itself
@@ -972,11 +1055,18 @@ export class IndicatorProfileEditorComponent
           functionCode: this.functionCode,
           ignoreList,
         },
-        'dictionary-lookup-modal'
-      )
+        'dictionary-lookup-modal',
+        // Not animated, the same as every other dictionary lookup (cm-dictionarymultr, the crosstab pickers).
+        false
+      ),
+      () => ref?.content
     );
-    const onHide = this.modalService.onHide.subscribe(() => {
+    ref = this.modalService.show(DictLookupComponent, guard.options);
+    // This modal's own onHidden, not the global onHide: a nested modal (the lookup's Details popup) closing
+    // first would otherwise fire it, read an empty selection, and unsubscribe before Done.
+    const onHide = (ref?.onHidden ?? this.modalService.onHide).subscribe(() => {
       onHide.unsubscribe();
+      guard.release();
       const picked = (ref?.content as DictLookupComponent)?.selectedData ?? [];
       if (picked.length) {
         picked.forEach((term) => this.indicators.push(this.buildIndicatorRow({ Indicator: term })));
@@ -1223,7 +1313,9 @@ export class IndicatorProfileEditorComponent
       false
     );
     const ref = this.modalService.show(CrosstabFreeTextModalComponent, modalOptions);
-    const onHide = this.modalService.onHide.subscribe(() => {
+    // This modal's own onHidden, not the global onHide: a nested modal (the lookup's Details popup) closing
+    // first would otherwise fire it, read an empty selection, and unsubscribe before Done.
+    const onHide = (ref?.onHidden ?? this.modalService.onHide).subscribe(() => {
       onHide.unsubscribe();
       const result = (ref?.content as CrosstabFreeTextModalComponent)?.result;
       if (result) {
@@ -1263,9 +1355,15 @@ export class IndicatorProfileEditorComponent
       'dictionary-lookup-modal',
       false
     );
-    const ref = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
-    const onHide = this.modalService.onHide.subscribe(() => {
+    // Declared before the guard: its callback reads the ref, which only exists once the modal has opened.
+    let ref: BsModalRef | undefined;
+    const guard = this.withNestedPopupCloseGuard(modalOptions, () => ref?.content);
+    ref = this.modalService.show(DictlookupSelectValueComponent, guard.options);
+    // This modal's own onHidden, not the global onHide: a nested modal (the lookup's Details popup) closing
+    // first would otherwise fire it, read an empty selection, and unsubscribe before Done.
+    const onHide = (ref?.onHidden ?? this.modalService.onHide).subscribe(() => {
       onHide.unsubscribe();
+      guard.release();
       const content = ref?.content as DictlookupSelectValueComponent;
       if (content?.isClosedByXButton !== true) {
         const selected = content?.selectedData ?? [];
@@ -1425,8 +1523,9 @@ export class IndicatorProfileEditorComponent
     const ignoreList = this.restrictions.controls
       .map((row) => Number(row.get('IndicatorRestrictions')?.value?.OID ?? 0))
       .filter((oid) => oid > 0);
-    const ref = this.modalService.show(
-      DictLookupComponent,
+    // Declared before the guard: its callback reads the ref, which only exists once the modal has opened.
+    let ref: BsModalRef | undefined;
+    const guard = this.withNestedPopupCloseGuard(
       Utilities.getModalOptions<DictLookupComponent>(
         {
           dictionary: 'IndicatorRestriction_605' as Dictionary,
@@ -1436,11 +1535,18 @@ export class IndicatorProfileEditorComponent
           functionCode: this.functionCode,
           ignoreList,
         },
-        'dictionary-lookup-modal'
-      )
+        'dictionary-lookup-modal',
+        // Not animated, the same as every other dictionary lookup (cm-dictionarymultr, the crosstab pickers).
+        false
+      ),
+      () => ref?.content
     );
-    const onHide = this.modalService.onHide.subscribe(() => {
+    ref = this.modalService.show(DictLookupComponent, guard.options);
+    // This modal's own onHidden, not the global onHide: a nested modal (the lookup's Details popup) closing
+    // first would otherwise fire it, read an empty selection, and unsubscribe before Done.
+    const onHide = (ref?.onHidden ?? this.modalService.onHide).subscribe(() => {
       onHide.unsubscribe();
+      guard.release();
       const picked = (ref?.content as DictLookupComponent)?.selectedData ?? [];
       if (picked.length) {
         picked.forEach((term) => this.restrictions.push(this.buildRestrictionRow({ IndicatorRestrictions: term })));
@@ -1672,6 +1778,44 @@ export class IndicatorProfileEditorComponent
       return;
     }
     this.submittedInvalid = false;
+    this.confirmNameNotDuplicate(() => this.finishConfirmHeader());
+  }
+
+  /**
+   * The "Duplicate name" warning — on Confirm (not on Description tab-out). Matches legacy's own
+   * `NameCheckDuplicate` (`Utilities.vb:875-896`): warn, never block. Yes keeps the name and confirms; No
+   * clears the Description and stays on the header. A name already accepted, or a failed check, confirms.
+   */
+  private confirmNameNotDuplicate(proceed: () => void): void {
+    const name = `${this.theForm.get('Name')?.value ?? ''}`.trim();
+    if (!name || name === this.acceptedDuplicateName) {
+      proceed();
+      return;
+    }
+    this.subSink.sink = this.profileService.nameDuplicate(name, this.profileOID).subscribe({
+      next: (code) => {
+        if (!code) {
+          proceed();
+          return;
+        }
+        this.confirmYesNo(
+          'Duplicate name',
+          'A term already exists with this name.<br><br>Proceed?',
+          () => {
+            this.acceptedDuplicateName = name;
+            proceed();
+          },
+          () => {
+            this.theForm.get('Name')?.setValue('');
+            this.cd?.detectChanges();
+          }
+        );
+      },
+      error: () => proceed(),
+    });
+  }
+
+  private finishConfirmHeader(): void {
     const copyFrom = this.copyFromDraft();
     this.copyFromDraft.set(null);
     this.theForm.get('CopyFrom')?.setValue(null, { emitEvent: false });
@@ -1707,30 +1851,8 @@ export class IndicatorProfileEditorComponent
     if (!name) {
       return;
     }
+    // The "Duplicate name" warning runs on Confirm now (confirmNameNotDuplicate), not on tab-out.
     this.ensureCodeReserved();
-    // Skip the duplicate check if the user already accepted this name.
-    if (name === this.acceptedDuplicateName) {
-      return;
-    }
-    // Warn (never block) if the typed name already exists — matches legacy's own `NameCheckDuplicate`
-    // (`Utilities.vb:875-896`): popup with default No and a Yes-to-proceed path.
-    this.subSink.sink = this.profileService.nameDuplicate(name, this.profileOID).subscribe({
-      next: (code) => {
-        if (!code) {
-          return;
-        }
-        this.confirmYesNo(
-          'Duplicate name',
-          'A term already exists with this name.<br><br>Proceed?',
-          () => { this.acceptedDuplicateName = name; },
-          () => {
-            this.theForm.get('Name')?.setValue('');
-            this.cd?.detectChanges();
-          }
-        );
-      },
-      error: () => undefined,
-    });
   }
 
   /**
@@ -1840,7 +1962,9 @@ export class IndicatorProfileEditorComponent
         'indicator-profile-detail-modal'
       )
     );
-    const onHide = this.modalService.onHide.subscribe(() => {
+    // This modal's own onHidden, not the global onHide: a nested modal (the lookup's Details popup) closing
+    // first would otherwise fire it, read an empty selection, and unsubscribe before Done.
+    const onHide = (ref?.onHidden ?? this.modalService.onHide).subscribe(() => {
       onHide.unsubscribe();
       const result = (ref?.content as ProfileDetailModalComponent)?.result;
       if (result) {

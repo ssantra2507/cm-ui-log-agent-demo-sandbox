@@ -208,6 +208,9 @@ describe('IndicatorProfileEditorComponent', () => {
     // Same leakage risk as the three above: the onCodeBlur "in-flight" tests override this with NEVER
     // (never resolves), which would otherwise leak into any later test run before a resolving override.
     profileServiceMock.codeDuplicate.and.returnValue(of(''));
+    // Same again: the "duplicate name check on Confirm" tests make this report a duplicate, which would leave
+    // every later test's Confirm waiting on the Duplicate-name popup (never confirming).
+    profileServiceMock.nameDuplicate.and.returnValue(of(''));
 
     // Fresh Subjects every test: these were previously module-scoped consts, so a `.next()` call in test N
     // could still fire a subscription a stale `fixture`/component from an EARLIER test had never torn down
@@ -774,82 +777,141 @@ describe('IndicatorProfileEditorComponent', () => {
 
   });
 
+  // Duplicate name popup — on Confirm, not on Description tab-out (warn only, never block)
   // ---------------------------------------------------------------------------
-  // onDescriptionBlur — duplicate name popup (warn only, never block)
-  // ---------------------------------------------------------------------------
-  describe('onDescriptionBlur duplicate check', () => {
+  describe('duplicate name check on Confirm', () => {
+    const DUP_TITLE = 'Duplicate name';
+    const DUP_MESSAGE = 'A term already exists with this name.<br><br>Proceed?';
+    type YesNo = (t: string, m: string, onYes: () => void, onNo?: () => void) => void;
+
     beforeEach(() => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
+      component['theForm'].get('Name')?.setValue('Taken Name');
+      component['theForm'].get('Code')?.setValue('PROF-100');
     });
 
-    // A duplicate name opens the confirmYesNo popup (No=secondary left, Yes=primary right).
-    it('should open a yes/no popup when nameDuplicate returns a code', () => {
+    it('should NOT check for a duplicate name on Description tab-out any more', () => {
+      profileServiceMock.nameDuplicate.calls.reset();
       profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
       spyOn<any>(component, 'confirmYesNo');
-      component['theForm'].get('Name')?.setValue('Taken Name');
       component['onDescriptionBlur']();
-      expect(component['confirmYesNo']).toHaveBeenCalledWith(
-        'Duplicate name',
-        'A term already exists with this name.<br><br>Proceed?',
-        jasmine.any(Function),
-        jasmine.any(Function)
-      );
+      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+      expect(component['confirmYesNo']).not.toHaveBeenCalled();
     });
 
-    it('should clear the Description when No is clicked on the duplicate popup', () => {
+    it('should show the yes/no popup on Confirm when the name already exists, and not confirm yet', () => {
       profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
-      spyOn<any>(component, 'confirmYesNo').and.callFake(
-        (_t: string, _m: string, _onYes: () => void, onNo: () => void) => onNo()
-      );
-      component['theForm'].get('Name')?.setValue('Taken Name');
-      component['onDescriptionBlur']();
-      expect(component['theForm'].get('Name')?.value).toBe('');
-      expect(component['acceptedDuplicateName']).not.toBe('Taken Name');
+      spyOn<any>(component, 'confirmYesNo');
+      component['confirmHeader']();
+      expect(component['confirmYesNo']).toHaveBeenCalledWith(DUP_TITLE, DUP_MESSAGE, jasmine.any(Function), jasmine.any(Function));
+      expect(component['headerConfirmed']()).toBeFalse();
     });
 
-    // End-to-end through confirmYesNo: the real "No" button closes with an empty value, as does the X.
-    it('should clear the Description when the popup closes with no recorded answer (No / X)', () => {
+    it('should confirm the header when Yes is clicked, keeping the name', () => {
       profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
-      spyOn<any>(component, 'showUserMessage').and.callFake(
-        (_t: string, _m: string, _i: unknown, _b: unknown, cb: (v: string) => void) => cb('')
-      );
-      component['theForm'].get('Name')?.setValue('Taken Name');
-      component['onDescriptionBlur']();
-      expect(component['theForm'].get('Name')?.value).toBe('');
-      expect(component['acceptedDuplicateName']).not.toBe('Taken Name');
-    });
-
-    it('should keep the Description when the popup returns yes', () => {
-      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
-      spyOn<any>(component, 'showUserMessage').and.callFake(
-        (_t: string, _m: string, _i: unknown, _b: unknown, cb: (v: string) => void) => cb('yes')
-      );
-      component['theForm'].get('Name')?.setValue('Taken Name');
-      component['onDescriptionBlur']();
+      spyOn<any>(component, 'confirmYesNo').and.callFake(((_t, _m, onYes) => onYes()) as YesNo);
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeTrue();
       expect(component['theForm'].get('Name')?.value).toBe('Taken Name');
       expect(component['acceptedDuplicateName']).toBe('Taken Name');
     });
 
-    it('should show Required on the cleared Description once Confirm is clicked', () => {
+    it('should clear the Description and stay unconfirmed when No is clicked', () => {
       profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
-      spyOn<any>(component, 'showUserMessage').and.callFake(
-        (_t: string, _m: string, _i: unknown, _b: unknown, cb: (v: string) => void) => cb('')
-      );
-      component['theForm'].get('Name')?.setValue('Taken Name');
-      component['onDescriptionBlur']();
+      spyOn<any>(component, 'confirmYesNo').and.callFake(((_t, _m, _onYes, onNo) => onNo?.()) as YesNo);
       component['confirmHeader']();
       expect(component['headerConfirmed']()).toBeFalse();
-      expect(component['headerFieldError']('Name')).toBe('Required');
+      expect(component['theForm'].get('Name')?.value).toBe('');
     });
 
-    it('should keep the Description and remember it when Yes is clicked', () => {
+    // The real "No" button (and the X) closes the popup with no recorded answer.
+    it('should treat closing the popup with no answer (No / X) as No', () => {
       profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
-      spyOn<any>(component, 'confirmYesNo').and.callFake((_t: string, _m: string, onYes: () => void) => onYes());
-      component['theForm'].get('Name')?.setValue('Taken Name');
+      spyOn<any>(component, 'showUserMessage').and.callFake(
+        (_t: string, _m: string, _i: unknown, _b: unknown, cb: (v: string) => void) => cb('')
+      );
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeFalse();
+      expect(component['theForm'].get('Name')?.value).toBe('');
+    });
+
+    it('should confirm straight away when the name is unique', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of(''));
+      spyOn<any>(component, 'confirmYesNo');
+      component['confirmHeader']();
+      expect(component['confirmYesNo']).not.toHaveBeenCalled();
+      expect(component['headerConfirmed']()).toBeTrue();
+    });
+
+    it('should not ask again for a name the user already accepted', () => {
+      component['acceptedDuplicateName'] = 'Taken Name';
+      profileServiceMock.nameDuplicate.calls.reset();
+      component['confirmHeader']();
+      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+      expect(component['headerConfirmed']()).toBeTrue();
+    });
+
+    it('should still confirm (warn-only) when the duplicate check fails', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(throwError(() => new Error('network')));
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeTrue();
+    });
+
+    it('should still auto-assign the Code on Description tab-out', () => {
+      component['theForm'].get('Code')?.setValue('');
+      profileServiceMock.reserveCode.and.returnValue(of('PROF-321'));
       component['onDescriptionBlur']();
-      expect(component['theForm'].get('Name')?.value).toBe('Taken Name');
-      expect(component['acceptedDuplicateName']).toBe('Taken Name');
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-321');
+    });
+
+    it('should apply a picked Copy From only after Yes on the duplicate popup', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      const confirmCopyFrom = spyOn<any>(component, 'confirmCopyFrom');
+      let answerYes: (() => void) | undefined;
+      spyOn<any>(component, 'confirmYesNo').and.callFake(((_t, _m, onYes) => (answerYes = onYes)) as YesNo);
+      component['onCopyFromDraftChange']({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+
+      component['confirmHeader']();
+      expect(confirmCopyFrom).not.toHaveBeenCalled(); // waiting on the popup
+
+      answerYes?.();
+      expect(confirmCopyFrom).toHaveBeenCalledWith(jasmine.objectContaining({ OID: 42 }));
+      expect(component['headerConfirmed']()).toBeTrue();
+    });
+
+    it('should keep the Copy From pick (not apply it) when No is clicked', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      const confirmCopyFrom = spyOn<any>(component, 'confirmCopyFrom');
+      spyOn<any>(component, 'confirmYesNo').and.callFake(((_t, _m, _onYes, onNo) => onNo?.()) as YesNo);
+      component['onCopyFromDraftChange']({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+      component['confirmHeader']();
+      expect(confirmCopyFrom).not.toHaveBeenCalled();
+      expect(component['copyFromDraft']()).toEqual(jasmine.objectContaining({ OID: 42 }));
+    });
+
+    it('should not run the duplicate check when Description has a special character', () => {
+      component['theForm'].get('Name')?.setValue('Taken~Name');
+      profileServiceMock.nameDuplicate.calls.reset();
+      component['confirmHeader']();
+      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+      expect(component['headerFieldError']('Name')).toBe('Cannot contain ~');
+    });
+
+    it('should check the trimmed Description, once per Confirm', () => {
+      component['theForm'].get('Name')?.setValue('  Taken Name  ');
+      profileServiceMock.nameDuplicate.calls.reset();
+      profileServiceMock.nameDuplicate.and.returnValue(of(''));
+      component['confirmHeader']();
+      expect(profileServiceMock.nameDuplicate).toHaveBeenCalledOnceWith('Taken Name', jasmine.any(Number));
+    });
+
+    it('should not run the duplicate check when Description is invalid (Required first)', () => {
+      component['theForm'].get('Name')?.setValue('');
+      profileServiceMock.nameDuplicate.calls.reset();
+      component['confirmHeader']();
+      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+      expect(component['headerFieldError']('Name')).toBe('Required');
     });
 
     it('should route the popup No/Yes answers to the matching callbacks in confirmYesNo', () => {
@@ -873,39 +935,6 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(() => component['confirmYesNo']('T', 'M', onYes)).not.toThrow();
     });
 
-    // A unique name does not open any popup.
-    it('should not open a popup when nameDuplicate returns empty', () => {
-      profileServiceMock.nameDuplicate.and.returnValue(of(''));
-      spyOn<any>(component, 'confirmYesNo');
-      component['theForm'].get('Name')?.setValue('Unique Name');
-      component['onDescriptionBlur']();
-      expect(component['confirmYesNo']).not.toHaveBeenCalled();
-    });
-
-    // An API failure is silent — no popup, no crash.
-    it('should not open a popup when the duplicate check errors', () => {
-      profileServiceMock.nameDuplicate.and.returnValue(throwError(() => new Error('network')));
-      spyOn<any>(component, 'confirmYesNo');
-      component['theForm'].get('Name')?.setValue('Some Name');
-      component['onDescriptionBlur']();
-      expect(component['confirmYesNo']).not.toHaveBeenCalled();
-    });
-
-    // An already-accepted duplicate name must not prompt again on a second blur.
-    it('should skip the duplicate check for a name the user already accepted', () => {
-      component['acceptedDuplicateName'] = 'Taken Name';
-      component['theForm'].get('Name')?.setValue('Taken Name');
-      component['onDescriptionBlur']();
-      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
-    });
-
-    // An empty Name does nothing — no duplicate check, no Code reservation.
-    it('should do nothing when Name is blank on blur', () => {
-      component['theForm'].get('Name')?.setValue('');
-      component['onDescriptionBlur']();
-      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
-      expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
-    });
   });
 
   // ---------------------------------------------------------------------------
@@ -1192,6 +1221,125 @@ describe('IndicatorProfileEditorComponent', () => {
   // openAddIndicatorsPicker — legacy `grdIndicators.AllowMultipleSelectInLookup = True`: "Add indicator"
   // opens the dictionary picker in multi-select mode, not a blank row with an inline per-row lookup.
   // ---------------------------------------------------------------------------
+  // Closing the lookup's Details popup must not close the whole lookup (Details sits right over its ×).
+  describe('withNestedPopupCloseGuard', () => {
+    const containers: HTMLElement[] = [];
+    const addContainer = (): HTMLElement => {
+      const el = document.createElement('modal-container');
+      document.body.appendChild(el);
+      containers.push(el);
+      return el;
+    };
+    const closes = async (interceptor: () => Promise<void>): Promise<boolean> =>
+      interceptor().then(
+        () => true,
+        () => false
+      );
+
+    afterEach(() => containers.splice(0).forEach((el) => el.remove()));
+
+    it('should let the picker close when no nested popup is involved', async () => {
+      addContainer(); // the picker itself
+      const guard = component['withNestedPopupCloseGuard']({}, () => ({ selectedData: [] }));
+      expect(await closes(guard.options.closeInterceptor!)).toBeTrue();
+      guard.release();
+    });
+
+    it('should refuse to close while the Details popup is open on top of the picker', async () => {
+      addContainer();
+      addContainer(); // Details
+      const guard = component['withNestedPopupCloseGuard']({}, () => ({ selectedData: [] }));
+      expect(await closes(guard.options.closeInterceptor!)).toBeFalse();
+      guard.release();
+    });
+
+    it('should refuse a late close right after Details closes, then allow it', async () => {
+      let now = 1_000_000;
+      spyOn(Date, 'now').and.callFake(() => now);
+      addContainer();
+      const details = addContainer();
+      const guard = component['withNestedPopupCloseGuard']({}, () => ({ selectedData: [] }));
+      details.remove();
+      await Promise.resolve(); // let the MutationObserver deliver the removal
+      now += 100;
+      expect(await closes(guard.options.closeInterceptor!)).toBeFalse();
+      now += 1000;
+      expect(await closes(guard.options.closeInterceptor!)).toBeTrue();
+      guard.release();
+    });
+
+    it('should always allow Done (something was picked), even right after Details closed', async () => {
+      addContainer();
+      addContainer();
+      const guard = component['withNestedPopupCloseGuard']({}, () => ({ selectedData: [{ OID: 1 }] }));
+      expect(await closes(guard.options.closeInterceptor!)).toBeTrue();
+      guard.release();
+    });
+
+    it('should keep the original modal options', () => {
+      const guard = component['withNestedPopupCloseGuard']({ class: 'x', animated: false }, () => undefined);
+      expect(guard.options.class).toBe('x');
+      expect(guard.options.animated).toBeFalse();
+      guard.release();
+    });
+  });
+
+  // The Indicators grid's per-row search opens the shared lookup itself (cm-dictionary); the editor covers it
+  // through BsModalService's default options instead of changing the shared control.
+  describe('guardDictionaryLookupsOnThisPage', () => {
+    type Interceptor = (this: unknown) => Promise<void>;
+    const serviceDefaults = (): { closeInterceptor?: Interceptor } | undefined =>
+      (modalServiceMock as unknown as { modalDefaultOption?: { closeInterceptor?: Interceptor } }).modalDefaultOption;
+    const containers: HTMLElement[] = [];
+    const addContainer = (): HTMLElement => {
+      const el = document.createElement('modal-container');
+      document.body.appendChild(el);
+      containers.push(el);
+      return el;
+    };
+    const closes = (config: unknown): Promise<boolean> =>
+      serviceDefaults()!.closeInterceptor!.call(config).then(
+        () => true,
+        () => false
+      );
+    const lookupConfig = { class: 'dictionary-lookup-modal', initialState: { dictionary: 'SmarTrackRules_136' } };
+    const detailsConfig = { class: 'dictionary-lookup-modal', initialState: { indicatorName: 'X', oid: 1 } };
+
+    beforeEach(() => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+    });
+
+    afterEach(() => containers.splice(0).forEach((el) => el.remove()));
+
+    it('should install a close guard in the modal defaults while the editor is open', () => {
+      expect(typeof serviceDefaults()?.closeInterceptor).toBe('function');
+    });
+
+    it('should keep a grid-search dictionary lookup open while Details is open over it', async () => {
+      addContainer(); // the lookup
+      addContainer(); // Details
+      expect(await closes(lookupConfig)).toBeFalse();
+    });
+
+    it('should still close the Details popup itself, and non-lookup popups', async () => {
+      addContainer();
+      addContainer();
+      expect(await closes(detailsConfig)).toBeTrue();
+      expect(await closes({ initialState: { name: 'Profile detail' } })).toBeTrue();
+    });
+
+    it('should let the lookup close normally when no Details popup is involved', async () => {
+      addContainer();
+      expect(await closes(lookupConfig)).toBeTrue();
+    });
+
+    it('should restore the original modal defaults when the editor is destroyed', () => {
+      component.ngOnDestroy();
+      expect(serviceDefaults()?.closeInterceptor).toBeUndefined();
+    });
+  });
+
   describe('openAddIndicatorsPicker', () => {
     beforeEach(() => {
       paramMapGet.and.returnValue(null);
@@ -1203,6 +1351,21 @@ describe('IndicatorProfileEditorComponent', () => {
       const options = modalServiceMock.show.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
       expect(options.initialState.dictionary).toBe('SmarTrackRules_136');
       expect(options.initialState.selectionMode).toBe('multiple');
+    });
+
+    // Opened like every other dictionary lookup (cm-dictionarymultr on the Indicator graph): not animated and no
+    // own backdrop — an animated picker closed along with its non-animated Details popup.
+    it('should open the picker non-animated with no own backdrop, like the Indicator graph lookup', () => {
+      component['openAddIndicatorsPicker']();
+      const options = modalServiceMock.show.calls.mostRecent().args[1] as { animated: boolean; backdrop: boolean };
+      expect(options.animated).toBeFalse();
+      expect(options.backdrop).toBeFalse();
+    });
+
+    it('should open the picker with the nested-popup close guard', () => {
+      component['openAddIndicatorsPicker']();
+      const options = modalServiceMock.show.calls.mostRecent().args[1] as { closeInterceptor?: unknown };
+      expect(typeof options.closeInterceptor).toBe('function');
     });
 
     // Already-added real indicators are excluded from the picker's own results.
@@ -1227,6 +1390,33 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['indicators'].at(0).get('Indicator')?.value).toEqual(picked[0]);
       expect(component['indicators'].at(1).get('Indicator')?.value).toEqual(picked[1]);
       expect(component['indicators'].dirty).toBeTrue();
+    });
+
+    // Details → close → pick → Done: the Details popup's own close fires the GLOBAL onHide first. The picker must
+    // wait for ITS OWN close (ref.onHidden), or it reads an empty selection and the picked rows never appear.
+    it('should add the picked indicators on Done even after a nested Details popup was opened and closed', () => {
+      const ownHidden = new Subject<void>();
+      const content: { selectedData: Array<{ OID: number; Name: string; Code: string }> } = { selectedData: [] };
+      modalServiceMock.show.and.returnValue({ content, hide: jasmine.createSpy('hide'), onHidden: ownHidden });
+      component['openAddIndicatorsPicker']();
+
+      modalServiceMock.onHide.next(); // the Details popup closing
+      expect(component['indicators'].length).toBe(0);
+
+      content.selectedData = [{ OID: 7, Name: '002 Heart and/or lung transplant', Code: 'APR:1002V' }];
+      ownHidden.next(); // the picker itself closing via Done
+      expect(component['indicators'].length).toBe(1);
+      expect(component['indicators'].at(0).get('Indicator')?.value).toEqual(content.selectedData[0]);
+    });
+
+    it('should handle the picker closing only once', () => {
+      const ownHidden = new Subject<void>();
+      const content = { selectedData: [{ OID: 7, Name: 'X', Code: 'X' }] };
+      modalServiceMock.show.and.returnValue({ content, hide: jasmine.createSpy('hide'), onHidden: ownHidden });
+      component['openAddIndicatorsPicker']();
+      ownHidden.next();
+      ownHidden.next();
+      expect(component['indicators'].length).toBe(1);
     });
 
     // Bug fix: a row built here already carries its final term, so `buildIndicatorRow`'s own
@@ -1454,6 +1644,22 @@ describe('IndicatorProfileEditorComponent', () => {
         const values = (component['crosstabs'].at(0).get('DictionaryValues') as unknown as { getRawValue(): unknown }).getRawValue();
         expect(values).toEqual([{ DictionaryValue: picked[0] }]);
         expect(component['crosstabs'].dirty).toBeTrue();
+      });
+
+      it('should apply the picked values on Done even after a nested Details popup was opened and closed', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 'IndicatorProfiles_137', LookupID: 'L9' }));
+        const ownHidden = new Subject<void>();
+        const content: { selectedData: unknown[]; isClosedByXButton: boolean } = { selectedData: [], isClosedByXButton: false };
+        modalServiceMock.show.and.returnValue({ content, hide: jasmine.createSpy('hide'), onHidden: ownHidden });
+        component['onSelectCrosstabValues'](term);
+
+        modalServiceMock.onHide.next(); // Details popup closing — must not consume the picker's result
+        content.selectedData = [{ OID: 101, Name: 'East Wing', Code: 'EW' }];
+        ownHidden.next();
+
+        const values = (component['crosstabs'].at(0).get('DictionaryValues') as unknown as { getRawValue(): unknown }).getRawValue();
+        expect(values).toEqual([{ DictionaryValue: { OID: 101, Name: 'East Wing', Code: 'EW' } }]);
       });
 
       it('should keep one value per OID when the picker hands back duplicates (string vs numeric OID)', () => {
