@@ -85,4 +85,6 @@ export interface IndicatorProfileDefinitionStorageEntity extends PillEntity {
   codeDuplicate?: boolean;
   /** Display-properties panel entry that was still invalid (re-shown with its errors on restore). */
   propertiesDraft?: { labelText: string; color: string; fontSize: string; bold: boolean } | null;
+  /** Crosstab Variable OIDs whose selected-values list was expanded — `CrosstabGridComponent`'s own local state, lost otherwise on a pill round-trip. */
+  crosstabExpandedOIDs?: number[];
 }
