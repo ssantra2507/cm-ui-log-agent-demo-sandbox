@@ -67,7 +67,6 @@
             [optionList]="$any(sendEmailOptions)"
             [value]="sendEmailValue()"
             [Isdisabled]="readOnly()"
-            [class.wrd-send-email--disabled]="readOnly()"
             [attr.data-testid]="testIds.sendEmail"
             (dropdownValueChanged)="onSendEmailChanged($event)"
           ></cm-staticdropdown>

@@ -176,4 +176,28 @@ describe('WorklistRuleAssigneeTabComponent', () => {
     fixture.componentRef.setInput('matrix', ruleMatrix('Worklist', 'Indicator', true));
     expect(c().recipientsEditable()).toBeFalse();
   });
+
+  describe('a locked dropdown ignores a type-ahead change', () => {
+    it('Send email while read-only', async () => {
+      form.get('AssignTo')?.setValue({ OID: 7, Name: 'Chen, J' });
+      fixture.componentRef.setInput('readOnly', true);
+      await c().onSendEmailChanged({ detail: 'Daily' } as unknown as Event);
+      expect(form.get('SendEmail')?.value).toBe('No');
+      expect(messages).toEqual([]);
+    });
+
+    it('a recipient Send email while the recipients are locked', () => {
+      recipients().push(newRecipientRow({ OID: 2, Name: 'R' }));
+      fixture.componentRef.setInput('matrix', ruleMatrix('Worklist', 'Indicator', true));
+      c().onRecipientOption(recipients().at(0), { detail: 'MultipleTimes' } as unknown as Event);
+      expect(recipients().at(0).get('EmailOption')?.value).toBe('Daily');
+    });
+  });
+
+  it('accepts Send email for Monitor = Indicator (bug 1789066)', async () => {
+    fixture.componentRef.setInput('matrix', ruleMatrix('Worklist', 'Indicator', true));
+    form.get('AssignTo')?.setValue({ OID: 7, Name: 'Chen, J' });
+    await c().onSendEmailChanged({ detail: 'Daily' } as unknown as Event);
+    expect(form.get('SendEmail')?.value).toBe('Daily');
+  });
 });
