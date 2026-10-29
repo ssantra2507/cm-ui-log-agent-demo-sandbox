@@ -58,6 +58,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private isRDE: boolean = false;
   private rdeFormMandatoryFields;
   private isESD = false;
+  /** Medical Records Definition (`MRS`): legacy `FocusDefinition.vb`'s Single/Multi-Select tab, not `UserFormDefinition`'s. */
+  public isMrs = false;
   public tabSetConfig = [];
   /** An RDE database TEXT row: the Text tab's inputs are read-only (L-F9) — see `updateResponseTab`. */
   public isTextTabReadonly = false;
@@ -126,6 +128,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     this.isRDE = this.fieldTabService.isRDEForm(this.functionCode);
     this.rdeFormMandatoryFields = this.rdeService.getRDEFormTypeMandatoryFields(this.functionCode);
     this.isESD = this.functionCode === MidasFunctions.ESD;
+    this.isMrs = this.functionCode === MidasFunctions.MRS;
     this.responseType = this.defGridRowData?.get('ResponseValidation')?.get('Name')?.value;
 
     const responseTypeKey =
@@ -298,11 +301,12 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     const message =
       'No Subcriteria terms have been entered for ' + this.defGridRowData?.get('Criteria')?.value + '.';
     let subCriteria: boolean = false;
-    if (selectedTerm === 'Selected') {
+    // MRS has no Terms and no required Subcriteria (legacy `FocusDefinition.vb:2556`), so nothing to warn about.
+    if (!this.isMrs && selectedTerm === 'Selected') {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       subCriteria = this.subCriteriaNullCkeck('SubCriteria');
     }
-    if (selectedTerm === 'BeginEnd') {
+    if (!this.isMrs && selectedTerm === 'BeginEnd') {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       subCriteria =
         this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');

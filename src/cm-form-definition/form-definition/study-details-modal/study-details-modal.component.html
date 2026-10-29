@@ -36,6 +36,8 @@
       }
     </div>
 
+    <!-- No Type for Medical Records Definition (engg-task 11.12): every MRS definition is Encounter. -->
+    @if (showType) {
     <div class="study-details-field">
       <!--
         The `*` is unconditional. Figma `18440:23767` draws it on the *locked* field too: the type is
@@ -83,6 +85,7 @@
       <span class="study-details-hint">{{ typeLabel }} cannot be changed after creation.</span>
       }
     </div>
+    }
   </div>
 
   <!--

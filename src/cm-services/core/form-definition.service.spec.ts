@@ -297,6 +297,12 @@ describe('FormDefinitionService', () => {
         jasmine.objectContaining<DictLookupParameters>({ Filter: 'FocusDefnFocusTypes' })
       );
     });
+    it('should use FocusDefnMedRecQATypes filter for MRS (engg-task 11.12)', () => {
+      service.getResponseType(MidasFunctions.MRS);
+      expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalledWith(
+        jasmine.objectContaining<DictLookupParameters>({ Filter: 'FocusDefnMedRecQATypes' })
+      );
+    });
     it('should call with DictNum CriteriaRespValid_94', () => {
       service.getResponseType(MidasFunctions.RDEDR);
       expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalledWith(
@@ -340,6 +346,14 @@ describe('FormDefinitionService', () => {
       spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify(existing));
       spyOn(service, 'getResponseType');
       service.ResponseType(MidasFunctions.FD);
+      expect(service.getResponseType).not.toHaveBeenCalled();
+    });
+
+    it('should keep MRS in its own cache bucket (engg-task 11.12, D-7)', () => {
+      const existing = { MRS: ['mrsTypes'], FD: ['fdTypes'], Single: ['y'] };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify(existing));
+      spyOn(service, 'getResponseType');
+      service.ResponseType(MidasFunctions.MRS);
       expect(service.getResponseType).not.toHaveBeenCalled();
     });
 
@@ -836,6 +850,11 @@ describe('FormDefinitionService', () => {
     it('should set formDefinitionType property', () => {
       service.getFormDefinitionType(MidasFunctions.RDEDR);
       expect(service.formDefinitionType).toBe('Risk');
+    });
+    it('MRS → forces Encounter regardless of formResData or user type (engg-task 11.12)', () => {
+      expect(service.getFormDefinitionType(MidasFunctions.MRS, { Type: 'Process' })).toBe('Encounter');
+      expect(service.getFormDefinitionType(MidasFunctions.MRS, null, 'Organization')).toBe('Encounter');
+      expect(service.formDefinitionType).toBe('Encounter');
     });
   });
 
@@ -1381,6 +1400,23 @@ describe('FormDefinitionService', () => {
       const rules = [{ ruleId: 1 }] as any;
       const result = service.saveFocusDefinition(mockTheData, form, rules);
       expect(result.Rules as any).toBe(rules);
+    });
+
+    // Medical Records Definition (engg-task 11.12)
+    it('MRS: forces Origin to MedicalRecordsQM, Type to Encounter, and all flags false', () => {
+      const form = makeForm('Encounter', { draft: true, authentication: true, preview: true });
+      const result = service.saveFocusDefinition(mockTheData, form, [], false, MidasFunctions.MRS);
+      expect(result.Origin).toBe('MedicalRecordsQM');
+      expect(result.Type).toBe('Encounter');
+      expect(result.Draft).toBe(false);
+      expect(result.AuthenticationRequired).toBe(false);
+      expect(result.Preview).toBe(false);
+    });
+
+    it('MRS: keeps the loaded DisplayDeactivatedItems value (UI-only filter, never written)', () => {
+      const form = makeForm('Encounter', { displayDeactivatedItems: true });
+      const result = service.saveFocusDefinition(mockTheData, form, [], false, MidasFunctions.MRS);
+      expect(result.DisplayDeactivatedItems).toBe(true);
     });
   });
 
