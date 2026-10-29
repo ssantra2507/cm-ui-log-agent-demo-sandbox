@@ -27,7 +27,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { concat, forkJoin, from, of } from 'rxjs';
-import { concatMap, toArray } from 'rxjs/operators';
+import { catchError, concatMap, map, toArray } from 'rxjs/operators';
 import {
   AccessLog,
   AccessLogAction,
@@ -235,6 +235,8 @@ export class IndicatorProfileEditorComponent
   protected readonly crosstabLookupID = signal('');
   /** Every crosstab variable currently valid for the selected indicators — the checklist's full set. */
   protected readonly availableCrosstabVariables = signal<DictTerm[]>([]);
+  /** Crosstab variable OID → DictionaryNumber (0 = free text), see loadCrosstabVariableTypes. */
+  protected readonly crosstabVariableTypes = signal<ReadonlyMap<number, number>>(new Map());
 
   /**
    * Delete: record-loaded (a real, persisted OID) AND editable (`common-layout-pattern.md` §4 — a
@@ -1087,10 +1089,36 @@ export class IndicatorProfileEditorComponent
 
   /** Re-fetches the checklist's full set and drops any included row that fell out of it (defensive — the
    *  single-OID removals above already cover the ordinary cases). */
+  /**
+   * Each available variable's type (its `DictionaryNumber`: non-zero = dictionary, 0 = free text), fetched once
+   * per variable so the checklist shows "Select values" vs "Add value" correctly *before* it's checked too —
+   * an unchecked variable has no row to read it from.
+   */
+  private loadCrosstabVariableTypes(terms: DictTerm[]): void {
+    const known = this.crosstabVariableTypes();
+    const missing = terms.map((term) => Number(term?.OID ?? 0) || 0).filter((oid) => oid > 0 && !known.has(oid));
+    if (!missing.length) {
+      return;
+    }
+    this.subSink.sink = forkJoin(
+      missing.map((oid) =>
+        this.profileService.ctvGet(oid).pipe(
+          map((ctv) => [oid, Number(ctv?.DictionaryNumber ?? 0) || 0] as const),
+          catchError(() => of(null))
+        )
+      )
+    ).subscribe((results) => {
+      const next = new Map(this.crosstabVariableTypes());
+      results.forEach((entry) => entry && next.set(entry[0], entry[1]));
+      this.crosstabVariableTypes.set(next);
+    });
+  }
+
   private refreshAvailableCrosstabVariables(): void {
     this.subSink.sink = this.profileService.listAvailableCrosstabVariables().subscribe({
       next: (terms) => {
         this.availableCrosstabVariables.set(terms);
+        this.loadCrosstabVariableTypes(terms);
         const validOIDs = new Set(terms.map((term) => Number(term?.OID ?? 0) || 0));
         for (let index = this.crosstabs.length - 1; index >= 0; index--) {
           const oid = Number(this.crosstabs.at(index).get('CrosstabVariable')?.value?.OID ?? 0) || 0;
@@ -1242,7 +1270,18 @@ export class IndicatorProfileEditorComponent
       if (content?.isClosedByXButton !== true) {
         const selected = content?.selectedData ?? [];
         valuesArray.clear();
-        selected.filter((item) => item?.OID).forEach((item) => valuesArray.push(this.fb.group({ DictionaryValue: [item] })));
+        // One entry per OID — the picker can hand the same term back twice (string vs numeric OID).
+        const seen = new Set<number>();
+        selected
+          .filter((item) => {
+            const oid = Number(item?.OID ?? 0);
+            if (!oid || seen.has(oid)) {
+              return false;
+            }
+            seen.add(oid);
+            return true;
+          })
+          .forEach((item) => valuesArray.push(this.fb.group({ DictionaryValue: [item] })));
         this.crosstabs.markAsDirty();
         this.cd?.markForCheck();
       }
@@ -1266,7 +1305,11 @@ export class IndicatorProfileEditorComponent
       return;
     }
     this.subSink.sink = this.profileService.ctvGet(oid).subscribe({
-      next: (ctv) => row.get('DictionaryNumber')?.setValue(Number(ctv?.DictionaryNumber ?? 0) || 0),
+      next: (ctv) => {
+        const dictionaryNumber = Number(ctv?.DictionaryNumber ?? 0) || 0;
+        row.get('DictionaryNumber')?.setValue(dictionaryNumber);
+        this.crosstabVariableTypes.set(new Map(this.crosstabVariableTypes()).set(oid, dictionaryNumber));
+      },
       error: () => row.get('DictionaryNumber')?.setValue(0),
     });
   }

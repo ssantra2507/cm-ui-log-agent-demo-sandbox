@@ -1331,6 +1331,35 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
     });
 
+    describe('crosstab variable types (button label before checking)', () => {
+      it('should fetch each available variable type once and cache it', () => {
+        profileServiceMock.ctvGet.calls.reset();
+        profileServiceMock.ctvGet.and.callFake((oid: number) => of({ DictionaryNumber: oid === 9 ? 137 : 0 }));
+        component['loadCrosstabVariableTypes']([term, { OID: 10, Name: 'Hourly Rate', Code: 'HR' }]);
+        expect(component['crosstabVariableTypes']().get(9)).toBe(137);
+        expect(component['crosstabVariableTypes']().get(10)).toBe(0);
+
+        profileServiceMock.ctvGet.calls.reset();
+        component['loadCrosstabVariableTypes']([term]);
+        expect(profileServiceMock.ctvGet).not.toHaveBeenCalled();
+      });
+
+      it('should skip a variable whose type lookup fails, keeping the others', () => {
+        profileServiceMock.ctvGet.and.callFake((oid: number) =>
+          oid === 9 ? throwError(() => new Error('x')) : of({ DictionaryNumber: 5 })
+        );
+        component['loadCrosstabVariableTypes']([term, { OID: 10, Name: 'Other', Code: 'O' }]);
+        expect(component['crosstabVariableTypes']().has(9)).toBeFalse();
+        expect(component['crosstabVariableTypes']().get(10)).toBe(5);
+      });
+
+      it('should record the type fetched when a variable is checked', () => {
+        profileServiceMock.ctvGet.and.returnValue(of({ DictionaryNumber: 137 }));
+        component['onCrosstabVariableToggle'](term, true);
+        expect(component['crosstabVariableTypes']().get(9)).toBe(137);
+      });
+    });
+
     describe('onCrosstabVariableToggle', () => {
       it('should push a row for the term and fetch its DictionaryNumber when checked', () => {
         profileServiceMock.ctvGet.and.returnValue(of({ DictionaryNumber: 137 }));
@@ -1425,6 +1454,45 @@ describe('IndicatorProfileEditorComponent', () => {
         const values = (component['crosstabs'].at(0).get('DictionaryValues') as unknown as { getRawValue(): unknown }).getRawValue();
         expect(values).toEqual([{ DictionaryValue: picked[0] }]);
         expect(component['crosstabs'].dirty).toBeTrue();
+      });
+
+      it('should keep one value per OID when the picker hands back duplicates (string vs numeric OID)', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 'IndicatorProfiles_137', LookupID: 'L9' }));
+        const picked = [
+          { OID: '101', Name: 'East Wing', Code: 'EW' },
+          { OID: 101, Name: 'East Wing', Code: 'EW' },
+          { OID: 102, Name: 'West Wing', Code: 'WW' },
+        ];
+        modalServiceMock.show.and.returnValue({
+          content: { selectedData: picked, isClosedByXButton: false },
+          hide: jasmine.createSpy('hide'),
+        });
+        component['onSelectCrosstabValues'](term);
+        modalServiceMock.onHide.next();
+        const values = (component['crosstabs'].at(0).get('DictionaryValues') as unknown as {
+          getRawValue(): Array<{ DictionaryValue: { OID: unknown } }>;
+        }).getRawValue();
+        expect(values.map((v) => Number(v.DictionaryValue.OID))).toEqual([101, 102]);
+      });
+
+      it('should replace the list with the picker result, so a deselected value is removed', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 'IndicatorProfiles_137', LookupID: 'L9' }));
+        const valuesArray = component['crosstabs'].at(0).get('DictionaryValues') as unknown as {
+          push(c: unknown): void;
+          getRawValue(): Array<{ DictionaryValue: { OID: number } }>;
+        };
+        for (const oid of [101, 102, 103]) {
+          valuesArray.push(component['fb'].group({ DictionaryValue: [{ OID: oid, Name: `V${oid}`, Code: '' }] }));
+        }
+        modalServiceMock.show.and.returnValue({
+          content: { selectedData: [{ OID: 101, Name: 'V101', Code: '' }, { OID: 103, Name: 'V103', Code: '' }], isClosedByXButton: false },
+          hide: jasmine.createSpy('hide'),
+        });
+        component['onSelectCrosstabValues'](term);
+        modalServiceMock.onHide.next();
+        expect(valuesArray.getRawValue().map((v) => v.DictionaryValue.OID)).toEqual([101, 103]);
       });
 
       it('should NOT merge anything when the modal was closed via its own X button', () => {

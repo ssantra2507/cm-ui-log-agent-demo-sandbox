@@ -91,9 +91,29 @@ describe('CrosstabGridComponent', () => {
       expect(component['isDictionaryFor'](term(1))).toBeFalse();
     });
 
-    it('should be false for a term with no row at all', () => {
+    it('should be false for a term with no row at all (and no known type)', () => {
       component.rows = new UntypedFormArray([]);
       expect(component['isDictionaryFor'](term(1))).toBeFalse();
+    });
+
+    // The button must read the same before and after checking: an unchecked dictionary variable says
+    // "Select values" too, from its known type.
+    it('should be true for an unchecked variable whose known type is a dictionary', () => {
+      component.rows = new UntypedFormArray([]);
+      component.variableTypes = new Map([[1, 137]]);
+      expect(component['isDictionaryFor'](term(1))).toBeTrue();
+    });
+
+    it('should stay false for an unchecked free-text variable', () => {
+      component.rows = new UntypedFormArray([]);
+      component.variableTypes = new Map([[1, 0]]);
+      expect(component['isDictionaryFor'](term(1))).toBeFalse();
+    });
+
+    it("should use the known type while a just-checked row's DictionaryNumber is still loading (0)", () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0 })]);
+      component.variableTypes = new Map([[1, 137]]);
+      expect(component['isDictionaryFor'](term(1))).toBeTrue();
     });
   });
 

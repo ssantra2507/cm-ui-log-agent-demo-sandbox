@@ -40,6 +40,8 @@ export class CrosstabGridComponent implements OnChanges {
   @Input() rows: UntypedFormArray;
   /** Every variable currently valid for the profile's selected indicators (checked or not). */
   @Input() availableVariables: DictTerm[] = [];
+  /** Variable OID → DictionaryNumber (0 = free text), known even for unchecked variables. */
+  @Input() variableTypes: ReadonlyMap<number, number> = new Map();
   @Input() isInquiry = false;
   @Input() submittedInvalid = false;
   /** Seeds {@link expandedOIDs} once, from the pill's stored `crosstabExpandedOIDs` — the panel is torn down
@@ -85,10 +87,12 @@ export class CrosstabGridComponent implements OnChanges {
   /** `DictionaryNumber` ≠ 0 ⇒ dictionary values (the modal), 0 ⇒ free text (inline, below). */
   protected isDictionaryFor(term: DictTerm): boolean {
     const index = this.rowIndexFor(term);
-    if (index < 0) {
-      return false;
+    if (index >= 0 && Number(this.rows.at(index).get('DictionaryNumber')?.value ?? 0) !== 0) {
+      return true;
     }
-    return Number(this.rows.at(index).get('DictionaryNumber')?.value ?? 0) !== 0;
+    // No row yet (unchecked), or its DictionaryNumber fetch hasn't landed — fall back to the variable's known type,
+    // so the button reads the same ("Select values" / "Add value") before and after checking.
+    return Number(this.variableTypes?.get(Number(term?.OID ?? 0) || 0) ?? 0) !== 0;
   }
 
   /**
