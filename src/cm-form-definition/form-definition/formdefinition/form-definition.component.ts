@@ -827,6 +827,7 @@ export class FormDefinitionComponent
 
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
+    this.checkPendingCancel();
     this.assignFormValue();
     this.subSink.sink = this.router.events.subscribe((event) => {
       this.getFormDetails(event);

@@ -2175,6 +2175,44 @@ export class CMFunctionsTree {
   };
 
   /**
+   * Modify Patient Tracking List (`STTL`, legacy `SmarTrackWorklists/PatTrackMod.vb`) — the SmarTrack
+   * utility that maintains the patient membership of a Patient Tracking rule.
+   *
+   * No `IDView`: `PatTrackMod.vb` has no inquiry sibling and no inquiry code exists for `STTL`
+   * (`MainMDI/GetFormInstance.vb` has a single `Case "STTL"`; `Permissions.cs` has no pair), so
+   * `getViewFromEdit('STTL')` must keep returning `''`. Read-only here is NOT a second function code
+   * — it is lock contention on the selected rule, surfaced from the form-load payload.
+   *
+   * `FeatureLevel.System` + `MidFMNumber: 1` pin `Navigation.renavigate`'s `lockCheckID` to the
+   * constant 1, i.e. the pre-navigation lock check always passes. That is CORRECT here, not
+   * tolerated: the record identity (the rule) does not exist until the user picks one in-form, so
+   * there is nothing for a pre-navigation check to check. The real lock is `MIDIC(136,<ruleOID>)`,
+   * allocated by `ModifyPatTrackGet` and delivered as `LockID`/`LockMessage` — which the component
+   * must announce itself (CF-024 mechanism 3).
+   *
+   * `GetPillKey` returns the bare function code, like every other System-level shell, so a pill
+   * restore and a Favorite/mega-menu relaunch resolve to the SAME single pill. That is load-bearing
+   * here, not conventional: the server-side `^TPO` staging scratch is keyed by SessionID alone, so a
+   * second concurrent instance in one session would overwrite the first's staged edits.
+   *
+   * Two-argument `GetRouteParams` deliberately: this form has no patient, encounter or episode, so
+   * there is no OID slot to get wrong.
+   */
+  public static ModifyPatientTrackingList: CMModuleFunction = {
+    IDEdit: MidasFunctions.STTL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/modify-patient-tracking/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STTL],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
    * Message Queue (System Management -> System Management Utilities), engg-task 18.38. Legacy:
    * SystemManager/MsgQueueExam.vb, a single read-only surface with no inquiry sibling — no `IDView`,
    * same shape as DictionaryMaintenance above, so `getViewFromEdit('ERR')` keeps returning ''.
@@ -2986,6 +3024,18 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      DisplayName: 'QM Review Templates',
+      FunctionCode: MidasFunctions.QART,
+      ClickAction: 'routerLink',
+      ActionArgs: ['/case-management-settings/qm-review-templates'],
+    },
+    {
+      DisplayName: 'Blood Review Templates',
+      FunctionCode: MidasFunctions.BBRT,
+      ClickAction: 'routerLink',
+      ActionArgs: ['/case-management-settings/blood-review-templates'],
+    },
+    {
       DisplayName: 'Data Scans',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
@@ -3063,6 +3113,21 @@ export class CareManagementFunctions {
     {
       DisplayName: 'File Structure Explorer',
       FunctionCode: MidasFunctions.FSE,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // ONE entry. Required for three separate things, each failing SILENTLY without it:
+    //   * isFunctionSupported('STTL') (via cmFunctions.isInList) must be true or routeToPage refuses
+    //     to navigate
+    //   * getFavoriteListDataForItem returns null via firstOrDefault, and the Favorite is DROPPED
+    //   * the mega-menu leaf below resolves its DisplayName from here
+    // 'openDefaultRouteFunction' has an explicit case in sidebar.component.ts clickEventHandler, so a
+    // Favorite launches instead of falling through to the default arm's "... is not a valid
+    // function." toast (CF-023).
+    // No AlternateFunctionCodes and no second entry: STTL is the screen's only code, so there is no
+    // Entry/Inquiry pair to register.
+    {
+      DisplayName: 'Modify Patient Tracking List',
+      FunctionCode: MidasFunctions.STTL,
       ClickAction: 'openDefaultRouteFunction',
     },
     // Indicator Profile Definition (DINP). Entry only — there is no Inquiry code. `openDefaultRouteFunction`,
@@ -3789,6 +3854,12 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.RDEP,
           },
           {
+            FunctionCode: MidasFunctions.QART,
+          },
+          {
+            FunctionCode: MidasFunctions.BBRT,
+          },
+          {
             // engg-task 11.12 (U2): after RDE Parameters.
             FunctionCode: MidasFunctions.MRS,
           },
@@ -4030,6 +4101,11 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.STDW,
+          },
+          // Modify Patient Tracking List, relocated from the 'Function' mega menu's Worklist group
+          // (which had STTL as its only child and is removed with this move).
+          {
+            FunctionCode: MidasFunctions.STTL,
           },
         ],
       },
@@ -4525,6 +4601,9 @@ SRU: 0
 SSIFIL: 0
 STDF: 0
 STDR: 0
+STDW: 0
+STP: 0
+STPW: 0
 STTL: 0
 STW: 0
 SUMP: 0

@@ -967,4 +967,54 @@ describe('MenuService', () => {
       expect(mockModuleConflictService.isRoleMaintenanceBlocked).not.toHaveBeenCalled();
     });
   });
+
+  // ─── routerLink (AB#1779855: QM/Blood Review Templates mega-menu entries) ──────
+  describe('routerLink', () => {
+    let routerSpy: jasmine.SpyObj<Router>;
+
+    beforeEach(() => {
+      routerSpy = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+    });
+
+    // Verifies routerLink() navigates straight to the route in ActionArgs[0].
+    it('should navigate to the route in ActionArgs[0]', () => {
+      service.routerLink(makeCMFunction({ ActionArgs: ['/case-management-settings/qm-review-templates'] }));
+      expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/case-management-settings/qm-review-templates');
+    });
+
+    // Verifies a function with no ActionArgs is a no-op rather than navigating to undefined.
+    it('should not navigate when ActionArgs is undefined', () => {
+      service.routerLink(makeCMFunction({ ActionArgs: undefined }));
+      expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    // Verifies a function with an empty ActionArgs array is also a no-op.
+    it('should not navigate when ActionArgs is an empty array', () => {
+      service.routerLink(makeCMFunction({ ActionArgs: [] }));
+      expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    // Verifies the click event's preventDefault is called when the event carries one directly.
+    it('should call event.preventDefault() when the event has no originalEvent', () => {
+      const event = { preventDefault: jasmine.createSpy('preventDefault') };
+      service.routerLink(makeCMFunction({ ActionArgs: ['/some-route'] }), event as never);
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/some-route');
+    });
+
+    // Verifies originalEvent.preventDefault() is preferred when the event wraps a native/original event.
+    it("should call event.originalEvent.preventDefault() when the event has an originalEvent", () => {
+      const originalEvent = { preventDefault: jasmine.createSpy('originalPreventDefault') };
+      const event = { preventDefault: jasmine.createSpy('preventDefault'), originalEvent };
+      service.routerLink(makeCMFunction({ ActionArgs: ['/some-route'] }), event as never);
+      expect(originalEvent.preventDefault).toHaveBeenCalled();
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    // Verifies routerLink() tolerates being called with no event at all (event is optional).
+    it('should not throw when no event is passed', () => {
+      expect(() => service.routerLink(makeCMFunction({ ActionArgs: ['/some-route'] }))).not.toThrow();
+      expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/some-route');
+    });
+  });
 });

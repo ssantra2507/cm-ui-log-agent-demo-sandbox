@@ -409,6 +409,8 @@ export * from './midasFunctions';
 export * from './midasPlusProduct';
 export * from './minuteFormats';
 export * from './modelError';
+export * from './modifyPatientTracking';
+export * from './modifyPatientTrackingPatients';
 export * from './monthFormats';
 export * from './moveEncounterCommand';
 export * from './moveEncounterResult';

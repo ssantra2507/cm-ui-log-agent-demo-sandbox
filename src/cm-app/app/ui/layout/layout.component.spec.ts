@@ -27,6 +27,7 @@ describe('LayoutComponent', () => {
   const assignmentRulesSidebar$ = new BehaviorSubject<boolean>(false);
   const reassignedReviewsSidebar$ = new BehaviorSubject<boolean>(false);
   const workAssignmentSidebar$ = new BehaviorSubject<boolean>(false);
+  const commentTemplateSidebar$ = new BehaviorSubject<boolean>(false);
 
   const authServiceMock: any = {
     isAuthenticated: jasmine.createSpy('isAuthenticated').and.returnValue(true),
@@ -94,6 +95,10 @@ describe('LayoutComponent', () => {
       .createSpy('getWorkAssignmentSidebarStatus')
       .and.returnValue(workAssignmentSidebar$.asObservable()),
     setWorkAssignmentSidebarStatus: jasmine.createSpy('setWorkAssignmentSidebarStatus'),
+    getCommentTemplateSidebarStatus: jasmine
+      .createSpy('getCommentTemplateSidebarStatus')
+      .and.returnValue(commentTemplateSidebar$.asObservable()),
+    setCommentTemplateSidebarStatus: jasmine.createSpy('setCommentTemplateSidebarStatus'),
   };
 
   const coreServiceMock = {};
@@ -136,6 +141,7 @@ describe('LayoutComponent', () => {
     sidebarCommentServiceMock.setAssignmentRulesSidebarStatus.calls.reset();
     sidebarCommentServiceMock.setReassignedReviewsSidebarStatus.calls.reset();
     sidebarCommentServiceMock.setWorkAssignmentSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.setCommentTemplateSidebarStatus.calls.reset();
     routerMock.url = '/home';
 
     // Reset BehaviorSubjects
@@ -150,6 +156,7 @@ describe('LayoutComponent', () => {
     assignmentRulesSidebar$.next(false);
     reassignedReviewsSidebar$.next(false);
     workAssignmentSidebar$.next(false);
+    commentTemplateSidebar$.next(false);
 
     await TestBed.configureTestingModule({
       declarations: [LayoutComponent],
@@ -314,6 +321,50 @@ describe('LayoutComponent', () => {
         expect(component.hidePatientHeader).toBeFalse();
       }));
 
+      // AB#1779855: Comment Template Definition (HCM/QM/Blood Review Templates) screens also hide
+      // the patient header, same as formdefinition/documentlist.
+      it('should set hidePatientHeader to true for commentsTemplateDefinition URL', fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        routerEvents$.next(
+          new NavigationEnd(
+            1,
+            '/case-management-settings/commentsTemplateDefinition/CMTD',
+            '/case-management-settings/commentsTemplateDefinition/CMTD'
+          )
+        );
+        expect(component.hidePatientHeader).toBeTrue();
+      }));
+
+      it('should set hidePatientHeader to true for qm-review-templates URL', fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        routerEvents$.next(
+          new NavigationEnd(
+            1,
+            '/case-management-settings/qm-review-templates',
+            '/case-management-settings/qm-review-templates'
+          )
+        );
+        expect(component.hidePatientHeader).toBeTrue();
+      }));
+
+      it('should set hidePatientHeader to true for blood-review-templates URL', fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        routerEvents$.next(
+          new NavigationEnd(
+            1,
+            '/case-management-settings/blood-review-templates',
+            '/case-management-settings/blood-review-templates'
+          )
+        );
+        expect(component.hidePatientHeader).toBeTrue();
+      }));
+
       it('should ignore non-NavigationEnd events', fakeAsync(() => {
         spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
         component.ngOnInit();
@@ -363,6 +414,43 @@ describe('LayoutComponent', () => {
         component['sidebarPrevEnabled'] = true;
         commentSidebar$.next(true);
         // (true && true) || (!true && true) = true || false = true
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+    });
+
+    // AB#1779855: Comment Template Definition sidebar (HCM/QM/Blood Review Templates) follows the
+    // exact same open/close pattern as the comments/documents sidebars above.
+    describe('commentTemplate sidebar subscription', () => {
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should set commentTemplateEnabled and open sidebar when status is true', () => {
+        commentTemplateSidebar$.next(true);
+        expect(component.commentTemplateEnabled).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should close sidebar when status is false and sidebarPrevEnabled is false', () => {
+        component['sidebarPrevEnabled'] = false;
+        commentTemplateSidebar$.next(false);
+        expect(component.commentTemplateEnabled).toBeFalse();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      });
+
+      it('should open sidebar when status is false but sidebarPrevEnabled is true', () => {
+        component['sidebarPrevEnabled'] = true;
+        commentTemplateSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+
+      it('should set sidebarPrevEnabled correctly when both status and prev are true', () => {
+        component['sidebarPrevEnabled'] = true;
+        commentTemplateSidebar$.next(true);
         expect(component['sidebarPrevEnabled']).toBeTrue();
       });
     });
@@ -810,6 +898,31 @@ describe('LayoutComponent', () => {
       component['sidebarPrevEnabled'] = true;
       component.onSidebarTogglerClicked();
       expect(sidebarCommentServiceMock.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    // AB#1779855: Comment Template sidebar (HCM/QM/Blood Review Templates) follows the same
+    // close pattern as comments/documents above, checked after crossTab/interQual in the chain.
+    it('should close commentTemplate sidebar and set sidebarPrevEnabled when enabled and prev was false', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = false;
+      component.commentTemplateEnabled = true;
+      component['sidebarPrevEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      expect(sidebarCommentServiceMock.setCommentTemplateSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close commentTemplate sidebar without changing sidebarPrevEnabled when prev was true', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = false;
+      component.commentTemplateEnabled = true;
+      component['sidebarPrevEnabled'] = true;
+      component.onSidebarTogglerClicked();
+      expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      expect(sidebarCommentServiceMock.setCommentTemplateSidebarStatus).toHaveBeenCalledWith(false);
     });
 
     it('should close crossTab sidebar when crossTab enabled and prev was false', () => {

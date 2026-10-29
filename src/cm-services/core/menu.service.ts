@@ -548,4 +548,22 @@ export class MenuService {
     );
     nv.navigate(functionCode, 0, 0, 0, '', null, null, null, 0);
   }
+
+  /** Navigate to a route specified in ActionArgs
+   * @param cmFunction is the Care Management Functions object containing the route in ActionArgs[0]
+   * @param event is the click event (optional)
+   */
+  public routerLink(cmFunction: CMFunction, event?): void {
+    if (event) {
+      if (event.originalEvent) {
+        event.originalEvent.preventDefault();
+      } else {
+        event.preventDefault();
+      }
+    }
+
+    if (cmFunction?.ActionArgs && cmFunction.ActionArgs.length > 0) {
+      this.router.navigateByUrl(cmFunction.ActionArgs[0]);
+    }
+  }
 }

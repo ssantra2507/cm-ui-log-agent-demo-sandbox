@@ -106,8 +106,6 @@ export class QualityReviewComponent
   public qmDisposition: DictLookupAndLookupResults;
   /** QM Reviewer array */
   public qmReviewer: DictLookupAndLookupResults;
-  /** QM Review Template array */
-  public qmReviewTemplate: DictLookupAndLookupResults;
   /** QM Standard of Care array */
   public qmStdOfCare: DictLookupAndLookupResults;
   /** QM Major Issue array */
@@ -438,7 +436,6 @@ export class QualityReviewComponent
         DictionaryEnum.Services,
         DictionaryEnum.QMDisposition,
         DictionaryEnum.QualityMgmtReviews,
-        DictionaryEnum.QMReviewTemplates,
         DictionaryEnum.QMStdOfCare,
         DictionaryEnum.QMMajorIssue,
       ])
@@ -462,9 +459,6 @@ export class QualityReviewComponent
             .first() as DictLookupAndLookupResults;
           this.qmReviewer = responseLookup
             .where((r) => r.DictNum === DictionaryEnum.QualityMgmtReviews)
-            .first() as DictLookupAndLookupResults;
-          this.qmReviewTemplate = responseLookup
-            .where((r) => r.DictNum === DictionaryEnum.QMReviewTemplates)
             .first() as DictLookupAndLookupResults;
           this.qmStdOfCare = responseLookup
             .where((r) => r.DictNum === DictionaryEnum.QMStdOfCare)

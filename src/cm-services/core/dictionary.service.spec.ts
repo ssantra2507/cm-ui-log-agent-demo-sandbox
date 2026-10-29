@@ -593,6 +593,26 @@ describe('DictionaryService', () => {
       expect(result[0].ButtonText).toBe('Quality Event');
     });
 
+    // ── QART / BBRT: Favorites label matches the Angular menu/pill, not the legacy caption ──
+
+    it('should rename QART label to "QM Review Templates"', () => {
+      const data = [{ FunctionCode: MidasFunctions.QART, ButtonText: 'Quality Review Template Definition' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result[0].ButtonText).toBe('QM Review Templates');
+    });
+
+    it('should rename BBRT label to "Blood Review Templates"', () => {
+      const data = [{ FunctionCode: MidasFunctions.BBRT, ButtonText: 'Blood Review Template Definition' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result[0].ButtonText).toBe('Blood Review Templates');
+    });
+
+    it('should rename QART label on the Code/dictionary path too', () => {
+      const data = [{ Code: MidasFunctions.QART, Name: 'Quality Review Template Definition' }];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result[0].Name).toBe('QM Review Templates');
+    });
+
     it('should rename MG label to "Merge" (FunctionCode path)', () => {
       const data = [{ FunctionCode: MidasFunctions.MG, ButtonText: 'Patient/Encounter Merge' }];
       const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
@@ -1032,6 +1052,44 @@ describe('DictionaryService', () => {
 
     it('should return false for null', () => {
       expect(service.isRdeDefinitionFunction(null as any)).toBeFalse();
+    });
+  });
+
+  // ─── getFavoritesSearchFallbackTerm ──────────────────────────────────────────
+
+  describe('getFavoritesSearchFallbackTerm', () => {
+    it('should return the legacy term when the typed text is a substring of the QM Review Templates label', () => {
+      expect(service.getFavoritesSearchFallbackTerm('QM')).toBe('Quality Review Template Definition');
+    });
+
+    it('should return the legacy term when the typed text is a substring of the Blood Review Templates label', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Blood')).toBe('Blood Review Template Definition');
+    });
+
+    it('should match case-insensitively', () => {
+      expect(service.getFavoritesSearchFallbackTerm('qm review')).toBe('Quality Review Template Definition');
+    });
+
+    it('should return null when the typed text does not match any fallback entry', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Nonexistent Function')).toBeNull();
+    });
+
+    // AB#1777995. 'Change Encounter Facility' is the whole reason this entry exists — a search for
+    // 'Encounter' must resolve to its legacy caption 'Change Facility' instead of coming back empty.
+    it('should return the legacy term when the typed text is a substring of the Change Encounter Facility label', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Encounter')).toBe('Change Facility');
+    });
+
+    it('should return null for empty/null/whitespace-only search text', () => {
+      expect(service.getFavoritesSearchFallbackTerm('')).toBeNull();
+      expect(service.getFavoritesSearchFallbackTerm(null)).toBeNull();
+      expect(service.getFavoritesSearchFallbackTerm('   ')).toBeNull();
+    });
+
+    it('should return null when the typed text is the full legacy term, not a substring of the new label', () => {
+      // 'Quality Review Template Definition' is not itself a substring of 'QM Review Templates',
+      // so this falls through the same "no entry matched" path as the 'Encounter' case above.
+      expect(service.getFavoritesSearchFallbackTerm('Quality Review Template Definition')).toBeNull();
     });
   });
 });

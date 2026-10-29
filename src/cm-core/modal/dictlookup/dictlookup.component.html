@@ -129,7 +129,7 @@
               </th>
               }
               <th
-                *ngIf="this.dictionary === this.dictName && !this.hideActionsColumn"
+                *ngIf="this.dictionary === this.dictName && this.showIndicatorDetails && !this.hideActionsColumn"
                 [style.width.px]="115"
                 pResizableColumn
                 class="'dictionary-lookup-header px-2 th-head-text Action"
@@ -153,7 +153,7 @@
                 {{ dict[col.field] }}
               </td>
               }
-              <td *ngIf="this.dictionary === this.dictName && !this.hideActionsColumn">
+              <td *ngIf="this.dictionary === this.dictName && this.showIndicatorDetails && !this.hideActionsColumn">
                 <sympl-icon-button
                   icon="si-file-search"
                   size="sm"

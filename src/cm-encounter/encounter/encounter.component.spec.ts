@@ -67,6 +67,7 @@ describe('EncounterComponent', () => {
     saveDataToSessionStorage: jasmine.createSpy('saveDataToSessionStorage'),
     cameFromWorklist: jasmine.createSpy('cameFromWorklist').and.returnValue(false),
     getItemList: jasmine.createSpy('getItemList').and.returnValue([]),
+    pendingCancelPillIndex: null,
     getStoredData: jasmine.createSpy('getStoredDataOIS').and.returnValue(null),
     registerItem: jasmine.createSpy('registerItem').and.returnValue(0),
     removeItem: jasmine.createSpy('removeItem'),
@@ -96,6 +97,7 @@ describe('EncounterComponent', () => {
     getAuthUser: jasmine.createSpy('getAuthUser').and.returnValue({ UserOID: 1 }),
     authUser: { UserOID: 1 },
     isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(false),
+    loggingOut: false,
   };
 
   const patientServiceMock = {

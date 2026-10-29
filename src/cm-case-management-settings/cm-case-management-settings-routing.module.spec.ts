@@ -8,6 +8,8 @@ describe('hcmCaseManagementSettingsRoutes', () => {
     'systemRuleFunctionDefinition/:FunctionCode': 'SystemRuleFunctionDefinitionPageComponent',
     'concurrentReviewStaffAssignment/:FunctionCode': 'ConcurrentReviewStaffAssignmentComponent',
     'commentsTemplateDefinition/:FunctionCode': 'CommentsTemplateDefinitionComponent',
+    'qm-review-templates': 'CommentsTemplateDefinitionComponent',
+    'blood-review-templates': 'CommentsTemplateDefinitionComponent',
     'dataScan/:FunctionCode': 'DataScanComponent',
   };
 
