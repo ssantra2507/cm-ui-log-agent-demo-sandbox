@@ -78,6 +78,26 @@ describe('WorklistRuleAssigneeTabComponent', () => {
     expect(recipients().length).toBe(0);
   });
 
+  it('AB#1789078: the invalid-row hint waits for an inline error on the new row', () => {
+    c().addRecipient();
+    expect(c().canAddRecipient()).toBeFalse();
+    expect(c().showInvalidRowHint()).toBeFalse();
+    recipients().at(0).get('Recipient')?.markAsTouched();
+    expect(c().showInvalidRowHint()).toBeTrue();
+  });
+
+  it('AB#1789078: a blocked Add surfaces the row errors and the hint', () => {
+    c().addRecipient();
+    c().addRecipient();
+    expect(c().showInvalidRowHint()).toBeTrue();
+  });
+
+  it('AB#1789078: the hint shows for an untouched invalid row once Save was tried', () => {
+    c().addRecipient();
+    fixture.componentRef.setInput('submittedInvalid', true);
+    expect(c().showInvalidRowHint()).toBeTrue();
+  });
+
   it('refuses a recipient without an e-mail address with the legacy message (L3487)', async () => {
     api.employeeEmailCheck.and.returnValue(of({ HasEmail: false }));
     recipients().push(newRecipientRow());

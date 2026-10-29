@@ -102,7 +102,7 @@
       <span class="wrd-section-title">Other email recipients</span>
       @if (recipientsEditable()) {
         <div class="d-flex align-items-center gap-2">
-          @if (hasInvalidRow()) {
+          @if (showInvalidRowHint()) {
             <!-- CF-021 path 3: a disabled Add explains itself. -->
             <span class="wrd-help" [attr.data-testid]="testIds.invalidRowHint">{{ invalidRowHint }}</span>
           }
@@ -119,7 +119,7 @@
       }
     </div>
     @if (recipients().controls.length) {
-      <!-- A table so the global `.invalid-row > td:first-child` marker (styles.scss) draws on an invalid row. -->
+      <!-- No `.invalid-row` red bar on a row (AB#1789078): the inline field errors are the only error marker. -->
       <table class="wrd-recipients" [attr.data-testid]="testIds.recipientsTable">
         <thead>
           <tr>
@@ -130,11 +130,7 @@
         </thead>
         <tbody>
           @for (row of recipients().controls; track row; let i = $index) {
-            <tr
-              [formGroupName]="i"
-              [class.invalid-row]="rowErrors()[i]?.invalid"
-              [attr.data-testid]="testIds.recipientRow + '-' + i"
-            >
+            <tr [formGroupName]="i" [attr.data-testid]="testIds.recipientRow + '-' + i">
               <td>
                 <div class="form-icon-wrapper">
                   <cm-dictionary

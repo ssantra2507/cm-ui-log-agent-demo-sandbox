@@ -145,7 +145,7 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
     () => !this.readOnly() && this.matrix().recipientsAllowed && this.kind() === 'Employee'
   );
 
-  /** CF-021 path 3: an invalid row is why Add is disabled — say so next to it. */
+  /** CF-021: any invalid row (even an untouched new one) disables Add. */
   protected readonly hasInvalidRow = computed(() => {
     this.formTick();
     return this.recipientsEditable() && !!this.recipients()?.invalid;
@@ -164,6 +164,11 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
       invalid: row.invalid && (row.touched || submitted),
     }));
   });
+
+  /** CF-021 path 3: the grid hint shows only while a row displays an inline error (AB#1789078), not for an untouched new row. */
+  protected readonly showInvalidRowHint = computed(
+    () => this.recipientsEditable() && this.rowErrors().some((row) => row.invalid)
+  );
 
   protected readonly invalidRowHint = HIDDEN_INVALID_ROW_MESSAGE;
 
