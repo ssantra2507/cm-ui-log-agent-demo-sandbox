@@ -1878,6 +1878,43 @@ describe('CommentsTemplateDefinitionComponent - coverage', () => {
       expect(details?.functions.length).toBe(1);
     });
 
+    // AB#1789377: a Save already attempted and failed must survive a pill switch, same round trip
+    // as templateName/templateCode above, or the drawer's inline messages silently disappear.
+    it('restores the validation-failed flag onto the pushed template details (new-template branch)', () => {
+      sessionStorageService.getItemAsValue.and.returnValue({
+        Title: 'T',
+        panelOpen: true,
+        panelMode: 'new',
+        templateName: '',
+        showValidationErrors: true,
+      });
+      init();
+      expect(sidebarService.commentTemplateDetails.value?.showValidationErrors).toBeTrue();
+    });
+
+    it('restores the validation-failed flag onto the pushed template details (edit-mode branch)', () => {
+      sessionStorageService.getItemAsValue.and.returnValue({
+        Title: 'T',
+        panelOpen: true,
+        panelMode: 'edit',
+        editingOID: 12,
+        showValidationErrors: true,
+      });
+      init();
+      expect(sidebarService.commentTemplateDetails.value?.showValidationErrors).toBeTrue();
+    });
+
+    it('leaves the validation-failed flag unset when no Save was previously attempted', () => {
+      sessionStorageService.getItemAsValue.and.returnValue({
+        Title: 'T',
+        panelOpen: true,
+        panelMode: 'new',
+        templateName: 'N',
+      });
+      init();
+      expect(sidebarService.commentTemplateDetails.value?.showValidationErrors).toBeFalsy();
+    });
+
     it('cancels the form when its own pill is closed', () => {
       init();
       openItems.pillCloseEvent.next({ id: 99 });
@@ -2568,6 +2605,29 @@ describe('CommentsTemplateDefinitionComponent - coverage', () => {
       sidebarService.commentTemplateDetails.next(null);
       component.pagehideHandler();
       expect(lastStored().templateName).toBe('cached');
+    });
+
+    // AB#1789377: the drawer's "already attempted and invalid" flag has to ride along with the rest
+    // of the restored template data, or the inline messages are lost on the next pill restore.
+    it('includes showValidationErrors from the current sidebar details when the panel is open', () => {
+      component.openNewPanel();
+      sidebarService.commentTemplateDetails.next({
+        mode: 'new',
+        name: '',
+        code: '',
+        functions: [],
+        prompts: [],
+        showValidationErrors: true,
+      });
+      const entity = priv().getDataToStore();
+      expect(entity.showValidationErrors).toBeTrue();
+    });
+
+    it('omits showValidationErrors when the current sidebar details never failed a Save', () => {
+      component.openNewPanel();
+      sidebarService.commentTemplateDetails.next({ mode: 'new', name: 'N', code: '', functions: [], prompts: [] });
+      const entity = priv().getDataToStore();
+      expect(entity.showValidationErrors).toBeFalsy();
     });
   });
 });

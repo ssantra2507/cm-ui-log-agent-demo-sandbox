@@ -93,6 +93,9 @@ export interface CommentsTemplateDefinitionStorageEntity extends PillEntity {
   // AB#1783095: Store grid search/sort so they survive a pill switch, same as the panel state above
   search?: string;
   sortAscending?: boolean;
+  // AB#1789377: A Save was already attempted against the restored data above and failed validation,
+  // so the drawer's inline messages should re-show on restore instead of only after a fresh Save click
+  showValidationErrors?: boolean;
 }
 
 /** A row of the templates grid. Detail fields stay empty until the row's page is fetched. */
@@ -330,6 +333,9 @@ export class CommentsTemplateDefinitionComponent
             showMultiSelect: showMulti,
             multiSelectLabel: showMulti ? (this.config.multiSelectConfig?.label || 'Areas where available') : undefined,
             allServices: false,
+            // AB#1789377: Restore the "Save already failed" flag so the drawer re-shows the same
+            // inline messages instead of losing them on this pill remount.
+            showValidationErrors: storedData.showValidationErrors,
           });
         } else if (storedData.editingOID != null) {
           // For edit mode, also restore from stored data instead of re-fetching
@@ -343,6 +349,8 @@ export class CommentsTemplateDefinitionComponent
             showMultiSelect: showMulti,
             multiSelectLabel: showMulti ? (this.config.multiSelectConfig?.label || 'Areas where available') : undefined,
             allServices: storedData.allServices ?? false,
+            // AB#1789377: same restore as the new-template branch above.
+            showValidationErrors: storedData.showValidationErrors,
           });
           // Don't set restorePanelAfterLoad - we already have the data
         }
@@ -1339,6 +1347,9 @@ export class CommentsTemplateDefinitionComponent
         entity.templateFunctions = currentDetails.functions;
         entity.templatePrompts = currentDetails.prompts;
         entity.allServices = currentDetails.allServices;
+        // AB#1789377: Carry the drawer's "already attempted and invalid" flag through the same
+        // round trip, so the inline messages reappear on restore instead of only after a fresh Save.
+        entity.showValidationErrors = currentDetails.showValidationErrors;
       }
     }
 

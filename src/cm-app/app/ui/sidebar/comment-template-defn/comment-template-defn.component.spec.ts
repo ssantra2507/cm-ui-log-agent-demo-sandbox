@@ -768,4 +768,99 @@ describe('CommentTemplateDefnComponent', () => {
       );
     });
   });
+
+  // ─── AB#1789377: a failed Save survives a pill switch — the drawer is torn down and rebuilt from
+  // the restored CommentTemplateSidebarDetails, so the "already attempted and invalid" state has to
+  // travel with that data rather than live only in this instance's fields. ───
+  describe('validation state round-tripped across a pill switch', () => {
+    it('publishes showValidationErrors: true when Save fails', () => {
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: '',
+        code: '',
+        functions: [],
+        prompts: [{ Comments: '', Lines: '' }],
+      });
+      spyOn(component['cdr'], 'detectChanges');
+
+      component.saveCommentTemplate();
+
+      expect(sidebarCommentsServiceMock.setCommentTemplateDetails).toHaveBeenCalled();
+      const published = sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0];
+      expect(published.showValidationErrors).toBeTrue();
+    });
+
+    it('clears the failed-validation flag once Save succeeds', () => {
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: '',
+        code: '',
+        functions: [],
+        prompts: [{ Comments: '', Lines: '' }],
+      });
+      spyOn(component['cdr'], 'detectChanges');
+      component.saveCommentTemplate();
+      expect(component['hasFailedValidation']).withContext('first attempt is invalid').toBeTrue();
+
+      component.commentTemplateForm.get('Name').setValue('Now named');
+      component.commentTemplatePromptsArray.at(0).get('Comments').setValue('Now has content');
+      component.saveCommentTemplate();
+
+      expect(component['hasFailedValidation']).withContext('second attempt succeeds').toBeFalse();
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('re-touches the form and re-shows the content error when restored with showValidationErrors: true', () => {
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: '',
+        code: '',
+        functions: [],
+        prompts: [{ Comments: '', Lines: '' }],
+        showValidationErrors: true,
+      });
+
+      expect(component.showContentError).withContext('restored data was still invalid').toBeTrue();
+      expect(component.commentTemplateForm.get('Name').touched)
+        .withContext('touched is what gates the Name field\'s inline message')
+        .toBeTrue();
+    });
+
+    it('re-shows the services/areas error on restore when the multi-select section is required', () => {
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: 'QM Template',
+        code: '',
+        functions: [],
+        prompts: [{ Comments: 'content', Lines: '0' }],
+        showMultiSelect: true,
+        multiSelectLabel: 'Services',
+        allServices: false,
+        showValidationErrors: true,
+      });
+
+      expect(component.showServicesError).toBeTrue();
+    });
+
+    it('does not show any error on restore when no Save was previously attempted', () => {
+      openDrawer({
+        mode: 'new',
+        oid: null,
+        name: '',
+        code: '',
+        functions: [],
+        prompts: [{ Comments: '', Lines: '' }],
+      });
+
+      expect(component.showContentError).toBeFalse();
+      expect(component.showServicesError).toBeFalse();
+      expect(component.commentTemplateForm.get('Name').touched)
+        .withContext('AB#1749793\'s plain data restore must not, by itself, reveal errors')
+        .toBeFalse();
+    });
+  });
 });
