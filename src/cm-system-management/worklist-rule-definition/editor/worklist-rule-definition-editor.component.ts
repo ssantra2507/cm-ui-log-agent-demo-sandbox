@@ -1294,10 +1294,8 @@ export class WorklistRuleDefinitionEditorComponent
       this.settingsForm.get('AppearMoreThanOnce')?.setValue(false);
     }
     if (key === 'Indicator') {
-      // L2528-2557: no conditions, no reference date / follow-up, no e-mail, no VWL, no remove, no recipients.
+      // L2528-2557: no conditions, no reference date / follow-up, no VWL, no remove, no recipients.
       this.settingsForm.get('AllowRemove')?.setValue(false);
-      this.assigneeForm.get('SendEmail')?.setValue('No');
-      this.assigneeForm.get('SendProviderEmail')?.setValue('No');
       this.assigneeForm.get('VirtualWorklist')?.setValue(null);
       this.recipients.clear();
     }

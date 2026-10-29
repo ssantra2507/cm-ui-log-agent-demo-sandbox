@@ -42,8 +42,6 @@ export interface RuleMatrix {
   assigneeTabVisible: boolean;
   accessFunctionRequired: boolean;
   instructionsVisible: boolean;
-  /** Send E-mail is disabled for Monitor = Indicator (L2550). */
-  sendEmailDisabled: boolean;
   vwlDisabled: boolean;
   removeDisabled: boolean;
   /** Registrant / Encounter monitors cannot appear more than once. */
@@ -87,7 +85,6 @@ export const ruleMatrix = (type: EditableRuleType | null, monitor: MonitorKey | 
     assigneeTabVisible: isWorklist,
     accessFunctionRequired: isWorklist,
     instructionsVisible: isWorklist,
-    sendEmailDisabled: isIndicator,
     vwlDisabled: isIndicator,
     removeDisabled: isIndicator,
     fixedTargetMonitor: monitor === 'Registrant' || monitor === 'Encounter',

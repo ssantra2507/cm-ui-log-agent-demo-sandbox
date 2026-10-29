@@ -899,6 +899,16 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(s('AppearMoreThanOnce').value).toBeFalse();
     });
 
+    it('keeps both Send email options when the monitor becomes Indicator (bug 1789066)', async () => {
+      validWorklist();
+      a('SendEmail').setValue('Daily');
+      a('SendProviderEmail').setValue('MultipleTimes');
+      await c().onMonitorSelected('Indicator');
+      expect(g('Monitor').value).toBe('Indicator');
+      expect(a('SendEmail').value).toBe('Daily');
+      expect(a('SendProviderEmail').value).toBe('MultipleTimes');
+    });
+
     it("clears the General tab's alert icon once the monitor left blank at a blocked Save is picked", async () => {
       init();
       c().invalidTabAndFields = new Map([['General', new Set(['Monitor'])]]);
