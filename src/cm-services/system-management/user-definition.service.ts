@@ -259,7 +259,9 @@ export class UserDefinitionService {
    * user clicks into the Network ID field. See `mmDictLU.MAC:462` and `UserDefinitionController.cs:398`.
    */
   primeNetworkUsersCache(): Observable<void> {
-    return this.getLookup(UserDefinitionLookup.NetworkUsers, '').pipe(map(() => undefined));
+    return this.getLookup(UserDefinitionLookup.NetworkUsers, '').pipe(
+      map((): void => undefined)
+    );
   }
 
   /**
