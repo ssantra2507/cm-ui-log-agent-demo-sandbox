@@ -52,20 +52,21 @@
       <ng-template pTemplate="body" let-row let-i="rowIndex">
         <tr [formGroup]="row" [class.invalid-row]="rowInvalid(row)" [attr.data-testid]="testId() + '-row-' + i">
           <td class="rip-term-grid__term-col form-icon-wrapper">
-            <div class="d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-start justify-content-between gap-2">
               <div class="rip-term-grid__term-input flex-grow-1">
-                <cm-dictionarylocal
+                <cm-dictionary
                   formControlName="term"
-                  [dictdata]="dictData()"
-                  [forceLocalLookup]="true"
+                  [dictionary]="dictionaryBinding()?.dictionaryKey"
+                  [filter]="dictionaryBinding()?.filter"
+                  [functionCode]="dictionaryBinding()?.functionCode"
                   [dictionaryFilter]="otherTerms(i)"
                   [cmclass]="termClass(row)"
                   [readonly]="readOnly()"
                   [lookuptitle]="spec().lookupTitle"
                   [fieldLabelText]="spec().termLabel"
-                  container="body"
+                  [hideActionsColumn]="true"
                   [attr.data-testid]="testId() + '-term-' + i"
-                ></cm-dictionarylocal>
+                ></cm-dictionary>
                 @if (termError(row)) {
                   <span class="text-invalid d-block">{{ termError(row) }}</span>
                 }
@@ -76,6 +77,7 @@
                   icon="si-eye"
                   text="View details"
                   class="text-nowrap"
+                  [disabled]="!hasTerm(row)"
                   (click)="onDetails(row)"
                   [attr.data-testid]="testId() + '-details-' + i"
                 ></sympl-tertiary-button>

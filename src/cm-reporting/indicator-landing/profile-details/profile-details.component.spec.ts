@@ -2001,6 +2001,114 @@ describe('ProfileDetailsComponent', () => {
       component.exportToExcel();
       expect((Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[1]).toBe('Profile');
     });
+
+    it('should pass an empty boldRows array', () => {
+      component.columns.set([{ Label: 'Jan' }] as any[]);
+      component.rows.set([{ indicator: 'Ind', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '1' } } as any]);
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.exportToExcel();
+      expect((Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[2]).toEqual([]);
+    });
+
+    it('should pass a customizeFn that applies per-row formatting using the same exportable rows (skipping subheading/spacer/labelText)', () => {
+      spyOn(component as any, 'applyExcelRowFormatting');
+      component.columns.set([{ Label: 'Jan' }] as any[]);
+      const realRow = { indicator: 'Real', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '1' } };
+      component.rows.set([
+        { indicator: 'Section', isSubHeading: true, isSpacer: false, isLabelTextRow: false, values: {} } as any,
+        realRow as any,
+      ]);
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.exportToExcel();
+
+      const customizeFn = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[3];
+      const fakeWorksheet = {} as any;
+      customizeFn(fakeWorksheet);
+      expect(component['applyExcelRowFormatting']).toHaveBeenCalledWith(fakeWorksheet, [realRow as any]);
+    });
+  });
+
+  describe('applyExcelRowFormatting (AB#1785968 follow-up — Export to Excel mirrors Display Properties)', () => {
+    const makeWorksheet = (rowsByIndex: Record<number, { font?: unknown }>): any => ({
+      getRow: (n: number) => ({
+        eachCell: (_opt: { includeEmpty: boolean }, cb: (cell: { font?: unknown }) => void) => cb(rowsByIndex[n]),
+      }),
+    });
+
+    it('calls eachCell with includeEmpty: true so a blank-valued cell still gets the row font (ExcelJS skips null cells by default)', () => {
+      const cell: { font?: unknown } = {};
+      let capturedOpt: unknown;
+      const worksheet: any = {
+        getRow: () => ({
+          eachCell: (opt: unknown, cb: (cell: { font?: unknown }) => void) => {
+            capturedOpt = opt;
+            cb(cell);
+          },
+        }),
+      };
+
+      component['applyExcelRowFormatting'](worksheet, [{ indicator: 'Ind', values: {} } as any]);
+
+      expect(capturedOpt).toEqual({ includeEmpty: true });
+      expect(cell.font).toBeDefined();
+    });
+
+    it('applies legacy defaults (Tahoma, 8.25pt, black, Regular) when a row has no style data from the API', () => {
+      const cell: { font?: unknown } = {};
+      const worksheet = makeWorksheet({ 2: cell });
+
+      component['applyExcelRowFormatting'](worksheet, [{ indicator: 'Ind', values: {} } as any]);
+
+      expect(cell.font).toEqual({
+        name: 'Tahoma',
+        size: 8.25,
+        bold: false,
+        italic: false,
+        underline: false,
+        strike: false,
+        color: { argb: 'FF000000' },
+      });
+    });
+
+    it('decodes a legacy "&H" colour (straight RGB, no byte swap) and every FontStyle flag onto the cell font', () => {
+      const cell: { font?: unknown } = {};
+      const worksheet = makeWorksheet({ 2: cell });
+
+      component['applyExcelRowFormatting'](worksheet, [
+        {
+          indicator: 'Ind',
+          values: {},
+          color: '&hdf1111',
+          fontName: 'Arial',
+          fontStyle: 'Bold, Italic, Underline, Strikeout',
+          fontSize: '15',
+        } as any,
+      ]);
+
+      expect(cell.font).toEqual({
+        name: 'Arial',
+        size: 15,
+        bold: true,
+        italic: true,
+        underline: true,
+        strike: true,
+        color: { argb: 'FFDF1111' },
+      });
+    });
+
+    it('offsets data rows past the header row (ExcelJS row 1 is the header, data starts at row 2)', () => {
+      const cell1: { font?: unknown } = {};
+      const cell2: { font?: unknown } = {};
+      const worksheet = makeWorksheet({ 2: cell1, 3: cell2 });
+
+      component['applyExcelRowFormatting'](worksheet, [
+        { indicator: 'First', values: {} } as any,
+        { indicator: 'Second', values: {}, fontStyle: 'Bold' } as any,
+      ]);
+
+      expect((cell1.font as any).bold).toBe(false);
+      expect((cell2.font as any).bold).toBe(true);
+    });
   });
 
   describe('copyAsText', () => {

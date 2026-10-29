@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -132,7 +133,7 @@ describe('DeleteEntriesTabComponent (T10)', () => {
 
   it('blocks Delete when a row was added then cleared back to an empty term, with no confirm dialog (AB — matches Process/Modify)', () => {
     create(withRows('Worklists', [5]));
-    // The term cell is its own editable cm-dictionarylocal — clearing it in place (not removing the row)
+    // The term cell is its own editable cm-dictionary — clearing it in place (not removing the row)
     // is the repro: the row stays in the grid, but its only mandatory column is now empty.
     component.gridArray('Worklists').at(0).get('term').setValue({ OID: 0, Code: '', Name: '' });
     component.onDelete();
@@ -157,13 +158,32 @@ describe('DeleteEntriesTabComponent (T10)', () => {
     let succeeded = 0;
     component.deleteSucceeded.subscribe(() => succeeded++);
     component.onDelete();
-    expect(toast.genericToast).toHaveBeenCalledWith('Delete Entries', '12 entries were deleted.', 'success');
+    expect(toast.genericToast).toHaveBeenCalledWith('Delete Entries Success', '12 entries were deleted.', 'success');
     expect(component.rowCount()).toBe(0);
     expect(succeeded).toBe(1);
 
     create(withRows('Focus', [1, 2]));
     api.deleteItems.and.returnValue(of(''));
     component.onDelete();
+    expect(toast.genericToast).toHaveBeenCalledWith('Delete Success!', '2 entries cleared.', 'success');
+  });
+
+  // AB: submitDirect() (the shell's Unsaved-Changes "Save Changes" path) used to always show the generic
+  // cleared-count toast, never the server's own message — so Save Changes and the tab's own Delete button
+  // showed two different toasts for the same delete. It must now match onDelete() exactly.
+  it('submitDirect shows the same server-message-or-count toast as onDelete (AB)', () => {
+    create(withRows('Worklists', [1]));
+    api.deleteItems.and.returnValue(of('12 entries were deleted.'));
+    let succeeded = 0;
+    component.deleteSucceeded.subscribe(() => succeeded++);
+    component.submitDirect();
+    expect(toast.genericToast).toHaveBeenCalledWith('Delete Entries Success', '12 entries were deleted.', 'success');
+    expect(component.rowCount()).toBe(0);
+    expect(succeeded).toBe(1);
+
+    create(withRows('Focus', [1, 2]));
+    api.deleteItems.and.returnValue(of(''));
+    component.submitDirect();
     expect(toast.genericToast).toHaveBeenCalledWith('Delete Success!', '2 entries cleared.', 'success');
   });
 
@@ -211,6 +231,23 @@ describe('DeleteEntriesTabComponent (T10)', () => {
       component.selectOption('IndicatorBased');
       component.dictDataFor().subscribe();
       expect(dictionaryService.getDictionary).toHaveBeenCalledWith('MonitorIndicatorRules', jasmine.anything(), false);
+    });
+  });
+
+  describe('dictionaryFor', () => {
+    it('resolves the current option’s LOOKUP_SPECS entry to a DictionaryEnum-keyed binding, with STPW', () => {
+      create();
+      expect(component.dictionaryFor()).toEqual({
+        dictionaryKey: 'SmarTrackRules',
+        filter: 'SmarTrackProcessingWorklist',
+        functionCode: MidasFunctions.STPW,
+      });
+    });
+
+    it('re-keys the binding by the selected option (Indicator-based → MonitorIndicatorRules)', () => {
+      create();
+      component.selectOption('IndicatorBased');
+      expect(component.dictionaryFor()).toEqual({ dictionaryKey: 'MonitorIndicatorRules', functionCode: MidasFunctions.STPW });
     });
   });
 });

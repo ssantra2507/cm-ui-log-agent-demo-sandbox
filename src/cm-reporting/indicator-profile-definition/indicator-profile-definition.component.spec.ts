@@ -224,6 +224,39 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(component['sortField']()).toBe('');
     });
 
+    // AB#1788060: the page the user left the list on must survive a pill restore — applied only after
+    // loadList()'s data lands (see `restoredPage`'s own doc comment for why restoring it directly here
+    // would be clamped straight back to 1).
+    it('should restore currentPage from storage once the list finishes loading', () => {
+      const items = Array.from({ length: 25 }, (_, i) => ({ ...sampleRow, OID: i + 1 }));
+      profileServiceMock.loadAllProfiles.and.returnValue(of({ items, truncated: false }));
+      openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
+      spyOn(component, 'getStoredData').and.returnValue({ search: '', sortField: '', sortOrder: 1, currentPage: 3 } as never);
+      component.ngOnInit();
+      expect(component['currentPage']()).toBe(3);
+    });
+
+    // A restored page past the (now smaller) result set must still be clamped, same as any other
+    // out-of-range page — the restore must not bypass the existing clamp effect.
+    it('should clamp a restored currentPage that is now out of range for the loaded result set', () => {
+      profileServiceMock.loadAllProfiles.and.returnValue(of({ items: [sampleRow], truncated: false }));
+      openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
+      spyOn(component, 'getStoredData').and.returnValue({ search: '', sortField: '', sortOrder: 1, currentPage: 5 } as never);
+      component.ngOnInit();
+      TestBed.flushEffects(); // runs the constructor's out-of-range-page effect synchronously
+      expect(component['currentPage']()).toBe(1);
+    });
+
+    // A falsy/never-set stored page (0) must not be treated as a real restore target.
+    it('should not restore a stored currentPage of 0', () => {
+      const items = Array.from({ length: 25 }, (_, i) => ({ ...sampleRow, OID: i + 1 }));
+      profileServiceMock.loadAllProfiles.and.returnValue(of({ items, truncated: false }));
+      openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
+      spyOn(component, 'getStoredData').and.returnValue({ search: '', sortField: '', sortOrder: 1, currentPage: 0 } as never);
+      component.ngOnInit();
+      expect(component['currentPage']()).toBe(1);
+    });
+
     // The pill "X" must close the page: save, remove the pill, go home.
     it('should close the page when its own pill close event fires', () => {
       component.ngOnInit();
@@ -298,11 +331,17 @@ describe('IndicatorProfileDefinitionComponent', () => {
   // getDataToStore / pill restore
   // ---------------------------------------------------------------------------
   describe('getDataToStore', () => {
-    it('should report searchInput, sortField, and sortOrder', () => {
+    it('should report searchInput, sortField, sortOrder, and currentPage', () => {
       component['searchInput'].set('cardia');
       component['sortField'].set('Code');
       component['sortOrder'].set(-1);
-      expect(component['getDataToStore']()).toEqual({ search: 'cardia', sortField: 'Code', sortOrder: -1 });
+      component['currentPage'].set(3);
+      expect(component['getDataToStore']()).toEqual({
+        search: 'cardia',
+        sortField: 'Code',
+        sortOrder: -1,
+        currentPage: 3,
+      });
     });
   });
 

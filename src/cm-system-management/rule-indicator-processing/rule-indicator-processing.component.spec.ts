@@ -575,7 +575,11 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       expect(ripService.clearCaches).not.toHaveBeenCalled();
     });
 
-    it('Save Changes submits every dirty tab and closes the pill once every dirty tab is valid', () => {
+    // AB (user feedback): Save Changes used to close the pill (leavePage → router.navigate) once every
+    // dirty tab submitted successfully. It no longer does — the pill stays open on the page, same as a
+    // plain footer-button Process/Modify/Delete leaves the pill open; each tab's own success toast is
+    // the user's feedback that the submit happened.
+    it('Save Changes submits every dirty tab and keeps the pill open once every dirty tab is valid', () => {
       create();
       const submitDirect = jasmine.createSpy('submitDirect').and.callFake(() => component.onTabSettled());
       spyOn(component as never, 'processTab').and.returnValue({
@@ -593,8 +597,43 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       component.onProcessStateChange(process);
       component.onCancel();
       expect(submitDirect).toHaveBeenCalled();
-      expect(router.navigate).toHaveBeenCalled();
-      expect(ripService.clearCaches).toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(ripService.clearCaches).not.toHaveBeenCalled();
+    });
+
+    // AB: exercises the mid-sequence branch of onTabSettled()/advanceSequentialSave() directly — two
+    // dirty tabs must both submit, one after another, and the pill still stays open once the queue
+    // (not just a single tab) fully drains.
+    it('Save Changes walks every dirty tab in sequence, then keeps the pill open once the whole queue drains', () => {
+      create();
+      const processSubmitDirect = jasmine.createSpy('processSubmitDirect').and.callFake(() => component.onTabSettled());
+      const deleteSubmitDirect = jasmine.createSpy('deleteSubmitDirect').and.callFake(() => component.onTabSettled());
+      spyOn(component as never, 'processTab').and.returnValue({
+        hasValidationError: () => false,
+        revealErrors: () => undefined,
+        submitDirect: processSubmitDirect,
+      } as never);
+      spyOn(component as never, 'deleteTab').and.returnValue({
+        hasValidationError: () => false,
+        revealErrors: () => undefined,
+        submitDirect: deleteSubmitDirect,
+      } as never);
+      modalService.show.and.returnValue({
+        content: { formsaved: true, value: 'save' },
+        hide: () => undefined,
+        onHidden: of(undefined),
+      } as unknown as BsModalRef);
+      const process = emptyProcessState();
+      process.rowsByOption.Worklists = [{ term: { OID: 1, Code: '', Name: 'W' }, start: '', end: '', monthsBack: '' }];
+      component.onProcessStateChange(process);
+      const del = emptyDeleteState();
+      del.rowsByOption.Focus = [{ OID: 3, Code: '', Name: 'F' }];
+      component.onDeleteStateChange(del);
+      component.onCancel();
+      expect(processSubmitDirect).toHaveBeenCalledTimes(1);
+      expect(deleteSubmitDirect).toHaveBeenCalledTimes(1);
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(ripService.clearCaches).not.toHaveBeenCalled();
     });
   });
 

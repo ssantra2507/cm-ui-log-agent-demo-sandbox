@@ -44,7 +44,7 @@
             [spec]="spec"
             [rows]="currentArrays()[gi]"
             [readOnly]="isReadOnly()"
-            [dictData]="dictDataFor(gi) | async"
+            [dictionaryBinding]="dictionaryFor(gi)"
             [testId]="'rip-queue-grid-' + gi"
             (add)="onAdd(gi)"
             (remove)="onRemove(gi, $event)"
