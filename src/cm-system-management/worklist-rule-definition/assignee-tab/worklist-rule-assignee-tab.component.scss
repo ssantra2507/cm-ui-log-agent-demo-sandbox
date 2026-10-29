@@ -67,6 +67,25 @@
   position: relative;
 }
 
+// The Send email dropdowns stay `Isdisabled` (Alloy's `readOnly` still lets a focused dropdown change value by
+// type-ahead), but Alloy draws disabled at 50% opacity. Restyle it as the read-only fill the cm-dictionary
+// lookups beside it use (`.form-control[readonly]`, cm-core/styles/controls.scss).
+// Scoped to the two Send email dropdowns (`.wrd-send-email`) so any other cm-staticdropdown added here keeps Alloy's look.
+:host ::ng-deep cm-staticdropdown.wrd-send-email {
+  .sympl-dropdown-disabled {
+    opacity: 1;
+    background-color: var(--alloy-alias-color-background-subtle);
+    border-color: var(--alloy-alias-color-background-subtle);
+  }
+
+  .sympl-dropdown-disabled .sympl-dropdown-input:disabled,
+  .sympl-dropdown-disabled .sympl-dropdown-chevron {
+    opacity: 1;
+    background-color: var(--alloy-alias-color-background-subtle);
+    color: var(--alloy-alias-color-text-default);
+  }
+}
+
 .wrd-recipients {
   width: 100%;
 

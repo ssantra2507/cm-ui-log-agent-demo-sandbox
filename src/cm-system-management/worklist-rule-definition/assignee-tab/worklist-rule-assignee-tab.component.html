@@ -62,6 +62,7 @@
         <div class="col-md-4">
           <label class="wrd-label" for="wrdSendEmail">Send email</label>
           <cm-staticdropdown
+            class="wrd-send-email"
             Id="wrdSendEmail"
             [optionList]="$any(sendEmailOptions)"
             [value]="sendEmailValue()"
@@ -156,6 +157,7 @@
               </td>
               <td>
                 <cm-staticdropdown
+                  class="wrd-send-email"
                   [Id]="'wrdRecipientOption' + i"
                   [optionList]="$any(recipientOptions)"
                   [value]="row.get('EmailOption')?.value"
