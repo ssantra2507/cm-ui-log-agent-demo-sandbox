@@ -320,6 +320,29 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['headerConfirmed']()).toBeFalse();
     });
 
+    // The grid row's own Duplicate button already fixed the source server-side — the inline header's Copy
+    // From field must not let the user silently swap it for a different source.
+    it('should disable the CopyFrom control when arriving via a "dup-<src>-<nonce>" route', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-3' : null));
+      component.ngOnInit();
+      expect(component['theForm'].get('CopyFrom')?.disabled).toBeTrue();
+    });
+
+    // A plain Create has no fixed source — the user must still be able to pick one manually.
+    it('should leave the CopyFrom control enabled for a "new-<nonce>" route', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-7' : null));
+      component.ngOnInit();
+      expect(component['theForm'].get('CopyFrom')?.disabled).toBeFalse();
+    });
+
+    // An existing record never shows the inline header/Copy From field at all, but the control itself must
+    // not be left disabled from some other record's duplicate flow.
+    it('should leave the CopyFrom control enabled for an existing numeric ProfileOID', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '123' : null));
+      component.ngOnInit();
+      expect(component['theForm'].get('CopyFrom')?.disabled).toBeFalse();
+    });
+
     // A real numeric OID — an existing record, confirmed from the start (no inline header gate).
     it('should parse a real numeric ProfileOID as an existing, confirmed record', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '123' : null));
@@ -1308,6 +1331,35 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
     });
 
+    describe('crosstab variable types (button label before checking)', () => {
+      it('should fetch each available variable type once and cache it', () => {
+        profileServiceMock.ctvGet.calls.reset();
+        profileServiceMock.ctvGet.and.callFake((oid: number) => of({ DictionaryNumber: oid === 9 ? 137 : 0 }));
+        component['loadCrosstabVariableTypes']([term, { OID: 10, Name: 'Hourly Rate', Code: 'HR' }]);
+        expect(component['crosstabVariableTypes']().get(9)).toBe(137);
+        expect(component['crosstabVariableTypes']().get(10)).toBe(0);
+
+        profileServiceMock.ctvGet.calls.reset();
+        component['loadCrosstabVariableTypes']([term]);
+        expect(profileServiceMock.ctvGet).not.toHaveBeenCalled();
+      });
+
+      it('should skip a variable whose type lookup fails, keeping the others', () => {
+        profileServiceMock.ctvGet.and.callFake((oid: number) =>
+          oid === 9 ? throwError(() => new Error('x')) : of({ DictionaryNumber: 5 })
+        );
+        component['loadCrosstabVariableTypes']([term, { OID: 10, Name: 'Other', Code: 'O' }]);
+        expect(component['crosstabVariableTypes']().has(9)).toBeFalse();
+        expect(component['crosstabVariableTypes']().get(10)).toBe(5);
+      });
+
+      it('should record the type fetched when a variable is checked', () => {
+        profileServiceMock.ctvGet.and.returnValue(of({ DictionaryNumber: 137 }));
+        component['onCrosstabVariableToggle'](term, true);
+        expect(component['crosstabVariableTypes']().get(9)).toBe(137);
+      });
+    });
+
     describe('onCrosstabVariableToggle', () => {
       it('should push a row for the term and fetch its DictionaryNumber when checked', () => {
         profileServiceMock.ctvGet.and.returnValue(of({ DictionaryNumber: 137 }));
@@ -1402,6 +1454,45 @@ describe('IndicatorProfileEditorComponent', () => {
         const values = (component['crosstabs'].at(0).get('DictionaryValues') as unknown as { getRawValue(): unknown }).getRawValue();
         expect(values).toEqual([{ DictionaryValue: picked[0] }]);
         expect(component['crosstabs'].dirty).toBeTrue();
+      });
+
+      it('should keep one value per OID when the picker hands back duplicates (string vs numeric OID)', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 'IndicatorProfiles_137', LookupID: 'L9' }));
+        const picked = [
+          { OID: '101', Name: 'East Wing', Code: 'EW' },
+          { OID: 101, Name: 'East Wing', Code: 'EW' },
+          { OID: 102, Name: 'West Wing', Code: 'WW' },
+        ];
+        modalServiceMock.show.and.returnValue({
+          content: { selectedData: picked, isClosedByXButton: false },
+          hide: jasmine.createSpy('hide'),
+        });
+        component['onSelectCrosstabValues'](term);
+        modalServiceMock.onHide.next();
+        const values = (component['crosstabs'].at(0).get('DictionaryValues') as unknown as {
+          getRawValue(): Array<{ DictionaryValue: { OID: unknown } }>;
+        }).getRawValue();
+        expect(values.map((v) => Number(v.DictionaryValue.OID))).toEqual([101, 102]);
+      });
+
+      it('should replace the list with the picker result, so a deselected value is removed', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 'IndicatorProfiles_137', LookupID: 'L9' }));
+        const valuesArray = component['crosstabs'].at(0).get('DictionaryValues') as unknown as {
+          push(c: unknown): void;
+          getRawValue(): Array<{ DictionaryValue: { OID: number } }>;
+        };
+        for (const oid of [101, 102, 103]) {
+          valuesArray.push(component['fb'].group({ DictionaryValue: [{ OID: oid, Name: `V${oid}`, Code: '' }] }));
+        }
+        modalServiceMock.show.and.returnValue({
+          content: { selectedData: [{ OID: 101, Name: 'V101', Code: '' }, { OID: 103, Name: 'V103', Code: '' }], isClosedByXButton: false },
+          hide: jasmine.createSpy('hide'),
+        });
+        component['onSelectCrosstabValues'](term);
+        modalServiceMock.onHide.next();
+        expect(valuesArray.getRawValue().map((v) => v.DictionaryValue.OID)).toEqual([101, 103]);
       });
 
       it('should NOT merge anything when the modal was closed via its own X button', () => {
@@ -2258,6 +2349,22 @@ describe('IndicatorProfileEditorComponent', () => {
         const stored = { ...component['getDataToStore'](), errorRowIndexes: [5, -1, 'x'] as never };
         expect(() => component['assignDataFromStorage'](stored)).not.toThrow();
         expect(component['indicators'].at(0).get('LabelText')?.dirty).toBeFalse();
+      });
+
+      it('should round-trip crosstabExpandedOIDs through a pill restore', () => {
+        component['crosstabExpandedOIDs'] = [137, 42];
+        const stored = component['getDataToStore']();
+        expect(stored.crosstabExpandedOIDs).toEqual([137, 42]);
+
+        component['crosstabExpandedOIDs'] = [];
+        component['assignDataFromStorage'](stored);
+        expect(component['crosstabExpandedOIDs']).toEqual([137, 42]);
+      });
+
+      it('should default crosstabExpandedOIDs to an empty array when stored data omits or malforms it', () => {
+        const stored = { ...component['getDataToStore'](), crosstabExpandedOIDs: undefined } as never;
+        component['assignDataFromStorage'](stored);
+        expect(component['crosstabExpandedOIDs']).toEqual([]);
       });
 
       it('should store the open Display-properties draft and hand it back when the panel reopens', () => {

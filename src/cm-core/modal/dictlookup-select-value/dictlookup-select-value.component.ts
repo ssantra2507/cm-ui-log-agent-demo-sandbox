@@ -565,10 +565,11 @@ export class DictlookupSelectValueComponent
       this.rowData.forEach((item) => {
         if (item.selected) {
           // Add to cross-page selections
-          this.allPageSelections.set(item.OID, item);
+          // Numeric key everywhere: OIDs can arrive as strings ("42"), and save() keys preserved items by Number.
+          this.allPageSelections.set(Number(item.OID), item);
         } else {
           // Remove from cross-page selections if unchecked
-          this.allPageSelections.delete(item.OID);
+          this.allPageSelections.delete(Number(item.OID));
         }
       });
     }
@@ -579,7 +580,7 @@ export class DictlookupSelectValueComponent
     if (this.rowData) {
       this.rowData.forEach((item) => {
         // Check if this item was previously selected
-        if (this.allPageSelections.has(item.OID)) {
+        if (this.allPageSelections.has(Number(item.OID))) {
           item.selected = true;
         }
       });
