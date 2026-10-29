@@ -14,4 +14,6 @@ export interface UserFieldItem {
     Name?: string;
     OID?: number;
     StandardFileNumber?: number;
+    Status?: string;
+    LastUpdate?: string;
 }

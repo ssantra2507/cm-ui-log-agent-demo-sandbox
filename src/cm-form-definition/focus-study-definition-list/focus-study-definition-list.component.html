@@ -1,0 +1,43 @@
+@if (loadError()) {
+<sympl-message-bar
+  lang="en"
+  icon-style="standard"
+  message-bar-type="error"
+  overlay="false"
+  life=""
+  persistent="true"
+  [attr.message]="loadError()"
+  data-testid="focus-study-list-error"
+></sympl-message-bar>
+}
+
+<cm-listing-page
+  [pageTitle]="config().pageTitle"
+  [columns]="columns"
+  [rows]="pageRows()"
+  rowKey="OID"
+  [search]="search()"
+  [actions]="toolbarActions()"
+  [rowMenu]="rowMenu()"
+  rowActionMode="menu"
+  [paging]="paging()"
+  [loading]="loading()"
+  [sort]="sort()"
+  (searchChange)="onSearch($event)"
+  (sortChange)="onSort($event)"
+  (pageChange)="onPage($event)"
+  (rowActivate)="onRowActivate($event)"
+  (actionInvoke)="onAction($event)"
+  (rowMenuInvoke)="onRowMenu($event)"
+  [attr.data-testid]="testIds.focusStudyDefinition"
+></cm-listing-page>
+
+<!-- Import has no visible input of its own; the toolbar link drives this picker. -->
+<input
+  #importFile
+  type="file"
+  class="d-none"
+  accept=".xml"
+  data-testid="focus-study-import-file"
+  (change)="onImportFileSelected($event)"
+/>

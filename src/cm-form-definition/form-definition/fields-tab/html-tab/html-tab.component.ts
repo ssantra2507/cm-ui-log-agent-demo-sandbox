@@ -4,6 +4,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { SubSink } from 'subsink';
+import { HtmlTabTestIds } from './html-tab.testids';
 
 @Component({
   standalone: false,
@@ -12,6 +13,9 @@ import { SubSink } from 'subsink';
   styleUrls: ['./html-tab.component.scss'],
 })
 export class HtmlTabComponent implements OnInit, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = HtmlTabTestIds;
+
+
   private maxlen: number = 32500;
 
   public charCounter: string = `0/${this.maxlen} characters`;

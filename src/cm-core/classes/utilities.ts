@@ -129,6 +129,17 @@ export class Utilities {
     Utilities.setStyleProperty(value, '--dictionary-left');
   }
 
+  /** Whether a dictionary typeahead should open above its input: the 5-row scrollable list (~220px) doesn't
+   * fit below the input inside the window, and there is more room above. Decided before the list opens —
+   * ngx-bootstrap's own flip measures the list before its rows render, so it never sees it overflow. */
+  public static typeaheadDropup(inputRect: DOMRect | undefined, listHeight = 220): boolean {
+    if (!inputRect) {
+      return false;
+    }
+    const below = window.innerHeight - inputRect.bottom;
+    return below < listHeight && inputRect.top > below;
+  }
+
   public static setTypeaheadAt(x: string, y: string, z: string): void {
     Utilities.setStyleProperty(x, '--typeahead-x');
     Utilities.setStyleProperty(y, '--typeahead-y');

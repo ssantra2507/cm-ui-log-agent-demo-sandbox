@@ -29,6 +29,7 @@ import {
 import { MidasUser } from 'src/cm-model/user';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { Navigation } from '../../classes/navigation';
 import { Utilities } from '../../classes/utilities';
 import { PatientlookupComponent } from '../patientlookup/patientlookup.component';
@@ -63,6 +64,8 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
   episodeSelectRef: BsModalRef;
   /** the title of the form */
   title = 'Focus Entry Lookup';
+  /** Mega-menu display name of the Focus Study Definition entry; matched alongside `FD`. */
+  readonly focusDefinitionName = constantRDE.FocusDefinition;
   /**  Facility: Used as a search parameter  */
   focus: DictTerm = null;
   /**  Focus ID: Used as a search parameter  */
@@ -147,7 +150,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
     const user = this.authservice.getUser();
     // Get Title
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition'
+    this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === this.focusDefinitionName
       ? (this.title = `${this.cmFunction?.DisplayName}`)
       : (this.title = 'Focus lookup');
     // Handle Permissions
@@ -196,7 +199,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
 
   /** Go next */
   goNext(event) {
-    if (this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition') {
+    if (this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === this.focusDefinitionName) {
       const formId = parseInt(event.OID);
       this.modalRef.hide();
       this.nv.navigate(

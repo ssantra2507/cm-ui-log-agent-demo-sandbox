@@ -1,0 +1,102 @@
+/**
+ * Visuals copied from the Alloy `sympl-quick-menu` / `sympl-contextual-menu` stylesheets (same tokens), so
+ * swapping the component for the ngx-bootstrap dropdown changes the cost, not the look. The list is moved
+ * to `body` by `container="body"`, but it is still this component's template, so these emulated-scoped
+ * rules follow it there.
+ */
+:host {
+  display: inline-flex;
+}
+
+.cm-fd-row-action-menu {
+  display: inline-flex;
+}
+
+.cm-fd-row-action-menu__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 0;
+  padding: 0;
+
+  &:focus-visible {
+    outline: 1px solid var(--alloy-alias-color-border-secondary-subtle);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  &:not([aria-expanded='true']):hover {
+    background-color: var(--alloy-alias-color-background-secondary-subtle);
+  }
+
+  // Open state — ngx-bootstrap's `dropdownToggle` keeps `aria-expanded` in step with the menu.
+  &[aria-expanded='true'] {
+    background-color: var(--alloy-alias-color-background-strong);
+
+    .si::before {
+      background-color: var(--alloy-alias-color-graphic-light);
+    }
+  }
+}
+
+.cm-fd-row-action-menu__list {
+  min-width: max-content;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  list-style: none;
+  background-color: var(--alloy-alias-color-background-light);
+  color: var(--alloy-alias-color-text-default);
+  filter: drop-shadow(0 4px 7px rgba(41, 46, 53, 0.13));
+}
+
+// `sympl-contextual-menu__item__prefix`: a 1.5rem box centring a `sm` (1.125rem) icon.
+.cm-fd-row-action-menu__prefix {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.cm-fd-row-action-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  font-size: var(--alloy-alias-type-bodymd-size);
+  font-weight: var(--alloy-alias-type-bodymd-weight);
+  color: var(--alloy-alias-color-text-default);
+  background-color: transparent;
+  white-space: nowrap;
+
+  // Before `:hover` so a hovered, focused item still gets the hover fill. Resets Bootstrap's grey
+  // `.dropdown-item:focus` background — Alloy marks focus with the inset outline only.
+  &:focus {
+    outline: none;
+    color: var(--alloy-alias-color-text-default);
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--alloy-alias-color-border-dark);
+  }
+
+  &:hover,
+  &:active {
+    color: var(--alloy-alias-color-text-default);
+    background-color: var(--alloy-alias-color-background-secondary-subtle);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}

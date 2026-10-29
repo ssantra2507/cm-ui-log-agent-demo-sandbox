@@ -1,6 +1,6 @@
 <div [ngClass]="{ customWidthIpad: isTabDevice }">
   <div
-    class="col-9 focus-definition ml-1 p-0"
+    class="col-9 form-icon-wrapper focus-definition ml-1 p-0"
     [formGroup]="focusModal"
     appLongPress
     #Description="bs-tooltip"
@@ -17,15 +17,33 @@
     placement="top"
   >
     <input
+      #fRestrictionField
       type="text"
-      class="number-input number-border focus-restriction-input form-control pe-4"
+      class="form-control doubleicon form-icon-field focus-restriction-input"
       [placeholder]="''"
       [value]="focusRestrictionValue"
       formControlName="focusRestricationField"
       [tooltip]="focusRestrictionValue"
+      [attr.data-testid]="testIds.focusRestricationField"
     />
-    <!-- <span class="si-x focus-def-close" (click)="close()" *ngIf="closeIcon"></span> -->
-    <span class="pr-1 fa fa-search focus-def-search ms-n4" (click)="onClickFocusRestriction()"></span>
+    <!-- Same clear/search pair as `cm-dictionary`; `.form-icon-wrapper:focus-within` reveals the clear X. -->
+    <button
+      type="button"
+      class="fa fa-times form-icon form-icon-sub-x mt-n4"
+      [disabled]="disabled"
+      [hidden]="disabled || !fRestrictionField.value"
+      (click)="$event.stopPropagation(); close()"
+      (touchend)="$event.stopPropagation(); close()"
+      tabindex="-1"
+      [attr.data-testid]="testIds.clearBtn"
+    ></button>
+    <button
+      type="button"
+      class="fa fa-search form-icon mt-n4"
+      [disabled]="disabled"
+      (click)="onClickFocusRestriction()"
+      [attr.data-testid]="testIds.searchBtn"
+    ></button>
   </div>
 
   @if (listDisable) {

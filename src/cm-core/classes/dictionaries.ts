@@ -693,6 +693,10 @@ export enum DictionaryEnum {
   FocusDefnDateFields = 'FocusDefnDateFields',
   FocusDefnTimeFields = 'FocusDefnTimeFields',
   FocusDefnComboDateTimeFields = 'FocusDefnComboDateTimeFields',
+  // Rule-condition field-name lookup (legacy `FocusDefnConditions`). The server resolves the
+  // definition's type-appropriate field list from the work copy carried on `LookupID`
+  // (`SessionID.WorkID`); the client passes the DictNum, not a per-type switch.
+  FocusDefnConditions = 'FocusDefnConditions',
   // SDOH Dictionaries
   SDOHGender431 = 'SDOHGender_431',
   SDOHGeography432 = 'SDOHGeography_432',

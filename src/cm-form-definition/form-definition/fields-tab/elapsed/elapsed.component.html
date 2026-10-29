@@ -1,8 +1,12 @@
 <div [formGroup]="definitionGridData">
   <div class="row">
     <div class="form-group col-sm-10">
+      <!-- Standing statement about the pair of operands below, not a caption for either one: an elapsed
+           field cannot compute until both ends of the range are picked. This is the same thing
+           `FieldTabService.elapsedOperandWarning` says in a modal, said in place instead. -->
+      <p class="lbtext elapsed-range-note">{{ rangeRequiredMessage }}</p>
       <label class="lbtext">{{ startLabelName }}</label>
-      <div>
+      <div class="form-icon-wrapper">
         <cm-dictionary
           formControlName="{{ startControlName }}"
           dictionary="{{ dictionaryValue }}"
@@ -10,10 +14,11 @@
           [dictLookupID]="lookUpID"
           fieldLabelText="{{ startLabelName }}"
           (changed)="changeStatus()"
+          [attr.data-testid]="testIds.startControlName"
         ></cm-dictionary>
       </div>
       <label class="lbtext">{{ endLabelName }}</label>
-      <div>
+      <div class="form-icon-wrapper">
         <cm-dictionary
           formControlName="{{ endControlName }}"
           dictionary="{{ dictionaryValue }}"
@@ -21,6 +26,7 @@
           [dictLookupID]="lookUpID"
           fieldLabelText="{{ endLabelName }}"
           (changed)="changeStatus()"
+          [attr.data-testid]="testIds.endControlName"
         ></cm-dictionary>
       </div>
     </div>

@@ -6,10 +6,14 @@ import {
   CoreService,
   DictDefn,
   DictDisplayFields,
+  DictFetch,
+  DictFilter,
+  DictIndexExactMatch,
   Dictionary,
   DictLookupParameters,
   DictLookupResults,
   DictMaint,
+  DictSearchIndices,
   MidasFunctions,
   MultipleDictLookupResults,
   SortColumnDirection,
@@ -17,10 +21,10 @@ import {
 import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { iif, map, Observable, of, Subject } from 'rxjs';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
-import { FavoritesService } from 'src/cm-services/public-api';
+import { FavoritesService } from 'src/cm-services/app/favorites.service';
 import { AuthenticationService } from './authentication.service';
+import type { RdeFormStateParameters } from './rde.service';
 import { EnvironmentService } from './environment.service';
-import { RdeFormStateParameters } from './rde.service';
 import {
   PayerVersionsResponse,
   PayerVersionSaveRequest,
@@ -72,6 +76,38 @@ export class DictionaryService {
    * @return HTTP post object
    */
   public getDictionary(dictNum: Dictionary, addlParameters: DictLookupParameters = {}, paging: boolean = true) {
+    // `FocusDefnConditions` is a server-staged, per-session on-the-fly dictionary (legacy `dicCondField`,
+    // `UserFormDefinition.vb:12770`). It returns nothing under the default lookup shape, so it must send the
+    // exact key set legacy's `DictLookupExecute` uses. Dynamic values (`LookupID = SessionID.WorkID`,
+    // `FunctionCode`, `DisplayFields = Name`, `Input = ?`, `MaxToReturn`) arrive from the `cm-dictionary`
+    // inputs on the Rules-tab picker; the rest are the fixed legacy defaults.
+    if (dictNum === Dictionary.FocusDefnConditions) {
+      const focusBody = {
+        DictNum: dictNum,
+        Input: addlParameters?.Input ?? '?',
+        MaxToReturn: addlParameters?.MaxToReturn ?? 10000,
+        // Page the results at the app-wide default (Config.DictLookupDefaultPageSize, 50) like every other
+        // lookup, not the former hardcoded 500 — an explicit caller-supplied PageSize still wins.
+        PageSize: addlParameters?.PageSize ?? this.authenticationService.Config.DictLookupDefaultPageSize,
+        DisplayFields: addlParameters?.DisplayFields ?? DictDisplayFields.Name,
+        LookupID: addlParameters?.LookupID,
+        Filter: DictFilter.DefaultValue,
+        Fetch: DictFetch.DefaultValue,
+        FunctionCode: addlParameters?.FunctionCode,
+        EncounterOID: 0,
+        EpisodeOID: 0,
+        IndexExactMatch: DictIndexExactMatch.DefaultValue,
+        SearchIndices: DictSearchIndices.DefaultValue,
+        ShowDeactivatedTerms: false,
+        UserOID: this.authenticationService.getUser()?.OID ?? 0,
+        LookupPayerOID: 0,
+        SortColumn: 0,
+        SortColumnDirection: SortColumnDirection.Descending,
+        SearchColumn: '',
+      };
+      return this.apiCoreService.dictionaryLookup(focusBody);
+    }
+
     // Need to pass this FacilityOID in Dictionary Lookup for UnAuthenticated RDE to honor
     // Facility Restrictions for Locations. Bug #800116,#844877
     const rdeFormParams = JSON.parse(sessionStorage?.getItem('RdeFormParams')) as RdeFormStateParameters;
@@ -237,6 +273,289 @@ export class DictionaryService {
   public hasAddOrEditPermission(dictNum: Dictionary): Observable<boolean> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.hasAddOrEditPermission(dictNum);
+  }
+
+  public selectedValuePass(selectedValue) {
+    this.modalValuePass?.next(selectedValue);
+  }
+
+  public getSelectedValue(): Observable<DictionaryObject> {
+    return this.modalValuePassObs;
+  }
+
+  public focusOutObsMethod(selectedValue) {
+    this.focusOut?.next(selectedValue);
+  }
+
+  public getfocusOutObs() {
+    return this.focusOutObs;
+  }
+
+  /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items and remove modules not available in Web (e.g. Drug Therapy module, Concurrent Review History, etc.)
+   * @param data an array of either type 'DictTerm' or 'FunctionListItem', depending on what component is calling method (Dictionary Lookup or Other, respectively)
+   * @param code  is the property name of the data array object type for searching on coded value (e.g. 'Code' or 'FunctionCode')
+   * @param label is the property name of the data array object type for updating the display value (e.g. 'Name' or 'ButtonText')
+   * @returns updated DictTerm or FunctionListItem array
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public updateFavoriteList(data: any[], code: string, label: string): unknown[] {
+    return data?.filter((item) => {
+      // Check if function is supported
+      if (this.authenticationService.isFunctionSupported(item[code])) {
+        // AB#1780622: Security Definition's password-policy settings don't apply once the site
+        // authenticates via SSO — drop "Security Parameters" (SD) from every surface this method
+        // feeds (saved Favorites, the Add Favorite picker, and every cm-dictionary/dictlookup search),
+        // without narrowing `isFunctionSupported` itself, which also backs the whole System Security
+        // screen's SD-OR-SCM-OR-CS menu gate (`hasFunctionOrWorklistFunctionSecurity`) — doing it there
+        // would wrongly hide the whole screen from a user who only holds SCM/CS.
+        if (item[code] === MidasFunctions.SD && this.authenticationService.isSiteSSO()) {
+          return false;
+        }
+        // AB#1773998: the per-type RDE Definition functions are one combined function in Angular, so a
+        // lookup keeps only the first per-type row, captioned with all three legacy types.
+        if (code === 'Code' && this.isRdeDefinitionFunction(item[code])) {
+          const firstSupported = data.find(
+            (i) =>
+              this.isRdeDefinitionFunction(i?.[code]) && this.authenticationService.isFunctionSupported(i?.[code])
+          );
+          if (firstSupported !== item) {
+            return false;
+          }
+          item[label] = DictionaryService.RDE_DEFINITION_FAVORITE_TEXT;
+          return true;
+        }
+        // The server returns a saved per-type RDE favorite with its own caption; show the combined one.
+        if (
+          code === 'FunctionCode' &&
+          item[code] !== MidasFunctions.RDED &&
+          this.isRdeDefinitionFunction(item[code])
+        ) {
+          item[label] = DictionaryService.RDE_DEFINITION_FAVORITE_TEXT;
+        }
+        // If this method was invoked from a Dictionary Lookup, do not update Focus items
+        if (code === 'Code' && this.favoriteService.isFocusFunction(item[code])) {
+          return true;
+        } else {
+          // Otherwise, update accordingly
+          const isEdit = this.careManagementFunctions.editFunctions.find((e) => e === item[code]);
+          const isView = this.careManagementFunctions.viewFunctions.find((e) => e === item[code]);
+          // Rename display text, if applicable
+          // CF-037: the grouped RDED has no (or a different) Cache FunctionList caption
+          if (item[code] === MidasFunctions.RDED) {
+            item[label] = 'Remote Data Entry Definition';
+          }
+          if (!item[code].startsWith('RDE')) {
+            //  Generic Focus Entry/Inquiry -> 'Focus Study', and remove 'Level'
+            if (this.favoriteService.isFocusFunction(item[code])) {
+              item[label] = this.favoriteService.getFocusText(item[label]);
+            }
+            // Remove 'Entry/Inquiry' for all others
+            item[label] = item[label].replace(' Entry', '').replace(' Inquiry', '');
+            // Quality Management -> Quality Event
+            if (item[label] === 'Quality Management') {
+              item[label] = 'Quality Event';
+            }
+            if (
+              item[code] === MidasFunctions.GIND ||
+              item[code] === MidasFunctions.RIND ||
+              item[code] === MidasFunctions.MIND
+            ) {
+              item[label] = 'Indicators';
+            }
+            // Cache's FunctionList row for SD still carries the older, module-qualified caption
+            // ("System Security Parameters"); the tab itself is labelled 'Security Parameters'
+            // (system-security-tab.ts) and the two are otherwise never reconciled.
+            if (item[code] === MidasFunctions.SD) {
+              item[label] = 'Security Parameters';
+            }
+            // Same reconciliation for the Files and Interfaces tabs (files-and-interfaces.
+            // component.ts:45-51, FILES_AND_INTERFACES_TABS) and CPMS Mapping (cpms-mapping.
+            // component.ts:60) — Cache's FunctionList captions predate the Angular tab labels
+            // chosen during migration (AB#1756362). FM and OUTB already match their tabs.
+            if (item[code] === MidasFunctions.FLOAD) {
+              item[label] = 'Dictionary Data Load';
+            }
+            if (item[code] === MidasFunctions.LOAD) {
+              item[label] = 'Patient Data Load';
+            }
+            if (item[code] === MidasFunctions.IFDM) {
+              item[label] = 'Interface Mapping';
+            }
+            if (item[code] === MidasFunctions.CDBM) {
+              item[label] = 'Comparative Database Dictionary';
+            }
+            // Patient Data Management's Record Delete tab (PTDEL). `PTDEL` has existed in Cache since
+            // long before this tab did, and its FunctionList caption could NOT be read while
+            // implementing task 18.25 (no live Cache instance) — so this override is deliberately
+            // unconditional rather than conditional on a caption we could not observe. That is safe in
+            // both directions: the tab is labelled 'Record Delete'
+            // (patient-data-management-tab.ts, PATIENT_DATA_MANAGEMENT_TABS), so forcing the Favorites
+            // caption is to the tab label is a no-op when Cache already agrees and the fix when it does
+            // not. Note MVENC needs no override — its Cache caption already matches its tab.
+            if (item[code] === MidasFunctions.PTDEL) {
+              item[label] = 'Record Delete';
+            }
+            // Same reconciliation for Merge (task 18.26a). Cache's FunctionList caption for `MG`
+            // is the legacy menu's "Patient/Encounter Merge" — one form that handled both halves — while
+            // the migrated screen splits it into two tabs and `MG` lands on 'Merge Patient'
+            // (patient-data-management-tab.ts). Without this, a favourited MG opens a tab labelled
+            // 'Merge' from a Favorites entry labelled 'Patient/Encounter Merge'.
+            if (item[code] === MidasFunctions.MG) {
+              item[label] = 'Merge';
+            }
+            // Same reconciliation for Change Encounter Facility (task 18.28). Cache's FunctionList caption
+            // for `CFAC` predates this tab and could not be read while implementing the task (no live Cache
+            // instance), so the override is deliberately unconditional rather than conditional on a caption
+            // we could not observe — a no-op when Cache already agrees, and the fix when it does not. The
+            // tab is labelled 'Change Encounter Facility' (patient-data-management-tab.ts,
+            // PATIENT_DATA_MANAGEMENT_TABS), so the Favorites entry and the tab it opens now read the same.
+            if (item[code] === MidasFunctions.CFAC) {
+              item[label] = 'Change Encounter Facility';
+            }
+            // NHSN Recomputation (task 18.31, CF-037). The legacy form's caption is the pre-rename
+            // "NNIS Recomputation", and the live Cache FunctionList caption for `NHSN` could not be read
+            // (no live Cache instance) — so, like PTDEL above, the override is unconditional: a no-op
+            // when Cache already says 'NHSN Recomputation', the fix when it does not. Keeps the
+            // Favorites label equal to the page title, mega-menu leaf and pill (D-1).
+            if (item[code] === MidasFunctions.NHSN) {
+              item[label] = 'NHSN Recomputation';
+            }
+            // Rule & Indicator Processing (task 14.5, CF-037). STP and STPW are two legacy functions
+            // (Indicator Processing, Worklist/Rule Processing) that now open one
+            // merged page, so a Favorite from either code must carry the page's own label. Unconditional,
+            // like NHSN above: the live captions could not be read (no Cache instance), and forcing the
+            // label is a no-op if Cache already agrees.
+            //
+            // The code itself is normalised to STPW too (same precedent as RIND/MIND -> GIND a few lines
+            // below): whichever code a user's SAVED Favorite happens to carry (legacy data, almost always
+            // STP) is what `MenuService.openDefaultRouteFunction` tries first — it only falls back to
+            // `AlternateFunctionCodes` when the user lacks that code — so without this, a Favorite saved
+            // as STP always opens Indicator Summaries, regardless of the mega-menu leaf's own STPW-first
+            // fix (`care-management-functions.ts`'s SubMenus leaf — a completely separate list this
+            // method's `data` has no connection to). Forcing STPW here makes every Rule & Indicator
+            // Processing Favorite open on Worklists for a user holding either code;
+            // `getFavoriteListDataForItem(STPW)` (back in `sidebar.component.ts`'s `getUserFavoriteObject`)
+            // then supplies `AlternateFunctionCodes: [STP]` from the Cache FunctionList row, so an
+            // STP-only user's Favorite still falls back correctly and opens. The already-open-pill case
+            // (user feedback: "if already opened then open that pill") needs no change here — `Navigation`
+            // matches an open pill by its bare function-code `componentKey` against the STP/STPW sibling
+            // group (`RuleIndicatorProcessing.GetPillKey`'s own comment explains why it is deliberately not
+            // a constant key, CF-035), so once the launch code is right, the existing-pill focus already
+            // works the same way the mega-menu launch does.
+            if (item[code] === MidasFunctions.STP || item[code] === MidasFunctions.STPW) {
+              // A legacy account could have both the old Indicator Processing (STP) and Worklist/Rule
+              // Processing (STPW) favorites saved as two separate entries; normalising STP's code below
+              // would otherwise produce two identical "Rule & Indicator Processing" rows. Same dedup
+              // pattern as RIND/MIND -> GIND just below: drop the STP one once a true STPW sibling is
+              // confirmed present (an original STPW item is never itself rewritten, so this is safe
+              // regardless of which item this `.filter` visits first).
+              if (item[code] === MidasFunctions.STP && data.find((i) => i !== item && i[code] === MidasFunctions.STPW)) {
+                return false;
+              }
+              // User feedback: the Edit Favorites search list's label spells out both legacy functions
+              // this merged entry stands in for, so a user searching by either old name still recognizes
+              // the result. The search itself is unaffected — it still runs server-side against Cache's
+              // own (unchanged) FunctionList caption; this only renames what's displayed once a row has
+              // already matched.
+              item[label] = 'Rule & Indicator Processing (Worklist/Rule Processing, Indicator Processing)';
+              item[code] = MidasFunctions.STPW;
+            }
+            // Worklist / Rule Definition (task 14.4, CF-037). The legacy caption is "Worklist/Rule
+            // Definition" (no spaces round the slash); the migrated menu leaf and page title read
+            // 'Worklist / Rule Definition'.
+            if (item[code] === MidasFunctions.STDW) {
+              item[label] = 'Worklist / Rule Definition';
+            }
+          }
+          // If ENTRY function, do not filter
+          // If INQUIRY function - filter only if ENTRY function exists
+          if (isEdit) {
+            if (item[code] === MidasFunctions.RIND || item[code] === MidasFunctions.MIND) {
+              if (data.find((i) => i[code] === MidasFunctions.GIND)) {
+                return false;
+              }
+              item[code] = MidasFunctions.GIND;
+            }
+            return true;
+          } else if (isView) {
+            // Get corresponding ENTRY function
+            const editFunc = this.careManagementFunctions.getEditFromView(item[code]);
+            // Check appropriate data array type and remove INQUIRY function if EDIT is available
+            // Special circumstances for Focus Studies:
+            //  1) viewFunc 'FCI' -> editFunc='FEE,FPE'
+            //  2) must verify Focus Name, if applicable
+            if (code === 'FunctionCode') {
+              // Non-Focus Functions
+              if (!this.favoriteService.isFocusFunction(item[code])) {
+                if (data.find((i) => i?.FunctionCode === editFunc)) {
+                  return false;
+                } else {
+                  // Check if user has access to ENTRY function and update local array only
+                  //  This is needed for cases where a user is granted ENTRY access after having setup an INQUIRY favorite item
+                  //  Bug 1149441: This is being resolved for non-Focus modules only at this time
+                  if (
+                    this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+                      MidasFunctions[editFunc],
+                      true,
+                      false,
+                      true
+                    )
+                  ) {
+                    item[code] = editFunc;
+                  }
+                  return true;
+                }
+              } else {
+                // Focus Object Associated
+                if (item.Focus) {
+                  // Filter if there is a Focus Entry with same name
+                  if (
+                    data.find(
+                      (i) =>
+                        (i?.FunctionCode === 'FEE' || i?.FunctionCode === 'FPE' || i?.FunctionCode === 'FPRE') &&
+                        i?.Focus?.Name === item.Focus.Name
+                    )
+                  ) {
+                    return false;
+                  } else {
+                    return true;
+                  }
+                } else {
+                  // Filter by Type
+                  if (data.find((i) => i?.FunctionCode === 'FEE' || i?.FunctionCode === 'FPE')) {
+                    return false;
+                  } else {
+                    return true;
+                  }
+                }
+              }
+            } else if (code === 'Code') {
+              if (data.find((i) => i?.Code === editFunc)) {
+                return false;
+              } else {
+                return true;
+              }
+            }
+          }
+          // Otherwise, retain non-Entry/Inquiry functions
+          return true;
+        }
+      } else {
+        // Remove un-supported functions
+        return false;
+      }
+    });
+  }
+
+  /** Favorites caption for the per-type RDE Definition functions, which Angular merges into one (AB#1773998). */
+  public static readonly RDE_DEFINITION_FAVORITE_TEXT =
+    'Remote Data Entry Definition - Risk/Patient Relations/Employee Health';
+
+  /** True for the combined RDE Definition (`RDED`) and its per-type functions (Risk, Pat Rel, Employee Health). */
+  public isRdeDefinitionFunction(functionCode: string): boolean {
+    return [MidasFunctions.RDED, MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE].includes(
+      functionCode as MidasFunctions
+    );
   }
 
   /*
@@ -511,252 +830,6 @@ export class DictionaryService {
     return this.apiDictionaryService.privacyProfTreeDefsGet(oid).pipe(map((resp) => resp as any as PrivacyProfTreeDefsResponse));
   }
 
-  public selectedValuePass(selectedValue) {
-    this.modalValuePass?.next(selectedValue);
-  }
-
-  public getSelectedValue(): Observable<DictionaryObject> {
-    return this.modalValuePassObs;
-  }
-
-  public focusOutObsMethod(selectedValue) {
-    this.focusOut?.next(selectedValue);
-  }
-
-  public getfocusOutObs() {
-    return this.focusOutObs;
-  }
-
-  /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items and remove modules not available in Web (e.g. Drug Therapy module, Concurrent Review History, etc.)
-   * @param data an array of either type 'DictTerm' or 'FunctionListItem', depending on what component is calling method (Dictionary Lookup or Other, respectively)
-   * @param code  is the property name of the data array object type for searching on coded value (e.g. 'Code' or 'FunctionCode')
-   * @param label is the property name of the data array object type for updating the display value (e.g. 'Name' or 'ButtonText')
-   * @returns updated DictTerm or FunctionListItem array
-   */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public updateFavoriteList(data: any[], code: string, label: string): unknown[] {
-    return data?.filter((item) => {
-      // Check if function is supported
-      if (this.authenticationService.isFunctionSupported(item[code])) {
-        // AB#1780622: Security Definition's password-policy settings don't apply once the site
-        // authenticates via SSO — drop "Security Parameters" (SD) from every surface this method
-        // feeds (saved Favorites, the Add Favorite picker, and every cm-dictionary/dictlookup search),
-        // without narrowing `isFunctionSupported` itself, which also backs the whole System Security
-        // screen's SD-OR-SCM-OR-CS menu gate (`hasFunctionOrWorklistFunctionSecurity`) — doing it there
-        // would wrongly hide the whole screen from a user who only holds SCM/CS.
-        if (item[code] === MidasFunctions.SD && this.authenticationService.isSiteSSO()) {
-          return false;
-        }
-        // If this method was invoked from a Dictionary Lookup, do not update Focus items
-        if (code === 'Code' && this.favoriteService.isFocusFunction(item[code])) {
-          return true;
-        } else {
-          // Otherwise, update accordingly
-          const isEdit = this.careManagementFunctions.editFunctions.find((e) => e === item[code]);
-          const isView = this.careManagementFunctions.viewFunctions.find((e) => e === item[code]);
-          // Rename display text, if applicable
-          if (!item[code].startsWith('RDE')) {
-            //  Generic Focus Entry/Inquiry -> 'Focus Study', and remove 'Level'
-            if (this.favoriteService.isFocusFunction(item[code])) {
-              item[label] = this.favoriteService.getFocusText(item[label]);
-            }
-            // Remove 'Entry/Inquiry' for all others
-            item[label] = item[label].replace(' Entry', '').replace(' Inquiry', '');
-            // Quality Management -> Quality Event
-            if (item[label] === 'Quality Management') {
-              item[label] = 'Quality Event';
-            }
-            if (
-              item[code] === MidasFunctions.GIND ||
-              item[code] === MidasFunctions.RIND ||
-              item[code] === MidasFunctions.MIND
-            ) {
-              item[label] = 'Indicators';
-            }
-            // Cache's FunctionList row for SD still carries the older, module-qualified caption
-            // ("System Security Parameters"); the tab itself is labelled 'Security Parameters'
-            // (system-security-tab.ts) and the two are otherwise never reconciled.
-            if (item[code] === MidasFunctions.SD) {
-              item[label] = 'Security Parameters';
-            }
-            // Same reconciliation for the Files and Interfaces tabs (files-and-interfaces.
-            // component.ts:45-51, FILES_AND_INTERFACES_TABS) and CPMS Mapping (cpms-mapping.
-            // component.ts:60) — Cache's FunctionList captions predate the Angular tab labels
-            // chosen during migration (AB#1756362). FM and OUTB already match their tabs.
-            if (item[code] === MidasFunctions.FLOAD) {
-              item[label] = 'Dictionary Data Load';
-            }
-            if (item[code] === MidasFunctions.LOAD) {
-              item[label] = 'Patient Data Load';
-            }
-            if (item[code] === MidasFunctions.IFDM) {
-              item[label] = 'Interface Mapping';
-            }
-            if (item[code] === MidasFunctions.CDBM) {
-              item[label] = 'Comparative Database Dictionary';
-            }
-            // Patient Data Management's Record Delete tab (PTDEL). `PTDEL` has existed in Cache since
-            // long before this tab did, and its FunctionList caption could NOT be read while
-            // implementing task 18.25 (no live Cache instance) — so this override is deliberately
-            // unconditional rather than conditional on a caption we could not observe. That is safe in
-            // both directions: the tab is labelled 'Record Delete'
-            // (patient-data-management-tab.ts, PATIENT_DATA_MANAGEMENT_TABS), so forcing the Favorites
-            // caption is to the tab label is a no-op when Cache already agrees and the fix when it does
-            // not. Note MVENC needs no override — its Cache caption already matches its tab.
-            if (item[code] === MidasFunctions.PTDEL) {
-              item[label] = 'Record Delete';
-            }
-            // Same reconciliation for Merge (task 18.26a). Cache's FunctionList caption for `MG`
-            // is the legacy menu's "Patient/Encounter Merge" — one form that handled both halves — while
-            // the migrated screen splits it into two tabs and `MG` lands on 'Merge Patient'
-            // (patient-data-management-tab.ts). Without this, a favourited MG opens a tab labelled
-            // 'Merge' from a Favorites entry labelled 'Patient/Encounter Merge'.
-            if (item[code] === MidasFunctions.MG) {
-              item[label] = 'Merge';
-            }
-            // Same reconciliation for Change Encounter Facility (task 18.28). Cache's FunctionList caption
-            // for `CFAC` predates this tab and could not be read while implementing the task (no live Cache
-            // instance), so the override is deliberately unconditional rather than conditional on a caption
-            // we could not observe — a no-op when Cache already agrees, and the fix when it does not. The
-            // tab is labelled 'Change Encounter Facility' (patient-data-management-tab.ts,
-            // PATIENT_DATA_MANAGEMENT_TABS), so the Favorites entry and the tab it opens now read the same.
-            if (item[code] === MidasFunctions.CFAC) {
-              item[label] = 'Change Encounter Facility';
-            }
-            // NHSN Recomputation (task 18.31, CF-037). The legacy form's caption is the pre-rename
-            // "NNIS Recomputation", and the live Cache FunctionList caption for `NHSN` could not be read
-            // (no live Cache instance) — so, like PTDEL above, the override is unconditional: a no-op
-            // when Cache already says 'NHSN Recomputation', the fix when it does not. Keeps the
-            // Favorites label equal to the page title, mega-menu leaf and pill (D-1).
-            if (item[code] === MidasFunctions.NHSN) {
-              item[label] = 'NHSN Recomputation';
-            }
-            // Rule & Indicator Processing (task 14.5, CF-037). STP and STPW are two legacy functions
-            // (Indicator Processing, Worklist/Rule Processing) that now open one
-            // merged page, so a Favorite from either code must carry the page's own label. Unconditional,
-            // like NHSN above: the live captions could not be read (no Cache instance), and forcing the
-            // label is a no-op if Cache already agrees.
-            //
-            // The code itself is normalised to STPW too (same precedent as RIND/MIND -> GIND a few lines
-            // below): whichever code a user's SAVED Favorite happens to carry (legacy data, almost always
-            // STP) is what `MenuService.openDefaultRouteFunction` tries first — it only falls back to
-            // `AlternateFunctionCodes` when the user lacks that code — so without this, a Favorite saved
-            // as STP always opens Indicator Summaries, regardless of the mega-menu leaf's own STPW-first
-            // fix (`care-management-functions.ts`'s SubMenus leaf — a completely separate list this
-            // method's `data` has no connection to). Forcing STPW here makes every Rule & Indicator
-            // Processing Favorite open on Worklists for a user holding either code;
-            // `getFavoriteListDataForItem(STPW)` (back in `sidebar.component.ts`'s `getUserFavoriteObject`)
-            // then supplies `AlternateFunctionCodes: [STP]` from the Cache FunctionList row, so an
-            // STP-only user's Favorite still falls back correctly and opens. The already-open-pill case
-            // (user feedback: "if already opened then open that pill") needs no change here — `Navigation`
-            // matches an open pill by its bare function-code `componentKey` against the STP/STPW sibling
-            // group (`RuleIndicatorProcessing.GetPillKey`'s own comment explains why it is deliberately not
-            // a constant key, CF-035), so once the launch code is right, the existing-pill focus already
-            // works the same way the mega-menu launch does.
-            if (item[code] === MidasFunctions.STP || item[code] === MidasFunctions.STPW) {
-              // A legacy account could have both the old Indicator Processing (STP) and Worklist/Rule
-              // Processing (STPW) favorites saved as two separate entries; normalising STP's code below
-              // would otherwise produce two identical "Rule & Indicator Processing" rows. Same dedup
-              // pattern as RIND/MIND -> GIND just below: drop the STP one once a true STPW sibling is
-              // confirmed present (an original STPW item is never itself rewritten, so this is safe
-              // regardless of which item this `.filter` visits first).
-              if (item[code] === MidasFunctions.STP && data.find((i) => i !== item && i[code] === MidasFunctions.STPW)) {
-                return false;
-              }
-              // User feedback: the Edit Favorites search list's label spells out both legacy functions
-              // this merged entry stands in for, so a user searching by either old name still recognizes
-              // the result. The search itself is unaffected — it still runs server-side against Cache's
-              // own (unchanged) FunctionList caption; this only renames what's displayed once a row has
-              // already matched.
-              item[label] = 'Rule & Indicator Processing (Worklist/Rule Processing, Indicator Processing)';
-              item[code] = MidasFunctions.STPW;
-            }
-            // Worklist / Rule Definition (task 14.4, CF-037). The legacy caption is "Worklist/Rule
-            // Definition" (no spaces round the slash); the migrated menu leaf and page title read
-            // 'Worklist / Rule Definition'.
-            if (item[code] === MidasFunctions.STDW) {
-              item[label] = 'Worklist / Rule Definition';
-            }
-          }
-          // If ENTRY function, do not filter
-          // If INQUIRY function - filter only if ENTRY function exists
-          if (isEdit) {
-            if (item[code] === MidasFunctions.RIND || item[code] === MidasFunctions.MIND) {
-              if (data.find((i) => i[code] === MidasFunctions.GIND)) {
-                return false;
-              }
-              item[code] = MidasFunctions.GIND;
-            }
-            return true;
-          } else if (isView) {
-            // Get corresponding ENTRY function
-            const editFunc = this.careManagementFunctions.getEditFromView(item[code]);
-            // Check appropriate data array type and remove INQUIRY function if EDIT is available
-            // Special circumstances for Focus Studies:
-            //  1) viewFunc 'FCI' -> editFunc='FEE,FPE'
-            //  2) must verify Focus Name, if applicable
-            if (code === 'FunctionCode') {
-              // Non-Focus Functions
-              if (!this.favoriteService.isFocusFunction(item[code])) {
-                if (data.find((i) => i?.FunctionCode === editFunc)) {
-                  return false;
-                } else {
-                  // Check if user has access to ENTRY function and update local array only
-                  //  This is needed for cases where a user is granted ENTRY access after having setup an INQUIRY favorite item
-                  //  Bug 1149441: This is being resolved for non-Focus modules only at this time
-                  if (
-                    this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-                      MidasFunctions[editFunc],
-                      true,
-                      false,
-                      true
-                    )
-                  ) {
-                    item[code] = editFunc;
-                  }
-                  return true;
-                }
-              } else {
-                // Focus Object Associated
-                if (item.Focus) {
-                  // Filter if there is a Focus Entry with same name
-                  if (
-                    data.find(
-                      (i) =>
-                        (i?.FunctionCode === 'FEE' || i?.FunctionCode === 'FPE' || i?.FunctionCode === 'FPRE') &&
-                        i?.Focus?.Name === item.Focus.Name
-                    )
-                  ) {
-                    return false;
-                  } else {
-                    return true;
-                  }
-                } else {
-                  // Filter by Type
-                  if (data.find((i) => i?.FunctionCode === 'FEE' || i?.FunctionCode === 'FPE')) {
-                    return false;
-                  } else {
-                    return true;
-                  }
-                }
-              }
-            } else if (code === 'Code') {
-              if (data.find((i) => i?.Code === editFunc)) {
-                return false;
-              } else {
-                return true;
-              }
-            }
-          }
-          // Otherwise, retain non-Entry/Inquiry functions
-          return true;
-        }
-      } else {
-        // Remove un-supported functions
-        return false;
-      }
-    });
-  }
 
   /**
    * AB#1774799. `updateFavoriteList` (above) only relabels whatever the "Favorites" dictionary
