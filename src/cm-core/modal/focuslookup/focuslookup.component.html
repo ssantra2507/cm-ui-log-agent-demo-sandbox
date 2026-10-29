@@ -40,7 +40,7 @@
               autofocus="autofocus"
             ></cm-dictionary>
           </div>
-          @if (cmFunction?.DisplayName === 'Focus Definition' && cmFunction?.FunctionCode === 'FD') {
+          @if (cmFunction?.DisplayName === focusDefinitionName && cmFunction?.FunctionCode === 'FD') {
           <div class="add-focus_definition-btn align-self-start ms-3">
             <sympl-secondary-button
               size="sm"
@@ -55,7 +55,7 @@
         </div>
       </div>
     </div>
-    @if (cmFunction?.DisplayName !== 'Focus Definition' && cmFunction?.FunctionCode !== 'FD') { @if
+    @if (cmFunction?.DisplayName !== focusDefinitionName && cmFunction?.FunctionCode !== 'FD') { @if
     (!this.selectedEncounter && !this.selectedPatient) {
     <div class="row mx-2 mt-2 focus-row">
       <div class="border-rounded border-alloy-default bg-white mt-2 mx-1 px-3 focus-id-box">

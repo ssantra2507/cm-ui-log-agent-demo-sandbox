@@ -25,6 +25,7 @@ import {
   FunctionListItem,
   HomePageUpdate,
   HCMService,
+  MidasFunctions,
   ReminderNoteUserNotes,
 } from 'projects/cm-midas-api';
 import { ReporTrackService } from 'projects/cm-midas-api';
@@ -47,8 +48,6 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { ProcesslookupComponent } from 'src/cm-core/modal/processlookup/processlookup.component';
-import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
-import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
@@ -745,16 +744,14 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           }
           break;
         }
+        case 'openRdeDefinition': {
+          // Per-type RDE Definition favorites (RDEDR/RDEDP/RDEEHE) open the combined listing (CF-023)
+          args.FunctionCode = MidasFunctions.RDED;
+          this.menuService.openDefaultRouteFunction(args);
+          break;
+        }
         case 'openFormDefinitionLookup': {
           this.openFormDefinitionLookup(args, event, focusForm);
-          break;
-        }
-        case 'openUserFieldDefinitionLookup': {
-          this.openUserFieldDefinitionLookup(args);
-          break;
-        }
-        case 'openRemoteDataEntryParameterLookup': {
-          this.openRemoteDataEntryParameterLookup(args, event, focusForm);
           break;
         }
         case 'openDefaultRouteFunction': {
@@ -807,18 +804,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.bsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
   }
 
-  /** opens the process User Field Definition lookup modal
-   * @param args - An array of any arguments to pass to the method to execute
-   */
-  openUserFieldDefinitionLookup(args: UICMFunction) {
-    const modalOptions = Utilities.getModalOptions<UserFieldsDefinitionComponent>(
-      { functioncode: args.FunctionCode },
-      'userFieldDefinition-lookup-modal'
-    );
-    this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
-    return false;
-  }
-
   /** opens the process focus study lookup modal
    * @param args - An array of any arguments to pass to the method to execute
    */
@@ -847,21 +832,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     return false;
   }
 
-  /** opens the RDE Parameter
-   * @param args - An array of any arguments to pass to the method to execute
-   */
-  openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event, remote?: DictTerm) {
-    event.preventDefault();
-    const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
-      {
-        cmFunction,
-        remote,
-      },
-      'rde-parameter-lookup-modal'
-    );
-    this.bsModalRef = this.modalService.show(RdeParameterLookupComponent, modalOptions);
-    return false;
-  }
   /**
    * Loads Help Documentation
    */

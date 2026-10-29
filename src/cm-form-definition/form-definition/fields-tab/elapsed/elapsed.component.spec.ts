@@ -1,9 +1,32 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ChangeDetectorRef, NO_ERRORS_SCHEMA } from '@angular/core';
+import { ControlValueAccessor, FormControl, FormGroup, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
+import { ChangeDetectorRef, Component, Input, NO_ERRORS_SCHEMA, forwardRef } from '@angular/core';
+import { ELAPSED_RANGE_REQUIRED_MESSAGE } from 'src/cm-model/form-definition';
 import { ElapsedComponent } from './elapsed.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+
+/**
+ * Stands in for `cm-dictionary`, the operand picker. `NO_ERRORS_SCHEMA` alone is not enough here: the
+ * template binds `formControlName` to it, and an unknown element carries no value accessor, so rendering
+ * the template at all throws NG01203. Only the accessor contract matters — the tests below are about the
+ * static message beside these controls, not the controls.
+ */
+@Component({
+  standalone: true,
+  selector: 'cm-dictionary',
+  template: '',
+  providers: [{ provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => DictionaryStubComponent) }],
+})
+class DictionaryStubComponent implements ControlValueAccessor {
+  @Input() dictionary: string;
+  @Input() removeCodeDiscribe: boolean;
+  @Input() dictLookupID: string;
+  @Input() fieldLabelText: string;
+  writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+}
 
 describe('ElapsedComponent', () => {
   let component: ElapsedComponent;
@@ -33,7 +56,7 @@ describe('ElapsedComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [ElapsedComponent],
-      imports: [ReactiveFormsModule],
+      imports: [ReactiveFormsModule, DictionaryStubComponent],
       providers: [
         { provide: FieldTabService, useValue: fieldTabServiceSpy },
         { provide: FormDefinitionService, useValue: formDefinitionServiceSpy },
@@ -197,6 +220,34 @@ describe('ElapsedComponent', () => {
       component.ngOnInit();
 
       expect(component.lookUpID).toContain('work-123');
+    });
+  });
+
+  describe('Range-required message', () => {
+    // The message is a standing statement about what an elapsed field needs, so it renders on all three
+    // tabs and stays put whether or not the operands have been picked.
+    ['Elapsed Combo', 'Elapsed Days', 'Elapsed Time'].forEach((tabName) => {
+      it(`renders the range-required message on the ${tabName} tab`, () => {
+        component.definitionGridData = createMockDefinitionGridData();
+        component.tabName = tabName;
+
+        fixture.detectChanges();
+
+        const note = fixture.nativeElement.querySelector('.elapsed-range-note') as HTMLElement;
+        expect(note?.textContent?.trim()).toBe(ELAPSED_RANGE_REQUIRED_MESSAGE);
+      });
+    });
+
+    it('keeps the message visible once both operands are filled in', () => {
+      const gridData = createMockDefinitionGridData();
+      gridData.get('StartDateField').setValue({ Name: 'ADMITDATE' });
+      gridData.get('EndDateField').setValue({ Name: 'DISCHARGEDATE' });
+      component.definitionGridData = gridData;
+      component.tabName = 'Elapsed Days';
+
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.elapsed-range-note')).toBeTruthy();
     });
   });
 

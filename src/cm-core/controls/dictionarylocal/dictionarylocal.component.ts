@@ -62,6 +62,8 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   /** does control have any data in it, value or typeahead */
   public haveData = false;
   tWidth: number = 0;
+  /** Open the typeahead above the input when there's no room below — see `Utilities.typeaheadDropup`. */
+  dropup = false;
 
   /** reusable class from utils */
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
@@ -296,15 +298,23 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   @ViewChild('typeahead') typeahead: ElementRef;
 
   /** value input variable for the typeahead control */
-  // eslint-disable-next-line @angular-eslint/no-input-rename, @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
-  @Input('value') _value: DictTermItem = null;
+  // eslint-disable-next-line @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
+  _value: DictTermItem = null;
 
   /** value getter */
   get value() {
     return this._value;
   }
 
-  /** value setter */
+  /** value setter.
+   *
+   * `@Input()` lives on the setter (not the `_value` field) so a one-way `[value]` template binding runs
+   * this logic — composing `valueName`, the `[(ngModel)]` the visible input shows. When the alias sat on
+   * `_value`, `[value]` wrote the field directly and never populated `valueName`, so a `[value]`-bound
+   * control (the rule-builder's action field-pickers, computed getters rather than form controls) rendered
+   * blank on entering edit mode even though the term was set. `formControlName` was unaffected — it routes
+   * through `writeValue` → this setter — which is why every other dictionary usage worked. */
+  @Input()
   set value(val) {
     if (val === null) {
       val = { OID: 0, Name: '', Code: '' };
@@ -677,6 +687,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   getInputDetails(event) {
     this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
     const elemSides = event.target?.getBoundingClientRect();
+    this.dropup = Utilities.typeaheadDropup(elemSides);
     if (window.innerWidth - 15 < elemSides?.left + this.tWidth) {
       this.dictionaryDropdownLeftAlignment(
         '-' + (window.innerWidth - elemSides.right + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px'

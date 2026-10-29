@@ -412,6 +412,10 @@ export class AuthenticationService {
     // can access MG. Keep until the routing is consolidated or a dedicated IRIS code is added.
     this.groupAuthFunctions(user, ['MG'], 'MGENC');
 
+    // Add Angular RDE Definition Auth Function ('RDED'), if applicable
+    // this is a special grouped function for the combined Remote Data Entry Definition listing
+    this.groupAuthFunctions(user, [MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE], MidasFunctions.RDED);
+
     this.midasUser = user;
     this.commonProperties.setMidasUser(this.midasUser);
 

@@ -165,6 +165,28 @@ describe('Utilities', () => {
     });
   });
 
+  describe('typeaheadDropup', () => {
+    const rect = (top: number, bottom: number) => ({ top, bottom } as DOMRect);
+
+    it('should open below when the list fits under the input', () => {
+      expect(Utilities.typeaheadDropup(rect(100, 130))).toBeFalse();
+    });
+
+    it('should open above when there is no room below and more room above', () => {
+      const h = window.innerHeight;
+      expect(Utilities.typeaheadDropup(rect(h - 80, h - 40))).toBeTrue();
+    });
+
+    it('should stay below when there is even less room above', () => {
+      const h = window.innerHeight;
+      expect(Utilities.typeaheadDropup(rect(10, h - 50), h)).toBeFalse();
+    });
+
+    it('should stay below without a rect', () => {
+      expect(Utilities.typeaheadDropup(undefined)).toBeFalse();
+    });
+  });
+
   describe('setTypeaheadAt', () => {
     it('should set all three properties', () => {
       spyOn(Utilities, 'setStyleProperty');

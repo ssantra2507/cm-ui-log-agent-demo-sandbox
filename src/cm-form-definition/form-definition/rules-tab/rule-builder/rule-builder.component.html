@@ -1,0 +1,117 @@
+<div class="cm-fd-builder">
+  <!-- 70px header, then a 16px-padded body. In edit mode the header carries the Cancel / Done pair
+       (screenshot layout); in view mode it carries Edit. -->
+  <div class="cm-fd-builder-header">
+    @if (mode === 'empty' || !rule) {
+      <span class="cm-fd-builder-title">Rule details</span>
+    } @else {
+      <span class="cm-fd-builder-title" [tooltip]="ruleName" container="body">{{ ruleName }}</span>
+
+      @if (readOnly && readOnlyReason) {
+        <!-- Legacy repaints a locked row its own background colour and says nothing. An unexplained
+             dead pane is a support call, so the reason is named here. -->
+        <i class="si-lock si-sm cm-fd-lock" [tooltip]="readOnlyReason" container="body" aria-hidden="true"></i>
+        <span class="visually-hidden">{{ readOnlyReason }}</span>
+      }
+
+      <span class="cm-fd-builder-header-spacer"></span>
+
+      @if (mode === 'view' && !readOnly) {
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Edit"
+          icon="si-edit"
+          [attr.data-testid]="testIds.editBtn"
+          (click)="enterEdit()"
+        ></sympl-secondary-button>
+      }
+
+      @if (mode === 'edit' && !readOnly) {
+        <div class="cm-fd-builder-buttons">
+          <sympl-secondary-button
+            size="sm"
+            type="button"
+            text="Cancel"
+            [attr.data-testid]="testIds.cancelBtn"
+            (click)="onCancel()"
+          ></sympl-secondary-button>
+          <sympl-primary-button size="sm" type="button" text="Done" [attr.data-testid]="testIds.doneBtn" (click)="onDone()"></sympl-primary-button>
+        </div>
+      }
+    }
+  </div>
+
+  <div class="cm-fd-builder-body" [class.cm-fd-builder-body--start]="!!rule && mode !== 'empty' && !showLogicBlock">
+    @if (!rule || mode === 'empty') {
+      <p class="cm-fd-empty">Select a rule to view its details, or add a new rule.</p>
+    } @else {
+      @if (blockMessage) {
+        <!-- D-22: a blocked Done is surfaced inline (never a modal) so the user sees *why* the pane stayed
+             in Edit — e.g. "At least one Condition is required…" — instead of a Done that appears to do
+             nothing while focus jumps to the offending field. -->
+        <div class="cm-fd-builder-error" role="alert">{{ blockMessage }}</div>
+      }
+
+      @if (!showLogicBlock) {
+        <!-- No conditions yet (new rule): a centred start state — the message plus the two add buttons. The
+             logic block renders once the user picks a condition or a grouping, so the first entry can be
+             either. -->
+        <div class="cm-fd-start" [attr.data-testid]="testIds.noConditionsHint">
+          <p class="cm-fd-start-text">
+            Start building your rule.<br />
+            Add a single condition, or a group to combine conditions with and/or logic.
+          </p>
+          @if (showConditionAdders) {
+            <div class="cm-fd-start-adders">
+              <ng-container [ngTemplateOutlet]="adderButtons"></ng-container>
+            </div>
+          }
+        </div>
+      } @else {
+        @if (showConditionAdders) {
+          <!-- Top-right of the builder body (screenshot): the root group's add affordances live here rather
+               than at the bottom of the condition list. These are the confirmed toast-triggering actions —
+               adding while an existing condition is invalid raises the "Cannot Save Form" error toast. -->
+          <div class="cm-fd-builder-adders">
+            <ng-container [ngTemplateOutlet]="adderButtons"></ng-container>
+          </div>
+        }
+
+        <!-- In view mode the whole logic area is a click target that opens Edit (mirrors the Edit button),
+             so the user doesn't have to hunt for the header button. The handler is a no-op in edit mode and
+             when read-only, so clicking a control mid-edit never re-triggers it. -->
+        <cm-fd-logic-container
+          class="cm-fd-logic-container"
+          [class.cm-fd-logic-container--clickable]="mode === 'view' && !readOnly"
+          [attr.data-testid]="testIds.logicContainer"
+          [rule]="rule"
+          [criteria]="criteria"
+          [readOnly]="mode !== 'edit' || readOnly"
+          (click)="onLogicClick()"
+          (treeChanged)="treeChanged.emit()"
+        ></cm-fd-logic-container>
+      }
+    }
+  </div>
+</div>
+
+<!-- The root group's two add buttons — shared by the centred start state and the top-right bar. -->
+<ng-template #adderButtons>
+  <sympl-secondary-button
+    size="sm"
+    type="button"
+    text="Add grouping"
+    icon="si-plus"
+    [attr.data-testid]="testIds.addGroupingBtn"
+    (click)="onAddGrouping()"
+  ></sympl-secondary-button>
+  <sympl-secondary-button
+    size="sm"
+    type="button"
+    text="Add condition"
+    icon="si-plus"
+    [attr.data-testid]="testIds.addConditionBtn"
+    (click)="onAddCondition()"
+  ></sympl-secondary-button>
+</ng-template>

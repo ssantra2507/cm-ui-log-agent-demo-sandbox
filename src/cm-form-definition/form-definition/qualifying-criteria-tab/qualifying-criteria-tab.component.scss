@@ -4,22 +4,77 @@
   min-width: 10px !important ;
 }
 
+/*
+ * The tab panel (`sympl-segment.sympl-tab--selected`) is already a scrollable flex column, so this
+ * tab has to be sized *by* that panel. It used to declare `height: 60em` (960px) with the textarea
+ * itself sized off the viewport via the global `.textarea-comment` helpers — two independent sizes,
+ * neither tied to the panel. The result was content taller than the card: the panel grew its own
+ * scrollbar on top of the textarea's, the editor ran past the card's bottom edge and the character
+ * counter was pushed out of view.
+ *
+ * Instead the chain below hands the panel's height down to the textarea, so the editor fills the
+ * card exactly and the counter stays pinned beneath it. This component is
+ * `ViewEncapsulation.None`, which is why the `cm-comment` internals can be reached directly — every
+ * rule is scoped under `#cm_qualifying` / `.description-wrapper` to keep it from leaking.
+ */
+cm-app-qualifying-criteria-tab,
 .description-wrapper {
-  height: 60em;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }
 
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .description-wrapper {
-    height: 72em;
+#cm_qualifying {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  border: none;
+
+  /* `cm-comment`'s own `h-100` chain stops at `.anchor`, which is left at `height: auto` outside the
+     sidebar. These carry the height the rest of the way down to the textarea. */
+  .row {
+    min-height: 0;
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .anchor {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .new-comment {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-right: 0 !important;
+  }
+
+  textarea {
+    height: 100%;
+    /* Floor for short viewports; below this the panel scrolls rather than the editor collapsing. */
+    min-height: 8rem;
+    resize: none;
+    width: 100%;
+  }
+
+  /* Counter and validation messages keep their intrinsic height so the textarea absorbs the slack.
+     `cm-comment` spaces the counter with `pt-1 pt-sm-0`, which zeroes out above the `sm` breakpoint and
+     leaves it flush against the textarea border here, so the gap is set on the section instead. */
+  .error-section {
+    flex: 0 0 auto;
+    margin-top: 0.5rem;
   }
 }
+
 .counter-qualifying span {
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
     padding-left: 0px !important;
-  }
-}
-#cm_qualifying {
-  .new-comment {
-    padding-right: 0px !important;
   }
 }

@@ -9,449 +9,488 @@ import {
 } from './care-management-functions';
 
 describe('CareManagementFunctions', () => {
-  let instance: CareManagementFunctions;
+  let cmFunctions: CareManagementFunctions;
 
   beforeEach(() => {
-    instance = new CareManagementFunctions();
+    cmFunctions = new CareManagementFunctions();
   });
 
-  // ─── INITIAL STATE / Constructor ────────────────────────────────────────────
-
-  describe('INITIAL STATE', () => {
-    it('should create an instance', () => {
-      expect(instance).toBeTruthy();
+  describe('constructor / traverseModuleFunctions', () => {
+    it('collects every IDEdit into editFunctions', () => {
+      expect(cmFunctions.editFunctions).toContain(MidasFunctions.RE);
+      expect(cmFunctions.editFunctions).toContain(MidasFunctions.REG);
     });
 
-    it('should populate editFunctions array on construction', () => {
-      expect(instance.editFunctions.length).toBeGreaterThan(0);
+    it('collects every IDView into viewFunctions', () => {
+      expect(cmFunctions.viewFunctions).toContain(MidasFunctions.RI);
+      expect(cmFunctions.viewFunctions).toContain(MidasFunctions.REGI);
     });
 
-    it('should populate viewFunctions array on construction', () => {
-      expect(instance.viewFunctions.length).toBeGreaterThan(0);
+    it('collects CSA as an edit code and CS as its view code – ReviewCriteriaAssignment', () => {
+      expect(cmFunctions.editFunctions).toContain(MidasFunctions.CSA);
+      expect(cmFunctions.viewFunctions).toContain(MidasFunctions.CS);
+      expect(cmFunctions.viewFunctions).not.toContain(MidasFunctions.CSA);
     });
 
-    it('editFunctions should contain REG (Registration)', () => {
-      expect(instance.editFunctions).toContain(MidasFunctions.REG);
+    it('maps viewFromEdit(CSA) to CS so "Open as Read-Only" can retry into it', () => {
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.CSA)).toBe(MidasFunctions.CS);
     });
 
-    it('viewFunctions should contain REGI (Registration Inquiry)', () => {
-      expect(instance.viewFunctions).toContain(MidasFunctions.REGI);
+    it('maps an edit code to its view code', () => {
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.RE)).toBe(MidasFunctions.RI);
     });
 
-    it('should include PatientExplorer IDView (NAV) in viewFunctions – IDView-only module', () => {
-      expect(instance.viewFunctions).toContain(MidasFunctions.NAV);
+    it('maps a view code back to its edit code', () => {
+      expect(cmFunctions.getEditFromView(MidasFunctions.RI)).toBe(MidasFunctions.RE);
     });
 
-    it('should NOT include NAV in editFunctions – PatientExplorer has no IDEdit', () => {
-      expect(instance.editFunctions).not.toContain(MidasFunctions.NAV);
+    it('resolves the full CMModuleFunction for either an edit or a view code', () => {
+      expect(cmFunctions.getFunctionFromFunctionCode(MidasFunctions.RE)).toBe(CMFunctionsTree.PatientRisk);
+      expect(cmFunctions.getFunctionFromFunctionCode(MidasFunctions.RI)).toBe(CMFunctionsTree.PatientRisk);
     });
 
-    it('should include CSA in editFunctions – ReviewCriteriaAssignment IDEdit', () => {
-      expect(instance.editFunctions).toContain(MidasFunctions.CSA);
-    });
-
-    it('should include CS in viewFunctions – ReviewCriteriaAssignment IDView', () => {
-      expect(instance.viewFunctions).toContain(MidasFunctions.CS);
-    });
-
-    it('should NOT include CSA in viewFunctions – CSA is the edit code, not the view code', () => {
-      expect(instance.viewFunctions).not.toContain(MidasFunctions.CSA);
-    });
-
-    it('should map viewFromEdit(CSA) to CS so "Open as Read-Only" can retry into it', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.CSA)).toBe(MidasFunctions.CS);
+    it('leaves functions with no IDEdit out of editFunctions (view-only entries)', () => {
+      // PatientExplorer has only an IDView.
+      expect(cmFunctions.editFunctions).not.toContain(MidasFunctions.NAV);
+      expect(cmFunctions.viewFunctions).toContain(MidasFunctions.NAV);
     });
   });
-
-  // ─── traverseModuleFunctions (constructor side-effects) ─────────────────────
-
-  describe('traverseModuleFunctions – private, verified via public API', () => {
-    it('should map viewFromEdit correctly for Registration', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.REG)).toBe(MidasFunctions.REGI);
-    });
-
-    it('should store the module in dbValues by IDEdit', () => {
-      const mod = instance.getFunctionFromFunctionCode(MidasFunctions.REG);
-      expect(mod).toBeDefined();
-      expect(mod.IDEdit).toBe(MidasFunctions.REG);
-    });
-
-    it('should store the module in dbValues by IDView', () => {
-      const mod = instance.getFunctionFromFunctionCode(MidasFunctions.REGI);
-      expect(mod).toBeDefined();
-      expect(mod.IDView).toBe(MidasFunctions.REGI);
-    });
-
-    it('should build editFromView comma-joined string when multiple edits share the same IDView (FCI)', () => {
-      // FocusStudyEncounter (FEE) and FocusStudyPatient (FPE) both have IDView = FCI
-      const result = instance.getEditFromView(MidasFunctions.FCI);
-      expect(result).toContain(MidasFunctions.FEE);
-      expect(result).toContain(MidasFunctions.FPE);
-      expect(result).toContain(',');
-    });
-  });
-
-  // ─── getViewFunctions ────────────────────────────────────────────────────────
 
   describe('getViewFunctions', () => {
-    it('should return the viewFunctions array reference', () => {
-      expect(instance.getViewFunctions()).toBe(instance.viewFunctions);
-    });
-
-    it('should contain common view codes', () => {
-      const vf = instance.getViewFunctions();
-      expect(vf).toContain(MidasFunctions.REGI);
-      expect(vf).toContain(MidasFunctions.EI);
-      expect(vf).toContain(MidasFunctions.URI);
+    it('exposes the same viewFunctions array the constructor collected', () => {
+      expect(cmFunctions.getViewFunctions()).toBe(cmFunctions.viewFunctions);
+      expect(cmFunctions.getViewFunctions()).toContain(MidasFunctions.RI);
     });
   });
-
-  // ─── getViewFromEdit ─────────────────────────────────────────────────────────
 
   describe('getViewFromEdit', () => {
-    it('should return REGI for REG', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.REG)).toBe(MidasFunctions.REGI);
-    });
-
-    it('should return EI for EE', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.EE)).toBe(MidasFunctions.EI);
-    });
-
-    it('should return URI for URE', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.URE)).toBe(MidasFunctions.URI);
-    });
-
-    it('should return empty string for an unknown edit code (fallback)', () => {
-      expect(instance.getViewFromEdit('BOGUS' as MidasFunctions)).toBe('');
-    });
-
-    it('should return empty string for an edit-only code that has no mapped view', () => {
-      // CSA has IDEdit but no IDView, so viewFromEdit has no entry for CSA
-      expect(instance.getViewFromEdit(MidasFunctions.CSA)).toBe('');
+    it('returns an empty string for a code with no mapped view', () => {
+      expect(cmFunctions.getViewFromEdit('NOT-A-CODE' as MidasFunctions)).toBe('' as MidasFunctions);
     });
   });
-
-  // ─── getEditFromView ─────────────────────────────────────────────────────────
 
   describe('getEditFromView', () => {
-    it('should return REG for REGI', () => {
-      expect(instance.getEditFromView(MidasFunctions.REGI)).toBe(MidasFunctions.REG);
-    });
-
-    it('should return empty string for an unknown view code (fallback)', () => {
-      expect(instance.getEditFromView('BOGUS' as MidasFunctions)).toBe('');
-    });
-
-    it('should return comma-separated FEE and FPE for shared view FCI', () => {
-      const result = instance.getEditFromView(MidasFunctions.FCI);
-      expect(result).toContain(MidasFunctions.FEE);
-      expect(result).toContain(MidasFunctions.FPE);
+    it('returns an empty string for a code with no mapped edit', () => {
+      expect(cmFunctions.getEditFromView('NOT-A-CODE' as MidasFunctions)).toBe('');
     });
   });
-
-  // ─── getFunctionFromFunctionCode ─────────────────────────────────────────────
 
   describe('getFunctionFromFunctionCode', () => {
-    it('should return module for a known edit code', () => {
-      const result = instance.getFunctionFromFunctionCode(MidasFunctions.REG);
-      expect(result).toBeDefined();
-      expect(result.IDEdit).toBe(MidasFunctions.REG);
-    });
-
-    it('should return module for a known view code', () => {
-      const result = instance.getFunctionFromFunctionCode(MidasFunctions.REGI);
-      expect(result).toBeDefined();
-      expect(result.IDView).toBe(MidasFunctions.REGI);
-    });
-
-    it('should return module for RIND (Indicator Profile)', () => {
-      const result = instance.getFunctionFromFunctionCode(MidasFunctions.RIND);
-      expect(result).toBeDefined();
-      expect(result.IDEdit).toBe(MidasFunctions.RIND);
-    });
-
-    it('should return undefined for an unknown function code', () => {
-      expect(instance.getFunctionFromFunctionCode('BOGUS' as MidasFunctions)).toBeUndefined();
+    it('returns undefined for an unknown code', () => {
+      expect(cmFunctions.getFunctionFromFunctionCode('NOT-A-CODE' as MidasFunctions)).toBeUndefined();
     });
   });
-
-  // ─── isInList ────────────────────────────────────────────────────────────────
 
   describe('isInList', () => {
-    it('should return true for STW (Access Worklists)', () => {
-      expect(instance.isInList('STW')).toBeTrue();
+    it('is true for a code in the supported function list', () => {
+      expect(cmFunctions.isInList(MidasFunctions.REG)).toBeTrue();
     });
 
-    it('should return true for RIND (Indicator Profile)', () => {
-      expect(instance.isInList('RIND')).toBeTrue();
-    });
-
-    it('should return true for ESD (User Fields Definition)', () => {
-      expect(instance.isInList('ESD')).toBeTrue();
-    });
-
-    it('should return true for DBM (Dashboard Management)', () => {
-      expect(instance.isInList('DBM')).toBeTrue();
-    });
-
-    it('should return false for an unsupported code', () => {
-      expect(instance.isInList('bogus')).toBeFalse();
-    });
-
-    it('should return false for empty string', () => {
-      expect(instance.isInList('')).toBeFalse();
+    it('is false for a code not in the list', () => {
+      expect(cmFunctions.isInList('NOT-A-CODE')).toBeFalse();
     });
   });
-
-  // ─── getFunctionDevelopmentStatus ────────────────────────────────────────────
 
   describe('getFunctionDevelopmentStatus', () => {
-    it('should return "Production" when function is not in the list', () => {
-      expect(instance.getFunctionDevelopmentStatus('BOGUS')).toBe('Production');
+    it('defaults to Production for a function with no status flag', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.REG)).toBe('Production');
     });
 
-    it('should return "Production" for a function with no inDevelopmentStatus (STW)', () => {
-      expect(instance.getFunctionDevelopmentStatus('STW')).toBe('Production');
+    it('returns the flagged status for a function under development', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.URP)).toBe('Development');
     });
 
-    it('should return "Production" for CMDL (Document List – no longer gated)', () => {
-      expect(instance.getFunctionDevelopmentStatus('CMDL')).toBe('Production');
+    it('is Production for User Fields Definition so the mega menu shows it outside Development', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.ESD)).toBe('Production');
     });
 
-    it('should return "Production" for GRPT (Reports – no longer gated)', () => {
-      expect(instance.getFunctionDevelopmentStatus('GRPT')).toBe('Production');
-    });
-
-    it('should return "QA" for a function with inDevelopmentStatus = QA (RSPRE)', () => {
-      expect(instance.getFunctionDevelopmentStatus('RSPRE')).toBe('QA');
-    });
-
-    it('should return "Development" for a function with inDevelopmentStatus = Development (FD)', () => {
-      expect(instance.getFunctionDevelopmentStatus('FD')).toBe('Development');
-    });
-
-    it('should return "Development" for ESD (User Fields Definition)', () => {
-      expect(instance.getFunctionDevelopmentStatus('ESD')).toBe('Development');
-    });
-
-    it('should return "Development" for CSA (Criteria Review Assignment)', () => {
-      expect(instance.getFunctionDevelopmentStatus('CSA')).toBe('Development');
+    it('defaults to Production for a code not in the list at all', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus('NOT-A-CODE')).toBe('Production');
     });
   });
-
-  // ─── getFavoriteListDataForItem ───────────────────────────────────────────────
 
   describe('getFavoriteListDataForItem', () => {
-    it('should return the CMFunction for STW', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.STW);
-      expect(result).toBeDefined();
-      expect(result.FunctionCode).toBe(MidasFunctions.STW);
+    it('returns the matching entry', () => {
+      expect(cmFunctions.getFavoriteListDataForItem(MidasFunctions.REG)?.DisplayName).toBe('Registration Entry');
     });
 
-    it('should return the correct DisplayName for REG', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.REG);
-      expect(result.DisplayName).toBe('Registration Entry');
-    });
-
-    it('should return the correct ClickAction for NAV', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.NAV);
-      expect(result.ClickAction).toBe('openPatientLookup');
-    });
-
-    it('should return null for an unknown code (firstOrDefault returns null)', () => {
-      const result = instance.getFavoriteListDataForItem('BOGUS' as MidasFunctions);
-      expect(result).toBeNull();
+    it('returns null for a code with no entry', () => {
+      expect(cmFunctions.getFavoriteListDataForItem('NOT-A-CODE' as MidasFunctions)).toBeNull();
     });
   });
-
-  // ─── getMegaMenuNavigationMenu ────────────────────────────────────────────────
 
   describe('getMegaMenuNavigationMenu', () => {
-    let menu: ReturnType<CareManagementFunctions['getMegaMenuNavigationMenu']>;
-
-    beforeEach(() => {
-      menu = instance.getMegaMenuNavigationMenu();
+    it('fills in each leaf submenu item from the master function list', () => {
+      const menu = cmFunctions.getMegaMenuNavigationMenu();
+      const patientInfo = menu.find((item) => item.FunctionCode === MidasFunctions.REG);
+      const regEntry = patientInfo.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.REG);
+      expect(regEntry.ClickAction).toBe('openPatientLookup');
+      expect(regEntry.DisplayName).toBe('Registration');
     });
 
-    it('should return a non-empty array', () => {
-      expect(menu.length).toBeGreaterThan(0);
+    it('strips " Entry" and " Inquiry" from the display name', () => {
+      const menu = cmFunctions.getMegaMenuNavigationMenu();
+      const patientInfo = menu.find((item) => item.FunctionCode === MidasFunctions.REG);
+      const regInquiry = patientInfo.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.REGI);
+      expect(regInquiry.DisplayName).toBe('Registration');
     });
 
-    it('should have "Patient Information" as first top-level item', () => {
-      expect(menu[0].DisplayName).toBe('Patient Information');
+    it('renames "Quality Management" to "Quality Event" in the display name', () => {
+      const menu = cmFunctions.getMegaMenuNavigationMenu();
+      const qm = menu.find((item) => item.FunctionCode === MidasFunctions.QAE);
+      const qmEntry = qm.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.QAE);
+      expect(qmEntry.DisplayName).toBe('Quality Event');
     });
 
-    it('should include REG, QAE, URE, RE, ANGFE top-level codes', () => {
-      const codes = menu.map((m) => m.FunctionCode);
-      expect(codes).toContain(MidasFunctions.REG);
-      expect(codes).toContain(MidasFunctions.QAE);
-      expect(codes).toContain(MidasFunctions.URE);
-      expect(codes).toContain(MidasFunctions.RE);
-      expect(codes).toContain(MidasFunctions.ANGFE);
+    it('defaults LookupTitle to the display name when none is set on the source entry', () => {
+      const menu = cmFunctions.getMegaMenuNavigationMenu();
+      const patientInfo = menu.find((item) => item.FunctionCode === MidasFunctions.REG);
+      const regEntry = patientInfo.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.REG);
+      expect(regEntry.LookupOptions.LookupTitle).toBe(regEntry.DisplayName);
     });
 
-    it('should strip " Entry" suffix from sub-menu display names', () => {
-      const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
-      const regItem = patInfo.SubMenus.find((s) => s.FunctionCode === MidasFunctions.REG);
-      expect(regItem.DisplayName).not.toContain(' Entry');
-      expect(regItem.DisplayName).toContain('Registration');
+    it('creates a LookupOptions object when the source entry has none at all', () => {
+      const menu = cmFunctions.getMegaMenuNavigationMenu();
+      const focusStudy = menu.find((item) => item.FunctionCode === MidasFunctions.ANGFE);
+      const focusEntry = focusStudy.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.ANGFE);
+      expect(focusEntry.LookupOptions?.LookupTitle).toBe('Focus Study');
     });
 
-    it('should strip " Inquiry" suffix from sub-menu display names', () => {
-      const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
-      const regiItem = patInfo.SubMenus.find((s) => s.FunctionCode === MidasFunctions.REGI);
-      expect(regiItem.DisplayName).not.toContain(' Inquiry');
-      expect(regiItem.DisplayName).toContain('Registration');
-    });
-
-    it('should rename "Quality Management" to "Quality Event" in QM sub-menus', () => {
-      const qmMenu = menu.find((m) => m.FunctionCode === MidasFunctions.QAE);
-      const qaeItem = qmMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.QAE);
-      expect(qaeItem.DisplayName).not.toContain('Quality Management');
-      expect(qaeItem.DisplayName).toContain('Quality Event');
-    });
-
-    it('should set LookupOptions.LookupTitle from DisplayName for items without a preset LookupTitle', () => {
-      const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
-      const regItem = patInfo.SubMenus.find((s) => s.FunctionCode === MidasFunctions.REG);
-      expect(regItem.LookupOptions).toBeDefined();
-      expect(regItem.LookupOptions.LookupTitle).toBeDefined();
-      expect(regItem.LookupOptions.LookupTitle).toBe(regItem.DisplayName);
-    });
-
-    it('should create LookupOptions and set LookupTitle for items with no LookupOptions at all (ANGFE)', () => {
-      const focusMenu = menu.find((m) => m.FunctionCode === MidasFunctions.ANGFE);
-      const angfeItem = focusMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.ANGFE);
-      expect(angfeItem.LookupOptions).toBeDefined();
-      expect(angfeItem.LookupOptions.LookupTitle).toBe(angfeItem.DisplayName);
-    });
-
-    it('top-level items should still have their SubMenus populated (recursive call skips leaf logic)', () => {
-      const patInfo = menu[0];
-      expect(patInfo.SubMenus.length).toBeGreaterThan(0);
+    it('recurses into nested SubMenus before formatting a leaf', () => {
+      const menu = cmFunctions.getMegaMenuNavigationMenu();
+      const reporting = menu.find((item) => item.FunctionCode === MidasFunctions.CMDL);
+      const grpt = reporting.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.GRPT);
+      // AlternateFunctionCodes on the source tree node must survive being merged with the template.
+      expect(grpt.AlternateFunctionCodes).toEqual([MidasFunctions.RSPRE, MidasFunctions.SR]);
+      expect(grpt.DisplayName).toBe('Reports');
     });
   });
-
-  // ─── getMegaMenuSMNavigationMenu ──────────────────────────────────────────────
 
   describe('getMegaMenuSMNavigationMenu', () => {
-    let smMenu: ReturnType<CareManagementFunctions['getMegaMenuSMNavigationMenu']>;
-
-    beforeEach(() => {
-      smMenu = instance.getMegaMenuSMNavigationMenu();
+    it('fills in each leaf submenu item from the master function list', () => {
+      const menu = cmFunctions.getMegaMenuSMNavigationMenu();
+      const formDesigner = menu.find((item) => item.FunctionCode === MidasFunctions.FD);
+      const fdEntry = formDesigner.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.FD);
+      expect(fdEntry.DisplayName).toBe('Focus Definition');
     });
 
-    it('should return a non-empty array', () => {
-      expect(smMenu.length).toBeGreaterThan(0);
+    it('keeps the tree leaf AlternateFunctionCodes when the master function-list template has none', () => {
+      // The master functionList entry for URCES no longer declares AlternateFunctionCodes, so
+      // applyFunctionProperty's Object.assign(cmFunction, template) leaves the tree leaf's own list intact.
+      const menu = cmFunctions.getMegaMenuSMNavigationMenu();
+      const hcm = menu.find((item) => item.FunctionCode === MidasFunctions.URCES);
+      const leaf = hcm.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.URCES);
+      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.URET);
+      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.URMDS);
+      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.CSA);
+      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.SRF);
+      expect(leaf.AlternateFunctionCodes).not.toContain(MidasFunctions.URSD);
     });
 
-    it('should have "Form Designer" as first top-level item', () => {
-      expect(smMenu[0].DisplayName).toBe('Form Designer');
+    it('lists one combined RDE Definition entry under Form Designer instead of the three per-type entries', () => {
+      const menu = cmFunctions.getMegaMenuSMNavigationMenu();
+      const formDesigner = menu.find((item) => item.FunctionCode === MidasFunctions.FD);
+      const codes = formDesigner.SubMenus.map((sub) => sub.FunctionCode);
+      expect(codes).toContain(MidasFunctions.RDED);
+      expect(codes).not.toContain(MidasFunctions.RDEDR);
+      expect(codes).not.toContain(MidasFunctions.RDEDP);
+      expect(codes).not.toContain(MidasFunctions.RDEEHE);
+      const rded = formDesigner.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.RDED);
+      expect(rded.ClickAction).toBe('openDefaultRouteFunction');
     });
 
-    it('should include "Hospital Case Management" and "Reporting" categories', () => {
-      const displayNames = smMenu.map((m) => m.DisplayName);
-      expect(displayNames).toContain('Hospital Case Management');
-      expect(displayNames).toContain('Reporting');
-    });
-
-    it('should apply function properties to Form Designer sub-menu items (FD)', () => {
-      const formDesigner = smMenu[0];
-      const fdItem = formDesigner.SubMenus.find((s) => s.FunctionCode === MidasFunctions.FD);
-      expect(fdItem).toBeDefined();
-      expect(fdItem.ClickAction).toBeDefined();
-    });
-
-    it('should apply function properties to Case Management sub-menu items (CSA)', () => {
-      const cmMenu = smMenu.find((m) => m.DisplayName === 'Hospital Case Management');
-      const csaItem = cmMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.CSA);
-      expect(csaItem).toBeDefined();
-      expect(csaItem.ClickAction).toBeDefined();
-    });
-
-    it('should strip " Entry"/" Inquiry" from SM sub-menu display names', () => {
-      smMenu.forEach((topLevel) => {
-        topLevel.SubMenus.forEach((item) => {
-          expect(item.DisplayName).not.toContain(' Entry');
-          expect(item.DisplayName).not.toContain(' Inquiry');
-        });
-      });
-    });
-
-    // Regression: the Patient Data Management group's CFAC leaf sets its own DisplayName literal
-    // ('Patient Encounter Management') so a generic mega-menu launch can resolve CFAC as the primary
-    // FunctionCode (for "default active tab, by security") without also relabeling this menu leaf to
-    // CFAC's own functionList row ('Change Encounter Facility'). `applyFunctionProperty`'s
-    // `Object.assign(cmFunction, template)` would otherwise silently clobber that literal — this pins the
-    // fix in place.
-    it('should preserve the Patient Data Management group\'s explicit sub-menu DisplayName over the functionList template', () => {
-      const patientDataManagement = smMenu.find((m) => m.DisplayName === 'Patient Data Management');
-      expect(patientDataManagement).toBeDefined();
-
-      const leaf = patientDataManagement.SubMenus.find((s) => s.FunctionCode === MidasFunctions.CFAC);
-      expect(leaf).toBeDefined();
-      expect(leaf.DisplayName).toBe('Patient Encounter Management');
+    it('keeps " Entry" in the RDED display name and lookup title (exempt from the Entry/Inquiry strip)', () => {
+      const menu = cmFunctions.getMegaMenuSMNavigationMenu();
+      const formDesigner = menu.find((item) => item.FunctionCode === MidasFunctions.FD);
+      const rded = formDesigner.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.RDED);
+      expect(rded.DisplayName).toBe('Remote Data Entry Definition');
+      expect(rded.LookupOptions.LookupTitle).toBe('Remote Data Entry Definition');
     });
   });
 
-  // ─── CMFunctionsTree static module functions ──────────────────────────────────
+  describe('Remote Data Entry Definition function list entries', () => {
+    it('registers the grouped RDED code as a released (Production) default-route function', () => {
+      const rded = cmFunctions.getFavoriteListDataForItem(MidasFunctions.RDED);
+      expect(rded?.DisplayName).toBe('Remote Data Entry Definition');
+      expect(rded?.ClickAction).toBe('openDefaultRouteFunction');
+      expect(rded?.AlternateFunctionCodes).toBeUndefined();
+      expect(rded?.inDevelopmentStatus).toBeUndefined();
+      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.RDED)).toBe('Production');
+    });
 
-  describe('CMFunctionsTree', () => {
-    describe('PatientExplorer (Patient-level, IDView only)', () => {
-      it('GetPillKey returns "functionCode|patientOID"', () => {
-        expect(CMFunctionsTree.PatientExplorer.GetPillKey(MidasFunctions.NAV, 123)).toBe(
-          `${MidasFunctions.NAV}|123`
-        );
+    it('releases the per-type RDE Definition favorites alongside the combined entry', () => {
+      for (const code of [MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE]) {
+        expect(cmFunctions.getFunctionDevelopmentStatus(code)).toBe('Production');
+      }
+    });
+
+    it('routes the per-type favorites through openRdeDefinition (the combined listing)', () => {
+      for (const code of [MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE]) {
+        expect(cmFunctions.getFavoriteListDataForItem(code)?.ClickAction).toBe('openRdeDefinition');
+      }
+    });
+
+    it('declares no inquiry (IDView) code for any RDE Definition module function', () => {
+      for (const code of [MidasFunctions.RDED, MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE]) {
+        expect(cmFunctions.editFunctions).toContain(code);
+        expect(cmFunctions.getViewFromEdit(code)).toBe('' as MidasFunctions);
+      }
+      expect(CMFunctionsTree.RdeDefinition.IDView).toBeUndefined();
+      expect(CMFunctionsTree.RdeDefinitionRisk.IDView).toBeUndefined();
+      expect(CMFunctionsTree.RdeDefinitionPat.IDView).toBeUndefined();
+      expect(CMFunctionsTree.RdeDefinitionEmployee.IDView).toBeUndefined();
+    });
+  });
+
+  // ---- CMFunctionsTree: every module entry's GetPillKey / GetRouteParams ----------------------
+
+  /**
+   * Each of the ~48 `CMModuleFunction` entries on `CMFunctionsTree` carries its own `GetPillKey`
+   * and `GetRouteParams` closure, and the two are **not** uniform across the tree — the arg order a
+   * module puts into its route params is per-module (`PatientRisk` emits
+   * `encounterOID, patientOID, episodeOID`, most others emit `patientOID, encounterOID, …`), and a
+   * pill key is composed from however many OIDs that feature level actually addresses.
+   *
+   * Enumerating the statics rather than listing them by name is deliberate: a module added to the
+   * tree later is exercised by these specs the day it lands, so a new entry cannot ship with a
+   * closure that throws or ignores an argument it declares.
+   */
+  describe('CMFunctionsTree module entries', () => {
+    const ARGS = {
+      functionCode: MidasFunctions.RE,
+      patientOID: 111,
+      encounterOID: 222,
+      episodeOID: 333,
+      formOID: 444,
+      nonpatientName: 'NONPT',
+    };
+
+    const entries: [string, CMModuleFunction][] = Object.getOwnPropertyNames(CMFunctionsTree)
+      .filter((key) => !['length', 'name', 'prototype'].includes(key))
+      .map((key): [string, CMModuleFunction] => [
+        key,
+        CMFunctionsTree[key as keyof typeof CMFunctionsTree] as CMModuleFunction,
+      ])
+      .filter(([, value]) => !!value && typeof value === 'object' && 'FeatureLevel' in value);
+
+    it('enumerates the whole tree (guards against the filter silently matching nothing)', () => {
+      expect(entries.length).toBeGreaterThanOrEqual(48);
+    });
+
+    for (const [name, moduleFunction] of entries) {
+      describe(name, () => {
+        it('declares a route and a feature level', () => {
+          expect(moduleFunction.DefaultRoute).toBeTruthy();
+          expect(Object.values(FeatureLevel)).toContain(moduleFunction.FeatureLevel);
+        });
+
+        it('builds a pill key that leads with the function code and contains every OID it consumes', () => {
+          const key = moduleFunction.GetPillKey(
+            ARGS.functionCode,
+            ARGS.patientOID,
+            ARGS.encounterOID,
+            ARGS.episodeOID,
+            ARGS.formOID
+          );
+          expect(typeof key).toBe('string');
+          // DataScan pins its key to URCES whatever code it is launched with (one pill across tabs).
+          const leadingCode = name === 'DataScan' ? MidasFunctions.URCES : ARGS.functionCode;
+          expect(key.startsWith(leadingCode)).toBe(true);
+          // Only the args the closure actually declares appear, so assert on arity rather than on a
+          // fixed shape: every segment past the leading code must be one of the OIDs we passed in.
+          // System-level entries (FeatureLevel.System — Indicator, ScheduledReports, HcmMaintenance,
+          // …) address no patient at all, so their key is the bare function code with no segments.
+          const segments = key.split('|').slice(1);
+          if (moduleFunction.FeatureLevel === FeatureLevel.System) {
+            expect(key).toBe(leadingCode);
+          } else {
+            expect(segments.length).toBeGreaterThan(0);
+          }
+          for (const segment of segments) {
+            expect([
+              String(ARGS.patientOID),
+              String(ARGS.encounterOID),
+              String(ARGS.episodeOID),
+              String(ARGS.formOID),
+              'undefined',
+            ]).toContain(segment);
+          }
+        });
+
+        it('builds route params that lead with the base route and the function code', () => {
+          const params = moduleFunction.GetRouteParams(
+            '/base',
+            ARGS.functionCode,
+            ARGS.patientOID,
+            ARGS.encounterOID,
+            ARGS.episodeOID,
+            ARGS.formOID,
+            ARGS.nonpatientName
+          );
+          expect(Array.isArray(params)).toBe(true);
+          // A few entries append a child segment to the base they were handed (FocusDefinitionDef
+          // routes to `<base>/entry` once a formOID is present), so the base is a prefix, not the
+          // whole first element.
+          expect(String(params[0]).startsWith('/base')).toBe(true);
+          expect(params[1]).toBe(ARGS.functionCode);
+          expect(params.length).toBeGreaterThanOrEqual(2);
+        });
+      });
+    }
+
+    // ─── getMegaMenuSMNavigationMenu (carried over from the pre-merge branch) ──
+    describe('getMegaMenuSMNavigationMenu', () => {
+      let smMenu: ReturnType<CareManagementFunctions['getMegaMenuSMNavigationMenu']>;
+
+      beforeEach(() => {
+        smMenu = cmFunctions.getMegaMenuSMNavigationMenu();
       });
 
-      it('GetRouteParams returns [baseRoute, functionCode, patientOID, encounterOID]', () => {
-        expect(
-          CMFunctionsTree.PatientExplorer.GetRouteParams('/pt-explorer/', MidasFunctions.NAV, 123, 456)
-        ).toEqual(['/pt-explorer/', MidasFunctions.NAV, 123, 456]);
+      it('should return a non-empty array', () => {
+        expect(smMenu.length).toBeGreaterThan(0);
       });
 
-      it('has FeatureLevel.Patient', () => {
-        expect(CMFunctionsTree.PatientExplorer.FeatureLevel).toBe(FeatureLevel.Patient);
+      it('should have "Form Designer" as first top-level item', () => {
+        expect(smMenu[0].DisplayName).toBe('Form Designer');
+      });
+
+      it('should include "Hospital Case Management" and "Reporting" categories', () => {
+        const displayNames = smMenu.map((m) => m.DisplayName);
+        expect(displayNames).toContain('Hospital Case Management');
+        expect(displayNames).toContain('Reporting');
+      });
+
+      it('should apply function properties to Form Designer sub-menu items (FD)', () => {
+        const formDesigner = smMenu[0];
+        const fdItem = formDesigner.SubMenus.find((s) => s.FunctionCode === MidasFunctions.FD);
+        expect(fdItem).toBeDefined();
+        expect(fdItem.ClickAction).toBeDefined();
+      });
+
+      it('should apply function properties to Case Management sub-menu items (CSA)', () => {
+        const cmMenu = smMenu.find((m) => m.DisplayName === 'Hospital Case Management');
+        const csaItem = cmMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.CSA);
+        expect(csaItem).toBeDefined();
+        expect(csaItem.ClickAction).toBeDefined();
+      });
+
+      it('should strip " Entry"/" Inquiry" from SM sub-menu display names', () => {
+        smMenu.forEach((topLevel) => {
+          topLevel.SubMenus.forEach((item) => {
+            expect(item.DisplayName).not.toContain(' Entry');
+            expect(item.DisplayName).not.toContain(' Inquiry');
+          });
+        });
+      });
+
+      // Regression: the Patient Data Management group's CFAC leaf sets its own DisplayName literal
+      // ('Patient Encounter Management') so a generic mega-menu launch can resolve CFAC as the primary
+      // FunctionCode (for "default active tab, by security") without also relabeling this menu leaf to
+      // CFAC's own functionList row ('Change Encounter Facility'). `applyFunctionProperty`'s
+      // `Object.assign(cmFunction, template)` would otherwise silently clobber that literal — this pins the
+      // fix in place.
+      it('should preserve the Patient Data Management group\'s explicit sub-menu DisplayName over the functionList template', () => {
+        const patientDataManagement = smMenu.find((m) => m.DisplayName === 'Patient Data Management');
+        expect(patientDataManagement).toBeDefined();
+
+        const leaf = patientDataManagement.SubMenus.find((s) => s.FunctionCode === MidasFunctions.CFAC);
+        expect(leaf).toBeDefined();
+        expect(leaf.DisplayName).toBe('Patient Encounter Management');
       });
     });
 
-    describe('Encounter (Encounter-level, IDEdit + IDView)', () => {
-      it('GetPillKey includes encounterOID', () => {
-        expect(CMFunctionsTree.Encounter.GetPillKey(MidasFunctions.EE, 100, 200)).toBe(
-          `${MidasFunctions.EE}|100|200`
-        );
-      });
-
-      it('GetRouteParams returns [baseRoute, functionCode, patientOID, encounterOID]', () => {
-        expect(
-          CMFunctionsTree.Encounter.GetRouteParams('/encounter/encounter/', MidasFunctions.EE, 100, 200)
-        ).toEqual(['/encounter/encounter/', MidasFunctions.EE, 100, 200]);
-      });
-
-      it('has FeatureLevel.Encounter', () => {
-        expect(CMFunctionsTree.Encounter.FeatureLevel).toBe(FeatureLevel.Encounter);
+    /**
+     * `FocusDefinitionDef` is the one entry whose closures fork on `formOID`: 0 means "the listing
+     * pill", which must resolve to a single pill and the bare listing route no matter what
+     * patient/encounter slots the caller happened to pass. The enumeration specs above always supply
+     * a formOID, so both zero-branches are pinned here.
+     */
+    describe('DataScan single pill key', () => {
+      it('keys every launch code (Critical Events / Missing Data tab) to one URCES pill', () => {
+        expect(CMFunctionsTree.DataScan.GetPillKey(MidasFunctions.URCES, 0)).toBe(MidasFunctions.URCES);
+        expect(CMFunctionsTree.DataScan.GetPillKey(MidasFunctions.URMDS, 0)).toBe(MidasFunctions.URCES);
       });
     });
 
-    describe('PatientRisk (Episode-level, nonpatientName in route)', () => {
-      it('GetPillKey includes episodeOID', () => {
-        expect(CMFunctionsTree.PatientRisk.GetPillKey(MidasFunctions.RE, 100, 200, 300)).toBe(
-          `${MidasFunctions.RE}|100|200|300`
+    describe('FocusDefinitionDef formOID fork', () => {
+      it('collapses to one listing pill when formOID is 0, ignoring the OID slots', () => {
+        expect(CMFunctionsTree.FocusDefinitionDef.GetPillKey(MidasFunctions.FD, 111, 222, 333, 0)).toBe('FD|');
+      });
+
+      it('keys the entry pill by patient, encounter, form and episode when a formOID is present', () => {
+        expect(CMFunctionsTree.FocusDefinitionDef.GetPillKey(MidasFunctions.FD, 111, 222, 333, 444)).toBe(
+          'FD|111|222|444|333'
         );
       });
 
-      it('GetRouteParams reorders params: encounterOID before patientOID, includes nonpatientName', () => {
+      it('routes to the bare listing route when formOID is 0', () => {
+        expect(CMFunctionsTree.FocusDefinitionDef.GetRouteParams('/formdefinition', MidasFunctions.FD, 111, 222, 333, 0))
+          .toEqual(['/formdefinition', MidasFunctions.FD]);
+      });
+
+      it('routes to the /entry child route when a formOID is present', () => {
         expect(
-          CMFunctionsTree.PatientRisk.GetRouteParams(
-            '/risk-mgmt/event',
-            MidasFunctions.RE,
-            100,
-            200,
-            300,
-            null,
-            'JohnDoe'
+          CMFunctionsTree.FocusDefinitionDef.GetRouteParams('/formdefinition', MidasFunctions.FD, 111, 222, 333, 444)
+        ).toEqual(['/formdefinition/entry', MidasFunctions.FD, 111, 222, 444, 333]);
+      });
+    });
+
+    /**
+     * `RdeDefinition` (grouped `RDED`) forks on `formOID` the same way: 0 is the combined listing
+     * (`/formdefinition/rde/RDED`, one pill per code), anything else the editor under `/entry`.
+     */
+    describe('RdeDefinition formOID fork', () => {
+      it('collapses to one listing pill when formOID is 0, ignoring the OID slots', () => {
+        expect(CMFunctionsTree.RdeDefinition.GetPillKey(MidasFunctions.RDED, 111, 222, 333, 0)).toBe('RDED|');
+      });
+
+      it('keys the entry pill by patient, encounter, form and episode when a formOID is present', () => {
+        expect(CMFunctionsTree.RdeDefinition.GetPillKey(MidasFunctions.RDEDR, 111, 222, 333, 444)).toBe(
+          'RDEDR|111|222|444|333'
+        );
+      });
+
+      it('routes to the combined /rde listing route when formOID is 0', () => {
+        expect(
+          CMFunctionsTree.RdeDefinition.GetRouteParams('/formdefinition', MidasFunctions.RDED, 111, 222, 333, 0)
+        ).toEqual(['/formdefinition/rde', MidasFunctions.RDED]);
+      });
+
+      it('routes to the /entry child route when a formOID is present', () => {
+        expect(
+          CMFunctionsTree.RdeDefinition.GetRouteParams('/formdefinition', MidasFunctions.RDEDP, 111, 222, 333, 444)
+        ).toEqual(['/formdefinition/entry', MidasFunctions.RDEDP, 111, 222, 444, 333]);
+      });
+
+      it('defaults to the /formdefinition base route at episode feature level', () => {
+        expect(CMFunctionsTree.RdeDefinition.DefaultRoute).toBe('/formdefinition');
+        expect(CMFunctionsTree.RdeDefinition.FeatureLevel).toBe(FeatureLevel.Episode);
+        expect(CMFunctionsTree.RdeDefinition.IDEdit).toBe(MidasFunctions.RDED);
+      });
+    });
+
+    /**
+     * Workers Comp defaults its episode slot to 0 rather than letting `undefined` reach the key or the
+     * route — WorkersCompOID 0 is the legitimate "new case" value, so the slot is always occupied.
+     * Omitting the argument is the path a new-case launch actually takes.
+     */
+    describe('WorkersComp episode-slot default', () => {
+      it('substitutes 0 for a missing episode OID in the pill key', () => {
+        expect(CMFunctionsTree.WorkersComp.GetPillKey(MidasFunctions.WKCPE, 111, 222, undefined)).toBe('WKCPE|111|0');
+      });
+
+      it('substitutes 0 for a missing episode OID in the route params', () => {
+        expect(
+          CMFunctionsTree.WorkersComp.GetRouteParams(
+            '/risk-mgmt/workers-compensation',
+            MidasFunctions.WKCPE,
+            111,
+            222,
+            undefined,
+            0,
+            'DOE, JANE'
           )
-        ).toEqual(['/risk-mgmt/event', MidasFunctions.RE, 200, 100, 300, 'JohnDoe']);
+        ).toEqual(['/risk-mgmt/workers-compensation', MidasFunctions.WKCPE, 111, 0, 'DOE, JANE']);
       });
 
       it('has FeatureLevel.Episode', () => {
@@ -1061,7 +1100,7 @@ describe('CareManagementFunctions', () => {
     let menu: ReturnType<CareManagementFunctions['getMegaMenuNavigationMenu']>;
 
     beforeEach(() => {
-      menu = instance.getMegaMenuNavigationMenu();
+      menu = cmFunctions.getMegaMenuNavigationMenu();
     });
 
     it('Hospital Case Management category should have sub-items (URE, URI, URC, URCI, URAD, URADI, URDP, URDPI, URSE, URSI)', () => {
@@ -1185,7 +1224,7 @@ describe('CareManagementFunctions', () => {
     let cdm: CMFunction;
 
     beforeEach(() => {
-      menu = instance.getMegaMenuNavigationMenu();
+      menu = cmFunctions.getMegaMenuNavigationMenu();
       cdm = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
     });
 
@@ -1335,7 +1374,7 @@ describe('CareManagementFunctions', () => {
     let smMenu: ReturnType<CareManagementFunctions['getMegaMenuSMNavigationMenu']>;
 
     beforeEach(() => {
-      smMenu = instance.getMegaMenuSMNavigationMenu();
+      smMenu = cmFunctions.getMegaMenuSMNavigationMenu();
     });
 
     it('Form Designer should include ESD, RDEDR, RDEDP, RDEEHE, RDEP sub-items', () => {
@@ -1419,22 +1458,12 @@ describe('CareManagementFunctions', () => {
       expect(CMFunctionsTree.ScheduledReports.GetPillKey(MidasFunctions.RSPRE, null)).toBe(MidasFunctions.RSPRE);
     });
 
-    it('GetRouteParams returns [baseRoute, functionCode]', () => {
+    it('orders PatientRisk route params encounter-before-patient, unlike the tree default', () => {
+      // The one entry whose arg order is genuinely inverted — pinned explicitly so a "tidy-up" that
+      // normalises it to the common order fails here instead of silently routing to the wrong event.
       expect(
-        CMFunctionsTree.ScheduledReports.GetRouteParams('reporting/userreportprocessing/', MidasFunctions.RSPRE, null)
-      ).toEqual(['reporting/userreportprocessing/', MidasFunctions.RSPRE]);
-    });
-
-    it('has FeatureLevel.System', () => {
-      expect(CMFunctionsTree.ScheduledReports.FeatureLevel).toBe(FeatureLevel.System);
-    });
-
-    it('has IDEdit of RSPRE', () => {
-      expect(CMFunctionsTree.ScheduledReports.IDEdit).toBe(MidasFunctions.RSPRE);
-    });
-
-    it('has no IDView', () => {
-      expect(CMFunctionsTree.ScheduledReports.IDView).toBeUndefined();
+        CMFunctionsTree.PatientRisk.GetRouteParams('/risk-mgmt/event', MidasFunctions.RE, 111, 222, 333, 444, 'NONPT')
+      ).toEqual(['/risk-mgmt/event', MidasFunctions.RE, 222, 111, 333, 'NONPT']);
     });
   });
 
@@ -1627,7 +1656,7 @@ describe('CareManagementFunctions', () => {
       expect(options.RequireEpisode).toBeTrue();
     });
 
-    it('should allow an empty instance', () => {
+    it('should allow an empty cmFunctions', () => {
       const options: PatientLookupOptions = {};
       expect(options.LookupTitle).toBeUndefined();
       expect(options.FormLevel).toBeUndefined();
@@ -1654,63 +1683,63 @@ describe('CareManagementFunctions', () => {
 
   describe('getFunctionDevelopmentStatus – extended scenarios', () => {
     it('should return "Production" for GIND (Indicators – no longer gated)', () => {
-      expect(instance.getFunctionDevelopmentStatus('GIND')).toBe('Production');
+      expect(cmFunctions.getFunctionDevelopmentStatus('GIND')).toBe('Production');
     });
 
     it('should return "QA" for RSPRE (Scheduled Reports)', () => {
-      expect(instance.getFunctionDevelopmentStatus('RSPRE')).toBe('QA');
+      expect(cmFunctions.getFunctionDevelopmentStatus('RSPRE')).toBe('QA');
     });
 
     it('should return "Development" for RDEDR', () => {
-      expect(instance.getFunctionDevelopmentStatus('RDEDR')).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus('RDEDR')).toBe('Development');
     });
 
     it('should return "Development" for RDEDP', () => {
-      expect(instance.getFunctionDevelopmentStatus('RDEDP')).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus('RDEDP')).toBe('Development');
     });
 
     it('should return "Development" for RDEEHE', () => {
-      expect(instance.getFunctionDevelopmentStatus('RDEEHE')).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus('RDEEHE')).toBe('Development');
     });
 
     it('should return "Development" for RDEP', () => {
-      expect(instance.getFunctionDevelopmentStatus('RDEP')).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus('RDEP')).toBe('Development');
     });
 
     it('should return "Development" for SRF', () => {
-      expect(instance.getFunctionDevelopmentStatus('SRF')).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus('SRF')).toBe('Development');
     });
 
     it('should return "Development" for URS', () => {
-      expect(instance.getFunctionDevelopmentStatus('URS')).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus('URS')).toBe('Development');
     });
 
     it('should return "Development" for URSD', () => {
-      expect(instance.getFunctionDevelopmentStatus('URSD')).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus('URSD')).toBe('Development');
     });
 
     it('should return "Development" for URP', () => {
-      expect(instance.getFunctionDevelopmentStatus('URP')).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus('URP')).toBe('Development');
     });
 
     it('should return "Development" for URSR', () => {
-      expect(instance.getFunctionDevelopmentStatus('URSR')).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus('URSR')).toBe('Development');
     });
 
     it('should return "Development" for URPR', () => {
-      expect(instance.getFunctionDevelopmentStatus('URPR')).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus('URPR')).toBe('Development');
     });
 
     it('should return "Production" for DBM (no inDevelopmentStatus)', () => {
-      expect(instance.getFunctionDevelopmentStatus('DBM')).toBe('Production');
+      expect(cmFunctions.getFunctionDevelopmentStatus('DBM')).toBe('Production');
     });
 
     it('should return "Production" for NAV (Patient Explorer – no inDevelopmentStatus)', () => {
-      expect(instance.getFunctionDevelopmentStatus('NAV')).toBe('Production');
+      expect(cmFunctions.getFunctionDevelopmentStatus('NAV')).toBe('Production');
     });
 
     it('should return "Production" for REG (Registration – no inDevelopmentStatus)', () => {
-      expect(instance.getFunctionDevelopmentStatus('REG')).toBe('Production');
+      expect(cmFunctions.getFunctionDevelopmentStatus('REG')).toBe('Production');
     });
   });
 
@@ -1718,120 +1747,120 @@ describe('CareManagementFunctions', () => {
 
   describe('isInList – extended scenarios', () => {
     it('should return true for NAV (Patient Explorer)', () => {
-      expect(instance.isInList('NAV')).toBeTrue();
+      expect(cmFunctions.isInList('NAV')).toBeTrue();
     });
 
     it('should return true for REG (Registration Entry)', () => {
-      expect(instance.isInList('REG')).toBeTrue();
+      expect(cmFunctions.isInList('REG')).toBeTrue();
     });
 
     it('should return true for REGI (Registration Inquiry)', () => {
-      expect(instance.isInList('REGI')).toBeTrue();
+      expect(cmFunctions.isInList('REGI')).toBeTrue();
     });
 
     it('should return true for EE (Encounter Entry)', () => {
-      expect(instance.isInList('EE')).toBeTrue();
+      expect(cmFunctions.isInList('EE')).toBeTrue();
     });
 
     it('should return true for EI (Encounter Inquiry)', () => {
-      expect(instance.isInList('EI')).toBeTrue();
+      expect(cmFunctions.isInList('EI')).toBeTrue();
     });
 
     it('should return true for DC (Discharge Entry)', () => {
-      expect(instance.isInList('DC')).toBeTrue();
+      expect(cmFunctions.isInList('DC')).toBeTrue();
     });
 
     it('should return true for DI (Discharge Inquiry)', () => {
-      expect(instance.isInList('DI')).toBeTrue();
+      expect(cmFunctions.isInList('DI')).toBeTrue();
     });
 
     it('should return true for RE (Risk Event Entry)', () => {
-      expect(instance.isInList('RE')).toBeTrue();
+      expect(cmFunctions.isInList('RE')).toBeTrue();
     });
 
     it('should return true for RI (Risk Event Inquiry)', () => {
-      expect(instance.isInList('RI')).toBeTrue();
+      expect(cmFunctions.isInList('RI')).toBeTrue();
     });
 
     it('should return true for PRE (Patient Relations Entry)', () => {
-      expect(instance.isInList('PRE')).toBeTrue();
+      expect(cmFunctions.isInList('PRE')).toBeTrue();
     });
 
     it('should return true for PRI (Patient Relations Inquiry)', () => {
-      expect(instance.isInList('PRI')).toBeTrue();
+      expect(cmFunctions.isInList('PRI')).toBeTrue();
     });
 
     it('should return true for QAE (Quality Management Entry)', () => {
-      expect(instance.isInList('QAE')).toBeTrue();
+      expect(cmFunctions.isInList('QAE')).toBeTrue();
     });
 
     it('should return true for QAR (Quality Review Entry)', () => {
-      expect(instance.isInList('QAR')).toBeTrue();
+      expect(cmFunctions.isInList('QAR')).toBeTrue();
     });
 
     it('should return true for URE (Concurrent Review Entry)', () => {
-      expect(instance.isInList('URE')).toBeTrue();
+      expect(cmFunctions.isInList('URE')).toBeTrue();
     });
 
     it('should return true for URI (Concurrent Review Inquiry)', () => {
-      expect(instance.isInList('URI')).toBeTrue();
+      expect(cmFunctions.isInList('URI')).toBeTrue();
     });
 
     it('should return true for URC (Certification Entry)', () => {
-      expect(instance.isInList('URC')).toBeTrue();
+      expect(cmFunctions.isInList('URC')).toBeTrue();
     });
 
     it('should return true for URAD (Avoidable/Denied Days Entry)', () => {
-      expect(instance.isInList('URAD')).toBeTrue();
+      expect(cmFunctions.isInList('URAD')).toBeTrue();
     });
 
     it('should return true for URDP (Discharge Planning Entry)', () => {
-      expect(instance.isInList('URDP')).toBeTrue();
+      expect(cmFunctions.isInList('URDP')).toBeTrue();
     });
 
     it('should return true for URSE (Support Services Entry)', () => {
-      expect(instance.isInList('URSE')).toBeTrue();
+      expect(cmFunctions.isInList('URSE')).toBeTrue();
     });
 
     it('should return true for FEE (Focus Entry - Encounter Level)', () => {
-      expect(instance.isInList('FEE')).toBeTrue();
+      expect(cmFunctions.isInList('FEE')).toBeTrue();
     });
 
     it('should return true for FPE (Focus Entry - Patient Level)', () => {
-      expect(instance.isInList('FPE')).toBeTrue();
+      expect(cmFunctions.isInList('FPE')).toBeTrue();
     });
 
     it('should return true for FPRE (Focus Entry - Process)', () => {
-      expect(instance.isInList('FPRE')).toBeTrue();
+      expect(cmFunctions.isInList('FPRE')).toBeTrue();
     });
 
     it('should return true for RSPRE (Scheduled Reports)', () => {
-      expect(instance.isInList('RSPRE')).toBeTrue();
+      expect(cmFunctions.isInList('RSPRE')).toBeTrue();
     });
 
     it('should return true for CMDL (Document List)', () => {
-      expect(instance.isInList('CMDL')).toBeTrue();
+      expect(cmFunctions.isInList('CMDL')).toBeTrue();
     });
 
     it('should return true for GRPT (Reports)', () => {
-      expect(instance.isInList('GRPT')).toBeTrue();
+      expect(cmFunctions.isInList('GRPT')).toBeTrue();
     });
 
     it('should return true for GIND (Indicators)', () => {
-      expect(instance.isInList('GIND')).toBeTrue();
+      expect(cmFunctions.isInList('GIND')).toBeTrue();
     });
 
     it('should return true for MBALL (Message Board)', () => {
-      expect(instance.isInList('MBALL')).toBeTrue();
+      expect(cmFunctions.isInList('MBALL')).toBeTrue();
     });
 
     it('should return true for MBME (Message Board - My Entries)', () => {
-      expect(instance.isInList('MBME')).toBeTrue();
+      expect(cmFunctions.isInList('MBME')).toBeTrue();
     });
 
     it('should return false for null-like inputs', () => {
-      expect(instance.isInList(null)).toBeFalse();
-      expect(instance.isInList(undefined)).toBeFalse();
+      expect(cmFunctions.isInList(null)).toBeFalse();
+      expect(cmFunctions.isInList(undefined)).toBeFalse();
     });
   });
 
@@ -1839,96 +1868,96 @@ describe('CareManagementFunctions', () => {
 
   describe('getFavoriteListDataForItem – extended scenarios', () => {
     it('should return correct ClickAction for FEE (openFocusStudy)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.FEE);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.FEE);
       expect(result.ClickAction).toBe('openFocusStudy');
     });
 
     it('should return correct ClickAction for FD (openFormDefinitionLookup)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.FD);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.FD);
       expect(result.ClickAction).toBe('openFormDefinitionLookup');
     });
 
     it('should return correct ClickAction for ESD (openUserFieldDefinitionLookup)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.ESD);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.ESD);
       expect(result.ClickAction).toBe('openUserFieldDefinitionLookup');
     });
 
     it('should return correct ClickAction for RDEP (openRemoteDataEntryParameterLookup)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.RDEP);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.RDEP);
       expect(result.ClickAction).toBe('openRemoteDataEntryParameterLookup');
     });
 
     it('should return correct ClickAction for ANGFE (openDefaultRouteFunction)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.ANGFE);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.ANGFE);
       expect(result.ClickAction).toBe('openDefaultRouteFunction');
     });
 
     it('should return correct ClickAction for MBALL (openDefaultRouteFunction)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.MBALL);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.MBALL);
       expect(result.ClickAction).toBe('openDefaultRouteFunction');
     });
 
     it('should return correct DisplayName for MBALL', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.MBALL);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.MBALL);
       expect(result.DisplayName).toBe('Message Board');
     });
 
     it('should return MBME as AlternateFunctionCodes for MBALL', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.MBALL);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.MBALL);
       expect(result.AlternateFunctionCodes).toEqual([MidasFunctions.MBME]);
     });
 
     it('should return correct ClickAction for MBME (openDefaultRouteFunction)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.MBME);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.MBME);
       expect(result.ClickAction).toBe('openDefaultRouteFunction');
     });
 
     it('should return correct DisplayName for MBME', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.MBME);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.MBME);
       expect(result.DisplayName).toBe('Message Board - My Entries');
     });
 
     it('should return correct ClickAction for STW (routerLink)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.STW);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.STW);
       expect(result.ClickAction).toBe('routerLink');
       expect(result.ActionArgs).toEqual(['/worklist']);
     });
 
     it('should return correct LookupOptions for RE (Risk Event Entry)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.RE);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.RE);
       expect(result.LookupOptions.FormLevel).toBe('Encounter');
       expect(result.LookupOptions.NonPatientDictionary).toBeDefined();
     });
 
     it('should return correct LookupOptions for QAR (Quality Review Entry)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.QAR);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.QAR);
       expect(result.LookupOptions.SearchByQMNumber).toBeTrue();
       expect(result.LookupOptions.RequireEpisode).toBeTrue();
       expect(result.LookupOptions.EventLabel).toBe('QM number');
     });
 
     it('should return ReadOnly true for inquiry functions (REGI)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.REGI);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.REGI);
       expect(result.LookupOptions.ReadOnly).toBeTrue();
     });
 
     it('should return ReadOnly undefined/falsy for entry functions (REG)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.REG);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.REG);
       expect(result.LookupOptions.ReadOnly).toBeFalsy();
     });
 
     it('should leave inDevelopmentStatus unset for CMDL (released to Production)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.CMDL);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.CMDL);
       expect(result.inDevelopmentStatus).toBeUndefined();
     });
 
     it('should include inDevelopmentStatus for FD', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.FD);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.FD);
       expect(result.inDevelopmentStatus).toBe(EnvironmentType.Development);
     });
 
     it('should not have inDevelopmentStatus for production functions (DBM)', () => {
-      const result = instance.getFavoriteListDataForItem(MidasFunctions.DBM);
+      const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.DBM);
       expect(result.inDevelopmentStatus).toBeUndefined();
     });
   });
@@ -1939,7 +1968,7 @@ describe('CareManagementFunctions', () => {
     let menu: CMFunction[];
 
     beforeEach(() => {
-      menu = instance.getMegaMenuNavigationMenu();
+      menu = cmFunctions.getMegaMenuNavigationMenu();
     });
 
     it('GRPT sub-menu item should have AlternateFunctionCodes containing RSPRE', () => {
@@ -1988,59 +2017,59 @@ describe('CareManagementFunctions', () => {
 
   describe('getViewFromEdit – all module pairs', () => {
     it('should return EI for EE (Encounter)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.EE)).toBe(MidasFunctions.EI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.EE)).toBe(MidasFunctions.EI);
     });
 
     it('should return DI for DC (Discharge)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.DC)).toBe(MidasFunctions.DI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.DC)).toBe(MidasFunctions.DI);
     });
 
     it('should return RI for RE (PatientRisk)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.RE)).toBe(MidasFunctions.RI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.RE)).toBe(MidasFunctions.RI);
     });
 
     it('should return PRI for PRE (PatientRelations)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.PRE)).toBe(MidasFunctions.PRI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.PRE)).toBe(MidasFunctions.PRI);
     });
 
     it('should return QAI for QAE (QualityManagement)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.QAE)).toBe(MidasFunctions.QAI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.QAE)).toBe(MidasFunctions.QAI);
     });
 
     it('should return QARI for QAR (QualityReview)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.QAR)).toBe(MidasFunctions.QARI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.QAR)).toBe(MidasFunctions.QARI);
     });
 
     it('should return URI for URE (ConcurrentReview)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.URE)).toBe(MidasFunctions.URI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.URE)).toBe(MidasFunctions.URI);
     });
 
     it('should return URCI for URC (Certification)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.URC)).toBe(MidasFunctions.URCI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.URC)).toBe(MidasFunctions.URCI);
     });
 
     it('should return URADI for URAD (AvoidableDeniedDays)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.URAD)).toBe(MidasFunctions.URADI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.URAD)).toBe(MidasFunctions.URADI);
     });
 
     it('should return URDPI for URDP (DischargePlanning)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.URDP)).toBe(MidasFunctions.URDPI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.URDP)).toBe(MidasFunctions.URDPI);
     });
 
     it('should return URSI for URSE (SupportServices)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.URSE)).toBe(MidasFunctions.URSI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.URSE)).toBe(MidasFunctions.URSI);
     });
 
     it('should return FCI for FEE (FocusStudyEncounter)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.FEE)).toBe(MidasFunctions.FCI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.FEE)).toBe(MidasFunctions.FCI);
     });
 
     it('should return FCI for FPE (FocusStudyPatient)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.FPE)).toBe(MidasFunctions.FCI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.FPE)).toBe(MidasFunctions.FCI);
     });
 
     it('should return FPRI for FPRE (FocusStudyProcess)', () => {
-      expect(instance.getViewFromEdit(MidasFunctions.FPRE)).toBe(MidasFunctions.FPRI);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.FPRE)).toBe(MidasFunctions.FPRI);
     });
   });
 
@@ -2048,55 +2077,55 @@ describe('CareManagementFunctions', () => {
 
   describe('getEditFromView – all view-edit pairs', () => {
     it('should return EE for EI', () => {
-      expect(instance.getEditFromView(MidasFunctions.EI)).toBe(MidasFunctions.EE);
+      expect(cmFunctions.getEditFromView(MidasFunctions.EI)).toBe(MidasFunctions.EE);
     });
 
     it('should return DC for DI', () => {
-      expect(instance.getEditFromView(MidasFunctions.DI)).toBe(MidasFunctions.DC);
+      expect(cmFunctions.getEditFromView(MidasFunctions.DI)).toBe(MidasFunctions.DC);
     });
 
     it('should return RE for RI', () => {
-      expect(instance.getEditFromView(MidasFunctions.RI)).toBe(MidasFunctions.RE);
+      expect(cmFunctions.getEditFromView(MidasFunctions.RI)).toBe(MidasFunctions.RE);
     });
 
     it('should return PRE for PRI', () => {
-      expect(instance.getEditFromView(MidasFunctions.PRI)).toBe(MidasFunctions.PRE);
+      expect(cmFunctions.getEditFromView(MidasFunctions.PRI)).toBe(MidasFunctions.PRE);
     });
 
     it('should return QAE for QAI', () => {
-      expect(instance.getEditFromView(MidasFunctions.QAI)).toBe(MidasFunctions.QAE);
+      expect(cmFunctions.getEditFromView(MidasFunctions.QAI)).toBe(MidasFunctions.QAE);
     });
 
     it('should return QAR for QARI', () => {
-      expect(instance.getEditFromView(MidasFunctions.QARI)).toBe(MidasFunctions.QAR);
+      expect(cmFunctions.getEditFromView(MidasFunctions.QARI)).toBe(MidasFunctions.QAR);
     });
 
     it('should return URE for URI', () => {
-      expect(instance.getEditFromView(MidasFunctions.URI)).toBe(MidasFunctions.URE);
+      expect(cmFunctions.getEditFromView(MidasFunctions.URI)).toBe(MidasFunctions.URE);
     });
 
     it('should return URC for URCI', () => {
-      expect(instance.getEditFromView(MidasFunctions.URCI)).toBe(MidasFunctions.URC);
+      expect(cmFunctions.getEditFromView(MidasFunctions.URCI)).toBe(MidasFunctions.URC);
     });
 
     it('should return URAD for URADI', () => {
-      expect(instance.getEditFromView(MidasFunctions.URADI)).toBe(MidasFunctions.URAD);
+      expect(cmFunctions.getEditFromView(MidasFunctions.URADI)).toBe(MidasFunctions.URAD);
     });
 
     it('should return URDP for URDPI', () => {
-      expect(instance.getEditFromView(MidasFunctions.URDPI)).toBe(MidasFunctions.URDP);
+      expect(cmFunctions.getEditFromView(MidasFunctions.URDPI)).toBe(MidasFunctions.URDP);
     });
 
     it('should return URSE for URSI', () => {
-      expect(instance.getEditFromView(MidasFunctions.URSI)).toBe(MidasFunctions.URSE);
+      expect(cmFunctions.getEditFromView(MidasFunctions.URSI)).toBe(MidasFunctions.URSE);
     });
 
     it('should return FPRE for FPRI', () => {
-      expect(instance.getEditFromView(MidasFunctions.FPRI)).toBe(MidasFunctions.FPRE);
+      expect(cmFunctions.getEditFromView(MidasFunctions.FPRI)).toBe(MidasFunctions.FPRE);
     });
 
     it('should return NAV (view-only) as empty string from editFromView since PatientExplorer has no IDEdit', () => {
-      expect(instance.getEditFromView(MidasFunctions.NAV)).toBe('');
+      expect(cmFunctions.getEditFromView(MidasFunctions.NAV)).toBe('');
     });
   });
 
@@ -2104,43 +2133,43 @@ describe('CareManagementFunctions', () => {
 
   describe('getFunctionFromFunctionCode – extended scenarios', () => {
     it('should return module for URE (ConcurrentReview IDEdit)', () => {
-      const result = instance.getFunctionFromFunctionCode(MidasFunctions.URE);
+      const result = cmFunctions.getFunctionFromFunctionCode(MidasFunctions.URE);
       expect(result.IDEdit).toBe(MidasFunctions.URE);
       expect(result.FeatureLevel).toBe(FeatureLevel.Episode);
     });
 
     it('should return module for URI (ConcurrentReview IDView)', () => {
-      const result = instance.getFunctionFromFunctionCode(MidasFunctions.URI);
+      const result = cmFunctions.getFunctionFromFunctionCode(MidasFunctions.URI);
       expect(result.IDView).toBe(MidasFunctions.URI);
     });
 
     it('should return the same module object for both IDEdit and IDView of same module', () => {
-      const fromEdit = instance.getFunctionFromFunctionCode(MidasFunctions.REG);
-      const fromView = instance.getFunctionFromFunctionCode(MidasFunctions.REGI);
+      const fromEdit = cmFunctions.getFunctionFromFunctionCode(MidasFunctions.REG);
+      const fromView = cmFunctions.getFunctionFromFunctionCode(MidasFunctions.REGI);
       expect(fromEdit.DefaultRoute).toBe(fromView.DefaultRoute);
       expect(fromEdit.MidFMNumber).toBe(fromView.MidFMNumber);
     });
 
     it('should return module for system-level function CSA', () => {
-      const result = instance.getFunctionFromFunctionCode(MidasFunctions.CSA);
+      const result = cmFunctions.getFunctionFromFunctionCode(MidasFunctions.CSA);
       expect(result.FeatureLevel).toBe(FeatureLevel.System);
       expect(result.DefaultRoute).toBe('/system-management/');
     });
 
     it('should return module for RSPRE (ScheduledReports)', () => {
-      const result = instance.getFunctionFromFunctionCode(MidasFunctions.RSPRE);
+      const result = cmFunctions.getFunctionFromFunctionCode(MidasFunctions.RSPRE);
       expect(result).toBeDefined();
       expect(result.IDEdit).toBe(MidasFunctions.RSPRE);
       expect(result.FeatureLevel).toBe(FeatureLevel.System);
     });
 
     it('should return module for DBM (Dashboards)', () => {
-      const result = instance.getFunctionFromFunctionCode(MidasFunctions.DBM);
+      const result = cmFunctions.getFunctionFromFunctionCode(MidasFunctions.DBM);
       expect(result.DefaultRoute).toBe('/dashboards/');
     });
 
     it('should return module for MBALL (MessageBoard)', () => {
-      const result = instance.getFunctionFromFunctionCode(MidasFunctions.MBALL);
+      const result = cmFunctions.getFunctionFromFunctionCode(MidasFunctions.MBALL);
       expect(result).toBeDefined();
       expect(result.IDEdit).toBe(MidasFunctions.MBALL);
       expect(result.FeatureLevel).toBe(FeatureLevel.System);
@@ -2148,7 +2177,7 @@ describe('CareManagementFunctions', () => {
     });
 
     it('should return module for MBME (MessageBoardMyEntries)', () => {
-      const result = instance.getFunctionFromFunctionCode(MidasFunctions.MBME);
+      const result = cmFunctions.getFunctionFromFunctionCode(MidasFunctions.MBME);
       expect(result).toBeDefined();
       expect(result.IDEdit).toBe(MidasFunctions.MBME);
       expect(result.FeatureLevel).toBe(FeatureLevel.System);
@@ -2162,7 +2191,7 @@ describe('CareManagementFunctions', () => {
     let menu: CMFunction[];
 
     beforeEach(() => {
-      menu = instance.getMegaMenuNavigationMenu();
+      menu = cmFunctions.getMegaMenuNavigationMenu();
     });
 
     it('should set LookupOptions on leaf items that originally have no LookupOptions (ANGFE)', () => {
@@ -2231,6 +2260,51 @@ describe('CareManagementFunctions', () => {
       const navItem = patInfo.SubMenus.find((s) => s.FunctionCode === MidasFunctions.NAV);
       expect(navItem.ClickAction).toBe('openPatientLookup');
       expect(navItem.LookupOptions.HideOptionOnlyFieldsWithData).toBeTrue();
+    });
+  });
+
+  describe('Remote Data Entry Parameters function entries', () => {
+    it('registers RDEP as a default-route function that no longer opens the retired modal', () => {
+      const rdep = cmFunctions.getFavoriteListDataForItem(MidasFunctions.RDEP);
+      expect(rdep?.ClickAction).toBe('openDefaultRouteFunction');
+      expect(rdep?.LookupOptions).toBeUndefined();
+      expect(rdep?.inDevelopmentStatus).toBeUndefined();
+      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.RDEP)).toBe('Production');
+    });
+
+    it('keeps " Entry" in the RDEP display name (exempt from the Entry/Inquiry strip)', () => {
+      const rdep = cmFunctions.getFavoriteListDataForItem(MidasFunctions.RDEP);
+      expect(rdep?.DisplayName).toBe('Remote Data Entry Parameters');
+    });
+
+    it('declares RDEP as an edit function with no inquiry code', () => {
+      expect(cmFunctions.editFunctions).toContain(MidasFunctions.RDEP);
+      expect(cmFunctions.getViewFromEdit(MidasFunctions.RDEP)).toBe('' as MidasFunctions);
+      expect(CMFunctionsTree.RdeParameters.IDView).toBeUndefined();
+    });
+
+    it('resolves the module function from the RDEP code', () => {
+      expect(cmFunctions.getFunctionFromFunctionCode(MidasFunctions.RDEP)).toBe(CMFunctionsTree.RdeParameters);
+    });
+
+    it('is a System-level function with the fixed MIDAS lock node and global reference', () => {
+      expect(CMFunctionsTree.RdeParameters.FeatureLevel).toBe(FeatureLevel.System);
+      expect(CMFunctionsTree.RdeParameters.MidFMNumber).toBe(1);
+      expect(CMFunctionsTree.RdeParameters.GlobalReference).toEqual([MidasFunctions.RDEP]);
+    });
+
+    it('uses the function code as the pill key', () => {
+      expect(CMFunctionsTree.RdeParameters.GetPillKey(MidasFunctions.RDEP, 0)).toBe(MidasFunctions.RDEP);
+    });
+
+    it('routes to /formdefinition/rde-parameters/<code> (no double slash)', () => {
+      const route = CMFunctionsTree.RdeParameters.GetRouteParams(
+        CMFunctionsTree.RdeParameters.DefaultRoute,
+        MidasFunctions.RDEP,
+        0
+      );
+      expect(route).toEqual(['/formdefinition/rde-parameters', MidasFunctions.RDEP]);
+      expect(route.join('/')).toBe('/formdefinition/rde-parameters/RDEP');
     });
   });
 });

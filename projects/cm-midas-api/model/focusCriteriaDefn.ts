@@ -29,6 +29,7 @@ export interface FocusCriteriaDefn {
     FocusRestriction?: DictTerm;
     HasComputedOrElapsedFields?: boolean;
     LastUpdate?: string;
+    Status?: string;
     LockID?: number;
     LockMessage?: string;
     LockItems?: Array<LockItem>;

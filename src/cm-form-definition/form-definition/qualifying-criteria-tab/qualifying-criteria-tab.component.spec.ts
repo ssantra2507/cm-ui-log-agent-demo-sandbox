@@ -1,5 +1,5 @@
 import { SimpleChange, SimpleChanges } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { QualifyingCriteriaTabComponent } from './qualifying-criteria-tab.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -144,6 +144,70 @@ describe('QualifyingCriteriaTabComponent', () => {
 
       expect(() => component.ngOnChanges(changes)).not.toThrow();
     });
+  });
+
+  describe('ngAfterViewInit', () => {
+    let focusSpy: jasmine.Spy;
+    beforeEach(() => {
+      focusSpy = jasmine.createSpy('focus');
+      component['qualifyingComment'] = { spellCheckerInit: false, inp: { nativeElement: { focus: focusSpy } } } as any;
+    });
+
+    it('should mark the spell checker initialized and focus the comment when active', fakeAsync(() => {
+      component.active = true;
+      component.ngAfterViewInit();
+      tick();
+
+      expect(component['qualifyingComment'].spellCheckerInit).toBe(true);
+      expect(focusSpy).toHaveBeenCalled();
+    }));
+
+    it('should not focus the comment when inactive', fakeAsync(() => {
+      component.active = false;
+      component.ngAfterViewInit();
+      tick();
+
+      expect(component['qualifyingComment'].spellCheckerInit).toBe(true);
+      expect(focusSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should not throw when the comment view child is absent', fakeAsync(() => {
+      component['qualifyingComment'] = undefined;
+      component.active = true;
+      expect(() => {
+        component.ngAfterViewInit();
+        tick();
+      }).not.toThrow();
+    }));
+  });
+
+  describe('ngOnChanges — active', () => {
+    let focusSpy: jasmine.Spy;
+    beforeEach(() => {
+      focusSpy = jasmine.createSpy('focus');
+      component['qualifyingComment'] = { inp: { nativeElement: { focus: focusSpy } } } as any;
+    });
+
+    it('should focus the comment when the tab becomes active after creation', fakeAsync(() => {
+      component.ngOnChanges({ active: new SimpleChange(false, true, false) });
+      tick();
+
+      expect(focusSpy).toHaveBeenCalled();
+    }));
+
+    it('should not focus on the first change (ngAfterViewInit handles it)', fakeAsync(() => {
+      component.ngOnChanges({ active: new SimpleChange(undefined, true, true) });
+      tick();
+
+      expect(focusSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should not focus when the tab becomes inactive', fakeAsync(() => {
+      component.ngOnChanges({ active: new SimpleChange(true, false, false) });
+      tick();
+
+      expect(focusSpy).not.toHaveBeenCalled();
+    }));
   });
 
   describe('updateCharCount', () => {

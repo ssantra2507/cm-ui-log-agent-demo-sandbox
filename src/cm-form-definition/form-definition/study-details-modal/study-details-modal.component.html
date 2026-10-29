@@ -1,0 +1,113 @@
+<!--
+  Structure mirrors Figma `18440:23760` (Modal, 754x258) 1:1 — three stacked sections, each with its
+  own 16px horizontal padding. Bootstrap `.row`/`.col` is deliberately not used: its negative gutter
+  margins pulled the separator 12px past the 16px inset on both sides, and stacking `.row.my-2` with
+  `.modal-header.py-2` doubled the header's vertical padding so it could never be the design's 40px.
+-->
+<div class="study-details">
+  <!-- Header `18440:23761`: 754x40 — 8px/16px padding around a 24px row. -->
+  <div class="study-details-header">
+    <span class="study-details-title">{{ headerText }}</span>
+    <button type="button" class="study-details-close" aria-label="Close" (click)="cancel()" [attr.data-testid]="testIds.closeBtn">
+      <i class="si si-x"></i>
+    </button>
+  </div>
+
+  <!-- Content `18440:23762`: 8px top / 16px sides / 16px bottom, fields 16px apart (`18440:23767` y=70). -->
+  <div class="study-details-content">
+    <div class="study-details-field">
+      <label class="ControlLabel required" for="study-details-name">{{ nameLabel }}</label>
+      <cm-text
+        id="study-details-name"
+        name="studyDetailsName"
+        ngDefaultControl
+        [formControl]="nameControl"
+        [placeholder]="'Form name here'"
+        [maxlength]="nameMaxLength"
+        [showMaxLengthError]="false"
+        [setTooltip]="false"
+        [cmclass]="validationMessage ? 'form-icon-field-invalid' : 'form-icon-field'"
+        (focusout)="onNameBlur()"
+        (input)="onNameInput()"
+        [attr.data-testid]="testIds.studyDetailsName"
+      ></cm-text>
+      @if (validationMessage) {
+      <span class="text-invalid">{{ validationMessage }}</span>
+      }
+    </div>
+
+    <div class="study-details-field">
+      <!--
+        The `*` is unconditional. Figma `18440:23767` draws it on the *locked* field too: the type is
+        required whether or not this screen is where it gets chosen, and dropping the marker once the
+        definition is saved made a required field look optional.
+      -->
+      <label class="ControlLabel required" for="study-details-type">
+        {{ typeLabel }}
+      </label>
+      <!--
+        Always the same control, never static text: the type list is what the user picks from while
+        the definition is new, and the *same* dropdown simply goes disabled once it is saved (legacy
+        will not let a saved definition change type — see the helper line below). Rendering a plain
+        `div` in the locked case gave the field a shape and typography no other field on this modal
+        has; a disabled `sympl-dropdown` is the design system's own read-only appearance.
+
+        `searchable` is load-bearing (AB#1774740): the non-searchable type-ahead reads the matched key
+        from `<li>.value`, which the DOM coerces to the integer `0` for string keys, so typing a letter
+        selected a key no option has and the box read "undefined". Searchable filters instead, and a
+        blur with no pick resets to blank — the same choice `fields-tab-v2`'s Response Type makes.
+
+        `nospell` goes with it: an editable input is one Keyoti RapidSpell's as-you-type checker takes
+        over (it skips only read-only ones). It hides the input behind a fixed-width iframe, which pushed
+        the chevron out of the box and swallowed the keystrokes the filter reads. A type name has nothing
+        to spell-check; RapidSpell honours `nospell="true"` on any ancestor (`rsw_isParentIsNoSpell`).
+      -->
+      <cm-staticdropdown
+        nospell="true"
+        class="study-details-type"
+        [class.study-details-type-locked]="!isTypeEditable"
+        Id="study-details-type"
+        [optionList]="typeDropdownOptions"
+        [value]="type"
+        [searchable]="true"
+        [Isdisabled]="!isTypeEditable"
+        [className]="typeValidationMessage && isTypeEditable ? 'form-icon-field-invalid' : ''"
+        (dropdownValueChanged)="onTypeChange($event)"
+        [attr.data-testid]="testIds.cmStaticdropdown"
+      ></cm-staticdropdown>
+      @if (typeValidationMessage) {
+      <span class="text-invalid">{{ typeValidationMessage }}</span>
+      }
+      <!-- Mutually exclusive with the message above: the hint only shows once Type is locked. -->
+      @if (!isTypeEditable) {
+      <span class="study-details-hint">{{ typeLabel }} cannot be changed after creation.</span>
+      }
+    </div>
+  </div>
+
+  <!--
+    Footer `18440:23773`: 754x70 — a 1px inset separator, 16px of gap, then the actions 16px off the
+    bottom. `Apply`, not `Save`: the design labels it that way, and it is the more accurate word —
+    this commits the name and type into the open form, it does not persist the definition. The page's
+    own `Save` / `Save & close` still do that, and `save()` is unchanged.
+  -->
+  <div class="study-details-footer">
+    <div class="study-details-separator"></div>
+    <div class="study-details-actions" [ngClass]="{ 'pb-sm-3': isIOSDevice() }">
+      <sympl-secondary-button
+        id="study-details-cancel"
+        type="button"
+        text="Cancel"
+        (click)="cancel()"
+        [attr.data-testid]="testIds.cancelBtn"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        id="study-details-save"
+        type="button"
+        text="Apply"
+        (click)="save()"
+        [attr.data-testid]="testIds.applyBtn"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</div>
