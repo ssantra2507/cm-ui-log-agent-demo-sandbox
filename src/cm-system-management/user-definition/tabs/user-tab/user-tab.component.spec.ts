@@ -13,7 +13,7 @@ describe('UserDefinitionUserTabComponent', () => {
       imports: [UserDefinitionUserTabComponent],
       providers: [
         { provide: BsModalService, useValue: {} },
-        { provide: UserDefinitionService, useValue: jasmine.createSpyObj('UserDefinitionService', []) },
+        { provide: UserDefinitionService, useValue: {} },
       ],
     }).compileComponents();
 
