@@ -345,7 +345,9 @@ export class FieldTabService {
     }
     dictionary.setValue({ ...DEFAULT_FOCUS_DICTIONARY }, options);
     const termsToUse = row.get('DictTermsToUse');
-    if (!termsToUse?.value) {
+    // MRS has no Terms picker and never writes `DictTermsToUse` (`FocusDefinition.vb:475-477`), so the
+    // stored value is left as it came from Cache.
+    if (!termsToUse?.value && this.functionCode !== MidasFunctions.MRS) {
       termsToUse?.setValue('All', options);
     }
     return true;
@@ -486,7 +488,8 @@ export class FieldTabService {
   private subCriteriaRequired(controlName: string): ValidatorFn {
     const termsMode = controlName === 'SubCriteria' ? 'Selected' : 'BeginEnd';
     return (control) => {
-      if (control?.parent?.get('DictTermsToUse')?.value !== termsMode) {
+      // MRS: legacy only requires the dictionary (`FocusDefinition.vb:2556`); its Subcriteria grid is optional.
+      if (this.functionCode === MidasFunctions.MRS || control?.parent?.get('DictTermsToUse')?.value !== termsMode) {
         return null;
       }
       return this.customValidators?.multiDictionaryRequiredValidator(controlName)(control);

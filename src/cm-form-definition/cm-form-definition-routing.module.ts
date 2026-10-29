@@ -18,6 +18,7 @@ import { UserFieldsDefinitionListComponent } from './user-fields-definition-list
 export const matchUserFieldsListing: CanMatchFn = (_route, segments: UrlSegment[]) =>
   segments.length === 1 && segments[0]?.path === MidasFunctions.ESD;
 import { RdeDefinitionListComponent } from './rde-definition-list/rde-definition-list.component';
+import { MedRecDefinitionListComponent } from './medrec-definition-list/medrec-definition-list.component';
 
 const routes: Routes = [
   {
@@ -49,6 +50,13 @@ const routes: Routes = [
       import('./rde-parameters/rde-parameters.component').then((m) => m.RdeParametersComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
+  },
+  // Medical Records Definition listing (`/formdefinition/mrs/MRS`, engg-task 11.12) — literal `mrs`
+  // segment, so before the `:FunctionCode` catch-all (which would load the Focus Study listing).
+  {
+    path: 'mrs/:FunctionCode',
+    component: MedRecDefinitionListComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
   },
   // Listing page — must stay AFTER `entry/…` so the literal segment always wins.
   {
