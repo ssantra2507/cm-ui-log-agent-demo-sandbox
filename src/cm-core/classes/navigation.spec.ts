@@ -1245,6 +1245,12 @@ describe('Navigation', () => {
       Object.defineProperty(router, 'url', { value: '/reporting/userreportprocessing/', configurable: true });
       const pillTabSwitch = new Subject<string>();
       Object.defineProperty(openItemsService, 'pillTabSwitch', { value: pillTabSwitch, configurable: true });
+      // A sibling Reports tab (RSPRE) is already open — this is the "open report-processing pill" the
+      // sibling-shell shortcut in renavigate() finds via cmItemList.OpenItems.
+      Object.defineProperty(openItemsService, 'cmItemList', {
+        value: { OpenItems: [{ componentKey: 'RSPRE', isHidden: false, route: '/reporting/userreportprocessing/' }] },
+        configurable: true,
+      });
       spyOn(pillTabSwitch, 'next');
       spyOn(navigation, 'close');
 

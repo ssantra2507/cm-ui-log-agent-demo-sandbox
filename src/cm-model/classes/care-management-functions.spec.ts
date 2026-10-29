@@ -294,6 +294,12 @@ describe('CareManagementFunctions', () => {
           );
           expect(typeof key).toBe('string');
           // DataScan pins its key to URCES whatever code it is launched with (one pill across tabs).
+          // InterfaceStatus deliberately suffixes its own code so launching it never selects/overwrites
+          // the sibling Processor Status Monitor pill (same MPS function code) — see its GetPillKey.
+          if (name === 'InterfaceStatus') {
+            expect(key).toBe(`${ARGS.functionCode}-InterfaceStatus`);
+            return;
+          }
           const leadingCode = name === 'DataScan' ? MidasFunctions.URCES : ARGS.functionCode;
           expect(key.startsWith(leadingCode)).toBe(true);
           // Only the args the closure actually declares appear, so assert on arity rather than on a
@@ -332,6 +338,11 @@ describe('CareManagementFunctions', () => {
           // routes to `<base>/entry` once a formOID is present), so the base is a prefix, not the
           // whole first element.
           expect(String(params[0]).startsWith('/base')).toBe(true);
+          // RoleMaintenance's route is static (no function-code segment) — see its GetRouteParams.
+          if (name === 'RoleMaintenance') {
+            expect(params).toEqual(['/base']);
+            return;
+          }
           expect(params[1]).toBe(ARGS.functionCode);
           expect(params.length).toBeGreaterThanOrEqual(2);
         });
@@ -354,9 +365,9 @@ describe('CareManagementFunctions', () => {
         expect(smMenu[0].DisplayName).toBe('Form Designer');
       });
 
-      it('should include "Hospital Case Management" and "Reporting" categories', () => {
+      it('should include "Case Management Settings" and "Reporting" categories', () => {
         const displayNames = smMenu.map((m) => m.DisplayName);
-        expect(displayNames).toContain('Hospital Case Management');
+        expect(displayNames).toContain('Case Management Settings');
         expect(displayNames).toContain('Reporting');
       });
 
@@ -368,17 +379,17 @@ describe('CareManagementFunctions', () => {
       });
 
       it('should apply function properties to Case Management sub-menu items (CSA)', () => {
-        const cmMenu = smMenu.find((m) => m.DisplayName === 'Hospital Case Management');
+        const cmMenu = smMenu.find((m) => m.DisplayName === 'Case Management Settings');
         const csaItem = cmMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.CSA);
         expect(csaItem).toBeDefined();
         expect(csaItem.ClickAction).toBeDefined();
       });
 
-      it('should strip " Entry"/" Inquiry" from SM sub-menu display names', () => {
+      it('should strip the " Entry"/" Inquiry" suffix from SM sub-menu display names (names like "Remote Data Entry Definition" legitimately contain "Entry" mid-string)', () => {
         smMenu.forEach((topLevel) => {
           topLevel.SubMenus.forEach((item) => {
-            expect(item.DisplayName).not.toContain(' Entry');
-            expect(item.DisplayName).not.toContain(' Inquiry');
+            expect(item.DisplayName.endsWith(' Entry')).toBeFalse();
+            expect(item.DisplayName.endsWith(' Inquiry')).toBeFalse();
           });
         });
       });
@@ -874,7 +885,7 @@ describe('CareManagementFunctions', () => {
 
       it('GetRouteParams places formOID before episodeOID', () => {
         expect(
-          CMFunctionsTree.FocusDefinitionDef.GetRouteParams('/formdefinition/entry', MidasFunctions.FD, 1, 2, 3, 4)
+          CMFunctionsTree.FocusDefinitionDef.GetRouteParams('/formdefinition', MidasFunctions.FD, 1, 2, 3, 4)
         ).toEqual(['/formdefinition/entry', MidasFunctions.FD, 1, 2, 4, 3]);
       });
     });
@@ -888,7 +899,7 @@ describe('CareManagementFunctions', () => {
 
       it('GetRouteParams places formOID before episodeOID', () => {
         expect(
-          CMFunctionsTree.UserFieldDef.GetRouteParams('/formdefinition/entry', MidasFunctions.ESD, 1, 2, 3, 4)
+          CMFunctionsTree.UserFieldDef.GetRouteParams('/formdefinition', MidasFunctions.ESD, 1, 2, 3, 4)
         ).toEqual(['/formdefinition/entry', MidasFunctions.ESD, 1, 2, 4, 3]);
       });
     });
@@ -1146,10 +1157,10 @@ describe('CareManagementFunctions', () => {
       expect(codes).toContain(MidasFunctions.QARI);
     });
 
-    it('Clinical Management category should have Obstetrics sub-items (OBE, OBI)', () => {
-      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+    it('Clinical Data Management category should have Obstetrics sub-items (OBE, OBI)', () => {
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
       const codes = cm.SubMenus.map((s) => s.FunctionCode);
-      expect(cm.DisplayName).toBe('Clinical Management');
+      expect(cm.DisplayName).toBe('Clinical Data Management');
       expect(codes).toContain(MidasFunctions.OBE);
       expect(codes).toContain(MidasFunctions.OBI);
     });
@@ -1178,15 +1189,15 @@ describe('CareManagementFunctions', () => {
     // Both Neonatal codes must be listed: traverseCMFunctionForAccess only tests the codes present
     // in SubMenus, so an NNI-only (Inquiry checked, Entry unchecked) user lost the item entirely
     // when only NNE was listed — the same defect Obstetrics was already fixed for.
-    it('Clinical Management category should have Neonatal sub-items (NNE, NNI)', () => {
-      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+    it('Clinical Data Management category should have Neonatal sub-items (NNE, NNI)', () => {
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
       const codes = cm.SubMenus.map((s) => s.FunctionCode);
       expect(codes).toContain(MidasFunctions.NNE);
       expect(codes).toContain(MidasFunctions.NNI);
     });
 
     it('both Neonatal sub-items collapse to the same "Neonatal" DisplayName so the menu de-dupes them', () => {
-      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
       const neonatal = cm.SubMenus.filter(
         (s) => s.FunctionCode === MidasFunctions.NNE || s.FunctionCode === MidasFunctions.NNI
       );
@@ -1195,7 +1206,7 @@ describe('CareManagementFunctions', () => {
     });
 
     it('Neonatal Inquiry sub-item carries LookupOptions.ReadOnly so an NNI-only launch is read-only', () => {
-      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
       const nni = cm.SubMenus.find((s) => s.FunctionCode === MidasFunctions.NNI);
       expect(nni.LookupOptions.ReadOnly).toBeTrue();
       expect(nni.ClickAction).toBe('openPatientLookup');
@@ -1255,8 +1266,10 @@ describe('CareManagementFunctions', () => {
       expect(cdm.columnSection).toBe(2);
     });
 
-    it('should list the sub-items in the designed order (Infection → Microbiology → Neonatal → Obstetrics → Blood Bank → Drug Therapy)', () => {
+    it('should list the sub-items in the designed order (Surgery → Infection → Microbiology → Neonatal → Obstetrics → Blood Bank → Critical Care → Drug Therapy)', () => {
       expect(cdm.SubMenus.map((s) => s.FunctionCode)).toEqual([
+        MidasFunctions.SE,
+        MidasFunctions.SI,
         MidasFunctions.IE,
         MidasFunctions.II,
         MidasFunctions.MICE,
@@ -1267,6 +1280,8 @@ describe('CareManagementFunctions', () => {
         MidasFunctions.OBI,
         MidasFunctions.BE,
         MidasFunctions.BI,
+        MidasFunctions.CE,
+        MidasFunctions.CI,
         MidasFunctions.DTE,
         MidasFunctions.DTI,
       ]);
@@ -1377,13 +1392,11 @@ describe('CareManagementFunctions', () => {
       smMenu = cmFunctions.getMegaMenuSMNavigationMenu();
     });
 
-    it('Form Designer should include ESD, RDEDR, RDEDP, RDEEHE, RDEP sub-items', () => {
+    it('Form Designer should include ESD, RDED, RDEP sub-items (RDED is the combined RDE Definition listing replacing the three per-type entries)', () => {
       const fd = smMenu[0];
       const codes = fd.SubMenus.map((s) => s.FunctionCode);
       expect(codes).toContain(MidasFunctions.ESD);
-      expect(codes).toContain(MidasFunctions.RDEDR);
-      expect(codes).toContain(MidasFunctions.RDEDP);
-      expect(codes).toContain(MidasFunctions.RDEEHE);
+      expect(codes).toContain(MidasFunctions.RDED);
       expect(codes).toContain(MidasFunctions.RDEP);
     });
 
@@ -1395,15 +1408,14 @@ describe('CareManagementFunctions', () => {
       expect(utilities.SubMenus.some((s) => s.FunctionCode === MidasFunctions.MBALL)).toBeFalse();
     });
 
-    it('Hospital Case Management should include SRF, URS, URSD, URP, URSR, URPR sub-items', () => {
-      const cm = smMenu.find((m) => m.DisplayName === 'Hospital Case Management');
+    it('Case Management Settings should include URSD, CSA, URCES, URET, SRF sub-items (URS/URP/URSR/URPR are commented out, not yet migrated)', () => {
+      const cm = smMenu.find((m) => m.DisplayName === 'Case Management Settings');
       const codes = cm.SubMenus.map((s) => s.FunctionCode);
-      expect(codes).toContain(MidasFunctions.SRF);
-      expect(codes).toContain(MidasFunctions.URS);
       expect(codes).toContain(MidasFunctions.URSD);
-      expect(codes).toContain(MidasFunctions.URP);
-      expect(codes).toContain(MidasFunctions.URSR);
-      expect(codes).toContain(MidasFunctions.URPR);
+      expect(codes).toContain(MidasFunctions.CSA);
+      expect(codes).toContain(MidasFunctions.URCES);
+      expect(codes).toContain(MidasFunctions.URET);
+      expect(codes).toContain(MidasFunctions.SRF);
     });
 
     it('Reporting category should have DBM sub-item', () => {
@@ -1430,9 +1442,7 @@ describe('CareManagementFunctions', () => {
       ]);
     });
 
-    it('HCM Maintenance sub-item AlternateFunctionCodes come from the functionList template', () => {
-      // applyFunctionProperty Object.assigns the template over the leaf, so the leaf's
-      // inline (duplicate-bearing) list is replaced by the canonical one.
+    it('HCM Maintenance sub-item AlternateFunctionCodes are the leaf\'s inline list (the functionList override is commented out)', () => {
       const maint = smMenu.find((m) => m.DisplayName === 'HCM Maintenance');
       const urces = maint.SubMenus.find((s) => s.FunctionCode === MidasFunctions.URCES);
       expect(urces.AlternateFunctionCodes).toEqual([
@@ -1440,7 +1450,6 @@ describe('CareManagementFunctions', () => {
         MidasFunctions.URMDS,
         MidasFunctions.CSA,
         MidasFunctions.SRF,
-        MidasFunctions.URSD,
       ]);
     });
 
@@ -1686,36 +1695,36 @@ describe('CareManagementFunctions', () => {
       expect(cmFunctions.getFunctionDevelopmentStatus('GIND')).toBe('Production');
     });
 
-    it('should return "QA" for RSPRE (Scheduled Reports)', () => {
-      expect(cmFunctions.getFunctionDevelopmentStatus('RSPRE')).toBe('QA');
+    it('should return "Production" for RSPRE (Scheduled Reports – no inDevelopmentStatus)', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus('RSPRE')).toBe('Production');
     });
 
-    it('should return "Development" for RDEDR', () => {
-      expect(cmFunctions.getFunctionDevelopmentStatus('RDEDR')).toBe('Development');
+    it('should return "Production" for RDEDR (no inDevelopmentStatus)', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus('RDEDR')).toBe('Production');
     });
 
-    it('should return "Development" for RDEDP', () => {
-      expect(cmFunctions.getFunctionDevelopmentStatus('RDEDP')).toBe('Development');
+    it('should return "Production" for RDEDP (no inDevelopmentStatus)', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus('RDEDP')).toBe('Production');
     });
 
-    it('should return "Development" for RDEEHE', () => {
-      expect(cmFunctions.getFunctionDevelopmentStatus('RDEEHE')).toBe('Development');
+    it('should return "Production" for RDEEHE (no inDevelopmentStatus)', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus('RDEEHE')).toBe('Production');
     });
 
-    it('should return "Development" for RDEP', () => {
-      expect(cmFunctions.getFunctionDevelopmentStatus('RDEP')).toBe('Development');
+    it('should return "Production" for RDEP (no inDevelopmentStatus)', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus('RDEP')).toBe('Production');
     });
 
-    it('should return "Development" for SRF', () => {
-      expect(cmFunctions.getFunctionDevelopmentStatus('SRF')).toBe('Development');
+    it('should return "Production" for SRF (no inDevelopmentStatus)', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus('SRF')).toBe('Production');
     });
 
-    it('should return "Development" for URS', () => {
-      expect(cmFunctions.getFunctionDevelopmentStatus('URS')).toBe('Development');
+    it('should return "Production" for URS (no inDevelopmentStatus)', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus('URS')).toBe('Production');
     });
 
-    it('should return "Development" for URSD', () => {
-      expect(cmFunctions.getFunctionDevelopmentStatus('URSD')).toBe('Development');
+    it('should return "Production" for URSD (no inDevelopmentStatus)', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus('URSD')).toBe('Production');
     });
 
     it('should return "Development" for URP', () => {
@@ -1872,19 +1881,19 @@ describe('CareManagementFunctions', () => {
       expect(result.ClickAction).toBe('openFocusStudy');
     });
 
-    it('should return correct ClickAction for FD (openFormDefinitionLookup)', () => {
+    it('should return correct ClickAction for FD (openDefaultRouteFunction)', () => {
       const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.FD);
-      expect(result.ClickAction).toBe('openFormDefinitionLookup');
+      expect(result.ClickAction).toBe('openDefaultRouteFunction');
     });
 
-    it('should return correct ClickAction for ESD (openUserFieldDefinitionLookup)', () => {
+    it('should return correct ClickAction for ESD (openDefaultRouteFunction)', () => {
       const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.ESD);
-      expect(result.ClickAction).toBe('openUserFieldDefinitionLookup');
+      expect(result.ClickAction).toBe('openDefaultRouteFunction');
     });
 
-    it('should return correct ClickAction for RDEP (openRemoteDataEntryParameterLookup)', () => {
+    it('should return correct ClickAction for RDEP (openDefaultRouteFunction)', () => {
       const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.RDEP);
-      expect(result.ClickAction).toBe('openRemoteDataEntryParameterLookup');
+      expect(result.ClickAction).toBe('openDefaultRouteFunction');
     });
 
     it('should return correct ClickAction for ANGFE (openDefaultRouteFunction)', () => {
@@ -1951,9 +1960,9 @@ describe('CareManagementFunctions', () => {
       expect(result.inDevelopmentStatus).toBeUndefined();
     });
 
-    it('should include inDevelopmentStatus for FD', () => {
+    it('should leave inDevelopmentStatus unset for FD (released to Production)', () => {
       const result = cmFunctions.getFavoriteListDataForItem(MidasFunctions.FD);
-      expect(result.inDevelopmentStatus).toBe(EnvironmentType.Development);
+      expect(result.inDevelopmentStatus).toBeUndefined();
     });
 
     it('should not have inDevelopmentStatus for production functions (DBM)', () => {
@@ -1987,9 +1996,9 @@ describe('CareManagementFunctions', () => {
       expect(qm.columnSection).toBe(1);
     });
 
-    it('Clinical Management section should have columnSection 1 (stacks below Quality Management)', () => {
-      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
-      expect(cm.columnSection).toBe(1);
+    it('Clinical Data Management section should have columnSection 2', () => {
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
+      expect(cm.columnSection).toBe(2);
     });
 
     it('Hospital Case Management section should have columnSection 2', () => {
@@ -2153,7 +2162,7 @@ describe('CareManagementFunctions', () => {
     it('should return module for system-level function CSA', () => {
       const result = cmFunctions.getFunctionFromFunctionCode(MidasFunctions.CSA);
       expect(result.FeatureLevel).toBe(FeatureLevel.System);
-      expect(result.DefaultRoute).toBe('/system-management/');
+      expect(result.DefaultRoute).toBe('case-management-settings/reviewCriteriaAssignment');
     });
 
     it('should return module for RSPRE (ScheduledReports)', () => {

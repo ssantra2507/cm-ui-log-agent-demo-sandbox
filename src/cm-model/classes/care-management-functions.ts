@@ -3803,7 +3803,6 @@ export class CareManagementFunctions {
             AlternateFunctionCodes: [
               MidasFunctions.URET,
               MidasFunctions.URMDS,
-              MidasFunctions.URMDS,
               MidasFunctions.CSA,
               MidasFunctions.SRF,
             ],

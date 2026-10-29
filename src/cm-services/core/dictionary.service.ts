@@ -21,9 +21,9 @@ import {
 import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { iif, map, Observable, of, Subject } from 'rxjs';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
-import { FavoritesService } from 'src/cm-services/public-api';
+import { FavoritesService } from 'src/cm-services/app/favorites.service';
 import { AuthenticationService } from './authentication.service';
-import { RdeFormStateParameters } from './rde.service';
+import type { RdeFormStateParameters } from './rde.service';
 import { EnvironmentService } from './environment.service';
 import {
   PayerVersionsResponse,

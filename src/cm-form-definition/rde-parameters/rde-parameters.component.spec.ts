@@ -27,6 +27,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { of, Subject, throwError } from 'rxjs';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { closePillEventData } from 'src/cm-services/public-api';
 import { RdeParametersComponent } from './rde-parameters.component';
@@ -94,6 +95,7 @@ describe('RdeParametersComponent', () => {
         RulesService,
         HelpService,
         CMValidators,
+        { provide: DictionaryService, useValue: {} },
         { provide: FormDefinitionService, useValue: formDefinitionServiceMock },
         {
           provide: ActivatedRoute,
