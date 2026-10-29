@@ -449,6 +449,9 @@ export class IndicatorProfileEditorComponent
         return len > 240 ? { maxlength: { requiredLength: 240, actualLength: len } } : null;
       }]],
       ShowConfidentialityStatement: [false],
+      // Inline header's Copy From pick (applied on Confirm) — in the form, like Worklist Rule Definition's own
+      // CopyFrom, so it rides the pill's formValue round trip. Not part of the save payload (built field by field).
+      CopyFrom: [null as DictTerm | null],
       Indicator: this.fb.array([]),
       CrosstabVariables: this.fb.array([], [noDuplicateTerms('CrosstabVariable')]),
       IndicatorRestrictions: this.fb.array([], [noDuplicateTerms('IndicatorRestrictions')]),
@@ -1610,6 +1613,7 @@ export class IndicatorProfileEditorComponent
     this.submittedInvalid = false;
     const copyFrom = this.copyFromDraft();
     this.copyFromDraft.set(null);
+    this.theForm.get('CopyFrom')?.setValue(null, { emitEvent: false });
 
     this.ensureCodeReserved(() => {
       // AB#1783026 follow-up: re-verify the duplicate-Code check explicitly here too — must be
@@ -2227,6 +2231,18 @@ export class IndicatorProfileEditorComponent
     return payload;
   }
 
+  /**
+   * A stored Copy From term, or null. Session storage is client-writable, so the shape is checked — but a
+   * dictionary term's OID may arrive as a numeric string ("42"), so it's coerced rather than type-checked.
+   */
+  private toCopyFromTerm(value: unknown): DictTerm | null {
+    const term = value as { OID?: unknown; Name?: unknown; Code?: unknown } | null;
+    const oid = Number(term?.OID);
+    return term && Number.isInteger(oid) && oid > 0 && typeof term.Name === 'string'
+      ? { OID: oid, Name: term.Name, Code: `${term.Code ?? ''}` }
+      : null;
+  }
+
   /** Invalid rows whose errors are showing without a save attempt (edited, or touched by a refused Add). */
   private visibleErrorRowIndexes(): number[] {
     return (this.indicators?.controls ?? [])
@@ -2488,6 +2504,12 @@ export class IndicatorProfileEditorComponent
     }
     if (this.loaded) {
       this.patchForm(stored.formValue);
+      // The unconfirmed Copy From pick rides formValue (like Worklist Rule Definition's CopyFrom field).
+      const copyFrom = this.toCopyFromTerm((stored.formValue as { CopyFrom?: unknown })?.CopyFrom);
+      if (copyFrom && !this.headerConfirmed()) {
+        this.theForm.get('CopyFrom')?.setValue(copyFrom, { emitEvent: false });
+        this.copyFromDraft.set(copyFrom);
+      }
       this.restoreErrorRows(stored.errorRowIndexes);
       if (stored.codeDuplicate === true) {
         this.onCodeBlur();

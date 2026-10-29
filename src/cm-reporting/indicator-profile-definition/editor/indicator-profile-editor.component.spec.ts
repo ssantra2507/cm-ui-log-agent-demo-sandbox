@@ -2294,6 +2294,95 @@ describe('IndicatorProfileEditorComponent', () => {
       });
     });
 
+    describe('Copy From draft', () => {
+      beforeEach(() => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+        component.ngOnInit();
+        component['loaded'] = true;
+      });
+
+      const pick = (term: { OID: number | string; Name: string; Code: string }): void => {
+        // What the lookup does on a pick: writes its form control and emits (changed).
+        component['theForm'].get('CopyFrom')?.setValue(term);
+        component['onCopyFromDraftChange'](term as never);
+      };
+
+      it('should keep the picked (unconfirmed) Copy From term in the pill formValue and restore it', () => {
+        const term = { OID: 42, Name: 'Source profile', Code: 'SRC' };
+        pick(term);
+        const stored = component['getDataToStore']();
+        expect((stored.formValue as unknown as { CopyFrom: unknown }).CopyFrom).toEqual(term);
+
+        component['theForm'].get('CopyFrom')?.setValue(null);
+        component['onCopyFromDraftChange'](null);
+        component['assignDataFromStorage'](stored);
+
+        expect(component['theForm'].get('CopyFrom')?.value).toEqual(term);
+        expect(component['copyFromDraft']()).toEqual(term);
+      });
+
+      it('should restore a term whose OID arrived as a numeric string', () => {
+        pick({ OID: '42', Name: 'Source profile', Code: 'SRC' });
+        const stored = component['getDataToStore']();
+        component['theForm'].get('CopyFrom')?.setValue(null);
+        component['onCopyFromDraftChange'](null);
+        component['assignDataFromStorage'](stored);
+        expect(component['copyFromDraft']()).toEqual({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+      });
+
+      it('should clear the Copy From field once Confirm applies the pick', () => {
+        component['theForm'].get('Name')?.setValue('A profile');
+        component['theForm'].get('Code')?.setValue('PROF-100');
+        pick({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+        component['confirmHeader']();
+        expect(component['copyFromDraft']()).toBeNull();
+        // cm-dictionary turns null into an empty term (OID 0) and writes it back — both mean "no pick".
+        expect(Number(component['theForm'].get('CopyFrom')?.value?.OID ?? 0)).toBe(0);
+      });
+
+      it('should not restore the pick when the stored header was already confirmed', () => {
+        pick({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+        const stored = { ...component['getDataToStore'](), headerConfirmed: true };
+        component['theForm'].get('CopyFrom')?.setValue(null);
+        component['onCopyFromDraftChange'](null);
+        component['assignDataFromStorage'](stored);
+        expect(component['copyFromDraft']()).toBeNull();
+        // cm-dictionary turns null into an empty term (OID 0) and writes it back — both mean "no pick".
+        expect(Number(component['theForm'].get('CopyFrom')?.value?.OID ?? 0)).toBe(0);
+      });
+
+      it('should never send CopyFrom to the server in the save payload', () => {
+        component['theForm'].get('Name')?.setValue('A profile');
+        component['theForm'].get('Code')?.setValue('PROF-100');
+        pick({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+        const payload = component['buildPayload']() as unknown as Record<string, unknown>;
+        expect('CopyFrom' in payload).toBeFalse();
+      });
+
+      it('should have no validators, so a pick (or none) never makes the form invalid', () => {
+        const control = component['theForm'].get('CopyFrom');
+        control?.setValue(null);
+        expect(control?.valid).toBeTrue();
+        control?.setValue({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+        expect(control?.valid).toBeTrue();
+      });
+
+      it('should disable the Copy From field along with the rest of the form when read-only', () => {
+        component['setReadOnly'](true);
+        expect(component['theForm'].get('CopyFrom')?.disabled).toBeTrue();
+      });
+
+      it('should ignore a malformed stored Copy From term', () => {
+        for (const bad of [{ OID: 0, Name: 'x' }, { OID: 'x', Name: 'y' }, { OID: 5 }, 'junk']) {
+          const stored = component['getDataToStore']();
+          (stored.formValue as unknown as { CopyFrom: unknown }).CopyFrom = bad;
+          component['onCopyFromDraftChange'](null);
+          component['assignDataFromStorage'](stored);
+          expect(component['copyFromDraft']()).toBeNull();
+        }
+      });
+    });
+
     it('should round-trip headerConfirmed through storage', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
