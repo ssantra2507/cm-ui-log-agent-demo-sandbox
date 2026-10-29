@@ -75,7 +75,7 @@
           type="button"
           text="Recent patients"
           icon=""
-          [disabled]="!hasRecentResults()"
+          [disabled]="!hasRecentResults() || isSearchLocked"
           [hidden]="isRecentShown"
           (click)="showRecents()"
         ></sympl-secondary-button>
@@ -123,7 +123,7 @@
                 #lastnamecontrol
                 [(ngModel)]="lastname"
                 name="lastname"
-                [disabled]="isIdSearch() || isEventNumberSearch()"
+                [disabled]="isIdSearch() || isEventNumberSearch() || isSearchLocked"
                 (change)="clearDOB()"
                 (cleared)="clearDOB()"
                 (keyup)="closeValidationToast($event)"
@@ -140,7 +140,7 @@
               <cm-text
                 [(ngModel)]="firstname"
                 name="firstname"
-                [disabled]="isIdSearch() || isEventNumberSearch()"
+                [disabled]="isIdSearch() || isEventNumberSearch() || isSearchLocked"
                 (change)="clearDOB()"
                 (cleared)="clearDOB()"
                 (keyup)="closeValidationToast($event)"
@@ -161,7 +161,7 @@
                 [(ngModel)]="dob"
                 name="dob"
                 [currentDateError]="dobDateErrorText"
-                [disabled]="!isDOBEnabled() || !isNameSearchValid()"
+                [disabled]="!isDOBEnabled() || !isNameSearchValid() || isSearchLocked"
                 (changed)="dobDateValidationError()"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
@@ -181,7 +181,7 @@
                 name="idtype"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
-                [disabled]="isEventNumberSearch() || isNameSearchValid()"
+                [disabled]="isEventNumberSearch() || isNameSearchValid() || isSearchLocked"
                 fieldLabelText="ID Type"
               ></cm-dictionary>
             </div>
@@ -195,6 +195,7 @@
               <cm-text
                 [(ngModel)]="lastnamecontains"
                 name="lastnamecontains"
+                [disabled]="isSearchLocked"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
                 (change)="clearDOB()"
@@ -208,7 +209,7 @@
               <cm-text
                 [(ngModel)]="idnumber"
                 name="idnumber"
-                [disabled]="isEventNumberSearch() || isNameSearchValid()"
+                [disabled]="isEventNumberSearch() || isNameSearchValid() || isSearchLocked"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
               ></cm-text>
@@ -223,6 +224,7 @@
               <cm-text
                 [(ngModel)]="firstnamecontains"
                 name="firstnamecontains"
+                [disabled]="isSearchLocked"
                 (change)="clearDOB()"
                 (cleared)="clearDOB()"
                 (keyup)="closeValidationToast($event)"
@@ -245,7 +247,7 @@
                 [filterParameter]="this.functionDefn?.FunctionType === 'I' ? 'I' : ''"
                 [(ngModel)]="facility"
                 name="facility"
-                [disabled]="isEventNumberSearch() || isNameSearchValid() || isFacilityDisabled()"
+                [disabled]="isEventNumberSearch() || isNameSearchValid() || isFacilityDisabled() || isSearchLocked"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
                 fieldLabelText="Facility"
@@ -259,7 +261,7 @@
               <cm-text
                 [(ngModel)]="eventnumber"
                 name="eventnumber"
-                [disabled]="!isEventNumberEnabled()"
+                [disabled]="!isEventNumberEnabled() || isSearchLocked"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
               ></cm-text>
@@ -384,11 +386,12 @@
     <div
       class="TableList"
       [ngClass]="{
-        maxContentHeight: !focusDefn,
-        maxContentHeightFocusDef: focusDefn,
-        maxContentHeightdataSearch: !focusDefn && isContainsNameSearch(),
-        maxContentFocusDefdataSearch: focusDefn && isContainsNameSearch(),
-        maxContentHeightdataSearchIPADAIR: !isRecentShown && isContainsNameSearch() && !focusDefn
+        maxContentHeight: !focusDefn && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightFocusDef: focusDefn && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightdataSearch: !focusDefn && isContainsNameSearch() && !shouldBlockEncountersForPatientLevel(),
+        maxContentFocusDefdataSearch: focusDefn && isContainsNameSearch() && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightdataSearchIPADAIR: !isRecentShown && isContainsNameSearch() && !focusDefn && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightEncountersBlocked: shouldBlockEncountersForPatientLevel()
       }"
     >
       <!-- recent patient list table -->
@@ -534,7 +537,7 @@
           <ng-template pTemplate="body" let-patient let-columns>
             <tr [pSelectableRow]="patient">
               <td [ngClass]="'d-flex align-items-center'">
-                <span class="dot" [hidden]="patient.HasEncounter === 0 || this.blockEncDisForPat"></span>
+                <span class="dot" [hidden]="patient.HasEncounter === 0 || shouldBlockEncountersForPatientLevel()"></span>
                 <span
                   [ngClass]="patient.Name === '<Blocked>' ? 'private' : ''"
                   [tooltip]="patient.Name === '<Blocked>' ? 'Private' : ''"
@@ -599,12 +602,12 @@
       </div>
       <!-- Encounter list for selected patient -->
       <div class="patientEncounterList">
-        @if (!this.blockEncDisForPat) {
+        @if (!shouldBlockEncountersForPatientLevel()) {
         <div
           class="encounterCountOfPatient"
-          [hidden]="isRecentShown || !hasCurrentEncounters || this.blockEncDisForPat"
+          [hidden]="isRecentShown || !hasCurrentEncounters || shouldBlockEncountersForPatientLevel()"
         >
-          <p class="EncLabel" [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
+          <p class="EncLabel" [hidden]="!hasCurrentEncounters || shouldBlockEncountersForPatientLevel()">
             {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
             {{ selectedPatient?.Name.replace(',', ', ') }}
           </p>
@@ -622,7 +625,7 @@
         }
         <div class="encountertableList" [hidden]="isRecentShown">
           @if(!firstPatientEncounter) {
-          <p class="encountermsg happy-text" [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat">
+          <p class="encountermsg happy-text" [hidden]="!results.Patients || selectedPatient || shouldBlockEncountersForPatientLevel()">
             Select a Patient to View Encounter Data
           </p>
           }

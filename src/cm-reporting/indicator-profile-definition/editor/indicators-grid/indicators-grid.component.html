@@ -1,0 +1,170 @@
+<div class="ipd-grid">
+  <div class="ipd-grid__header d-flex align-items-center pb-1">
+    <span class="ipd-grid__title required">Indicators</span>
+    <div class="ms-auto d-flex ipd-grid__actions">
+      <!-- CF-021: Add is gated on the WHOLE array; the TS guard in onAdd() backs the binding. -->
+      <sympl-tertiary-button
+        size="sm"
+        type="button"
+        icon="si-tag"
+        text="Add label"
+        [disabled]="isInquiry || rows?.invalid"
+        (click)="onAdd('label')"
+      ></sympl-tertiary-button>
+      <sympl-secondary-button
+        size="sm"
+        type="button"
+        icon="si-plus"
+        text="Add indicator"
+        [disabled]="isInquiry || rows?.invalid"
+        (click)="onAdd('indicator')"
+      ></sympl-secondary-button>
+    </div>
+  </div>
+
+  @if (arrayError === 'noIndicators') {
+  <span class="text-invalid d-block pb-1">
+    A response is required in the indicator field. At least one indicator must be entered.
+  </span>
+  } @else if (arrayError === 'labelsOnly') {
+  <span class="text-invalid d-block pb-1">
+    Only labels have been entered in the profile. At least one indicator must be entered.
+  </span>
+  }
+
+  <p-table
+    [value]="rows?.controls"
+    styleClass="p-datatable-sm ipd-grid-table"
+    [reorderableColumns]="false"
+    (onRowReorder)="onRowReorder($event)"
+    scrollable="true"
+    scrollHeight="316px"
+    dataKey="IndicatorProfileDefinitionRow"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th class="ipd-grid__handle-col"></th>
+        <th class="required">Indicator</th>
+        <th class="ipd-grid__skip-col">No. of lines to skip</th>
+        <th class="ipd-grid__delete-col"></th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-row let-index="rowIndex">
+      <tr
+        [formGroup]="asGroup(row)"
+        [pReorderableRow]="!isInquiry ? index : ''"
+        class="ipd-grid__row"
+        [class.p-highlight]="index === selectedIndex"
+        [class.invalid-row]="row?.invalid && (submittedInvalid || blockedRowErrors)"
+      >
+        <td class="ipd-grid__handle-col">
+          @if (!isInquiry) {
+          <span pReorderableRowHandle class="ipd-grid__handle" aria-label="Drag to reorder">
+            <i pReorderableRowHandle class="si-grip-vertical si-sm"></i>
+          </span>
+          } @else {
+          <span class="ipd-grid__handle"><i class="si-grip-vertical si-sm"></i></span>
+          }
+        </td>
+
+        @if (isLabel(row)) {
+        <td class="ipd-grid__label-cell">
+          <div class="d-flex align-items-center gap-2">
+            <div class="ipd-grid__field ipd-grid__field--label form-icon-wrapper">
+              <cm-text
+                formControlName="LabelText"
+                [maxlength]="60"
+                [readonly]="isInquiry"
+                placeholder="New Label"
+                [cmclass]="showClearedError(row.get('LabelText')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              ></cm-text>
+              <i class="si-tag si-sm ipd-grid__field-icon" aria-hidden="true"></i>
+            </div>
+            <ng-container
+              *ngTemplateOutlet="displayPropsIcon; context: { $implicit: index }"
+            ></ng-container>
+          </div>
+          @if (row.get('LabelText')?.hasError('invalidCacheCharacters')) {
+          <span
+            class="text-invalid d-block pt-1"
+            >{{ ' Cannot contain ' + row.get('LabelText')?.errors?.['invalidCacheCharacters'] }}</span
+          >
+          } @else if (showClearedError(row.get('LabelText'))) {
+          <span class="text-invalid d-block pt-1">Required</span>
+          }
+        </td>
+        } @else {
+        <!-- Text field + search icon opening the indicator dictionary (same pattern as the RIP Worklists grid). -->
+        <td class="ipd-grid__indicator-cell">
+          <div class="d-flex align-items-center gap-2">
+            <div class="ipd-grid__field form-icon-wrapper">
+              <cm-dictionary
+                formControlName="Indicator"
+                [dictionary]="indicatorDictionary"
+                [filter]="indicatorFilter"
+                [functionCode]="functionCode"
+                [oidIgnoreList]="otherIndicatorOids(index)"
+                [readonly]="isInquiry"
+                [cmclass]="showClearedError(row.get('Indicator')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                lookuptitle="Indicators"
+                fieldLabelText="Indicator"
+                placeholder="Search indicators…"
+                container="body"
+              ></cm-dictionary>
+            </div>
+            <ng-container
+              *ngTemplateOutlet="displayPropsIcon; context: { $implicit: index }"
+            ></ng-container>
+          </div>
+          @if (showClearedError(row.get('Indicator'))) {
+          <span class="text-invalid d-block pt-1">Required</span>
+          }
+        </td>
+        }
+
+        <td class="ipd-grid__skip-col form-icon-wrapper">
+          <cm-text
+            formControlName="LinesToSkip"
+            [readonly]="isInquiry"
+            [maxlength]="2"
+            [cmclass]="showError(row.get('LinesToSkip')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if (showError(row.get('LinesToSkip'))) {
+          <span class="text-invalid pt-1">{{ errorText(row.get('LinesToSkip'), 'No. of lines to skip') }}</span>
+          }
+        </td>
+
+        <td class="ipd-grid__delete-col">
+          @if (!isInquiry) {
+
+          <sympl-icon
+            aria-label="Remove row"
+            name="si-x"
+            size="sm"
+            aria-hidden="true"
+            (click)="onRemove(index, $event)"
+          ></sympl-icon>
+          }
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="4" class="text-center">No indicators. Use Add indicator or Add label.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<ng-template #displayPropsIcon let-index>
+  <sympl-tertiary-button
+    type="button"
+    size="sm"
+    icon="si-palette"
+    text="Display properties"
+    class="text-nowrap ipd-grid__props-btn"
+    (click)="onRowClick(index)"
+  ></sympl-tertiary-button>
+</ng-template>

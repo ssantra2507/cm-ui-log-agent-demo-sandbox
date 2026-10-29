@@ -1,0 +1,80 @@
+<div class="permission-grid">
+  <div class="permission-grid__head">
+    @if (label) {
+      <div class="permission-grid__title">{{ label }}</div>
+    }
+    <!-- See access-grid.component.html: `sympl-search-box` has no `hideLabel`, so this must be aria-label. -->
+    <div class="permission-grid__search-wrapper">
+      <sympl-search-box
+        class="permission-grid__search"
+        [attr.aria-label]="searchPlaceholder || 'Search'"
+        [placeholder]="searchPlaceholder"
+        (symplvalue)="onSearch($event)"
+        [attr.data-testid]="testId ? testId + '-search' : null"
+      ></sympl-search-box>
+      <i class="si-search si-xs permission-grid__search-icon" aria-hidden="true"></i>
+    </div>
+  </div>
+
+  <!--
+    [virtualScroll] conditionally enabled via @Input() — for small datasets (< 50 items), virtual scroll is
+    unnecessary and blocks flex-fill layouts. itemSize=44 matches the real row height. When virtual scroll is on,
+    &__body needs a definite height (never `auto`). dataKey="OID" stops scroll flicker.
+  -->
+  <div class="permission-grid__body">
+    <p-table
+      [value]="rows()"
+      dataKey="OID"
+      [scrollable]="true"
+      scrollHeight="flex"
+      [virtualScroll]="useVirtualScroll"
+      [virtualScrollItemSize]="44"
+      styleClass="p-datatable-sm permission-grid__table"
+      [attr.data-testid]="testId ? testId + '-table' : null"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th>{{ itemLabel || label }}</th>
+          @for (column of columns; track column.key) {
+            <th class="permission-grid__check-col">
+              @if (column.hasAllFlag !== false) {
+                <sympl-check-box
+                  [label]="column.label"
+                  [value]="isAllChecked(column.key)"
+                  [disabled]="disabled"
+                  (symplvalue)="toggleAll(column.key, $event)"
+                  [attr.data-testid]="testId ? testId + '-all-' + column.key : null"
+                ></sympl-check-box>
+              } @else {
+                <span>{{ column.label }}</span>
+              }
+            </th>
+          }
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+        <tr [style.height.px]="44">
+          <td [title]="row.Name" class="text-truncate">{{ row.Name }}</td>
+          @for (column of columns; track column.key) {
+            <td class="permission-grid__check-col">
+              <sympl-check-box
+                [value]="isChecked(column.key, row.OID)"
+                [disabled]="disabled"
+                [attr.aria-label]="column.label + ' ' + row.Name"
+                (symplvalue)="toggleRow(column.key, row.OID, $event)"
+                [attr.data-testid]="testId ? testId + '-' + column.key + '-' + rowIndex : null"
+              ></sympl-check-box>
+            </td>
+          }
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td [attr.colspan]="columns.length + 1">No items to display.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

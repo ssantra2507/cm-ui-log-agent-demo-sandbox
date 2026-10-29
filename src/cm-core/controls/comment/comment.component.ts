@@ -176,7 +176,6 @@ export class CommentComponent
 
   @Input() showCounter: boolean = true;
   /** Optional per-instance character cap (e.g. 300); when unset the control keeps its default 32,500 / 240 limit. */
-  @Input() maxCharacters: number | null = null;
   @Input() documentList: boolean = false;
 
   /** Defines if select template option should be available */
@@ -270,6 +269,12 @@ export class CommentComponent
    */
   public get secure(): boolean {
     return this._secure;
+  }
+
+  /** maxCharacters - set maximum number of characters to maxlen */
+  @Input()
+  public set maxCharacters(value: number) {
+    this.maxlen = (value != null && value > 0) ? value : 32500;
   }
 
   /** Comment Rows */

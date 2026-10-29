@@ -67,6 +67,11 @@ export class RdeLoginComponent extends LoginComponent implements OnInit {
 
   /** on init */
   ngOnInit() {
+    this.checkSystemStatus();
+  }
+
+  /** RDE's login flow, run only once the namespace lock-out gate confirms Midas is available. */
+  protected onSystemAvailable(): void {
     this.loginAsSSOUser();
     this.clearscreen = true;
     this.authenticationService.timedOut = false;

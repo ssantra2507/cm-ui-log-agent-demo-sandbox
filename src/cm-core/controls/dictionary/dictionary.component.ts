@@ -62,6 +62,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   @Input() placeholder: string = '';
   @Input() IsDisabledTooltip: boolean = false;
   @Input() IsDocUtilityScreen: boolean = false;
+  /** Hides the dictionary search popup's Actions/Details column (user feedback — Rule & Indicator
+   * Processing's term grid already has its own "View details" button next to this control, so the
+   * popup's duplicate Details action is unwanted there; other callers keep the default). */
+  @Input() hideActionsColumn: boolean = false;
 
   private elementTODisaplay;
   /** autofocus attribute declaration */
@@ -374,6 +378,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
          * `DisplayValue` on the rows picked from the deep-search modal, so a term selected there would
          * fall back to `Name` even though the typeahead's own results (via `parseDictionary`) carry it. */
         preferDisplayValue: this.preferDisplayValue,
+        hideActionsColumn: this.hideActionsColumn,
         // Locally-sourced terms the caller wants merged into the server results — e.g. the Rules-tab
         // `Field name` picker's fields added on the Fields tab this session but not yet saved, which are
         // absent from the server-staged dictionary until a save re-stages it. The typeahead path already

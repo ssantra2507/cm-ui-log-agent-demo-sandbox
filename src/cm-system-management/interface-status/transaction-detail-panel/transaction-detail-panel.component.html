@@ -1,0 +1,197 @@
+<!--
+  Header padding, title sizing and the separator-not-border-bottom below match
+  `move-encounter-sidebar.component.html:1-18` / `crosstab-sidebar.component.html:1-18` exactly.
+-->
+<div class="interface-transaction-panel" [attr.data-testid]="testIds.detailPanel">
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <div>
+        <h3 class="sidebar-title mb-0">{{ title() }}</h3>
+        @if (subtitle()) {
+          <div class="sidebar-subtitle">{{ subtitle() }}</div>
+        }
+      </div>
+      <sympl-icon name="si-x" size="sm" (click)="close()" [attr.data-testid]="testIds.detailClose"></sympl-icon>
+    </div>
+  </div>
+
+  <div class="sidebar-body">
+    @if (loading) {
+      <div class="panel-placeholder">Loading transaction&hellip;</div>
+    } @else if (!detail) {
+      <!-- Legacy has no equivalent state: the window only ever opened for a transaction. -->
+      <div class="panel-placeholder">Select a transaction to view its data.</div>
+    } @else {
+      <!-- Status badge (prototype pattern) -->
+      <div class="panel-section">
+        <div class="status-badge">
+          <span class="status-dot status-dot--{{ statusColor() }}"></span>
+          <span class="status-text">{{ statusLabel() }}</span>
+        </div>
+      </div>
+
+      <!-- Patient/encounter fields in 2-column grid (prototype pattern) -->
+      <div class="panel-section">
+        <div class="detail-fields-grid">
+          <div class="detail-field-item">
+            <div class="detail-label">Patient Name</div>
+            <div class="detail-value">{{ detail.PatientName || '—' }}</div>
+          </div>
+          <div class="detail-field-item">
+            <div class="detail-label">Facility</div>
+            <div class="detail-value">{{ detail.FacilityName || '—' }}</div>
+          </div>
+          <div class="detail-field-item">
+            <div class="detail-label">Date Processed</div>
+            <div class="detail-value">{{ detail.DateProcessed || '—' }}</div>
+          </div>
+          <div class="detail-field-item">
+            <div class="detail-label">Time Processed</div>
+            <div class="detail-value">{{ detail.TimeProcessed || '—' }}</div>
+          </div>
+          <div class="detail-field-item">
+            <div class="detail-label">Encounter Type</div>
+            <div class="detail-value">{{ detail.EncounterType || '—' }}</div>
+          </div>
+          <div class="detail-field-item">
+            <div class="detail-label">Location</div>
+            <div class="detail-value">{{ detail.Location || '—' }}</div>
+          </div>
+          <div class="detail-field-item">
+            <div class="detail-label">Universal ID</div>
+            @if (isNumberSearchable(detail.UniversalID)) {
+              <button
+                type="button"
+                class="btn btn-link detail-link p-0"
+                [title]="'Click for a new search on ' + detail.UniversalID"
+                (click)="searchOnNumber(detail.UniversalID)"
+              >
+                {{ detail.UniversalID }}
+              </button>
+            } @else {
+              <div class="detail-value">{{ detail.UniversalID || '—' }}</div>
+            }
+          </div>
+          <div class="detail-field-item">
+            <div class="detail-label">Acct. Number</div>
+            @if (isNumberSearchable(detail.AccountNumber)) {
+              <button
+                type="button"
+                class="btn btn-link detail-link p-0"
+                [title]="'Click for a new search on ' + detail.AccountNumber"
+                (click)="searchOnNumber(detail.AccountNumber)"
+              >
+                {{ detail.AccountNumber }}
+              </button>
+            } @else {
+              <div class="detail-value">{{ detail.AccountNumber || '—' }}</div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Interface Activity Log (prototype pattern) -->
+      @if (detail.ProblemsExist || problemsText()) {
+        <div class="panel-section">
+          <div class="activity-log-box">
+            <div class="activity-log-text">{{ problemsText() }}</div>
+          </div>
+        </div>
+      }
+
+      <!-- Highlight positions (prototype pattern) -->
+      @if (showHighlightControls()) {
+        <div class="panel-section">
+          <div class="panel-section-title">Highlight positions</div>
+          <div class="highlight-controls-row">
+            <div class="highlight-field-wrapper">
+              <label class="highlight-label" for="interface-status-highlight-from">From:</label>
+              <input
+                id="interface-status-highlight-from"
+                type="text"
+                inputmode="numeric"
+                maxlength="5"
+                class="highlight-input"
+                placeholder="0"
+                [value]="highlightFrom()"
+                (input)="onHighlightFromInput($event)"
+                [attr.data-testid]="testIds.detailHighlightFrom"
+              />
+            </div>
+            <div class="highlight-field-wrapper">
+              <label class="highlight-label" for="interface-status-highlight-to">To:</label>
+              <input
+                id="interface-status-highlight-to"
+                type="text"
+                inputmode="numeric"
+                maxlength="5"
+                class="highlight-input"
+                placeholder="0"
+                [value]="highlightTo()"
+                (input)="onHighlightToInput($event)"
+                [attr.data-testid]="testIds.detailHighlightTo"
+              />
+            </div>
+            <span class="highlight-total">Total length: {{ messageText().length }}</span>
+          </div>
+        </div>
+      }
+
+      <!-- Transaction section (prototype pattern with toggle + Copy button) -->
+      <div class="panel-section">
+        <div class="transaction-header">
+          <div class="panel-section-title">Transaction</div>
+          <div class="transaction-controls">
+            <!-- Raw/Segmented toggle (prototype pattern - always visible) -->
+            <div class="view-mode-toggle" role="group" [attr.aria-label]="segmentedToggleLabel">
+              <button
+                type="button"
+                class="toggle-btn"
+                [class.active]="viewMode() === 'raw'"
+                (click)="setViewMode('raw')"
+                [attr.data-testid]="testIds.detailRawToggle"
+              >
+                Raw
+              </button>
+              <button
+                type="button"
+                class="toggle-btn"
+                [class.active]="viewMode() === 'segmented'"
+                [title]="segmentedToggleLabel"
+                (click)="setViewMode('segmented')"
+                [attr.data-testid]="testIds.detailSegmentedToggle"
+              >
+                Segmented
+              </button>
+            </div>
+            <!-- Copy button (prototype pattern) -->
+            <sympl-secondary-button
+              text="Copy"
+              (click)="copyTransaction()"
+            ></sympl-secondary-button>
+          </div>
+        </div>
+
+        <!--
+          A read-only <textarea>, not a <pre>: `setSelectionRange` is the literal equivalent of legacy's
+          `txtTransaction.Select(iStart, iLen)`, and `selectionStart`/`selectionEnd` the literal
+          equivalent of its display-range readout. See the component doc for why markup-based
+          highlighting would break the second of those.
+        -->
+        <textarea
+          #messageBox
+          class="transaction-box"
+          readonly
+          spellcheck="false"
+          wrap="soft"
+          rows="14"
+          [value]="messageText()"
+          (mouseup)="updateDisplayRange()"
+          (keyup)="updateDisplayRange()"
+          (select)="updateDisplayRange()"
+          [attr.data-testid]="testIds.detailMessage"
+        ></textarea>
+      </div>
+    }
+  </div>
+</div>

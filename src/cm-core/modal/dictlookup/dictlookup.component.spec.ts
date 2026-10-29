@@ -70,6 +70,7 @@ describe('DictLookupComponent', () => {
       'getDictionary',
       'getBatch',
       'updateFavoriteList',
+      'getFavoritesSearchFallbackTerm',
     ]);
     mockDictLookupRef = jasmine.createSpyObj('BsModalRef', ['hide']);
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
@@ -82,6 +83,9 @@ describe('DictLookupComponent', () => {
     mockDeviceService.isTablet.and.returnValue(false);
     mockDictionaryService.getDictionary.and.returnValue(of({ Title: '', ColumnHeaders: [], ColumnWidths: [], Results: { Dict: [] }, NumResults: 0 } as any));
     mockDictionaryService.getBatch.and.returnValue(of({ Title: '', ColumnHeaders: [], ColumnWidths: [], Results: { Dict: [] }, NumResults: 0 } as any));
+    // AB#1777995 (reopened). Defaults to "no fallback term" so every pre-existing test keeps
+    // exercising the plain, single-search path unless a test opts into the fallback explicitly.
+    mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue(null);
 
     await TestBed.configureTestingModule({
       declarations: [DictLookupComponent],
@@ -294,6 +298,207 @@ describe('DictLookupComponent', () => {
       tick();
 
       expect(component.rowData.length).toBe(1);
+    }));
+
+    // AB#1777995 (reopened). The fallback lookup is scoped to the Favorites/UserFunctions
+    // dictionary -- a non-Favorites search must never call it, even with Results present.
+    it('should not call getFavoritesSearchFallbackTerm for a non-Favorites dictionary', fakeAsync(() => {
+      const response = {
+        Title: 'Dict',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: { Dict: [{ OID: '1', Description: 'Item1', Code: 'C1' }] },
+        PageCount: 1,
+        NumResults: 1,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      mockDictionaryService.getDictionary.and.returnValue(of(response));
+      component.localDataSearch = false;
+      component.dictionary = DictionaryEnum.Parameters;
+      component.dictContains = 'encounter';
+
+      component.loadDictionaryData({});
+      tick();
+
+      expect(mockDictionaryService.getFavoritesSearchFallbackTerm).not.toHaveBeenCalled();
+      expect(mockDictionaryService.getDictionary).toHaveBeenCalledTimes(1);
+    }));
+
+    // AB#1777995 (reopened). When searching the Favorites/UserFunctions dictionary and no
+    // fallback term matches, behavior is identical to the pre-fix single-query path.
+    it('should not issue a second query when dictionary is Favorites but no fallback term matches', fakeAsync(() => {
+      const response = {
+        Title: 'Dict',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: { Dict: [{ OID: '1', Description: 'Item1', Code: 'C1' }] },
+        PageCount: 1,
+        NumResults: 1,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      mockDictionaryService.getDictionary.and.returnValue(of(response));
+      component.localDataSearch = false;
+      component.dictionary = DictionaryEnum.Favorites;
+      component.dictContains = 'nomatch';
+
+      component.loadDictionaryData({});
+      tick();
+
+      expect(mockDictionaryService.getFavoritesSearchFallbackTerm).toHaveBeenCalledWith('nomatch');
+      expect(mockDictionaryService.getDictionary).toHaveBeenCalledTimes(1);
+      expect(component.rowData.length).toBe(1);
+    }));
+
+    // AB#1777995 (reopened). The actual bug fix: when a fallback term is found, a second query is
+    // issued and the two result sets are merged, deduped by Code -- this is what lets "Encounter"
+    // surface "Change Encounter Facility" (legacy caption "Change Facility") in the generic
+    // contains-search modal, not just the Favorites inline typeahead.
+    it('should issue a fallback query and merge results when dictionary is Favorites and a fallback term matches', fakeAsync(() => {
+      const primaryResponse = {
+        Title: 'Dict',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: { Dict: [{ OID: '1', Description: 'Primary Item', Code: 'P1' }] },
+        PageCount: 1,
+        NumResults: 1,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      const fallbackResponse = {
+        Title: 'Dict',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: { Dict: [{ OID: '2', Description: 'Change Encounter Facility', Code: 'CFAC' }] },
+        PageCount: 1,
+        NumResults: 1,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      // callFake (not returnValues) so a call beyond the two expected never falls through to
+      // undefined -- keeps this test robust against any extra loadDictionaryData re-entry.
+      let callCount = 0;
+      mockDictionaryService.getDictionary.and.callFake(() => {
+        callCount++;
+        return of(callCount === 1 ? primaryResponse : fallbackResponse);
+      });
+      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Change Facility');
+      component.localDataSearch = false;
+      component.dictionary = DictionaryEnum.Favorites;
+      component.dictContains = 'encounter';
+
+      component.loadDictionaryData({ Input: '[encounter' } as any);
+      tick();
+
+      expect(mockDictionaryService.getDictionary).toHaveBeenCalledTimes(2);
+      const fallbackCallArgs = mockDictionaryService.getDictionary.calls.mostRecent().args;
+      expect((fallbackCallArgs[1] as any).Input).toBe('[Change Facility');
+      expect(component.rowData.length).toBe(2);
+      expect(component.rowData.some((r: any) => r.Code === 'P1')).toBeTrue();
+      expect(component.rowData.some((r: any) => r.Code === 'CFAC')).toBeTrue();
+    }));
+
+    // AB#1777995 (reopened). A plain (non-bracket) Input is preserved as a plain legacy term too --
+    // the bracket substitution only re-applies the `[` contains-prefix when the original had one.
+    it('should build a plain (non-bracket) fallback Input when the original Input has no bracket prefix', fakeAsync(() => {
+      const primaryResponse = {
+        Title: 'Dict',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: { Dict: [{ OID: '1', Description: 'Primary Item', Code: 'P1' }] },
+        PageCount: 1,
+        NumResults: 1,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      mockDictionaryService.getDictionary.and.returnValue(of(primaryResponse));
+      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Change Facility');
+      component.localDataSearch = false;
+      component.dictionary = DictionaryEnum.Favorites;
+      component.dictContains = 'encounter';
+
+      component.loadDictionaryData({ Input: 'encounter' } as any);
+      tick();
+
+      const fallbackCallArgs = mockDictionaryService.getDictionary.calls.mostRecent().args;
+      expect((fallbackCallArgs[1] as any).Input).toBe('Change Facility');
+    }));
+
+    // AB#1777995 (reopened). The merge dedupes by Code, so a function returned by both the
+    // primary and fallback searches is not duplicated in the final rowData.
+    it('should dedupe merged results by Code when primary and fallback overlap', fakeAsync(() => {
+      const sharedRow = { OID: '1', Description: 'Change Encounter Facility', Code: 'CFAC' };
+      const primaryResponse = {
+        Title: 'Dict',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: { Dict: [sharedRow] },
+        PageCount: 1,
+        NumResults: 1,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      const fallbackResponse = {
+        Title: 'Dict',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: { Dict: [sharedRow] },
+        PageCount: 1,
+        NumResults: 1,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      let callCount = 0;
+      mockDictionaryService.getDictionary.and.callFake(() => {
+        callCount++;
+        return of(callCount === 1 ? primaryResponse : fallbackResponse);
+      });
+      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Change Facility');
+      component.localDataSearch = false;
+      component.dictionary = DictionaryEnum.Favorites;
+      component.dictContains = 'encounter';
+
+      component.loadDictionaryData({ Input: '[encounter' } as any);
+      tick();
+
+      expect(component.rowData.length).toBe(1);
+    }));
+
+    // AB#1777995 (reopened). When the fallback query itself returns no Results, the final rowData
+    // is just the primary results -- no crash on a null/undefined fallback Results.
+    it('should keep only primary results when the fallback query returns no Results', fakeAsync(() => {
+      const primaryResponse = {
+        Title: 'Dict',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: { Dict: [{ OID: '1', Description: 'Primary Item', Code: 'P1' }] },
+        PageCount: 1,
+        NumResults: 1,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      const fallbackResponse = {
+        Title: 'Dict',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: null,
+      };
+      let callCount = 0;
+      mockDictionaryService.getDictionary.and.callFake(() => {
+        callCount++;
+        return of(callCount === 1 ? primaryResponse : fallbackResponse);
+      });
+      mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue('Change Facility');
+      component.localDataSearch = false;
+      component.dictionary = DictionaryEnum.Favorites;
+      component.dictContains = 'encounter';
+
+      component.loadDictionaryData({ Input: '[encounter' } as any);
+      tick();
+
+      expect(component.rowData.length).toBe(1);
+      expect(component.rowData[0].Code).toBe('P1');
     }));
   });
 

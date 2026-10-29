@@ -1,0 +1,59 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/*
+ * Continues the shell's flex chain (D-21): cards fixed, grid taking the rest and scrolling internally.
+ * `height: 100%` resolves because `display-jobs.component.scss` extends the same chain into the Alloy
+ * `.sympl-tab--selected` wrapper this component is projected into (that wrapper is otherwise a plain
+ * `display: block` box with no height of its own).
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.jobs-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+
+  &__grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/*
+ * Apply the base scrollable grid layout (flex/height chain for scrollHeight="flex").
+ * No virtual scroll, so we use scrollableGrid instead of virtualScrollGrid.
+ */
+.jobs-tab__grid {
+  @include scrollableGrid('display-jobs-jobs-grid');
+}
+
+/*
+ * CF-022: the template marks these td's "text-ellipsis" to prevent long values from wrapping.
+ */
+.jobs-tab__grid ::ng-deep .display-jobs-jobs-grid td.text-ellipsis {
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * D-22, read-only half. There is no selectable row here, so the default pointer cursor is kept
+ * deliberately — a pointer cursor on a row that cannot be clicked promises an interaction this tab does
+ * not have. Row hover tint and the divider border-bottom are shared with users-tab — see
+ * display-jobs.component.scss.
+ */

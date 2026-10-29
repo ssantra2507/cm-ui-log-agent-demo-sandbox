@@ -1,0 +1,179 @@
+<!--
+  System Manager -> Monitor Processor Status (legacy SystemManager/ProcessorStatusMonitor.vb, MPS).
+
+  A read-only, auto-refreshing dashboard. This template owns the title bar, the horizontal top button
+  bar (D-9), the tabset and each tab's read-only grid. There is no Save/Cancel footer — the page closes
+  via the open-items pill "X" only (D-11).
+-->
+<!-- AB#1766938: Spinner for Disks tab (high latency due to IRIS OS call for free space) -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="processor-status-monitor-page position-relative">
+  <div class="d-flex flex-column pt-4 processor-status-monitor-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 padding-content">
+      <div class="container-fluid form-top-bar">
+        <div class="main-title-container">
+          <div class="title title-container">
+            <h1 class="page-title mt-0">{{ title }}</h1>
+          </div>
+          <!--
+            Horizontal top link bar (D-9), right-justified in line with the title, matching the
+            UX prototype. "Midas Interface" launches Interface Status in a new pill. "Message Queue"
+            (18.38) is now functional — gated on ERR function access and hidden when the user lacks that permission.
+            No Close button (D-11).
+
+            Refresh is NOT here — it lives inside each tab's own toolbar (right of the Refresh Interval
+            selector on Processors; same top-right spot on Disks/Databases), so it always sits next to
+            the control it actually affects rather than as a page-level action separate from the tabs.
+          -->
+          <div class="button-group d-flex align-items-center">
+            <sympl-tertiary-button
+              icon="si-activity"
+              text="Midas Interface"
+              (click)="onLaunchInterfaceStatus()"
+              [attr.data-testid]="'psm-midas-interface-btn'"
+            ></sympl-tertiary-button>
+            @if (canOpenMessageQueue) {
+              <sympl-tertiary-button
+                icon="si-message-square"
+                text="Message Queue"
+                aria-label="Open Message Queue"
+                (click)="onOpenMessageQueue()"
+                [attr.data-testid]="'psm-msg-queue-btn'"
+              ></sympl-tertiary-button>
+            }
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              aria-label="Open Help Document"
+              (click)="onHelp()"
+              [attr.data-testid]="'psm-help-btn'"
+            ></sympl-tertiary-button>
+          </div>
+        </div>
+      </div>
+
+      <div class="container-fluid no-padding alloybody form-background">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+          <div class="tabs-container">
+            <sympl-tabs
+              #psmTabsRef
+              has-separator="true"
+              has-extended-separator="false"
+              (selectedTabWithInfo)="onTabSelect($event.detail.name)"
+            >
+              <!-- Tab 1 — Processors -->
+              <sympl-tab name="Processors" [selected]="activeTab === 'Processors'">
+                <!--
+                  Refresh Interval selector — Processors tab only (D-4), matching legacy's cboRefresh
+                  living inside tpProcessors. It governs only this tab's poll cadence, so it is scoped
+                  here rather than in the page-level header. sympl-dropdown emits the selected key on
+                  (symplvalue). Narrowed to fit its short values (0s–60s).
+
+                  No `label` prop on sympl-dropdown: that renders via its own internal `sympl-label`,
+                  which is bold and stacks ABOVE the control (sympl-label.css: `.sympl-label__text {
+                  font-weight: 700 }`, host `display: block`) — there is no prop to reposition or
+                  unbold it. A plain `<label>` to its LEFT instead, unbolded, gives full control over
+                  both; `aria-label` on the dropdown keeps the accessible name (the component reads its
+                  own inherited `aria-label` attribute whenever `label` is unset).
+
+                  Refresh (D-10) sits to the right of the dropdown, same row — the button that reloads
+                  whichever tab is active, positioned here (not page-level) so it is always adjacent to
+                  the control that governs THIS tab's own auto-refresh cadence.
+                -->
+                <!-- Toolbar + grid wrapped in one node — sympl-tab needs a single projected child (AB#1766705). -->
+                <div class="psm-tab-wrapper">
+                  <div class="d-flex justify-content-end align-items-center gap-2 mb-2 psm-tab-toolbar">
+                    <!--
+                      No `for`: sympl-dropdown generates its own internal input id (private, not exposed
+                      as a settable `id`/`name`-derived id), so a `for` here would point at nothing. The
+                      dropdown's own `aria-label` below carries the accessible name instead — this label
+                      is the visual pairing only.
+                    -->
+                    <label for="psmRefreshInterval" class="psm-refresh-interval-label">Refresh Interval</label>
+                    <cm-staticdropdown
+                      Id="psmRefreshInterval"
+                      className="refresh-interval-select"
+                      labelName=""
+                      [optionList]="refreshIntervalOptions"
+                      [value]="refreshIntervalSeconds"
+                      (dropdownValueChanged)="onRefreshIntervalChange($event)"
+                      [attr.data-testid]="'psm-refresh-interval'"
+                      [attr.aria-label]="'Refresh Interval'"
+                    ></cm-staticdropdown>
+                    <sympl-primary-button
+                      text="Refresh"
+                      aria-label="Refresh"
+                      (click)="onRefresh()"
+                      [attr.data-testid]="'psm-processors-refresh-btn'"
+                    ></sympl-primary-button>
+                  </div>
+                  <cm-processor-status-processors
+                    #processorsTab
+                    [processors]="processors"
+                  ></cm-processor-status-processors>
+                </div>
+              </sympl-tab>
+
+              <!-- Tab 2 — Disks -->
+              <sympl-tab name="Disks" [selected]="activeTab === 'Disks'">
+                <!-- Same single-wrapper requirement as Processors above. -->
+                <div class="psm-tab-wrapper">
+                  <div class="d-flex justify-content-end align-items-center gap-2 mb-2 psm-tab-toolbar">
+                    <sympl-primary-button
+                      text="Refresh"
+                      aria-label="Refresh"
+                      (click)="onRefresh()"
+                      [attr.data-testid]="'psm-disks-refresh-btn'"
+                    ></sympl-primary-button>
+                  </div>
+                  <cm-processor-status-disks #disksTab [disks]="disks"></cm-processor-status-disks>
+                </div>
+              </sympl-tab>
+
+              <!-- Tab 3 — Databases -->
+              <sympl-tab name="Databases" [selected]="activeTab === 'Databases'">
+                <!-- Same single-wrapper requirement as Processors above. -->
+                <div class="psm-tab-wrapper">
+                  <div class="d-flex justify-content-end align-items-center gap-2 mb-2 psm-tab-toolbar">
+                    <sympl-primary-button
+                      text="Refresh"
+                      aria-label="Refresh"
+                      (click)="onRefresh()"
+                      [attr.data-testid]="'psm-databases-refresh-btn'"
+                    ></sympl-primary-button>
+                  </div>
+                  <cm-processor-status-databases
+                    #databasesTab
+                    [databases]="databases"
+                    (sortChanged)="onDatabasesSortChanged($event)"
+                  ></cm-processor-status-databases>
+                </div>
+              </sympl-tab>
+            </sympl-tabs>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- bottom bar (page actions) -->
+  <div class="container-fluid bottom-buttons global-actions py-2">
+    <div class="padding-content">
+      <div class="row">
+        <div class="col">
+          <div class="lower-btn-row d-flex justify-content-end align-items-center gap-2">
+            <sympl-tertiary-button
+              type="button"
+              text="Close"
+              class="text-nowrap"
+              aria-label="Close Monitor Processor Status"
+              (click)="cancelForm()"
+              [attr.data-testid]="'psm-close-btn'"
+            ></sympl-tertiary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

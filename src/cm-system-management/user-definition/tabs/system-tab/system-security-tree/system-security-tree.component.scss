@@ -1,0 +1,219 @@
+// No PrimeNG theme is loaded app-wide — this project skins PrimeNG's structural CSS itself — so the
+// tri-state checkbox has no border or fill out of the box and the indeterminate state would be
+// invisible. The rules below are the same ones the Comments Security Maintenance tree already uses
+// (src/cm-system-management/system-security/tabs/secure-comments/secure-comments.component.scss), kept
+// consistent on purpose: the two security trees in the product must not look different.
+//
+// Two-column layout when sub-level security is enabled (System tab only).
+// When disabled (Worklist tabs), the sublevel-column is empty and takes no space.
+:host {
+  display: flex;
+  flex-direction: row;
+  gap: 1rem;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tree-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 50%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.sublevel-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 50%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.sublevel-panel {
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
+  border-radius: 0.25rem;
+  padding: 1rem;
+  background-color: var(--alloy-alias-color-background-light, #fff);
+  width: 100%;
+  box-sizing: border-box;
+
+  .sublevel-title {
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .sublevel-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+
+  .sublevel-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    input[type='radio'] {
+      width: 1rem;
+      height: 1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    label {
+      cursor: pointer;
+      font-size: 0.875rem;
+      user-select: none;
+    }
+  }
+}
+
+::ng-deep p-tree {
+  // `&`, not a nested `.p-tree { ... }` — PrimeNG puts `styleClass` ("security-tree") and its own
+  // `p-tree` class on the SAME root element, so a descendant selector here never matched anything.
+  //
+  // No border/padding here on purpose: the tab's own body is the visual box (system-tab.component.scss)
+  // — a second bordered box around just the tree, with its own separately-sized scrollbar, was the
+  // "scroll within a scroll" nesting the tab is meant to avoid. `flex: 1 1 auto; min-height: 0` fills
+  // whatever height the tab's flex chain hands this component, instead of a fixed `max-height`, so the
+  // ONE scrollbar that appears is sized to the tab's real available space, not an arbitrary constant.
+  &.security-tree {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  /*
+   * PrimeNG's own bundled CSS (tree.mjs) only gives `.p-tree-toggler` `display:inline-flex` — it never
+   * resets the fact that this is a bare `<button>`, so the browser's native button padding/border
+   * inflate its clickable hit-box well past the visible chevron glyph. That oversized, invisible hit
+   * area ate into the small gap before the checkbox, so a click aimed at the checkbox (e.g. on "Care
+   * Management") could land on the toggler button instead and just expand/collapse the row rather than
+   * checking it. Resetting it to a tight, icon-sized box removes that dead zone.
+   */
+  .p-tree-toggler {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  /*
+   * PrimeNG always renders the toggler `<button>` for every row, leaf or not, and normally hides a
+   * leaf's copy with its own `.p-treenode-leaf > .p-treenode-content .p-tree-toggler { visibility:
+   * hidden }` (tree.css). `all: unset` above resets `visibility` back to its initial `visible`, which
+   * undid that — so a leaf (e.g. "Authorization Entry" the security, nested under the identically-named
+   * "Authorization Entry" category) showed a live, clickable chevron with nothing to expand. That
+   * button still sits in the same row as the checkbox, so a click aimed at the checkbox could land on
+   * it instead and do nothing — the "leaf shows an expander and checking it doesn't work" symptom.
+   * `pointer-events: none` on top of `visibility: hidden` is redundant defence: a hidden element already
+   * doesn't receive clicks, but this makes that explicit rather than relying on `all: unset` never
+   * resetting it back again.
+   */
+  .p-treenode-leaf > .p-treenode-content .p-tree-toggler {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .p-checkbox-box {
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1px solid var(--alloy-alias-color-border-default, #627388);
+    border-radius: 0.2rem;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+    margin-left: 0.4rem;
+
+    &.p-highlight,
+    &.p-indeterminate {
+      background-color: var(--alloy-alias-color-background-secondary-strong, #1a846b);
+      border-color: var(--alloy-alias-color-border-secondary-strong, #1a846b);
+    }
+
+    .p-checkbox-icon {
+      color: #fff;
+      font-size: 0.75rem;
+    }
+  }
+
+  // PrimeNG's tree.css leaves these unsized, so a row shrink-wraps to its label and the hover
+  // highlight stops short of the panel's right edge.
+  .p-tree-container,
+  .p-treenode,
+  .p-treenode-children {
+    width: 100%;
+  }
+
+  // Disable pointer events on the entire row content area to prevent clicking on whitespace
+  // from selecting/deselecting checkboxes. Only the specific interactive elements should respond.
+  .p-treenode-content {
+    width: 100%;
+    pointer-events: none;
+  }
+
+  // Re-enable pointer events only on the interactive elements within the row
+  .p-tree-toggler,
+  .p-checkbox,
+  .node-label-wrapper {
+    pointer-events: auto;
+  }
+
+  // `.p-tree-container` is a `<ul>` — the browser's own UA stylesheet gives every `<ul>` a
+  // `padding-inline-start` (list-item indent) regardless of PrimeNG's structural CSS, which is exactly
+  // the extra left offset that survived zeroing the root row's own `.p-treenode`/`.p-treenode-content`
+  // padding above: this offset sits on the ANCESTOR list, not the row itself, so no amount of resetting
+  // the row could ever remove it.
+  .p-tree-container {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  // PrimeNG's own `level * indentation` padding-left is set via [ngStyle] (an inline style), so it
+  // starts the root row indented rather than at 0 and outranks a plain class rule here — hence
+  // `!important`. That leaves top-level nodes (e.g. "Care Management") sitting further right than the
+  // checkboxes/search box above them. Forcing only the root row's content to 0 fixes that misalignment
+  // without touching nested rows, whose own padding-left is each computed independently from their level.
+  > .p-tree-container > .p-treenode > .p-treenode-content {
+    padding-left: 0 !important;
+  }
+
+  // Beyond the inline padding-left above, PrimeNG's bundled CSS also gives `.p-treenode` ITSELF a
+  // left/right padding (`tree.css`'s `.p-treenode { padding: 0 .143em }`), which still pushed the root
+  // row's toggler/checkbox in from the search box's left edge even with the content's own padding
+  // zeroed. Reset at every level, not just the root, since a nested row's indentation should come
+  // entirely from `.p-treenode-content`'s inline padding-left, not from this extra box padding stacking
+  // on top of it.
+  .p-treenode {
+    padding: 0;
+  }
+
+  /*
+   * Custom label wrapper for selection (focus) - clicking the label selects the node WITHOUT checking it.
+   * The stopPropagation in the click handler prevents the checkbox from also toggling.
+   * Double-clicking toggles expand/collapse (same as clicking the chevron).
+   */
+  .node-label-wrapper {
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    display: inline-block;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: var(--alloy-alias-color-background-subtle, #f5f5f5);
+    }
+
+    // Focused state - subtle background to indicate which node is selected
+    &.node-label-focused {
+      background-color: var(--alloy-alias-color-background-secondary-subtle, #e6f4f1);
+      font-weight: 500;
+    }
+  }
+}

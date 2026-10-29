@@ -1,0 +1,39 @@
+<div class="mapping-tree">
+  @for (grp of groups; track grp.index) {
+    <div class="tree-group">
+      <div class="group-row" (click)="onGroupClick(grp)">
+        <button
+          type="button"
+          class="expand-button"
+          (click)="onExpandClick($event, grp.index)"
+          [attr.aria-label]="isExpanded(grp.index) ? 'Collapse' : 'Expand'"
+          [attr.data-testid]="testIds.expandToggleBtn + '-' + $index">
+          <sympl-icon [name]="isExpanded(grp.index) ? 'si-chevron-down' : 'si-chevron-right'"></sympl-icon>
+        </button>
+        <sympl-icon [name]="isExpanded(grp.index) ? 'si-folder-open' : 'si-folder'" class="node-icon"></sympl-icon>
+        <span class="group-name" [innerHTML]="highlightMatch(grp.name)"></span>
+        <span class="group-badge">{{ grp.mappedCount }}/{{ grp.totalCount }} mapped</span>
+      </div>
+
+      @if (isExpanded(grp.index)) {
+        @for (t of grp.terms; track t.term) {
+          <div
+            class="term-row"
+            [class.selected]="isTermSelected(t.term)"
+            (click)="onTermClick(grp, t)">
+            <sympl-icon name="si-file" class="node-icon"></sympl-icon>
+            <span class="term-name" [innerHTML]="highlightMatch(t.name)"></span>
+            @if (t.linkCount > 0) {
+              <span class="term-badge">
+                <sympl-icon name="si-link" class="link-icon"></sympl-icon>
+                {{ t.linkCount }} {{ t.linkCount === 1 ? 'link' : 'links' }}
+              </span>
+            }
+          </div>
+        }
+      }
+    </div>
+  } @empty {
+    <div class="tree-empty-message">No results found.</div>
+  }
+</div>

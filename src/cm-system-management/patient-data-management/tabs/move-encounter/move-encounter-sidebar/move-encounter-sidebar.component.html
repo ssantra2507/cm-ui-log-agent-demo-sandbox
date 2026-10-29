@@ -1,0 +1,182 @@
+<!--
+  Header padding, title sizing and the separator-not-border-bottom below all match
+  `crosstab-sidebar.component.html:1-18`/`.scss:25-58`'s `.sidebar-header` exactly.
+-->
+<div class="move-encounter-sidebar" [attr.data-testid]="testIds.panel">
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <h3 class="sidebar-title mb-0">{{ panelTitle }}</h3>
+      <sympl-icon
+        name="si-x"
+        size="sm"
+        (click)="closed.emit()"
+        [attr.data-testid]="testIds.panel + '-close-btn'"
+      ></sympl-icon>
+    </div>
+  </div>
+  <sympl-separator type="horizontal"></sympl-separator>
+
+  <div class="sidebar-body">
+    @if (lockBanner) {
+    <!--
+        D-4: contention is announced twice — a one-button modal fires once, from the parent's
+        `selectEncounter`, the moment this row turns out to be locked; this banner stays up for as
+        long as the panel is open, mirroring System Security's "the modal is once; the bar is always"
+        (18.21 §3.5).
+      -->
+    <div class="warning-banner mb-3" [attr.data-testid]="testIds.lockBanner">
+      <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
+      <p class="warning-banner-text">{{ lockBanner }}</p>
+    </div>
+    }
+
+    <!--
+      D-6 (revised): one condensed banner replaces the two separate legacy/irreversibility warnings —
+      confirmed against the design screenshot's exact wording. See move-encounter.constants.ts.
+
+      Hand-built instead of `sympl-message-bar`: that component renders `header` and `message` as two
+      separate flex children of `.sympl-message-bar__body__content` (`sympl-message-bar.cjs.entry.js`)
+      — never as one running paragraph. There is no `stacked` `@Prop` at all (checked
+      `components.d.ts`), so the `stacked="true"` this replaced was a no-op attribute; the real
+      layout switch is the component's own resize-driven `checkOverflow()`, which either keeps both
+      as a single-line row (truncating with `white-space:nowrap`) or promotes them to a `.multiline`
+      *stacked* column — header alone on its own line, message starting a new block below it. Neither
+      mode reproduces the screenshot's single paragraph, where "This action cannot be undone." is an
+      inline bold lead-in that the rest of the sentence wraps directly against. `message` also only
+      ever renders as a plain-text JSX child, so passing it a `<strong>`-laced string would show the
+      literal tag text, not bold markup.
+    -->
+    <div class="warning-banner mb-3" [attr.data-testid]="testIds.warningBanner">
+      <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
+      <p class="warning-banner-text">
+        <strong>{{ warningMessageHeader }}</strong
+        >&nbsp;{{ warningMessage }}
+      </p>
+    </div>
+
+    <div class="panel-section panel-section--encounter" [attr.data-testid]="testIds.sourceSummary">
+      <div class="panel-section-title">Encounter</div>
+      @if (sourceSummary) {
+      <div class="summary-date">{{ sourceSummary.date }}</div>
+      <div
+        class="summary-line"
+        [tooltip]="sourceSummary.typeAndFacility"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+      >
+        {{ sourceSummary.typeAndFacility }}
+      </div>
+      <!--
+          A diagnosis the privacy profile hides has no text left to render, so the line is kept on the
+          `diagnosisBlocked` flag instead of on the text — otherwise it would fail this `@if` and the lock
+          would vanish, reading as "this encounter has no diagnosis". The glyph and tooltip are the shared
+          `.private` treatment (cm-core/styles/privacy.scss) the encounters grid's Diagnosis cell uses.
+        -->
+      @if (sourceSummary.diagnosis || sourceSummary.diagnosisBlocked) {
+      <div
+        class="summary-line"
+        [ngClass]="sourceSummary.diagnosisBlocked ? 'private' : ''"
+        [tooltip]="sourceSummary.diagnosisBlocked ? blockedTooltip : ''"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+      >
+        {{ sourceSummary.diagnosis }}
+      </div>
+      } }
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title">Destination patient</div>
+      @if (destinationPatientOID > 0) {
+      <div class="destination-card" [attr.data-testid]="testIds.destinationCard">
+        <div class="destination-card-row">
+          <div class="destination-card-cell">
+            <div>
+              <div class="destination-card-label">Moving to</div>
+              <div class="destination-card-value fw-bold">{{ destinationPatientLabel || 'Selected patient' }}</div>
+            </div>
+          </div>
+          <sympl-separator type="vertical"></sympl-separator>
+          <div class="destination-card-cell">
+            <div>
+              <div class="destination-card-label">DOB</div>
+              <div class="destination-card-value">{{ destinationPatientDOB || '—' }}</div>
+            </div>
+          </div>
+          <sympl-separator type="vertical"></sympl-separator>
+          <!--
+              AB#1763182 (reopened): this cell's MRN/ID value has no natural upper bound on length (a
+              site's MRN format is whatever it is), and a flex item's default min-width is its content's
+              own width — without `--mrn`'s `min-width: 0` / `max-width` below, a long value pushed this
+              card past the sidebar's own edge (see the ticket's screenshot). Ellipsized here; the
+              tooltip carries the untruncated value.
+            -->
+          <div class="destination-card-cell destination-card-cell--mrn">
+            <div>
+              <div class="destination-card-label">MRN / ID</div>
+              <div
+                class="destination-card-value"
+                [tooltip]="destinationPatientMRN || ''"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+              >
+                {{ destinationPatientMRN || '—' }}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="destination-card-clear"
+            aria-label="Clear destination patient"
+            [disabled]="isPanelInquiry"
+            (click)="clearDestination.emit()"
+            [attr.data-testid]="testIds.clearDestinationBtn"
+          >
+            &#10005;
+          </button>
+        </div>
+      </div>
+      } @else {
+      <sympl-secondary-button
+        type="button"
+        size="sm"
+        icon="si-search"
+        text="Select destination patient"
+        [disabled]="isPanelInquiry"
+        (click)="selectDestination.emit()"
+        [attr.data-testid]="testIds.selectDestinationBtn"
+      ></sympl-secondary-button>
+      }
+    </div>
+  </div>
+
+  <!--
+    The panel's own action bar. Move Encounter lives here, next to the destination patient it acts on,
+    and is the only button in it — page exit (Cancel in edit mode, Close in inquiry mode) stays in the
+    shell's page-level `cm-form-footer`, which is the one thing that runs the dirty-check flow.
+
+    Right-aligned and pinned to the bottom of the panel by `.sidebar-footer`/`.footer-buttons` (the
+    `.sidebar-body` above it takes the slack and scrolls), on the same right edge as the panel content
+    above it — the warning banner, the encounter summary and the destination card.
+
+    Deliberately NOT gated on the parent's `canMove()`: clicking with a prerequisite missing (no
+    encounter selected, no destination, same patient) falls through to the parent's `moveEncounter()`,
+    which raises the specific legacy-worded message for whichever check failed — disabling the button up
+    front would hide that messaging. `isPanelInquiry` is the one thing that does disable it, honouring
+    the lock-contention modal's own promise that "Every action in this panel is disabled except Cancel".
+  -->
+  <div class="sidebar-footer">
+    <div class="footer-buttons">
+      <sympl-primary-button
+        type="button"
+        text="Move encounter"
+        [disabled]="isPanelInquiry"
+        (click)="move.emit()"
+        [attr.data-testid]="testIds.moveBtn"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</div>
