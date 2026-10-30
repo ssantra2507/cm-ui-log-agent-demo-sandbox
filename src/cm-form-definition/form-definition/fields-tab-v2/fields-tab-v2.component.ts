@@ -446,6 +446,16 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** Raised after DB rows are pushed into `fieldsTab` (modal Select or the D-19 pre-load). */
   readonly databaseRowsAdded = output<{ preloaded: boolean }>();
 
+  /** Raised by the Employee Health RDE empty state's "Add Database fields"; the shell opens its lookup. */
+  readonly databaseFieldsRequested = output<void>();
+
+  /**
+   * Whether the shell's RDE Type (`focusDefnType`) is valid, gating the empty state's "Add Database fields"
+   * exactly as the header button is gated. Bound by the shell, which owns the control: an input change
+   * re-renders this OnPush tab, where a Type change on the shell's form alone would not.
+   */
+  readonly rdeTypeChosen = input(false);
+
   /** A D-19 pre-load asked for while the IndexedDB read was still in flight; run when it settles. */
   private pendingPreloadWorkId: number | null = null;
 
@@ -636,6 +646,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
     public get isRdeForm(): boolean {
     return this.fieldTabService?.isRDEForm(this.functionCode);
+  }
+
+  /** Employee Health RDE (`RDEEHE`): its empty state offers Add formatting / Add Database fields. */
+  public get isEmployeeHealthRde(): boolean {
+    return this.rdeFilemanNo === RDEFormTypeWithMandatory.RDEEHE;
   }
 
   /**
