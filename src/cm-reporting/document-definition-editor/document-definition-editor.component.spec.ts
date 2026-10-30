@@ -45,9 +45,21 @@ import { FORMULA_DELETE_FAILED_MESSAGE, FORMULA_LOCKED_MESSAGE } from '../report
 import { AccessLogAction } from 'projects/cm-midas-api/model/accessLogAction';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 
-/** Stub for ScheduleReportComponent to avoid its deep service chain. */
-@Component({ selector: 'cm-app-schedule-report', template: '', standalone: true })
-class ScheduleReportStubComponent {}
+/** Stub for ScheduleReportComponent to avoid its deep service chain.
+ *  Selector must match the real component's selector ('schedule-report') so that
+ *  viewChild<ScheduleReportComponent>('scheduleReport') resolves to this instance. */
+@Component({ selector: 'schedule-report', template: '', standalone: true })
+class ScheduleReportStubComponent {
+  public isSchedulePanelValid(): boolean { return true; }
+  public markScheduleTouched(): void {}
+  public onScheduleGraph(): void {}
+  private readonly _scheduledSubject = new Subject<void>();
+  public readonly scheduled = {
+    subscribe: (cb: () => void) => this._scheduledSubject.subscribe(cb),
+  };
+  /** Fires the scheduled output — call from tests to simulate a successful schedule save. */
+  public fireScheduled(): void { this._scheduledSubject.next(); }
+}
 
 /**
  * Scope: name gate, right rail, data sources, readOnly guards, computeds, insert-field flow and save gating.
@@ -1498,6 +1510,97 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       expect(save).not.toHaveBeenCalled();
       component.onFooterSave(true);
       expect(save).toHaveBeenCalledWith(true);
+    });
+
+    describe('schedule panel integration (AB#1789014)', () => {
+      const setupScheduleOpen = () => {
+        confirmDoc();
+        bridge.ready.set(true);
+        addSqlDetailField();
+        component.activePanel.set('schedule');
+        fixture.detectChanges();
+      };
+
+      const scheduleStub = (): ScheduleReportStubComponent =>
+        component['scheduleReportRef']() as unknown as ScheduleReportStubComponent;
+
+      it('schedule panel closed: afterSuccessfulSave called normally, no schedule dialog', async () => {
+        confirmDoc();
+        bridge.ready.set(true);
+        addSqlDetailField();
+        // activePanel() is null by default
+        await component.saveForm(false);
+        expect(afterSave).toHaveBeenCalledTimes(1);
+      });
+
+      it('schedule panel open: shows schedule dialog, afterSuccessfulSave is NOT called', async () => {
+        setupScheduleOpen();
+        const ref = answer('Cancel');
+        await component.saveForm(false);
+        ref.onHidden.next();
+        expect(lastMessage()).toBe('Document definition saved. Do you want to proceed further to schedule the report?');
+        expect(afterSave).not.toHaveBeenCalled();
+      });
+
+      it('dialog Cancel: closes panel, stays on screen (regular Save)', async () => {
+        setupScheduleOpen();
+        const closePanelSpy = spyOn(component, 'closePanel');
+        const routerSpy = (component['router'] as jasmine.SpyObj<Router>).navigate;
+        const ref = answer('Cancel');
+        await component.saveForm(false);
+        ref.onHidden.next();
+        expect(closePanelSpy).toHaveBeenCalled();
+        expect(routerSpy).not.toHaveBeenCalled();
+      });
+
+      it('dialog Cancel + Save & Close: closes panel AND navigates away', async () => {
+        setupScheduleOpen();
+        const closePanelSpy = spyOn(component, 'closePanel');
+        const routerSpy = (component['router'] as jasmine.SpyObj<Router>).navigate;
+        const ref = answer('Cancel');
+        await component.saveForm(true); // saveAndClose
+        ref.onHidden.next();
+        expect(closePanelSpy).toHaveBeenCalled();
+        expect(routerSpy).toHaveBeenCalled();
+      });
+
+      it('dialog Schedule Report with invalid schedule: errors surfaced, onScheduleGraph NOT called', async () => {
+        setupScheduleOpen();
+        const stub = scheduleStub();
+        const markSpy = spyOn(stub, 'markScheduleTouched');
+        spyOn(stub, 'isSchedulePanelValid').and.returnValue(false);
+        const scheduleSpy = spyOn(stub, 'onScheduleGraph');
+        const ref = answer('ScheduleReport');
+        await component.saveForm(false);
+        ref.onHidden.next();
+        expect(markSpy).toHaveBeenCalled();
+        expect(scheduleSpy).not.toHaveBeenCalled();
+      });
+
+      it('dialog Schedule Report with valid schedule: onScheduleGraph called', async () => {
+        setupScheduleOpen();
+        const stub = scheduleStub();
+        spyOn(stub, 'isSchedulePanelValid').and.returnValue(true);
+        const scheduleSpy = spyOn(stub, 'onScheduleGraph');
+        const ref = answer('ScheduleReport');
+        await component.saveForm(false);
+        ref.onHidden.next();
+        expect(scheduleSpy).toHaveBeenCalled();
+      });
+
+      it('Save & Close + valid schedule: navigates only after scheduled event fires', async () => {
+        setupScheduleOpen();
+        const stub = scheduleStub();
+        spyOn(stub, 'isSchedulePanelValid').and.returnValue(true);
+        spyOn(stub, 'onScheduleGraph');
+        const routerSpy = (component['router'] as jasmine.SpyObj<Router>).navigate;
+        const ref = answer('ScheduleReport');
+        await component.saveForm(true); // saveAndClose
+        ref.onHidden.next();
+        expect(routerSpy).not.toHaveBeenCalled(); // not yet — waiting for schedule success
+        stub.fireScheduled(); // simulate successful schedule save
+        expect(routerSpy).toHaveBeenCalled();
+      });
     });
   });
 });
