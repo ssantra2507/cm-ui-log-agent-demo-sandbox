@@ -37,7 +37,7 @@
             </div>
             } @case ('Single/Multi-Select') {
             <div>
-              <cm-app-response-select-multiple [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppResponseSelectMultiple + '-' + $index"></cm-app-response-select-multiple>
+              <cm-app-response-select-multiple [definitionGridData]="defGridRowData" [isMrs]="isMrs" [attr.data-testid]="testIds.cmAppResponseSelectMultiple + '-' + $index"></cm-app-response-select-multiple>
             </div>
             } @case ('HTML') {
             <div>

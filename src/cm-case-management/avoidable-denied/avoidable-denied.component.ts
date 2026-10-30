@@ -267,6 +267,7 @@ export class AvoidableDeniedComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     // eslint-disable-next-line @typescript-eslint/require-await
     setTimeout(() => {
       this.setActiveTab();

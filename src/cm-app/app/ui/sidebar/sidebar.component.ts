@@ -2250,13 +2250,19 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    */
   public registerSidebarCommentTemplate(): void {
     this.subSink.sink = this.sidebarCommentStatus.getCommentTemplateSidebarStatus().subscribe((status: boolean) => {
-      // The drawer force-opens the sidebar container, so collapse it again on every close path —
-      // otherwise the Favorites section shows through underneath. Guarded on the drawer having
-      // been open, so the initial `false` does not close a sidebar the user opened themselves.
-      if (!status && this.showCommentTemplate) {
-        this.authenticationService?.setSideBarState(false, false);
-      }
+      // layout.component manages the sidebar state (open/closed) based on whether the user is
+      // switching to favorites or just closing the panel. Don't close the sidebar here - let the
+      // layout component handle that decision.
       this.showCommentTemplate = status;
+      // AB#1783920: Reset popout state when sidebar closes to ensure drawer opens in sidebar mode next time
+      // Must remove both the CSS class and reset the flag
+      if (status === false) {
+        const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+        if (popOutElem) {
+          this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+        }
+        this.sidebarState = false;
+      }
       this.toggleSidebarVisibility(status);
     });
   }

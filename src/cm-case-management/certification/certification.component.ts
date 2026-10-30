@@ -314,6 +314,7 @@ export class CertificationComponent
 
   // eslint-disable-next-line @typescript-eslint/require-await
   ngAfterViewInit() {
+    this.checkPendingCancel();
     this.loadLastSelectedPayer();
     setTimeout(() => {
       this.setActiveTab();

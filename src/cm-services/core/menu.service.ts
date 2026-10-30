@@ -314,9 +314,11 @@ export class MenuService {
     // dispatchers (this service and the Favorites rail). When the *listing* pill is open we switch to
     // it; when only editor pills are open we let the ClickAction open the listing fresh.
     // Deliberately not extended to RDE*: those still open modals and are out of scope.
+    // `MRS` (Medical Records Definition, engg-task 11.12) shares the FD listing-pill shape (`MRS|`).
     if (
       selectedMenuItem?.FunctionCode === MidasFunctions.FD ||
-      selectedMenuItem?.FunctionCode === MidasFunctions.ESD
+      selectedMenuItem?.FunctionCode === MidasFunctions.ESD ||
+      selectedMenuItem?.FunctionCode === MidasFunctions.MRS
     ) {
       // false = "handled here, don't run the ClickAction"; true = "open the listing".
       return !this.activateDefinitionListingPill(selectedMenuItem.FunctionCode);
@@ -545,5 +547,23 @@ export class MenuService {
       this.encounterService
     );
     nv.navigate(functionCode, 0, 0, 0, '', null, null, null, 0);
+  }
+
+  /** Navigate to a route specified in ActionArgs
+   * @param cmFunction is the Care Management Functions object containing the route in ActionArgs[0]
+   * @param event is the click event (optional)
+   */
+  public routerLink(cmFunction: CMFunction, event?): void {
+    if (event) {
+      if (event.originalEvent) {
+        event.originalEvent.preventDefault();
+      } else {
+        event.preventDefault();
+      }
+    }
+
+    if (cmFunction?.ActionArgs && cmFunction.ActionArgs.length > 0) {
+      this.router.navigateByUrl(cmFunction.ActionArgs[0]);
+    }
   }
 }

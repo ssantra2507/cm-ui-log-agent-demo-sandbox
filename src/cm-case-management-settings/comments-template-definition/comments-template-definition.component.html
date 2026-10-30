@@ -16,33 +16,54 @@
       <div class="page-container">
         <!-- Toolbar -->
       <div class="ctd-toolbar">
-        <div class="ctd-search">
-          <sympl-search-box
-            autofocus="false"
-            disabled="false"
-            max-results="null"
-            pre-filter=""
-            placeholder="Search templates..."
-            [value]="search()"
-            (symplvalue)="onSearchChange($event?.detail)"
-          ></sympl-search-box>
+        <div class="ctd-search-filters">
+          <div class="ctd-search">
+            <sympl-search-box
+              autofocus="false"
+              disabled="false"
+              max-results="null"
+              pre-filter=""
+              placeholder="Search templates..."
+              [value]="search()"
+              (symplvalue)="onSearchChange($event?.detail)"
+            ></sympl-search-box>
+          </div>
+          <!-- Status filter chips -->
+          <div class="ctd-status-filters">
+            @for (filter of ['All', 'Active', 'Deactivated']; track filter) {
+              <button
+                type="button"
+                class="ctd-filter-chip"
+                [class.ctd-filter-chip-active]="statusFilter() === filter"
+                (click)="onStatusFilterChange(filter)"
+                [attr.aria-pressed]="statusFilter() === filter"
+              >
+                {{ filter }}
+              </button>
+            }
+          </div>
         </div>
         <sympl-primary-button
           type="button"
           icon="si-plus"
           text="Add Template"
           class="text-nowrap"
+          [disabled]="panelOpen()"
           (click)="openNewPanel()"
         ></sympl-primary-button>
       </div>
 
       <!-- Grid -->
-      <div class="grid-table">
+      <div class="grid-table-wrapper">
+        <div class="grid-table">
         <table class="w-100 border-view">
           <colgroup>
             <col />
             <col class="ctd-col-code" />
-            <col />
+            @if (config.multiSelectConfig?.type !== 'none') {
+              <col />
+            }
+            <col class="ctd-col-status" />
             <col class="ctd-col-actions" />
           </colgroup>
           <thead>
@@ -68,15 +89,18 @@
                 }
               </th>
               <th class="ctd-header-cell">Code</th>
-              <th class="ctd-header-cell">Areas where available</th>
+              @if (config.multiSelectConfig?.type !== 'none') {
+                <th class="ctd-header-cell">{{ config.multiSelectConfig?.gridColumnHeader || config.multiSelectConfig?.label || 'Areas where available' }}</th>
+              }
+              <th class="ctd-header-cell">Status</th>
               <th class="ctd-header-cell">Actions</th>
             </tr>
           </thead>
           <tbody>
             @if (totalCount() === 0) {
               <tr class="grid-row-border">
-                <td colspan="4" class="ctd-empty-cell">
-                  {{ search() ? 'No templates match your search.' : 'No templates have been created yet.' }}
+                <td [attr.colspan]="config.multiSelectConfig?.type !== 'none' ? 5 : 4" class="ctd-empty-cell">
+                  {{ search() || statusFilter() !== 'All' ? 'No templates match your filters.' : 'No templates have been created yet.' }}
                 </td>
               </tr>
             }
@@ -84,36 +108,58 @@
               <tr
                 class="grid-row-border align-middle ctd-row"
                 [class.ctd-row-selected]="panelOpen() && editingOID() === row.OID"
+                [class.ctd-row-deactivated]="row.Deactivated"
                 id="TemplateGrid{{ row.OID }}"
                 (click)="openEditPanel(row)"
               >
                 <td class="ctd-cell">{{ displayName(row) }}</td>
                 <td class="ctd-cell ctd-cell-code">{{ row.Code }}</td>
-                <td class="ctd-cell">
-                  @if (row.Functions.length === 0) {
-                    <span class="ctd-muted">&mdash;</span>
-                  } @else {
-                    <div class="ctd-pills">
-                      @for (area of visibleAreas(row); track area.OID) {
-                        <span class="ctd-pill">{{ area.Name }}</span>
-                      }
-                      @if (overflowAreas(row).length) {
-                        <div class="ctd-overflow">
-                          <button type="button" class="ctd-overflow-button" (click)="toggleOverflow(row, $event)">
-                            +{{ overflowAreas(row).length }} more
-                            <sympl-icon name="si-chevron-down" size="sm"></sympl-icon>
-                          </button>
-                          @if (overflowOID() === row.OID) {
-                            <div class="ctd-overflow-callout">
-                              @for (area of overflowAreas(row); track area.OID) {
-                                <div class="ctd-overflow-item">{{ area.Name }}</div>
-                              }
-                            </div>
-                          }
-                        </div>
-                      }
-                    </div>
-                  }
+                @if (config.multiSelectConfig?.type !== 'none') {
+                  <td class="ctd-cell">
+                    @if (row.Detail?.AllServices) {
+                      <div class="ctd-pills">
+                        <span class="ctd-pill">All</span>
+                      </div>
+                    } @else if (row.Functions.length === 0) {
+                      <span class="ctd-muted">&mdash;</span>
+                    } @else {
+                      <div class="ctd-pills">
+                        @for (area of visibleAreas(row); track area.OID) {
+                          <span class="ctd-pill">{{ area.Name }}</span>
+                        }
+                        @if (overflowAreas(row).length) {
+                          <div class="ctd-overflow">
+                            <button type="button" class="ctd-overflow-button" (click)="toggleOverflow(row, $event)">
+                              +{{ overflowAreas(row).length }} more
+                              <sympl-icon name="si-chevron-down" size="sm"></sympl-icon>
+                            </button>
+                            @if (overflowOID() === row.OID) {
+                              <div class="ctd-overflow-callout">
+                                @for (area of overflowAreas(row); track area.OID) {
+                                  <div class="ctd-overflow-item">{{ area.Name }}</div>
+                                }
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                  </td>
+                }
+                <td class="ctd-cell" (click)="$event.stopPropagation()">
+                  <button
+                    type="button"
+                    class="ctd-status-toggle"
+                    [class.ctd-status-toggle-active]="!row.Deactivated"
+                    [attr.aria-pressed]="!row.Deactivated"
+                    [attr.aria-label]="(row.Deactivated ? 'Inactive' : 'Active') + ' - Click to ' + (row.Deactivated ? 'activate' : 'deactivate')"
+                    (click)="toggleStatus(row, $event)"
+                  >
+                    <span class="ctd-toggle-track">
+                      <span class="ctd-toggle-thumb"></span>
+                    </span>
+                    <span class="ctd-toggle-label">{{ row.Deactivated ? 'Inactive' : 'Active' }}</span>
+                  </button>
                 </td>
                 <td class="ctd-cell">
                   <div class="ctd-actions">
@@ -125,21 +171,13 @@
                       <sympl-icon name="si-edit-2" size="sm"></sympl-icon>
                       Edit
                     </button>
-                    <button
-                      type="button"
-                      class="ctd-action ctd-action-activation"
-                      (click)="confirmActivationChange(row, $event)"
-                      [disabled]="isRowLocked(row)"
-                    >
-                      <sympl-icon [name]="row.Deactivated ? 'si-refresh-cw' : 'si-slash'" size="sm"></sympl-icon>
-                      {{ activationLabel(row) }}
-                    </button>
                   </div>
                 </td>
               </tr>
             }
           </tbody>
         </table>
+        </div>
 
         @if (totalCount() > pageSize) {
           <sympl-paginator

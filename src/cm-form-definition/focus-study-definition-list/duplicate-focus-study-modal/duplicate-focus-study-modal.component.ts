@@ -69,6 +69,15 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   public sourceType = '';
   /** RDE listing: RDE title and RDE duplicate-name wording (as `study-details-modal`'s RDE mode). */
   public isRDE = false;
+  /**
+   * Medical Records Definition (engg-task 11.12) passes its own title, hides the `Type` + info lines and the
+   * option checkboxes, and names its own duplicate wording. All absent for FD/RDE, which behave as before.
+   */
+  public titleOverride = '';
+  public showType = true;
+  public showOptions = true;
+  /** Overrides the FD/RDE duplicate-name suffix after `<NAME> `. */
+  public duplicateNameMessage = '';
   public authentication = false;
   public displayDeactivatedItems = false;
   public preview = false;
@@ -83,6 +92,9 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   public isIOSDevice = isIOSDevice;
 
   public get title(): string {
+    if (this.titleOverride) {
+      return this.titleOverride;
+    }
     return this.isRDE ? 'Duplicate RDE' : 'Duplicate Focus Study';
   }
 
@@ -271,7 +283,8 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
         this.isDuplicateName = !!response?.IsDuplicate;
         this.duplicateMessage = this.isDuplicateName
           ? `${candidate} ${
-              this.isRDE ? constantRDE.DuplicateMessage.trim() : constantFocusDefinition.duplicateFocusDefinitionEntryMsg
+              this.duplicateNameMessage ||
+              (this.isRDE ? constantRDE.DuplicateMessage.trim() : constantFocusDefinition.duplicateFocusDefinitionEntryMsg)
             }`
           : '';
         this.replayQueuedConfirm();

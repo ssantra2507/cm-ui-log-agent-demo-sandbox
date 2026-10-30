@@ -921,6 +921,46 @@ export class CMFunctionsTree {
       return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
+  // Medical Records Definition (engg-task 11.12) — the fourth definition type on the Focus Study shell.
+  // Same shape as `RdeDefinition` above (listing on its own literal segment, editor on `entry/…`).
+  public static MedicalRecordsDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.MRS,
+    // No `IDView`: legacy has no Medical Records Definition inquiry code (`XMIDIC.gof`); read-only rides
+    // the record lock only, through `Navigation.openReadOnly` (as FD / ESD / RDE*).
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/formdefinition',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 0,
+    // The same `^MIDPFC` record lock every Form Designer module takes — and the legacy `MRS` screen too.
+    GlobalReference: ['MIDPFC'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 = the listing pill, keyed by the function code alone (mega menu + Favorites resolve one pill).
+      if (!formOID) {
+        return functionCode + '|';
+      }
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 → the listing route `/formdefinition/mrs/MRS`.
+      if (!formOID) {
+        return [baseRoute + '/mrs', functionCode];
+      }
+      return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
   public static RdeDefinitionRisk: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEDR,
     // No `IDView`: Remote Data Entry Definition has no inquiry access (task 11.11 Q3). Read-only rides the
@@ -2038,40 +2078,6 @@ export class CMFunctionsTree {
     },
   };
 
-  /**
-   * Worklist / Rule Definition (14.4, `STDW`) — legacy `SmarTrackWorklists/WorklistRuleDefn.vb`
-   * (`GetFormInstance.vb:556-559`). Moved from Function > Worklists to System Management > System Management
-   * Utilities (divergence D-46).
-   *
-   * No `IDView` (no inquiry code). The rule lock is taken **server-side** by `SmarTrackDefnGet` on
-   * `^MIDIC(136)` when a rule is opened — never by the pre-navigation `lockCheck`, which has no rule OID to
-   * check at launch (the rule is picked inside the page). `MidFMNumber: 136` is the SmarTrackRules
-   * dictionary; `GlobalReference: ['MIDIC']` names the lock's global.
-   *
-   * `FeatureLevel.System` pins the pre-navigation check's `lockCheckID` to the constant `1` — but because
-   * `GlobalReference` here is the real legacy global `SmarTrackDefnGet` locks on, that is NOT harmless the
-   * way it is for a fictitious reference like `ProcessorStatusMonitor`'s `['MPS']`: whenever any session
-   * genuinely has SmarTrackRules OID 1 open, the constant-1 check would find it locked and, with no
-   * `IDView` to offer as read-only, strand the launch behind "Available in desktop application only".
-   * `navigation.ts`'s `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` therefore carries an `STDW` entry with
-   * `skipPreNavigationLockCheck: true` — this page answers contention itself, from its own GET's
-   * `LockMessage`, same as `PatientDataManagement` (CF-024).
-   *
-   * `GetPillKey` returns the function code: one editor pill (`IndicatorProfile` precedent).
-   */
-  public static WorklistRuleDefinition: CMModuleFunction = {
-    IDEdit: MidasFunctions.STDW,
-    FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/worklist-rule-definition/',
-    MidFMNumber: 136,
-    GlobalReference: ['MIDIC'],
-    GetPillKey: (functionCode: MidasFunctions) => {
-      return functionCode;
-    },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
-      return [baseRoute, functionCode];
-    },
-  };
 
   /**
    * System Manager -> Monitor Processor Status (legacy SystemManager/ProcessorStatusMonitor.vb,
@@ -2126,6 +2132,44 @@ export class CMFunctionsTree {
     DefaultRoute: 'reporting/datavision-smartreport/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.DVR],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Modify Patient Tracking List (`STTL`, legacy `SmarTrackWorklists/PatTrackMod.vb`) — the SmarTrack
+   * utility that maintains the patient membership of a Patient Tracking rule.
+   *
+   * No `IDView`: `PatTrackMod.vb` has no inquiry sibling and no inquiry code exists for `STTL`
+   * (`MainMDI/GetFormInstance.vb` has a single `Case "STTL"`; `Permissions.cs` has no pair), so
+   * `getViewFromEdit('STTL')` must keep returning `''`. Read-only here is NOT a second function code
+   * — it is lock contention on the selected rule, surfaced from the form-load payload.
+   *
+   * `FeatureLevel.System` + `MidFMNumber: 1` pin `Navigation.renavigate`'s `lockCheckID` to the
+   * constant 1, i.e. the pre-navigation lock check always passes. That is CORRECT here, not
+   * tolerated: the record identity (the rule) does not exist until the user picks one in-form, so
+   * there is nothing for a pre-navigation check to check. The real lock is `MIDIC(136,<ruleOID>)`,
+   * allocated by `ModifyPatTrackGet` and delivered as `LockID`/`LockMessage` — which the component
+   * must announce itself (CF-024 mechanism 3).
+   *
+   * `GetPillKey` returns the bare function code, like every other System-level shell, so a pill
+   * restore and a Favorite/mega-menu relaunch resolve to the SAME single pill. That is load-bearing
+   * here, not conventional: the server-side `^TPO` staging scratch is keyed by SessionID alone, so a
+   * second concurrent instance in one session would overwrite the first's staged edits.
+   *
+   * Two-argument `GetRouteParams` deliberately: this form has no patient, encounter or episode, so
+   * there is no OID slot to get wrong.
+   */
+  public static ModifyPatientTrackingList: CMModuleFunction = {
+    IDEdit: MidasFunctions.STTL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/modify-patient-tracking/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STTL],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -2898,6 +2942,13 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      // Medical Records Definition (engg-task 11.12): opens the listing pill, as Focus Definition does.
+      // Legacy menu text verbatim (`GUIMENU.gof`), not the window caption "Medical Records Quality Definition".
+      DisplayName: 'Medical Records Definition',
+      FunctionCode: MidasFunctions.MRS,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       DisplayName: 'Review Criteria Assignment',
       FunctionCode: MidasFunctions.CSA,
       ClickAction: 'openDefaultRouteFunction',
@@ -2937,6 +2988,18 @@ export class CareManagementFunctions {
       DisplayName: 'Comments Template Definition',
       FunctionCode: MidasFunctions.URET,
       ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'QM Review Templates',
+      FunctionCode: MidasFunctions.QART,
+      ClickAction: 'routerLink',
+      ActionArgs: ['/case-management-settings/qm-review-templates'],
+    },
+    {
+      DisplayName: 'Blood Review Templates',
+      FunctionCode: MidasFunctions.BBRT,
+      ClickAction: 'routerLink',
+      ActionArgs: ['/case-management-settings/blood-review-templates'],
     },
     {
       DisplayName: 'Data Scans',
@@ -3016,6 +3079,21 @@ export class CareManagementFunctions {
     {
       DisplayName: 'File Structure Explorer',
       FunctionCode: MidasFunctions.FSE,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // ONE entry. Required for three separate things, each failing SILENTLY without it:
+    //   * isFunctionSupported('STTL') (via cmFunctions.isInList) must be true or routeToPage refuses
+    //     to navigate
+    //   * getFavoriteListDataForItem returns null via firstOrDefault, and the Favorite is DROPPED
+    //   * the mega-menu leaf below resolves its DisplayName from here
+    // 'openDefaultRouteFunction' has an explicit case in sidebar.component.ts clickEventHandler, so a
+    // Favorite launches instead of falling through to the default arm's "... is not a valid
+    // function." toast (CF-023).
+    // No AlternateFunctionCodes and no second entry: STTL is the screen's only code, so there is no
+    // Entry/Inquiry pair to register.
+    {
+      DisplayName: 'Modify Patient Tracking List',
+      FunctionCode: MidasFunctions.STTL,
       ClickAction: 'openDefaultRouteFunction',
     },
     // Indicator Profile Definition (DINP). Entry only — there is no Inquiry code. `openDefaultRouteFunction`,
@@ -3239,13 +3317,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.STPW,
       ClickAction: 'openDefaultRouteFunction',
       AlternateFunctionCodes: [MidasFunctions.STP],
-    },
-    // Worklist / Rule Definition (14.4, STDW) — single code, same three reasons as above. Registered with
-    // the Rule & Indicator Processing rows so both System Management Utilities leaves resolve here.
-    {
-      DisplayName: 'Worklist / Rule Definition',
-      FunctionCode: MidasFunctions.STDW,
-      ClickAction: 'openDefaultRouteFunction',
     },
     {
       DisplayName: 'Message Board',
@@ -3741,6 +3812,16 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.RDEP,
           },
+          {
+            FunctionCode: MidasFunctions.QART,
+          },
+          {
+            FunctionCode: MidasFunctions.BBRT,
+          },
+          {
+            // engg-task 11.12 (U2): after RDE Parameters.
+            FunctionCode: MidasFunctions.MRS,
+          },
         ],
       },
       {
@@ -3963,22 +4044,24 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.MPS,
           },
           /*
-           * Rule & Indicator Processing (14.5) and Worklist / Rule Definition (14.4), after Monitor Processor
-           * Status, in the prototype's order (`SystemManagementMenu.tsx`, capture S-1). `FunctionCode` is
-           * STPW (not STP) so a user holding both codes — the common case — lands this leaf's default open
-           * on Worklist Rules → Worklists, not Indicator Summaries (per user feedback; `MenuService.
-           * openDefaultRouteFunction` always tries the primary `FunctionCode` first and only falls back to
-           * an alternate when the user lacks it). The leaf carries the STP alternate itself:
-           * `MenuService.traverseCMFunctionForAccess` tests a leaf on its own codes before falling back to
-           * `AlternateFunctionCodes` for visibility, so without it an STP-only user would lose the leaf. The
-           * group node needs no alternate — it is kept while any SubMenu survives.
+           * Rule & Indicator Processing (14.5), after Monitor Processor Status, in the prototype's order
+           * (`SystemManagementMenu.tsx`, capture S-1). `FunctionCode` is STPW (not STP) so a user holding
+           * both codes — the common case — lands this leaf's default open on Worklist Rules → Worklists,
+           * not Indicator Summaries (per user feedback; `MenuService.openDefaultRouteFunction` always tries
+           * the primary `FunctionCode` first and only falls back to an alternate when the user lacks it).
+           * The leaf carries the STP alternate itself: `MenuService.traverseCMFunctionForAccess` tests a
+           * leaf on its own codes before falling back to `AlternateFunctionCodes` for visibility, so
+           * without it an STP-only user would lose the leaf. The group node needs no alternate — it is kept
+           * while any SubMenu survives.
            */
           {
             FunctionCode: MidasFunctions.STPW,
             AlternateFunctionCodes: [MidasFunctions.STP],
           },
+          // Modify Patient Tracking List, relocated from the 'Function' mega menu's Worklist group
+          // (which had STTL as its only child and is removed with this move).
           {
-            FunctionCode: MidasFunctions.STDW,
+            FunctionCode: MidasFunctions.STTL,
           },
         ],
       },
@@ -4474,6 +4557,9 @@ SRU: 0
 SSIFIL: 0
 STDF: 0
 STDR: 0
+STDW: 0
+STP: 0
+STPW: 0
 STTL: 0
 STW: 0
 SUMP: 0

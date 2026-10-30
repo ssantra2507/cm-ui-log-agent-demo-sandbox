@@ -78,6 +78,20 @@ describe('DuplicateFocusStudyModalComponent', () => {
       expect(component.title).toBe('Duplicate RDE');
     });
 
+    // Medical Records Definition (MRS, task 11.12): custom title wording.
+    it('uses titleOverride when supplied, superseding both Focus and RDE titles', () => {
+      component.titleOverride = 'Duplicate Medical Records Definition';
+      expect(component.title).toBe('Duplicate Medical Records Definition');
+      // titleOverride wins even when isRDE is true.
+      component.isRDE = true;
+      expect(component.title).toBe('Duplicate Medical Records Definition');
+    });
+
+    it('returns the Focus title when titleOverride is an empty string', () => {
+      component.titleOverride = '';
+      expect(component.title).toBe('Duplicate Focus Study');
+    });
+
     it('name trims and uppercases the raw control value', () => {
       component.nameControl.setValue('  copy of alpha  ');
       expect(component.name).toBe('COPY OF ALPHA');
@@ -501,6 +515,24 @@ describe('DuplicateFocusStudyModalComponent', () => {
       component.onNameBlur();
       settle(true);
       expect(component.duplicateMessage).toBe(`ALPHA ${constantRDE.DuplicateMessage.trim()}`);
+    });
+
+    // Medical Records Definition (MRS, task 11.12): custom duplicate-name wording.
+    it('uses duplicateNameMessage when supplied, overriding Focus wording', () => {
+      component.duplicateNameMessage = 'already exists. Please enter a different name.';
+      component.nameControl.setValue('ALPHA');
+      component.onNameBlur();
+      settle(true);
+      expect(component.duplicateMessage).toBe('ALPHA already exists. Please enter a different name.');
+    });
+
+    it('uses duplicateNameMessage when supplied, overriding RDE wording', () => {
+      component.isRDE = true;
+      component.duplicateNameMessage = 'already exists. Please enter a different name.';
+      component.nameControl.setValue('ALPHA');
+      component.onNameBlur();
+      settle(true);
+      expect(component.duplicateMessage).toBe('ALPHA already exists. Please enter a different name.');
     });
 
     it('clears the duplicate message when the response says not-a-duplicate', () => {

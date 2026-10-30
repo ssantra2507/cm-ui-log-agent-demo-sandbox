@@ -753,13 +753,6 @@ export enum DictionaryEnum {
    *  block below for the same reason as the entries above: `DictionaryEnum[name]` must resolve. The lookup's
    *  `LookupID` defaults to the session server-side (`CoreController.DictionaryLookup`), as legacy keys it. */
   IndicatorProfileDefnCrosstabs = 'IndicatorProfileDefnCrosstabs',
-  // Worklist / Rule Definition (14.4, STDW) session dictionaries behind Monitor = Indicator / Elapsed Time
-  // (WorklistRuleDefn.vb L2543, L2560, L622). Already in the generated `Dictionary` union; promoted for the
-  // same reason as the entries above (`DictionaryEnum[name]` must resolve). Session-scoped: populated by
-  // `POST api/WorklistRuleDefinition/sessionprep`, which the editor calls on open.
-  IndicatorToMonitor = 'IndicatorToMonitor',
-  MonitorElapsedTimeMods = 'MonitorElapsedTimeMods',
-  MonitorElapsedTimeVars = 'MonitorElapsedTimeVars',
   // Rule & Indicator Processing (14.4/14.5) term-grid dictionaries (IndicatorProc.vb L3978-4090,
   // L4178-4212) — session-scoped (need `lookupSet()`/`AllWLProcLUSet` first), already in the generated
   // `Dictionary` union, promoted for the same reason as the entries above (`DictionaryEnum[name]` must
@@ -770,6 +763,11 @@ export enum DictionaryEnum {
   PatientTrackingRules = 'PatientTrackingRules',
   HCMAssignMethByRulesFacilities = 'HCMAssignMethByRulesFacilities',
   CDIAssignMethByRulesFacilities = 'CDIAssignMethByRulesFacilities',
+
+  // LDAP network user lookup (Dictionary enum -921, $$$DictionaryLDAPList from mmInclude.inc).
+  // Requires pre-population via UserDefinitionController.GetLookup(NetworkUsers) which populates
+  // ^TPO("SESSION",SessionID,"LDAPList",...) — the mmDictLU.MAC:462 handler reads that cache.
+  LDAPList1 = 'LDAPList1',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*

@@ -185,6 +185,15 @@ export interface CommentTemplateSidebarDetails {
   code: string;
   functions: DictTerm[];
   prompts: CommentTemplatePromptRow[];
+  /** Whether to show the multi-select section (Functions/Services) */
+  showMultiSelect?: boolean;
+  /** Label for the multi-select section (e.g., "Areas where available", "Services") - also used to derive which dictionary to open */
+  multiSelectLabel?: string;
+  /** Whether "All Services" is checked (QM templates only) */
+  allServices?: boolean;
+  /** AB#1789377: A Save was already attempted against this data and failed validation, so the
+   * drawer's inline messages should show immediately on (re)build rather than waiting for touch/blur. */
+  showValidationErrors?: boolean;
 }
 
 /** Edited template values flowing back from the drawer to the Comments Template Definition screen. */
@@ -193,6 +202,7 @@ export interface CommentTemplateSaveRequest {
   code: string;
   functions: DictTerm[];
   prompts: CommentTemplatePromptRow[];
+  allServices?: boolean;
 }
 
 /** Details pushed into the right-side "Details for [patient]" drawer for the Reschedule Reviews tab. */
@@ -403,6 +413,17 @@ export class SidebarCommentsService {
    */
   requestCommentTemplateCode(): void {
     this.#commentTemplateCodeRequest.next();
+  }
+
+  readonly #commentTemplateCloseRequest = new Subject<void>();
+  readonly commentTemplateCloseRequest$ = this.#commentTemplateCloseRequest.asObservable();
+
+  /**
+   * Drawer requests to close (user clicked Cancel/X). The main component will check for unsaved changes
+   * and show a confirmation modal if needed before actually closing.
+   */
+  requestCommentTemplateClose(): void {
+    this.#commentTemplateCloseRequest.next();
   }
 
   readonly #commentTemplateCodeAssigned = new Subject<string>();

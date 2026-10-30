@@ -198,7 +198,7 @@ describe('ClaimsMgmtComponent', () => {
         'setItemDescriptionType',
         'setItemKey',
       ],
-      { pillCloseEvent: new Subject(), accessArray: [], loadAction: null }
+      { pillCloseEvent: new Subject(), accessArray: [], pendingCancelPillIndex: null }
     );
     openItemsService.getItemList.and.returnValue([]);
     openItemsService.registerItem.and.returnValue(0);

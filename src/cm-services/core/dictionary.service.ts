@@ -362,6 +362,13 @@ export class DictionaryService {
             ) {
               item[label] = 'Indicators';
             }
+            // Legacy caption differs from the migrated tab label
+            if (item[code] === MidasFunctions.QART) {
+              item[label] = 'QM Review Templates';
+            }
+            if (item[code] === MidasFunctions.BBRT) {
+              item[label] = 'Blood Review Templates';
+            }
             // Cache's FunctionList row for SD still carries the older, module-qualified caption
             // ("System Security Parameters"); the tab itself is labelled 'Security Parameters'
             // (system-security-tab.ts) and the two are otherwise never reconciled.
@@ -860,6 +867,9 @@ export class DictionaryService {
     newLabel: string;
     legacyTerm: string;
   }> = [
+    // Confirmed by the ADO bug's own comment quoting the legacy module names.
+    { newLabel: 'QM Review Templates', legacyTerm: 'Quality Review Template Definition' },
+    { newLabel: 'Blood Review Templates', legacyTerm: 'Blood Review Template Definition' },
     // Confirmed by `PATIENT_LOOKUP_TITLE` in record-delete.constants.ts, which echoes this same
     // legacy name, and by the ADO bug itself listing 'Patient Delete' as an already-working
     // search term for this function.

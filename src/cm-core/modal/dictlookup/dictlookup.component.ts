@@ -108,6 +108,11 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public dataInput: DictTerm[];
   /** dictionary name of the table */
   public dictName: string;
+  /** When the lookup is on `dictName` (SmarTrackRules), the grid adds an Actions column carrying the
+   *  indicator-details button. That dictionary also backs non-indicator rules (SmarTrack worklist /
+   *  patient-tracking rules), where the details overlay has nothing to show, so a consumer can opt the
+   *  column out. Defaults to `true` so the indicator screens keep their existing column. */
+  public showIndicatorDetails = true;
   /** Locally-sourced terms merged into the server results (those the server does not already return are
    * appended), filtered by the same Begins With / Contains search the grid uses. Opt-in and empty by
    * default. The Rules-tab `Field name` picker forwards its {@link CommonDictionaryComponent.extraLocalTerms}

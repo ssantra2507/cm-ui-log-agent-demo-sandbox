@@ -286,6 +286,7 @@ export class FocusEntryComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(true);

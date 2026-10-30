@@ -95,22 +95,6 @@ const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: {
       mountedRoutePrefix: '/rule-indicator-processing',
       skipPreNavigationLockCheck: true,
     },
-    {
-      // Worklist / Rule Definition (14.4, STDW). Single code — no sibling to switch to, so this entry
-      // exists only for `skipPreNavigationLockCheck`. Unlike MPS/`ProcessorStatusMonitor`, whose
-      // `GlobalReference` is the fictitious string 'MPS' that nothing ever locks, this shell's
-      // `GlobalReference: ['MIDIC']` (care-management-functions.ts `WorklistRuleDefinition`) is the
-      // REAL legacy global `SmarTrackDefnGet` locks on `^MIDIC(136)` when a rule is opened. Without the
-      // skip, the pre-navigation check tests whether SmarTrackRules OID 1 is locked under that same
-      // global/MidFMNumber pair — a false positive whenever any session (Angular or the legacy client)
-      // genuinely has rule OID 1 open — and with no IDView to fall back to, "Open as Read-Only" only
-      // offers the generic "Available in desktop application only" toast and strands the launch. The
-      // rule actually chosen is picked inside the page, after launch, so this page answers lock
-      // contention itself from its own GET's `LockMessage` (CF-024), same as PatientDataManagement above.
-      shell: 'WorklistRuleDefinition',
-      codes: [MidasFunctions.STDW],
-      skipPreNavigationLockCheck: true,
-    },
   ];
 
 /** Navigation class used for centralizing navigation functionality. */

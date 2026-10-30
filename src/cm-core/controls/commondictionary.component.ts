@@ -61,6 +61,12 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
    *  server-searched dictionary control that need the same precedence. */
   @Input() public preferDisplayValue = false;
 
+  /** when false, the deep-search modal drops the Actions column holding the indicator-details button.
+   *  That column is keyed off the SmarTrackRules dictionary, which also backs non-indicator rules
+   *  (SmarTrack worklist / patient-tracking rules) where the overlay has nothing to show. Defaults to
+   *  `true` so existing lookups are unchanged. */
+  @Input() public showIndicatorDetails = true;
+
   @Input() fetch; /** Fetch all data rather then search column code/description */
   @Input() IndexExactMatch;
   /** Extra, locally-sourced terms merged into the server typeahead results, filtered by the typed term and
@@ -431,15 +437,23 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
               if (isUserFunctionsSearch) {
                 const fallbackTerm = this.dictionaryService.getFavoritesSearchFallbackTerm(latestSearch);
                 if (fallbackTerm) {
-                  this.getDictionaryAsObservable(fallbackTerm).subscribe((fallbackResult: DictTerm[]) => {
-                    const merged = [...result];
-                    (fallbackResult ?? []).forEach((item) => {
-                      if (!merged.some((existing) => existing.Code === item.Code)) {
-                        merged.push(item);
-                      }
-                    });
-                    this.emitFavoritesResult(merged, latestSearch, observer);
-                  });
+                  this.getDictionaryAsObservable(fallbackTerm).subscribe(
+                    (fallbackResult: DictTerm[]) => {
+                      const merged = [...result];
+                      (fallbackResult ?? []).forEach((item) => {
+                        if (!merged.some((existing) => existing.Code === item.Code)) {
+                          merged.push(item);
+                        }
+                      });
+                      this.emitFavoritesResult(merged, latestSearch, observer);
+                    },
+                    () => {
+                      // The fallback re-search is a bonus, not the primary result — if it fails,
+                      // fall back to what the primary search already found instead of hanging.
+                      this.searching = false;
+                      this.emitFavoritesResult(result, latestSearch, observer);
+                    }
+                  );
                   return;
                 }
               }
