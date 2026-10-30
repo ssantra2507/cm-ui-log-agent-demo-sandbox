@@ -1,0 +1,61 @@
+<!-- Row layout mirrors cm-multitext (multi-dict-item / multiline-row); each row's icons follow the
+     cm-dictionary look (x to unselect, search to open the lookup). -->
+<div class="patient-encounter-multiselect">
+  @for (row of rows; track row.Name.OID; let i = $index) {
+  <div class="multi-dict-item">
+    <div class="multiline-row">
+      <div class="input-group input-group-multiple form-icon-wrapper">
+        <input
+          type="text"
+          class="form-control form-icon-field lookup-input row-input"
+          [value]="row.NameName"
+          [title]="row.NameName"
+          readonly
+          [disabled]="props.disabled"
+        />
+        <span class="row-icons">
+          <button
+            type="button"
+            class="fa fa-times form-icon remove-row"
+            [disabled]="props.disabled"
+            [hidden]="props.disabled"
+            (mousedown)="$event.preventDefault()"
+            (click)="removeRow(i)"
+            aria-label="Remove"
+            tabindex="-1"
+          ></button>
+          <button
+            type="button"
+            class="fa fa-search form-icon"
+            [disabled]="props.disabled"
+            (click)="openLookup(i)"
+            aria-label="Search"
+          ></button>
+        </span>
+      </div>
+    </div>
+  </div>
+  }
+  <div class="multi-dict-item">
+    <div class="multiline-row">
+      <div class="input-group input-group-multiple form-icon-wrapper">
+        <input
+          type="text"
+          class="form-control form-icon-field lookup-input row-input"
+          value=""
+          readonly
+          [disabled]="props.disabled"
+        />
+        <span class="row-icons">
+          <button
+            type="button"
+            class="fa fa-search form-icon"
+            [disabled]="props.disabled"
+            (click)="openLookup()"
+            aria-label="Search"
+          ></button>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>

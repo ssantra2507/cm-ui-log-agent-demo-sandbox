@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import {
   CoreService,
   FileDictTerm,
+  FocusDefnType,
   FocusService as ApiFocusService,
   ProcessFocusLUParams,
   UserFormForm,
@@ -21,9 +22,10 @@ export class FocusService {
 
   /** Finds the Focus ID
    * @param focusid The focus ID (e.g. 20-172) to search on
+   * @param focusType Optional focus type (e.g. the selected Standard Report sub-report) the ID must belong to
    */
-  public findFocusID(focusId: string, inquiryMode: boolean, Precheck: boolean = false) {
-    return this.apiFocusService.focusLookupByIDAllTypes(focusId, inquiryMode, Precheck);
+  public findFocusID(focusId: string, inquiryMode: boolean, Precheck: boolean = false, focusType?: FocusDefnType) {
+    return this.apiFocusService.focusLookupByIDAllTypes(focusId, inquiryMode, Precheck, focusType);
   }
 
   /** Finds the Focus ID

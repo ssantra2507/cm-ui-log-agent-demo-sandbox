@@ -1162,7 +1162,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(mockScheduledReportService.schedReportMaint).not.toHaveBeenCalled();
     });
 
-    it('should show "1 recipient" text for single recipient delete', () => {
+    it('should show the plain generic confirmation wording for single recipient delete', () => {
       const modalRef = {
         content: {},
         onHidden: messageHiddenSubject,
@@ -1171,8 +1171,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       component.confirmDelete(makeDetail({ items: [{ oid: '1001', recipientName: 'Alice' }] }));
       const callArgs = mockModalService.show.calls.mostRecent().args[1] as any;
-      // Single recipient deletion shows "for all recipients" since we're deleting all (1 out of 1)
-      expect(callArgs.initialState.message).toContain('for all recipients');
+      expect(callArgs.initialState.message).toContain('Are you sure you want to delete this scheduled report?');
     });
 
     it('should show "selected recipients" text for partial recipient delete', () => {
