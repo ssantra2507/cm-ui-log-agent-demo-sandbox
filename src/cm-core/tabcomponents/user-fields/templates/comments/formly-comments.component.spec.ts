@@ -223,6 +223,14 @@ describe('FormlyCommentsComponent', () => {
       component.checkSpelling();
       expect(Utilities.Utilities.refreshKeyotiControls).not.toHaveBeenCalled();
     });
+
+    it('should not call Utilities.refreshKeyotiControls on Focus study (cm-comment wires it on first input)', () => {
+      spyOn(Utilities.Utilities, 'refreshKeyotiControls');
+      spyOn(Utilities.Utilities, 'isFocusStudyRoute').and.returnValue(true);
+      component.checkSpelling();
+      component.checkSpelling();
+      expect(Utilities.Utilities.refreshKeyotiControls).not.toHaveBeenCalled();
+    });
   });
 
   describe('getFormlyCommentsCSS', () => {
