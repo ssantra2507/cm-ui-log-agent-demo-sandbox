@@ -6,6 +6,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  NgZone,
   OnInit,
   signal,
   viewChild,
@@ -110,6 +111,7 @@ export class ReportDocumentDefinitionComponent
   private accessLogService = inject(AccessLogService);
   private spinner = inject(NgxSpinnerService);
   private destroyRef = inject(DestroyRef);
+  private ngZone = inject(NgZone);
 
   readonly testIds = ReportDocumentDefinitionTestIds;
 
@@ -130,7 +132,12 @@ export class ReportDocumentDefinitionComponent
   // ---- The single filter predicate. It lives HERE, not in the grid, so the "N results" line and the
   // grid's row set are computed from one source of truth and cannot disagree.
   readonly searchTerm = signal('');
-  readonly typeFilter = signal<ReportDocumentFilter>('ALL');
+  /**
+   * Lands on REPORT, not ALL (SUP: perceived load time) — `loadList()` now paints the Report rows as
+   * soon as that lookup alone resolves, without waiting on the Document lookup too, so the chip the user
+   * lands on must be the one that is actually ready first. A restored pill still wins (`initializePill()`).
+   */
+  readonly typeFilter = signal<ReportDocumentFilter>('REPORT');
 
   /**
    * What `filteredRows` actually reads. `searchTerm` updates on every keystroke (drives the box's own
@@ -150,6 +157,24 @@ export class ReportDocumentDefinitionComponent
   private listPage = 1;
   private listSortField = 'name';
   private listSortOrder = 1;
+
+  /**
+   * `getDataToStore()` carries `cachedRows` — the FULL fetched set (thousands of rows for this list) — so
+   * every `saveDataToSessionStorage()` call pays a `JSON.stringify` + `sessionStorage.setItem` of that whole
+   * array. Called synchronously right after `rows.set()` (both a fresh `loadList()` and the grid's own
+   * `viewStateChanged` emission on its first projection, which fires on a PILL RESTORE too, not just a fresh
+   * load), that write was blocking the main thread for seconds AFTER the rows signal was already set — the
+   * grid had the data but couldn't paint it until this finished (SUP: 5-8s to open from the mega menu or
+   * switch pills back). Deferred one macrotask so the already-updated signals paint first.
+   */
+  private persistStateHandle?: ReturnType<typeof setTimeout>;
+
+  private persistState(): void {
+    if (this.persistStateHandle) {
+      clearTimeout(this.persistStateHandle);
+    }
+    this.persistStateHandle = setTimeout(() => this.saveDataToSessionStorage(), 0);
+  }
 
   readonly filteredRows = computed<ReportDocumentRow[]>(() => {
     const term = this.debouncedSearchTerm().toLowerCase().trim();
@@ -309,6 +334,13 @@ export class ReportDocumentDefinitionComponent
   /**
    * Load the list. The prime lands before either lookup and a failed prime surfaces as an error, so a
    * user without `RPTRK` sees the "unable to load" copy rather than an empty grid.
+   *
+   * `loadReportDocumentListProgressive()` (not `loadReportDocumentList()`) — the landing opens on the
+   * REPORT chip, so the first emission (Report rows only) is already enough to paint it; the Document
+   * lookup keeps running alongside it and a second emission merges both sets in, same as before, once
+   * it lands. `next` runs once or twice here as a result — every branch below is written to be correct
+   * either way (`loading`/spinner just need to go false once the first rows are in, `persistState()` is
+   * already debounced).
    * @param forceFresh If true, bypasses cache and forces a fresh API call
    */
   loadList(forceFresh = false): void {
@@ -321,16 +353,34 @@ export class ReportDocumentDefinitionComponent
     this.loadFailed.set(false);
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.reportingService
-      .loadReportDocumentList()
+      .loadReportDocumentListProgressive()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (rows) => {
+          // TEMPORARY diagnostic (SUP perf investigation) — splits "response received" to "visually
+          // painted" into the two phases that can each be slow for a few thousand rows: Angular's own
+          // change-detection/render pass (signals -> zone stable) vs. whatever the browser does AFTER
+          // that (layout/paint). Remove once the slow phase is identified. Check the console after a
+          // repro.
+          const t0 = performance.now();
           this.rows.set(rows ?? []);
           this.loading.set(false);
           this.spinner.hide();
-          this.saveDataToSessionStorage();
+          this.persistState();
           // Fresh rows are now cached, so the editor-write flag has been honoured.
           this.reportingService.clearReportDocumentListStale();
+          this.ngZone.onStable.pipe(take(1)).subscribe(() => {
+            const t1 = performance.now();
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                const t2 = performance.now();
+                // eslint-disable-next-line no-console
+                console.log(
+                  `[perf] report-document-definition: rows=${rows?.length ?? 0} | signals->CD-stable=${(t1 - t0).toFixed(1)}ms | CD-stable->paint=${(t2 - t1).toFixed(1)}ms | total=${(t2 - t0).toFixed(1)}ms`
+                );
+              })
+            );
+          });
         },
         error: () => {
           this.rows.set([]);
@@ -362,7 +412,7 @@ export class ReportDocumentDefinitionComponent
       value = ((event as Event).target as HTMLInputElement).value;
     }
     this.searchTerm.set(value ?? '');
-    this.saveDataToSessionStorage();
+    this.persistState();
 
     // Debounced: `filteredRows` re-filters the whole in-memory set on every write to `debouncedSearchTerm`,
     // so a keystroke-driven update here waits for a pause in typing. `onSearch`/`onSearchCleared`/restore all
@@ -381,7 +431,7 @@ export class ReportDocumentDefinitionComponent
       this.searchDebounceHandle = undefined;
     }
     this.debouncedSearchTerm.set(this.searchTerm());
-    this.saveDataToSessionStorage();
+    this.persistState();
   }
 
   /** `sympl-search-box` emits `clear` but NOT `search`, so the term must be reset explicitly. */
@@ -392,12 +442,12 @@ export class ReportDocumentDefinitionComponent
     }
     this.searchTerm.set('');
     this.debouncedSearchTerm.set('');
-    this.saveDataToSessionStorage();
+    this.persistState();
   }
 
   onFilterChange(filter: ReportDocumentFilter): void {
     this.typeFilter.set(filter);
-    this.saveDataToSessionStorage();
+    this.persistState();
   }
 
   /**
@@ -739,7 +789,7 @@ export class ReportDocumentDefinitionComponent
     const editor = type === 'Document' ? 'document-definition-editor' : 'report-definition-editor';
     const base = `/reporting/${editor}/${this.functionCode()}`;
     const route = row?.name ? `${base}/${encodeURIComponent(row.name)}` : base;
-    this.saveDataToSessionStorage();
+    this.persistState();
     this.markTraversal();
     this.router.navigate([route]);
   }
@@ -748,7 +798,7 @@ export class ReportDocumentDefinitionComponent
     this.listPage = state.pageNumber;
     this.listSortField = state.sortField;
     this.listSortOrder = state.sortOrder;
-    this.saveDataToSessionStorage();
+    this.persistState();
   }
 
   loadHelpDocument(): void {

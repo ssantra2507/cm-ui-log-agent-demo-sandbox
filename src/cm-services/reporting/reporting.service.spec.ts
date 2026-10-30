@@ -1383,6 +1383,73 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
     });
   });
 
+  describe('loadReportDocumentListProgressive (SUP: perceived load time)', () => {
+    function stubLookups(reports: unknown[], documents: unknown[]): void {
+      core.dictionaryLookup.and.callFake(((params: { DictNum?: Dictionary }) => {
+        const set = params?.DictNum === Dictionary.ReporTrackReportsOnly ? reports : documents;
+        return of({ Results: { Dict: set } });
+      }) as never);
+    }
+
+    beforeEach(() => {
+      reporTrack.reporTrackRptDocLookupsPrime.and.returnValue(of(true) as never);
+    });
+
+    it('emits the Report rows first, then the merged Report+Document set', (done) => {
+      stubLookups([{ OID: 1, Name: 'Census Report' }], [{ OID: 2, Name: 'Discharge Letter' }]);
+      const emissions: unknown[][] = [];
+
+      service.loadReportDocumentListProgressive().subscribe({
+        next: (rows) => emissions.push(rows),
+        complete: () => {
+          expect(emissions).toEqual([
+            [{ oid: 1, name: 'Census Report', reportType: 'ReporTrack Report', tracer: '', lastModified: '' }],
+            [
+              { oid: 1, name: 'Census Report', reportType: 'ReporTrack Report', tracer: '', lastModified: '' },
+              { oid: 2, name: 'Discharge Letter', reportType: 'ReporTrack Document', tracer: '', lastModified: '' },
+            ],
+          ]);
+          done();
+        },
+      });
+    });
+
+    it('falls back to an empty Document set, without erroring, when the Document lookup fails', (done) => {
+      core.dictionaryLookup.and.callFake(((params: { DictNum?: Dictionary }) => {
+        if (params?.DictNum === Dictionary.ReporTrackDocumentsOnly) {
+          return throwError(() => new Error('boom'));
+        }
+        return of({ Results: { Dict: [{ Name: 'Census Report' }] } });
+      }) as never);
+      const emissions: unknown[][] = [];
+
+      service.loadReportDocumentListProgressive().subscribe({
+        next: (rows) => emissions.push(rows),
+        error: () => done.fail('a failed Document lookup must not error the already-painted Report rows'),
+        complete: () => {
+          expect(emissions[emissions.length - 1]).toEqual([
+            { oid: 0, name: 'Census Report', reportType: 'ReporTrack Report', tracer: '', lastModified: '' },
+          ]);
+          done();
+        },
+      });
+    });
+
+    it('should error, not merge an empty set, when the prime fails', (done) => {
+      reporTrack.reporTrackRptDocLookupsPrime.and.returnValue(
+        throwError(() => new Error('401')) as never
+      );
+
+      service.loadReportDocumentListProgressive().subscribe({
+        next: () => done.fail('a failed prime was rendered as data'),
+        error: () => {
+          expect(core.dictionaryLookup).not.toHaveBeenCalled();
+          done();
+        },
+      });
+    });
+  });
+
   describe('exportReportDocument (17.13)', () => {
     it('should pass isDocument=false for a ReporTrack Report row', () => {
       reporTrack.reporTrackReportDocumentExport.and.returnValue(of({ FileStream: '', Name: '' }) as never);

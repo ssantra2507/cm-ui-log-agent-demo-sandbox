@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, forkJoin, of, throwError } from 'rxjs';
+import { concat, Observable, forkJoin, of, throwError } from 'rxjs';
 import { catchError, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { Configuration } from 'projects/cm-midas-api/configuration';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
@@ -1096,6 +1096,46 @@ export class ReportingService {
         ...reports,
         ...documents,
       ])
+    );
+  }
+
+  /**
+   * Progressive variant for the landing list (SUP: perceived load time) — the list now opens on the
+   * REPORT chip, not ALL, so the Report lookup alone is enough to paint it; this emits those rows as
+   * soon as they land instead of making the user wait on BOTH lookups the way `loadReportDocumentList()`
+   * does.
+   *
+   * Genuinely SEQUENTIAL, not the two lookups dispatched together: this session's server side does not
+   * appear to run them concurrently regardless of client dispatch order (observed: firing both at once
+   * still blocked the UI on both, and the later one could even answer first) — so the only way to
+   * guarantee Report answers, and binds, before Document is asked for at all is to not ask for Document
+   * until the Report `switchMap` below has already resolved. The Document lookup is then the ONLY thing
+   * left running, truly in the background, while the Report rows are already on screen. A second
+   * emission carries the same `[...reports, ...documents]` union `loadReportDocumentList()` always
+   * produced, once that lookup lands, so the ALL / DOCUMENT chips see the full set without a re-fetch.
+   */
+  public loadReportDocumentListProgressive(): Observable<ReportDocumentRow[]> {
+    return this.primeReportDocumentLookups().pipe(
+      switchMap((primed: boolean) => {
+        if (!primed) {
+          return throwError(
+            () => new Error('ReporTrack report/document lookup set could not be primed.')
+          );
+        }
+        return this.fetchReportDocumentSet(Dictionary.ReporTrackReportsOnly, 'ReporTrack Report').pipe(
+          switchMap((reports) =>
+            concat(
+              of(reports),
+              // The Report rows are already on screen by the time this runs — a failed Document lookup
+              // falls back to an empty set rather than erroring the merge and wiping out what loaded fine.
+              this.fetchReportDocumentSet(Dictionary.ReporTrackDocumentsOnly, 'ReporTrack Document').pipe(
+                catchError(() => of([] as ReportDocumentRow[])),
+                map((documents) => [...reports, ...documents])
+              )
+            )
+          )
+        );
+      })
     );
   }
 
