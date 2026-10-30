@@ -1,0 +1,121 @@
+@if (loaded) {
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <!-- main form pane -->
+  <div class="container-fluid ipad-container-padding" [ngClass]="embedded ? 'form-divide-embedded' : 'form-divide'">
+    <div class="row justify-content-end" [ngClass]="embedded ? 'mx-0' : 'mx-5'">
+      <div class="d-flex flex-row-reverse align-items-end align-self-end">
+        <!-- Not in the Form Definition preview modal (`embedded`): the standalone preview route keeps it. -->
+        @if (!embedded) {
+        <sympl-tertiary-button
+          icon="si-help-circle"
+          text="Help"
+          class="mirror-sympl-tools-menu"
+          (click)="loadHelpDocument()"
+          disabled="true"
+          [attr.data-testid]="testIds.helpBtn"
+        >
+        </sympl-tertiary-button>
+        } @if (this.formType === 'Focus' || this.formType === 'RDE') {
+        <sympl-tertiary-button
+          icon="si-paperclip"
+          [text]="'Attachments (' + CountFiles() + ')'"
+          (click)="AttachFiles()"
+          class="mirror-sympl-tools-menu"
+          disabled="true"
+          [attr.data-testid]="testIds.attachmentsBtn"
+        >
+        </sympl-tertiary-button>
+        } @if (this.qualifyingCriteria?.length > 0) {
+        <sympl-tertiary-button
+          icon="si-map"
+          (click)="OpenQualifyingCriteria()"
+          [text]="this.formType === 'RDE' ? 'Description' : 'Qualifying Criteria'"
+          type="button"
+          class="mirror-sympl-tools-menu"
+          [attr.data-testid]="testIds.qualifyingCriteriaBtn"
+        >
+        </sympl-tertiary-button>
+        }
+        <!-- Hidden when the host blocks rules (`Display rules in preview` off): there are no rules to show. -->
+        @if (!blockRules) {
+        <cm-field-rules-icon cmclass="mt-1" [attr.data-testid]="testIds.fieldRulesIcon"></cm-field-rules-icon>
+        }
+      </div>
+    </div>
+    <div class="row focus-card" [ngClass]="embedded ? 'focus-card-embedded' : ''">
+      <div class="col">
+        <div class="row pt-3 mx-3 focus-header">
+          <div class="col-4 page-title px-0 wb-bw" [attr.data-testid]="testIds.focusName">{{ focusName }}</div>
+          @if (this.formType === 'Focus') {
+          <div class="col-8">
+            <div class="row">
+              <div class="col-2 focus-label required pt-1 mt-2">Date &nbsp;</div>
+              <div class="col-4 form-icon-wrapper px-1">
+                <cm-date
+                  formControlName="focusDate"
+                  [cmclass]="hasError(theForm.get('focusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
+                  ngDefaultControl
+                  [attr.data-testid]="testIds.focusDate"
+                ></cm-date>
+                @if (hasError(theForm.get('focusDate'))) {
+                <span class="text-invalid">{{ validationError(theForm.get('focusDate'), 'Date') }}</span>
+                } @if (!hasError(theForm.get('focusDate'))) {
+                <span>&nbsp;</span>
+                }
+              </div>
+              <!--
+                Blank and disabled, always (disabled on the FormControl - see `getDefaultFocusEntryForm`). Legacy skips the Focus-ID auto-assign while previewing
+                (Focus/WebFocusEntry.vb:703-704, guarded on `mPreviewOID = 0`) and makes the control
+                read-only on load (:2002), so a preview neither shows nor invents an entry's identity.
+                It is not a mandatory field either (:374), hence no `required` label and no error slot.
+              -->
+              <div class="col-2 focus-label pt-1 mt-2">Focus ID &nbsp;</div>
+              <div class="col-4 form-icon-wrapper px-1">
+                <cm-text
+                  name="focusID"
+                  formControlName="focusID"
+                  cmclass="form-icon-field"
+                  ngDefaultControl
+                  maxlength="30"
+                  [attr.data-testid]="testIds.focusID"
+                ></cm-text>
+                <span>&nbsp;</span>
+              </div>
+            </div>
+          </div>
+          }
+        </div>
+        <div class="container-fluid focus-container px-0">
+          <div
+            class="container-fluid userfields-tab-overflow"
+            [ngClass]="
+              embedded
+                ? 'form-section-modal'
+                : this.formType === 'Focus'
+                ? 'form-section-nonmodal-focus'
+                : 'form-section-nonmodal'
+            "
+          >
+            @if (theData?.RootField) {
+            <!-- Always editable, even over a read-only definition: legacy's preview never received
+                 `InquiryMode` (Focus/WebFocusEntry.vb:979-982). The trial `Save` stays enabled there too -
+                 nothing in a preview is persisted. -->
+            <cm-tab-user-fields
+              #userFields
+              [formRawData]="theData"
+              [isInquiry]="isInquiryMode"
+              [deferInitialValidation]="true"
+              (loaded)="onUserFieldsLoaded(userFields)"
+              (keydown)="this.activity.emit()"
+              (mousedown)="this.activity.emit()"
+              [attr.data-testid]="testIds.userFields"
+            ></cm-tab-user-fields>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+}

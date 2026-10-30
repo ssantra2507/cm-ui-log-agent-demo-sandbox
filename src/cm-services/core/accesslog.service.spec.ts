@@ -11,7 +11,7 @@ describe('AccessLogService', () => {
   let ngZoneMock: { runOutsideAngular: jasmine.Spy };
 
   beforeEach(() => {
-    apiCoreServiceMock = jasmine.createSpyObj('CoreService', ['addAccessLog']);
+    apiCoreServiceMock = jasmine.createSpyObj('CoreService', ['addAccessLog', 'addExitAccessLog']);
     ngZoneMock = {
       runOutsideAngular: jasmine.createSpy('runOutsideAngular').and.callFake((fn: () => unknown) => fn()),
     };
@@ -57,6 +57,45 @@ describe('AccessLogService', () => {
       const mockObs = of({ id: 1 });
       apiCoreServiceMock.addAccessLog.and.returnValue(mockObs as any);
       const result = service.addAuditLog(GetDefaultAccessLog());
+      expect(result).toBe(mockObs);
+    });
+  });
+
+  // ─── addNoActionAuditLog ─────────────────────────────────────────────────────
+
+  describe('addNoActionAuditLog', () => {
+    beforeEach(() => {
+      apiCoreServiceMock.addExitAccessLog.and.returnValue(of(null) as any);
+    });
+
+    it('should call zone.runOutsideAngular', () => {
+      service.addNoActionAuditLog(GetDefaultAccessLog());
+      expect(ngZoneMock.runOutsideAngular).toHaveBeenCalled();
+    });
+
+    it('should post through addExitAccessLog — the blank-Action door — and not addAccessLog', () => {
+      const accessLog = GetDefaultAccessLog();
+      service.addNoActionAuditLog(accessLog);
+      expect(apiCoreServiceMock.addExitAccessLog).toHaveBeenCalledWith(accessLog);
+      expect(apiCoreServiceMock.addAccessLog).not.toHaveBeenCalled();
+    });
+
+    it('should pass the payload through untouched — EntryLog is the caller’s, not the endpoint’s', () => {
+      const accessLog = GetDefaultAccessLog();
+      accessLog.EntryLog = true;
+      accessLog.Action = null;
+      accessLog.OID = 4242;
+      service.addNoActionAuditLog(accessLog);
+      const posted = apiCoreServiceMock.addExitAccessLog.calls.mostRecent().args[0] as AccessLog;
+      expect(posted.EntryLog).toBe(true);
+      expect(posted.Action).toBeNull();
+      expect(posted.OID).toBe(4242);
+    });
+
+    it('should return the observable produced by apiCoreService.addExitAccessLog', () => {
+      const mockObs = of({ id: 9 });
+      apiCoreServiceMock.addExitAccessLog.and.returnValue(mockObs as any);
+      const result = service.addNoActionAuditLog(GetDefaultAccessLog());
       expect(result).toBe(mockObs);
     });
   });

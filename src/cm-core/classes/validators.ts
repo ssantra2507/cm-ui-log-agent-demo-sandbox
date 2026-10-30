@@ -990,6 +990,76 @@ export class CMValidators {
       return message.length > 0 ? { invalidCacheCharacters: message } : null;
     };
   }
+  /** noInvalidGroupNameCharacters Validator checks to see if a rule Group Name contains @, =, \, ^, ` or ~.
+   * Reuses the `invalidCacheCharacters` error key so `Utilities.validationError` surfaces "Cannot contain ...".
+   * @return a JSON object with the validation error ({invalidCacheCharacters: string}) or null
+   */
+  noInvalidGroupNameCharacters(): ValidatorFn {
+    return (control: AbstractControl): { invalidCacheCharacters: string } | null => {
+      const val = control.value;
+      if (typeof val !== 'string') {
+        return null;
+      }
+      const found = ['@', '=', '\\', '^', '`', '~'].filter((char) => val.includes(char));
+      if (!found.length) {
+        return null;
+      }
+      const message =
+        found.length === 1
+          ? found[0]
+          : found.length === 2
+            ? `${found[0]} or ${found[1]}`
+            : `${found.slice(0, -1).join(', ')}, or ${found[found.length - 1]}`;
+      return { invalidCacheCharacters: message };
+    };
+  }
+  /** noInvalidFieldNameCharacters Validator checks to see if Field (Criteria) names contain a backtick,
+   * tilde, backslash, pipe or caret; all cause downstream lookup/delimiter failures.
+   * @return a JSON object with the validation error ({invalidFieldNameCharacter: string}) or null
+   */
+  noInvalidFieldNameCharacters(): ValidatorFn {
+    return (control: AbstractControl): { invalidFieldNameCharacter: string } | null => {
+      const val = control.value;
+      if (typeof val !== 'string') {
+        return null;
+      }
+      const found = ['`', '~', '\\', '|', '^'].filter((char) => val.includes(char));
+      if (!found.length) {
+        return null;
+      }
+      const message = found.length === 1 ? found[0] : `${found.slice(0, -1).join(', ')} or ${found[found.length - 1]}`;
+      return { invalidFieldNameCharacter: message };
+    };
+  }
+
+  /** The server prefixes a deactivated field's name (Criteria) with this on save; it is not part of the
+   * name the user typed and must not count toward the name's length. */
+  public static readonly deactivatedFieldNamePrefix = 'deact - ';
+
+  /** The length of a field name, excluding a leading `deact - ` (case-insensitive). */
+  public static fieldNameLength(value: unknown): number {
+    const name = typeof value === 'string' ? value : '';
+    const prefix = CMValidators.deactivatedFieldNamePrefix;
+    return name.toLowerCase().startsWith(prefix) ? name.length - prefix.length : name.length;
+  }
+
+  /** The `maxlength` to put on a field-name input: `max`, plus room for a `deact - ` prefix already on it. */
+  public static fieldNameInputMaxLength(value: unknown, max: number): number {
+    const name = typeof value === 'string' ? value : '';
+    return max + (name.length - CMValidators.fieldNameLength(name));
+  }
+
+  /** fieldNameMaxLength Validator is `Validators.maxLength` for a field (Criteria) name, ignoring the
+   * server's `deact - ` prefix — a deactivated 80-character name reopened as `deact - <80 chars>` stays valid.
+   * @return a JSON object with the validation error ({maxlength: {requiredLength, actualLength}}) or null
+   */
+  fieldNameMaxLength(max: number): ValidatorFn {
+    return (control: AbstractControl): { maxlength: { requiredLength: number; actualLength: number } } | null => {
+      const actualLength = CMValidators.fieldNameLength(control.value);
+      return actualLength > max ? { maxlength: { requiredLength: max, actualLength } } : null;
+    };
+  }
+
   public noWhitespaceValidator() {
     return (control: AbstractControl): { whitespace: boolean } | null => {
       const isWhitespace = control.value !== '' && (control.value || '').trim().length === 0;

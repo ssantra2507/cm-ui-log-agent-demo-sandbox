@@ -42,7 +42,7 @@ describe('TextTabComponent', () => {
         BsModalService,
         ComponentLoaderFactory,
         PositioningService,
-        FieldTabService,
+        { provide: FieldTabService, useValue: {} },
         CMValidators,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
@@ -92,6 +92,12 @@ describe('TextTabComponent', () => {
       });
       component.definitionGridData = mockFormGroup;
       expect(component.definitionGridData).toBe(mockFormGroup);
+    });
+  });
+
+  describe('disable input', () => {
+    it('should default to editable', () => {
+      expect(component.disable).toBeFalse();
     });
   });
 });

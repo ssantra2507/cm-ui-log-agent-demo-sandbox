@@ -14,6 +14,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { constantSubTabs } from 'src/cm-core/classes/constant';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { LayoutTabTestIds } from './layout-tab.testids';
 
 @Component({
   standalone: false,
@@ -24,6 +25,9 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LayoutTabComponent implements OnInit, OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = LayoutTabTestIds;
+
+
   fieldsToShow = {
     promptWidth: false,
     fieldWidth: false,
@@ -41,7 +45,10 @@ export class LayoutTabComponent implements OnInit, OnChanges {
     public fieldTabService: FieldTabService
   ) {}
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    // A blanked Field Width / Height is put back from these on blur (`restoreBlankLayoutSize`).
+    this.fieldTabService.loadLayoutDefaults();
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.definitionGridData) {

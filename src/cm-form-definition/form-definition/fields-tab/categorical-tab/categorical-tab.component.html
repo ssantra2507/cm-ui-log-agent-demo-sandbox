@@ -1,15 +1,27 @@
 <form [formGroup]="definitionGridData">
   <div class="col-sm-6 col-lg-6">
     <label class="req_field mb-0">Field</label>
-    <cm-dictionary
-      dictionary="FocusDefnComputedFields"
-      [removeCodeDiscribe]="true"
-      [dictLookupID]="lookUpID"
-      [detachFromBody]="true"
-      formControlName="CategoricalSourceField"
-    ></cm-dictionary>
+    <div class="form-icon-wrapper">
+      <cm-dictionary
+        dictionary="FocusDefnComputedFields"
+        [removeCodeDiscribe]="true"
+        [dictLookupID]="lookUpID"
+        [detachFromBody]="true"
+        formControlName="CategoricalSourceField"
+        [attr.data-testid]="testIds.categoricalSourceField"
+      ></cm-dictionary>
+    </div>
+    <!-- Same shape as the Computed tab's Reference Field: the message keeps its space when hidden, so
+         showing it never shifts the table below. -->
+    <span
+      class="d-block hasTexError text-invalid"
+      [class.invisible]="!definitionGridData?.get('CategoricalSourceField')?.invalid"
+    >
+      {{ validationError(definitionGridData?.get('CategoricalSourceField')) }}
+    </span>
   </div>
-  <div class="focus-container pb-1 pt-3">
+  <!-- Drop target for the row drag; its `dragover` is bound in `listenForRowDragOver`, outside Angular. -->
+  <div #rowsHost class="focus-container pb-1 pt-3" (drop)="onRowsDrop($event)">
     <p-table
       class="color-table grid-row-width"
       [id]="'tblCategoricaltab'"
@@ -45,14 +57,28 @@
           [pEditableRow]="CategoricalGridData"
           [pSelectableRowIndex]="rowIndex"
           [pSelectableRow]="CategoricalGridData"
-          [pReorderableRow]="index"
           formGroupName="{{ index }}"
           class="grid-row-width"
+          [class.categorical-tab__row--drag-source]="dragging && index === dragFrom"
         >
           <td>
-            <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"
-              ><i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
+            <!-- While another row has an error this one is locked (`isLockedByInvalidRow`): its inputs are
+                 read-only and it keeps its grip, greyed out, the same as Fields v2; without `draggable` it
+                 cannot start a drag. -->
+            @if (isLockedByInvalidRow(CategoricalGridData)) {
+            <span class="reorderHandler reorderHandler--disabled pt-2 pb-2 pl-0 pr-0"
+              ><i class="icon-example si-grip-vertical si-sm" aria-hidden="true"></i>
             </span>
+            } @else {
+            <span
+              class="reorderHandler pt-2 pb-2 pl-0 pr-0"
+              draggable="true"
+              [attr.data-testid]="testIds.dragHandle + '-' + index"
+              (dragstart)="onRowDragStart($event, CategoricalGridData, index)"
+              (dragend)="onRowDragEnd()"
+              ><i class="icon-example si-grip-vertical si-sm" aria-hidden="true"></i>
+            </span>
+            }
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -66,13 +92,16 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('LowValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              [readonly]="isLockedByInvalidRow(CategoricalGridData)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.lowValue + '-' + index"
             ></cm-text>
-            @if (CategoricalGridData?.get('LowValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('LowValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('LowValue'), '') }}
             </span>
-            }
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -87,13 +116,16 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('HiValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              [readonly]="isLockedByInvalidRow(CategoricalGridData)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.hiValue + '-' + index"
             ></cm-text>
-            @if (CategoricalGridData?.get('HiValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('HiValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('HiValue'), '') }}
             </span>
-            }
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -109,13 +141,16 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('CodedValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              [readonly]="isLockedByInvalidRow(CategoricalGridData)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.codedValue + '-' + index"
             ></cm-text>
-            @if (CategoricalGridData?.get('CodedValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('CodedValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('CodedValue'), '') }}
             </span>
-            }
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -128,13 +163,16 @@
               class="inputstyle"
               [cmclass]="CategoricalGridData?.get('DisplayValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
+              [readonly]="isLockedByInvalidRow(CategoricalGridData)"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.displayValue + '-' + index"
             ></cm-text>
-            @if (CategoricalGridData?.get('DisplayValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('DisplayValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('DisplayValue'), '') }}
             </span>
-            }
           </td>
 
           <td class="ellipse-icon-column">
@@ -145,6 +183,7 @@
                 (selected)="onHeaderMenu($event, index)"
                 [disabled]="isInquiryMode ? true : false"
                 (menuOpen)="setHeaderItems(CategoricalGridData)"
+                [attr.data-testid]="testIds.symplQuickMenu + '-' + index"
               >
               </sympl-quick-menu>
             </div>
@@ -162,6 +201,8 @@
         type="button"
         text="Add Row"
         icon="si-plus-circle"
+        [disabled]="hasInvalidRow()"
+        [attr.data-testid]="testIds.addRowBtn"
       >
       </sympl-secondary-button>
     </div>

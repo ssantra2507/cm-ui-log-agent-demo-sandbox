@@ -119,6 +119,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   @Input() public deferRenderUntilSelected: boolean = false;
   /** Considering this incase there are multiple user fields in a module. */
   @Input() public userFieldsID;
+  /**
+   * Opt-in: hold back 'nothing entered yet' errors (an empty mandatory date's inline 'Required', a
+   * mandatory grid's 'Enter at least one value') until the user edits or attempts Save. Off by default,
+   * so only hosts that set it see a change.
+   */
+  @Input() public deferInitialValidation = false;
   /** The form fields, updated by service response */
   public fields: FormlyFieldConfig[][];
   /** flat list of user fields */
@@ -502,6 +508,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       tabList: [],
       invalidGrids: [],
       invalidMultiDictControls: [],
+      deferInitialValidation: this.deferInitialValidation,
     };
   }
 

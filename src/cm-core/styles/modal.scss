@@ -137,6 +137,101 @@ modal-container .document-details {
   resize: none;
 }
 
+/*
+ * The shared `.modal-content` above reserves 490px of height and stays user-resizable — defaults
+ * sized for larger dialogs, not this small fixed confirmation form (spec-02 §3a), which otherwise
+ * shows the resize grip's squared-off corner and a block of empty space below its buttons.
+ */
+.duplicate-focus-study-modal .modal-content {
+  min-height: auto;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
+/*
+ * Same problem as `.duplicate-focus-study-modal` above: the shared `.modal-content` reserves a
+ * 500px min-width / 490px min-height and stays user-resizable, which is sized for larger dialogs.
+ * Figma `18440:23760` (Modal) is a fixed 754x258 frame, not this app's 500px Bootstrap default —
+ * without a width override the dialog clamps to 500px and the resize grip adds a block of empty
+ * space below the Cancel/Apply buttons.
+ */
+.study-details-modal {
+  /* Bootstrap caps `.modal-dialog` at 500px, which clamped the 754px frame regardless of the
+     width set on `.modal-content` below — this class *is* the dialog (see `getModalOptions`). */
+  max-width: min(754px, 95vw);
+
+  .modal-content {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    height: auto;
+    resize: none;
+    border-bottom-right-radius: 10px;
+
+    /*
+     * The shared `.modal-content` above pairs `resize: both` with `overflow: hidden auto`, which the
+     * resize grip needs. With `resize: none` and `height: auto` this modal never scrolls (its
+     * `scrollHeight` equals its `clientHeight`, error message shown or not), so the only thing the
+     * overflow still did was make this box a *clipping ancestor*: Alloy's `sympl-callout` positions
+     * the Focus Type panel with floating-ui's `flip()`, whose boundary is the nearest clipping
+     * ancestor. The 128px option panel had only 86px of room below the field inside this 308px box,
+     * so it flipped and opened upward (AB#1760328) even though the viewport had 364px to spare.
+     * `sympl-dropdown` hardcodes `direction: "bottom-start"` and forwards no placement prop, so
+     * un-clipping this box is the only lever the call site has.
+     */
+    overflow: visible;
+  }
+}
+
+/*
+ * Form definition preview. Legacy opens this as its own full window over the designer
+ * (`Focus/ExtScreenDefnPreview.vb`), so the modal is sized to fill the viewport rather than to a
+ * content frame: the previewed form can carry an arbitrary number of user-field tabs and rows, and
+ * anything smaller scrolls a form inside a scrolling dialog. The shared `.modal-content` 500px
+ * min-width / 490px min-height and the resize grip are overridden for the same reason the other
+ * designed modals above override them.
+ *
+ * Scoped under `modal-container` to match the specificity of the generic `modal-container .modal-dialog`
+ * 90vh/92vh height near the top of this file - a lone class loses to it whatever the source order, and
+ * the modal then rendered ~10vh short with the backdrop showing below the footer.
+ */
+modal-container .form-preview-modal {
+  max-width: none;
+  /* Edge to edge, per the approved prototype: the header sits flush top left, the `X` against the right
+     edge, no backdrop on any side. `margin: 0` overrides Bootstrap's own `.modal-dialog` margins
+     (`.5rem`, and `1.75rem auto` from 576px up). */
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+
+  .modal-content {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    resize: none;
+    overflow: hidden;
+    /* Flex column so `.modal-body` below resolves to the modal's height rather than to its content:
+       Bootstrap gives it `flex: 1 1 auto` but no height of its own. */
+    display: flex;
+    flex-direction: column;
+    /* No radius or shadow against the viewport edge - both would give away that it isn't full page. */
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* ngx-bootstrap renders the hosted component inside `.modal-body`; the component's own bands do
+     the padding, so this only has to stop being a second scroll container. */
+  .modal-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+  }
+}
+
 .home-config-modal .modal-content {
   min-height: 400px;
   height: 400px;
@@ -178,6 +273,37 @@ modal-container .document-details {
   border-radius: 10px;
   opacity: 1;
   width: 690px;
+}
+
+.message-dialog-scroll {
+  padding-top: 1.6rem !important; // same top offset as .qualifying-criteria-modal
+}
+
+.message-dialog-scroll .modal-content {
+  // 100% of the dialog's content box (`modal-container .modal-dialog` is a fixed 90vh, minus the
+  // padding-top above) — a viewport-based cap overshoots it and centering then pushes the box up
+  // through the padding.
+  max-height: 100%;
+  overflow: hidden;
+  cm-message,
+  cm-message > div {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  cm-message > div > .row {
+    flex: 0 0 auto;
+  }
+  cm-message > div > .row + .row {
+    margin-top: 0 !important;
+  }
+  cm-message > div > .row:has(.warning-text) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
 }
 
 .patient-lookup-modal .modal-content {
@@ -237,12 +363,6 @@ modal-container .document-details {
   min-width: 470px;
   max-width: 470px !important;
   resize: none;
-}
-.rde-parameter-lookup-modal .modal-content {
-  @extend .large-modal-content;
-  min-width: min(750px, 95vw);
-  min-height: min(680px, 92vh);
-  width: 895px;
 }
 
 .select-focus-modal .modal-content {
@@ -647,17 +767,46 @@ cm-core-grid-comment {
     border-bottom: var(--bs-border-width) var(--bs-border-style) var(--alloy-alias-color-border-midtone) !important;
   }
 }
-.qualifying-criteria-modal .modal-content {
-  min-width: 34.375rem;
-  min-height: 42.75rem;
-  resize: none;
-  border-radius: 0.375rem !important;
-}
-
+// Content-sized, not fixed (AB#1765031): the criteria text ranges from "No text on file." to many
+// paragraphs, so this mirrors the .payer-info-inner-modal contract below — a min floor, a 95% ceiling,
+// `width: auto` on the content, and the cap-then-scroll on .modal-body. A `height` here would stretch
+// the dialog to the viewport no matter how little text there is.
 .qualifying-criteria-modal {
   padding-top: 1.6rem !important;
-  min-height: calc(100% - var(--bs-modal-margin) * 3) !important;
-  height: calc(100% - var(--bs-modal-margin) * 3) !important;
+  /* No height floor. Payer info's `11rem` is a sensible floor for a one-line note, but here it is
+     *taller* than the shortest real case ("No text on file."), so it rendered as dead space below the
+     OK button rather than as a minimum (AB#1765031). The title, text, divider and footer are the
+     height; only the width keeps a floor, so a short title still yields a dialog-shaped modal. */
+  min-height: 0;
+  min-width: 18rem;
+  max-width: 95%;
+  max-height: 95%;
+}
+
+.qualifying-criteria-modal .modal-content {
+  /* Explicit `0`, not `inherit` — this has to beat the shared `.modal-content` 490px floor above. */
+  min-height: 0;
+  min-width: inherit;
+  max-width: inherit;
+  max-height: inherit;
+  width: auto;
+  resize: none;
+  border-radius: 0.375rem !important;
+  overflow-y: hidden;
+  word-wrap: break-word;
+  .modal-body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0rem;
+    /* Viewport-relative deliberately, not the `35.5rem` the payer contract uses (AB#1765031). The
+       frame above is capped in `vh` (95% of the dialog's `90vh`), so an *absolute* cap here competes
+       with it: on a short viewport the body claims its full 568px, the fixed chrome — title, divider,
+       OK row, padding — no longer fits in what's left, and the OK button is what overflows. Deriving
+       both caps from the viewport and reserving 12rem for the chrome makes that impossible.
+       `.payer-info-inner-modal` shares this latent flaw; it is hit less often only because payer notes
+       are shorter. */
+    max-height: calc(85vh - 12rem);
+  }
 }
 
 .focus-restriction-inner-modal .modal-content {

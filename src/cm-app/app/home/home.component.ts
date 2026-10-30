@@ -105,9 +105,17 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     /** Initialize dashboard data */
     this.dashboardService.setDashboardData();
 
+    // AB#1758635: pill bookkeeping runs **before** the first await, and synchronously.
+    // `loadClientOnlyURL` awaits two chained HTTP calls, and `initializePageTracking` ends in
+    // `selectItem` on the (hidden) Home pill — which clears `selected` on every *visible* pill.
+    // Behind the await that continuation can resolve after the user has already launched another
+    // screen (a single Favorites-rail click fits in the window; the 2-3 click mega-menu drill-down
+    // does not), so a destroyed Home would deselect the pill of the screen now in the foreground
+    // and the footer would show no highlight at all. Nothing here depends on `loadClientOnlyURL`.
+    this.initializePageTracking();
+
     await this.loadClientOnlyURL();
 
-    this.initializePageTracking();
     if (this.midasUser) {
       this.getUserPreferences();
     }

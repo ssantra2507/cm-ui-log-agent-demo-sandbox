@@ -1,0 +1,111 @@
+<div class="duplicate-focus-study d-flex flex-column">
+  <div class="row my-2">
+    <div class="col-11 flex-grow-1 py-2 pe-2 ps-0 modal-header">
+      <div class="modal-title">{{ title }}</div>
+    </div>
+    <div class="col-1 text-end pe-0 align-self-center">
+      <button type="button" class="border-0 pe-0 bg-transparent" aria-label="Close" (click)="close()" [attr.data-testid]="testIds.closeBtn">
+        <i class="si si-x si-sm"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-12 position-relative">
+      <label class="pb-1 ControlLabel required" for="duplicate-focus-name">Name</label>
+      <!-- No [maxlength]: the over-length prefill must be shown in full, not silently clipped. -->
+      <cm-text
+        id="duplicate-focus-name"
+        name="duplicateFocusName"
+        ngDefaultControl
+        [formControl]="nameControl"
+        [placeholder]="'Form name here'"
+        [showMaxLengthError]="false"
+        [setTooltip]="false"
+        [cmclass]="validationMessage ? 'form-icon-field-invalid' : 'form-icon-field'"
+        (focusout)="onNameBlur()"
+        (input)="onNameInput()"
+        [attr.data-testid]="testIds.duplicateFocusName"
+      ></cm-text>
+      @if (validationMessage) {
+      <span class="text-invalid d-block">{{ validationMessage }}</span>
+      }
+    </div>
+  </div>
+
+  <div class="row mt-3">
+    <div class="col-12">
+      <!-- Static text, not a control: a copy always keeps the source's Type (spec-02 §3a).
+           The prototype renders the label bold and the value regular at the same 14px, which is the
+           app's own `.default-bold-text`/`.default-text` pairing (styles.scss:1805/1802).
+           `gap-1` rather than a space between the spans: Angular's default
+           `preserveWhitespaces: false` strips the whitespace-only node between sibling tags, which
+           is what rendered them as "Type:Process". -->
+      <div class="d-flex gap-1">
+        <span class="default-bold-text">Type:</span>
+        <span class="default-text">{{ sourceType }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="row mt-2">
+    <div class="col-12 d-flex align-items-center info-line">
+      <i class="si si-info si-sm me-2"></i>
+      <span class="info-line__text">Duplicated definitions keep the original Type and are saved as Draft.</span>
+    </div>
+  </div>
+
+  <div class="row mt-3">
+    <div class="col-12">
+      <label class="ControlLabel">Options</label>
+    </div>
+  </div>
+  <div class="row mt-1">
+    <div class="col-6 d-flex align-items-center">
+      <sympl-check-box
+        label="Authentication"
+        [value]="authentication"
+        (symplvalue)="onOptionChange('authentication', $event)"
+        [attr.data-testid]="testIds.authentication"
+      ></sympl-check-box>
+    </div>
+    <div class="col-6 d-flex align-items-center">
+      <sympl-check-box
+        label="Display deactivated items"
+        [value]="displayDeactivatedItems"
+        (symplvalue)="onOptionChange('displayDeactivatedItems', $event)"
+        [attr.data-testid]="testIds.displayDeactivatedItems"
+      ></sympl-check-box>
+    </div>
+  </div>
+  <div class="row mt-1">
+    <div class="col-12 d-flex align-items-center">
+      <sympl-check-box
+        label="Disable rules in preview"
+        [value]="preview"
+        (symplvalue)="onOptionChange('preview', $event)"
+        [attr.data-testid]="testIds.disableRulesInPreview"
+      ></sympl-check-box>
+    </div>
+  </div>
+
+  <div class="row mt-3 border-bottom border-1"></div>
+  <div class="row justify-content-end my-3">
+    <div class="col-auto d-flex justify-content-end gap-2 py-0" [ngClass]="{ 'pb-sm-3': isIOSDevice() }">
+      <sympl-secondary-button
+        id="duplicate-focus-cancel"
+        type="button"
+        text="Cancel"
+        (click)="close()"
+        [attr.data-testid]="testIds.cancelBtn"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        id="duplicate-focus-confirm"
+        type="button"
+        text="Duplicate"
+        (click)="confirm()"
+        [attr.data-testid]="testIds.duplicateBtn"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</div>
