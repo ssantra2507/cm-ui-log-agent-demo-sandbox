@@ -391,11 +391,12 @@
       }
     </p>
     <!-- Inquiry mode can read the message but has nothing to act on. RDE adds fields from the header's
-         "Add formatting" / "Add Database fields" buttons only, so it shows no empty-state actions. -->
-    @if (!isInquiryMode() && !isRdeForm) {
+         "Add formatting" / "Add Database fields" buttons; Employee Health RDE also repeats them here. -->
+    @if (!isInquiryMode() && (!isRdeForm || isEmployeeHealthRde)) {
     <div class="fields-tab-v2__empty-actions">
-      <!-- No Copy-from for User Fields (legacy hides it, `UserFormDefinition.vb:9117`; out of scope for 11.4). -->
-      @if (!isUserFieldsForm) {
+      <!-- No Copy-from for User Fields (legacy hides it, `UserFormDefinition.vb:9117`; out of scope for 11.4)
+           or RDE. -->
+      @if (!isUserFieldsForm && !isRdeForm) {
       <sympl-secondary-button
         id="fieldsV2CopyFields"
         icon="si-copy"
@@ -415,6 +416,19 @@
         data-testid="fields-tab-v2-add-row"
         (click)="addRow()"
       ></sympl-secondary-button>
+      @if (isRdeForm) {
+      <!-- Same gate as the header's "Add Database fields": a type must be chosen first. -->
+      <sympl-secondary-button
+        id="fieldsV2AddDatabaseFields"
+        icon="si-plus"
+        text="Add Database fields"
+        size="sm"
+        type="button"
+        data-testid="fields-tab-v2-add-database-fields"
+        [disabled]="!rdeTypeChosen()"
+        (click)="databaseFieldsRequested.emit()"
+      ></sympl-secondary-button>
+      }
     </div>
     }
     }

@@ -442,6 +442,87 @@ describe('FieldsTabV2Component', () => {
       expect(component.hasNoFields()).toBeFalse();
     });
 
+    describe('Employee Health RDE actions', () => {
+      const query = (testId: string) => fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
+
+      beforeEach(() => {
+        // The shared stub reports every code as non-RDE; mirror the real `FieldTabService.isRDEForm` codes.
+        spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.callFake((code: string) =>
+          ['RDEDR', 'RDEEHE', 'RDEDP'].includes(code)
+        );
+        component.functionCode = 'RDEEHE' as never;
+        fixture.componentRef.setInput('rdeTypeChosen', true);
+        fixture.componentRef.setInput('isInquiryMode', false);
+      });
+
+      it('is only true for Employee Health RDE', () => {
+        expect(component.isEmployeeHealthRde).toBeTrue();
+        ['RDEDR', 'RDEDP', 'FD', 'ESD', 'MRS'].forEach((code) => {
+          component.functionCode = code as never;
+          expect(component.isEmployeeHealthRde).withContext(code).toBeFalse();
+        });
+      });
+
+      it('shows Add formatting and Add Database fields under the message, and no Copy-from', () => {
+        fixture.detectChanges();
+
+        expect(query('fields-tab-v2-empty').textContent).toContain('No fields added yet.');
+        expect(query('fields-tab-v2-add-row').text).toBe('Add formatting');
+        expect(query('fields-tab-v2-add-database-fields')).not.toBeNull();
+        expect(query('fields-tab-v2-copy-fields')).toBeNull();
+      });
+
+      it('asks the shell to open the Database fields lookup', () => {
+        const requested = jasmine.createSpy('databaseFieldsRequested');
+        component.databaseFieldsRequested.subscribe(requested);
+        fixture.detectChanges();
+
+        query('fields-tab-v2-add-database-fields').click();
+
+        expect(requested).toHaveBeenCalledTimes(1);
+      });
+
+      it('adds a formatting row from Add formatting', () => {
+        fixture.detectChanges();
+
+        query('fields-tab-v2-add-row').click();
+
+        expect(component.fieldsTab.length).toBe(1);
+      });
+
+      it('disables Add Database fields until the shell reports a chosen type', () => {
+        fixture.componentRef.setInput('rdeTypeChosen', false);
+        fixture.detectChanges();
+        expect(query('fields-tab-v2-add-database-fields').disabled).toBeTrue();
+
+        // The shell binds this input; its change alone must re-render this OnPush tab.
+        fixture.componentRef.setInput('rdeTypeChosen', true);
+        fixture.detectChanges();
+        expect(query('fields-tab-v2-add-database-fields').disabled).toBeFalse();
+      });
+
+      it('defaults rdeTypeChosen to false', () => {
+        expect(TestBed.createComponent(FieldsTabV2Component).componentInstance.rdeTypeChosen()).toBeFalse();
+      });
+
+      it('shows no actions in inquiry mode', () => {
+        fixture.componentRef.setInput('isInquiryMode', true);
+        fixture.detectChanges();
+
+        expect(query('fields-tab-v2-add-row')).toBeNull();
+        expect(query('fields-tab-v2-add-database-fields')).toBeNull();
+      });
+
+      it('shows no actions for the other RDE types', () => {
+        component.functionCode = 'RDEDR' as never;
+        fixture.detectChanges();
+
+        expect(query('fields-tab-v2-empty')).not.toBeNull();
+        expect(query('fields-tab-v2-add-row')).toBeNull();
+        expect(query('fields-tab-v2-add-database-fields')).toBeNull();
+      });
+    });
+
   });
 
   describe('copy fields from another definition', () => {
