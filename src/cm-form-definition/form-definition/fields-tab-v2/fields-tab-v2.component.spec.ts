@@ -505,6 +505,14 @@ describe('FieldsTabV2Component', () => {
         expect(TestBed.createComponent(FieldsTabV2Component).componentInstance.rdeTypeChosen()).toBeFalse();
       });
 
+      it('keeps Add Database fields off a non-RDE form, which still gets Add Row', () => {
+        component.functionCode = 'FD' as never;
+        fixture.detectChanges();
+
+        expect(query('fields-tab-v2-add-row').text).toBe('Add Row');
+        expect(query('fields-tab-v2-add-database-fields')).toBeNull();
+      });
+
       it('shows no actions in inquiry mode', () => {
         fixture.componentRef.setInput('isInquiryMode', true);
         fixture.detectChanges();
