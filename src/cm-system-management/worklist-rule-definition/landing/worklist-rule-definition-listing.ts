@@ -85,15 +85,33 @@ export const WORKLIST_ASSIGNEE_DICT: Dictionary = Dictionary.WorklistAssignees;
 
 /**
  * The "Search by assignee" lookup: `WorklistAssignees` / `WorklistAssignee` (ENUM -918, added on CMDEV1), indexed
- * on `Name`. `Input` is the typed text; a blank box lists every assignee that owns a rule.
+ * on `Name`. `Input` is the typed text as a `[`-prefixed *contains* term (`buildSmarTrackSearch`), so a first name
+ * matches "Last,First" too — a bare term is a starts-with on the index (AB#1788922). A blank box lists every
+ * assignee that owns a rule.
+ *
+ * `FilterParameter` narrows the list and its rule counts to what the grid shows (AB#1788922): `Type^Status^Search`,
+ * never the grid's own `Type^Status^AssigneeOID` — the picked assignee is not sent, or the list would collapse to
+ * that one person. Piece 3 is the grid's search exactly as the grid sends it as `Input` (`buildSmarTrackSearch`,
+ * `?` for all), so the server matches the same rules the grid lists.
  */
-export const worklistAssigneeParameters = (term: string): DictLookupParameters => ({
-  DisplayFields: DictDisplayFields.WorklistAssignee,
-  SearchIndices: DictSearchIndices.Name,
-  Input: `${term ?? ''}`.trim(),
-  PageSize: WORKLIST_ASSIGNEE_MAX_TO_RETURN,
-  MaxToReturn: WORKLIST_ASSIGNEE_MAX_TO_RETURN,
-});
+export const buildWorklistAssigneeFilterParameter = (filters: WorklistRuleListFilters, gridSearch: string): string =>
+  `${buildSmarTrackFilterParameter(filters)}^${buildSmarTrackSearch(gridSearch)}`;
+
+export const worklistAssigneeParameters = (
+  term: string,
+  filters: WorklistRuleListFilters = NO_WORKLIST_RULE_FILTERS,
+  gridSearch = ''
+): DictLookupParameters => {
+  const text = `${term ?? ''}`.trim();
+  return {
+    DisplayFields: DictDisplayFields.WorklistAssignee,
+    SearchIndices: DictSearchIndices.Name,
+    Input: text ? buildSmarTrackSearch(text) : '',
+    FilterParameter: buildWorklistAssigneeFilterParameter(filters, gridSearch),
+    PageSize: WORKLIST_ASSIGNEE_MAX_TO_RETURN,
+    MaxToReturn: WORKLIST_ASSIGNEE_MAX_TO_RETURN,
+  };
+};
 
 /** Maps the assignee lookup (`Results.Dict[]`: `OID`, `Assignee`, `Rules`) to dropdown entries; blank names drop out. */
 export const toWorklistAssignees = (response: DictLookupResults | null | undefined): WorklistRuleAssignee[] => {

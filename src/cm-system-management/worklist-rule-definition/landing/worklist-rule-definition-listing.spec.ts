@@ -2,6 +2,7 @@ import { DictLookupResults, WorklistRuleDefinitionService } from 'projects/cm-mi
 import {
   assigneeRulesText,
   autoCompleteText,
+  buildWorklistAssigneeFilterParameter,
   buildWorklistRuleFilterParameter,
   isActiveWorklistRuleRow,
   ruleTypeText,
@@ -152,10 +153,41 @@ describe('worklist-rule-definition-listing', () => {
       expect(worklistRuleListParameters('', 25, { type: '', status: '', assigneeOid: 8 }).FilterParameter).toBe('^^8');
     });
 
-    it('looks assignees up on WorklistAssignees / WorklistAssignee, indexed on Name', () => {
+    it('looks assignees up on WorklistAssignees / WorklistAssignee, indexed on Name, as a contains term', () => {
       expect(worklistAssigneeParameters(' Sm ')).toEqual(
-        jasmine.objectContaining({ DisplayFields: 'WorklistAssignee', SearchIndices: 'Name', Input: 'Sm' })
+        jasmine.objectContaining({ DisplayFields: 'WorklistAssignee', SearchIndices: 'Name', Input: '[Sm' })
       );
+    });
+
+    it('matches a first name: a bare term is sent [-prefixed, the user\'s own [ / ] syntax passes through (AB#1788922)', () => {
+      expect(worklistAssigneeParameters('Rupesh').Input).toBe('[Rupesh');
+      expect(worklistAssigneeParameters('Ya[Ru').Input).toBe('Ya[Ru');
+      expect(worklistAssigneeParameters(']Yadav').Input).toBe(']Yadav');
+    });
+
+    it('sends a blank Input for a blank box, so every assignee is listed', () => {
+      expect(worklistAssigneeParameters('').Input).toBe('');
+      expect(worklistAssigneeParameters('   ').Input).toBe('');
+    });
+
+    it('builds the assignee FilterParameter as Type^Status^Search from the grid criteria (AB#1788922)', () => {
+      expect(buildWorklistAssigneeFilterParameter({ type: '', status: '' }, '')).toBe('^^?');
+      expect(buildWorklistAssigneeFilterParameter({ type: 'W', status: 'Active' }, 'test')).toBe('W^Active^[test');
+      expect(buildWorklistAssigneeFilterParameter({ type: '', status: 'Inactive' }, ' test ')).toBe('^Inactive^[test');
+    });
+
+    it('never sends the picked assignee in the assignee FilterParameter (the list would collapse to that one person)', () => {
+      expect(buildWorklistAssigneeFilterParameter({ type: 'F', status: '', assigneeOid: 65 }, 'abc')).toBe('F^^[abc');
+    });
+
+    it('sends the grid search in the same transformed form as the grid Input', () => {
+      const filters = { type: 'W' as const, status: 'Active' };
+      const gridInput = worklistRuleListParameters('test', 25, filters).Input;
+      expect(worklistAssigneeParameters('', filters, 'test').FilterParameter).toBe(`W^Active^${gridInput}`);
+    });
+
+    it('defaults the assignee FilterParameter to every type / status / rule', () => {
+      expect(worklistAssigneeParameters('Sm').FilterParameter).toBe('^^?');
     });
 
     it('maps the assignee lookup to OID / trimmed name / rule count and drops blanks', () => {

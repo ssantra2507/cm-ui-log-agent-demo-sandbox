@@ -1,5 +1,5 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject } from 'rxjs';
@@ -204,6 +204,62 @@ describe('WorklistRuleDefinitionLandingComponent', () => {
     call('applyFilters');
     expect(read<boolean>('showAssigneeSearch')).toBeTrue();
   });
+
+  it('puts a newly picked assignee in the box even when one is already shown (blank first: AB#1788922)', fakeAsync(() => {
+    create();
+    call('onAssigneeSelect', { OID: 42, Name: 'Bell,Jason', Rules: 1 });
+    expect(read('assigneeText')).toBe('Bell,Jason');
+    call('onAssigneeSelect', { OID: 8, Name: 'Alexander,JoAnn', Rules: 5 });
+    // sympl-search-box skips a non-empty → non-empty value change, so the text passes through ''.
+    expect(read('assigneeText')).toBe('');
+    tick();
+    expect(read('assigneeText')).toBe('Alexander,JoAnn');
+    expect((read('filterAssignee') as { OID: number }).OID).toBe(8);
+  }));
+
+  it('keeps the box blank when the assignee filter is removed before the deferred name lands (AB#1788922)', fakeAsync(() => {
+    create();
+    call('onAssigneeSelect', { OID: 42, Name: 'Bell,Jason', Rules: 1 });
+    call('onAssigneeSelect', { OID: 8, Name: 'Alexander,JoAnn', Rules: 5 });
+    call('removeFilter', 'assignee');
+    tick();
+    expect(read('assigneeText')).toBe('');
+    expect(read('filterAssignee')).toBeNull();
+  }));
+
+  it('narrows the assignee lookup to the grid criteria, never the picked assignee (AB#1788922)', fakeAsync(() => {
+    create();
+    call('onSearch', 'test');
+    call('onAssigneeSelect', { OID: 42, Name: 'Bell,Jason', Rules: 1 });
+    tick();
+    call('onAssigneeFocus');
+    tick(300);
+    const params = dictionaryService.getDictionary.calls.mostRecent().args[1];
+    expect(params).toEqual(jasmine.objectContaining({ FilterParameter: '^^[test', Input: '' }));
+  }));
+
+  it('drops the previous assignee list when the grid criteria changed, instead of flashing it (AB#1788922)', fakeAsync(() => {
+    create();
+    call('onAssigneeFocus');
+    tick(300);
+    expect(read<unknown[]>('assigneeOptions').length).toBeGreaterThan(0);
+    call('onAssigneeEscape');
+
+    // Same criteria: the loaded list shows at once.
+    call('onAssigneeFocus');
+    expect(read<unknown[]>('assigneeOptions').length).toBeGreaterThan(0);
+    tick(300);
+    call('onAssigneeEscape');
+
+    // New search: the stale list is cleared and "Loading…" shows until the new lookup answers.
+    call('onSearch', 'test');
+    call('onAssigneeFocus');
+    expect(read<unknown[]>('assigneeOptions').length).toBe(0);
+    expect(read<boolean>('assigneeLoading')).toBeTrue();
+    tick(300);
+    expect(read<unknown[]>('assigneeOptions').length).toBeGreaterThan(0);
+    expect(read<boolean>('assigneeLoading')).toBeFalse();
+  }));
 
   it('searches Name + Code as a contains term', () => {
     create();
