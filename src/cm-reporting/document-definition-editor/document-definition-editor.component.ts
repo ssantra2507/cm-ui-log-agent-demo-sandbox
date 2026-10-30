@@ -3345,14 +3345,68 @@ export class DocumentDefinitionEditorComponent
     // CF-004 — 4th arg null for the toast; the entry was posted before the request (CF-034).
     const toast = this.securitySaveToast ?? { header: 'Save Success!', secondary: 'Document Definition Saved Successfully' };
     this.securitySaveToast = null;
-    this.afterSuccessfulSave(true, !saveAndClose, false, null, toast);
-    if (!saveAndClose) {
-      this.saveDataToSessionStorage();
+    // AB#1789014 — when the schedule panel is open, show the doc-saved toast now and hand off to the
+    // schedule prompt instead of letting afterSuccessfulSave navigate (Save & Close / Cancel paths).
+    if (this.activePanel() === 'schedule' && !isSaveAs) {
+      this.toastService.successToast(toast.header, toast.secondary);
+      if (!saveAndClose) {
+        this.saveDataToSessionStorage();
+      }
+      this.promptScheduleAfterSave(saveAndClose || this.closeEvent === 'Cancel');
+    } else {
+      this.afterSuccessfulSave(true, !saveAndClose, false, null, toast);
+      if (!saveAndClose) {
+        this.saveDataToSessionStorage();
+      }
     }
     if (isSaveAs) {
       this.theForm.patchValue({ FriendlyName: '', Tracer: '', Comments: '' }, { emitEvent: false });
       this.refreshDerivedState();
     }
+  }
+
+  /**
+   * AB#1789014 — After a successful document save with the schedule panel open, ask the user
+   * whether to also save the schedule.
+   *
+   * "Schedule Report": validates the schedule form; if invalid surfaces errors and stays on screen;
+   *   if valid, triggers the async schedule save (child handles its own close via closeSidebarEvent),
+   *   then closes the pill when closeAfter is true.
+   * "Cancel": discards any unsaved schedule content by closing the panel; closes the pill when closeAfter is true.
+   */
+  private promptScheduleAfterSave(closeAfter: boolean): void {
+    this.showEditorMessage(
+      'Document definition saved. Do you want to proceed further to schedule the report?',
+      [
+        { text: 'Schedule Report', value: 'ScheduleReport', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      ],
+      (value) => {
+        const scheduleRef = this.scheduleReportRef();
+        if (value === 'ScheduleReport' && scheduleRef) {
+          scheduleRef.markScheduleTouched();
+          if (!scheduleRef.isSchedulePanelValid()) {
+            return; // validation errors now visible; stay on screen
+          }
+          if (closeAfter) {
+            // Close the pill only after the schedule save actually succeeds.
+            const sub = scheduleRef.scheduled.subscribe(() => {
+              sub.unsubscribe();
+              this.cleanupPage(this.theData?.LockID ?? 0);
+              void this.router.navigate([this.getReturnRoute()]);
+            });
+          }
+          scheduleRef.onScheduleGraph(); // async; panel closes via (closeSidebarEvent)="closePanel()" on success
+          return;
+        }
+        // "Cancel": discard unsaved schedule, close the panel.
+        this.closePanel();
+        if (closeAfter) {
+          this.cleanupPage(this.theData?.LockID ?? 0);
+          void this.router.navigate([this.getReturnRoute()]);
+        }
+      }
+    );
   }
 
   private updateIdentity(name: string): void {

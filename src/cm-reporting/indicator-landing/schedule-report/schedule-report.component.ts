@@ -1945,6 +1945,18 @@ export class ScheduleReportComponent {
     return this.recurrenceFieldChecks.some((f) => this.isRecurrenceFieldMissing(f.key, f.active()));
   }
 
+  /** Returns true when all schedule fields pass validation — used by the host's post-save dialog (AB#1789014). */
+  public isSchedulePanelValid(): boolean {
+    return this.isSettingsFormValid() && !this.hasMissingRecurrenceFields() && !this.hasInvalidEndByDate() && !this.hasMissingLastDays();
+  }
+
+  /** Marks schedule fields as touched so validation errors surface when triggered from the host (AB#1789014). */
+  public markScheduleTouched(): void {
+    this.settingsSubmitted.set(true);
+    this.startDateCtrl.markAsTouched();
+    this.startTimeCtrl.markAsTouched();
+  }
+
   public onScheduleGraph(): void {
     if (this.isMaintenanceEdit()) {
       this.onMaintenanceSave();
