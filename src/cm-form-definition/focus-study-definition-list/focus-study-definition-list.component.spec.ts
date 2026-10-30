@@ -29,6 +29,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
+  EXPORT_BLOCKED_NAME_CHARACTERS,
   FOCUS_IMPORT_CODE,
   FocusStudyDefinitionListComponent,
   FocusStudyDefnListEntity,
@@ -1281,6 +1282,63 @@ describe('FocusStudyDefinitionListComponent', () => {
       const exportItem = component.rowMenu().find((i) => i.id === 'export');
       expect(exportItem.icon).toBe('si-export');
       expect(exportItem.icon).not.toBe('si-download');
+    });
+
+    /**
+     * Names created today cannot carry these (`noInvalidFormNameCharacters`), but names stored before
+     * that rule can, and they would download as an illegal file name.
+     */
+    describe('a name with path-reserved characters', () => {
+      const expectRefusalToast = (): void =>
+        expect(toastService.genericToast).toHaveBeenCalledWith(
+          'Cannot export focus because the focus name contains unsupported characters: \\ / : * ? < > |.',
+          'Rename the focus and try again.',
+          'error'
+        );
+
+      EXPORT_BLOCKED_NAME_CHARACTERS.forEach((char) => {
+        it(`spends no request and toasts for \`${char}\``, () => {
+          const saveAsSpy = spyOn(fileSaver, 'saveAs');
+          component.onRowMenu({ id: 'export', row: activeRow({ Name: `ALPHA${char}BETA` }) });
+
+          expect(focusService.focusExport).not.toHaveBeenCalled();
+          expect(saveAsSpy).not.toHaveBeenCalled();
+          expectRefusalToast();
+        });
+      });
+
+      it('names every blocked character, not just the one found', () => {
+        component.onRowMenu({ id: 'export', row: activeRow({ Name: 'ALPHA/BETA' }) });
+        // The message is a fixed sentence listing the whole rule, so it reads the same whichever
+        // character tripped it — the user renames once rather than one character per attempt.
+        const [header] = toastService.genericToast.calls.mostRecent().args;
+        EXPORT_BLOCKED_NAME_CHARACTERS.forEach((char) => expect(header).toContain(char));
+      });
+
+      it('leaves the Export menu item enabled so the click can be answered', () => {
+        // Deliberately not folded into `isExportable`: a greyed-out item gives no reason, and unlike
+        // Draft/Deactivated this one is the user's to fix.
+        const exportItem = component.rowMenu().find((i) => i.id === 'export');
+        expect(exportItem.disabled(activeRow({ Name: 'ALPHA/BETA' }))).toBe(false);
+      });
+
+      it('still exports a name holding only legal characters', () => {
+        const saveAsSpy = spyOn(fileSaver, 'saveAs');
+        component.onRowMenu({ id: 'export', row: activeRow({ Name: 'ALPHA (2026) #1 - 50%' }) });
+
+        expect(focusService.focusExport).toHaveBeenCalledWith('ALPHA (2026) #1 - 50%');
+        expect(saveAsSpy).toHaveBeenCalled();
+      });
+
+      it('does not block on the characters its message never names', () => {
+        // `^ ~ "` are refused on entry but are legal in a file name, so export has no reason to stop
+        // on them — and the toast does not list them.
+        const saveAsSpy = spyOn(fileSaver, 'saveAs');
+        component.onRowMenu({ id: 'export', row: activeRow({ Name: 'ALPHA^BETA~GAMMA"' }) });
+
+        expect(focusService.focusExport).toHaveBeenCalledWith('ALPHA^BETA~GAMMA"');
+        expect(saveAsSpy).toHaveBeenCalled();
+      });
     });
   });
 

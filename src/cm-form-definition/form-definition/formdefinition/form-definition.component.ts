@@ -2679,7 +2679,9 @@ export class FormDefinitionComponent
   protected getDefaultFormDefinition(): FormGroup {
     return this.fb.group({
       name: new FormControl('', {
-        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.required],
+        // The name is typed in `study-details-modal`, which refuses these before it ever patches back;
+        // this is the backstop for the paths that write `name` directly (duplicate, load, `@` re-marking).
+        validators: [this.customValidators.noInvalidFormNameCharacters(), Validators.required],
       }),
       focusDefnType: new FormControl('', {
         validators: [Validators.required],

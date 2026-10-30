@@ -969,6 +969,70 @@ describe('CMValidators', () => {
     });
   });
 
+  // A definition name rejects the path-reserved set `\ / : * ? < > | "` on top of the `^ ~ \` that
+  // `noInvalidCacheCharacters` already refused — create, edit and duplicate all run this one validator.
+  describe('noInvalidFormNameCharacters', () => {
+    // `\` is in both sets, so it is listed once.
+    const pathReserved = ['/', ':', '*', '?', '<', '>', '|', '"'];
+
+    pathReserved.forEach((char) => {
+      it(`should return error for the path-reserved ${char}`, () => {
+        const validator = cmv.noInvalidFormNameCharacters();
+        expect(validator(new UntypedFormControl(`ALPHA${char}`))).toEqual({ invalidCacheCharacters: char });
+      });
+    });
+
+    it('should still reject the Cache characters it inherited', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('ALPHA^'))).toEqual({ invalidCacheCharacters: '^' });
+      expect(validator(new UntypedFormControl('ALPHA~'))).toEqual({ invalidCacheCharacters: '~' });
+      expect(validator(new UntypedFormControl('ALPHA\\'))).toEqual({ invalidCacheCharacters: '\\' });
+    });
+
+    // The whole point of leading the list with `^ ~ \`: the message an existing name produces is
+    // byte-identical to what `noInvalidCacheCharacters` produced before the path set was added.
+    it('should word the Cache-only cases exactly as noInvalidCacheCharacters did', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('test^~'))).toEqual({ invalidCacheCharacters: '^ or ~' });
+      expect(validator(new UntypedFormControl('test^~\\'))).toEqual({ invalidCacheCharacters: '^, ~, or \\' });
+    });
+
+    it('should join two offending characters with "or"', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('A/B:C'))).toEqual({ invalidCacheCharacters: '/ or :' });
+    });
+
+    it('should report offending characters in the declared order, not the typed order', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('A|B/C^'))).toEqual({ invalidCacheCharacters: '^, /, or |' });
+    });
+
+    it('should report every offending character when a name carries the lot', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('^~\\/:*?<>|"'))).toEqual({
+        invalidCacheCharacters: '^, ~, \\, /, :, *, ?, <, >, |, or "',
+      });
+    });
+
+    it('should return null for a clean name', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('ALPHA STUDY 1'))).toBeNull();
+    });
+
+    // `@` marks a deactivated definition and is appended to the stored name — it must stay legal.
+    it('should return null for the deactivation marker and other punctuation it does not restrict', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('ALPHA STUDY@'))).toBeNull();
+      expect(validator(new UntypedFormControl("ALPHA-STUDY_1 (A) #2 'B' &C, 50%"))).toBeNull();
+    });
+
+    it('should return null for non-string values', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl(123))).toBeNull();
+      expect(validator(new UntypedFormControl(null))).toBeNull();
+    });
+  });
+
   describe('noWhitespaceValidator', () => {
     it('should return error for whitespace only', () => {
       const validator = cmv.noWhitespaceValidator();
