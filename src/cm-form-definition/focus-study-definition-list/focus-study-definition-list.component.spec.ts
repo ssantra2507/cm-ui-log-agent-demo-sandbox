@@ -1291,7 +1291,7 @@ describe('FocusStudyDefinitionListComponent', () => {
     describe('a name with path-reserved characters', () => {
       const expectRefusalToast = (): void =>
         expect(toastService.genericToast).toHaveBeenCalledWith(
-          'Cannot export focus because the focus name contains unsupported characters: \\ / : * ? < > |.',
+          'Cannot export focus because the focus name contains unsupported characters: \\ / : * ? < > | ".',
           'Rename the focus and try again.',
           'error'
         );
@@ -1331,12 +1331,13 @@ describe('FocusStudyDefinitionListComponent', () => {
       });
 
       it('does not block on the characters its message never names', () => {
-        // `^ ~ "` are refused on entry but are legal in a file name, so export has no reason to stop
-        // on them — and the toast does not list them.
+        // `^ ~` are refused on entry but are legal in a file name, so export has no reason to stop
+        // on them — and the toast does not list them. `"` is not in that group: it is path-reserved,
+        // so it is blocked and named like the rest.
         const saveAsSpy = spyOn(fileSaver, 'saveAs');
-        component.onRowMenu({ id: 'export', row: activeRow({ Name: 'ALPHA^BETA~GAMMA"' }) });
+        component.onRowMenu({ id: 'export', row: activeRow({ Name: 'ALPHA^BETA~GAMMA' }) });
 
-        expect(focusService.focusExport).toHaveBeenCalledWith('ALPHA^BETA~GAMMA"');
+        expect(focusService.focusExport).toHaveBeenCalledWith('ALPHA^BETA~GAMMA');
         expect(saveAsSpy).toHaveBeenCalled();
       });
     });

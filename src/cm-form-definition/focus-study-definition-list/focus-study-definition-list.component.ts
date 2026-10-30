@@ -89,12 +89,12 @@ export const DUPLICATE_SAVE_OMITTED_FIELDS = [
  * Export is the one action that turns a stored name into a file name, so it is the one action that has
  * to refuse them.
  *
- * The `^ ~` Caché delimiters and the `"` that the name validator also rejects are deliberately absent:
- * this is the list the toast reads out, and blocking on a character the message does not name would
- * send the user hunting for something that isn't there. Keep the two in step — the message builds its
- * character list from this array.
+ * The `^ ~` Caché delimiters the name validator also rejects are deliberately absent: they are legal
+ * in a file name, so export has no reason to stop on them. Everything that *is* path-reserved belongs
+ * here, `"` included — the message builds its character list from this array, so a character blocked
+ * here is always one the toast names.
  */
-export const EXPORT_BLOCKED_NAME_CHARACTERS: ReadonlyArray<string> = ['\\', '/', ':', '*', '?', '<', '>', '|'];
+export const EXPORT_BLOCKED_NAME_CHARACTERS: ReadonlyArray<string> = ['\\', '/', ':', '*', '?', '<', '>', '|', '"'];
 
 /** What survives a pill switch-away (spec-02 §6.1). */
 export interface FocusStudyDefnListEntity extends PillEntity {
