@@ -899,6 +899,56 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(s('AppearMoreThanOnce').value).toBeFalse();
     });
 
+    describe('the first pick on a new rule', () => {
+      const withCondition = (): void => {
+        init();
+        c().conditions.set([{ Variable: { OID: 1, Name: 'A' } }]);
+        c().syncSignals();
+      };
+
+      it('shows the conditions before a monitor is chosen', () => {
+        init();
+        expect(g('Monitor').value).toBe('');
+        expect(c().matrix().conditionsVisible).toBeTrue();
+      });
+
+      it('keeps the conditions entered before it, without asking', async () => {
+        withCondition();
+        await c().onMonitorSelected('Registrant');
+        expect(shown).toEqual([]);
+        expect(g('Monitor').value).toBe('Registrant');
+        expect(c().conditions().length).toBe(1);
+      });
+
+      it('asks before Indicator drops them, and clears them on Yes', async () => {
+        withCondition();
+        answers.push('yes');
+        await c().onMonitorSelected('Indicator');
+        expect(shown.some((m) => m.message.includes('Changing the monitor level clears'))).toBeTrue();
+        expect(g('Monitor').value).toBe('Indicator');
+        expect(c().conditions()).toEqual([]);
+        expect(c().matrix().conditionsVisible).toBeFalse();
+      });
+
+      it('keeps them, with no monitor, on No', async () => {
+        withCondition();
+        answers.push('no');
+        await c().onMonitorSelected('Indicator');
+        expect(g('Monitor').value).toBe('');
+        expect(c().conditions().length).toBe(1);
+      });
+    });
+
+    it('keeps both Send email options when the monitor becomes Indicator (bug 1789066)', async () => {
+      validWorklist();
+      a('SendEmail').setValue('Daily');
+      a('SendProviderEmail').setValue('MultipleTimes');
+      await c().onMonitorSelected('Indicator');
+      expect(g('Monitor').value).toBe('Indicator');
+      expect(a('SendEmail').value).toBe('Daily');
+      expect(a('SendProviderEmail').value).toBe('MultipleTimes');
+    });
+
     it("clears the General tab's alert icon once the monitor left blank at a blocked Save is picked", async () => {
       init();
       c().invalidTabAndFields = new Map([['General', new Set(['Monitor'])]]);

@@ -159,6 +159,15 @@ describe('WorklistRuleDefinitionLandingComponent', () => {
     expect(read<number>('total')).toBe(528);
   });
 
+  it('hides the paginator when there is nothing to show', () => {
+    dictionaryService.getDictionary.and.returnValue(of(lookup({ NumResults: 0, PageCount: 0, Results: { Dict: [] } })));
+    create();
+    expect(read('paging')).toBeNull();
+    dictionaryService.getDictionary.and.returnValue(of(lookup()));
+    call('onSearch', 'ash');
+    expect(read<{ total: number }>('paging')?.total).toBe(528);
+  });
+
   it('pages through the lookup cursor (WorkID + page call), as Indicator Definition', () => {
     create();
     call('onPage', { page: 2, pageSize: 25 });

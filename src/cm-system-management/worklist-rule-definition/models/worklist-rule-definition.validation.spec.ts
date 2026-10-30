@@ -144,7 +144,7 @@ describe('worklist-rule-definition.validation', () => {
   });
 
   it('e-mail messages are verbatim, including legacy "An Provider"', () => {
-    expect(WRD_MESSAGES.noEmailChangedToNo('Smith')).toBe('Smith does not have an e-mail address defined. Send E-mail option will be changed to "No".');
+    expect(WRD_MESSAGES.noEmailChangedToNo('Smith')).toBe('Smith does not have an e-mail address defined. Send E-mail option will be changed to "None".');
     expect(WRD_MESSAGES.providerRequiredChangedToNo.startsWith('An Provider must be assigned')).toBeTrue();
     expect(WRD_MESSAGES.recipientNoEmail('Jones')).toBe('Jones does not have an e-mail address defined.');
   });

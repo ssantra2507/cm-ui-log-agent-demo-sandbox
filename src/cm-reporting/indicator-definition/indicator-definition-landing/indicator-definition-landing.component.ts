@@ -163,13 +163,18 @@ export class IndicatorDefinitionLandingComponent
     value: this.searchSeed(),
   }));
 
-  protected readonly paging = computed<ListingPaging>(() => ({
-    currentPage: this.currentPage(),
-    pageSize: this.pageSize(),
-    total: this.total(),
-    pageSizeOptions: INDICATOR_LIST_PAGE_SIZES,
-    showTotal: false,
-  }));
+  protected readonly paging = computed<ListingPaging | null>(() => {
+    const total = this.total();
+    return total
+      ? {
+          currentPage: this.currentPage(),
+          pageSize: this.pageSize(),
+          total,
+          pageSizeOptions: INDICATOR_LIST_PAGE_SIZES,
+          showTotal: false,
+        }
+      : null;
+  });
 
   protected readonly subtitle = computed(() =>
     this.capped() ? `Showing the first ${this.total()} indicators. Refine the search to see the rest.` : ''

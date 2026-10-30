@@ -5,10 +5,12 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
   inject,
   input,
   OnInit,
   output,
+  viewChildren,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -99,6 +101,7 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
   private readonly api = inject(WorklistRuleDefinitionApiService);
   private readonly modalService = inject(BsModalService);
   private readonly cd = inject(ChangeDetectorRef);
+  private readonly kindRadios = viewChildren<ElementRef<HTMLInputElement>>('kindRadio');
   /** Last recipient OID checked per row, so a programmatic write (or the dictionary's echo) is not re-checked. */
   private readonly recipientOid = new WeakMap<AbstractControl, number>();
   private lastAssignTo = 0;
@@ -178,25 +181,32 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
   // Assign to
   // ---------------------------------------------------------------------------
 
-  protected onKindChange(value: AssignKind): void {
+  protected async onKindChange(value: AssignKind): Promise<void> {
+    const current = this.kind();
+    this.kindRadios().forEach(({ nativeElement }) => (nativeElement.checked = nativeElement.value === current));
     const control = this.control('AssignKind');
-    if (this.readOnly() || !control || control.value === value) {
+    if (this.readOnly() || !control || value === current) {
       return;
+    }
+    const assigned = this.control(current === 'Provider' ? 'ProviderAssignTo' : 'AssignTo')?.value as DictValue;
+    const prompt = value === 'Provider' ? WRD_MESSAGES.assignToProviderConfirm : WRD_MESSAGES.assignToEmployeeConfirm;
+    if (hasTerm(assigned) && !(await this.confirm(prompt))) {
+      return;
+    }
+    // cm-dictionary emits (changed) on a programmatic clear; reset these first or it raises the Send email popup.
+    if (value === 'Provider') {
+      this.lastAssignTo = 0;
+      this.control('SendEmail')?.setValue('No');
+      this.control('AssignTo')?.setValue(null);
+      // L3562-3571: a provider assignee locks and clears the recipients grid.
+      this.recipients()?.clear();
+    } else {
+      this.lastProvider = 0;
+      this.control('SendProviderEmail')?.setValue('No');
+      this.control('ProviderAssignTo')?.setValue(null);
     }
     control.setValue(value);
     control.markAsDirty();
-    // Switching clears the other side (legacy exclusive lookups) and its Send email.
-    if (value === 'Provider') {
-      this.control('AssignTo')?.setValue(null);
-      this.control('SendEmail')?.setValue('No');
-      // L3562-3571: a provider assignee locks and clears the recipients grid.
-      this.recipients()?.clear();
-      this.lastAssignTo = 0;
-    } else {
-      this.control('ProviderAssignTo')?.setValue(null);
-      this.control('SendProviderEmail')?.setValue('No');
-      this.lastProvider = 0;
-    }
     this.afterEdit();
   }
 
@@ -242,14 +252,14 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
   }
 
   /**
-   * `cboSendEMail_SelectedIndexChanged` (L2644-2667: the value stays when no employee is assigned) and
-   * `cboSendEMailProvider_SelectedIndexChange` (L3577-3604: reset to No when no provider is assigned).
+   * `cboSendEMail_SelectedIndexChanged` (L2644-2667) and `cboSendEMailProvider_SelectedIndexChange`
+   * (L3577-3604): reset to None when no assignee is selected (legacy kept the employee's value).
    */
   protected async onSendEmailChanged(event: Event): Promise<void> {
     const value = `${(event as CustomEvent<unknown>)?.detail ?? ''}` as SmarTrackEmail;
     const provider = this.kind() === 'Provider';
     const control = this.control(provider ? 'SendProviderEmail' : 'SendEmail');
-    if (this.readOnly() || this.matrix().sendEmailDisabled || !control || control.value === value || !value) {
+    if (this.readOnly() || !control || control.value === value || !value) {
       return;
     }
     control.setValue(value);
@@ -260,12 +270,8 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
     }
     const term = this.control(provider ? 'ProviderAssignTo' : 'AssignTo')?.value as DictValue;
     if (!hasTerm(term)) {
-      if (provider) {
-        await this.message(WRD_MESSAGES.providerRequiredEnterRecipient);
-        control.setValue('No');
-      } else {
-        await this.message(WRD_MESSAGES.employeeRequiredEnterRecipient);
-      }
+      await this.message(provider ? WRD_MESSAGES.providerRequiredEnterRecipient : WRD_MESSAGES.employeeRequiredEnterRecipient);
+      control.setValue('No');
       this.afterEdit();
       return;
     }
@@ -381,5 +387,16 @@ export class WorklistRuleAssigneeTabComponent implements OnInit {
       ]),
       { defaultValue: '' }
     );
+  }
+
+  private async confirm(text: string): Promise<boolean> {
+    const answer = await firstValueFrom(
+      askSmarTrackMessage(this.modalService, WRD_DIALOG_TITLE, text, [
+        { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      ]),
+      { defaultValue: '' }
+    );
+    return answer === 'yes';
   }
 }

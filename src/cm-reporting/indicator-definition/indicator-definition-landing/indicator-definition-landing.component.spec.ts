@@ -530,6 +530,15 @@ describe('IndicatorDefinitionLandingComponent', () => {
       });
     });
 
+    it('should hide the paginator when there is nothing to show', () => {
+      dictionaryService.getDictionary.and.returnValue(of(lookup()));
+      create();
+      expect(component['paging']()).toBeNull();
+      dictionaryService.getDictionary.and.returnValue(of(lookup({}, [entry(1)])));
+      call('onSearch', 'ind');
+      expect(component['paging']()?.total).toBe(1);
+    });
+
     it('should keep the column headers and work id when a page omits them', () => {
       dictionaryService.getDictionary.and.returnValue(
         of(lookup({ ColumnHeaders: ['Description', 'Code', 'Type', 'Monitoring', 'Status', 'Last Modified'], WorkID: 21, PageCount: 3 }))
