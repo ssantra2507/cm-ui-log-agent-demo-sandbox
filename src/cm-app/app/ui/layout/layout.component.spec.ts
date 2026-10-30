@@ -672,6 +672,238 @@ describe('LayoutComponent', () => {
       });
     });
 
+    describe('assignmentRules sidebar subscription', () => {
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should set assignmentRulesEnabled and open the sidebar when status is true', () => {
+        assignmentRulesSidebar$.next(true);
+        expect(component.assignmentRulesEnabled).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should close the sidebar and clear sidebarPrevEnabled when status is false and prev was false', () => {
+        component['sidebarPrevEnabled'] = false;
+        assignmentRulesSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        expect(component['sidebarPrevEnabled']).toBeFalse();
+      });
+
+      it('should open the sidebar and leave sidebarPrevEnabled true when status is false but prev was true', () => {
+        component['sidebarPrevEnabled'] = true;
+        assignmentRulesSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+    });
+
+    describe('workAssignment sidebar subscription', () => {
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should set workAssignmentEnabled and open the sidebar when status is true', () => {
+        workAssignmentSidebar$.next(true);
+        expect(component.workAssignmentEnabled).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should close the sidebar and clear sidebarPrevEnabled when status is false and prev was false', () => {
+        component['sidebarPrevEnabled'] = false;
+        workAssignmentSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        expect(component['sidebarPrevEnabled']).toBeFalse();
+      });
+
+      it('should open the sidebar and leave sidebarPrevEnabled true when status is false but prev was true', () => {
+        component['sidebarPrevEnabled'] = true;
+        workAssignmentSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+    });
+
+    describe('messageBoard sidebar subscription', () => {
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should set messageBoardEnabled and open the sidebar when status is true', () => {
+        messageBoardSidebar$.next(true);
+        expect(component['messageBoardEnabled']).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should close the sidebar and clear sidebarPrevEnabled when status is false and prev was false', () => {
+        // distinctUntilChanged() only passes a `false` once it's a real transition.
+        messageBoardSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
+        component['sidebarPrevEnabled'] = false;
+        messageBoardSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        expect(component['sidebarPrevEnabled']).toBeFalse();
+      });
+
+      it('should open the sidebar and leave sidebarPrevEnabled true when status is false but prev was true', () => {
+        messageBoardSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
+        component['sidebarPrevEnabled'] = true;
+        messageBoardSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+    });
+
+    describe('schedule sidebar subscription', () => {
+      // Mirrors the crossTab sidebar subscription exactly.
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should close the sidebar and reset sidebarPrevEnabled when schedule opens and sidebar is open', () => {
+        authServiceMock.getSideBarState.and.returnValue(true);
+        scheduleSidebar$.next(true);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        expect(component['sidebarPrevEnabled']).toBeFalse();
+      });
+
+      it('should NOT close the sidebar when schedule opens but sidebar is already closed', () => {
+        authServiceMock.getSideBarState.and.returnValue(false);
+        scheduleSidebar$.next(true);
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      });
+
+      it('should reopen favourites when schedule closes after a pending favourites-open request', () => {
+        // distinctUntilChanged() only passes a `false` once it's a real transition.
+        scheduleSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
+        component['pendingFavouritesOpen'] = true;
+        scheduleSidebar$.next(false);
+        expect(component['pendingFavouritesOpen']).toBeFalse();
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should close the sidebar when schedule closes and sidebarPrevEnabled is false', () => {
+        scheduleSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
+        component['sidebarPrevEnabled'] = false;
+        scheduleSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      });
+
+      it('should do nothing when schedule closes and sidebarPrevEnabled is already true with no pending request', () => {
+        scheduleSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
+        component['sidebarPrevEnabled'] = true;
+        scheduleSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('displayJobsSession sidebar subscription', () => {
+      // Mirrors the moveEncounter sidebar subscription exactly.
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should set displayJobsSessionPanelEnabled when status is true', () => {
+        displayJobsSessionSidebar$.next(true);
+        expect(component.displayJobsSessionPanelEnabled).toBeTrue();
+      });
+
+      it('should close the sidebar without touching sidebarPrevEnabled when the panel opens and sidebar is open', () => {
+        component['sidebarPrevEnabled'] = true;
+        authServiceMock.getSideBarState.and.returnValue(true);
+        displayJobsSessionSidebar$.next(true);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+
+      it('should NOT close the sidebar when the panel opens but sidebar is already closed', () => {
+        authServiceMock.getSideBarState.and.returnValue(false);
+        displayJobsSessionSidebar$.next(true);
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      });
+
+      it('should close the sidebar when the panel closes and sidebarPrevEnabled is false', () => {
+        displayJobsSessionSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
+        component['sidebarPrevEnabled'] = false;
+        displayJobsSessionSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      });
+
+      it('should reopen favourites when the panel closes on its own and sidebarPrevEnabled is true', () => {
+        displayJobsSessionSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
+        component['sidebarPrevEnabled'] = true;
+        displayJobsSessionSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should reopen favourites when the panel closes after a pending favourites-open request', () => {
+        displayJobsSessionSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
+        component['pendingFavouritesOpen'] = true;
+        displayJobsSessionSidebar$.next(false);
+        expect(component['pendingFavouritesOpen']).toBeFalse();
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+    });
+
+    describe('interQual sidebar subscription', () => {
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should set interQualEnabled and always open the sidebar when status is true', () => {
+        interQualSidebar$.next(true);
+        expect(component.interQualEnabled).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should reopen favourites when InterQual closes after a pending favourites-open request', () => {
+        component['pendingFavouritesOpen'] = true;
+        interQualSidebar$.next(false);
+        expect(component['pendingFavouritesOpen']).toBeFalse();
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should close favourites when InterQual closes with no pending request and sidebarPrevEnabled is false', () => {
+        component['sidebarPrevEnabled'] = false;
+        interQualSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      });
+
+      it('should do nothing when InterQual closes with no pending request and sidebarPrevEnabled is already true', () => {
+        component['sidebarPrevEnabled'] = true;
+        interQualSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      });
+    });
+
     describe('updateRouteFlags on init and navigation', () => {
       it('should set isQualityManagementRoute when URL includes qualitymanagement', fakeAsync(() => {
         routerMock.url = '/qualitymanagement/review';
@@ -990,6 +1222,93 @@ describe('LayoutComponent', () => {
       component.onSidebarTogglerClicked();
       expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, true);
       expect(component['sidebarPrevEnabled']).toBeFalse();
+    });
+
+    it('should set sidebarPrevEnabled and open the sidebar when reassignedReviews is enabled and prev was false', () => {
+      component.reassignedReviewsEnabled = true;
+      component['sidebarPrevEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+    });
+
+    it('should do nothing further when reassignedReviews is enabled and prev was already true', () => {
+      component.reassignedReviewsEnabled = true;
+      component['sidebarPrevEnabled'] = true;
+      component.onSidebarTogglerClicked();
+      expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+    });
+
+    it('should close assignmentRules sidebar and set sidebarPrevEnabled when enabled and prev was false', () => {
+      component.assignmentRulesEnabled = true;
+      component['sidebarPrevEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      expect(sidebarCommentServiceMock.setAssignmentRulesSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close assignmentRules sidebar without changing sidebarPrevEnabled when prev was true', () => {
+      component.assignmentRulesEnabled = true;
+      component['sidebarPrevEnabled'] = true;
+      component.onSidebarTogglerClicked();
+      expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      expect(sidebarCommentServiceMock.setAssignmentRulesSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close workAssignment sidebar and set sidebarPrevEnabled when enabled and prev was false', () => {
+      component.workAssignmentEnabled = true;
+      component['sidebarPrevEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      expect(sidebarCommentServiceMock.setWorkAssignmentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close workAssignment sidebar without changing sidebarPrevEnabled when prev was true', () => {
+      component.workAssignmentEnabled = true;
+      component['sidebarPrevEnabled'] = true;
+      component.onSidebarTogglerClicked();
+      expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      expect(sidebarCommentServiceMock.setWorkAssignmentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should request-close the schedule sidebar when enabled', () => {
+      component['scheduleEnabled'] = true;
+      component.onSidebarTogglerClicked();
+      expect(component['pendingFavouritesOpen']).toBeTrue();
+      expect(sidebarCommentServiceMock.requestCloseScheduleSidebar).toHaveBeenCalled();
+    });
+
+    it('should request-close InterQual when enabled', () => {
+      component.interQualEnabled = true;
+      component.onSidebarTogglerClicked();
+      expect(component['pendingFavouritesOpen']).toBeTrue();
+      expect(sidebarCommentServiceMock.setInterQualSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close messageBoard sidebar and set sidebarPrevEnabled when enabled and prev was false', () => {
+      component['messageBoardEnabled'] = true;
+      component['sidebarPrevEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      expect(sidebarCommentServiceMock.setMessageBoardSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close messageBoard sidebar without changing sidebarPrevEnabled when prev was true', () => {
+      component['messageBoardEnabled'] = true;
+      component['sidebarPrevEnabled'] = true;
+      component.onSidebarTogglerClicked();
+      expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      expect(sidebarCommentServiceMock.setMessageBoardSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should request-close the displayJobsSession panel when enabled', () => {
+      component.displayJobsSessionPanelEnabled = true;
+      component.onSidebarTogglerClicked();
+      expect(component['pendingFavouritesOpen']).toBeTrue();
+      expect(sidebarCommentServiceMock.requestCloseDisplayJobsSessionSidebar).toHaveBeenCalled();
     });
   });
 
