@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, forkJoin, of, throwError } from 'rxjs';
+import { concat, Observable, of, throwError } from 'rxjs';
 import { catchError, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { Configuration } from 'projects/cm-midas-api/configuration';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
@@ -331,6 +331,21 @@ export interface ReportDocumentRow {
    * `LastUpdate`.
    */
   lastModified: string;
+}
+
+/**
+ * One emission of `loadReportDocumentListProgressive()`.
+ *
+ * `partial` is carried as DATA rather than left implicit in the stream's completion, deliberately: the
+ * consumer pipes through `takeUntilDestroyed`, and `takeUntil` delivers a `complete` notification when it
+ * unsubscribes — so if "the whole list has arrived" were keyed off `complete`, a teardown mid-load would be
+ * indistinguishable from a genuine finish, and the Report-only set would be banked as if it were the whole
+ * list. Keying it off this flag instead means a cancelled load simply stops.
+ */
+export interface ReportDocumentListChunk {
+  rows: ReportDocumentRow[];
+  /** True for the Report-only first emission; false once the full union has landed. */
+  partial: boolean;
 }
 
 /** One `SQLViewsAndReports` row for the Views dialog; `name` keeps the `(SQLV)`/`(RPTRK)` suffix. */
@@ -1071,15 +1086,25 @@ export class ReportingService {
 
   /**
    * The landing-list feed: the union of the two dictionary sets, each row stamped with the type of the
-   * set it arrived on.
+   * set it arrived on — but delivered in TWO emissions rather than one (SUP: perceived load time).
    *
-   * Ordering is deliberate — the prime MUST land before either lookup, so it is a `switchMap` and not a
-   * parallel arm of the `forkJoin`. A prime that failed (`false`) short-circuits to an error instead of
-   * running the lookups, because running them would yield an empty set that is indistinguishable from a
-   * genuinely empty system; the component renders "unable to load" for the error and "no results" only
-   * for a successful empty read.
+   * The list opens on the REPORT chip, so the Report lookup alone is enough to paint it; those rows go out
+   * as the first (`partial`) chunk instead of making the user wait on both lookups. The second chunk
+   * carries the full `[...reports, ...documents]` union, so the ALL / DOCUMENT chips get the whole set
+   * without a re-fetch.
+   *
+   * Genuinely SEQUENTIAL, not the two lookups dispatched together: the server side does not appear to run
+   * them concurrently regardless of client dispatch order (observed: firing both at once still blocked on
+   * both, and the later one could even answer first), so the only way to guarantee Report answers — and
+   * binds — first is not to ask for Document until the Report `switchMap` below has resolved. The Document
+   * lookup is then the only thing still running, genuinely in the background behind painted rows.
+   *
+   * The prime MUST land before either lookup, hence the outer `switchMap`. A prime that failed (`false`)
+   * short-circuits to an error rather than running the lookups, because running them would yield an empty
+   * set indistinguishable from a genuinely empty system; the component renders "unable to load" for the
+   * error and "no results" only for a successful empty read.
    */
-  public loadReportDocumentList(): Observable<ReportDocumentRow[]> {
+  public loadReportDocumentListProgressive(): Observable<ReportDocumentListChunk> {
     return this.primeReportDocumentLookups().pipe(
       switchMap((primed: boolean) => {
         if (!primed) {
@@ -1087,15 +1112,20 @@ export class ReportingService {
             () => new Error('ReporTrack report/document lookup set could not be primed.')
           );
         }
-        return forkJoin([
-          this.fetchReportDocumentSet(Dictionary.ReporTrackReportsOnly, 'ReporTrack Report'),
-          this.fetchReportDocumentSet(Dictionary.ReporTrackDocumentsOnly, 'ReporTrack Document'),
-        ]);
-      }),
-      map(([reports, documents]: [ReportDocumentRow[], ReportDocumentRow[]]) => [
-        ...reports,
-        ...documents,
-      ])
+        return this.fetchReportDocumentSet(Dictionary.ReporTrackReportsOnly, 'ReporTrack Report').pipe(
+          switchMap((reports) =>
+            concat(
+              of({ rows: reports, partial: true }),
+              // The Report rows are already on screen by the time this runs — a failed Document lookup
+              // falls back to an empty set rather than erroring the merge and wiping out what loaded fine.
+              this.fetchReportDocumentSet(Dictionary.ReporTrackDocumentsOnly, 'ReporTrack Document').pipe(
+                catchError(() => of([] as ReportDocumentRow[])),
+                map((documents) => ({ rows: [...reports, ...documents], partial: false }))
+              )
+            )
+          )
+        );
+      })
     );
   }
 
@@ -1160,6 +1190,17 @@ export class ReportingService {
     const payload: unknown = results?.Results;
     const rows: unknown[] =
       (payload as { Dict?: unknown[] })?.Dict ?? (Array.isArray(payload) ? payload : []);
+    // "Last Modified" arrives with a space (AB#1736926) — the header-name match every dictionary consumer
+    // uses, `Dictionaries.getColumnName`, is needed rather than a bare `record.LastModified`.
+    //
+    // Resolved ONCE for the whole set rather than per row: `getColumnName` allocates `Object.keys()` and
+    // regex-strips every key on each call, so a few thousand rows meant thousands of needless scans on the
+    // main thread right as the list was trying to paint. One lookup returns one fixed column shape (the
+    // `DisplayFields` set is part of the request), so the first row settles the keys for all of them; a row
+    // that happens not to carry the column still falls through to '' exactly as it did before.
+    const firstRow = (rows[0] ?? {}) as Record<string, unknown>;
+    const lastModifiedKey = Dictionaries.getColumnName(firstRow, 'Last Modified');
+    const tracerKey = Dictionaries.getColumnName(firstRow, 'Tracer');
     return rows
       .map((row) => {
         const record = row as Record<string, unknown> & {
@@ -1168,10 +1209,6 @@ export class ReportingService {
           Description?: unknown;
           DisplayValue?: unknown;
         };
-        // "Last Modified" arrives with a space (AB#1736926) — the header-name match every dictionary
-        // consumer uses, `Dictionaries.getColumnName`, is needed rather than a bare `record.LastModified`.
-        const lastModifiedKey = Dictionaries.getColumnName(record, 'Last Modified');
-        const tracerKey = Dictionaries.getColumnName(record, 'Tracer');
         return {
           oid: Number(record.OID ?? 0),
           name: ((record.Name ?? record.Description ?? record.DisplayValue ?? '') as string).trim(),

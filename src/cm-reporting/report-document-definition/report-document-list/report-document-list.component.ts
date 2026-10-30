@@ -182,16 +182,21 @@ export class ReportDocumentListComponent {
     });
   }
 
+  /**
+   * Decorate-sort-undecorate, not a comparator that derives its keys inline: the comparator form ran
+   * `String(…).toLowerCase()` on BOTH operands for every one of the ~n·log n comparisons — roughly 75k
+   * throwaway strings for a 3k-row list — and it runs again on every emission, filter change and sort
+   * click. Lower-casing once per row makes that n instead.
+   */
   private applySort(rows: ReportDocumentRow[]): ReportDocumentRow[] {
     if (!this.sortField) {
       return [...rows];
     }
     const field = this.sortField as keyof ReportDocumentRow;
-    return [...rows].sort((a, b) => {
-      const va = String(a[field] ?? '').toLowerCase();
-      const vb = String(b[field] ?? '').toLowerCase();
-      return va === vb ? 0 : (va < vb ? -1 : 1) * this.sortOrder;
-    });
+    const order = this.sortOrder;
+    const decorated = rows.map((row) => ({ row, key: String(row[field] ?? '').toLowerCase() }));
+    decorated.sort((a, b) => (a.key === b.key ? 0 : (a.key < b.key ? -1 : 1) * order));
+    return decorated.map((entry) => entry.row);
   }
 
   onHeaderClick(field: keyof ReportDocumentRow): void {

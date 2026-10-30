@@ -67,14 +67,16 @@ describe('ReportDocumentDefinitionComponent', () => {
     mockReportingService = jasmine.createSpyObj('ReportingService', [
       'isReportDocumentListStale',
       'clearReportDocumentListStale',
-      'loadReportDocumentList',
+      'loadReportDocumentListProgressive',
       'primeReportDocumentLookups',
       'reportDocumentHasAssociatedView',
       'deleteReportDocument',
       'exportReportDocument',
     ]);
     (mockReportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
-    mockReportingService.loadReportDocumentList.and.returnValue(of(rows));
+    // The complete (non-partial) emission — the default for every test that is not about the
+    // progressive load itself. See the 'progressive load' describe for the two-emission case.
+    mockReportingService.loadReportDocumentListProgressive.and.returnValue(of({ rows, partial: false }));
     mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(false));
     mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast']);
@@ -195,22 +197,23 @@ describe('ReportDocumentDefinitionComponent', () => {
       fixture.detectChanges();
 
       expect(component.searchTerm()).toBe('');
-      expect(component.typeFilter()).toBe('ALL');
+      // Lands on REPORT, not ALL — the Report lookup alone is enough to paint the landing (SUP).
+      expect(component.typeFilter()).toBe('REPORT');
       expect(component.restoredPage()).toBe(1);
     });
   });
 
   describe('load states (D-17)', () => {
-    it('should route the list through loadReportDocumentList, which primes before either lookup', () => {
+    it('should route the list through loadReportDocumentListProgressive, which primes before either lookup', () => {
       fixture.detectChanges();
-      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalledTimes(1);
+      expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalledTimes(1);
       expect(component.rows().length).toBe(3);
       expect(component.loadFailed()).toBeFalse();
       expect(component.loading()).toBeFalse();
     });
 
     it('should surface a failed prime as load-FAILED with no rows, never as an empty list', () => {
-      mockReportingService.loadReportDocumentList.and.returnValue(throwError(() => new Error('401')));
+      mockReportingService.loadReportDocumentListProgressive.and.returnValue(throwError(() => new Error('401')));
       fixture.detectChanges();
       expect(component.loadFailed()).toBeTrue();
       expect(component.rows().length).toBe(0);
@@ -218,18 +221,22 @@ describe('ReportDocumentDefinitionComponent', () => {
     });
 
     it('should report a successful empty read as NOT failed', () => {
-      mockReportingService.loadReportDocumentList.and.returnValue(of([]));
+      mockReportingService.loadReportDocumentListProgressive.and.returnValue(of({ rows: [], partial: false }));
       fixture.detectChanges();
       expect(component.loadFailed()).toBeFalse();
       expect(component.rows().length).toBe(0);
+      // A genuinely empty read must read as "No results found.", not as still-loading.
+      expect(component.listLoading()).toBeFalse();
     });
 
     /** A nullish (not just empty-array) response must not leave `rows()` as anything but an array. */
     it('should fall back to an empty array on a nullish successful response', () => {
-      mockReportingService.loadReportDocumentList.and.returnValue(of(null as any));
+      mockReportingService.loadReportDocumentListProgressive.and.returnValue(of(null as any));
       fixture.detectChanges();
       expect(component.loadFailed()).toBeFalse();
       expect(component.rows()).toEqual([]);
+      // Nothing to wait for either — a nullish emission must not strand the grid on "Loading…".
+      expect(component.listLoading()).toBeFalse();
     });
 
     /**
@@ -239,11 +246,11 @@ describe('ReportDocumentDefinitionComponent', () => {
     it('does not refetch on pill re-entry when rows are cached and nothing was flagged dirty', () => {
       fixture.detectChanges(); // Initial load: 3 rows, call #1.
       expect(component.rows().length).toBe(3);
-      mockReportingService.loadReportDocumentList.calls.reset();
+      mockReportingService.loadReportDocumentListProgressive.calls.reset();
 
       component.ngOnInit(); // Simulated pill re-entry — rows() is already populated.
 
-      expect(mockReportingService.loadReportDocumentList).not.toHaveBeenCalled();
+      expect(mockReportingService.loadReportDocumentListProgressive).not.toHaveBeenCalled();
       expect(component.rows().length).toBe(3);
     });
 
@@ -253,18 +260,105 @@ describe('ReportDocumentDefinitionComponent', () => {
      */
     it('force-refetches on pill re-entry when reportDocumentListDirty is set, then clears it', () => {
       fixture.detectChanges(); // Initial load: 3 rows, call #1.
-      mockReportingService.loadReportDocumentList.calls.reset();
+      mockReportingService.loadReportDocumentListProgressive.calls.reset();
       mockReportingService.reportDocumentListDirty.set(true);
 
       component.ngOnInit();
 
-      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalledTimes(1);
+      expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalledTimes(1);
       expect(mockReportingService.reportDocumentListDirty()).toBeFalse();
 
-      mockReportingService.loadReportDocumentList.calls.reset();
+      mockReportingService.loadReportDocumentListProgressive.calls.reset();
       component.ngOnInit(); // Flag was consumed — a further re-entry must not refetch again.
-      expect(mockReportingService.loadReportDocumentList).not.toHaveBeenCalled();
+      expect(mockReportingService.loadReportDocumentListProgressive).not.toHaveBeenCalled();
     });
+  });
+
+  /**
+   * The Report rows are painted on the FIRST emission, before the Document lookup has even been issued
+   * (`loadReportDocumentListProgressive`), so there is a window in which `rows()` is deliberately
+   * incomplete. Everything that treats "rows are in" as "the refresh is finished" has to wait for
+   * completion instead — these are the three ways that went wrong.
+   */
+  describe('progressive load (SUP: perceived load time)', () => {
+    let stream: Subject<any>;
+    /** The first emission: the two REPORT rows of the `rows` fixture, no documents yet. */
+    const partialChunk = { rows: [rows[0], rows[2]], partial: true };
+    const completeChunk = { rows, partial: false };
+
+    beforeEach(() => {
+      stream = new Subject<any>();
+      mockReportingService.loadReportDocumentListProgressive.and.returnValue(stream);
+      fixture.detectChanges();
+    });
+
+    it('should paint the Report rows on the first emission, without waiting for the Documents', () => {
+      stream.next(partialChunk);
+      expect(component.rows()).toEqual(partialChunk.rows);
+      expect(component.loading()).toBeFalse();
+      expect(component.listLoading()).toBeFalse();
+      expect(component.filteredRows().length).toBe(2);
+    });
+
+    /** D-17 again — a chip with nothing to show YET must not claim "No results found." */
+    it('should still read as loading for a chip whose rows have not arrived yet', () => {
+      stream.next(partialChunk);
+      component.onFilterChange('DOCUMENT');
+      expect(component.filteredRows().length).toBe(0);
+      expect(component.listLoading()).toBeTrue();
+
+      stream.next(completeChunk);
+
+      expect(component.filteredRows().length).toBe(1);
+      expect(component.listLoading()).toBeFalse();
+    });
+
+    /**
+     * A re-open restores `cachedRows` and then SKIPS the fetch, so caching the Report-only set would
+     * strand the pill with every document permanently missing.
+     */
+    it('should never cache the partial set as if it were the whole list', () => {
+      stream.next(partialChunk);
+      expect((component as any).getDataToStore().cachedRows).toBeUndefined();
+
+      stream.next(completeChunk);
+
+      expect((component as any).getDataToStore().cachedRows).toEqual(rows);
+    });
+
+    it('should honour the editor-write flag only once the full union has landed', () => {
+      stream.next(partialChunk);
+      expect(mockReportingService.clearReportDocumentListStale).not.toHaveBeenCalled();
+
+      stream.next(completeChunk);
+
+      expect(mockReportingService.clearReportDocumentListStale).toHaveBeenCalledTimes(1);
+    });
+
+    /** Or the failure copy would sit behind "Loading…" for good. */
+    it('should stop reading as loading when the load fails', () => {
+      stream.error(new Error('401'));
+      expect(component.loadFailed()).toBeTrue();
+      expect(component.listLoading()).toBeFalse();
+    });
+
+    /**
+     * `takeUntilDestroyed` completes the stream when the component goes away, so anything keyed off
+     * `complete` would run on a CANCELLED load and bank the Report-only set as the whole list. Navigating
+     * away mid-load must leave no trace: no late write, and no "list is fresh" claim.
+     */
+    it('should not bank the partial set when the pill is torn down mid-load', fakeAsync(() => {
+      const setItem = jasmine.createSpy('setItem');
+      (component as any).sessionStorage.setItem = setItem;
+      stream.next(partialChunk); // Report rows in; Documents still in flight.
+
+      fixture.destroy();
+      const callsAtTeardown = setItem.calls.count();
+      tick(0);
+
+      expect(setItem.calls.count()).toBe(callsAtTeardown);
+      expect(mockReportingService.clearReportDocumentListStale).not.toHaveBeenCalled();
+    }));
   });
 
   describe('the single filter predicate', () => {
@@ -279,6 +373,9 @@ describe('ReportDocumentDefinitionComponent', () => {
     }));
 
     it('should filter by name only, not by type text', fakeAsync(() => {
+      // The landing now defaults to the REPORT chip — switch to ALL so this test proves name-only
+      // matching across every type, not just the default chip's own narrowing.
+      component.onFilterChange('ALL');
       component.onSearchChange('document');
       tick(200);
       // Matches the NAME "Alpha document" only — not the two rows whose TYPE contains "Document".
@@ -305,6 +402,8 @@ describe('ReportDocumentDefinitionComponent', () => {
     }));
 
     it('should clear the term on the search box clear event', () => {
+      // ALL, not the landing's default REPORT chip — this test is about the search term, not the chip.
+      component.onFilterChange('ALL');
       component.onSearchChange('beta');
       component.onSearchCleared();
       expect(component.searchTerm()).toBe('');
@@ -331,6 +430,8 @@ describe('ReportDocumentDefinitionComponent', () => {
     });
 
     it('should report a plural result count', () => {
+      // ALL, not the landing's default REPORT chip — this counts the whole fetched set.
+      component.onFilterChange('ALL');
       expect(component.resultCountLabel()).toBe('3 results');
     });
 
@@ -439,7 +540,7 @@ describe('ReportDocumentDefinitionComponent', () => {
       imported = new EventEmitter<ImportReportDocumentOutcome>();
       mockModalService.show.and.returnValue({ content: { imported } } as any);
       fixture.detectChanges();
-      mockReportingService.loadReportDocumentList.calls.reset();
+      mockReportingService.loadReportDocumentListProgressive.calls.reset();
       mockToastService.genericToast.calls.reset();
     });
 
@@ -457,7 +558,7 @@ describe('ReportDocumentDefinitionComponent', () => {
     it('should not refresh or toast while the dialog is still open', () => {
       component.onImport();
 
-      expect(mockReportingService.loadReportDocumentList).not.toHaveBeenCalled();
+      expect(mockReportingService.loadReportDocumentListProgressive).not.toHaveBeenCalled();
       expect(mockToastService.genericToast).not.toHaveBeenCalled();
     });
 
@@ -471,7 +572,7 @@ describe('ReportDocumentDefinitionComponent', () => {
         jasmine.any(String),
         'success'
       );
-      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalled();
+      expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalled();
     });
 
     /** A partial import is still stored — the unresolved elements are reported and the list still refreshes. */
@@ -490,7 +591,7 @@ describe('ReportDocumentDefinitionComponent', () => {
         'Field A, Field B',
         'warning'
       );
-      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalled();
+      expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalled();
     });
 
     /** `take(1)` — a second emission must not queue a second refresh. */
@@ -501,7 +602,7 @@ describe('ReportDocumentDefinitionComponent', () => {
       imported.emit({ importedAs: 'Two', isDocument: false, unresolvedElements: [], message: '' });
 
       expect(mockToastService.genericToast).toHaveBeenCalledTimes(1);
-      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalledTimes(1);
+      expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalledTimes(1);
     });
 
     /** Every other import spec uses `isDocument: false` — the 'Document' half of the entity ternary needs its own case. */
@@ -536,7 +637,7 @@ describe('ReportDocumentDefinitionComponent', () => {
       duplicated = new EventEmitter<DuplicateReportDocumentOutcome>();
       mockModalService.show.and.returnValue({ content: { duplicated } } as any);
       fixture.detectChanges();
-      mockReportingService.loadReportDocumentList.calls.reset();
+      mockReportingService.loadReportDocumentListProgressive.calls.reset();
       mockToastService.genericToast.calls.reset();
     });
 
@@ -557,7 +658,7 @@ describe('ReportDocumentDefinitionComponent', () => {
     it('should not refresh or toast before the dialog emits', () => {
       component.onRowAction({ action: 'duplicate', row: rows[0] });
 
-      expect(mockReportingService.loadReportDocumentList).not.toHaveBeenCalled();
+      expect(mockReportingService.loadReportDocumentListProgressive).not.toHaveBeenCalled();
       expect(mockToastService.genericToast).not.toHaveBeenCalled();
     });
 
@@ -577,7 +678,7 @@ describe('ReportDocumentDefinitionComponent', () => {
         jasmine.any(String),
         'success'
       );
-      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalled();
+      expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalled();
     });
 
     it('should warn with the unresolved elements and still refresh', () => {
@@ -596,7 +697,7 @@ describe('ReportDocumentDefinitionComponent', () => {
         'Field A, Field B',
         'warning'
       );
-      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalled();
+      expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalled();
     });
 
     /** `take(1)` — a second emission must not queue a second refresh. */
@@ -614,7 +715,7 @@ describe('ReportDocumentDefinitionComponent', () => {
       duplicated.emit({ ...outcome, duplicatedAs: 'TWO' });
 
       expect(mockToastService.genericToast).toHaveBeenCalledTimes(1);
-      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalledTimes(1);
+      expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalledTimes(1);
     });
 
     it('should not throw when the modal ref has no content', () => {
@@ -758,14 +859,14 @@ describe('ReportDocumentDefinitionComponent', () => {
     it('should delete and reload the list on Yes', () => {
       const hidden = modalRefWith('Yes');
       mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
-      mockReportingService.loadReportDocumentList.calls.reset();
+      mockReportingService.loadReportDocumentListProgressive.calls.reset();
 
       component.onRowAction({ action: 'delete', row: rows[0] });
       hidden.next(null);
 
       expect(mockReportingService.deleteReportDocument).toHaveBeenCalledWith(rows[0]);
       expect(mockToastService.genericToast).toHaveBeenCalledWith(`${rows[0].name} has been deleted.`, '', 'success');
-      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalledTimes(1);
+      expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalledTimes(1);
     });
 
     it('should use the server-provided message on a successful delete when one is given', () => {
@@ -787,13 +888,13 @@ describe('ReportDocumentDefinitionComponent', () => {
     it('should toast an error and NOT reload when the delete result is Deleted:false', () => {
       const hidden = modalRefWith('Yes');
       mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: false, Message: '' }));
-      mockReportingService.loadReportDocumentList.calls.reset();
+      mockReportingService.loadReportDocumentListProgressive.calls.reset();
 
       component.onRowAction({ action: 'delete', row: rows[0] });
       hidden.next(null);
 
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith(`${rows[0].name} has NOT been deleted.`);
-      expect(mockReportingService.loadReportDocumentList).not.toHaveBeenCalled();
+      expect(mockReportingService.loadReportDocumentListProgressive).not.toHaveBeenCalled();
     });
 
     it('should use the server-provided message on a failed delete when one is given', () => {
@@ -934,12 +1035,12 @@ describe('ReportDocumentDefinitionComponent', () => {
       spyOn(console, 'error');
       mockAccessLogService.addAuditLog.and.returnValue(throwError(() => new Error('audit down')));
       mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
-      mockReportingService.loadReportDocumentList.calls.reset();
+      mockReportingService.loadReportDocumentListProgressive.calls.reset();
 
       confirmDelete();
 
       expect(console.error).toHaveBeenCalledWith('Error adding audit log', jasmine.any(Error));
-      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalledTimes(1);
+      expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalledTimes(1);
     });
 
     it('should report a failed exit log without retrying', () => {

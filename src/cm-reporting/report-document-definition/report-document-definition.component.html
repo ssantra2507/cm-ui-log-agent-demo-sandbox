@@ -175,7 +175,7 @@
           <!-- The "N results" line sits between the toolbar and the grid, and counts the SAME predicate the
                grid renders — one source of truth, so the two can never disagree. Suppressed while loading
                or after a failure, where "0 results" would be a lie. -->
-          @if (!loading() && !loadFailed()) {
+          @if (!listLoading() && !loadFailed()) {
             <div class="result-count pb-2" [attr.data-testid]="testIds.resultCount">
               {{ resultCountLabel() }}
             </div>
@@ -183,7 +183,7 @@
 
           <cm-report-document-list
             [rows]="filteredRows()"
-            [loading]="loading()"
+            [loading]="listLoading()"
             [loadFailed]="loadFailed()"
             [canOpen]="canOpenDefinition()"
             [canDuplicate]="canDuplicate()"
