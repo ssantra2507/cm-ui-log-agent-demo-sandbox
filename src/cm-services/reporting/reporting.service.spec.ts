@@ -1256,13 +1256,28 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
    * from `Dictionaries.parseDictionary()` (`src/cm-core/classes/dictionaries.ts`:836-837) — `Results.Dict`,
    * or a bare array on `Results`. A mock that invents a shape proves nothing about the live call.
    */
-  describe('loadReportDocumentList (17.13)', () => {
+  describe('loadReportDocumentListProgressive — row mapping (17.13)', () => {
     /** Answers each of the two lookups by its dictionary, so per-set type stamping is observable. */
     function stubLookups(reports: unknown[], documents: unknown[], bare = false): void {
       core.dictionaryLookup.and.callFake(((params: { DictNum?: Dictionary }) => {
         const set = params?.DictNum === Dictionary.ReporTrackReportsOnly ? reports : documents;
         return of(bare ? { Results: set } : { Results: { Dict: set } });
       }) as never);
+    }
+
+    /**
+     * Hands the assertion the FINAL chunk's rows — the full union, i.e. what the single-emission feed used
+     * to return. The partial/complete split itself is covered in the describe below.
+     */
+    function finalRows(assert: (rows: ReportDocumentRow[]) => void, done: DoneFn): void {
+      let last: ReportDocumentRow[] = [];
+      service.loadReportDocumentListProgressive().subscribe({
+        next: (chunk) => (last = chunk.rows),
+        complete: () => {
+          assert(last);
+          done();
+        },
+      });
     }
 
     beforeEach(() => {
@@ -1272,13 +1287,12 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
     it('should read rows from Results.Dict and stamp the type of the set each arrived on', (done) => {
       stubLookups([{ OID: 1, Name: 'Census Report' }], [{ OID: 2, Name: 'Discharge Letter' }]);
 
-      service.loadReportDocumentList().subscribe((rows) => {
+      finalRows((rows) => {
         expect(rows).toEqual([
           { oid: 1, name: 'Census Report', reportType: 'ReporTrack Report', tracer: '', lastModified: '' },
           { oid: 2, name: 'Discharge Letter', reportType: 'ReporTrack Document', tracer: '', lastModified: '' },
         ]);
-        done();
-      });
+      }, done);
     });
 
     /** AB#1736926 — the lookup's own "Last Modified" column, matched header-name-first (space intact). */
@@ -1288,38 +1302,52 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
         [{ OID: 2, Name: 'Discharge Letter' }]
       );
 
-      service.loadReportDocumentList().subscribe((rows) => {
+      finalRows((rows) => {
         expect(rows.map((row) => row.lastModified)).toEqual(['9/22/2026 12:04 PM', '']);
-        done();
-      });
+      }, done);
+    });
+
+    /**
+     * The column key is resolved once per result set from its first row, so a set whose rows carry the
+     * column must map EVERY row, not just the first.
+     */
+    it('should read the "Last Modified" column for every row of the set, not just the first', (done) => {
+      stubLookups(
+        [
+          { OID: 1, Name: 'A', 'Last Modified': '9/22/2026 12:04 PM' },
+          { OID: 2, Name: 'B', 'Last Modified': '9/23/2026 1:05 PM' },
+        ],
+        []
+      );
+
+      finalRows((rows) => {
+        expect(rows.map((row) => row.lastModified)).toEqual(['9/22/2026 12:04 PM', '9/23/2026 1:05 PM']);
+      }, done);
     });
 
     it('should read rows when Results is itself the bare array', (done) => {
       stubLookups([{ Name: 'Census Report' }], [], true);
 
-      service.loadReportDocumentList().subscribe((rows) => {
+      finalRows((rows) => {
         expect(rows).toEqual([{ oid: 0, name: 'Census Report', reportType: 'ReporTrack Report', tracer: '', lastModified: '' }]);
-        done();
-      });
+      }, done);
     });
 
     /** A named DisplayFields set can come back as one unlabelled column (AB#1721699). */
     it('should fall back to Description then DisplayValue for the name', (done) => {
       stubLookups([{ Description: 'By Description' }], [{ DisplayValue: 'By DisplayValue' }]);
 
-      service.loadReportDocumentList().subscribe((rows) => {
+      finalRows((rows) => {
         expect(rows.map((row) => row.name)).toEqual(['By Description', 'By DisplayValue']);
-        done();
-      });
+      }, done);
     });
 
     it('should drop nameless rows rather than render blank hyperlinks', (done) => {
       stubLookups([{ OID: 1 }, { Name: '   ' }, { Name: 'Real' }], []);
 
-      service.loadReportDocumentList().subscribe((rows) => {
+      finalRows((rows) => {
         expect(rows).toEqual([{ oid: 0, name: 'Real', reportType: 'ReporTrack Report', tracer: '', lastModified: '' }]);
-        done();
-      });
+      }, done);
     });
 
     it('should prime the session lookup set before either dictionary is read', (done) => {
@@ -1329,17 +1357,16 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
         return of(true);
       }) as never);
 
-      service.loadReportDocumentList().subscribe(() => {
+      finalRows(() => {
         expect(reporTrack.reporTrackRptDocLookupsPrime).toHaveBeenCalledTimes(1);
         expect(core.dictionaryLookup).toHaveBeenCalledTimes(2);
-        done();
-      });
+      }, done);
     });
 
     it('should request the whole set — MaxToReturn 9999, no PageSize (no page offset exists)', (done) => {
       stubLookups([], []);
 
-      service.loadReportDocumentList().subscribe(() => {
+      finalRows(() => {
         const params = core.dictionaryLookup.calls.first().args[0] as {
           MaxToReturn?: number;
           PageSize?: number;
@@ -1348,8 +1375,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
         expect(params.MaxToReturn).toBe(9999);
         expect(params.PageSize).toBeUndefined();
         expect(params.Input).toBe('');
-        done();
-      });
+      }, done);
     });
 
     /**
@@ -1362,7 +1388,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       );
       stubLookups([{ Name: 'Census Report' }], []);
 
-      service.loadReportDocumentList().subscribe({
+      service.loadReportDocumentListProgressive().subscribe({
         next: () => done.fail('a failed prime was rendered as data'),
         error: () => {
           expect(core.dictionaryLookup).not.toHaveBeenCalled();
@@ -1395,41 +1421,64 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       reporTrack.reporTrackRptDocLookupsPrime.and.returnValue(of(true) as never);
     });
 
-    it('emits the Report rows first, then the merged Report+Document set', (done) => {
+    const report = { oid: 1, name: 'Census Report', reportType: 'ReporTrack Report', tracer: '', lastModified: '' };
+    const letter = { oid: 2, name: 'Discharge Letter', reportType: 'ReporTrack Document', tracer: '', lastModified: '' };
+
+    /**
+     * The first chunk is flagged `partial` so the consumer can paint it without treating the refresh as
+     * finished — see `ReportDocumentListChunk` on why that is data and not the stream's `complete`.
+     */
+    it('emits the Report rows first as partial, then the merged set as complete', (done) => {
       stubLookups([{ OID: 1, Name: 'Census Report' }], [{ OID: 2, Name: 'Discharge Letter' }]);
-      const emissions: unknown[][] = [];
+      const emissions: unknown[] = [];
 
       service.loadReportDocumentListProgressive().subscribe({
-        next: (rows) => emissions.push(rows),
+        next: (chunk) => emissions.push(chunk),
         complete: () => {
           expect(emissions).toEqual([
-            [{ oid: 1, name: 'Census Report', reportType: 'ReporTrack Report', tracer: '', lastModified: '' }],
-            [
-              { oid: 1, name: 'Census Report', reportType: 'ReporTrack Report', tracer: '', lastModified: '' },
-              { oid: 2, name: 'Discharge Letter', reportType: 'ReporTrack Document', tracer: '', lastModified: '' },
-            ],
+            { rows: [report], partial: true },
+            { rows: [report, letter], partial: false },
           ]);
           done();
         },
       });
     });
 
+    /** The Report rows are already on screen by then, so they must not be torn back down. */
     it('falls back to an empty Document set, without erroring, when the Document lookup fails', (done) => {
       core.dictionaryLookup.and.callFake(((params: { DictNum?: Dictionary }) => {
         if (params?.DictNum === Dictionary.ReporTrackDocumentsOnly) {
           return throwError(() => new Error('boom'));
         }
-        return of({ Results: { Dict: [{ Name: 'Census Report' }] } });
+        return of({ Results: { Dict: [{ OID: 1, Name: 'Census Report' }] } });
       }) as never);
-      const emissions: unknown[][] = [];
+      const emissions: unknown[] = [];
 
       service.loadReportDocumentListProgressive().subscribe({
-        next: (rows) => emissions.push(rows),
+        next: (chunk) => emissions.push(chunk),
         error: () => done.fail('a failed Document lookup must not error the already-painted Report rows'),
         complete: () => {
-          expect(emissions[emissions.length - 1]).toEqual([
-            { oid: 0, name: 'Census Report', reportType: 'ReporTrack Report', tracer: '', lastModified: '' },
-          ]);
+          expect(emissions[emissions.length - 1]).toEqual({ rows: [report], partial: false });
+          done();
+        },
+      });
+    });
+
+    /** The Report lookup must not even be ISSUED alongside the Document one — see the method's comment. */
+    it('does not request the Documents until the Reports have answered', (done) => {
+      const dispatched: (Dictionary | undefined)[] = [];
+      core.dictionaryLookup.and.callFake(((params: { DictNum?: Dictionary }) => {
+        dispatched.push(params?.DictNum);
+        if (params?.DictNum === Dictionary.ReporTrackReportsOnly) {
+          // Asserted at the moment the Reports call is made: nothing else has gone out yet.
+          expect(dispatched).toEqual([Dictionary.ReporTrackReportsOnly]);
+        }
+        return of({ Results: { Dict: [] } });
+      }) as never);
+
+      service.loadReportDocumentListProgressive().subscribe({
+        complete: () => {
+          expect(dispatched).toEqual([Dictionary.ReporTrackReportsOnly, Dictionary.ReporTrackDocumentsOnly]);
           done();
         },
       });

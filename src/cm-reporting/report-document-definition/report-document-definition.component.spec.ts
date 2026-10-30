@@ -74,7 +74,9 @@ describe('ReportDocumentDefinitionComponent', () => {
       'exportReportDocument',
     ]);
     (mockReportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
-    mockReportingService.loadReportDocumentListProgressive.and.returnValue(of(rows));
+    // The complete (non-partial) emission — the default for every test that is not about the
+    // progressive load itself. See the 'progressive load' describe for the two-emission case.
+    mockReportingService.loadReportDocumentListProgressive.and.returnValue(of({ rows, partial: false }));
     mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(false));
     mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast']);
@@ -219,10 +221,12 @@ describe('ReportDocumentDefinitionComponent', () => {
     });
 
     it('should report a successful empty read as NOT failed', () => {
-      mockReportingService.loadReportDocumentListProgressive.and.returnValue(of([]));
+      mockReportingService.loadReportDocumentListProgressive.and.returnValue(of({ rows: [], partial: false }));
       fixture.detectChanges();
       expect(component.loadFailed()).toBeFalse();
       expect(component.rows().length).toBe(0);
+      // A genuinely empty read must read as "No results found.", not as still-loading.
+      expect(component.listLoading()).toBeFalse();
     });
 
     /** A nullish (not just empty-array) response must not leave `rows()` as anything but an array. */
@@ -231,6 +235,8 @@ describe('ReportDocumentDefinitionComponent', () => {
       fixture.detectChanges();
       expect(component.loadFailed()).toBeFalse();
       expect(component.rows()).toEqual([]);
+      // Nothing to wait for either — a nullish emission must not strand the grid on "Loading…".
+      expect(component.listLoading()).toBeFalse();
     });
 
     /**
@@ -266,6 +272,93 @@ describe('ReportDocumentDefinitionComponent', () => {
       component.ngOnInit(); // Flag was consumed — a further re-entry must not refetch again.
       expect(mockReportingService.loadReportDocumentListProgressive).not.toHaveBeenCalled();
     });
+  });
+
+  /**
+   * The Report rows are painted on the FIRST emission, before the Document lookup has even been issued
+   * (`loadReportDocumentListProgressive`), so there is a window in which `rows()` is deliberately
+   * incomplete. Everything that treats "rows are in" as "the refresh is finished" has to wait for
+   * completion instead — these are the three ways that went wrong.
+   */
+  describe('progressive load (SUP: perceived load time)', () => {
+    let stream: Subject<any>;
+    /** The first emission: the two REPORT rows of the `rows` fixture, no documents yet. */
+    const partialChunk = { rows: [rows[0], rows[2]], partial: true };
+    const completeChunk = { rows, partial: false };
+
+    beforeEach(() => {
+      stream = new Subject<any>();
+      mockReportingService.loadReportDocumentListProgressive.and.returnValue(stream);
+      fixture.detectChanges();
+    });
+
+    it('should paint the Report rows on the first emission, without waiting for the Documents', () => {
+      stream.next(partialChunk);
+      expect(component.rows()).toEqual(partialChunk.rows);
+      expect(component.loading()).toBeFalse();
+      expect(component.listLoading()).toBeFalse();
+      expect(component.filteredRows().length).toBe(2);
+    });
+
+    /** D-17 again — a chip with nothing to show YET must not claim "No results found." */
+    it('should still read as loading for a chip whose rows have not arrived yet', () => {
+      stream.next(partialChunk);
+      component.onFilterChange('DOCUMENT');
+      expect(component.filteredRows().length).toBe(0);
+      expect(component.listLoading()).toBeTrue();
+
+      stream.next(completeChunk);
+
+      expect(component.filteredRows().length).toBe(1);
+      expect(component.listLoading()).toBeFalse();
+    });
+
+    /**
+     * A re-open restores `cachedRows` and then SKIPS the fetch, so caching the Report-only set would
+     * strand the pill with every document permanently missing.
+     */
+    it('should never cache the partial set as if it were the whole list', () => {
+      stream.next(partialChunk);
+      expect((component as any).getDataToStore().cachedRows).toBeUndefined();
+
+      stream.next(completeChunk);
+
+      expect((component as any).getDataToStore().cachedRows).toEqual(rows);
+    });
+
+    it('should honour the editor-write flag only once the full union has landed', () => {
+      stream.next(partialChunk);
+      expect(mockReportingService.clearReportDocumentListStale).not.toHaveBeenCalled();
+
+      stream.next(completeChunk);
+
+      expect(mockReportingService.clearReportDocumentListStale).toHaveBeenCalledTimes(1);
+    });
+
+    /** Or the failure copy would sit behind "Loading…" for good. */
+    it('should stop reading as loading when the load fails', () => {
+      stream.error(new Error('401'));
+      expect(component.loadFailed()).toBeTrue();
+      expect(component.listLoading()).toBeFalse();
+    });
+
+    /**
+     * `takeUntilDestroyed` completes the stream when the component goes away, so anything keyed off
+     * `complete` would run on a CANCELLED load and bank the Report-only set as the whole list. Navigating
+     * away mid-load must leave no trace: no late write, and no "list is fresh" claim.
+     */
+    it('should not bank the partial set when the pill is torn down mid-load', fakeAsync(() => {
+      const setItem = jasmine.createSpy('setItem');
+      (component as any).sessionStorage.setItem = setItem;
+      stream.next(partialChunk); // Report rows in; Documents still in flight.
+
+      fixture.destroy();
+      const callsAtTeardown = setItem.calls.count();
+      tick(0);
+
+      expect(setItem.calls.count()).toBe(callsAtTeardown);
+      expect(mockReportingService.clearReportDocumentListStale).not.toHaveBeenCalled();
+    }));
   });
 
   describe('the single filter predicate', () => {

@@ -6,7 +6,6 @@ import {
   DestroyRef,
   ElementRef,
   inject,
-  NgZone,
   OnInit,
   signal,
   viewChild,
@@ -48,8 +47,15 @@ import {
   ReportDocumentRowActionEvent,
 } from './report-document-list/report-document-list.component';
 
-/** The three type chips. `ALL` is the landing state. */
+/** The three type chips. */
 export type ReportDocumentFilter = 'ALL' | 'REPORT' | 'DOCUMENT';
+
+/**
+ * The landing chip — `REPORT`, not `ALL` (SUP: perceived load time). `loadList()` paints the Report rows
+ * as soon as that lookup alone answers, before the Document one has even been issued, so the chip the user
+ * lands on has to be the one whose data is ready first. A restored pill's own chip still wins.
+ */
+const DEFAULT_TYPE_FILTER: ReportDocumentFilter = 'REPORT';
 
 /**
  * What the pill restores on re-open (3.2 / launch path 6).
@@ -111,7 +117,6 @@ export class ReportDocumentDefinitionComponent
   private accessLogService = inject(AccessLogService);
   private spinner = inject(NgxSpinnerService);
   private destroyRef = inject(DestroyRef);
-  private ngZone = inject(NgZone);
 
   readonly testIds = ReportDocumentDefinitionTestIds;
 
@@ -132,12 +137,7 @@ export class ReportDocumentDefinitionComponent
   // ---- The single filter predicate. It lives HERE, not in the grid, so the "N results" line and the
   // grid's row set are computed from one source of truth and cannot disagree.
   readonly searchTerm = signal('');
-  /**
-   * Lands on REPORT, not ALL (SUP: perceived load time) — `loadList()` now paints the Report rows as
-   * soon as that lookup alone resolves, without waiting on the Document lookup too, so the chip the user
-   * lands on must be the one that is actually ready first. A restored pill still wins (`initializePill()`).
-   */
-  readonly typeFilter = signal<ReportDocumentFilter>('REPORT');
+  readonly typeFilter = signal<ReportDocumentFilter>(DEFAULT_TYPE_FILTER);
 
   /**
    * What `filteredRows` actually reads. `searchTerm` updates on every keystroke (drives the box's own
@@ -169,12 +169,27 @@ export class ReportDocumentDefinitionComponent
    */
   private persistStateHandle?: ReturnType<typeof setTimeout>;
 
+  /**
+   * Deferred persist — for any write that happens while the user is still looking at this screen, so the
+   * paint wins the race. NOT for the traverse path, which leaves immediately and must write synchronously
+   * (`openDefinitionEditor`): there is no paint left to protect there, and a deferred write would land
+   * after the component is gone.
+   */
   private persistState(): void {
     if (this.persistStateHandle) {
       clearTimeout(this.persistStateHandle);
     }
     this.persistStateHandle = setTimeout(() => this.saveDataToSessionStorage(), 0);
   }
+
+  /**
+   * True from the start of a load until the FULL set (Reports *and* Documents) has landed —
+   * `loadReportDocumentListProgressive()` emits the Report rows first so they can paint, so there is a
+   * window where `rows()` is deliberately incomplete. Two things must respect it:
+   *  - `listLoading`, so a chip with nothing to show yet says "Loading…" and not "No results found.";
+   *  - `getDataToStore()`, which must never cache a partial set as if it were the whole list.
+   */
+  private readonly rowsPartial = signal(false);
 
   readonly filteredRows = computed<ReportDocumentRow[]>(() => {
     const term = this.debouncedSearchTerm().toLowerCase().trim();
@@ -200,6 +215,18 @@ export class ReportDocumentDefinitionComponent
   readonly resultCountLabel = computed(() =>
     this.resultCount() === 1 ? '1 result' : `${this.resultCount()} results`
   );
+
+  /**
+   * What the grid and the "N results" line actually read, rather than `loading()` directly.
+   *
+   * The Report rows now paint before the Document lookup has even been issued, so `loading()` is already
+   * false while `rows()` is still missing every document. On the REPORT chip that is exactly the win we
+   * want; but a user who clicks DOCUMENT (or ALL, in a document-only system) inside that window would be
+   * told "No results found." for a set that is still in flight — the same lie D-17's three load states
+   * exist to prevent. So an EMPTY filtered set still reads as loading until the full set has landed; a
+   * non-empty one never does, which is what keeps the fast path fast.
+   */
+  readonly listLoading = computed(() => this.loading() || (this.rowsPartial() && this.filteredRows().length === 0));
 
   // ---- Permission gates.
   //
@@ -288,7 +315,7 @@ export class ReportDocumentDefinitionComponent
       if (storedData) {
         this.searchTerm.set(storedData.searchTerm ?? '');
         this.debouncedSearchTerm.set(storedData.searchTerm ?? '');
-        this.typeFilter.set(storedData.typeFilter ?? 'ALL');
+        this.typeFilter.set(storedData.typeFilter ?? DEFAULT_TYPE_FILTER);
         this.listPage = storedData.pageNumber || 1;
         this.listSortField = storedData.sortField || 'name';
         this.listSortOrder = storedData.sortOrder || 1;
@@ -314,10 +341,16 @@ export class ReportDocumentDefinitionComponent
         }
       });
 
-    // A pending search debounce must not fire a `set()` on a signal whose component has already gone.
+    // A pending search debounce must not fire a `set()` on a signal whose component has already gone,
+    // and a pending deferred persist must not write state back for a pill that has since been closed
+    // (`closePill` → `purgeSelf`). Anything that genuinely needs to survive the teardown writes
+    // synchronously instead — see `openDefinitionEditor`.
     this.destroyRef.onDestroy(() => {
       if (this.searchDebounceHandle) {
         clearTimeout(this.searchDebounceHandle);
+      }
+      if (this.persistStateHandle) {
+        clearTimeout(this.persistStateHandle);
       }
     });
   }
@@ -337,10 +370,17 @@ export class ReportDocumentDefinitionComponent
    *
    * `loadReportDocumentListProgressive()` (not `loadReportDocumentList()`) — the landing opens on the
    * REPORT chip, so the first emission (Report rows only) is already enough to paint it; the Document
-   * lookup keeps running alongside it and a second emission merges both sets in, same as before, once
-   * it lands. `next` runs once or twice here as a result — every branch below is written to be correct
-   * either way (`loading`/spinner just need to go false once the first rows are in, `persistState()` is
-   * already debounced).
+   * lookup runs afterwards and a second emission merges both sets in, same union as before. So `next`
+   * runs TWICE here, and the difference matters: the first run is a deliberately partial set, so the
+   * "this refresh is finished" bookkeeping (`clearReportDocumentListStale`, and letting
+   * `getDataToStore()` bank the rows) must wait for the emission that says otherwise. Doing it on the
+   * first emission would mark the list fresh while it was still missing every document — and if the
+   * user traversed in that window, the partial set would be cached as the whole list and never
+   * re-fetched.
+   *
+   * Driven off the emission's own `partial` flag rather than the stream's `complete`: `takeUntilDestroyed`
+   * completes the stream on teardown too, so a `complete` handler would run — and bank a partial set —
+   * every time the user navigated away mid-load.
    * @param forceFresh If true, bypasses cache and forces a fresh API call
    */
   loadList(forceFresh = false): void {
@@ -350,42 +390,31 @@ export class ReportDocumentDefinitionComponent
     }
 
     this.loading.set(true);
+    this.rowsPartial.set(true);
     this.loadFailed.set(false);
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.reportingService
       .loadReportDocumentListProgressive()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (rows) => {
-          // TEMPORARY diagnostic (SUP perf investigation) — splits "response received" to "visually
-          // painted" into the two phases that can each be slow for a few thousand rows: Angular's own
-          // change-detection/render pass (signals -> zone stable) vs. whatever the browser does AFTER
-          // that (layout/paint). Remove once the slow phase is identified. Check the console after a
-          // repro.
-          const t0 = performance.now();
-          this.rows.set(rows ?? []);
+        next: (chunk) => {
+          this.rows.set(chunk?.rows ?? []);
+          this.rowsPartial.set(!!chunk?.partial);
           this.loading.set(false);
           this.spinner.hide();
           this.persistState();
-          // Fresh rows are now cached, so the editor-write flag has been honoured.
-          this.reportingService.clearReportDocumentListStale();
-          this.ngZone.onStable.pipe(take(1)).subscribe(() => {
-            const t1 = performance.now();
-            requestAnimationFrame(() =>
-              requestAnimationFrame(() => {
-                const t2 = performance.now();
-                // eslint-disable-next-line no-console
-                console.log(
-                  `[perf] report-document-definition: rows=${rows?.length ?? 0} | signals->CD-stable=${(t1 - t0).toFixed(1)}ms | CD-stable->paint=${(t2 - t1).toFixed(1)}ms | total=${(t2 - t0).toFixed(1)}ms`
-                );
-              })
-            );
-          });
+          if (!chunk?.partial) {
+            // The full union has landed, so an editor's write has now actually been honoured.
+            this.reportingService.clearReportDocumentListStale();
+          }
         },
         error: () => {
           this.rows.set([]);
           this.loadFailed.set(true);
           this.loading.set(false);
+          // Must clear, or `listLoading` would stay true on an empty set and render "Loading…" over the
+          // top of the D-17 failure copy for good.
+          this.rowsPartial.set(false);
           this.spinner.hide();
           this.toastService.ErrorToast('Unable to load report & document definitions.');
         },
@@ -789,7 +818,9 @@ export class ReportDocumentDefinitionComponent
     const editor = type === 'Document' ? 'document-definition-editor' : 'report-definition-editor';
     const base = `/reporting/${editor}/${this.functionCode()}`;
     const route = row?.name ? `${base}/${encodeURIComponent(row.name)}` : base;
-    this.persistState();
+    // Synchronous, NOT `persistState()`: this navigates away immediately, so there is no paint left for a
+    // deferred write to get out of the way of — and a deferred one would be cancelled by the teardown.
+    this.saveDataToSessionStorage();
     this.markTraversal();
     this.router.navigate([route]);
   }
@@ -817,7 +848,10 @@ export class ReportDocumentDefinitionComponent
       pageNumber: this.listPage,
       sortField: this.listSortField,
       sortOrder: this.listSortOrder,
-      cachedRows: this.rows(),
+      // Left undefined while the Document half is still in flight: a re-open restores `cachedRows` and
+      // then SKIPS the fetch (`ngOnInit`), so caching the Report-only set would strand this pill with
+      // the documents permanently missing.
+      cachedRows: this.rowsPartial() ? undefined : this.rows(),
     };
   }
 }
