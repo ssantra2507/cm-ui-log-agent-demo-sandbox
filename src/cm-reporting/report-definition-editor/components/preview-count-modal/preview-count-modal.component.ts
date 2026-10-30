@@ -33,6 +33,7 @@ export const PreviewCountModalTestIds = {
   imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './preview-count-modal.component.html',
+  styleUrl: './preview-count-modal.component.scss',
 })
 export class PreviewCountModalComponent implements OnInit, OnDestroy {
   readonly testIds = PreviewCountModalTestIds;

@@ -40,3 +40,15 @@
   @include typography-content('bodysm', --alloy-alias-color-text-default);
   margin: 0 0 0.75rem;
 }
+
+// Alloy states a required field with an asterisk after its label; the module leads with it, so the marker is
+// moved in front of the label text (as shared-assignment-configuration.component.scss). `required` stays on the
+// field, keeping the native required state on its inner input.
+:host ::ng-deep .sympl-label__text--required::after {
+  content: none;
+}
+
+:host ::ng-deep .sympl-label__text--required::before {
+  content: '* ';
+  color: var(--alloy-alias-color-status-critical-strong);
+}
