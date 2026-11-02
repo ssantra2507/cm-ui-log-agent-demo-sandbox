@@ -188,10 +188,13 @@
        a content-sized block — which left Close and Download on different baselines and clipped
        Download against the strip. `justify-content-end` + `align-items-center` is order-explicit
        (Close left, Download right, per `MVP - Page Actions` 760:19548) and cannot collapse. -->
-  <div class="container-fluid bottom-buttons global-actions py-2 fse-footer">
-    <!-- Same `.padding-content` gutter as the header/card, no spacer-column grid — matching
-         Avoidable/Denied Days' footer (avoidable-denied/footer/footer.component.html:1-3). -->
-    <div class="padding-content">
+  <div class="container-fluid bottom-buttons global-actions fse-footer">
+    <!-- Right inset only, so the copyright line stays flush with the page edge like the other
+         CPT footers while the actions keep the card's right edge. -->
+    <div class="fse-footer-inset">
+      <!-- Plain `.row` (default stretch), matching QM's footer (quality-management.component.html)
+           so both columns sit on the same box model: the button column's `button-section` padding
+           sets the bar's height, same as every other CPT footer. -->
       <div class="row">
         @let copyright = cptCopyright$ | async;
         @if (copyright) {
@@ -200,7 +203,7 @@
           </div>
         }
         <div class="col">
-          <div class="lower-btn-row d-flex justify-content-end align-items-center">
+          <div class="lower-btn-row button-section d-flex justify-content-end align-items-center">
             <sympl-tertiary-button
               type="button"
               text="Close"
@@ -208,10 +211,12 @@
               (click)="close()"
               [attr.data-testid]="testIds.closeBtn"
             ></sympl-tertiary-button>
+            <!-- No `button-pad` on the last button: its trailing margin is what pushed the group
+                 off the card's right edge. -->
             <sympl-secondary-button
               type="button"
               text="Download"
-              class="text-nowrap button-pad float-end"
+              class="text-nowrap float-end"
               [disabled]="!canDownload()"
               (click)="download()"
               [attr.data-testid]="testIds.downloadBtn"

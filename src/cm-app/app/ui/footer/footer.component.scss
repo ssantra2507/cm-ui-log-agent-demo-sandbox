@@ -9,7 +9,12 @@
   font-family: $alloy-font-family;
   font-size: 14px;
   min-width: 200px;
+  /* Not `height: 100%`: a single wrap-label pill switches `.bottom-bar` to `height: auto` (below), and
+     a percentage height against an auto-height parent is indefinite, so it falls back to the content
+     height — leaving every non-wrapping pill short of the bar. `stretch` fills the bar whatever its
+     height, but only works while the cross-size stays `auto`, so the two go together. */
   height: 100%;
+  // align-self: stretch;
   padding: 5px;
   margin: 0px;
   border-left: #dadddc solid 1px;
@@ -38,6 +43,14 @@
 .bottom-bar:has(.page-pill.page-pill-wrap-label) {
   height: auto;
   min-height: 38px;
+
+  /* Only the wrapping pill needs to grow — but `.page-pill`'s own height: 100% now resolves against
+     this bar's indefinite auto height, so every sibling pill (not just the wrapping one) collapsed to
+     its content height instead of the usual 38px. Pin the non-wrapping siblings back to a fixed height
+     so the wrap-label pill is the only one that changes size. */
+  .page-pill:not(.page-pill-wrap-label) {
+    height: 38px;
+  }
 }
 
 .page-pill.selected {
