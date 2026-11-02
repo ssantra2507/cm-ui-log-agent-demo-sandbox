@@ -24,6 +24,7 @@ import { FocusCriteriaDefnDeleteIndicators } from '../model/focusCriteriaDefnDel
 import { FocusCriteriaDefnList } from '../model/focusCriteriaDefnList';
 import { FocusCriteriaDefnResponseCodeNext } from '../model/focusCriteriaDefnResponseCodeNext';
 import { FocusDefnCriteriaOrigin } from '../model/focusDefnCriteriaOrigin';
+import { FocusDefnType } from '../model/focusDefnType';
 import { FocusLookupByIDAllTypesResult } from '../model/focusLookupByIDAllTypesResult';
 import { ListOfUserFieldItems } from '../model/listOfUserFieldItems';
 import { MidasPlusProduct } from '../model/midasPlusProduct';
@@ -236,13 +237,14 @@ export class FocusService {
      * @param focusID 
      * @param inquiryMode 
      * @param Precheck 
+     * @param FocusType 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, observe?: 'body', reportProgress?: boolean): Observable<FocusLookupByIDAllTypesResult>;
-    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusLookupByIDAllTypesResult>>;
-    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusLookupByIDAllTypesResult>>;
-    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, FocusType?: FocusDefnType, observe?: 'body', reportProgress?: boolean): Observable<FocusLookupByIDAllTypesResult>;
+    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, FocusType?: FocusDefnType, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusLookupByIDAllTypesResult>>;
+    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, FocusType?: FocusDefnType, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusLookupByIDAllTypesResult>>;
+    public focusLookupByIDAllTypes(focusID?: string, inquiryMode?: boolean, Precheck?: boolean, FocusType?: FocusDefnType, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
 
@@ -256,6 +258,9 @@ export class FocusService {
         }
         if (Precheck !== undefined && Precheck !== null) {
             queryParameters = queryParameters.set('Precheck', <any>Precheck);
+        }
+        if (FocusType !== undefined && FocusType !== null) {
+            queryParameters = queryParameters.set('FocusType', <any>FocusType);
         }
 
         let headers = this.defaultHeaders;

@@ -379,7 +379,8 @@ export class ReportTableComponent implements OnDestroy {
     };
 
     const modalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
-    const sub = modalRef.content?.submitClicked.subscribe((selectedOids: string[]) => {
+    let sub: Subscription | undefined;
+    sub = modalRef.content?.submitClicked.subscribe((selectedOids: string[]) => {
       sub?.unsubscribe();
       if (selectedOids.length > 0) {
         this.proceedWithEdit(report, selectedOids);
@@ -518,7 +519,8 @@ export class ReportTableComponent implements OnDestroy {
     };
 
     const modalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
-    const sub = modalRef.content?.submitClicked.subscribe((selectedOids: string[]) => {
+    let sub: Subscription | undefined;
+    sub = modalRef.content?.submitClicked.subscribe((selectedOids: string[]) => {
       sub?.unsubscribe();
       if (selectedOids.length > 0) {
         this.continueDeleteForRecipients(report, recipients, selectedOids);
@@ -545,9 +547,12 @@ export class ReportTableComponent implements OnDestroy {
       : '';
 
     const isDeletingAll = oidsToDelete.length === allRecipients.length;
-    const confirmationMessage = isDeletingAll
-      ? 'Are you sure you want to delete report instances for all recipients?'
-      : 'Are you sure you want to delete report instances for the selected recipient(s)?';
+    const confirmationMessage =
+      allRecipients.length <= 1
+        ? 'Are you sure you want to delete this scheduled report?'
+        : isDeletingAll
+          ? 'Are you sure you want to delete report instances for all recipients?'
+          : 'Are you sure you want to delete report instances for the selected recipient(s)?';
 
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
@@ -563,7 +568,8 @@ export class ReportTableComponent implements OnDestroy {
     );
 
     const messageRef = this.modalService.show(MessageComponent, modalOptions);
-    const sub = messageRef.onHidden?.subscribe(() => {
+    let sub: Subscription | undefined;
+    sub = messageRef.onHidden?.subscribe(() => {
       sub?.unsubscribe();
       if (messageRef?.content?.value === 'Delete') {
         this.deleteReportInstances(report, allRecipients, oidsToDelete);

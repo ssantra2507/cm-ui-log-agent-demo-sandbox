@@ -1126,8 +1126,8 @@ export class AuthenticationService {
       this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
     }
     if (dirtyItemsCount > 0) {
-       this.idleReset();
-     }
+      this.idleReset();
+    }
     if (dirtyItemsCount > 1) {
       return;
     } else if (dirtyItemsCount === 1) {

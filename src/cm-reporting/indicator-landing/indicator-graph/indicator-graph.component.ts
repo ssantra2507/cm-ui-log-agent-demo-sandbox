@@ -172,14 +172,23 @@ export class IndicatorGraphComponent implements OnInit, OnChanges {
     change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
   }
 
+  /**
+   * Handles indicator selection changes and applies Employee Health/Worker's Comp business rule.
+   * AB#1751606: When ALL selected indicators are Employee Health or Worker's Comp type,
+   * force "All Facilities" checked and disabled, clear facility selections, and disable facility lookup.
+   *
+   * Legacy: IndicatorGraphs.vb EmployeeHealthCheck() line 945
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onIndicatorChange(e: any) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     const oids: number[] = e.filter((item) => item?.SmarTrackRules?.OID).map((item) => item.SmarTrackRules.OID);
     const selectAllCtrl = this.graphForm.get('selectAllFacilitiesCheckBox');
 
+    // No indicators selected - re-enable controls (AB#1751606)
     if (!oids.length && !this.disableAllFacilityCheck) {
       selectAllCtrl?.enable({ emitEvent: false });
+      this.selectAllToggle.emit({ checked: false, tab: 'GraphTab', enablefacility: true }); // AB#1751606
       return;
     }
 
@@ -187,35 +196,57 @@ export class IndicatorGraphComponent implements OnInit, OnChanges {
       return;
     }
 
+    // Check each indicator to see if it's Employee Health or Worker's Comp type (AB#1751606)
     const indicatorOIDs = oids.map((oid) => this.indicatorProfileService.getIndicatorIsEmpHealthWorkCompRule(oid));
 
     forkJoin(indicatorOIDs).subscribe({
       next: (responses) => {
-        const allIndicatorsEmpHelath = responses.every((res) => res === true);
+        // Check if ALL selected indicators are Employee Health/Worker's Comp (AB#1751606)
+        const allIndicatorsEmpHealth = responses.every((res) => res === true);
 
         if (this.disableAllFacilityCheck) {
-          if (allIndicatorsEmpHelath) {
+          // User has single-facility restriction or no all-facilities permission
+          if (allIndicatorsEmpHealth) {
             selectAllCtrl?.setValue(true, { emitEvent: false });
-            this.selectAllToggle.emit({ checked: true, tab: 'GraphTab' });
+            selectAllCtrl?.disable({ emitEvent: false }); // AB#1751606 (reopened): Also disable checkbox in restricted mode
+            // AB#1751606 (reopened): Tell parent to disable facility lookup (also needed in restricted mode)
+            this.selectAllToggle.emit({ checked: true, tab: 'GraphTab', enablefacility: false });
+          } else {
+            // AB#1751606 (reopened): Mixed/non-Employee Health indicators - re-enable facility lookup in restricted mode
+            this.selectAllToggle.emit({ checked: selectAllCtrl?.value ?? false, tab: 'GraphTab', enablefacility: true });
           }
         } else {
-          if (allIndicatorsEmpHelath) {
+          // Normal mode - user has all-facilities permission
+          if (allIndicatorsEmpHealth && oids.length > 0) {
+            // ALL indicators are Employee Health/Worker's Comp (no other types)
+            // AB#1751606: Force "All Facilities" checked, disable checkbox and facility lookup
             selectAllCtrl?.setValue(true, { emitEvent: false });
-            this.selectAllToggle.emit({ checked: true, tab: 'GraphTab' });
             selectAllCtrl?.disable({ emitEvent: false });
-          }
 
-          if (!allIndicatorsEmpHelath) {
+            // AB#1751606: Tell parent to disable facility lookup
+            this.selectAllToggle.emit({ checked: true, tab: 'GraphTab', enablefacility: false });
+          } else {
+            // Mixed indicators or no Employee Health indicators
+            // Re-enable facility selection
             if (selectAllCtrl?.disabled) {
               selectAllCtrl?.setValue(false, { emitEvent: false });
-              this.selectAllToggle.emit({ checked: false, tab: 'GraphTab' });
             }
             selectAllCtrl?.enable({ emitEvent: false });
+
+            // AB#1751606: Tell parent to enable facility lookup
+            this.selectAllToggle.emit({
+              checked: selectAllCtrl?.value ?? false,
+              tab: 'GraphTab',
+              enablefacility: true
+            });
           }
         }
       },
       error: (err) => {
-        console.error('API error:', err);
+        console.error('Error checking Employee Health indicators:', err);
+        // AB#1751606: On error, enable controls to allow user to proceed
+        selectAllCtrl?.enable({ emitEvent: false });
+        this.selectAllToggle.emit({ checked: false, tab: 'GraphTab', enablefacility: true });
       },
     });
   }

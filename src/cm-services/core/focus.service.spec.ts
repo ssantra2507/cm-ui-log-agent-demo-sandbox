@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import {
   CoreService as ApiCoreService,
+  FocusDefnType,
   FocusService as ApiFocusService,
   MidasFunctions,
 } from 'projects/cm-midas-api';
@@ -66,12 +67,17 @@ describe('FocusService', () => {
 
     it('should call with correct focusId, inquiryMode and Precheck args', () => {
       service.findFocusID('20-172', true, true);
-      expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('20-172', true, true);
+      expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('20-172', true, true, undefined);
     });
 
     it('should default Precheck to false when not supplied', () => {
       service.findFocusID('10-001', false);
-      expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('10-001', false, false);
+      expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('10-001', false, false, undefined);
+    });
+
+    it('should pass focusType through as the FocusType argument', () => {
+      service.findFocusID('26-125', true, true, FocusDefnType.Patient);
+      expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('26-125', true, true, FocusDefnType.Patient);
     });
 
     it('should return the Observable from apiFocusService', () => {

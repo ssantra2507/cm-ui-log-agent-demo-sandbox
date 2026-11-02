@@ -839,7 +839,8 @@
                   (click)="compileReport()"
                 ></sympl-primary-button>
                 @if(isScheduleButtonHidden === true &&
-                (currentReportTypeInfo?.ReportType.startsWith('ReporTrack') === true ||
+                (!currentReportTypeInfo ||
+                currentReportTypeInfo?.ReportType.startsWith('ReporTrack') === true ||
                 currentReportTypeInfo?.ReportType === 'Crystal')) {
 
                 <sympl-secondary-button
