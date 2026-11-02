@@ -962,6 +962,8 @@ export class FormDefinitionComponent
       // that follows the save would hydrate the definition with the panel expanded again. Placed after the
       // guards above, all of which abandon the save and so must leave the panel where the user had it.
       this.fieldsTabComponent?.closeOpenConfigPanel?.();
+      // AB#1791231: a saved row's panel reopens on its first sub-tab, not the one last used.
+      this.fieldsTabComponent?.resetSubTabs?.();
       if (this.formDefinitionService?.enableEditInfo) {
         this.applyChange();
       }
