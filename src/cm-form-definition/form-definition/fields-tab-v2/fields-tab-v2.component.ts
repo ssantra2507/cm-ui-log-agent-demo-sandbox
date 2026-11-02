@@ -2380,6 +2380,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
+   * Forget every row's last-selected Customizations sub-tab (AB#1791231). Called by the shell as a save goes
+   * ahead: `subTabKey` exists so an open panel survives a pill switch, but after a save the next open must
+   * land on the response type's first tab, not the last one used. A close without saving keeps it.
+   *
+   * Silent writes: every emitting `setValue` would reach the Rules tab's `fieldsTab.valueChanges` re-snapshot
+   * (AB#1767922), which `suppressRowEvents` does not gate. Nothing listens for this key — the panel reads it
+   * when it next opens, and the IndexedDB snapshot reads the form directly.
+   */
+  public resetSubTabs(): void {
+    ((this.fieldsTab?.controls as AbstractControl[]) ?? []).forEach((row) => {
+      const subTabKey = row?.get('subTabKey');
+      if (subTabKey?.value) {
+        subTabKey.setValue('', { emitEvent: false });
+      }
+    });
+  }
+
+  /**
    * The chevron row action. Only one row's config panel may be open, so expanding one collapses the
    * rest; `isCustomize` is kept in step by the expanded/collapsed handlers rather than set here.
    */

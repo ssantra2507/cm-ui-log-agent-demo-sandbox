@@ -2430,6 +2430,28 @@ describe('FormDefinitionComponent', () => {
       expect(component.applyChange).toHaveBeenCalled();
     });
 
+    it('should reset the Customizations sub-tabs when the save goes ahead (AB#1791231)', () => {
+      formDefinitionService.enableEditInfo = false;
+      component.fieldsTabComponent = {
+        closeOpenConfigPanel: jasmine.createSpy('closeOpenConfigPanel'),
+        resetSubTabs: jasmine.createSpy('resetSubTabs'),
+        refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue([]),
+      } as any;
+      spyOn(component as any, 'validateAnyActiveStatusChange');
+      component.saveForm(false);
+      expect(component.fieldsTabComponent.resetSubTabs).toHaveBeenCalled();
+    });
+
+    it('should not reset the Customizations sub-tabs when the save is abandoned', () => {
+      component.isDuplicateName = true;
+      component.fieldsTabComponent = {
+        resetSubTabs: jasmine.createSpy('resetSubTabs'),
+        refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue([]),
+      } as any;
+      component.saveForm(false);
+      expect(component.fieldsTabComponent.resetSubTabs).not.toHaveBeenCalled();
+    });
+
     it('should call validateAnyActiveStatusChange for non-ESD non-RDE', () => {
       component.functionCode = MidasFunctions.FD;
       component.isRDE = false;

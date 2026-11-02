@@ -100,6 +100,7 @@ describe('FieldsTabV2Component', () => {
       CriteriaCode: new FormControl(values.CriteriaCode ?? ''),
       SystemField: new FormControl(values.SystemField ?? false),
       isCustomize: new FormControl(false),
+      subTabKey: new FormControl(''),
       LocationToStore: new FormControl(''),
       MemberOfDisabled: new FormControl(false),
       ResponseValidation: new FormGroup({
@@ -2837,6 +2838,51 @@ describe('FieldsTabV2Component', () => {
 
       expect(grid.collapseRow).not.toHaveBeenCalled();
       expect(a.get('isCustomize')?.value).toBeTrue();
+    });
+
+    it('forgets every row’s last sub-tab on save so the panel reopens on its first tab (AB#1791231)', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      a.get('subTabKey')?.setValue('Instructions');
+      b.get('subTabKey')?.setValue('Prompt');
+
+      component.resetSubTabs();
+
+      expect(a.get('subTabKey')?.value).toBe('');
+      expect(b.get('subTabKey')?.value).toBe('');
+    });
+
+    it('resets sub-tabs without emitting fieldsTab.valueChanges', () => {
+      // Each emission reaches the Rules tab's full re-snapshot (AB#1767922); the reset needs none.
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      a.get('subTabKey')?.setValue('Instructions');
+      b.get('subTabKey')?.setValue('Prompt');
+      const emitted = jasmine.createSpy('valueChanges');
+      const sub = component.fieldsTab.valueChanges.subscribe(emitted);
+
+      component.resetSubTabs();
+      sub.unsubscribe();
+
+      expect(emitted).not.toHaveBeenCalled();
+    });
+
+    it('does not write rows that have no remembered sub-tab', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const setValue = spyOn(a.get('subTabKey') as FormControl, 'setValue').and.callThrough();
+
+      component.resetSubTabs();
+
+      expect(setValue).not.toHaveBeenCalled();
+    });
+
+    it('keeps the remembered sub-tab when a panel closes without a save', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      a.get('subTabKey')?.setValue('Instructions');
+      stubGrid();
+
+      component.closeOpenConfigPanel();
+
+      expect(a.get('subTabKey')?.value).toBe('Instructions');
     });
   });
 
