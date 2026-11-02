@@ -2851,6 +2851,20 @@ describe('FieldsTabV2Component', () => {
       expect(b.get('subTabKey')?.value).toBe('');
     });
 
+    it('resets sub-tabs without emitting fieldsTab.valueChanges', () => {
+      // Each emission reaches the Rules tab's full re-snapshot (AB#1767922); the reset needs none.
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      a.get('subTabKey')?.setValue('Instructions');
+      b.get('subTabKey')?.setValue('Prompt');
+      const emitted = jasmine.createSpy('valueChanges');
+      const sub = component.fieldsTab.valueChanges.subscribe(emitted);
+
+      component.resetSubTabs();
+      sub.unsubscribe();
+
+      expect(emitted).not.toHaveBeenCalled();
+    });
+
     it('does not write rows that have no remembered sub-tab', () => {
       const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
       const setValue = spyOn(a.get('subTabKey') as FormControl, 'setValue').and.callThrough();
