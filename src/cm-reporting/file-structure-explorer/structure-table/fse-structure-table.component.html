@@ -12,58 +12,61 @@
 
   <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
     <tr class="fse-data-row" [class.fse-row-hidden]="isHidden(row)">
-      <!-- The row separator starts at the indent, so it lives on .fse-cell-inner rather than the
-           cell itself, and the leading indent gutter stays unruled (design 436:5090). -->
+      <!-- The row separator must start at the same fixed x on every row (Figma 436:5090), so the
+           indent lives on .fse-row-content, an inner wrapper, while .fse-cell-inner itself (which
+           carries the border-bottom) stays unshifted. -->
       <td class="fse-cell fse-col-object">
-        <div class="fse-cell-inner" [style.margin-left.px]="indentPx(row)">
-          @if (row.HasIndentMarker) {
-          <!-- Legacy's `^I ` marker (:339-342): the prefix is stripped from the name and a literal `I`
-               is drawn in the indent gutter. The server keeps the flag, so it is rendered rather than
-               silently dropped. -->
-          <span class="fse-indent-marker" aria-hidden="true">I</span>
-          } @if (row.IsClass && hasChildren(row, rowIndex)) {
-          <!-- A bare glyph, per the design. `sympl-icon-button` draws button chrome (fill + inset
-               border) around it, which the frames do not have; the repo twisty idiom is a plain
-               clickable host wrapping `sympl-icon` (cf. referrals.component.html:246-249).
-               Only shown when the class actually has children — legacy behavior. -->
-          <button
-            type="button"
-            class="fse-chevron"
-            [attr.aria-label]="(isCollapsed(row) ? 'Expand ' : 'Collapse ') + row.ReporTrackObjectName"
-            [attr.aria-expanded]="!isCollapsed(row)"
-            (click)="toggleClass(row)"
-            [attr.data-testid]="testIds.button + '-' + rowIndex"
-          >
-            <sympl-icon [name]="isCollapsed(row) ? 'si-chevron-right si-sm' : 'si-chevron-down si-sm'"></sympl-icon>
-          </button>
-          } @else {
-          <span class="fse-chevron-spacer"></span>
-          } @if (row.IsPointer) {
-          <span
-            class="fse-pointer-link"
-            role="link"
-            tabindex="0"
-            [class.fse-bold]="row.IsClass"
-            [tooltip]="row.PointerTooltip || row.ReporTrackObjectName"
-            container="body"
-            [adaptivePosition]="false"
-            triggers="mouseenter:mouseleave"
-            (click)="onPointerClick(row)"
-            (keydown.enter)="onPointerClick(row)"
-            (keydown.space)="$event.preventDefault(); onPointerClick(row)"
-            >{{ row.ReporTrackObjectName }}</span
-          >
-          } @else {
-          <span
-            class="fse-object-name"
-            [class.fse-bold]="row.IsClass"
-            [tooltip]="row.ReporTrackObjectName"
-            container="body"
-            [adaptivePosition]="false"
-            triggers="mouseenter:mouseleave"
-            >{{ row.ReporTrackObjectName }}</span
-          >
-          }
+        <div class="fse-cell-inner">
+          <div class="fse-row-content" [style.margin-left.px]="indentPx(row)">
+            @if (row.HasIndentMarker) {
+            <!-- Legacy's `^I ` marker (:339-342): the prefix is stripped from the name and a literal `I`
+                 is drawn in the indent gutter. The server keeps the flag, so it is rendered rather than
+                 silently dropped. -->
+            <span class="fse-indent-marker" aria-hidden="true">I</span>
+            } @if (row.IsClass && hasChildren(row, rowIndex)) {
+            <!-- A bare glyph, per the design. `sympl-icon-button` draws button chrome (fill + inset
+                 border) around it, which the frames do not have; the repo twisty idiom is a plain
+                 clickable host wrapping `sympl-icon` (cf. referrals.component.html:246-249).
+                 Only shown when the class actually has children — legacy behavior. -->
+            <button
+              type="button"
+              class="fse-chevron"
+              [attr.aria-label]="(isCollapsed(row) ? 'Expand ' : 'Collapse ') + row.ReporTrackObjectName"
+              [attr.aria-expanded]="!isCollapsed(row)"
+              (click)="toggleClass(row)"
+              [attr.data-testid]="testIds.button + '-' + rowIndex"
+            >
+              <sympl-icon [name]="isCollapsed(row) ? 'si-chevron-right si-sm' : 'si-chevron-down si-sm'"></sympl-icon>
+            </button>
+            } @else {
+            <span class="fse-chevron-spacer"></span>
+            } @if (row.IsPointer) {
+            <span
+              class="fse-pointer-link"
+              role="link"
+              tabindex="0"
+              [class.fse-bold]="row.IsClass"
+              [tooltip]="row.PointerTooltip || row.ReporTrackObjectName"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              (click)="onPointerClick(row)"
+              (keydown.enter)="onPointerClick(row)"
+              (keydown.space)="$event.preventDefault(); onPointerClick(row)"
+              >{{ row.ReporTrackObjectName }}</span
+            >
+            } @else {
+            <span
+              class="fse-object-name"
+              [class.fse-bold]="row.IsClass"
+              [tooltip]="row.ReporTrackObjectName"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              >{{ row.ReporTrackObjectName }}</span
+            >
+            }
+          </div>
         </div>
       </td>
 
