@@ -15,7 +15,7 @@ import {
   resolveDelimiter,
 } from './compile-rules';
 
-fdescribe('compile-rules (Phase 12, legacy StartCompile / btnView_Click / DelimiterAsk)', () => {
+describe('compile-rules (Phase 12, legacy StartCompile / btnView_Click / DelimiterAsk)', () => {
   it('detects a Details data/formula field, excluding system routing fields (CheckFields, ReporTrack.vb:8584-8605)', () => {
     expect(hasDetailField({})).toBeFalse(); // no ReportItems at all
     expect(hasDetailField({ ReportItems: [] })).toBeFalse(); // no Details section

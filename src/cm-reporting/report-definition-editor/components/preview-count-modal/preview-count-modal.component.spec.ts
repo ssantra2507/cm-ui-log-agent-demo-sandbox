@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { PreviewCountModalComponent } from './preview-count-modal.component';
 
-fdescribe('PreviewCountModalComponent (Compile ▾ → Preview entry-count prompt)', () => {
+describe('PreviewCountModalComponent (Compile ▾ → Preview entry-count prompt)', () => {
   let fixture: ComponentFixture<PreviewCountModalComponent>;
   let component: PreviewCountModalComponent;
   let modalRef: jasmine.SpyObj<BsModalRef>;
