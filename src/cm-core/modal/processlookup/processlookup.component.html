@@ -394,9 +394,10 @@
       [resizableColumns]="true"
       [columns]="results.ColumnHeaders"
       [scrollHeight]="paginationTableHeight + 'px'"
-      [(selection)]="selectedFocus"
+      [selection]="multiSelect ? selectedFocusMulti : selectedFocus"
+      (selectionChange)="onSelectionChange($event)"
       dataKey="ID"
-      selectionMode="single"
+      [selectionMode]="multiSelect ? 'multiple' : 'single'"
       class="pt-3"
       #episodes
     >
@@ -537,8 +538,8 @@
         type="button"
         text="OK"
         class="text-nowrap button-pad float-end"
-        (click)="openFocus(); openingFocus = true"
-        [disabled]="!selectedFocus || openingFocus"
+        (click)="onOkClick()"
+        [disabled]="multiSelect ? !selectedFocusMulti?.length : !selectedFocus || openingFocus"
       ></sympl-primary-button>
     </div>
   </div>
