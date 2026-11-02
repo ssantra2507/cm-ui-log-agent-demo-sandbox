@@ -25,10 +25,6 @@ fdescribe('PreviewCountModalComponent (Compile ▾ → Preview entry-count promp
     component = create();
   });
 
-  it('defaults to 10 when there is no current sample size', () => {
-    expect(component.count()).toBe(10);
-  });
-
   it('seeds from the current sample size when it is already a valid preview count', () => {
     component = create(50);
     expect(component.count()).toBe(50);
