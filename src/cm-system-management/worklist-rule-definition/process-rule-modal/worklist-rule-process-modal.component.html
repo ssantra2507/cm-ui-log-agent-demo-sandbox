@@ -29,10 +29,12 @@
         [cmclass]="hasError(form.get('StartMonth')) ? 'form-icon-field-invalid' : 'form-icon-field'"
         [attr.data-testid]="testIds.startMonth"
       ></cm-date>
-      @if (hasError(form.get('StartMonth'))) {
-        <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">{{
-          validationError(form.get('StartMonth'), 'Start Month')
-        }}</span>
+      @if (form.get('StartMonth')?.hasError('required') && submitted()) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Required</span>
+      } @else if (form.get('StartMonth')?.hasError('invalidDate')) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Invalid date</span>
+      } @else if (form.get('StartMonth')?.hasError('yearTooHigh')) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Must be before 2700</span>
       }
     </div>
     <div class="col-6 pe-0">
@@ -49,10 +51,12 @@
       @if (form.hasError('dateRangeInvalid')) {
         <span class="text-invalid pt-1" [attr.data-testid]="testIds.monthRangeError">{{ form.errors?.['dateRangeInvalid'] }}</span>
       }
-      @if (hasError(form.get('EndMonth'))) {
-        <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">{{
-          validationError(form.get('EndMonth'), 'End Month')
-        }}</span>
+      @if (form.get('EndMonth')?.hasError('required') && submitted()) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">Required</span>
+      } @else if (form.get('EndMonth')?.hasError('invalidDate')) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">Invalid date</span>
+      } @else if (form.get('EndMonth')?.hasError('yearTooHigh')) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">Must be before 2700</span>
       }
     </div>
 
