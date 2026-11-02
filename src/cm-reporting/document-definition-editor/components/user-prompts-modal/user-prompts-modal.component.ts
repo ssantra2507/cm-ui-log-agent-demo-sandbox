@@ -57,6 +57,7 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
   readonly saved = new EventEmitter<UserPromptsSaved>();
 
   readonly texts = signal<string[]>(['', '', '', '']);
+  private initialTexts: string[] = ['', '', '', ''];
 
   constructor(public bsModalRef: BsModalRef) {}
 
@@ -68,6 +69,7 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
       }
     });
     this.texts.set(texts);
+    this.initialTexts = [...texts];
   }
 
   ngOnDestroy(): void {
@@ -122,7 +124,38 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
   }
 
   close(): void {
-    this.bsModalRef.hide();
+    if (this.readOnly || !this.isDirty()) {
+      this.bsModalRef.hide();
+      return;
+    }
+    this.confirmDiscard();
+  }
+
+  private isDirty(): boolean {
+    return this.texts().some((t, i) => (t ?? '') !== (this.initialTexts[i] ?? ''));
+  }
+
+  private confirmDiscard(): void {
+    const ref = this.modalService.show(
+      MessageComponent,
+      Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Midas',
+          message: 'You have unsaved changes. Do you wish to discard them?',
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      )
+    );
+    ref.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (ref?.content?.value === 'Yes') {
+        this.bsModalRef.hide();
+      }
+    });
   }
 
   private focusPrompt(promptNumber: number): void {
