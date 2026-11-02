@@ -569,6 +569,7 @@ export * from './smarTrackCompileSpecialty';
 export * from './smarTrackCompileTrend';
 export * from './smarTrackCompileValues';
 export * from './smarTrackConditionValidateRequest';
+export * from './smarTrackProcessRuleRequest';
 export * from './smarTrackDisplayWhere';
 export * from './smarTrackEmail';
 export * from './smarTrackFollowupAttribute';
