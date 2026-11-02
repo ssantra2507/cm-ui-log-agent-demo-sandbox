@@ -9,6 +9,7 @@ import {
   base64ToBytes,
   definitionFileName,
   hasSelectionCriteria,
+  isPreviewCountValid,
   previewCountError,
   resolveDelimiter,
 } from './compile-rules';
@@ -27,11 +28,20 @@ describe('compile-rules (Phase 12, legacy StartCompile / btnView_Click / Delimit
     expect(resolveDelimiter('other', '12')).toBe('12');
   });
 
-  it('bounds the preview count to 2–1000', () => {
+  it('allows 0 (no limit) or 2–1000 for the preview count, rejecting only 1 (PageLayout.vb:319,328,1532-1540)', () => {
+    expect(previewCountError(0)).toBe('');
     expect(previewCountError(10)).toBe('');
+    expect(previewCountError(1000)).toBe('');
     expect(previewCountError(1)).not.toBe('');
     expect(previewCountError(1001)).not.toBe('');
     expect(previewCountError(2.5)).not.toBe('');
+    expect(previewCountError(-1)).not.toBe('');
+
+    expect(isPreviewCountValid(0)).toBeTrue();
+    expect(isPreviewCountValid(2)).toBeTrue();
+    expect(isPreviewCountValid(1000)).toBeTrue();
+    expect(isPreviewCountValid(1)).toBeFalse();
+    expect(isPreviewCountValid(1001)).toBeFalse();
   });
 
   it('gives Auto view reasons in order: unsaved, dirty, name length', () => {
