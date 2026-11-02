@@ -495,7 +495,9 @@ describe('DictionaryService', () => {
 
       expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(1);
       expect(received.length).toBe(2);
-      expect(received[0]).toBe(received[1]);
+      expect(received[0]).toEqual(received[1]);
+      // Each field gets its own copy so one can't mutate another's options.
+      expect(received[0]).not.toBe(received[1]);
     });
 
     it('should replay a completed response without calling the API again', () => {
@@ -507,7 +509,7 @@ describe('DictionaryService', () => {
       service.getDictionaryLookup(params).subscribe((r) => (replayed = r));
 
       expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(1);
-      expect(replayed).toBe(response);
+      expect(replayed).toEqual(response);
     });
 
     it('should call the API separately for a different payload', () => {
@@ -564,7 +566,7 @@ describe('DictionaryService', () => {
       const sentDictNums = apiCoreMock.dictionaryLookup.calls.allArgs().map(([body]) => (body as any).DictNum);
       expect(sentDictNums).toEqual(['FocusSubcriteria_144', 'Facility_501']);
       expect(dict1Fields).toEqual([response1, response1, response1]);
-      expect(dict2Field).toBe(response2);
+      expect(dict2Field).toEqual(response2);
     });
 
     it('clearLookupCache should make the next identical request call the API again', () => {
@@ -572,6 +574,69 @@ describe('DictionaryService', () => {
       service.getDictionaryLookup(params).subscribe();
       DictionaryService.clearLookupCache();
       service.getDictionaryLookup(params).subscribe();
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(2);
+    });
+
+    it('should not leak one subscriber mutating the response to another', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({ Results: { Dict: [{ OID: 1, Name: 'Original' }] } }) as any);
+      let first: any;
+      let second: any;
+      service.getDictionaryLookup(params).subscribe((r) => (first = r));
+      first.Results.Dict[0].Name = 'Mutated';
+      first.Results.Dict.push({ OID: 2 });
+
+      service.getDictionaryLookup(params).subscribe((r) => (second = r));
+
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(1);
+      expect(second.Results.Dict).toEqual([{ OID: 1, Name: 'Original' }]);
+    });
+
+    it('should prune expired entries for other keys when a new entry is stored', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      const now = Date.now();
+      const clock = spyOn(Date, 'now').and.returnValue(now);
+      service.getDictionaryLookup(params).subscribe();
+      expect((DictionaryService as any).lookupCache.size).toBe(1);
+
+      clock.and.returnValue(now + (DictionaryService as any).lookupCacheTtlMs + 1);
+      service.getDictionaryLookup({ ...params, Dictionary: 'AccommodationType_76' }).subscribe();
+
+      const keys = [...(DictionaryService as any).lookupCache.keys()];
+      expect(keys.length).toBe(1);
+      expect(keys[0]).toContain('AccommodationType_76');
+    });
+
+    it('should clear the lookup cache after a successful dictionary write', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      apiCoreMock.saveDictionaryEntry.and.returnValue(of(1) as any);
+      service.getDictionaryLookup(params).subscribe();
+
+      service.saveDictionaryEntry({} as any).subscribe();
+      service.getDictionaryLookup(params).subscribe();
+
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(2);
+    });
+
+    it('should keep the lookup cache when a dictionary write fails', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      apiCoreMock.saveDictionaryEntry.and.returnValue(throwError(() => new Error('save failed')) as any);
+      service.getDictionaryLookup(params).subscribe();
+
+      service.saveDictionaryEntry({} as any).subscribe({ error: () => undefined });
+      service.getDictionaryLookup(params).subscribe();
+
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(1);
+    });
+
+    it('should clear the lookup cache after a structured dictionary-maintenance save', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      const apiDictionary = TestBed.inject(ApiDictionaryService) as any;
+      apiDictionary.dictMaintAgencySet = jasmine.createSpy('dictMaintAgencySet').and.returnValue(of(5));
+      service.getDictionaryLookup(params).subscribe();
+
+      service.saveDictMaintAgency({} as any).subscribe();
+      service.getDictionaryLookup(params).subscribe();
+
       expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(2);
     });
 
