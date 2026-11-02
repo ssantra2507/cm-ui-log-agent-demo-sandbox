@@ -137,10 +137,10 @@
     }
 
     // Date/dict/text fields mandatory marker
-    .date-required formly-wrapper-form-field .form-label::after,
-    .dict-required formly-wrapper-form-field .form-label::after,
-    .text-required formly-wrapper-form-field .form-label::after {
-      content: ' *';
+    .date-required formly-wrapper-form-field .form-label::before,
+    .dict-required formly-wrapper-form-field .form-label::before,
+    .text-required formly-wrapper-form-field .form-label::before {
+      content: '* ';
       color: var(--alloy-alias-color-status-critical-strong);
     }
 
@@ -152,10 +152,10 @@
   }
 
   // Mandatory marker when date-required/dict-required/text-required wraps a formly-form
-  .date-required formly-form formly-wrapper-form-field .form-label::after,
-  .dict-required formly-form formly-wrapper-form-field .form-label::after,
-  .text-required formly-form formly-wrapper-form-field .form-label::after {
-    content: ' *';
+  .date-required formly-form formly-wrapper-form-field .form-label::before,
+  .dict-required formly-form formly-wrapper-form-field .form-label::before,
+  .text-required formly-form formly-wrapper-form-field .form-label::before {
+    content: '* ';
     color: var(--alloy-alias-color-status-critical-strong);
   }
 
