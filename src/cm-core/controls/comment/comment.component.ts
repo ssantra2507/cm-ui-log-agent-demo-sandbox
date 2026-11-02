@@ -134,8 +134,7 @@ export class CommentComponent
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   spellCheckerInit = false;
-  private readonly _isFocusStudy =
-    window.location.hash?.includes('focusstudy') || window.location.hash?.startsWith('#/focus/');
+  private readonly _isFocusStudy = Utilities.isFocusStudyRoute();
   private _focusInterval: ReturnType<typeof setInterval>;
   private _userClickedAway = false;
   protected maxlen: number = 32500;
@@ -176,7 +175,6 @@ export class CommentComponent
 
   @Input() showCounter: boolean = true;
   /** Optional per-instance character cap (e.g. 300); when unset the control keeps its default 32,500 / 240 limit. */
-  @Input() maxCharacters: number | null = null;
   @Input() documentList: boolean = false;
 
   /** Defines if select template option should be available */
@@ -272,6 +270,12 @@ export class CommentComponent
     return this._secure;
   }
 
+  /** maxCharacters - set maximum number of characters to maxlen */
+  @Input()
+  public set maxCharacters(value: number) {
+    this.maxlen = (value != null && value > 0) ? value : 32500;
+  }
+
   /** Comment Rows */
   @Input() public commentRows = 2;
   /** Comments CSS */
@@ -315,6 +319,7 @@ export class CommentComponent
     }
     if (this._value !== val) {
       this._value = val;
+      this.spellCheckFocusStudyValue();
       if (this._value !== this.initialValue || this.commentForm.dirty) {
         this.onChangeFn(val);
         this.changed.emit(val);
@@ -376,8 +381,10 @@ export class CommentComponent
     this.PatientOID = this.route.snapshot.paramMap.get('PatientOID');
     this.EpisodeOID = this.route.snapshot.paramMap.get('EpisodeOID');
     //For static comment section we need this on page load then rapid shell will be integrated with text area. otherwise static textarea will get issue.
+    // Focus study skips this: every refresh re-checks every textbox on the page, so one per comment on load
+    // multiplies the spell-check API calls. Its comments are wired by spellCheckFocusStudyValue / onChanging.
     this.subSink.sink = this.uiControlService.GenericUF.subscribe((skipForDeferedModule) => {
-      if (!skipForDeferedModule) {
+      if (!skipForDeferedModule && !this._isFocusStudy) {
         Utilities.refreshKeyotiControls();
       }
     });
@@ -450,10 +457,33 @@ export class CommentComponent
     this.maximumCharacters(-1);
   }
 
+  /**
+   * Focus study: spell-check a comment that gets a value without being focused — the value it loads with, or
+   * one a rule/template fills in later. Enables spell check on it (an empty comment starts with nospell) and
+   * queues the shared refresh, so N comments filled together cost one refresh. One that is being typed into
+   * was already wired on focus by onChanging.
+   */
+  private spellCheckFocusStudyValue(): void {
+    if (!this._isFocusStudy || this.spellCheckerInit || this.isFocused || !this._value) {
+      return;
+    }
+    this.spellCheckerInit = true;
+    this.nospell = false;
+    Utilities.requestKeyotiRefresh();
+  }
+
   public onChanging() {
     if (this._isFocusStudy) {
+      // Swap to the Keyoti iframe on focus (not on input, which flickers the caret), but only for an editable
+      // comment: a readonly/disabled one takes no typing, so refreshing for it just re-runs the check API.
+      if (this.disabled || this.viewonly) {
+        return;
+      }
       this.nospell = false;
       if (!this.spellCheckerInit) {
+        // This refresh also covers the prefilled comments a pending load-time request was for; letting that one
+        // fire too would rebuild the iframes while the interval below is placing focus/caret.
+        Utilities.cancelPendingKeyotiRefresh();
         Utilities.refreshKeyotiControls();
         this.spellCheckerInit = true;
         this._userClickedAway = false;

@@ -17,6 +17,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -65,6 +66,7 @@ describe('ParametersTabComponent', () => {
         RulesService,
         HelpService,
         CMValidators,
+        { provide: DictionaryService, useValue: {} },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
         provideNoopAnimations(),
       ],

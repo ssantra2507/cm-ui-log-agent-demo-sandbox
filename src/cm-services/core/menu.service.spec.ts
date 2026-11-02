@@ -15,11 +15,12 @@ import {
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ToastNotificationService } from './toast-notification.service';
 import { SessionStorageService } from './session-storage.service';
+import { ModuleConflictService } from 'src/cm-services/app/module-conflict.service';
+import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
 import { CoreService } from './core.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Navigation } from 'src/cm-core/classes/navigation';
-import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -47,6 +48,7 @@ describe('MenuService', () => {
   let mockOpenitemsService: any;
   let mockHelpService: any;
   let mockToastService: any;
+  let mockModuleConflictService: any;
   let mockCoreService: any;
 
   beforeEach(() => {
@@ -76,9 +78,14 @@ describe('MenuService', () => {
       genericToast: jasmine.createSpy('genericToast'),
     };
 
-    // Defaults to 'Y' for both params so existing menu-filtering tests are unaffected; tests for the
-    // new InterQual/MCG filtering override this per-case.
+    mockModuleConflictService = {
+      isRoleMaintenanceBlocked: jasmine.createSpy('isRoleMaintenanceBlocked').and.returnValue(false),
+      getBlockingModuleName: jasmine.createSpy('getBlockingModuleName').and.returnValue(null),
+    };
+
     mockCoreService = {
+      // Defaults to 'Y' for both params so existing menu-filtering tests are unaffected;
+      // tests for the new InterQual/MCG filtering override this per-case.
       getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('Y')),
     };
 
@@ -96,7 +103,7 @@ describe('MenuService', () => {
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: AuthService,           useValue: {}                },
         { provide: SessionStorageService, useValue: {}                },
-        { provide: CoreService,           useValue: mockCoreService   },
+        { provide: ModuleConflictService, useValue: mockModuleConflictService },
         { provide: SmartReportService,    useValue: jasmine.createSpyObj('SmartReportService', ['launchSmartReport']) },
         { provide: CoreService,           useValue: mockCoreService   },
       ],
@@ -550,6 +557,33 @@ describe('MenuService', () => {
 
       expect(result).toBeTrue();
     });
+
+    // Medical Records Definition (engg-task 11.12) — shares the listing-pill shape with FD/ESD.
+    it('should return false when MRS listing pill exists and is activated', () => {
+      const selectedItem = { FunctionCode: MidasFunctions.MRS };
+      const mockRouter = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+      mockOpenitemsService.selectItem = jasmine.createSpy('selectItem');
+      mockOpenitemsService.getItemList.and.returnValue([
+        { id: 456, componentKey: 'MRS|', route: '/formdefinition/mrs', isHidden: false },
+      ]);
+
+      const result = service.checkFooterTabsItem(selectedItem);
+
+      expect(result).toBeFalse();
+      expect(mockOpenitemsService.selectItem).toHaveBeenCalledWith(456);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/formdefinition/mrs']);
+    });
+
+    it('should return true when MRS function code but no listing pill exists (only editor pills)', () => {
+      const selectedItem = { FunctionCode: MidasFunctions.MRS };
+      mockOpenitemsService.getItemList.and.returnValue([
+        { componentKey: 'MRS|0|0|789|0', isHidden: false },
+      ]);
+
+      const result = service.checkFooterTabsItem(selectedItem);
+
+      expect(result).toBeTrue();
+    });
   });
 
   // ─── buildMenuItem (private — tested directly) ────────────────────────────
@@ -908,6 +942,78 @@ describe('MenuService', () => {
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'GRPT', AlternateFunctionCodes: ['RSPRE'] }));
       expect(navigateSpy).toHaveBeenCalledWith('GRPT', 0, 0, 0, '', null, null, null, 0);
+    });
+
+    it('should show lock modal and NOT navigate when Role Maintenance is blocked', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockModuleConflictService.isRoleMaintenanceBlocked.and.returnValue(true);
+      mockModuleConflictService.getBlockingModuleName.and.returnValue('User Definition');
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: MidasFunctions.ROLEMT }));
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('should navigate normally for Role Maintenance when NOT blocked', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockModuleConflictService.isRoleMaintenanceBlocked.and.returnValue(false);
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: MidasFunctions.ROLEMT }));
+      expect(navigateSpy).toHaveBeenCalled();
+    });
+
+    it('should NOT check blocking for non-ROLEMT functions', () => {
+      spyOn(Navigation.prototype, 'navigate');
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'DC' }));
+      expect(mockModuleConflictService.isRoleMaintenanceBlocked).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── routerLink (AB#1779855: QM/Blood Review Templates mega-menu entries) ──────
+  describe('routerLink', () => {
+    let routerSpy: jasmine.SpyObj<Router>;
+
+    beforeEach(() => {
+      routerSpy = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+    });
+
+    // Verifies routerLink() navigates straight to the route in ActionArgs[0].
+    it('should navigate to the route in ActionArgs[0]', () => {
+      service.routerLink(makeCMFunction({ ActionArgs: ['/case-management-settings/qm-review-templates'] }));
+      expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/case-management-settings/qm-review-templates');
+    });
+
+    // Verifies a function with no ActionArgs is a no-op rather than navigating to undefined.
+    it('should not navigate when ActionArgs is undefined', () => {
+      service.routerLink(makeCMFunction({ ActionArgs: undefined }));
+      expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    // Verifies a function with an empty ActionArgs array is also a no-op.
+    it('should not navigate when ActionArgs is an empty array', () => {
+      service.routerLink(makeCMFunction({ ActionArgs: [] }));
+      expect(routerSpy.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    // Verifies the click event's preventDefault is called when the event carries one directly.
+    it('should call event.preventDefault() when the event has no originalEvent', () => {
+      const event = { preventDefault: jasmine.createSpy('preventDefault') };
+      service.routerLink(makeCMFunction({ ActionArgs: ['/some-route'] }), event as never);
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/some-route');
+    });
+
+    // Verifies originalEvent.preventDefault() is preferred when the event wraps a native/original event.
+    it("should call event.originalEvent.preventDefault() when the event has an originalEvent", () => {
+      const originalEvent = { preventDefault: jasmine.createSpy('originalPreventDefault') };
+      const event = { preventDefault: jasmine.createSpy('preventDefault'), originalEvent };
+      service.routerLink(makeCMFunction({ ActionArgs: ['/some-route'] }), event as never);
+      expect(originalEvent.preventDefault).toHaveBeenCalled();
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    // Verifies routerLink() tolerates being called with no event at all (event is optional).
+    it('should not throw when no event is passed', () => {
+      expect(() => service.routerLink(makeCMFunction({ ActionArgs: ['/some-route'] }))).not.toThrow();
+      expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/some-route');
     });
   });
 });

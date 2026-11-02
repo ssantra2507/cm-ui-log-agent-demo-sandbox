@@ -18,4 +18,6 @@ export interface SelectionCriteriaParameter {
     PredicateValues?: Array<SelectionCriteriaValue>;
     PredicateValuesIsCode?: boolean;
     LogicalJoin?: string;
+    IndicatorFacilities?: Array<SelectionCriteriaValue>;
+    IndAllFacilities?: boolean;
 }

@@ -45,3 +45,9 @@
 .rss-info {
   color: var(--alloy-alias-color-status-info-strong) !important;
 }
+
+/* Bootstrap's col gutter padding + the button's own default left margin pushed this past column 1's
+   start - confirmed via devtools (AB#1778217) that zeroing both is what actually aligns it. */
+.emergency-access-btn-col {
+  padding-left: 0 !important;
+}

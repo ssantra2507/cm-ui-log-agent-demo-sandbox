@@ -843,8 +843,12 @@ body .p-dropdown {
  * `overflow: auto` is only ever the clip and never a needed scroller — but this is scoped to a live
  * open callout (`:has(... [aria-expanded='true'])`, the same marker the grid's own overflow-lift uses)
  * to keep the panel's normal clipping in place at every other moment.
+ *
+ * Keyed on the hosted `cm-app-fields-tab-v2`, not `sympl-tab[name='Fields']`: the tab's `name` is
+ * `fieldsTabLabel`, which is `Criteria` for a Medical Records Definition, so a name selector never
+ * matched there and the panel clipped the lower Response Type options (AB#1787495).
  */
-:host ::ng-deep sympl-tab[name='Fields'] sympl-segment.sympl-tab--selected:has(cm-staticdropdown [aria-expanded='true']) {
+:host ::ng-deep sympl-segment.sympl-tab--selected:has(cm-app-fields-tab-v2 cm-staticdropdown [aria-expanded='true']) {
   overflow: visible;
 }
 

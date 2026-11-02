@@ -362,11 +362,22 @@ describe('StConditionBlockComponent', () => {
     it('rejects a pre-1800 date even with a time after it', () => {
       type('01/01/1700 10:30');
       expect(dates()).toEqual([]);
-      expect(component.dateDraftError).toBe('Invalid date');
+      expect(component.dateDraftError).toBe('Date cannot be before 1/1/1800.');
+    });
+
+    // AB#1787288: a pre-1800 year gets the legacy-specific message from Utilities.validationError
+    ['12/31/1799', '01/01/1700'].forEach((value) => {
+      it(`rejects ${value}: kept in the box with the 1/1/1800 message, not added`, () => {
+        type(value);
+        expect(dates()).toEqual([]);
+        expect(component.dateDraft.value).toBe(value);
+        expect(component.dateDraftError).toBe('Date cannot be before 1/1/1800.');
+        expect(dateErrorText()).toBe('Date cannot be before 1/1/1800.');
+      });
     });
 
     // 0018 / 0050 would pass dateSyntaxValidator alone, which reads a year under 100 as 20xx
-    ['12/31/1799', '01/01/1700', '01/01/0018', '01/01/0050', '01/01/0005', '13/01/2020', '02/30/2021', '00/10/2020'].forEach((value) => {
+    ['01/01/0018', '01/01/0050', '01/01/0005', '13/01/2020', '02/30/2021', '00/10/2020'].forEach((value) => {
       it(`rejects ${value}: kept in the box with "Invalid date", not added`, () => {
         type(value);
         expect(dates()).toEqual([]);

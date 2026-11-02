@@ -1,0 +1,101 @@
+@use 'src/cm-app/commonmixins' as *;
+ 
+/*
+ * The statement textarea is the tab's whole body, so it stretches from the helper text down to the
+ * footer strip instead of sitting at its 8-row default. That is a chain of flex columns rather than a
+ * `calc(100dvh - Xrem)` guess, so it survives a browser zoom and any change to the chrome above it.
+ * The links above this component (Alloy's `sympl-tab > sympl-segment > div` panel wrapper) are set up
+ * in system-security.component.scss, which is the only stylesheet on this screen that can reach them.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 0;
+}
+ 
+.confidentiality-statement-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 0;
+ 
+  .basic-info-helper {
+    font-size: 0.8rem;
+    padding-bottom: 0.5rem;
+  }
+ 
+  /* The one row that absorbs the leftover height; the lock bar and helper text keep theirs. */
+  .statement-row {
+    flex: 1 0 auto;
+    min-height: 0;
+ 
+    > .col-md-12 {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+  }
+ 
+  /*
+   * cm-comment is ViewEncapsulation.None, so its template carries no scoping attribute and an
+   * ordinary descendant selector from this (Emulated) component would never match it — hence
+   * ::ng-deep. Its own layout already half-expects this: the inner form and wrapper are `h-100` and
+   * the new-comment row is `flex-grow-1`. What is missing is a flex column on each link and, at the
+   * bottom, escaping the control's global `textarea { height: 80px }`.
+   */
+  ::ng-deep cm-comment {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+ 
+    > form,
+    .row.flex-grow-1 > .col,
+    .default-inquiry-textarea {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+ 
+    /*
+     * The last two links are flex ROWS, not columns, and that is the whole reason the resize grip
+     * works. In a column, the textarea would be a main-axis item and `flex-grow` would be what makes
+     * it fill the tab — but grow recomputes the used height from flex-basis on every layout, so the
+     * inline `height` the browser writes while you drag the grip is immediately overwritten and the
+     * box springs back. In a row the height is the CROSS axis, so the fill comes from
+     * `align-items: stretch` instead, and stretch only applies while `height` is `auto`. The moment a
+     * drag sets an inline height, stretch stops applying and the dragged height stands — in both
+     * directions. No `min-height: 0` here on purpose: these need a content-sized height so a textarea
+     * dragged taller than the tab body grows them and the page's own scroll container takes over,
+     * rather than the text box overflowing the footer strip.
+     */
+    .anchor,
+    .new-comment {
+      display: flex;
+      flex-direction: row;
+      flex: 1 0 auto;
+    }
+ 
+    .row.flex-grow-1 {
+      min-height: 0;
+    }
+ 
+    /* Character-count and validation messages sit under the box at their natural height. */
+    .error-section {
+      flex: 0 0 auto;
+    }
+ 
+    textarea {
+      /* Grow on the row's main axis = width. Height comes from the stretch described above, with
+         `height: auto` both enabling that stretch and escaping the control's global
+         `textarea { height: 80px }`. */
+      flex: 1 1 auto;
+      height: auto;
+      /* Vertical only: the width is owned by the grid column, and a horizontal drag would push the
+         box out past the card edge. */
+      resize: vertical;
+    }
+  }
+}

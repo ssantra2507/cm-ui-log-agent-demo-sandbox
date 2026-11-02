@@ -11,6 +11,92 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { QMService } from 'src/cm-services/qm/qm.service';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 
+/**
+ * Sibling MidasFunctions codes per multi-tab shell (each tab has its own pill key). Add an entry here
+ * for a new shell — don't match on DefaultRoute, it's reused by unrelated entries too.
+ *
+ * `mountedRoutePrefix`, when set, gates the in-place `pillTabSwitch` shortcut on that shell actually
+ * being the currently active route: the shortcut only emits onto a live subscriber, so a shell whose
+ * component can be unmounted (navigated away from, e.g. back to Home) needs this or the shortcut
+ * silently no-ops — see the `siblingItem` handling below. Omit it (as Reports currently does) to keep
+ * the always-in-place-switch behavior; add it once that shell is confirmed to need the same guard.
+ */
+const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: {
+  shell: string;
+  codes: MidasFunctions[];
+  mountedRoutePrefix?: string;
+  /**
+   * When true, `renavigate()` skips its **pre-navigation** lock check for every code in the group.
+   *
+   * For a shell with no `IDView`, that check is worse than useless: a "Record is Locked" / "Form is
+   * Locked" modal shown there has no read-only function code to offer, so "Open as Read-Only" falls
+   * back to the generic "Available in desktop application only" toast and the user never reaches the
+   * screen at all. Such a shell answers read-only *itself*, from contention its own GET detects and
+   * surfaces (CF-024) — which is also the only place contention can be detected when the lockable
+   * record is chosen after the page is already open, as it is for Move Encounter.
+   *
+   * A group-level flag rather than a second hard-coded `const` per shell, so registering the next such
+   * shell is a data change here and not another special case in `renavigate()`.
+   */
+  skipPreNavigationLockCheck?: boolean;
+}[] =
+  [
+    { shell: 'Reports', codes: [MidasFunctions.RSPRE, MidasFunctions.SR, MidasFunctions.GRPT] },
+    {
+      shell: 'FilesAndInterfaces',
+      codes: [MidasFunctions.FLOAD, MidasFunctions.LOAD, MidasFunctions.FM, MidasFunctions.IFDM, MidasFunctions.OUTB],
+      mountedRoutePrefix: '/files-interfaces',
+    },
+    {
+      shell: 'SystemSecurity',
+      codes: [MidasFunctions.SD, MidasFunctions.SCM, MidasFunctions.CS],
+      mountedRoutePrefix: '/system-security',
+      skipPreNavigationLockCheck: true,
+    },
+    {
+      // Patient / Encounter Data. Five codes — CFAC (Change Encounter Facility, 18.28), MVENC (Move
+      // Encounter, 18.27), MG (Merge Patient, 18.26a), MGENC (Merge Encounter, 18.26b) and PTDEL
+      // (Record Delete, 18.25). MGENC has no FunctionList entry of its own (auth is derived from MG —
+      // see authentication.service.ts's groupAuthFunctions(['MG'], 'MGENC')) but it IS the componentKey
+      // the mounted pill carries whenever the Merge Encounter tab is active, and Favorites can navigate
+      // to it directly — it must be listed here or a Favorites click for it misses the sibling-shell
+      // lookup below and falls through to routeToPage(), spawning a duplicate pill instead of switching
+      // the mounted shell's active tab.
+      //
+      // CFAC belongs here for the same reason MVENC does: it is a `FeatureLevel.System` shell with no record
+      // OID at page load, so the pre-navigation `lockCheck` has nothing to check, and the encounter lock is
+      // taken later — by the row selection — which makes this shell the only place contention can be
+      // detected and surfaced (it does so from its own GET's `LockMessage`, CF-024).
+      shell: 'PatientDataManagement',
+      //
+      // SDUP (Suspected Duplicate, 18.29) belongs here for the same reason CFAC and MVENC do: a
+      // `FeatureLevel.System` shell with no record OID at page load, whose own lockable record (here the
+      // whole review queue) is locked by its own GET and surfaced from that GET's `LockMessage`.
+      codes: [
+        MidasFunctions.CFAC,
+        MidasFunctions.MVENC,
+        MidasFunctions.MG,
+        MidasFunctions.MGENC,
+        MidasFunctions.PTDEL,
+        MidasFunctions.SDUP,
+      ],
+      mountedRoutePrefix: '/patient-data-management',
+      skipPreNavigationLockCheck: true,
+    },
+    {
+      // Rule & Indicator Processing (14.5): one page for STP (Indicator Processing) and STPW (Worklist/Rule
+      // Processing), legacy IndicatorProc.vb. A launch with the sibling code while the pill is open must
+      // focus that pill (on the code's opening option) rather than open a second one (CF-035) —
+      // `mountedRoutePrefix` because the page can be navigated away from while its pill stays open.
+      // `skipPreNavigationLockCheck`: legacy takes no lock on this form (decision T0.13) and there is no
+      // IDView to fall back to, so the pre-navigation modal could only strand the user (CF-024).
+      shell: 'RuleIndicatorProcessing',
+      codes: [MidasFunctions.STP, MidasFunctions.STPW],
+      mountedRoutePrefix: '/rule-indicator-processing',
+      skipPreNavigationLockCheck: true,
+    },
+  ];
+
 /** Navigation class used for centralizing navigation functionality. */
 export class Navigation {
   /** function code */
@@ -123,7 +209,15 @@ export class Navigation {
     const FMDictNo = moduleFunction?.MidFMNumber;
 
     const globref = moduleFunction?.GlobalReference?.length > 0 ? moduleFunction?.GlobalReference[0] : null;
-    const checkLock = this.functioncode !== moduleFunction?.IDView;
+    // Shells that opt out of the pre-navigation lock check (System Security's SD/SCM/CS, Patient /
+    // Encounter Data's MVENC). They have no IDView, so a modal shown here ("Record is Locked" / "Form is
+    // Locked") would fall back to the generic "Available in desktop application only" toast on "Open as
+    // Read-Only" instead of ever reaching the screen — each already answers read-only itself, from lock
+    // contention its own GET detects and surfaces (CF-024). See `skipPreNavigationLockCheck` above.
+    const skipsPreNavigationLockCheck = PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS.some(
+      (group) => group.skipPreNavigationLockCheck && group.codes.includes(this.functioncode)
+    );
+    const checkLock = this.functioncode !== moduleFunction?.IDView && !skipsPreNavigationLockCheck;
 
     if (checkLock) {
       switch (moduleFunction?.FeatureLevel) {
@@ -240,13 +334,35 @@ export class Navigation {
       }
     }
 
-    if (
-      !openPill &&
-      (this.functioncode === (MidasFunctions.RSPRE as MidasFunctions) ||
-        this.functioncode === (MidasFunctions.GRPT as MidasFunctions)) &&
-      this.router.url.includes('reporting/userreportprocessing')
-    ) {
-      this.openitemsService.pillTabSwitch?.next(this.functioncode);
+    // Sibling tab of an already-open shell (Reports RSPRE/SR/GRPT, Files and Interfaces
+    // FLOAD/LOAD/FM/IFDM/OUTB) switches in place via pillTabSwitch instead of opening a duplicate pill.
+    const siblingShell = PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS.find((group) => group.codes.includes(this.functioncode));
+    const siblingItem =
+      !openPill && !!siblingShell
+        ? this.openitemsService.cmItemList?.OpenItems?.find(
+            (item) => !item?.isHidden && siblingShell.codes.includes(item?.componentKey as MidasFunctions)
+          )
+        : undefined;
+
+    if (siblingItem) {
+      // A shell without a configured mountedRoutePrefix (e.g. Reports today) keeps the original
+      // always-in-place-switch behavior. One that has it (e.g. FilesAndInterfaces) only takes that
+      // shortcut while actually mounted there; from elsewhere (e.g. Home) pillTabSwitch has no live
+      // subscriber and would silently no-op.
+      const shellMounted =
+        !siblingShell.mountedRoutePrefix || this.router.url.includes(siblingShell.mountedRoutePrefix);
+      if (shellMounted) {
+        this.openitemsService.pillTabSwitch?.next(this.functioncode);
+      } else {
+        // Re-navigate to the EXISTING pill's own route (not a route computed for this.functioncode) so
+        // OpenComponent.getOrInitializePill (opencomponent.ts:73) matches it on re-mount instead of
+        // registering a duplicate pill; OpenComponent captures navParams.pillTabSwitchFunctionCode from
+        // nav state at construction (opencomponent.ts:41,57) and listenForSiblingTabSwitch
+        // (opencomponent.ts:~300) replays it to land the shell on the requested sibling tab.
+        this.router.navigate([siblingItem.route], {
+          state: { navParams: { pillTabSwitchFunctionCode: this.functioncode } },
+        });
+      }
       this.close();
       return;
     }

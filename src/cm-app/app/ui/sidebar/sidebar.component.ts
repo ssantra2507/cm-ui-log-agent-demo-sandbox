@@ -79,11 +79,12 @@ import {
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
-import { CommentsObj, DocumentObj, InterQualObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, DocumentObj, MessageBoardEntryObj, InterQualObj } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { MessageBoardEntryPanelComponent } from 'src/cm-system-management/message-board/message-board-entry-panel/message-board-entry-panel.component';
 import { ToastrService } from 'ngx-toastr';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
@@ -179,6 +180,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showDocument: boolean = true;
   public documentDetails: DocumentObj;
+  public showMessageBoard: boolean = false;
+  public messageBoardDetails: MessageBoardEntryObj;
 
   /** Quality Management's Retrospective review (InterQual) sidebar section - the panel component
    * itself owns all its state via SidebarCommentsService.getInterQualDetails(), so this only
@@ -352,6 +355,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   // eslint-disable-next-line no-undef
   @ViewChild('listDashboards') listRefDashboards!: ElementRef<HTMLSymplListElement>;
 
+  @ViewChild(MessageBoardEntryPanelComponent) messageBoardPanel?: MessageBoardEntryPanelComponent;
+
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
    * @param favoriteService is the service that maintains favorites
@@ -399,8 +404,15 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
     this.editReminderNotes = false;
     this.cmFunctions = new CareManagementFunctions();
+    // AB#1780622: getUserFavorites() (called from ngAfterContentInit, right after this method) can run
+    // before AuthenticationService's own site-auth-type HTTP round trip resolves — Favorites renders on
+    // shell init, not on a user action, so there's no later synchronous read to fall back on. Re-run it
+    // once that round trip lands, so a Security Parameters favorite present at the first, too-early
+    // pass still gets dropped once SSO is confirmed enabled.
+    this.subSink.sink = this.authenticationService.siteAuthTypeResolved.subscribe(() => this.getUserFavorites());
     this.registerSidebarComments();
     this.registerSidebarDocument();
+    this.registerSidebarMessageBoard();
     this.registerSidebarInterQual();
     this.registerSidebarDashboards();
     this.registerSidebarAssignmentRules();
@@ -845,6 +857,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       if (this.showDocument && !this.docCommentValid) {
         this.sidebarCommentStatus?.setDocumentSidebarStatus(false);
       }
+      if (this.showMessageBoard) {
+        this.sidebarCommentStatus?.setMessageBoardSidebarStatus(false);
+      }
       if (this.showSysRuleFunctions) {
         this.sidebarCommentStatus?.setSysRuleFunctionsSidebarStatus(false);
         // SRF force-opened the sidebar container when a facility row was clicked.
@@ -908,6 +923,30 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       )
       .subscribe();
   }
+
+  public registerSidebarMessageBoard() {
+    this.subSink.sink = this.sidebarCommentStatus
+      .getMessageBoardSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.showMessageBoard = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) =>
+          status ? this.sidebarCommentStatus.getMessageBoardDetails() : EMPTY
+        ),
+        filter((details: MessageBoardEntryObj) => details?.id === 'sidebarMessageBoard'),
+        tap((details: MessageBoardEntryObj) => (this.messageBoardDetails = details))
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentStatus.messageBoardCloseRequest$.subscribe(() => {
+      if (this.showMessageBoard) {
+        this.onMessageBoardClose();
+      }
+    })
+  }
+
   public registerSidebarInterQual(): void {
     // toggleSidebarVisibility()/'sidebar-section-visible' is also what makes .side-bar's height
     // track the patient header (layout.component.scss's `.sidebar-section-visible .left-
@@ -932,6 +971,24 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.loadInterQualPanel(details);
       }
     });
+  }
+
+  public onMessageBoardSaved() {
+    this.sidebarCommentStatus.notifyMessageBoardSaved();
+    this.closeSideBar();
+  }
+
+  // Every close goes through the panel so its unsaved-changes prompt runs.
+  public onMessageBoardClose() {
+    if (this.messageBoardPanel) {
+      this.messageBoardPanel.onCancel();
+    } else {
+      this.closeSideBar();
+    }
+  }
+
+  public onMessageBoardCloseDeclined() {
+    this.sidebarCommentStatus.notifyMessageBoardCloseDeclined();
   }
 
   /** Loads cm-quality-management-interqual-review the first time a row's Retrospective review is
@@ -2198,13 +2255,19 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    */
   public registerSidebarCommentTemplate(): void {
     this.subSink.sink = this.sidebarCommentStatus.getCommentTemplateSidebarStatus().subscribe((status: boolean) => {
-      // The drawer force-opens the sidebar container, so collapse it again on every close path —
-      // otherwise the Favorites section shows through underneath. Guarded on the drawer having
-      // been open, so the initial `false` does not close a sidebar the user opened themselves.
-      if (!status && this.showCommentTemplate) {
-        this.authenticationService?.setSideBarState(false, false);
-      }
+      // layout.component manages the sidebar state (open/closed) based on whether the user is
+      // switching to favorites or just closing the panel. Don't close the sidebar here - let the
+      // layout component handle that decision.
       this.showCommentTemplate = status;
+      // AB#1783920: Reset popout state when sidebar closes to ensure drawer opens in sidebar mode next time
+      // Must remove both the CSS class and reset the flag
+      if (status === false) {
+        const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+        if (popOutElem) {
+          this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+        }
+        this.sidebarState = false;
+      }
       this.toggleSidebarVisibility(status);
     });
   }

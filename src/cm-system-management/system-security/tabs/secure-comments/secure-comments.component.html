@@ -1,0 +1,83 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden secure-comments-info"
+  [attr.data-testid]="testIds.form"
+>
+  <!--
+    Lock contention for THIS tab only. Legacy re-evaluated the lock on every load and converted the
+    whole form to Inquiry; here the modal fires once per session per tab and this bar keeps the reason
+    on screen afterwards, while the other two tabs stay editable (D-7, CF-014).
+  -->
+  @if (lockMessage) {
+  <div class="row">
+    <div class="col-md-12">
+      <sympl-message-bar
+        lang="en"
+        icon-style="standard"
+        message-bar-type="warning"
+        overlay="false"
+        persistent="true"
+        [message]="lockMessage"
+        [attr.data-testid]="testIds.readOnlyBar"
+      ></sympl-message-bar>
+    </div>
+  </div>
+  }
+
+  <div class="row">
+    <div class="col-md-12 basic-info-helper" [attr.data-testid]="testIds.intro">
+      Check the areas where comments require security clearance to view.
+    </div>
+  </div>
+
+  @if (!isEmptyTree) {
+  <div class="row">
+    <div class="col-md-12 tree-actions">
+      <!-- Prototype-derived affordance; legacy had no expand/collapse buttons (D-3). -->
+      <sympl-tertiary-button
+        type="button"
+        icon="si-maximize-2"
+        text="Expand all"
+        (click)="expandAll()"
+        [attr.data-testid]="testIds.expandAll"
+      ></sympl-tertiary-button>
+      <sympl-tertiary-button
+        type="button"
+        icon="si-minimize-2"
+        text="Collapse all"
+        (click)="collapseAll()"
+        [attr.data-testid]="testIds.collapseAll"
+      ></sympl-tertiary-button>
+    </div>
+  </div>
+  }
+
+  <div class="row">
+    <div class="col-md-12 px-0">
+      @if (isEmptyTree) {
+      <!--
+        Explicit empty state. Legacy's TreeBuild simply `Exit Sub`s when the server returns nothing,
+        leaving a blank panel that is indistinguishable from a failed load.
+      -->
+      <div class="tree-empty" [attr.data-testid]="testIds.empty">No securable comment fields were returned.</div>
+      } @else {
+      <p-tree
+        [value]="nodes"
+        styleClass="secure-comments-tree color-table"
+        selectionMode="checkbox"
+        [selection]="theForm.get(controlName)?.value"
+        (selectionChange)="onSelectionChange($event)"
+        (onNodeSelect)="onNodeCheckToggle($event, true)"
+        (onNodeUnselect)="onNodeCheckToggle($event, false)"
+        [propagateSelectionUp]="true"
+        [propagateSelectionDown]="true"
+        emptyMessage=""
+        (onNodeExpand)="onNodeToggle($event)"
+        (onNodeCollapse)="onNodeToggle($event)"
+        [attr.data-testid]="testIds.tree"
+      ></p-tree>
+      }
+    </div>
+  </div>
+</form>

@@ -55,8 +55,25 @@ export enum LogoutReason {
 export class AuthenticationService {
   /** Broadcast logout event  */
   @Output() logoutEvent = new EventEmitter();
+  /**
+   * AB#1780622. Broadcast once per session when {@link cacheSiteAuthType} resolves, for anything that
+   * rendered before that HTTP round trip finished and read {@link isSiteSSO} too early — the sidebar's
+   * Favorites list in particular, which builds on shell init rather than on a user action, so there is
+   * no later synchronous read to fall back on the way a user-triggered Add-Favorite/dictionary search
+   * has.
+   */
+  @Output() siteAuthTypeResolved = new EventEmitter<void>();
   /** midasUser is the currently logged in user.  This is saved at the session level for frequent use */
   private midasUser: MidasUser;
+  /**
+   * AB#1780622. The site's auth mode, cached once per session so a synchronous caller — anything
+   * filtering a list, not just a template binding — can read it without an HTTP round trip. Populated
+   * by {@link cacheSiteAuthType} from {@link setUserToken}, the one hook every login path (standard,
+   * AD/CWUC, and SSO) already funnels through, so it is warm before any post-login UI (sidebar,
+   * Favorites, menus) ever renders. `null` until then; {@link isSiteSSO} treats that as "not SSO"
+   * (fail open to visible, never fail closed to hidden on an unresolved/failed check).
+   */
+  private siteAuthType: MidasAuthType | null = null;
   /** loggedIn is a boolean flag which determines if the user is currently logged in */
   public loggedIn = false;
   /** Flag that indicates whether sidebar is visible or not */
@@ -73,6 +90,12 @@ export class AuthenticationService {
   readonly integrationToken$ = this.integrationToken.asObservable();
   /** Loging Out Property */
   loggingOut = false;
+  /** `sessionStorage` key for whether Emergency Access is currently active (AB#1778217). There is no
+   * readback flag on the `User` DTO, so this is tracked client-side — `sessionStorage` rather than a plain
+   * field so the Account settings button label survives a browser refresh (a fresh `AuthenticationService`
+   * instance), not just a modal reopen. Cleared automatically on logout by `CMCleanup`'s
+   * `sessionStorage.clear()`, so a new login never inherits a stale previous session's flag. */
+  private readonly emergencyAccessStorageKey = 'EmergencyAccessActive';
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
   /** Timed Out Property */
@@ -87,6 +110,8 @@ export class AuthenticationService {
   idleTimeoutWarning = 60;
   /** Object containing idel modal panel */
   idleModalRef: BsModalRef;
+  /** Open administrator-message modal, if any — keeps a repeated keep-alive message from stacking modals */
+  sessionMessageModalRef: BsModalRef;
   /** GUI TIMEOUT CLOSE FORMS Site Parameter Value */
   idleCloseForms: boolean;
   /** Site Parameter urlData */
@@ -332,6 +357,15 @@ export class AuthenticationService {
   public getUser(): MidasUser {
     if (!this.midasUser) {
       this.midasUser = this.commonProperties.getMidasUser();
+      // AB#1780622: a page refresh wipes this service's in-memory siteAuthType (populated only by
+      // setUserToken, which runs on a fresh login, never on a refresh) while the user's own session
+      // survives via commonProperties' storage-backed restore right above — without this, isSiteSSO()
+      // stays permanently false for the rest of that restored session, silently un-hiding Security
+      // Definition and its Favorite the moment the page reloads. Guarded on siteAuthType still being
+      // unresolved so a session that already cached it (the fresh-login path) never re-fires here.
+      if (this.midasUser && this.siteAuthType === null) {
+        this.cacheSiteAuthType();
+      }
     }
     return this.midasUser;
   }
@@ -371,6 +405,13 @@ export class AuthenticationService {
     this.groupAuthFunctions(user, ['FPE', 'FEE', 'FPRE'], 'ANGFE');
     this.groupAuthFunctions(user, ['FCI', 'FPRI'], 'ANGFI');
 
+    // Merge Encounter routing discriminator: MGENC is used as the URL segment
+    // (/patient-data-management/MGENC) to distinguish the Merge Encounter tab from the Merge Patient
+    // tab (/patient-data-management/MG). Both are secured by MG at the API level — no separate IRIS
+    // FunctionList entry is needed. This derivation ensures the MGENC tab renders for any user who
+    // can access MG. Keep until the routing is consolidated or a dedicated IRIS code is added.
+    this.groupAuthFunctions(user, ['MG'], 'MGENC');
+
     // Add Angular RDE Definition Auth Function ('RDED'), if applicable
     // this is a special grouped function for the combined Remote Data Entry Definition listing
     this.groupAuthFunctions(user, [MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE], MidasFunctions.RDED);
@@ -403,6 +444,14 @@ export class AuthenticationService {
     this.keepAlive.start();
     this.keepAlive.onPingResponse.subscribe(
       (response) => {
+        // `SessionMessage.Message` carries an administrator message sent from System Management ->
+        // Display Jobs (Message user / Message All Users). Show it before acting on Terminate, so a
+        // "the system is going down" message still reaches a session that is also being terminated —
+        // this mirrors MainMDIForm.vb:3947-3958, which shows the message first and shuts down second.
+        // Without this branch the message was written to the globref and silently discarded for every
+        // web user, while the sender's UI reported "Message sent."
+        this.showSessionMessage(response?.body?.Message);
+
         if (response?.body?.Terminate) {
           console.log('Session Terminated from Server');
           this.logout(LogoutReason.SessionExpired);
@@ -414,6 +463,43 @@ export class AuthenticationService {
       }
     );
     this.keepAlive.ping();
+  }
+
+  /**
+   * Shows an administrator message delivered on the keep-alive response (System Management -> Display
+   * Jobs -> Message user / Message All Users, or the same action from the legacy WinForms client).
+   *
+   * A modal rather than a toast, deliberately: legacy uses a blocking `MidasMessageBox`
+   * (`MainMDIForm.vb:3950-3952`), because these messages are things like "the system is going down in ten
+   * minutes" and a toast that auto-dismisses while the user is away defeats the point. One button, no
+   * choice — there is nothing to decide, only to acknowledge.
+   *
+   * Guarded against re-entry: the keep-alive polls on an interval and the server may still be returning
+   * the same message on the next poll, so a second modal must not stack on the first.
+   * @param message the message text from `SessionMessage.Message`; ignored when empty
+   */
+  private showSessionMessage(message: string): void {
+    if (!message || message.trim() === '' || this.sessionMessageModalRef) {
+      return;
+    }
+
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Message',
+        message,
+        responseButtons: [
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+
+    this.sessionMessageModalRef = this.modalService.show(MessageComponent, modalOptions);
+
+    const hiddenSubscriber = this.sessionMessageModalRef.onHidden.subscribe(() => {
+      hiddenSubscriber.unsubscribe();
+      this.sessionMessageModalRef = null;
+    });
   }
 
   /** getting parametrs related to idling and starts a idle timer */
@@ -486,6 +572,7 @@ export class AuthenticationService {
     this.openItemsService.initializeItemList();
     this.midasUser = authResult.User as MidasUser;
     this.configureKeepAlive();
+    this.cacheSiteAuthType();
 
     if (loginUI) {
       this.setIdleParameters();
@@ -547,6 +634,47 @@ export class AuthenticationService {
     return this.authService.changePassword(oldPass, newPass);
   }
 
+  /** Activate Emergency Access for the current user — legacy's Tools > "Activate Emergency Access" (AB#1778217).
+   * Legacy's own trace re-logs the user in afterward (`UserLogin` with `EmerAccessActivate=true`), which mints
+   * a new session; the WebAPI mirrors that and returns the full re-login `AuthResult` — apply it with
+   * {@link applyEmergencyAccessResult}.
+   * @returns Observable to the re-login AuthResult (new token/session)
+   */
+  public activateEmergencyAccess(reason: string): Observable<AuthResult> {
+    return this.authService.activateEmergencyAccess(reason);
+  }
+
+  /** End Emergency Access for the current user — legacy's Tools > "End Emergency Access" (AB#1778217). Same
+   * re-login/new-session shape as {@link activateEmergencyAccess}.
+   * @returns Observable to the re-login AuthResult (new token/session)
+   */
+  public endEmergencyAccess(): Observable<AuthResult> {
+    return this.authService.endEmergencyAccess();
+  }
+
+  /** Applies the re-login result from {@link activateEmergencyAccess}/{@link endEmergencyAccess}: swaps in the
+   * new token/session (legacy's "SessionID is updated to a new one" after activate/end) and records the
+   * client-side activation flag read by {@link isEmergencyAccessActive}.
+   * @param authResult the AuthResult returned by activateEmergencyAccess/endEmergencyAccess
+   * @param isActive whether this call was an activation (true) or an end (false)
+   */
+  public applyEmergencyAccessResult(authResult: AuthResult, isActive: boolean): void {
+    if (authResult?.Token) {
+      this.environmentService.ApiToken = authResult.Token;
+    }
+    if (authResult?.User) {
+      this.setUser(authResult.User as MidasUser);
+    }
+    this.sessionStorage.setItem<boolean>(this.emergencyAccessStorageKey, isActive);
+  }
+
+  /** Whether Emergency Access is currently active for this session (AB#1778217).
+   * @returns boolean
+   */
+  public isEmergencyAccessActive(): boolean {
+    return this.sessionStorage.getItemAsValue<boolean>(this.emergencyAccessStorageKey, false);
+  }
+
   /** saveChangedPassword will save an updated password
    * @param UserOID is the user OID for the user's account that is having its password changed
    * @param OldPass is the old password (encrypted already)
@@ -570,7 +698,15 @@ export class AuthenticationService {
       localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value
     }
     this.clearAppMode();
-    this.modalService.hide();
+    // Only close a modal that is actually open right now. BsModalService.hide() with no id doesn't hide
+    // synchronously - it defers to a setTimeout(TRANSITION_DURATIONS.BACKDROP) that then hides whatever is
+    // in its internal `loaders` array at the time the timeout FIRES, not at call time. Calling this
+    // unconditionally schedules that deferred hide-all even when nothing is open, so if the post-logout
+    // navigation to /login shows a new modal (e.g. showSystemUnavailableMessage()) within that ~150ms
+    // window, the stale timeout wipes it out and fires its onDismiss (e.g. redirect to about:blank).
+    if (this.modalService.getModalsCount() > 0) {
+      this.modalService.hide();
+    }
     this.logoutReason = logoutReason;
 
     switch (logoutReason) {
@@ -860,6 +996,16 @@ export class AuthenticationService {
           ) {
             hasAccess = true;
           }
+          // Same shape as the GIND check above: System Security (SD) consolidates Security Definition,
+          // Secure Comment Maintenance (SCM) and Confidentiality Statement Definition (CS) into one
+          // screen/tab set, so the primary code SD must be treated as accessible whenever the user has
+          // any one of the three — not just SD itself.
+          if (
+            fc === 'SD' &&
+            ['SD', 'SCM', 'CS'].some((systemSecuritySubMenu) => this.midasUser.AuthFunctionsObj[systemSecuritySubMenu] >= 0)
+          ) {
+            hasAccess = true;
+          }
           if (this.midasUser.AuthFunctionsObj[fc] >= 0) {
             hasAccess = true;
           }
@@ -1011,6 +1157,34 @@ export class AuthenticationService {
    */
   public getAuthType(): Observable<MidasAuthType> {
     return this.authService.getAuthType();
+  }
+
+  /**
+   * AB#1780622. Fires once per {@link setUserToken} (i.e. once per login, any auth mode) to populate
+   * {@link siteAuthType} for {@link isSiteSSO}'s synchronous reads. Not routed through any component's
+   * `subSink` — this service outlives every component, so there is nothing to unsubscribe it from.
+   */
+  private cacheSiteAuthType(): void {
+    this.getAuthType().subscribe({
+      next: (authType) => {
+        this.siteAuthType = authType;
+        this.siteAuthTypeResolved.emit();
+      },
+      error: () => {
+        this.siteAuthType = null;
+        this.siteAuthTypeResolved.emit();
+      },
+    });
+  }
+
+  /**
+   * AB#1780622. True once the site's auth mode is known to be SSO — synchronous, for callers (list
+   * filters, template bindings) that cannot await an HTTP round trip. `false` (not an error) until
+   * {@link cacheSiteAuthType} resolves, which is the deliberate fail-open: nothing hides on a race or
+   * a failed check, only once SSO is positively confirmed.
+   */
+  public isSiteSSO(): boolean {
+    return this.siteAuthType === MidasAuthType.SSO;
   }
 
   /** Verifies the midas user credentials

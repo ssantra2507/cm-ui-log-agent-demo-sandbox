@@ -63,6 +63,12 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   rdeRequiredPreloaded?: boolean;
   /** RDE (L-F13): `DDFieldLFN` -> FieldID of DB rows added/removed this session (legacy `mhtRDEDDLFNs`). */
   rdeFieldIdByLfn?: Record<string, number>;
+  /**
+   * Medical Records Definition (engg-task 11.12, Q3): the Settings `Display inactive items` toggle is a
+   * **UI-only** grid filter for `MRS` — never written to the `displayDeactivatedItems` control, never
+   * persisted, never dirtying the form. Kept in the pill state only so a pill switch keeps the view.
+   */
+  showInactiveItems?: boolean;
 }
 
 export enum UFDTabs {
@@ -294,12 +300,44 @@ export enum FocusSubTabEncounter {
   'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout|Explorer',
 }
 
+/**
+ * Medical Records Definition (`MRS`). Legacy `FocusDefinition.SetupSubCategory` (`FocusDefinition.vb:2530-2601`)
+ * shows only the response type's own tab (Categorical / Computed / Elapsed / Single/Multi-Select) plus
+ * Instructions. The Restrictions tab never shows for MRS (`FacilityRestrictionInvisible`, `:3391-3432`), and
+ * the legacy form has no Text / Prompt / Layout / Explorer / Comments tabs.
+ */
+export enum FocusSubTabMRS {
+  'CATEGORICAL' = 'Categorical|Instructions',
+  'CHECKBOX' = 'Instructions',
+  'COMBINED DATE/TIME' = 'Instructions',
+  'COMMENTS' = 'Instructions',
+  'COMPUTED' = 'Computed|Instructions',
+  'DATE' = 'Instructions',
+  'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions',
+  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions',
+  'ELAPSED DAYS' = 'Elapsed Days|Instructions',
+  'ELAPSED TIME' = 'Elapsed Time|Instructions',
+  'NUMERIC' = 'Instructions',
+  'RADIO GROUP' = 'Instructions',
+  'SELECT MULTIPLE' = 'Single/Multi-Select|Instructions',
+  'SELECT SINGLE' = 'Single/Multi-Select|Instructions',
+  'TEXT' = 'Instructions',
+  'TIME' = 'Instructions',
+  'WORD PROCESSING' = 'Instructions',
+  'YES/NO' = 'Instructions',
+  'YES/NO/BLANK' = 'Instructions',
+  'YES/NO/NA/BLANK' = 'Instructions',
+  'YES/NO/UNKNOWN' = 'Instructions',
+  'YES/NO/UNKNOWN/BLANK' = 'Instructions',
+}
+
 export const responseTypeSubTabCommonConfig = {
   FieldSubTabsUFD,
   FieldSubTabsRDE,
   FocusSubTabProcess,
   FocusSubTabPatient,
   FocusSubTabEncounter,
+  FocusSubTabMRS,
 };
 
 export const responseTypeSubtabMap = [
@@ -322,6 +360,12 @@ export const responseTypeSubtabMap = [
   {
     name: 'Encounter',
     key: 'FocusSubTabEncounter',
+  },
+  // Must stay after `Encounter`: an MRS definition is saved as type Encounter, and the last match wins in
+  // `FormDefinitionService.getResponseTypeSubtabConfig`.
+  {
+    name: 'MRS',
+    key: 'FocusSubTabMRS',
   },
 ];
 
@@ -574,7 +618,24 @@ export const GetRDEFormDefinition = () => {
   };
 };
 
-export const FormDefinitionCodes = ['FD', 'RDEDR', 'RDEEHE', 'RDEDP', 'ESD', 'URE'];
+/**
+ * Medical Records Definition (`MRS`, engg-task 11.12) has two tabs: `Criteria` (the Fields tab under its
+ * `MRS` label — the tab *key* stays `Fields`) and `Qualifying Criteria`. No Rules / Form tabs (U7).
+ */
+export enum MRSFormDefinitionTabs {
+  fieldsTab,
+  qualifyingTab,
+}
+export const GetMRSFormDefinition = () => {
+  return {
+    ByField: {
+      fieldsTab: MRSFormDefinitionTabs.fieldsTab,
+      qualifyingTab: MRSFormDefinitionTabs.qualifyingTab,
+    },
+  };
+};
+
+export const FormDefinitionCodes = ['FD', 'RDEDR', 'RDEEHE', 'RDEDP', 'ESD', 'URE', 'MRS'];
 export interface DictMaint_Ext extends DictMaint {
   DisplayValue?: string;
   Code?: string;
@@ -610,6 +671,9 @@ export const validationMessage = {
     'The definition cannot be modified until the processing is complete.',
   Active_Checkbox_Warning:
     'You may need to update any user-defined reporting templates which reference this definition. ',
+  // MRS (legacy `FocusDefinition.vb:2376`) names the criteria, not the definition.
+  Active_Checkbox_Warning_MRS:
+    'You may need to update any user-defined reporting templates which reference criteria modified in this definition.',
   Definition_not_Save_Warning: 'Definition will be saved but will not be renamed',
   Activated: ' and activated.',
   Deactivated: ' and deactivated.',
@@ -629,9 +693,4 @@ export const validationMessage = {
   // eslint-disable-next-line quotes
   RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
   No_Fields_Added_Error: 'No fields have been added to the form. You must add at least one field before the definition can be saved.',
-  // AB#1773998: shown on create when the RDE type has no required DB fields (legacy `UserFormDefinition.vb:9418`
-  // wording, naming the "Add Database fields" button).
-  RDE_Select_Database_Fields:
-    'All required Field Names are missing. Click the Add Database fields button to add them to the form before saving the definition.' +
-    '<br>Any changes made to the data on this form were not saved.',
 };

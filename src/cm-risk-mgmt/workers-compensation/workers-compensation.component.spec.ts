@@ -164,7 +164,7 @@ describe('WorkersCompensationComponent', () => {
         'markTraversal',
         'cameFromWorklist',
       ],
-      { pillCloseEvent: new Subject(), accessArray: [], cmItemList: { OpenItems: [] }, loadAction: null }
+      { pillCloseEvent: new Subject(), accessArray: [], cmItemList: { OpenItems: [] }, pendingCancelPillIndex: null }
     );
     openItemsService.getItem.and.returnValue({ componentKey: 'WKCPE|0', name: '', route: '' } as any);
     openItemsService.getItemList.and.returnValue([]);

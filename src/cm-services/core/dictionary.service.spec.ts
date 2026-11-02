@@ -13,6 +13,7 @@ import {
   MidasFunctions,
   SortColumnDirection,
 } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { of } from 'rxjs';
 import { FavoritesService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
@@ -27,6 +28,7 @@ describe('DictionaryService', () => {
     isFunctionSupported: jasmine.Spy;
     hasFunctionOrWorklistFunctionSecurity: jasmine.Spy;
     getUser: jasmine.Spy;
+    isSiteSSO: jasmine.Spy;
   };
   let favoriteServiceMock: { isFocusFunction: jasmine.Spy; getFocusText: jasmine.Spy };
   let httpMock: HttpTestingController;
@@ -53,6 +55,9 @@ describe('DictionaryService', () => {
         .createSpy('hasFunctionOrWorklistFunctionSecurity')
         .and.returnValue(false),
       getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 7 }),
+      // AB#1780622: default to a non-SSO site so existing updateFavoriteList behavior is unaffected;
+      // the dedicated SSO describe block below overrides per-test.
+      isSiteSSO: jasmine.createSpy('isSiteSSO').and.returnValue(false),
     };
 
     favoriteServiceMock = {
@@ -68,6 +73,10 @@ describe('DictionaryService', () => {
         { provide: ApiCoreService, useValue: apiCoreMock },
         { provide: AuthenticationService, useValue: authServiceMock },
         { provide: FavoritesService, useValue: favoriteServiceMock },
+        // The generated API client's own `DictionaryService` (aliased here) — plain @Injectable(),
+        // not providedIn: 'root', so it must be supplied explicitly or the wrapper's constructor
+        // can't resolve its 4th param.
+        { provide: ApiDictionaryService, useValue: jasmine.createSpyObj('ApiDictionaryService', ['dictMaintGet']) },
       ],
     });
 
@@ -584,6 +593,92 @@ describe('DictionaryService', () => {
       expect(result[0].ButtonText).toBe('Quality Event');
     });
 
+    // ── QART / BBRT: Favorites label matches the Angular menu/pill, not the legacy caption ──
+
+    it('should rename QART label to "QM Review Templates"', () => {
+      const data = [{ FunctionCode: MidasFunctions.QART, ButtonText: 'Quality Review Template Definition' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result[0].ButtonText).toBe('QM Review Templates');
+    });
+
+    it('should rename BBRT label to "Blood Review Templates"', () => {
+      const data = [{ FunctionCode: MidasFunctions.BBRT, ButtonText: 'Blood Review Template Definition' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result[0].ButtonText).toBe('Blood Review Templates');
+    });
+
+    it('should rename QART label on the Code/dictionary path too', () => {
+      const data = [{ Code: MidasFunctions.QART, Name: 'Quality Review Template Definition' }];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result[0].Name).toBe('QM Review Templates');
+    });
+
+    it('should rename MG label to "Merge" (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.MG, ButtonText: 'Patient/Encounter Merge' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].ButtonText).toBe('Merge');
+    });
+
+    it('should rename MG label to "Merge" (Code/dictionary path)', () => {
+      const data = [{ Code: MidasFunctions.MG, Name: 'Patient/Encounter Merge' }];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].Name).toBe('Merge');
+    });
+
+    // Task 18.28 — unconditional reconciliation (no live Cache to read the pre-existing caption from),
+    // so the label is always forced to 'Change Encounter Facility' for CFAC regardless of the incoming
+    // ButtonText/Name.
+    it('should rename CFAC label to "Change Encounter Facility" (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.CFAC, ButtonText: 'Some Stale Cache Caption' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].ButtonText).toBe('Change Encounter Facility');
+    });
+
+    it('should rename CFAC label to "Change Encounter Facility" (Code/dictionary path)', () => {
+      const data = [{ Code: MidasFunctions.CFAC, Name: 'Some Stale Cache Caption' }];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].Name).toBe('Change Encounter Facility');
+    });
+
+    // Task 14.5 — STP/STPW merge into one Rule & Indicator Processing page/Favorite.
+    it('should rename STPW label and keep code STPW (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.STPW, ButtonText: 'Worklist/Rule Processing' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].ButtonText).toBe('Rule & Indicator Processing (Worklist/Rule Processing, Indicator Processing)');
+      expect(result[0].FunctionCode).toBe(MidasFunctions.STPW);
+    });
+
+    it('should rename STP label and normalise code to STPW when no STPW sibling exists (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.STP, ButtonText: 'Indicator Processing' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].ButtonText).toBe('Rule & Indicator Processing (Worklist/Rule Processing, Indicator Processing)');
+      expect(result[0].FunctionCode).toBe(MidasFunctions.STPW);
+    });
+
+    it('should drop the STP item when a true STPW sibling is also present (dedup, FunctionCode path)', () => {
+      const data = [
+        { FunctionCode: MidasFunctions.STPW, ButtonText: 'Worklist/Rule Processing' },
+        { FunctionCode: MidasFunctions.STP, ButtonText: 'Indicator Processing' },
+      ];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].FunctionCode).toBe(MidasFunctions.STPW);
+    });
+
+    it('should rename STP/STPW label (Code/dictionary path)', () => {
+      const data = [{ Code: MidasFunctions.STP, Name: 'Indicator Processing' }];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].Name).toBe('Rule & Indicator Processing (Worklist/Rule Processing, Indicator Processing)');
+      expect(result[0].Code).toBe(MidasFunctions.STPW);
+    });
+
     it('should skip the " Entry" strip for RDE function codes (they have no "Entry" suffix)', () => {
       const originalLabel = 'RDE Definition Risk';
       const data = [{ FunctionCode: 'RDEDR', ButtonText: originalLabel }];
@@ -871,6 +966,53 @@ describe('DictionaryService', () => {
       expect(result[0].ButtonText).toBe('Remote Data Entry Definition');
       expect(result[0].ButtonText).not.toBe(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT);
     });
+    // AB#1780622: Security Definition's password-policy settings don't apply once the site
+    // authenticates via SSO, so its Favorite/dictionary-search entry (SD, labelled 'Security
+    // Parameters') is dropped from every list this method feeds — saved Favorites, the Add Favorite
+    // picker, and every cm-dictionary/dictlookup search all call through here.
+    describe('SSO site auth mode (AB#1780622)', () => {
+      it('drops the SD item when the site is SSO', () => {
+        authServiceMock.isSiteSSO.and.returnValue(true);
+        const data = [{ FunctionCode: MidasFunctions.SD, ButtonText: 'Security Parameters' }];
+
+        const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+
+        expect(result.length).toBe(0);
+      });
+
+      it('keeps the SD item (and still relabels it) when the site is not SSO', () => {
+        authServiceMock.isSiteSSO.and.returnValue(false);
+        const data = [{ FunctionCode: MidasFunctions.SD, ButtonText: 'System Security Parameters' }];
+
+        const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+
+        expect(result.length).toBe(1);
+        expect(result[0].ButtonText).toBe('Security Parameters');
+      });
+
+      it('does not drop a sibling item under SSO just because SD is also present in the list', () => {
+        authServiceMock.isSiteSSO.and.returnValue(true);
+        const data = [
+          { FunctionCode: MidasFunctions.SD, ButtonText: 'Security Parameters' },
+          { FunctionCode: 'SCM', ButtonText: 'Secure Comment Maintenance' },
+        ];
+
+        const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+
+        expect(result.length).toBe(1);
+        expect(result[0].FunctionCode).toBe('SCM');
+      });
+
+      it('still filters SD out by isFunctionSupported first — SSO is an additional gate, not a replacement', () => {
+        authServiceMock.isFunctionSupported.and.returnValue(false);
+        authServiceMock.isSiteSSO.and.returnValue(false);
+        const data = [{ FunctionCode: MidasFunctions.SD, ButtonText: 'Security Parameters' }];
+
+        const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+
+        expect(result.length).toBe(0);
+      });
+    });
   });
 
   // ─── isRdeDefinitionFunction ────────────────────────────────────────────────
@@ -910,6 +1052,44 @@ describe('DictionaryService', () => {
 
     it('should return false for null', () => {
       expect(service.isRdeDefinitionFunction(null as any)).toBeFalse();
+    });
+  });
+
+  // ─── getFavoritesSearchFallbackTerm ──────────────────────────────────────────
+
+  describe('getFavoritesSearchFallbackTerm', () => {
+    it('should return the legacy term when the typed text is a substring of the QM Review Templates label', () => {
+      expect(service.getFavoritesSearchFallbackTerm('QM')).toBe('Quality Review Template Definition');
+    });
+
+    it('should return the legacy term when the typed text is a substring of the Blood Review Templates label', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Blood')).toBe('Blood Review Template Definition');
+    });
+
+    it('should match case-insensitively', () => {
+      expect(service.getFavoritesSearchFallbackTerm('qm review')).toBe('Quality Review Template Definition');
+    });
+
+    it('should return null when the typed text does not match any fallback entry', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Nonexistent Function')).toBeNull();
+    });
+
+    // AB#1777995. 'Change Encounter Facility' is the whole reason this entry exists — a search for
+    // 'Encounter' must resolve to its legacy caption 'Change Facility' instead of coming back empty.
+    it('should return the legacy term when the typed text is a substring of the Change Encounter Facility label', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Encounter')).toBe('Change Facility');
+    });
+
+    it('should return null for empty/null/whitespace-only search text', () => {
+      expect(service.getFavoritesSearchFallbackTerm('')).toBeNull();
+      expect(service.getFavoritesSearchFallbackTerm(null)).toBeNull();
+      expect(service.getFavoritesSearchFallbackTerm('   ')).toBeNull();
+    });
+
+    it('should return null when the typed text is the full legacy term, not a substring of the new label', () => {
+      // 'Quality Review Template Definition' is not itself a substring of 'QM Review Templates',
+      // so this falls through the same "no entry matched" path as the 'Encounter' case above.
+      expect(service.getFavoritesSearchFallbackTerm('Quality Review Template Definition')).toBeNull();
     });
   });
 });

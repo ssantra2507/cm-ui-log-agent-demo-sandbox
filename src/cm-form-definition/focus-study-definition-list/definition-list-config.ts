@@ -1,4 +1,5 @@
 import { FocusCriteriaDefn, FocusDefnCriteriaOrigin, MidasFunctions } from 'projects/cm-midas-api';
+import { constantMedicalRecordsDefinition } from 'src/cm-core/classes/constant';
 
 /**
  * What a definition listing varies on, so one listing serves Focus Study Definition (FD) and
@@ -42,6 +43,36 @@ export interface DefinitionListConfig {
   rowVisible?: (row: FocusCriteriaDefn) => boolean;
   /** RDE only. Display (and sort) value of the `Type` column. */
   typeLabel?: (row: FocusCriteriaDefn) => string;
+  /**
+   * Whether the listing renders the `Type` column. Absent: `true`. Medical Records Definition passes
+   * `false` — every `MRS` row is `Encounter` (legacy forces it), so the column would say nothing.
+   */
+  showType?: boolean;
+  /**
+   * The Duplicate modal for this listing. Absent: the FD/RDE modal as before (Type line, info line and
+   * the three option checkboxes; the copy saved as Draft with the chosen options).
+   */
+  duplicate?: DefinitionDuplicateConfig;
+}
+
+/** What the Duplicate modal and its commit vary on (Medical Records Definition, engg-task 11.12). */
+export interface DefinitionDuplicateConfig {
+  /** Modal title. */
+  title: string;
+  /** Show the static `Type:` line and the "keep the original Type and are saved as Draft" info line. */
+  showType: boolean;
+  /** Show the Authentication / Display deactivated items / Disable rules in preview checkboxes. */
+  showOptions: boolean;
+  /** The duplicate-name suffix after `<NAME> `. */
+  duplicateNameMessage: string;
+  /** The `newFocusType` passed to `UserFormDefnCopy`. Absent: the source row's own `Type`. */
+  newFocusType?: string;
+  /**
+   * The flags the copy is saved with, overriding the modal's options and the FD "saved as Draft" rule.
+   * Medical Records Definitions have no Draft / Authentication / Preview (D-5), so all three go `false`
+   * and `DisplayDeactivatedItems` keeps the source's value.
+   */
+  savedFlags?: { draft: boolean; authentication: boolean; preview: boolean };
 }
 
 /** Raised when a row resolves to no code the user holds; the row is not opened. */
@@ -61,4 +92,42 @@ export const FD_LIST_CONFIG: DefinitionListConfig = {
   showImport: true,
   showExport: true,
   showViewCriteria: true,
+};
+
+/**
+ * The static half of the Medical Records Definition listing config (engg-task 11.12). The permission
+ * hooks (`canCreate` / `rowCode`) need the logged-in user's grants, so `MedRecDefinitionListComponent`
+ * adds them — the same split `RdeDefinitionListComponent` makes.
+ *
+ * Wording: `Medical Records Definition` everywhere (U1, D-17); `New definition` with a lower-case `d` (U4).
+ */
+export const MRS_LIST_CONFIG_BASE: DefinitionListConfig = {
+  ...FD_LIST_CONFIG,
+  // `GetFocusCriteriaDefnList` filters on the origin exactly, so only `MedicalRecordsQM` rows come back.
+  origin: FocusDefnCriteriaOrigin.MedicalRecordsQM,
+  pageTitle: constantMedicalRecordsDefinition.title,
+  pillName: constantMedicalRecordsDefinition.title,
+  componentKey: 'MRS|',
+  createLabel: 'New definition',
+  createCode: MidasFunctions.MRS,
+  itemNoun: 'Medical Records Definition',
+  loadError: 'Medical Records Definitions could not be loaded.',
+  loadErrorToast: 'Unable to load medical records definitions',
+  // Q2 (not answered): no topic key for the legacy `CMUM_08_Quality.08.72.html` page is mapped yet — the
+  // same empty key the Focus listing passes.
+  helpTopic: '',
+  // U6: Duplicate · Activate/Deactivate · View qualifying criteria. No Export / Import (legacy has none).
+  showImport: false,
+  showExport: false,
+  showViewCriteria: true,
+  showType: false,
+  duplicate: {
+    title: 'Duplicate Medical Records Definition',
+    showType: false,
+    showOptions: false,
+    duplicateNameMessage: constantMedicalRecordsDefinition.duplicateEntryMsg,
+    // Legacy forces the type to Encounter on every save (`FocusDefinition.vb:2390-2391`).
+    newFocusType: 'Encounter',
+    savedFlags: { draft: false, authentication: false, preview: false },
+  },
 };

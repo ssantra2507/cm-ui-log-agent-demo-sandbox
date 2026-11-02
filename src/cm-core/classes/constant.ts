@@ -100,6 +100,43 @@ export class constantFocusDefinition {
     'You must make an entry in the Type field before data can be saved. Any changes made to the data on this form were not saved.';
   static duplicateFocusDefinitionEntryMsg = 'is an existing Focus name. Use another name.';
 }
+
+/**
+ * Medical Records Definition (`MRS`, engg-task 11.12). Every title, pill and message says
+ * `Medical Records Definition` (D-17) — legacy built its messages on the window caption
+ * `Medical Records Quality Definition`, which is deliberately not carried forward.
+ */
+export class constantMedicalRecordsDefinition {
+  static title = 'Medical Records Definition';
+  /** Legacy `IsDefinitionNameDuplicate` (`FocusDefinition.vb:2672-2694`), with the D-17 noun. */
+  static duplicateEntryMsg = 'is an existing Medical Records Definition name. Use another name.';
+  /**
+   * The most criteria of one response type a definition may hold (U10, Q5): every code is two letters
+   * plus two digits (`YN01`–`YN99`), so a 100th would widen past what the legacy screens read.
+   * Mirrored by `FocusController.MedicalRecordsMaxCriteriaPerResponseType`.
+   */
+  static maxCriteriaPerResponseType = 99;
+  /** Legacy `FocusDefinition.vb:3525-3527`, verbatim except for the D-17 noun. */
+  static responseTypeLimitMsg = (responseType: string): string =>
+    `You are only allowed to enter a maximum of ${constantMedicalRecordsDefinition.maxCriteriaPerResponseType} ` +
+    `${responseType} fields. You may want to continue this on a new Medical Records Definition.`;
+  /** Legacy `FocusDefinition.vb:3596-3599`, verbatim. */
+  static savedCriteriaDeleteMsg =
+    'You cannot delete criteria that have previously been saved. You can deactivate criteria by clearing the Active checkbox.';
+  /** Legacy `FocusDefinition.vb:3512-3520`, verbatim. */
+  static savedCriteriaTypeLockedMsg =
+    'You cannot change the response type of an existing (saved) criteria entry. Create a new entry with the correct response type and deactivate the old entry with the incorrect response type.';
+  /** Legacy `FocusDefinition.vb:2832`. */
+  static deleteConfirmEnd = ' will be deleted.';
+  /** Legacy `FocusDefinition.vb:2841-2845`, with the D-17 noun. */
+  static deleteCasesMid = ' contains data on ';
+  static deleteCasesEnd = ' cases.  All Medical Records Definition data will be deleted.';
+  static deletedToast = (name: string): string => `Medical Records Definition ${name} deleted`;
+  static emptyCriteriaText =
+    'No criteria added yet. You can copy criteria from an existing medical records definition or start a new fresh one.';
+  static copyCriteriaLabel = 'Copy criteria from';
+  static noActiveCriteriaText = 'No active criteria available.';
+}
 export class constantSubTabs {
   static catagorical = 'CATAGORICAL';
   static categorical = 'CATEGORICAL';
@@ -201,6 +238,8 @@ export class warningMessages {
   static savedFieldMemberOfStart = 'A saved Field Name cannot be added to a ';
   static savedFieldMemberOfEnd = ' Response Type.';
   static selectTermChange = 'If you change the Terms Radio Button value, current Subcriteria data will be deleted.';
+  static subCriteriaDictionaryUnresolved =
+    'The Subcriteria terms for this dictionary cannot be looked up. Select the dictionary again to retry.';
   static PatientExplorerWarningMessage =
     'No more than three fields may be saved as Patient Explorer <br/> display fields. Only the following will be saved:';
   static ProviderExplorerWarningMessage =
@@ -239,6 +278,7 @@ export const fieldsTabComponentText = {
 };
 export const placeHolderText = {
   quality: 'Add the qualifying criteria for your focus study',
+  qualityMedicalRecords: 'Add the qualifying criteria for your medical records definition',
   description: 'Use this form for reporting of all patient and non-patient fall events.',
 };
 
@@ -256,6 +296,7 @@ export const defTypeArray = {
   // `FDI` is Focus Definition *Import* — it never routes to a screen. Read-only Focus Definition routes
   // as `FD` and carries its mode on a flag.
   FD: 'Focus Definition',
+  MRS: 'Medical Records Definition',
 };
 export interface theDataInterface {
   OID?: number;

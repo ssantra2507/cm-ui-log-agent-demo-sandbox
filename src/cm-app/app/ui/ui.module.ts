@@ -13,6 +13,7 @@ import { CmIntegrationModule } from 'src/cm-integration/cm-integration.module';
 import { MenubarModule } from 'primeng/menubar';
 import { MegaMenuModule } from 'primeng/megamenu';
 import { ToastComponent } from 'src/cm-core/toast/toast.component';
+import { MessageBoardEntryPanelComponent } from 'src/cm-system-management/message-board/message-board-entry-panel/message-board-entry-panel.component';
 import { ProgressSpinnerComponent } from './progress-spinner/progress-spinner.component';
 import { CriticalErrorComponent } from './pages/criticalerror/criticalerror.component';
 import { FooterRdeComponent } from './footer-rde/footer-rde.component';
@@ -55,6 +56,7 @@ import { SmarTrackDefinitionSidebarComponent } from './sidebar/smartrack-definit
     MenubarModule,
     MegaMenuModule,
     DocumentListComponent,
+    MessageBoardEntryPanelComponent,
     SystemRuleDefinitionSideBarComponent,
     CommentTemplateDefnComponent,
     SmarTrackDefinitionSidebarComponent,

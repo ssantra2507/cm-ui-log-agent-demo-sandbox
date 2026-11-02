@@ -1,0 +1,48 @@
+<div class="ipd-restrictions">
+  <label class="col-form-label-span mb-1 d-block">Profile restriction</label>
+
+  <!-- Prototype's single "Browse to select…" field, search icon on the trailing edge — not a separate
+       "+ Add" link above an empty-state box. The whole field opens the picker; a current selection shows
+       as text in the same field instead of a placeholder. -->
+  <div class="ipd-restrictions__browse" [class.ipd-restrictions__browse--disabled]="isInquiry" (click)="onAdd()">
+    <span class="ipd-restrictions__browse-text" [class.ipd-restrictions__browse-text--placeholder]="!rows?.length">
+      {{ rows?.length ? summaryText() : 'Browse to select…' }}
+    </span>
+    <button
+      type="button"
+      class="fa fa-search ipd-restrictions__browse-icon"
+      aria-label="Browse profile restrictions"
+      [disabled]="isInquiry"
+      (click)="onAdd(); $event.stopPropagation()"
+    ></button>
+  </div>
+
+  @if (duplicateMessage()) {
+  <span class="text-invalid d-block pt-1">{{ duplicateMessage() }}</span>
+  }
+
+  <!-- Legacy carries an ARRAY of restrictions (D-29) where the prototype's field shows one browsable value —
+       the selected list (with per-item remove) stays, just below the browse field rather than a grid with
+       its own "+ Add" header. -->
+  @if (rows?.length) {
+  <ul class="ipd-restrictions__list mt-2 mb-0">
+    @for (row of rows.controls; track $index; let index = $index) {
+    <li [formGroup]="asGroup(row)">
+      <span
+        class="ipd-restrictions__text"
+        [tooltip]="row.get('IndicatorRestrictions')?.value?.Name"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+      >
+        {{ row.get('IndicatorRestrictions')?.value?.Name }}
+      </span>
+      @if (!isInquiry) {
+
+      <sympl-icon name="si-x" size="sm" aria-label="Remove restriction" (click)="onRemove(index)"> </sympl-icon>
+      }
+    </li>
+    }
+  </ul>
+  }
+</div>

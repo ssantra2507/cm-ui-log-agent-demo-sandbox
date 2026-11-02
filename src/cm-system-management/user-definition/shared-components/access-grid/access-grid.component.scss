@@ -1,0 +1,115 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.access-grid {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  &__head {
+    // Wrapper for the title (search box is now a sibling, not a child)
+  }
+
+  &__title {
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-strong);
+    margin-bottom: 0.5rem;
+  }
+
+  // Search box appears under the title when data exists, matches pattern from Dictionary Data Load tab
+  &__search-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 16rem;
+    margin-bottom: 0.5rem;
+  }
+
+  &__search {
+    display: block;
+    width: 100%;
+
+    // Room for the static left icon below; `!important` beats the component's own inline padding —
+    // same treatment as user-definition-list.component.scss's `__search`.
+    ::ng-deep input {
+      padding-left: 2rem !important;
+      border-radius: 0.25rem;
+    }
+  }
+
+  // Static, always-left search icon — see user-definition-list.component.scss's `__search-icon` for why
+  // `si-xs` (not font-size) is what sizes it and why the fill is overridden via `::before`.
+  &__search-icon {
+    position: absolute;
+    left: 0.625rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 1;
+
+    &::before {
+      background-color: var(--alloy-alias-color-text-subtle, #5b6770) !important;
+    }
+  }
+
+  /*
+    `height: 18rem` must stay a real, explicit property — not just `min-height` — because
+    `virtualScrollGrid`'s `p-table`/`.p-datatable { height: 100% !important }` is a PERCENTAGE height,
+    and a percentage only resolves against a containing block with a DEFINITE computed height. `auto`
+    (what this box would compute to with only `min-height` set, outside a flex ancestor) is not definite
+    for that purpose even though `min-height` puts a visual floor under it — the grid silently rendered
+    zero rows on every tab whose host tag isn't part of a flex chain (Indicators/Focus, Worklist,
+    E-mail Groups) the one time this was tried as `min-height`-only. Keeping `height: 18rem` here is what
+    the original comment on this block ("Fixed height, not auto — CDK virtual scroll needs a definite
+    pixel height or it renders zero rows") was warning about.
+
+    `flex: 1 1 auto` sits alongside it, not instead of it: with an explicit `height` set, `flex-basis: auto`
+    resolves to that height (used as the floor/basis), and `flex-grow: 1` still lets the box grow past it
+    when a flex ancestor hands it extra space — the fix for AB#1777857 Issue 2's reported dead whitespace
+    below the grid at low browser zoom. Tabs with no such flex ancestor (not yet opted into the chain in
+    user-definition.component.scss) just get the plain 18rem, exactly as before. (18rem not 20rem: narrower
+    grid, shares a tab with others.)
+  */
+  &__body {
+    flex: 1 1 auto;
+    height: 18rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    @include virtualScrollGrid('access-grid__table', 44px);
+  }
+
+  // The checkbox column is sized to the control so long item names get the remaining width; without
+  // it the name column collapses and every row needs its tooltip to be readable (CF-022).
+  &__check-col {
+    width: 6rem;
+  }
+
+  .text-truncate {
+    max-width: 0;
+  }
+
+  // Column borders for visual separation between checkbox and name columns
+  ::ng-deep .access-grid__table {
+    th, td {
+      border-right: 1px solid var(--alloy-comp-color-table-border-light, #e0e0e0);
+
+      &:last-child {
+        border-right: none;
+      }
+    }
+  }
+
+  // Left-align checkboxes in the check column so they align vertically whether the header has a label ("All") or not
+  &__check-col ::ng-deep sympl-check-box {
+    justify-content: flex-start;
+  }
+
+  // AB#1773987 Issue 1: Alloy's own sympl-checkbox.css sets `vertical-align: bottom` on the host, which
+  // the header `<th>` never overrides, so the "All" checkbox sits bottom-aligned in its line box instead
+  // of centered against the plain-text header beside it. The body `<td>` doesn't show this because its
+  // explicit 44px row height masks it; the header has no equivalent, so it needs its own override.
+  thead &__check-col ::ng-deep sympl-check-box {
+    vertical-align: middle;
+  }
+}

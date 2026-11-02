@@ -1,0 +1,229 @@
+@import 'src/cm-app/commonmixins.scss';
+
+.move-encounter-sidebar {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  /* Padding and the separator-not-border-bottom below match `crosstab-sidebar.component.scss:25-58`'s
+     `.sidebar-header` exactly. */
+  .sidebar-header {
+    padding: 1rem 1rem 1rem 1rem;
+    background-color: #fff;
+    flex-shrink: 0;
+
+    /*
+     * Was `font-size: 1.125rem; font-weight: 600;` (no color) — measured against the real crosstab
+     * sidebar's title via `getComputedStyle` and found it does NOT match: reference is `700 16px/20px`
+     * in `--alloy-alias-color-text-strong`, mine was `600 18px/21.6px` in a generic near-black. Using
+     * the exact same mixin the reference uses, not a re-guessed literal.
+     */
+    .sidebar-title {
+      @include typography-content('headingxs', --alloy-alias-color-text-strong);
+    }
+
+    sympl-icon {
+      cursor: pointer;
+      color: #6c757d;
+
+      &:hover {
+        color: #212529;
+      }
+    }
+  }
+
+  /* `flex: 1` against the two `flex-shrink: 0` bands (header, footer) is what pins the footer to the
+     bottom of the panel: the body absorbs all the slack and scrolls, the footer never moves. */
+  .sidebar-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 1rem;
+  }
+
+  /*
+   * The panel's own action band (Move Encounter). `justify-content: flex-end` right-aligns the button,
+   * and the padding is the body's own 1rem so its right edge lands on the same vertical line as
+   * everything above it in the panel — the warning banner, the encounter summary and the destination
+   * card all end at that edge. Aligning to the panel's content, NOT to the page footer's Cancel one
+   * band below (which sits further in, behind `--cm-form-footer-padding-right` plus its own
+   * `.button-pad` margin): the button belongs to this panel's column, so it reads as the last item in
+   * it rather than as a stray member of the footer strip.
+   */
+  .sidebar-footer {
+    padding: 0.5rem 1rem;
+    flex-shrink: 0;
+    min-height: 50px;
+
+    .footer-buttons {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+      align-items: center;
+    }
+  }
+}
+
+.panel-section {
+  margin-bottom: 1.25rem;
+}
+
+/*
+ * Hand-built replacement for `sympl-message-bar` (see the HTML comment for why) — matches that
+ * component's own "warning" palette (`sympl-message-bar--warning` in `sympl-message-bar.cjs.entry.js`)
+ * so the visual weight is the same, just laid out as one running paragraph instead of two flex items.
+ */
+.warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alloy-alias-color-status-warning-strong);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-status-warning-subtle);
+}
+
+.warning-banner-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.warning-banner-text {
+  margin: 0;
+  font-size: 0.825rem;
+  line-height: 1.25rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+
+  strong {
+    font-weight: 700;
+  }
+}
+
+
+/*
+ * Sizes/colors matched to the confirmed design's own literal values
+ * (`PatientDataManagementPage.tsx`'s panel-encounter block: label/date `text-strong`, secondary lines
+ * `text-subtle`, at 12/14/13px respectively) rather than inherited body text — the reference design
+ * gives the date real visual weight (14px bold) distinct from the 12px bold section label above it,
+ * and the type/facility/diagnosis lines a lighter, smaller, subdued color.
+ */
+.panel-section-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  margin-bottom: 0.35rem;
+}
+
+.summary-date {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+// AB#1771383: unbroken facility names (no spaces) ran past the panel's right edge with no
+// containment. Mirrors change-encounter-facility-sidebar.component.scss's `.current-facility`
+// fix for AB#1769493 — same side-panel display pattern, same remedy.
+.summary-line {
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle, #627388);
+  padding: 0.125rem 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The encounter block is followed by a rule, same as the confirmed design's `border-b` — nothing
+   separates Destination patient from the footer below it, so this is scoped to Encounter only. */
+.panel-section--encounter {
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+}
+
+.destination-card {
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
+  border-radius: 0.25rem;
+  padding: 0.7rem 1rem;
+  background-color: var(--alloy-alias-color-background-default, #f2f6fa);
+}
+
+.destination-card-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+::ng-deep sympl-separator .sympl-separator.sympl-separator--vertical {
+  margin: 0px;
+}
+
+.destination-card-cell {
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  // border-left: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+
+  &:first-child {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  /*
+   * AB#1763182 (reopened): a flex item's default min-width is its content's own (min-content) width,
+   * so this cell could never shrink below an unbroken long MRN/ID value — it, and the value inside it,
+   * just kept growing past the card's border and out past the sidebar's own edge. `min-width: 0` here
+   * on the cell bounds the CELL's own box, but the cell's actual flex ITEM is the unclassed wrapper div
+   * in the template (stacking the label above the value) — THAT is the element whose automatic min-size
+   * is content-based, so it needs the same override directly, or the outer cell's cap has nothing to
+   * act on. `max-width` on this cell only (not Moving-to/DOB) bounds it to a reasonable share of the
+   * row regardless of how long a site's MRN format happens to be.
+   */
+  &--mrn {
+    min-width: 0;
+    max-width: 40%;
+
+    > div {
+      min-width: 0;
+    }
+  }
+}
+
+.destination-card-label {
+  font-size: 0.70rem;
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+  text-transform: uppercase;
+  color: var(--alloy-alias-color-text-subtle, #627388);
+}
+
+.destination-card-value {
+  font-size: 0.82rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+// AB#1763182 (reopened): truncate an overlong MRN/ID with an ellipsis instead of breaking the card's
+// layout — the `[tooltip]` on this element (move-encounter-sidebar.component.html) carries the full
+// value. Scoped to `--mrn` only; Moving-to/DOB have no reported length problem.
+.destination-card-cell--mrn .destination-card-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.destination-card-clear {
+  border: none;
+  background: none;
+  color: #6c757d;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 1rem;
+  flex-shrink: 0;
+
+  &:disabled {
+    color: #ced4da;
+    cursor: not-allowed;
+  }
+}

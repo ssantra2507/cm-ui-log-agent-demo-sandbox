@@ -228,7 +228,7 @@ describe('RiskEventComponent', () => {
         pillCloseEvent: new Subject(),
         accessArray: [],
         cmItemList: { OpenItems: [] },
-        loadAction: null,
+        pendingCancelPillIndex: null,
       }
     );
     openItemsService.getItem.and.returnValue({ componentKey: 'RE|1|1|1', name: '', route: '' } as any);

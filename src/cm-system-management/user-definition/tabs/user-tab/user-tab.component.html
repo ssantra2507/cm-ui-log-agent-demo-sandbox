@@ -1,0 +1,154 @@
+<div
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden"
+  [formGroup]="theForm"
+  [attr.data-testid]="testIds.root"
+>
+  @if (context === 'U') {
+  <!-- User context: Privacy Profile, Email, Roles, Dashboards -->
+  <div class="user-definition-section user-definition-top-section">
+    <div class="row align-items-end">
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="privacyProfile" class="pb-1">Privacy Profile</label>
+        <cm-dictionary
+          id="privacyProfile"
+          dictionary="PrivacyProfile"
+          formControlName="PrivacyProfile"
+          fieldLabelText="Privacy Profile"
+          [placeholder]="'Search profile...'"
+          [readonly]="isInquiry"
+          [attr.data-testid]="testIds.privacyProfile"
+        ></cm-dictionary>
+        <!-- Matches error slot for E-mail - keeps the whole row aligned when it shows an error -->
+        @if (hasError(theForm.get('EMailAddress'))) {
+        <div class="user-tab-reserved-error"></div>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="emailAddress" class="pb-1">E-mail Address</label>
+        <cm-text
+          id="emailAddress"
+          formControlName="EMailAddress"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('EMailAddress')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.email"
+        ></cm-text>
+        @if (hasError(theForm.get('EMailAddress'))) {
+        <span class="text-invalid pt-1">{{ validationError(theForm.get('EMailAddress'), 'E-mail Address') }}</span>
+        }
+      </div>
+      @if (isNetworkAuthEnabled) {
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="networkId" class="pb-1">Network ID</label>
+        <cm-dictionary
+          id="networkId"
+          dictionary="LDAPList1"
+          formControlName="NetworkID"
+          fieldLabelText="Network ID"
+          [placeholder]="'Search network users...'"
+          [readonly]="isInquiry"
+          [attr.data-testid]="testIds.networkId"
+        ></cm-dictionary>
+        <!-- Reserved error space - keeps alignment when E-mail shows error -->
+        @if (hasError(theForm.get('EMailAddress'))) {
+        <div class="user-tab-reserved-error"></div>
+        }
+      </div>
+      }
+      <!-- Checkbox group: always on new row when Network ID is hidden -->
+      <div class="col-auto user-tab-checkbox-group w-100">
+        <div class="user-tab-checkbox-row">
+          <div class="user-definition-checkbox">
+            <input
+              type="checkbox"
+              id="canChangePassword"
+              formControlName="AllowUserToChangePassword"
+              [attr.data-testid]="testIds.canChangePassword"
+            />
+            <label for="canChangePassword" class="check-box-label">User Can Change Password</label>
+          </div>
+          <div class="user-definition-checkbox">
+            <input
+              type="checkbox"
+              id="patientLevelSecurity"
+              formControlName="PatientLvlSecurity"
+              [attr.data-testid]="testIds.patientLevelSecurity"
+            />
+            <label for="patientLevelSecurity" class="check-box-label">Enable Patient Level Security</label>
+          </div>
+        </div>
+        @if (hasError(theForm.get('EMailAddress'))) {
+        <div class="user-tab-reserved-error"></div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-6">
+      <div class="user-definition-section">
+        <cm-access-grid
+          label="Roles"
+          itemLabel="Role"
+          searchPlaceholder="Search roles"
+          [showAllToggle]="false"
+          [items]="roles"
+          [selectedOIDs]="selectedRoleOIDs"
+          [disabled]="isInquiry"
+          [testId]="testIds.roles"
+          (selectedOIDsChange)="onRolesChange($event)"
+        ></cm-access-grid>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="user-definition-section">
+        <cm-access-grid
+          label="Dashboard Access"
+          itemLabel="Dashboard"
+          searchPlaceholder="Search dashboards"
+          [showAllToggle]="false"
+          [items]="dashboards"
+          [selectedOIDs]="selectedDashboardOIDs"
+          [disabled]="isInquiry"
+          [testId]="testIds.dashboards"
+          (selectedOIDsChange)="onDashboardsChange($event)"
+        ></cm-access-grid>
+      </div>
+    </div>
+  </div>
+  } @else {
+  <!-- Role context: Users assigned to this role + Dashboards -->
+  <div class="row">
+    <div class="col-md-6">
+      <div class="user-definition-section user-definition-top-section">
+        <cm-access-grid
+          label="Users"
+          itemLabel="User"
+          searchPlaceholder="Search users"
+          [showAllToggle]="false"
+          [items]="users"
+          [selectedOIDs]="selectedUserOIDs"
+          [disabled]="isInquiry"
+          [testId]="testIds.roles"
+          (selectedOIDsChange)="onUsersChange($event)"
+        ></cm-access-grid>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="user-definition-section user-definition-top-section">
+        <!-- Dashboards for Role context (legacy: UserDefinition.vb:3092 adds grdDashboards to tpRole) -->
+        <cm-access-grid
+          label="Dashboard Access"
+          itemLabel="Dashboard"
+          searchPlaceholder="Search dashboards"
+          [showAllToggle]="false"
+          [items]="dashboards"
+          [selectedOIDs]="selectedDashboardOIDs"
+          [disabled]="isInquiry"
+          [testId]="testIds.dashboards"
+          (selectedOIDsChange)="onDashboardsChange($event)"
+        ></cm-access-grid>
+      </div>
+    </div>
+  </div>
+  }
+</div>

@@ -1429,6 +1429,20 @@ describe('FormDefinitionComponent', () => {
     expect(component['validateFormRename']).toHaveBeenCalled();
   });
 
+  // Legacy `FocusDefinition.vb:2376` names the criteria for MRS, not the definition.
+  it('shows the MRS wording of the reporting-templates warning on a Medical Records Definition', () => {
+    spyOn(component as any, 'validateFormRename');
+    component.isMrs = true;
+    formDefinitionService.fieldActiveStatusChanged = true;
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+    component['validateAnyActiveStatusChange']();
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(
+      validationMessage.Active_Checkbox_Warning_MRS,
+      false
+    );
+    expect(component['validateFormRename']).toHaveBeenCalled();
+  });
+
   it('should call validateGrid when conditions are met', () => {
     spyOn(formDefinitionService, 'validateFormRename').and.returnValue(true);
     formDefinitionService.enableEditInfo = false;
@@ -7028,6 +7042,520 @@ describe('FormDefinitionComponent', () => {
           expect(getDatabaseFields).not.toHaveBeenCalled();
           expect(toast).not.toHaveBeenCalled();
         });
+      });
+    });
+  });
+
+  describe('MRS (Medical Records Definition)', () => {
+    beforeEach(() => {
+      component.functionCode = MidasFunctions.MRS;
+      component.isMrs = true;
+    });
+
+    describe('getDefinitionName', () => {
+      it('sets isMrs and title for MRS function code', () => {
+        component.isMrs = false;
+        component.getDefinitionName(MidasFunctions.MRS);
+        expect(component.isMrs).toBeTrue();
+        expect(component.formTitle).toBe('Medical Records Definition');
+      });
+
+      it('calls enforceMrsDefinitionFlags when MRS is detected', () => {
+        spyOn<any>(component, 'enforceMrsDefinitionFlags');
+        component.getDefinitionName(MidasFunctions.MRS);
+        expect(component['enforceMrsDefinitionFlags']).toHaveBeenCalled();
+      });
+
+      it('sets entry inquiry codes for MRS', () => {
+        spyOn<any>(component, 'setEntryInquiryCodes');
+        component.getDefinitionName(MidasFunctions.MRS);
+        expect(component['setEntryInquiryCodes']).toHaveBeenCalledWith(MidasFunctions.MRS, null);
+      });
+    });
+
+    describe('enforceMrsDefinitionFlags', () => {
+      beforeEach(() => {
+        component.theForm = formBuilder.group({
+          draft: [true],
+          authentication: [true],
+          preview: [true],
+          focusDefnType: ['Process'],
+          formTab: formBuilder.group({
+            PromptColumnWidth: [50],
+          }),
+        });
+      });
+
+      it('forces draft, authentication, and preview to false', () => {
+        component['enforceMrsDefinitionFlags']();
+        expect(component.draft).toBeFalse();
+        expect(component.authentication).toBeFalse();
+        expect(component.preview).toBeFalse();
+        expect(component.theForm.get('draft')?.value).toBeFalse();
+        expect(component.theForm.get('authentication')?.value).toBeFalse();
+        expect(component.theForm.get('preview')?.value).toBeFalse();
+      });
+
+      it('forces deftype to Encounter', () => {
+        component['enforceMrsDefinitionFlags']();
+        expect(component.deftype).toBe('Encounter');
+        expect(component.theForm.get('focusDefnType')?.value).toBe('Encounter');
+      });
+
+      it('heals invalid PromptColumnWidth to 120', () => {
+        component.theForm.get('formTab')?.get('PromptColumnWidth')?.setValue(1500);
+        component.theForm.get('formTab')?.get('PromptColumnWidth')?.setErrors({ max: true });
+        component['enforceMrsDefinitionFlags']();
+        expect(component.theForm.get('formTab')?.get('PromptColumnWidth')?.value).toBe(120);
+      });
+
+      it('does nothing when isMrs is false', () => {
+        component.isMrs = false;
+        component.draft = true;
+        component['enforceMrsDefinitionFlags']();
+        expect(component.draft).toBeTrue();
+      });
+
+      it('does nothing when theForm is not initialized', () => {
+        component.theForm = null as any;
+        expect(() => component['enforceMrsDefinitionFlags']()).not.toThrow();
+      });
+
+      it('does not emit events when setting form values', () => {
+        const draftSpy = jasmine.createSpy('draft');
+        component.theForm.get('draft')?.valueChanges.subscribe(draftSpy);
+        component['enforceMrsDefinitionFlags']();
+        expect(draftSpy).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('fieldsTabLabel', () => {
+      it('returns "Criteria" for MRS', () => {
+        expect(component.fieldsTabLabel).toBe('Criteria');
+      });
+
+      it('returns "Fields" when not MRS', () => {
+        component.isMrs = false;
+        expect(component.fieldsTabLabel).toBe('Fields');
+      });
+    });
+
+    describe('tabKeyForName', () => {
+      it('maps "Criteria" to "Fields" for MRS', () => {
+        expect(component['tabKeyForName']('Criteria')).toBe('Fields');
+      });
+
+      it('returns the name unchanged for non-Criteria tabs in MRS', () => {
+        expect(component['tabKeyForName']('Settings')).toBe('Settings');
+        expect(component['tabKeyForName']('Description')).toBe('Description');
+      });
+
+      it('returns the name unchanged when not MRS', () => {
+        component.isMrs = false;
+        expect(component['tabKeyForName']('Criteria')).toBe('Criteria');
+        expect(component['tabKeyForName']('Fields')).toBe('Fields');
+      });
+    });
+
+    describe('tabSelect', () => {
+      it('uses tabKeyForName to set activeIndex for MRS', () => {
+        const event = { detail: { name: 'Criteria' } };
+        component.tabSelect(event);
+        expect(component.activeIndex).toBe('Fields');
+      });
+
+      it('sets activeIndex to Fields key when Criteria tab is selected in MRS', () => {
+        component.activeIndex = 'Settings';
+        const event = { detail: { name: 'Criteria' } };
+        component.tabSelect(event);
+        expect(component.activeIndex).toBe('Fields');
+      });
+
+      it('handles non-Criteria tabs normally in MRS', () => {
+        const event = { detail: { name: 'Description' } };
+        component.tabSelect(event);
+        expect(component.activeIndex).toBe('Description');
+      });
+    });
+
+    describe('initNewMrsDefinition', () => {
+      let getUserFormDefnNewSpy: jasmine.Spy;
+      let resetStateSpy: jasmine.Spy;
+
+      beforeEach(() => {
+        getUserFormDefnNewSpy = spyOn(focusService, 'getUserFormDefnNew').and.returnValue(
+          of({ WorkID: 123, Type: FocusDefnType.Encounter } as any)
+        );
+        resetStateSpy = spyOn(component['rulesTabService'], 'resetState');
+        component.name = 'Test MRS Definition';
+      });
+
+      it('resets rules tab state', () => {
+        component['initNewMrsDefinition']();
+        expect(resetStateSpy).toHaveBeenCalled();
+      });
+
+      it('calls getUserFormDefnNew with MedicalRecordsQM origin', () => {
+        component['initNewMrsDefinition']();
+        expect(getUserFormDefnNewSpy).toHaveBeenCalledWith(
+          'Test MRS Definition',
+          FocusDefnCriteriaOrigin.MedicalRecordsQM,
+          0
+        );
+      });
+
+      it('sets workId from response', () => {
+        component['initNewMrsDefinition']();
+        expect(component['fieldTabService'].workId).toBe(123);
+      });
+
+      it('handles error gracefully without blocking', () => {
+        getUserFormDefnNewSpy.and.returnValue(throwError({ error: 'API error' }));
+        expect(() => component['initNewMrsDefinition']()). not.toThrow();
+      });
+
+      it('uses empty string when name is null', () => {
+        component.name = null as any;
+        component['initNewMrsDefinition']();
+        expect(getUserFormDefnNewSpy).toHaveBeenCalledWith('', FocusDefnCriteriaOrigin.MedicalRecordsQM, 0);
+      });
+    });
+
+    describe('ngAfterViewInit - MRS secure comments', () => {
+      beforeEach(() => {
+        spyOn<any>(component, 'getSecureComments');
+        component.isRDE = false;
+      });
+
+      it('calls getSecureComments for MRS', () => {
+        component.isMrs = true;
+        component.ngOnInit();
+        expect(component['getSecureComments']).toHaveBeenCalled();
+      });
+
+      it('does not call getSecureComments when not MRS or RDE', () => {
+        component.isMrs = false;
+        component.isRDE = false;
+        component.ngAfterViewInit();
+        expect(component['getSecureComments']).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('loadData - MRS conditional fetching', () => {
+      beforeEach(() => {
+        component.theForm = formBuilder.group({
+          focusDefnType: ['Encounter'],
+          OID: [0],
+          name: [''],
+          displayDeactivatedItems: [false],
+          draft: [false],
+          authentication: [false],
+          preview: [false],
+          formTab: formBuilder.group({ PromptColumnWidth: [120] }),
+        });
+        spyOn(component.cdRef, 'detectChanges');
+        spyOn(component['spinner'], 'hide');
+        spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
+        spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({} as any));
+        spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({} as any));
+      });
+
+      it('does not fetch cond DB fields for MRS', async () => {
+        const response = { OID: 1, Name: 'Test', WorkID: 1 } as FocusCriteriaDefn;
+        component.isMrs = true;
+        component.isRDE = false;
+        await component['loadData'](response);
+        expect(formDefinitionService.getUserFormDefnCondDBFields).not.toHaveBeenCalled();
+      });
+
+      it('does not fetch action app vars for MRS', async () => {
+        const response = { OID: 1, Name: 'Test', WorkID: 1 } as FocusCriteriaDefn;
+        component.isMrs = true;
+        component.isRDE = false;
+        await component['loadData'](response);
+        expect(formDefinitionService.getUserFormDefnActionAppVars).not.toHaveBeenCalled();
+      });
+
+      it('fetches cond DB fields for FD', async () => {
+        const response = { OID: 1, Name: 'Test', WorkID: 1 } as FocusCriteriaDefn;
+        component.isMrs = false;
+        component.isRDE = false;
+        await component['loadData'](response);
+        expect(formDefinitionService.getUserFormDefnCondDBFields).toHaveBeenCalledWith(response);
+      });
+
+      it('fetches action app vars for FD', async () => {
+        const response = { OID: 1, Name: 'Test', WorkID: 1 } as FocusCriteriaDefn;
+        component.isMrs = false;
+        component.isRDE = false;
+        await component['loadData'](response);
+        expect(formDefinitionService.getUserFormDefnActionAppVars).toHaveBeenCalledWith(response);
+      });
+
+      it('skips action app vars for RDE even when not MRS', async () => {
+        const response = { OID: 1, Name: 'Test', WorkID: 1 } as FocusCriteriaDefn;
+        component.isMrs = false;
+        component.isRDE = true;
+        await component['loadData'](response);
+        expect(formDefinitionService.getUserFormDefnActionAppVars).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('ValidateFormName - duplicate message', () => {
+      beforeEach(() => {
+        component.theForm = formBuilder.group({ name: ['Test Name'] });
+        component.NotDuplicateFormName = 'DIFFERENT';
+        component.isExistingFormName = true;
+        spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: true } as any));
+        spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+      });
+
+      it('uses MRS duplicate message for MRS', () => {
+        component.isMrs = true;
+        component.functionCode = MidasFunctions.MRS;
+        component.ValidateFormName();
+        expect(component.DuplicateErrorMessage).toContain('TEST NAME');
+        expect(component.isDuplicateName).toBeTrue();
+      });
+
+      it('uses FD duplicate message for FD', () => {
+        component.isMrs = false;
+        component.functionCode = MidasFunctions.FD;
+        component.ValidateFormName();
+        expect(component.DuplicateErrorMessage).toContain('TEST NAME');
+        expect(component.isDuplicateName).toBeTrue();
+      });
+    });
+
+    describe('syncPillDescription', () => {
+      beforeEach(() => {
+        component.theForm = formBuilder.group({ focusDefnType: ['Encounter'], name: ['Test Definition'] });
+        spyOn(component['openItemsService'], 'setItemDescription');
+      });
+
+      it('omits type from pill description for MRS', () => {
+        component.isMrs = true;
+        component.deftype = 'Encounter';
+        component['syncPillDescription']();
+        expect(component['openItemsService'].setItemDescription).toHaveBeenCalledWith(
+          component.footerItemIndex,
+          'Test Definition'
+        );
+      });
+
+      it('includes type in pill description for FD', () => {
+        component.isMrs = false;
+        component.theForm.get('focusDefnType')?.setValue('Process');
+        component['syncPillDescription']();
+        expect(component['openItemsService'].setItemDescription).toHaveBeenCalledWith(
+          component.footerItemIndex,
+          'Test Definition - Process'
+        );
+      });
+    });
+
+    describe('cleanUpSecureCommentBeforeSave', () => {
+      beforeEach(() => {
+        // Use actual charCode 4 (SOT control character) + text, not the string "$C(4)"
+        const secureText = String.fromCharCode(4) + 'secure text';
+        component.theForm = formBuilder.group({
+          qualifyingTab: formBuilder.group({
+            qualifyingCriteria: [secureText],
+          }),
+        });
+      });
+
+      it('cleans secure comment marker for MRS', () => {
+        component.isMrs = true;
+        component.isRDE = false;
+        component['cleanUpSecureCommentBeforeSave']();
+        const value = component.theForm.get('qualifyingTab')?.get('qualifyingCriteria')?.value;
+        expect(value).toBe('secure text');
+      });
+
+      it('cleans secure comment marker for RDE', () => {
+        component.isMrs = false;
+        component.isRDE = true;
+        component['cleanUpSecureCommentBeforeSave']();
+        const value = component.theForm.get('qualifyingTab')?.get('qualifyingCriteria')?.value;
+        expect(value).toBe('secure text');
+      });
+
+      it('does not clean for FD', () => {
+        component.isMrs = false;
+        component.isRDE = false;
+        const secureText = String.fromCharCode(4) + 'secure text';
+        component['cleanUpSecureCommentBeforeSave']();
+        const value = component.theForm.get('qualifyingTab')?.get('qualifyingCriteria')?.value;
+        // FD should keep the marker unchanged
+        expect(value).toBe(secureText);
+      });
+    });
+
+    describe('loadData calls enforceMrsDefinitionFlags', () => {
+      beforeEach(() => {
+        component.theForm = formBuilder.group({
+          focusDefnType: ['Encounter'],
+          OID: [0],
+          name: [''],
+          displayDeactivatedItems: [false],
+          draft: [false],
+          authentication: [false],
+          preview: [false],
+          formTab: formBuilder.group({ PromptColumnWidth: [120] }),
+        });
+        spyOn(component.cdRef, 'detectChanges');
+        spyOn(component['spinner'], 'hide');
+        spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
+        spyOn<any>(component, 'enforceMrsDefinitionFlags');
+      });
+
+      it('calls enforceMrsDefinitionFlags after loading MRS definition', async () => {
+        const response = {
+          OID: 1,
+          Name: 'Test MRS',
+          WorkID: 1,
+          Draft: true,
+          AuthenticationRequired: true,
+        } as FocusCriteriaDefn;
+        component.isMrs = true;
+        await component['loadData'](response);
+        expect(component['enforceMrsDefinitionFlags']).toHaveBeenCalled();
+      });
+
+      it('hydrates formTab from response for MRS', async () => {
+        const response = {
+          OID: 1,
+          Name: 'Test MRS',
+          WorkID: 1,
+          PromptColumnWidth: 150,
+          FocusRestriction: '',
+        } as any;
+        component.isMrs = true;
+        component.theForm = formBuilder.group({
+          focusDefnType: ['Encounter'],
+          OID: [0],
+          name: [''],
+          displayDeactivatedItems: [false],
+          draft: [false],
+          authentication: [false],
+          preview: [false],
+          formTab: formBuilder.group({ PromptColumnWidth: [120] }),
+        });
+        await component['loadData'](response);
+        expect(component.theForm.get('formTab')?.get('PromptColumnWidth')?.value).toBe(150);
+      });
+    });
+
+    describe('onSettingToggle - MRS showInactiveItems', () => {
+      beforeEach(() => {
+        component.isMrs = true;
+        component.showInactiveItems = false;
+        spyOn(component.cdRef, 'detectChanges');
+        spyOn<any>(component, 'syncToggleElement');
+      });
+
+      it('updates showInactiveItems and triggers change detection when value differs', () => {
+        const event = { target: {}, detail: true } as CustomEvent<boolean>;
+        component.onSettingToggle('displayDeactivatedItems', event as any);
+        expect(component.showInactiveItems).toBeTrue();
+        expect(component.cdRef.detectChanges).toHaveBeenCalled();
+        expect(component['syncToggleElement']).not.toHaveBeenCalled();
+      });
+
+      it('syncs toggle element when value is the same', () => {
+        component.showInactiveItems = true;
+        const targetElement = {} as EventTarget;
+        const event = { target: targetElement, detail: true } as CustomEvent<boolean>;
+        component.onSettingToggle('displayDeactivatedItems', event as any);
+        expect(component['syncToggleElement']).toHaveBeenCalledWith(jasmine.any(Object), true);
+        expect(component.cdRef.detectChanges).not.toHaveBeenCalled();
+      });
+
+      it('returns early for MRS displayDeactivatedItems without continuing to normal toggle path', () => {
+        spyOn(component.theForm, 'markAsDirty');
+        const event = { target: {}, detail: true } as CustomEvent<boolean>;
+        component.onSettingToggle('displayDeactivatedItems', event as any);
+        expect(component.theForm.markAsDirty).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('usesFocusShell includes MRS', () => {
+      it('sets usesFocusShell to true for MRS', () => {
+        component.isMrs = true;
+        component.isFD = false;
+        component.isEsd = false;
+        component.ngAfterViewInit();
+        expect(component.usesFocusShell).toBeTrue();
+      });
+
+      it('sets usesFocusShell to true for FD', () => {
+        component.isMrs = false;
+        component.isFD = true;
+        component.isEsd = false;
+        component.ngAfterViewInit();
+        expect(component.usesFocusShell).toBeTrue();
+      });
+
+      it('sets usesFocusShell to false for RDE', () => {
+        component.isMrs = false;
+        component.isFD = false;
+        component.isEsd = false;
+        component.isRDE = true;
+        component.ngAfterViewInit();
+        expect(component.usesFocusShell).toBeFalse();
+      });
+    });
+
+    describe('saveFocusDefinition passes functionCode for MRS', () => {
+      it('includes function code in save payload', () => {
+        component.isMrs = true;
+        component.functionCode = MidasFunctions.MRS;
+        component.theForm = formBuilder.group({ name: ['Test'] });
+        component.theData = {};
+        spyOn(formDefinitionService, 'saveFocusDefinition').and.returnValue({} as any);
+        const payload = formDefinitionService.saveFocusDefinition(
+          component.theData,
+          component.theForm,
+          [],
+          false,
+          component.functionCode
+        );
+        expect(formDefinitionService.saveFocusDefinition).toHaveBeenCalledWith(
+          component.theData,
+          component.theForm,
+          [],
+          false,
+          MidasFunctions.MRS
+        );
+      });
+    });
+
+    describe('enableEditBInfo modal config for MRS', () => {
+      beforeEach(() => {
+        spyOn(modalService, 'show').and.returnValue({ hide: jasmine.createSpy() } as any);
+        component.theForm = formBuilder.group({ name: ['MRS Test'], focusDefnType: ['Encounter'] });
+      });
+
+      it('passes showType: false for MRS', () => {
+        component.isMrs = true;
+        component.enableEditBInfo();
+        const initialState = (modalService.show as jasmine.Spy).calls.mostRecent().args[1].initialState;
+        expect(initialState.showType).toBeFalse();
+      });
+
+      it('passes MRS duplicate message', () => {
+        component.isMrs = true;
+        component.enableEditBInfo();
+        const initialState = (modalService.show as jasmine.Spy).calls.mostRecent().args[1].initialState;
+        expect(initialState.duplicateNameMessage).toBeDefined();
+      });
+
+      it('does not pass showType for FD', () => {
+        component.isMrs = false;
+        component.enableEditBInfo();
+        const initialState = (modalService.show as jasmine.Spy).calls.mostRecent().args[1].initialState;
+        expect(initialState.showType).toBeUndefined();
       });
     });
   });

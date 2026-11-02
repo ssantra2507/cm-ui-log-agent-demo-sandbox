@@ -77,6 +77,15 @@ export class StudyDetailsModalComponent implements OnInit {
   public typeOptions: Array<{ type: string }> = [];
   /** Name cap: 35 for a definition, 41 for a User Field screen. */
   public nameMaxLength = 35;
+  /**
+   * Whether the Type field is shown. Absent: `true`. Medical Records Definition (engg-task 11.12) passes
+   * `false` — every `MRS` definition is `Encounter`, so the modal asks for the name only.
+   */
+  public showType = true;
+  /** Overrides the duplicate-name suffix after `<NAME> ` (Medical Records Definition wording, D-17). */
+  public duplicateNameMessage = '';
+  /** Overrides the modal title (Medical Records Definition: `Medical Records Definition details`, AB#1788195). */
+  public headerTitle = '';
 
   /** Emitted on Save, after this modal has closed itself. */
   @Output() public confirmed = new EventEmitter<StudyDetailsResult>();
@@ -133,7 +142,7 @@ export class StudyDetailsModalComponent implements OnInit {
 
   /** Type is a choice only while the definition is new **and** the function code offers types. */
   public get isTypeEditable(): boolean {
-    return this.isNewDefinition && (this.isFocusDefinition || this.isRDEListing);
+    return this.showType && this.isNewDefinition && (this.isFocusDefinition || this.isRDEListing);
   }
 
   /**
@@ -152,12 +161,15 @@ export class StudyDetailsModalComponent implements OnInit {
       .map((option) => ({ key: option.type, text: option.type }));
   }
 
-  /** Figma `18440:23760` titles this `Focus Study detail` — singular, and it names Focus explicitly. */
+  /** `<Form> Definition details` per form (AB#1788195). Medical Records Definition passes its own via `headerTitle`. */
   public get headerText(): string {
-    if (this.isFocusDefinition) {
-      return 'Focus Study detail';
+    if (this.headerTitle) {
+      return this.headerTitle;
     }
-    return this.isRDE ? 'Remote Data Entry detail' : 'Details';
+    if (this.isFocusDefinition) {
+      return 'Focus Study Definition details';
+    }
+    return this.isRDE ? 'Remote Data Entry Definition details' : 'Details';
   }
 
   public get nameLabel(): string {
@@ -363,9 +375,10 @@ export class StudyDetailsModalComponent implements OnInit {
         this.isDuplicateName = !!response?.IsDuplicate;
         this.duplicateMessage = this.isDuplicateName
           ? `${candidate} ${
-              this.isFocusDefinition
+              this.duplicateNameMessage ||
+              (this.isFocusDefinition
                 ? constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
-                : constantRDE?.DuplicateMessage
+                : constantRDE?.DuplicateMessage)
             }`
           : '';
         this.replayQueuedSave();

@@ -1,0 +1,134 @@
+<!--
+  Processors tab grid (read-only, sortable). 7 columns: Processor, Status, Processed, Rejected, Last
+  Untried (wired to LastCreated per D-2), Last Completed, and Backlog. All cells are opaque server
+  strings — rendered verbatim, with "—" for empty values.
+
+  `.psm-tab`/`.psm-tab__grid` (`@include scrollableGrid` in processors-tab.component.scss) +
+  `[scrollable]="true" scrollHeight="flex"` mirror JobsTabComponent's own scroll region
+  (display-jobs/jobs-tab.component.html/.scss) exactly: a pure-CSS flex chain, no runtime height
+  measurement — the grid scrolls in its own bounded space, sized entirely by the ancestor flex chain
+  (see processor-status-monitor.component.scss's `.sympl-tab--selected` link), rather than letting
+  `.sympl-tabs__content` (or the page) grow to fit every row.
+-->
+<div class="psm-tab">
+  <div class="psm-tab__grid">
+      <p-table
+        [value]="processors"
+        dataKey="Name"
+        [rowTrackBy]="trackByName"
+        styleClass="p-datatable-sm psm-grid"
+        [attr.data-testid]="'psm-processors-grid'"
+        [scrollable]="true"
+        scrollHeight="flex"
+        (onSort)="onSort($event)"
+      >
+        <!--
+          Sort icon anchored to each column's trailing edge via `float-end`, matching the jobs-tab
+          convention (display-jobs/jobs-tab.component.html) — not `<p-sortIcon>`, which PrimeNG renders
+          immediately after the label instead.
+        -->
+        <ng-template pTemplate="header">
+          <tr>
+            <th pSortableColumn="Name">
+              Processor
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'Name',
+                  'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+                }"
+              ></i>
+            </th>
+            <th pSortableColumn="Status">
+              Status
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'Status',
+                  'si-arrow-up': sortField() === 'Status' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'Status' && sortOrder() === -1
+                }"
+              ></i>
+            </th>
+            <th pSortableColumn="Processed">
+              Processed
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'Processed',
+                  'si-arrow-up': sortField() === 'Processed' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'Processed' && sortOrder() === -1
+                }"
+              ></i>
+            </th>
+            <th pSortableColumn="Rejected">
+              Rejected
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'Rejected',
+                  'si-arrow-up': sortField() === 'Rejected' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'Rejected' && sortOrder() === -1
+                }"
+              ></i>
+            </th>
+            <!-- "Last Tried" is wired to LastCreated (D-2) — sorts on that field, not the display label. -->
+            <th pSortableColumn="LastCreated">
+              Last Tried
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'LastCreated',
+                  'si-arrow-up': sortField() === 'LastCreated' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'LastCreated' && sortOrder() === -1
+                }"
+              ></i>
+            </th>
+            <th pSortableColumn="LastCompleted">
+              Last Completed
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'LastCompleted',
+                  'si-arrow-up': sortField() === 'LastCompleted' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'LastCompleted' && sortOrder() === -1
+                }"
+              ></i>
+            </th>
+            <th pSortableColumn="Backlog">
+              Backlog
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'Backlog',
+                  'si-arrow-up': sortField() === 'Backlog' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'Backlog' && sortOrder() === -1
+                }"
+              ></i>
+            </th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+          <tr [attr.data-testid]="'psm-processors-row-' + rowIndex">
+            <td class="p-2">{{ cellText(row.Name) }}</td>
+            <td class="p-2">
+              <span [class]="statusClass(row.Status)">{{ cellText(row.Status) }}</span>
+            </td>
+            <td class="p-2">{{ cellText(row.Processed) }}</td>
+            <td class="p-2">{{ cellText(row.Rejected) }}</td>
+            <td class="p-2">{{ cellText(row.LastCreated) }}</td>
+            <td class="p-2">{{ cellText(row.LastCompleted) }}</td>
+            <td class="p-2">{{ cellText(row.Backlog) }}</td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="7" class="p-3">No processors to display.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+  </div>
+</div>
