@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, inject, Injector, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { UntypedFormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -15,6 +15,7 @@ import {
 import {
   AuthResult,
   AuthService,
+  EUMService,
   MidasAppMode,
   MidasAuthType,
   MidasPlusProduct,
@@ -33,6 +34,12 @@ import { MfaFlowService } from 'src/cm-services/core/mfa-flow.service';
 import { ChangepasswordComponent } from '../changepassword/changepassword.component';
 import { LinkMidasToADComponent } from '../link-midas-to-ad/link-midas-to-ad.component';
 import { SubmitusernameComponent } from '../submitusername/submitusername.component';
+
+/** ValidateEUMUser answers for an organization that is not set up in TCM, and the message to show for each */
+const ORG_ERROR_MESSAGES = new Map<string, string>([
+  ['User domain is not configured', 'Your organization is not set up for this application. Contact your System Administrator.'],
+  ['Product is not configured', 'Your organization does not have access to this application. Contact your System Administrator.'],
+]);
 
 /** component declarator for the login control. */
 @Component({
@@ -58,6 +65,16 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   loginError = false;
   /** Flag indicating whether an error occurred during the login attempt for SSO login */
   loginErrorSSO = false;
+  /** Flag indicating the SSO/EUM sign-in came back from the API with an error (the cause is only logged server-side) */
+  ssoSignInError = false;
+  /** Message shown when the EUM user's organization is not set up in TCM (domain/tenant or product); null when there is none */
+  orgErrorMessage: string | null = null;
+  /** Injector field (not a constructor parameter), so the LoginComponent subclasses need no change */
+  private injector = inject(Injector);
+  /** EUM client, resolved only when an EUM site signs in */
+  private get eumService(): EUMService {
+    return this.injector.get(EUMService);
+  }
   /** Status of login attempt (success, account locked, account (almost) expired) */
   loginStatus: string;
   /** Object containing password parameters (min/max length, complexity, expiration) */
@@ -242,6 +259,16 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         const queryparams = new URLSearchParams(params);
         this.token = queryparams.get('token');
         this.primaryRoute = queryparams.get('redirectURL') ?? this.returnURL;
+        if (queryparams.has('ssoError')) {
+          // The API sends a generic code only; the real cause is in the server log.
+          this.ssoSignInError = true;
+          this.sessionStorage.removeItem('ssoProvider');
+        }
+        if (this.token && this.sessionStorage.getItemAsString('ssoProvider') === 'eum') {
+          // EUM returns only the token (no NameID/SessionIndex like SAML)
+          localStorage.setItem('isLoggedInTab', 'y');
+          this.sessionStorage.setItem('userType', 'ssouser');
+        }
         if (queryparams.has('NameID')) {
           this.NameID = queryparams.get('NameID');
           localStorage.setItem('isLoggedInTab', 'y');
@@ -273,8 +300,13 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     });
   }
 
+  /** True when the site signs users in through an identity provider (SAML SSO or EUM) instead of a password only */
+  public isSsoLike(): boolean {
+    return this.authType === 'SSO' || this.authType === 'EUM';
+  }
+
   public disableSSOLogin(): boolean {
-    if (this.authType !== 'SSO') {
+    if (!this.isSsoLike()) {
       return false;
     } else {
       if (this.loginForm?.value?.username || this.notSSOLogin) {
@@ -396,7 +428,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
 
   /** Login user and handle all of the complex verification logic that occurs. */
   public login(appMode: MidasAppMode = MidasAppMode.CM): void {
-    if (this.guestUser || this.authType !== 'SSO') {
+    if (this.guestUser || !this.isSsoLike()) {
       this.loggingIn = true;
       this.loginUserWithPassword(this.loginForm.value?.username, this.loginForm.value?.password, appMode).finally(
         () => {
@@ -408,13 +440,22 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       const fullUrl = window?.location?.href;
       const baseUrl = fullUrl?.split('?')[0];
       if (this.loginForm?.value?.username) {
-        this.authservice
-          .validateSSOUser(this.loginForm?.value?.username, this.returnURL, baseUrl, MidasPlusProduct.CareMgmt, appMode)
-          .subscribe((response) => {
+        this.ssoSignInError = false;
+        this.loginErrorSSO = false;
+        this.orgErrorMessage = null;
+        const isEum = this.authType === 'EUM';
+        const username = this.loginForm.value.username;
+        // EUM sites use the EUM controller; SAML sites keep the existing call. Both answer in the same shape.
+        const validateUser$ = isEum
+          ? this.eumService.validateEUMUser(username, this.returnURL, baseUrl, MidasPlusProduct.CareMgmt, appMode)
+          : this.authservice.validateSSOUser(username, this.returnURL, baseUrl, MidasPlusProduct.CareMgmt, appMode);
+        validateUser$.subscribe({
+          next: (response) => {
             if (response === 'Valid' || response === 'SSO is not Configured') {
               this.notSSOLogin = true;
               this.sessionStorage.setItem('userType', 'cmuser');
               this.sessionStorage.removeItem('NameID');
+              this.sessionStorage.removeItem('ssoProvider');
               if (this.loginForm?.value?.password) {
                 this.loggingIn = true;
                 this.loginUserWithPassword(
@@ -425,6 +466,11 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
                   this.loggingIn = false;
                 });
               }
+            } else if (ORG_ERROR_MESSAGES.has(response)) {
+              this.orgErrorMessage = ORG_ERROR_MESSAGES.get(response);
+            } else if (!response?.url) {
+              // e.g. "LoginID is Null": do not navigate to "undefined"
+              this.loginErrorSSO = true;
             } else {
               if (this.returnURL === '/home') {
                 localStorage.setItem('isCMLogin', 'y');
@@ -432,10 +478,17 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
               if (this.returnURL === '/rde/home') {
                 localStorage.setItem('isRDELogin', 'y');
               }
-              this.sessionStorage.setItem('signonurl', response?.url);
-              window.location.href = response?.url;
+              // EUM users have no NameID, so remember how they signed in to pick the right logout later.
+              this.sessionStorage.setItem('ssoProvider', isEum ? 'eum' : 'saml');
+              this.sessionStorage.setItem('signonurl', response.url);
+              window.location.href = response.url;
             }
-          });
+          },
+          // The API answers 400 with no detail (the cause is logged server-side), so show the generic sign-in error.
+          error: () => {
+            this.ssoSignInError = true;
+          }
+        });
       }
     }
   }
@@ -655,7 +708,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           this.primaryRoute = '/worklist';
           destination = '/worklist';
         }
-        if (this.canChangePrimaryRoute && this.authType !== 'SSO') {
+        if (this.canChangePrimaryRoute && !this.isSsoLike()) {
           this.primaryRoute = destination;
         }
         this.returnURL = params.returnUrl ? params.returnUrl : this.primaryRoute;

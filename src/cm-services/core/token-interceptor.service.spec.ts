@@ -131,6 +131,20 @@ describe('TokenInterceptorService', () => {
       });
     });
 
+    it('should set withCredentials for an ApiUrl request to /api/EUM/ValidateEUMUser (login binding cookie)', () => {
+      const next = makeNext();
+      service.intercept(makeRequest(`${API_URL}/api/EUM/ValidateEUMUser`), next);
+      const captured = next.handle.calls.mostRecent().args[0] as HttpRequest<unknown>;
+      expect(captured.withCredentials).toBeTrue();
+    });
+
+    it('should NOT set withCredentials for other /api/EUM/ endpoints', () => {
+      const next = makeNext();
+      service.intercept(makeRequest(`${API_URL}/api/EUM/EumLogoutUrl`), next);
+      const captured = next.handle.calls.mostRecent().args[0] as HttpRequest<unknown>;
+      expect(captured.withCredentials).toBeFalse();
+    });
+
     it('should NOT set withCredentials for other /api/Auth/ endpoints', () => {
       const next = makeNext();
       service.intercept(makeRequest(`${API_URL}/api/Auth/ChangePassword`), next);

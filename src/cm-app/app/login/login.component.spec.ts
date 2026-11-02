@@ -10,6 +10,7 @@ import { of, Subject, throwError, BehaviorSubject } from 'rxjs';
 import {
   AuthResult,
   AuthService,
+  EUMService,
   MidasAppMode,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
@@ -98,7 +99,12 @@ describe('LoginComponent', () => {
   const mockSessionStorage = {
     setItem: jasmine.createSpy('setItem'),
     getItem: jasmine.createSpy('getItem'),
+    getItemAsString: jasmine.createSpy('getItemAsString').and.returnValue(null),
     removeItem: jasmine.createSpy('removeItem'),
+  };
+
+  const mockEumService = {
+    validateEUMUser: jasmine.createSpy('validateEUMUser').and.returnValue(of('Valid')),
   };
 
   let mockRouter: any;
@@ -143,6 +149,8 @@ describe('LoginComponent', () => {
     mockApiAuthService.getSamlResult.calls.reset();
     mockApiAuthService.validateSSOUser.calls.reset();
     mockApiAuthService.validateSSOUser.and.returnValue(of('Valid'));
+    mockEumService.validateEUMUser.calls.reset();
+    mockEumService.validateEUMUser.and.returnValue(of('Valid'));
     mockApiAuthService.getSystemStatus.and.returnValue(of(false));
   }
 
@@ -190,6 +198,7 @@ describe('LoginComponent', () => {
         { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
         { provide: DomSanitizer, useValue: mockSanitizer },
         { provide: AuthService, useValue: mockApiAuthService },
+        { provide: EUMService, useValue: mockEumService },
         { provide: MfaFlowService, useValue: mockMfaFlowService },
         { provide: SessionStorageService, useValue: mockSessionStorage },
       ],
@@ -407,6 +416,123 @@ describe('LoginComponent', () => {
       component.loginAsSSOUser();
 
       expect(consoleSpy).toHaveBeenCalledWith('Error decoding or parsing JSON:', jasmine.any(Error));
+    });
+  });
+
+  describe('EUM sign-in', () => {
+    beforeEach(() => {
+      component.loginForm.patchValue({ username: 'testuser', password: 'testpass' });
+      component.guestUser = false;
+    });
+
+    it('isSsoLike should be true for SSO and EUM only', () => {
+      component.authType = 'SSO' as any;
+      expect(component.isSsoLike()).toBeTrue();
+      component.authType = 'EUM' as any;
+      expect(component.isSsoLike()).toBeTrue();
+      component.authType = 'CMU' as any;
+      expect(component.isSsoLike()).toBeFalse();
+    });
+
+    it('should call validateEUMUser (not validateSSOUser) when authType is EUM', () => {
+      component.authType = 'EUM' as any;
+
+      component.login();
+
+      expect(mockEumService.validateEUMUser).toHaveBeenCalled();
+      expect(mockApiAuthService.validateSSOUser).not.toHaveBeenCalled();
+    });
+
+    it('should fall back to password login when validateEUMUser returns Valid', async () => {
+      component.authType = 'EUM' as any;
+      spyOn<any>(component, 'processLogin');
+
+      component.login();
+      await fixture.whenStable();
+
+      expect(component.notSSOLogin).toBeTrue();
+      expect(mockSessionStorage.removeItem).toHaveBeenCalledWith('ssoProvider');
+      expect(mockAuthService.userLogin).toHaveBeenCalled();
+    });
+
+    it('should show an error and not navigate when the response has no url', () => {
+      component.authType = 'EUM' as any;
+      mockEumService.validateEUMUser.and.returnValue(of('LoginID is Null'));
+
+      component.login();
+
+      expect(component.loginErrorSSO).toBeTrue();
+      expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
+    });
+
+    it('should show the organization not set up error when the user domain is not configured', () => {
+      component.authType = 'EUM' as any;
+      mockEumService.validateEUMUser.and.returnValue(of('User domain is not configured'));
+
+      component.login();
+
+      expect(component.orgErrorMessage).toBe(
+        'Your organization is not set up for this application. Contact your System Administrator.'
+      );
+      expect(component.loginErrorSSO).toBeFalse();
+      expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
+    });
+
+    it('should show the no access error when the product is not configured for the tenant', () => {
+      component.authType = 'EUM' as any;
+      mockEumService.validateEUMUser.and.returnValue(of('Product is not configured'));
+
+      component.login();
+
+      expect(component.orgErrorMessage).toBe(
+        'Your organization does not have access to this application. Contact your System Administrator.'
+      );
+      expect(component.loginErrorSSO).toBeFalse();
+      expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
+    });
+
+    it('should clear the organization error on the next sign-in attempt', () => {
+      component.authType = 'EUM' as any;
+      component.orgErrorMessage = 'previous error';
+      mockEumService.validateEUMUser.and.returnValue(of('LoginID is Null'));
+
+      component.login();
+
+      expect(component.orgErrorMessage).toBeNull();
+    });
+
+    it('should show a generic sign-in error and not navigate when validateEUMUser fails', () => {
+      component.authType = 'EUM' as any;
+      mockEumService.validateEUMUser.and.returnValue(throwError(() => ({ status: 400 })));
+
+      component.login();
+
+      expect(component.ssoSignInError).toBeTrue();
+      expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
+    });
+
+    it('should show a generic sign-in error when the API returns ssoError', () => {
+      queryParamsSubject.next({ ssoError: 'invalid_user' });
+      component.loginAsSSOUser();
+
+      expect(component.ssoSignInError).toBeTrue();
+      expect(mockSessionStorage.removeItem).toHaveBeenCalledWith('ssoProvider');
+    });
+
+    it('should accept a token-only return (no NameID) for EUM users', () => {
+      const authResult = { LoginStatus: 'OK', Token: 'abc', User: mockUser };
+      const encoded = btoa(JSON.stringify(authResult));
+      mockApiAuthService.getSamlResult.and.returnValue(of({ payload: encoded }));
+      mockSessionStorage.getItemAsString.and.returnValue('eum');
+      const processLoginSpy = spyOn<any>(component, 'processLogin');
+
+      queryParamsSubject.next({ token: encoded });
+      component.loginAsSSOUser();
+
+      expect(mockSessionStorage.setItem).toHaveBeenCalledWith('userType', 'ssouser');
+      expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('NameID', jasmine.anything());
+      expect(processLoginSpy).toHaveBeenCalled();
+      mockSessionStorage.getItemAsString.and.returnValue(null);
     });
   });
 

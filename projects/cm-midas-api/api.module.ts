@@ -13,6 +13,7 @@ import { DictionaryService } from './api/dictionary.service';
 import { DocumentListService } from './api/documentList.service';
 import { DocumentViewerService } from './api/documentViewer.service';
 import { ELAService } from './api/eLA.service';
+import { EUMService } from './api/eUM.service';
 import { EmployeeService } from './api/employee.service';
 import { EncFacilityChangeService } from './api/encFacilityChange.service';
 import { EncMergeService } from './api/encMerge.service';
@@ -62,6 +63,7 @@ import { WorklistService } from './api/worklist.service';
     DocumentListService,
     DocumentViewerService,
     ELAService,
+    EUMService,
     EmployeeService,
     EncFacilityChangeService,
     EncMergeService,

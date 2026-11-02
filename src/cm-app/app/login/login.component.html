@@ -74,7 +74,7 @@
         <div class="text-center p-2" [innerHtml]="getBrandingMarkup()"></div>
         } @if (this.isADConfigured()) {
         <div class="text-center fa-md active-dir-font">Active Directory Login</div>
-        } @if(authType !== 'SSO' || this.notSSOLogin){
+        } @if(!isSsoLike() || this.notSSOLogin){
         <div class="text-center">
           @if (!this.anyError()) {
           <div class="error-message-placeholder">&nbsp;</div>
@@ -111,6 +111,16 @@
           <div class="error-message">
             <span>Your username is incorrect. Try again or contact your System Administrator.</span>
           </div>
+          } @if(this.ssoSignInError){
+          <div class="error-message-placeholder">&nbsp;</div>
+          <div class="error-message">
+            <span>Sign-in failed. Try again or contact your System Administrator.</span>
+          </div>
+          } @if(this.orgErrorMessage){
+          <div class="error-message-placeholder">&nbsp;</div>
+          <div class="error-message">
+            <span>{{ this.orgErrorMessage }}</span>
+          </div>
           }
         </div>
         }
@@ -143,7 +153,7 @@
             </div>
           </div>
           <div class="row">
-            @if(authType !== 'SSO' || this.notSSOLogin){
+            @if(!isSsoLike() || this.notSSOLogin){
             <div class="col form-icon-wrapper max-w-300-px">
               <cm-password formControlName="password" placeholder="Password"></cm-password>
             </div>
@@ -152,14 +162,14 @@
           <div class="row">
             <div class="col d-flex justify-content-center">
               <sympl-primary-button
-                [disabled]="authType === 'SSO' ? disableSSOLogin() : false"
+                [disabled]="isSsoLike() ? disableSSOLogin() : false"
                 type="submit"
                 class="btn-login centered"
-                [text]="authType === 'SSO' && !this.notSSOLogin ? 'Sign in using SSO' : 'Sign in'"
+                [text]="isSsoLike() && !this.notSSOLogin ? 'Sign in using SSO' : 'Sign in'"
                 (click)="login()"
               ></sympl-primary-button>
             </div>
-            @if(authType !== 'SSO'){
+            @if(!isSsoLike()){
             <div class="row p-0">
               <div class="col text-center p-2">
                 @if (!this.isADConfigured()) {

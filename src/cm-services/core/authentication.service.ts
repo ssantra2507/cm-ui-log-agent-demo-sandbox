@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders, HttpRequest } from '@angular/common/http';
-import { EventEmitter, Injectable, Output } from '@angular/core';
+import { EventEmitter, inject, Injectable, Injector, Output } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DEFAULT_INTERRUPTSOURCES, Idle } from '@ng-idle/core';
@@ -11,6 +11,7 @@ import {
   AuthService,
   EmailHyperlinkNavigation,
   EnvironmentType,
+  EUMService,
   FocusDefnType,
   MidasAppMode,
   MidasAuthType,
@@ -55,6 +56,12 @@ export enum LogoutReason {
 export class AuthenticationService {
   /** Broadcast logout event  */
   @Output() logoutEvent = new EventEmitter();
+  /** Injector used to resolve the EUM client only when an EUM user logs out */
+  private injector = inject(Injector);
+  /** EUM client, used to build the EUM Logout URL for EUM sign-in users */
+  private get eumService(): EUMService {
+    return this.injector.get(EUMService);
+  }
   /**
    * AB#1780622. Broadcast once per session when {@link cacheSiteAuthType} resolves, for anything that
    * rendered before that HTTP round trip finished and read {@link isSiteSSO} too early — the sidebar's
@@ -719,6 +726,12 @@ export class AuthenticationService {
 
     this.appMode = null;
 
+    // EUM users have no SAML NameID, so they sign out through the EUM Logout URL instead.
+    if (this.midasUser && this.sessionStorage.getItemAsString('ssoProvider') === 'eum') {
+      this.logoutEum();
+      return;
+    }
+
     // Logout the user
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
@@ -777,6 +790,46 @@ export class AuthenticationService {
       });
     }
   }
+  /**
+   * Signs an EUM user out of CM and then sends the browser to the EUM Logout URL.
+   * EUM keeps its own session cookie in the browser, so only a browser navigation to EUM can clear it.
+   */
+  private logoutEum(): void {
+    const [base, hash] = window.location.href.split('#/');
+    const firstSegment = hash?.split('/')[0];
+    const baseUrl = firstSegment === 'rde' ? `${base}#/rde` : `${base}#/login`;
+
+    const getEumLogoutUrl = () => {
+      this.eumService.eumLogoutUrl(baseUrl).subscribe(
+        (response) => this.completeEumLogout(response?.url),
+        () => this.completeEumLogout(null)
+      );
+    };
+    // Whether or not the CM logout succeeds, the EUM session must still be ended.
+    const logoutCm = () => this.authService.logout().subscribe(getEumLogoutUrl, getEumLogoutUrl);
+    // EUM is called first, while the CM token (which holds the EUM session id) is still valid.
+    // A failure here must not block the sign out.
+    this.eumService.eumLogout().subscribe(logoutCm, logoutCm);
+  }
+
+  /** Cleans up the CM session and navigates to the EUM Logout URL (or the login page if it could not be built). */
+  private completeEumLogout(eumLogoutUrl: string): void {
+    this.logoutEvent.emit();
+    this.loggedIn = false;
+    this.midasUser = null;
+    this.environmentService.ApiToken = null;
+    this.CMCleanup(true);
+    this.loggingOut = false;
+    // Lets other tabs know the user signed out
+    localStorage.setItem('logout-event', Date.now().toString());
+
+    if (eumLogoutUrl) {
+      window.location.href = eumLogoutUrl;
+    } else {
+      this.router.navigate(['/login'], { state: { reason: this.logoutReason } });
+    }
+  }
+
   LogoutSSO() {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
