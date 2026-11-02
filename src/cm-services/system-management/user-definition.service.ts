@@ -496,6 +496,7 @@ export class UserDefinitionService {
       EntryFacilities: this.mapTermList(response?.EntryFacilities, 'EntryFacilities'),
       EntryOrganizations: this.mapTermList(response?.EntryOrganizations, 'EntryOrganizations'),
       EntryPayers: this.mapTermList(response?.EntryPayers, 'EntryPayers'),
+      EUMEmail: response?.EUMEmail ?? '',
       FailedLoginAttempts: response?.FailedLoginAttempts ?? '',
       FocusRestrictions: this.mapTermList(response?.FocusRestrictions, 'FocusRestrictions'),
       GraceLoginsUsed: response?.GraceLoginsUsed ?? '',

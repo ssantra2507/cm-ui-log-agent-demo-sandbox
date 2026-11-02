@@ -256,6 +256,12 @@ export class UserDefinitionComponent
    */
   protected readonly isSSOEnabled = signal(false);
 
+  /** True when the site runs EUM authentication and this is User context — shows the EUM LoginId field. */
+  protected readonly isEUMEnabled = signal(false);
+
+  /** SSO or EUM — both hide the same header items (Password, Locked Out, Deactivate). */
+  protected readonly isExternalAuthEnabled = computed(() => this.isSSOEnabled() || this.isEUMEnabled());
+
   /**
    * True when the site runs AD or CWUC network authentication and this is User context. Used to conditionally
    * show the Network ID field on the User tab (UserDefinition.vb:2830-2834, gated behind
@@ -382,7 +388,7 @@ export class UserDefinitionComponent
    */
   protected readonly showDeactivate = computed(() => {
     this.isDeactivated();
-    return !this.isInquiryMode && this.userOID > 0 && !this.isSSOEnabled();
+    return !this.isInquiryMode && this.userOID > 0 && !this.isExternalAuthEnabled();
   });
 
   /** "Deactivate User" / "Deactivate Role" — the plain "Deactivate" label didn't say which record it acted on. */
@@ -401,8 +407,8 @@ export class UserDefinitionComponent
    */
   protected readonly isPasswordRequired = computed(() => {
     const deactivated = this.isDeactivated();
-    if (this.isSSOEnabled()) {
-      // Password is hidden entirely under SSO (`UserDefinition.vb:3072-3073`), so it is never mandatory.
+    if (this.isExternalAuthEnabled()) {
+      // Password is hidden entirely under SSO/EUM (`UserDefinition.vb:3072-3073`), so it is never mandatory.
       return false;
     }
     return this.userOID === 0 || (!deactivated && this.passwordMandatoryOnEdit());
@@ -551,6 +557,8 @@ export class UserDefinitionComponent
         Provider: [null],
         LockedOut: [false],
         SSOLogin: ['', [cv.noInvalidCacheCharacters()]],
+        // Always an email address. Also listed in applyEUMLoginMandatory(), which replaces these validators.
+        EUMEmail: ['', [cv.emailValidator(), cv.noInvalidCacheCharacters()]],
         Comments: ['', [cv.noInvalidCacheCharacters()]],
       }),
       [UserDefinitionTabId.User]: this.fb.group({
@@ -1181,7 +1189,7 @@ export class UserDefinitionComponent
    *
    * | Copied | Not copied |
    * |---|---|
-   * | System / Facilities / Payers / Indicators / Focus / Worklist / E-mail Groups, the Seeker-organization and Case-Manager collections that are carried but not rendered, Roles, Privacy Profile, `AllowUserToChangePassword`, `PatientLvlSecurity`, `AllowEmergencyAccess`, Dashboards | `Name`, `UserID`, `LockedOut`, `RoleUsers`, `EMailAddress`, `Comments`, `Employee`, `NetworkID`, `Provider`, `SSOLogin` |
+   * | System / Facilities / Payers / Indicators / Focus / Worklist / E-mail Groups, the Seeker-organization and Case-Manager collections that are carried but not rendered, Roles, Privacy Profile, `AllowUserToChangePassword`, `PatientLvlSecurity`, `AllowEmergencyAccess`, Dashboards | `Name`, `UserID`, `LockedOut`, `RoleUsers`, `EMailAddress`, `Comments`, `Employee`, `NetworkID`, `Provider`, `SSOLogin`, `EUMEmail` |
    *
    * `Password` is never in the hashtable at all, so it is untouched by a copy and stays blank.
    *
@@ -1211,6 +1219,7 @@ export class UserDefinitionComponent
       NetworkID: '',
       Provider: { OID: 0, Name: '', Code: '' },
       SSOLogin: '',
+      EUMEmail: '',
 
       // Not part of the binding hashtable, so untouched by a copy.
       Password: '',
@@ -1246,6 +1255,7 @@ export class UserDefinitionComponent
           Provider: user.Provider?.OID ? user.Provider : null,
           LockedOut: user.LockedOut,
           SSOLogin: user.SSOLogin,
+          EUMEmail: user.EUMEmail ?? '',
           Comments: user.Comments ?? '',
         },
         [UserDefinitionTabId.User]: {
@@ -1434,7 +1444,8 @@ export class UserDefinitionComponent
       return;
     }
     const required =
-      !this.isSSOEnabled() && (this.userOID === 0 || (!this.isDeactivated() && this.passwordMandatoryOnEdit()));
+      !this.isExternalAuthEnabled() &&
+      (this.userOID === 0 || (!this.isDeactivated() && this.passwordMandatoryOnEdit()));
     const validators: ValidatorFn[] = [this.customValidators.noInvalidCacheCharacters()];
     if (this.passwordSecurityDefn) {
       validators.push(this.passwordLengthValidator(this.passwordSecurityDefn));
@@ -1465,6 +1476,26 @@ export class UserDefinitionComponent
   }
 
   /**
+   * Same rule for the EUM LoginId: mandatory exactly while {@link isEUMEnabled} shows the field.
+   * `emailValidator()` is re-listed because `setValidators` replaces {@link getReactiveForm}'s array.
+   */
+  private applyEUMLoginMandatory(): void {
+    const control = this.headerForm?.get('EUMEmail');
+    if (!control) {
+      return;
+    }
+    const validators: ValidatorFn[] = [
+      this.customValidators.emailValidator(),
+      this.customValidators.noInvalidCacheCharacters(),
+    ];
+    if (this.isEUMEnabled()) {
+      validators.unshift(Validators.required);
+    }
+    control.setValidators(validators);
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /**
    * Legacy's AD/CWUC password-mandatory relaxation, ported verbatim (`UserDefinition.vb:3318-3328`):
    * mandatory is skipped only for a site running AD/CWUC network authentication **and** a user whose
    * `NetworkID` is populated (an SSO-managed account that doesn't carry a local password at all). Every
@@ -1487,18 +1518,22 @@ export class UserDefinitionComponent
       next: (authType) => {
         this.midasAuthType = authType;
         this.isSSOEnabled.set(authType === MidasAuthType.SSO && this.context() === 'U');
+        this.isEUMEnabled.set(authType === MidasAuthType.EUM && this.context() === 'U');
         this.isNetworkAuthEnabled.set(
           (authType === MidasAuthType.AD || authType === MidasAuthType.CWUC) && this.context() === 'U'
         );
         this.applyPasswordMandatory();
         this.applySSOLoginMandatory();
+        this.applyEUMLoginMandatory();
       },
       error: () => {
         this.midasAuthType = null;
         this.isSSOEnabled.set(false);
+        this.isEUMEnabled.set(false);
         this.isNetworkAuthEnabled.set(false);
         this.applyPasswordMandatory();
         this.applySSOLoginMandatory();
+        this.applyEUMLoginMandatory();
       },
     });
   }
@@ -1732,6 +1767,12 @@ export class UserDefinitionComponent
   /** SSO LoginId's own `hasError`, same shape as {@link userIdHasError} — only shown/mandatory under SSO. */
   protected ssoLoginHasError(): boolean {
     const field = this.headerForm?.get('SSOLogin');
+    return this.hasError(field);
+  }
+
+  /** EUM LoginId's own `hasError` — the EUM twin of {@link ssoLoginHasError}. */
+  protected eumLoginHasError(): boolean {
+    const field = this.headerForm?.get('EUMEmail');
     return this.hasError(field);
   }
 
@@ -2142,6 +2183,7 @@ export class UserDefinitionComponent
       Provider: this.term(header.Provider),
       LockedOut: header.LockedOut === true,
       SSOLogin: `${header.SSOLogin ?? ''}`,
+      EUMEmail: `${header.EUMEmail ?? ''}`,
       Comments: this.prepCommentForSave(`${header.Comments ?? ''}`),
 
       // Context-aware: User context has privacy/email/NetworkID/roles/dashboards, Role context has assigned users

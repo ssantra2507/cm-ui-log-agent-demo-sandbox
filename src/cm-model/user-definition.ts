@@ -144,6 +144,7 @@ export interface UserDefnRecord extends IDEntity {
   NetworkID: string;
   SSOLogin: string;
   SSOID: string;
+  EUMEmail: string;
 
   // --- tab 1, User --------------------------------------------------------------------------------
   PrivacyProfile: DictTermRef;

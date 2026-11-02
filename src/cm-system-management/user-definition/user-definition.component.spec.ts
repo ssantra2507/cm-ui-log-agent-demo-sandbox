@@ -64,6 +64,7 @@ describe('UserDefinitionComponent (shell)', () => {
       Provider: { OID: 0, Name: '', Code: '' },
       LockedOut: false,
       SSOLogin: '',
+      EUMEmail: '',
       Comments: '',
       PrivacyProfile: { OID: 0, Name: '', Code: '' },
       EMailAddress: '',
@@ -507,6 +508,7 @@ describe('UserDefinitionComponent (shell)', () => {
         NetworkID: 'NET',
         Provider: { OID: 2, Name: 'Prov', Code: 'P' },
         SSOLogin: 'sso',
+        EUMEmail: 'src@eum.com',
         AllowUserToChangePassword: true,
         PrivacyProfile: { OID: 3, Name: 'Priv', Code: 'PR' },
       });
@@ -522,6 +524,7 @@ describe('UserDefinitionComponent (shell)', () => {
       expect(result.NetworkID).toBe('');
       expect(result.Provider).toEqual({ OID: 0, Name: '', Code: '' });
       expect(result.SSOLogin).toBe('');
+      expect(result.EUMEmail).toBe('');
       expect(result.Password).toBe('');
 
       // copied through
@@ -1366,6 +1369,13 @@ describe('UserDefinitionComponent (shell)', () => {
       field.setErrors({ noInvalidCacheCharacters: true });
       expect(component['ssoLoginHasError']()).toBeTrue();
     });
+
+    // EUMEmail is the same plain passthrough as SSOLogin
+    it('should surface a non-required EUMEmail error unconditionally', () => {
+      const field = component['headerForm'].get('EUMEmail');
+      field.setErrors({ noInvalidCacheCharacters: true });
+      expect(component['eumLoginHasError']()).toBeTrue();
+    });
   });
 
   describe('cleanUpForm', () => {
@@ -1952,7 +1962,67 @@ describe('UserDefinitionComponent (shell)', () => {
       auth.getAuthType.and.returnValue(throwError(() => new Error('boom')));
       expect(() => create()).not.toThrow();
       expect(component['isSSOEnabled']()).toBeFalse();
+      expect(component['isEUMEnabled']()).toBeFalse();
       expect(component['isNetworkAuthEnabled']()).toBeFalse();
+    });
+  });
+
+  describe('loadMidasAuthType — EUM LoginId', () => {
+    beforeEach(() => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+    });
+
+    it('should show and mandate the EUM LoginId on an EUM site, leaving SSO alone', () => {
+      auth.getAuthType.and.returnValue(of(MidasAuthType.EUM));
+      create();
+      expect(component['isEUMEnabled']()).toBeTrue();
+      expect(component['isSSOEnabled']()).toBeFalse();
+      expect(component['headerForm'].get('EUMEmail').hasError('required')).toBeTrue();
+      expect(component['headerForm'].get('SSOLogin').hasError('required')).toBeFalse();
+    });
+
+    // The header must look exactly like an SSO site's: no Password, no Locked Out, no Deactivate.
+    it('should hide the Password and Deactivate on an EUM site, as SSO does', () => {
+      auth.getAuthType.and.returnValue(of(MidasAuthType.EUM));
+      create();
+      expect(component['isExternalAuthEnabled']()).toBeTrue();
+      expect(component['isPasswordRequired']()).toBeFalse();
+      expect(component['showDeactivate']()).toBeFalse();
+      expect(component['headerForm'].get('Password').hasError('required')).toBeFalse();
+    });
+
+    it('should not show the EUM LoginId on a SAML SSO site', () => {
+      auth.getAuthType.and.returnValue(of(MidasAuthType.SSO));
+      create();
+      expect(component['isEUMEnabled']()).toBeFalse();
+      expect(component['isSSOEnabled']()).toBeTrue();
+      expect(component['headerForm'].get('EUMEmail').hasError('required')).toBeFalse();
+      expect(component['headerForm'].get('SSOLogin').hasError('required')).toBeTrue();
+    });
+
+    it('should patch EUMEmail from the record and post it back', () => {
+      auth.getAuthType.and.returnValue(of(MidasAuthType.EUM));
+      create();
+      component['patchForm'](loadedUser({ OID: 10, EUMEmail: 'old@eum.com' }));
+      expect(component['headerForm'].get('EUMEmail').value).toBe('old@eum.com');
+
+      component['headerForm'].get('EUMEmail').setValue('new@eum.com');
+      expect(component['buildPayload']().EUMEmail).toBe('new@eum.com');
+    });
+
+    // `create()` runs loadMidasAuthType, so this also covers the format check surviving
+    // applyEUMLoginMandatory's setValidators() rebuild.
+    it('should reject a malformed EUM LoginId and accept a well-formed one', () => {
+      auth.getAuthType.and.returnValue(of(MidasAuthType.EUM));
+      create();
+      const field = component['headerForm'].get('EUMEmail');
+
+      field.setValue('not-an-email');
+      expect(field.hasError('invalidEmail')).toBeTrue();
+      expect(component['validationError'](field, 'EUM Login ID')).toBe('Enter a valid Email');
+
+      field.setValue('user@eum.com');
+      expect(field.valid).toBeTrue();
     });
   });
 
