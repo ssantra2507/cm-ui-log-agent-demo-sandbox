@@ -2091,6 +2091,7 @@ describe('DocumentViewerComponent', () => {
       expect(reportServiceMock.apiReporTrackCompilePost).toHaveBeenCalled();
       const callArgs = reportServiceMock.apiReporTrackCompilePost.calls.mostRecent().args[0];
       expect(callArgs.UserName).toBe('');
+      expect(callArgs.ClientUtcOffsetMinutes).toBe(-new Date().getTimezoneOffset());
     }));
 
     it('should handle Prompt with empty label after trim (null fallback)', fakeAsync(() => {
@@ -3544,6 +3545,9 @@ describe('DocumentViewerComponent', () => {
 
       expect(setItemSpy).toHaveBeenCalledWith('dde-key', jasmine.stringMatching(/"jobId":"def-job-1"/));
       expect(component['jobID']).toBe('def-job-1');
+      expect(reportingServiceMock.startDocumentDefinitionGenerate).toHaveBeenCalledWith(
+        jasmine.objectContaining({ ClientUtcOffsetMinutes: -new Date().getTimezoneOffset() })
+      );
     });
 
     it('should NOT remove the storage key after a successful job start (needed for a later refresh to resume)', () => {
