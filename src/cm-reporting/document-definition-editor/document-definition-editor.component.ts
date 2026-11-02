@@ -2327,11 +2327,22 @@ export class DocumentDefinitionEditorComponent
     }
   }
 
-  /** "+ Add" a prompt — `MERGEFIELD Prompt_<n>_<text>`; prompts are allowed in every header/footer (U-6). */
+  /**
+   * "+ Add" a prompt — `MERGEFIELD Prompt_<n>_<text>`; prompts are allowed in every header/footer (U-6).
+   * Legacy places a given prompt into the body once; re-clicking "+ Add" after that is a no-op there, so a
+   * prompt already present live is refused here rather than stacking duplicate merge fields.
+   */
   async insertPrompt(prompt: DocumentPrompt): Promise<void> {
-    if (await this.ensureEditable()) {
-      await this.insertMergeField(promptMergeName(prompt), false);
+    if (!(await this.ensureEditable())) {
+      return;
     }
+    const mergeName = promptMergeName(prompt);
+    const present = await this.liveMergeFieldNames([mergeName]);
+    if (present.has(mergeName)) {
+      this.showEditorMessage(`Prompt ${prompt.promptNumber} has already been added to the document.`, [this.okButton()]);
+      return;
+    }
+    await this.insertMergeField(mergeName, false);
   }
 
   private async findMergeFields(prefix: string): Promise<MergeFieldHit[]> {
@@ -2929,8 +2940,8 @@ export class DocumentDefinitionEditorComponent
   }
 
   /**
-   * Generate-time prompts: legacy "Insert Text" (`UserPrompts.vb:76-117`) through the shared `cm-userprompts`, then the U-8
-   * unanswered confirmation. Resolves the answers, or null when the user stays in the editor.
+   * Generate-time prompts: legacy "Insert Text" (`UserPrompts.vb:76-117`) through the shared `cm-userprompts`.
+   * Resolves the answers (blanks allowed), or null when the user cancels out of the dialog.
    */
   private async collectPromptAnswers(): Promise<Record<string, string> | null> {
     const prompts = this.prompts();
@@ -2941,33 +2952,7 @@ export class DocumentDefinitionEditorComponent
       }
       return {};
     }
-    let answers: Record<string, string> = {};
-    for (;;) {
-      const result = await this.askPromptAnswers(prompts.map((p) => p.text), answers);
-      answers = result ?? answers;
-      const blank = prompts.filter((p) => !(answers[p.text] ?? '').trim()).map((p) => p.text);
-      if (result && !blank.length) {
-        return answers;
-      }
-      const unanswered = result ? blank : prompts.map((p) => p.text);
-      // New wording (Q-17).
-      const choice = await new Promise<string>((resolve) =>
-        this.showEditorMessage(
-          `The following prompts have no answer and will be left blank:\n${unanswered.join('\n')}\n\nContinue?`,
-          [
-            { text: 'Back', value: 'Back', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-            { text: 'Continue', value: 'Continue', buttonType: MessageButtonType.primary, action: MessageAction.save },
-          ],
-          (value) => resolve(value)
-        )
-      );
-      if (choice === 'Continue') {
-        return result ? answers : {};
-      }
-      if (choice !== 'Back') {
-        return null;
-      }
-    }
+    return this.askPromptAnswers(prompts.map((p) => p.text), {});
   }
 
   private askPromptAnswers(labels: string[], current: Record<string, string>): Promise<Record<string, string> | null> {

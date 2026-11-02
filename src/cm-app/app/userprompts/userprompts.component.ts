@@ -1,12 +1,12 @@
 import { Component, OnInit, OnDestroy, SecurityContext, Output, EventEmitter } from '@angular/core';
-import { FormControl, FormGroup } from '@angular/forms';
+import { FormControl, FormGroup, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DomSanitizer } from '@angular/platform-browser';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MidasFunctions } from 'projects/cm-midas-api';
-
+export const USER_PROMPT_VALUE_MAX_LENGTH = 80;
 /** component declarator for the prompt control. */
 @Component({
   standalone: false,
@@ -28,6 +28,8 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
   prompts;
   /** Answers to prefill, keyed by prompt (document definition editor's Back path). */
   answers: Record<string, string> = {};
+
+   readonly maxLength = USER_PROMPT_VALUE_MAX_LENGTH;
   /** Form data object */
 
   userPromptForm!: FormGroup;
@@ -59,7 +61,15 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
     prompts.forEach(field => {
       group[field] = new FormControl(this.answers?.[field] ?? '', [this.customValidators?.noInvalidCacheCharacters()]);
     });
-    return new FormGroup(group);
+    return new FormGroup(group, { validators: this.atLeastOnePromptFilled(prompts) });
+  }
+
+  /** Legacy `UserPrompts.vb:133-137`: at least one prompt must be filled before the user can proceed. */
+  private atLeastOnePromptFilled(prompts: string[]): ValidatorFn {
+    return (group): ValidationErrors | null => {
+      const hasValue = prompts.some(field => !!(group.get(field)?.value ?? '').toString().trim());
+      return hasValue ? null : { atLeastOnePromptRequired: true };
+    };
   }
   /** Destroy method clears anything that needs to go away when the page closes */
   ngOnDestroy() {

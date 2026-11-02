@@ -3709,37 +3709,22 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       expect(lastInitialState()['prompts']).toEqual(['A', 'B']);
     }));
 
-    it('Continue with a blank answer returns the partial answers', fakeAsync(() => {
+    it('returns a blank answer without an unanswered-prompts confirmation', fakeAsync(() => {
       component.prompts.set([{ promptNumber: 1, text: 'A' }, { promptNumber: 2, text: 'B' }]);
-      scripted(promptStep({ A: 'x', B: '  ' }), messageStep('Continue'));
+      scripted(promptStep({ A: 'x', B: '  ' }));
       expect(settle(collect())).toEqual({ A: 'x', B: '  ' });
-      expect(String(lastMessage())).toContain('B');
-      expect(buttonValues()).toEqual(['Back', 'Continue']);
+      expect(modalService.show).toHaveBeenCalledTimes(1);
     }));
 
-    it('Back returns to the prompts dialog with the earlier answers', fakeAsync(() => {
-      component.prompts.set([{ promptNumber: 1, text: 'A' }, { promptNumber: 2, text: 'B' }]);
-      scripted(promptStep({ A: 'x' }), messageStep('Back'), promptStep({ A: 'x', B: 'y' }));
-      expect(settle(collect())).toEqual({ A: 'x', B: 'y' });
-      expect(initialStateOf(2)['answers']).toEqual({ A: 'x' });
-    }));
-
-    it('dismissing the confirmation returns null', fakeAsync(() => {
+    it('cancelling the prompts dialog returns null', fakeAsync(() => {
       component.prompts.set([{ promptNumber: 1, text: 'A' }]);
-      scripted(promptStep({ A: '' }), messageStep());
+      scripted({ content: { save: new Subject() } });
       expect(settle(collect())).toBeNull();
-    }));
-
-    it('cancelling the prompts dialog and continuing yields no answers', fakeAsync(() => {
-      component.prompts.set([{ promptNumber: 1, text: 'A' }]);
-      scripted({ content: { save: new Subject() } }, messageStep('Continue'));
-      expect(settle(collect())).toEqual({});
-      expect(String(lastMessage())).toContain('A');
     }));
 
     it('a null save value is treated as no answers', fakeAsync(() => {
       component.prompts.set([{ promptNumber: 1, text: 'A' }]);
-      scripted(promptStep(null as never), messageStep('Continue'));
+      scripted(promptStep(null as never));
       expect(settle(collect())).toEqual({});
     }));
   });
@@ -5112,61 +5097,37 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
         expect(viewerRequest()['UserPrompts']).toEqual({ Name: 'Bob' });
       }));
 
-      it('Continue after an unanswered prompt sends blank answers', fakeAsync(() => {
-        const prompts = modalRef({ save: new Subject() });
-        const confirm = modalRef({ value: 'Continue' });
-        modalService.show.and.returnValues(prompts as never, confirm as never);
-        void component.requestGenerate('View');
-        settle();
-        prompts.onHidden.next();
-        settle();
-        expect(lastMessage()).toEqual(jasmine.stringContaining('The following prompts have no answer'));
-        confirm.onHidden.next();
-        settle();
-        expect(viewerRequest()['UserPrompts']).toEqual({});
-      }));
-
-      it('Back re-opens the prompts dialog', fakeAsync(() => {
-        const first = modalRef({ save: new Subject() });
-        const back = modalRef({ value: 'Back' });
+      it('leaving a prompt unanswered sends blank answers without a confirmation', fakeAsync(() => {
         const save = new Subject<Record<string, string>>();
-        const second = modalRef({ save });
-        modalService.show.and.returnValues(first as never, back as never, second as never);
+        const ref = modalRef({ save });
+        modalService.show.and.returnValue(ref as never);
         void component.requestGenerate('View');
         settle();
-        first.onHidden.next();
+        save.next({ Name: '  ' });
+        ref.onHidden.next();
         settle();
-        back.onHidden.next();
-        settle();
-        save.next({ Name: 'Ann' });
-        second.onHidden.next();
-        settle();
-        expect(viewerRequest()['UserPrompts']).toEqual({ Name: 'Ann' });
+        expect(modalService.show).toHaveBeenCalledTimes(1);
+        expect(viewerRequest()['UserPrompts']).toEqual({ Name: '  ' });
       }));
 
-      it('a dismissed confirmation abandons the generate', fakeAsync(() => {
+      it('cancelling the prompts dialog abandons the generate', fakeAsync(() => {
         const ref = modalRef({ save: new Subject() });
         modalService.show.and.returnValue(ref as never);
         void component.requestGenerate('View');
         settle();
         ref.onHidden.next();
         settle();
-        ref.onHidden.next();
-        settle();
         expect(openSpy).not.toHaveBeenCalled();
       }));
 
-      it('a saved dialog with an empty payload counts as unanswered', fakeAsync(() => {
+      it('a saved dialog with an empty payload counts as answered with no values', fakeAsync(() => {
         const save = new Subject<Record<string, string>>();
-        const prompts = modalRef({ save });
-        const confirm = modalRef({ value: 'Continue' });
-        modalService.show.and.returnValues(prompts as never, confirm as never);
+        const ref = modalRef({ save });
+        modalService.show.and.returnValue(ref as never);
         void component.requestGenerate('View');
         settle();
         save.next(null as never);
-        prompts.onHidden.next();
-        settle();
-        confirm.onHidden.next();
+        ref.onHidden.next();
         settle();
         expect(viewerRequest()['UserPrompts']).toEqual({});
       }));
