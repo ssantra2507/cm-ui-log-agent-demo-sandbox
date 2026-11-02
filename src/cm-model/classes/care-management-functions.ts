@@ -3916,15 +3916,16 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.STDF,
           },
           {
+            // Legacy path: Function > SmarTrack > Indicator Profile Definition
+            // (module-menu-form-map.csv). No SmarTrack group exists here; nearest fit is this Reporting group.
+            // Directly after Indicator Definition, per the approved Reporting menu order.
+            FunctionCode: MidasFunctions.DINP,
+          },
+          {
             FunctionCode: MidasFunctions.DBM,
           },
           {
             FunctionCode: MidasFunctions.RSMAI,
-          },
-          {
-            // Legacy path: Function > SmarTrack > Indicator Profile Definition
-            // (module-menu-form-map.csv). No SmarTrack group exists here; nearest fit is this Reporting group.
-            FunctionCode: MidasFunctions.DINP,
           },
         ],
       },

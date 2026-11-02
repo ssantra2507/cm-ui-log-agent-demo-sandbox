@@ -1420,7 +1420,7 @@ describe('CareManagementFunctions', () => {
 
     it('Reporting category should have DBM sub-item', () => {
       const reporting = smMenu.find((m) => m.DisplayName === 'Reporting');
-      // Position is covered by "should have STDF as first sub-item followed by DBM".
+      // Position is covered by "should list STDF, DINP, DBM, RSMAI in that order".
       expect(reporting.SubMenus.map((s) => s.FunctionCode)).toContain(MidasFunctions.DBM);
     });
 
@@ -2036,10 +2036,27 @@ describe('CareManagementFunctions', () => {
       // URS, URP, URSR, URPR are not in Case Management Settings submenu
     });
 
-    it('Reporting category should have STDF as first sub-item followed by DBM', () => {
+    it('Reporting category should list STDF, DINP, DBM, RSMAI in that order', () => {
       const reporting = smMenu.find((m) => m.DisplayName === 'Reporting');
-      expect(reporting.SubMenus[0].FunctionCode).toBe(MidasFunctions.STDF);
-      expect(reporting.SubMenus[1].FunctionCode).toBe(MidasFunctions.DBM);
+      expect(reporting.SubMenus.map((s) => s.FunctionCode)).toEqual([
+        MidasFunctions.STDF,
+        MidasFunctions.DINP,
+        MidasFunctions.DBM,
+        MidasFunctions.RSMAI,
+      ]);
+    });
+
+    it('System Management Utilities should list DJB, MBME, ERR, MPS, STPW, STDW, STTL in that order', () => {
+      const utilities = smMenu.find((m) => m.DisplayName === 'System Management Utilities');
+      expect(utilities.SubMenus.map((s) => s.FunctionCode)).toEqual([
+        MidasFunctions.DJB,
+        MidasFunctions.MBME,
+        MidasFunctions.ERR,
+        MidasFunctions.MPS,
+        MidasFunctions.STPW,
+        MidasFunctions.STDW,
+        MidasFunctions.STTL,
+      ]);
     });
 
     it('SM sub-menu items should have ClickAction defined', () => {
