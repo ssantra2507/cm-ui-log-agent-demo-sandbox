@@ -19,7 +19,7 @@ import {
   SortColumnDirection,
 } from 'projects/cm-midas-api';
 import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
-import { iif, map, Observable, of, Subject } from 'rxjs';
+import { catchError, iif, map, Observable, of, shareReplay, Subject, throwError } from 'rxjs';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FavoritesService } from 'src/cm-services/app/favorites.service';
 import { AuthenticationService } from './authentication.service';
@@ -60,6 +60,7 @@ export class DictionaryService {
   ) {
     this.authenticationService?.logoutEvent?.subscribe(() => {
       DictionaryService.dictionaryCache.clear();
+      DictionaryService.lookupCache.clear();
     });
   }
 
@@ -169,6 +170,23 @@ export class DictionaryService {
 
   private static dictionaryCache = new Map<Dictionary, MultipleDictLookupResults>();
 
+  /** How long a `getDictionaryLookup` response is reused before the next identical request goes back to the API. */
+  private static readonly lookupCacheTtlMs = 5 * 60 * 1000;
+
+  /** `getDictionaryLookup` responses keyed by the serialized request body. Each entry holds the shared
+   * (`shareReplay`) observable rather than the resolved value, so identical requests made while the first is
+   * still in flight — e.g. several user fields on one form pointing at the same dictionary/LookupID — join
+   * that one HTTP call instead of each firing their own. */
+  private static lookupCache = new Map<string, { expiresAt: number; response$: Observable<DictLookupResults> }>();
+
+  /** Drops every cached {@link getDictionaryLookup} response. Call this after anything that makes the server
+   * re-stage a lookup dictionary — e.g. a Form Definition save, which rebuilds the per-session
+   * (`LookupID` = SessionID) dictionaries such as `FocusSubcriteria_144`, so the same request body would
+   * otherwise keep returning the pre-save list. */
+  public static clearLookupCache(): void {
+    DictionaryService.lookupCache.clear();
+  }
+
   /** Get Dictionaries
    * @param dictionaries Array of dictionaries
    */
@@ -222,6 +240,9 @@ export class DictionaryService {
   }
 
   /** Get Dictionary Lookup
+   *
+   * Identical requests (same body) share one HTTP call and reuse its response for
+   * {@link lookupCacheTtlMs}; see {@link lookupCache}. A failed request is evicted so the next caller retries.
    * @return HTTP get object containing dictionary items in User Fields
    */
   public getDictionaryLookup(dictionary): Observable<DictLookupResults> {
@@ -235,7 +256,24 @@ export class DictionaryService {
       SortColumn: 0,
     };
 
-    return this.apiCoreService.dictionaryLookup(body);
+    const key = JSON.stringify(body);
+    const now = Date.now();
+    const cached = DictionaryService.lookupCache.get(key);
+    if (cached && cached.expiresAt > now) {
+      return cached.response$;
+    }
+
+    const response$: Observable<DictLookupResults> = this.apiCoreService.dictionaryLookup(body).pipe(
+      catchError((error: unknown) => {
+        if (DictionaryService.lookupCache.get(key)?.response$ === response$) {
+          DictionaryService.lookupCache.delete(key);
+        }
+        return throwError(() => error);
+      }),
+      shareReplay({ bufferSize: 1, refCount: false })
+    );
+    DictionaryService.lookupCache.set(key, { expiresAt: now + DictionaryService.lookupCacheTtlMs, response$ });
+    return response$;
   }
 
   /** getBatch - Gets page from paginated dictionary lookup
