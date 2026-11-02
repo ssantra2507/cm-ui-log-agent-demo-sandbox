@@ -844,6 +844,34 @@ describe('ReportSelectionCriteriaComponent', () => {
         expect(component.multiTextEntries['d']).toEqual(['01/01/2026']);
       });
 
+      it('addMultiDateEntry rejects an invalid date and shows the error until the value changes', () => {
+        withControl('d', '10/01/1700');
+        component.addMultiDateEntry('d');
+        expect(component.multiTextEntries['d']).toBeUndefined();
+        expect(component.criteriaForm.get('d')?.value).toBe('10/01/1700');
+        expect(component.dateEntryError('d')).toBe('Invalid date');
+
+        ctrl('d').setValue('02/30/2021');
+        expect(component.dateEntryError('d')).toBe('');
+        component.addMultiDateEntry('d');
+        expect(component.dateEntryError('d')).toBe('Invalid date');
+
+        ctrl('d').setValue('01/01/2700');
+        component.addMultiDateEntry('d');
+        expect(component.dateEntryError('d')).toBe('Must be before 2700');
+
+        ctrl('d').setValue('01/01/2026');
+        component.addMultiDateEntry('d');
+        expect(component.multiTextEntries['d']).toEqual(['01/01/2026']);
+        expect(component.dateEntryError('d')).toBe('');
+      });
+
+      it('dateEntryError is empty for an unknown or untouched control', () => {
+        expect(component.dateEntryError('missing')).toBe('');
+        withControl('d', '10/01/1700');
+        expect(component.dateEntryError('d')).toBe('');
+      });
+
       it('addMultiNumericEntry keeps zero, skips empty values and duplicates', () => {
         withControl('n', 0);
         component.addMultiNumericEntry('n');
@@ -915,6 +943,14 @@ describe('ReportSelectionCriteriaComponent', () => {
 
         component.removeGroupItemMultiDateEntry(item(), 'd', 0);
         expect(item().multiTextEntries['d']).toEqual([date.toISOString()]);
+      });
+
+      it('rejects an invalid group date entry', () => {
+        withControl('group_1_d', '10/01/1700');
+        component.addGroupItemMultiDateEntry(item(), 'd');
+
+        expect(item().multiTextEntries['d']).toBeUndefined();
+        expect(component.dateEntryError('group_1_d')).toBe('Invalid date');
       });
 
       it('adds and removes numeric entries', () => {
@@ -1065,6 +1101,14 @@ describe('ReportSelectionCriteriaComponent', () => {
           'The End month must be after the Start month.'
         );
         expect(component.indicatorRangeError(field, { ind_start: '01/2026', ind_end: '03/2026' })).toBe('');
+      });
+
+      it('indicatorRangeError rejects months outside 1800-2699, as the design-time indicator criterion', () => {
+        const field = { key: 'ind', data: { rangeConfig: { key: 'ind_range' } } } as unknown as FormlyFieldConfig;
+
+        expect(component.indicatorRangeError(field, { ind_start: '01/1700', ind_end: '01/2026' })).toBe('Invalid date');
+        expect(component.indicatorRangeError(field, { ind_start: '01/2026', ind_end: '01/2800' })).toBe('Invalid date');
+        expect(component.indicatorRangeError(field, { ind_start: '01/1800', ind_end: '12/2699' })).toBe('');
       });
 
       it('indicatorRangeError reads the form, then the model, without an explicit model', () => {
@@ -1260,7 +1304,7 @@ describe('ReportSelectionCriteriaComponent', () => {
           { key: '10', type: 'input' },
         ] as unknown as FormlyFieldConfig[];
 
-      it('attaches the date syntax validator to non-Moment date fields, including range children', () => {
+      it('attaches the date syntax validator to date fields (Moment included), including range children', () => {
         const fields = dateGroup();
         mockParamProcessor.processParameters.and.returnValue(of(fields));
 
@@ -1271,8 +1315,22 @@ describe('ReportSelectionCriteriaComponent', () => {
         expect(live(fields[0], '').valid).toBeTrue();
         expect(live(fields[1].fieldGroup![0], '##').hasError('dateSyntax')).toBeTrue();
         expect(live(fields[1].fieldGroup![1], '##').hasError('dateSyntax')).toBeTrue();
-        expect(fields[2].hooks?.onInit).toBeUndefined();
+        expect(live(fields[2], '10/01/1700').hasError('dateSyntax')).toBeTrue();
+        expect(live(fields[2], '').valid).toBeTrue();
         expect(fields[3].hooks?.onInit).toBeUndefined();
+      });
+
+      it('declares the validator on the field config once, so formly re-installs it on every control registration', () => {
+        const field = { key: '7', type: 'cm-formly-date' } as FormlyFieldConfig;
+        mockParamProcessor.processParameters.and.returnValue(of([field]));
+
+        call('loadFromParameters', [param({ OID: 7 })]);
+        call('attachDateValidators', [[field]]);
+
+        const validation = field.validators?.validation as ((c: FormControl) => unknown)[];
+        expect(validation.length).toBe(1);
+        expect(validation[0](new FormControl('01/01/1700'))).toEqual({ dateSyntax: true });
+        expect(validation[0](new FormControl('01/15/2026'))).toBeNull();
       });
 
       it('does not stack the validator when onInit runs again on the same control', () => {
@@ -1334,7 +1392,7 @@ describe('ReportSelectionCriteriaComponent', () => {
         call('loadGroupDefinitions', [{ reportOID: 1, reportName: 'One', parameters: [param({ OID: 7 })] }]);
 
         expect(live(fields[0], '##').hasError('dateSyntax')).toBeTrue();
-        expect(fields[2].hooks?.onInit).toBeUndefined();
+        expect(live(fields[2], '##').hasError('dateSyntax')).toBeTrue();
       });
 
       it('isValid fails while a shown date field holds an invalid value, and passes once it is blank', () => {
@@ -1349,13 +1407,17 @@ describe('ReportSelectionCriteriaComponent', () => {
         expect(component.isValid()).toBeTrue();
       });
 
-      it('isValid ignores an invalid Moment date (not syntax-checked)', () => {
-        const control = new FormControl<unknown>('##');
+      it('isValid fails while a Moment date holds an invalid value, and passes once it is blank (Moment stays optional)', () => {
+        const control = new FormControl<unknown>('10/01/1700');
         control.setErrors({ dateSyntax: true });
         component.showSelectionCriteria.set(true);
         component.selectionCriteriaFields.set([
           { key: '9', type: 'cm-formly-date', data: { isMoment: true }, formControl: control } as unknown as FormlyFieldConfig,
         ]);
+        expect(component.isValid()).toBeFalse();
+
+        control.setValue('');
+        control.setErrors(null);
         expect(component.isValid()).toBeTrue();
       });
 

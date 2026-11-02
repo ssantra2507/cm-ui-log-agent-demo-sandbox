@@ -892,7 +892,7 @@ export class StandardReportTabComponent implements OnInit {
       this.toastService.ErrorToast('Please fill all required fields');
       return;
     }
-    if (!this.validateEncounterTypesFields()) {
+    if (!this.validateDateFields() || !this.validateEncounterTypesFields()) {
       this.toastService.ErrorToast('Please fix all invalid fields');
       return;
     }
@@ -1429,6 +1429,8 @@ export class StandardReportTabComponent implements OnInit {
                       d = val;
                     } else {
                       const mmYyyy = String(val).match(/^(\d{1,2})\/(\d{4})$/);
+                      // new Date would roll 13/2026 over to 01/2027
+                      if (mmYyyy && (+mmYyyy[1] < 1 || +mmYyyy[1] > 12)) return { dateSyntax: true };
                       d = mmYyyy ? new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1) : new Date(val);
                     }
                     if (isNaN(d.getTime())) return { dateSyntax: true };
@@ -2048,7 +2050,7 @@ export class StandardReportTabComponent implements OnInit {
       this.toastService.ErrorToast('Please fill all required fields');
       return;
     }
-    if (!this.validateEncounterTypesFields()) {
+    if (!this.validateDateFields() || !this.validateEncounterTypesFields()) {
       this.toastService.ErrorToast('Please fix all invalid fields');
       return;
     }

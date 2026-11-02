@@ -164,6 +164,7 @@ export class ReportSelectionCriteriaComponent {
   private destroyRef = inject(DestroyRef);
   private customValidators = inject(CMValidators);
   private readonly dateSyntax = this.customValidators.dateSyntaxValidator();
+  private readonly monthSyntax = this.customValidators.monthYearSyntaxValidator();
 
   public parameters = input<ReporTrackReportParameter[]>([]);
   // Crystal user reports have no ReporTrack Parameters — their criteria are UserQuestions.
@@ -374,6 +375,25 @@ export class ReportSelectionCriteriaComponent {
     if (control.hasError('integer')) return 'Enter an integer';
     if (control.hasError('invalidNumber')) return 'Enter a number';
     return '';
+  }
+
+  /** Error text for a multi-date entry buffer rejected on Add, or '' when valid / untouched. */
+  public dateEntryError(controlKey: string): string {
+    const control = this.criteriaForm.get(controlKey);
+    if (!control?.touched) return '';
+    if (control.hasError('yearTooHigh')) return 'Must be before 2700';
+    if (control.hasError('dateSyntax')) return 'Invalid date';
+    return '';
+  }
+
+  /** Multi-date controls are only an entry buffer, so the date syntax check runs on Add (as rejectInvalidNumber). */
+  private rejectInvalidDate(control: AbstractControl): boolean {
+    if (typeof control.value !== 'string') return false;
+    const errors = this.dateSyntax(control);
+    if (!errors) return false;
+    control.setErrors(errors);
+    control.markAsTouched();
+    return true;
   }
 
   /**
@@ -887,6 +907,7 @@ export class ReportSelectionCriteriaComponent {
     const control = this.criteriaForm.get(fieldKey);
     const value = control?.value;
     if (!value) return;
+    if (this.rejectInvalidDate(control)) return;
     if (!this.multiTextEntries[fieldKey]) this.multiTextEntries[fieldKey] = [];
     const dateStr = typeof value === 'string' ? value : value.toISOString?.() || value.toString();
     if (this.multiTextEntries[fieldKey].includes(dateStr)) return;
@@ -968,6 +989,7 @@ export class ReportSelectionCriteriaComponent {
     const control = this.criteriaForm.get(prefix + fieldKey);
     const value = control?.value;
     if (!value) return;
+    if (this.rejectInvalidDate(control)) return;
     const existing = g.multiTextEntries[fieldKey] || [];
     const dateStr = typeof value === 'string' ? value : value.toISOString?.() || value.toString();
     if (existing.includes(dateStr)) return;
@@ -1255,6 +1277,8 @@ export class ReportSelectionCriteriaComponent {
     const end = read('end');
     if (!start) return 'Start month is required';
     if (!end) return 'End month is required';
+    // Year bounds 1800-2699 as the design-time indicator criterion (`indicator-criterion-modal.component.ts:123`).
+    if (this.monthSyntax(new FormControl(start)) || this.monthSyntax(new FormControl(end))) return 'Invalid date';
     const startValue = monthValue(start);
     const endValue = monthValue(end);
     if (startValue === null || endValue === null) return 'Invalid date';
@@ -1360,6 +1384,10 @@ export class ReportSelectionCriteriaComponent {
   /** Date syntax/bounds as standard-report-tab.component.ts:808-811; cm-formly-date shows it once the value commits (tab-out). */
   private attachDateValidators(fields: FormlyFieldConfig[]): void {
     this.dateSubFields(fields).forEach((f) => {
+      // Also declared on the config: formly's registerControl clears a control's validators and re-installs only the
+      // config ones, so an onInit-only add was lost on the live Generate dialog (Bug 1792114).
+      const validation = (f.validators?.validation ?? []) as ValidatorFn[];
+      if (!validation.includes(this.dateSyntax)) f.validators = { ...f.validators, validation: [...validation, this.dateSyntax] };
       const onInit = f.hooks?.onInit;
       f.hooks = {
         ...f.hooks,
@@ -1373,11 +1401,12 @@ export class ReportSelectionCriteriaComponent {
     });
   }
 
-  /** Non-Moment cm-formly-date fields, including range children. */
+  /**
+   * cm-formly-date fields, including range children. Moment is syntax-checked like Date (legacy
+   * `ParameterAsk.vb:348-372` gives both a DateField); only Date is mandatory (`:215`).
+   */
   private dateSubFields(fields: FormlyFieldConfig[]): FormlyFieldConfig[] {
-    return fields
-      .flatMap((f) => [f, ...(f.fieldGroup ?? [])])
-      .filter((f) => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment);
+    return fields.flatMap((f) => [f, ...(f.fieldGroup ?? [])]).filter((f) => f.type === 'cm-formly-date');
   }
 
   private hasInvalidDate(fields: FormlyFieldConfig[]): boolean {

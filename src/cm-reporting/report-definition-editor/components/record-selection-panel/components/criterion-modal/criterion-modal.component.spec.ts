@@ -589,6 +589,15 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
         expect(component.listValues()).toEqual(['', '10/02/2026']);
       });
 
+      it('rejects an impossible date that new Date would roll over (02/30/2021)', () => {
+        component.submitted.set(true);
+        component.onDate('value1', '02/30/2021');
+        expect(component.valueError('value1')).toBe('Invalid date');
+        expect(component.validationError()).toBe('Invalid date');
+        component.onDate('value1', '02/28/2021');
+        expect(component.valueError('value1')).toBe('');
+      });
+
       it('rejects a date before 1/1/1800 and from 2700 on, under the field', () => {
         component.submitted.set(true);
         component.onDate('value1', '10/14/1700');

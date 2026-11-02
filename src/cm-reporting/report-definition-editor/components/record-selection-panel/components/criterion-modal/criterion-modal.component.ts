@@ -11,7 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormControl, FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -24,6 +24,7 @@ import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -118,6 +119,7 @@ const MAX_DATE = new Date(2700, 0, 1);
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, CmCoreModule, SourceFieldPickerComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [CMValidators],
   templateUrl: './criterion-modal.component.html',
   styleUrl: './criterion-modal.component.scss',
 })
@@ -126,6 +128,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
   private toastService = inject(ToastNotificationService);
+  private readonly dateSyntax = inject(CMValidators).dateSyntaxValidator();
 
   readonly testIds = CriterionModalTestIds;
 
@@ -615,7 +618,9 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     if (!date) {
       return '';
     }
-    if (isNaN(date.getTime()) || date < MIN_DATE) {
+    // new Date rolls an impossible M/D/YYYY (02/30/2021) over to 03/02 — the syntax check rejects it, as the run-time prompt does.
+    const impossible = /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(text) && 'dateSyntax' in (this.dateSyntax(new FormControl(text)) ?? {});
+    if (isNaN(date.getTime()) || date < MIN_DATE || impossible) {
       return 'Invalid date';
     }
     if (date >= MAX_DATE) {

@@ -155,6 +155,9 @@
                 ></sympl-secondary-button>
               </div>
             </div>
+            @if (dateEntryError(field.key.toString()); as error) {
+              <span class="text-invalid">{{ error }}</span>
+            }
             @if (multiTextEntries[field.key.toString()]?.length > 0) {
               <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Dates for ' + field.props?.label">
                 @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
@@ -493,6 +496,9 @@
                     ></sympl-secondary-button>
                   </div>
                 </div>
+                @if (dateEntryError('group_' + gItem.reportOID + '_' + field.key.toString()); as error) {
+                  <span class="text-invalid">{{ error }}</span>
+                }
                 @if (gItem.multiTextEntries[field.key.toString()]?.length > 0) {
                   <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Dates for ' + field.props?.label">
                     @for (entry of gItem.multiTextEntries[field.key.toString()]; track entry; let i = $index) {

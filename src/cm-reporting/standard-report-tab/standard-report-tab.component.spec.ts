@@ -1452,6 +1452,24 @@ describe('StandardReportTabComponent', () => {
         const field = getFirstField(cfg);
         expect(field.fieldGroup[1].props?.label).toBe('Report Month');
       });
+
+      it('should reject a month outside 1-12 and years outside 1800-2699', () => {
+        const cfg = applyOne(makeField({ fieldType: 'MonthField', label: 'Month' }));
+        const field = getFirstField(cfg);
+        const control = component['fb'].control('');
+        field.fieldGroup[1].hooks?.onInit?.({ formControl: control } as FormlyFieldConfig);
+
+        control.setValue('13/2026');
+        expect(control.errors?.dateSyntax).toBeTrue();
+        control.setValue('00/2026');
+        expect(control.errors?.dateSyntax).toBeTrue();
+        control.setValue('01/1700');
+        expect(control.errors?.dateSyntax).toBeTrue();
+        control.setValue('01/2700');
+        expect(control.errors?.yearTooHigh).toBeTrue();
+        control.setValue('12/2026');
+        expect(control.errors).toBeNull();
+      });
     });
 
     describe('TimeField', () => {
@@ -3877,6 +3895,38 @@ describe('StandardReportTabComponent', () => {
         ctrl.setErrors({ required: true });
         expect((component as any).validateDateFields()).toBe(true);
       }
+    });
+  });
+
+  describe('FOCUS SUMMARY date check (compileFocusReport / scheduleFocusReport)', () => {
+    let focusOptions: { firstMissingMandatory: jasmine.Spy; buildPayload: jasmine.Spy };
+
+    beforeEach(() => {
+      component['focusInput'] = {} as any;
+      component['focusSet'] = {} as any;
+      component['rawStdReport'] = { Name: 'FOCUS SUMMARY', Fields: [], OID: 1 } as any;
+      focusOptions = component['focusOptionsService'] as any;
+      spyOn(focusOptions as any, 'firstMissingMandatory').and.returnValue(null);
+      spyOn(focusOptions as any, 'buildPayload').and.returnValue({ CrystalReportName: 'focus.rpt' });
+      toastServiceSpy.ErrorToast.calls.reset();
+    });
+
+    it('compile stops on an invalid From/To date', () => {
+      component.criteriaForm.get('output')?.setErrors({ dateSyntax: true });
+
+      (component as any).compileFocusReport();
+
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fix all invalid fields');
+      expect(focusOptions.buildPayload).not.toHaveBeenCalled();
+    });
+
+    it('schedule stops on an invalid From/To date', () => {
+      component.criteriaForm.get('output')?.setErrors({ yearTooHigh: true });
+
+      (component as any).scheduleFocusReport();
+
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fix all invalid fields');
+      expect(focusOptions.buildPayload).not.toHaveBeenCalled();
     });
   });
 
