@@ -10,7 +10,13 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { PREVIEW_COUNT_DEFAULT, PREVIEW_COUNT_MAX, PREVIEW_COUNT_MIN, previewCountError } from '../../services/compile-rules';
+import {
+  isPreviewCountValid,
+  PREVIEW_COUNT_DEFAULT,
+  PREVIEW_COUNT_MAX,
+  PREVIEW_COUNT_MIN,
+  previewCountError,
+} from '../../services/compile-rules';
 
 /** `data-testid` constants. */
 export const PreviewCountModalTestIds = {
@@ -24,8 +30,9 @@ export const PreviewCountModalTestIds = {
 
 /**
  * Compile ▾ → Preview — the entry-count prompt. The count persists as the definition's `PreviewSampleSize` (the same
- * member legacy's Layout settings edits, `PageLayout.vb:1342`), which the compile applies as `SELECT TOP n`
- * (`mmReporTrackCSQL.MAC:130`). Legacy's domain is 0 (no limit) or 2–1000; a preview needs a limit, so 2–1000 here.
+ * member legacy's Layout settings edits, `PageLayout.vb:1342`), which the compile applies as `SELECT TOP n`,
+ * skipping the `TOP` clause entirely when 0 (`mmReporTrackCSQL.MAC:130,1653`). Legacy's domain — 0 (no limit) or
+ * 2–1000, only 1 invalid (`PageLayout.vb:1532-1540`) — is carried forward unchanged here.
  */
 @Component({
   selector: 'cm-app-rde-preview-count-modal',
@@ -52,7 +59,7 @@ export class PreviewCountModalComponent implements OnInit, OnDestroy {
   constructor(public bsModalRef: BsModalRef) {}
 
   ngOnInit(): void {
-    this.count.set(this.current >= PREVIEW_COUNT_MIN ? this.current : PREVIEW_COUNT_DEFAULT);
+    this.count.set(isPreviewCountValid(this.current) ? this.current : PREVIEW_COUNT_DEFAULT);
   }
 
   ngOnDestroy(): void {

@@ -63,15 +63,19 @@ export const OTHER_DELIMITER_MAX_LENGTH = 3;
 export const resolveDelimiter = (key: FileDelimiterKey, other: string): string =>
   key === 'other' ? (other ?? '').replace(/\s+$/, '') : (FILE_DELIMITERS.find((d) => d.key === key)?.value ?? '\t');
 
-/** Preview entry count: legacy's sample size is 0 (no limit) or 2–1000 (`PageLayout.vb:328`, `:1532-1540`). */
-export const PREVIEW_COUNT_MIN = 2;
+/** Preview entry count: legacy's sample size is 0 (no limit) or 2–1000; 1 alone is invalid
+ *  (`PageLayout.vb:319`, `:328`, `:1532-1540` — "must be zero or a number greater than one"). */
+export const PREVIEW_COUNT_MIN = 0;
 export const PREVIEW_COUNT_MAX = 1000;
 export const PREVIEW_COUNT_DEFAULT = 10;
 
+export const isPreviewCountValid = (value: number): boolean =>
+  Number.isInteger(value) && value !== 1 && value >= PREVIEW_COUNT_MIN && value <= PREVIEW_COUNT_MAX;
+
 export const previewCountError = (value: number): string =>
-  Number.isInteger(value) && value >= PREVIEW_COUNT_MIN && value <= PREVIEW_COUNT_MAX
+  isPreviewCountValid(value)
     ? ''
-    : `Enter a whole number from ${PREVIEW_COUNT_MIN} to ${PREVIEW_COUNT_MAX}.`;
+    : `Enter 0 (no limit) or a whole number from 2 to ${PREVIEW_COUNT_MAX}.`;
 
 /** The name-length rule behind legacy's `btnView.Enabled` (`ReporTrack.vb:7512-7520`, `:8512-8517`). */
 export const autoViewNameTooLong = (name: string): boolean => {
