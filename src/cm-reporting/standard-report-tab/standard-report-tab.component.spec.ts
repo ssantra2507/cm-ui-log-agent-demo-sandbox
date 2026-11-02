@@ -12,6 +12,7 @@ import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleRepo
 import { CoreService } from 'src/cm-services/core/core.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormlyFieldConfig } from '@ngx-formly/core';
@@ -70,7 +71,7 @@ describe('StandardReportTabComponent', () => {
     ]);
     reportSpy.getStandardReportList.and.returnValue(ret(REPORT_LIST));
     reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] }));
-    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: { Code: '' } }));
 
     const authServiceSpy = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getSessionId']);
     authServiceSpy.getUser.and.returnValue({ OID: 1829, Code: 'TEST' } as any);
@@ -98,6 +99,8 @@ describe('StandardReportTabComponent', () => {
     scheduledReportServiceSpy.getServerUtcOffset.and.returnValue(ret(null));
     const dictionaryServiceSpy = jasmine.createSpyObj('DictionaryService', ['getDictionaryItems']);
     dictionaryServiceSpy.getDictionaryItems.and.returnValue(ret([]));
+    const formDefinitionServiceSpy = jasmine.createSpyObj('FormDefinitionService', ['getRdeUserFormData']);
+    formDefinitionServiceSpy.getRdeUserFormData.and.returnValue(ret(null));
     toastServiceSpy = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast']);
 
     await TestBed.configureTestingModule({
@@ -112,6 +115,7 @@ describe('StandardReportTabComponent', () => {
         { provide: CoreService, useValue: coreServiceSpy },
         { provide: ScheduledReportService, useValue: scheduledReportServiceSpy },
         { provide: DictionaryService, useValue: dictionaryServiceSpy },
+        { provide: FormDefinitionService, useValue: formDefinitionServiceSpy },
         { provide: ToastNotificationService, useValue: toastServiceSpy },
         CMValidators,
       ],
@@ -133,7 +137,7 @@ describe('StandardReportTabComponent', () => {
     reportSpy.getSubReportDefinitionRaw.calls.reset();
     reportSpy.getStandardReportList.and.returnValue(ret(REPORT_LIST));
     reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] }));
-    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: { Code: '' } }));
 
     fixture = TestBed.createComponent(StandardReportTabComponent);
     component = fixture.componentInstance;
@@ -405,7 +409,7 @@ describe('StandardReportTabComponent', () => {
     }));
 
     it('should set definitionLoaded to true even when field list is empty', fakeAsync(() => {
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: { Code: '' } }));
       component.onSubReportSelect('1');
       tick();
       expect(component.definitionLoaded()).toBeTrue();
@@ -561,7 +565,7 @@ describe('StandardReportTabComponent', () => {
     }));
 
     it('should produce empty selectionCriteriaFields for an empty field list', fakeAsync(() => {
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: { Code: '' } }));
       component.onSubReportSelect('1');
       tick();
       expect(component.selectionCriteriaFields()).toEqual([]);
@@ -2709,7 +2713,7 @@ describe('StandardReportTabComponent', () => {
     it('should return sub-report suffixed topic when sub-report selected', fakeAsync(() => {
       component.selectedReport.set('508');
       component.subReportList.set([{ key: '1', text: 'User Access' }]);
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: { Code: '' } }));
       component.onSubReportSelect('1');
       tick();
       expect(component.helpTopic()).toBe('User_Access_Sub-report');
@@ -2717,7 +2721,7 @@ describe('StandardReportTabComponent', () => {
 
     it('should strip special characters and replace spaces with underscores', () => {
       component['helpReportName'].set('A & B (Report)');
-      expect(component.helpTopic()).toBe('A&B(Report)');
+      expect(component.helpTopic()).toBe('A_and_B(Report)');
     });
 
     it('should prefer sub-report name over report name', () => {
@@ -3760,7 +3764,7 @@ describe('StandardReportTabComponent', () => {
   describe('formatHelpTopic edge cases (via helpTopic)', () => {
     it('should strip spaces around a special character', () => {
       component['helpReportName'].set('A & B');
-      expect(component.helpTopic()).toBe('A&B');
+      expect(component.helpTopic()).toBe('A_and_B');
     });
 
     it('should replace multiple spaces with a single underscore', () => {

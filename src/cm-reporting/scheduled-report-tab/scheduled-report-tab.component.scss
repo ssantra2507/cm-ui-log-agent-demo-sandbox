@@ -159,13 +159,13 @@
   position: relative;
 }
 
-.required-label::after {
-  content: ' *';
+.required-label::before {
+  content: '* ';
   color: var(--Alias-Text-critical, #c62828);
 }
 
-.requiredAfter::after {
-  content: '*';
+.requiredAfter::before {
+  content: '* ';
   color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
   margin-right: 0.25rem;

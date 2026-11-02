@@ -1233,8 +1233,8 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   private labelTemplate(label: string, mandatory: boolean, displayStar?: boolean): ExtendedFormlyFieldConfig {
-    const star = (mandatory || displayStar) ? ' <span class="text-danger">*</span>' : '';
-    return { template: `<label class="form-label mb-1">${label}${star}</label>` } as ExtendedFormlyFieldConfig;
+    const star = (mandatory || displayStar) ? '<span class="text-danger">*</span> ' : '';
+    return { template: `<label class="form-label mb-1">${star}${label}</label>` } as ExtendedFormlyFieldConfig;
   }
 
   private inputField(config: ExtendedFormlyFieldConfig): FormlyFieldConfig {

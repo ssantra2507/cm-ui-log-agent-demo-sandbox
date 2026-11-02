@@ -73,8 +73,8 @@ fieldset.mb-3 {
       color: var(--alloy-alias-color-status-critical-strong);
     }
 
-    .date-required formly-wrapper-form-field .form-label::after {
-      content: ' *';
+    .date-required formly-wrapper-form-field .form-label::before {
+      content: '* ';
       color: var(--alloy-alias-color-status-critical-strong);
     }
 
