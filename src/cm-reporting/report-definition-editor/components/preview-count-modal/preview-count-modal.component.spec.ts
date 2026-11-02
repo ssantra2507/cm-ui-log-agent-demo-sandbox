@@ -25,21 +25,22 @@ describe('PreviewCountModalComponent (Compile ▾ → Preview entry-count prompt
     component = create();
   });
 
-  it('defaults to 10 when there is no current sample size', () => {
-    expect(component.count()).toBe(10);
-  });
-
   it('seeds from the current sample size when it is already a valid preview count', () => {
     component = create(50);
     expect(component.count()).toBe(50);
   });
 
-  it('falls back to the default when current is below the minimum (0 = no limit)', () => {
+  it('seeds from 0 (no limit) rather than falling back to the default', () => {
     component = create(0);
+    expect(component.count()).toBe(0);
+  });
+
+  it('falls back to the default when current is 1, the only invalid preview count', () => {
+    component = create(1);
     expect(component.count()).toBe(10);
   });
 
-  it('rejects a value outside 2-1000 or a non-integer', () => {
+  it('rejects a value outside 0 or 2-1000, or a non-integer', () => {
     component.onCount(detail(1));
     expect(component.error()).toContain('2 to 1000');
     component.onCount(detail(1001));
@@ -55,6 +56,15 @@ describe('PreviewCountModalComponent (Compile ▾ → Preview entry-count prompt
     component.preview();
     expect(confirmed.length).toBe(0);
     expect(component.submitted()).toBeTrue();
+  });
+
+  it('preview emits 0 (no limit) as a valid count', () => {
+    component.onCount(detail(0));
+    expect(component.error()).toBe('');
+    const confirmed: number[] = [];
+    component.confirmed.subscribe((n) => confirmed.push(n));
+    component.preview();
+    expect(confirmed).toEqual([0]);
   });
 
   it('preview emits the count and hides the modal when valid', () => {

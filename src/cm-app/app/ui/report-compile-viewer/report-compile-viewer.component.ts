@@ -142,6 +142,10 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private startCompilation(compileData: any): void {
     this.statusMessage = 'Starting report compilation...';
+    // ReporTrack Print Date/Time uses the user's clock like legacy, not the worker's.
+    if (!this.isStandardReport) {
+      compileData = { ...compileData, ClientUtcOffsetMinutes: -new Date().getTimezoneOffset() };
+    }
 
     const compile$: Observable<string | null> = this.isStandardReport
       ? this.standardReportService.apiStandardReportCompilePost(compileData).pipe(

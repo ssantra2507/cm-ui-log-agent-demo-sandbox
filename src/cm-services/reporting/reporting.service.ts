@@ -154,6 +154,8 @@ export interface DocumentGenerateRequest {
   FunctionCode?: string;
   SelectedPatients?: ReportChosenPatient[];
   UseRecordSelection?: boolean;
+  /** Browser UTC offset in minutes — Print Date/Time uses the user's clock like legacy. */
+  ClientUtcOffsetMinutes?: number;
 }
 
 /** D7 result. `Message` non-empty means nothing started. */

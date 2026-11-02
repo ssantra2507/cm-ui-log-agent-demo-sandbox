@@ -352,7 +352,10 @@ describe('ReportCompileViewerComponent', () => {
       createComponent();
       component['startCompilation'](compileData);
 
-      expect(reporTrackServiceMock.apiReporTrackCompilereportPost).toHaveBeenCalledWith(compileData);
+      expect(reporTrackServiceMock.apiReporTrackCompilereportPost).toHaveBeenCalledWith({
+        ...compileData,
+        ClientUtcOffsetMinutes: -new Date().getTimezoneOffset(),
+      });
     });
 
     it('should store jobID and call connectSignalR on successful compile', () => {
@@ -1186,7 +1189,10 @@ describe('ReportCompileViewerComponent', () => {
     it('should call reportingService.startDefinitionCompile with the request', () => {
       component['startCompilation']({ Name: 'MyDef' });
 
-      expect(reportingServiceMock.startDefinitionCompile).toHaveBeenCalledWith({ Name: 'MyDef' });
+      expect(reportingServiceMock.startDefinitionCompile).toHaveBeenCalledWith({
+        Name: 'MyDef',
+        ClientUtcOffsetMinutes: -new Date().getTimezoneOffset(),
+      });
     });
 
     it('should connect SignalR with the returned JobId', () => {
@@ -1264,6 +1270,7 @@ describe('ReportCompileViewerComponent', () => {
       expect(reportingServiceMock.startDefinitionCompile.calls.argsFor(1)[0]).toEqual({
         Name: 'MyDef',
         CartesianConfirmed: false,
+        ClientUtcOffsetMinutes: -new Date().getTimezoneOffset(),
       });
       expect(connectSpy).toHaveBeenCalledWith('job-after-no');
     });
@@ -1285,6 +1292,7 @@ describe('ReportCompileViewerComponent', () => {
       expect(reportingServiceMock.startDefinitionCompile.calls.argsFor(1)[0]).toEqual({
         Name: 'MyDef',
         CartesianConfirmed: true,
+        ClientUtcOffsetMinutes: -new Date().getTimezoneOffset(),
       });
       expect(connectSpy).toHaveBeenCalledWith('job-after-yes');
     });
@@ -1305,6 +1313,7 @@ describe('ReportCompileViewerComponent', () => {
       expect(reportingServiceMock.startDefinitionCompile.calls.argsFor(1)[0]).toEqual({
         Name: 'MyDef',
         CartesianConfirmed: false,
+        ClientUtcOffsetMinutes: -new Date().getTimezoneOffset(),
       });
     });
   });

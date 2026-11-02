@@ -462,6 +462,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                   selectionCriteria: this.selectionCriteria,
                   ...(userReportName && { UserReportName: userReportName }),
                   ...(isGroupItem && { IsGroupItem: true }),
+                  ClientUtcOffsetMinutes: -new Date().getTimezoneOffset(),
                 })
                 .pipe(
                   catchError(() => {
@@ -556,7 +557,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.friendlyName = data.request.Document?.Report?.FriendlyName || null;
     this.statusMessage = 'Report generation started...';
     this.reportingService
-      .startDocumentDefinitionGenerate(data.request)
+      .startDocumentDefinitionGenerate({ ...data.request, ClientUtcOffsetMinutes: -new Date().getTimezoneOffset() })
       .pipe(
         takeUntil(this.destroy$),
         catchError(() => {
