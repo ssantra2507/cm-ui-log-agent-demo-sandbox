@@ -29,7 +29,6 @@ export const WRD_DIALOG_TITLE = 'Midas';
  * `SmarTrackReporting_IndicatorRuleDefn`), resolved by `HelpService.getTopicMapID`.
  */
 export const WRD_HELP_KEY = 'SmarTrackWorklists_WorklistRuleDefn';
-
 /** `SmarTrackRuleType` values this editor builds (the `New Rule` menu, WorklistRuleDefn.vb L4083-4093). */
 export type EditableRuleType = Extract<SmarTrackRuleType, 'Worklist' | 'Focus' | 'PatientTrackingList'>;
 
@@ -212,8 +211,12 @@ export const WRD_MESSAGES = {
   recipientNoEmail: (name: string): string => `${name} does not have an e-mail address defined.`,
   /** L3812. */
   ahrqPso: `Check "Appear More Than Once" when the Virtual Worklist Target is "${AHRQ_PSO_ACUTE_CARE}".`,
-  /** PO-7 / D-37: the Process Rule popup after a Monitor = Indicator save is out of scope. */
-  indicatorNotProcessedNightly: 'To process this rule, use Rule & Indicator Processing.',
+  /** Process Rule pop-up note (`ProcessMonitorIndicatorRule.designer.vb` `lblNote`, legacy wording, 14.4a Q4). */
+  processRuleNote:
+    'Rules that monitor indicators are not processed nightly. To process this rule later, use Worklist/Rule processing.',
+  /** Not legacy (14.4a Q10): IRIS deletes the rule's entries for every month, not only the processed range. */
+  processRuleRemoveConfirm:
+    'All existing worklist entries for this rule will be removed (for every month, not only the months being processed). Pending entries are kept.\n\nContinue?',
   /** Not legacy: the server asked to confirm a delete without saying what to confirm. */
   deleteConfirm: 'Are you sure you want to delete this rule?',
   /** Not legacy (target D-7): a monitor change on a rule with a module or conditions resets them. */

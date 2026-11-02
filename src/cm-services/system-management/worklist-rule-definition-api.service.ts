@@ -65,6 +65,19 @@ export class WorklistRuleDefinitionApiService {
     return this.api.worklistRuleDefinitionDelete(oid, !!confirmed);
   }
 
+  /**
+   * The Process Rule pop-up (legacy `ProcessMonitorIndicatorRule.FormDataSave`): `SmarTrackProcProcessRules(obj,
+   * "STPW", SessionID)` for one saved indicator-monitoring rule. Months are `MM/YYYY` (IRIS month buckets).
+   */
+  processRule(ruleOid: number, startMonth: string, endMonth: string, removeExistingEntries: boolean): Observable<boolean> {
+    return this.api.worklistRuleDefinitionProcess({
+      RuleOID: ruleOid,
+      StartMonth: startMonth,
+      EndMonth: endMonth,
+      RemoveExistingEntries: !!removeExistingEntries,
+    });
+  }
+
   /** `SmarTrackDefnCopy(RuleOID, SessionID)`. */
   copyRule(oid: number): Observable<SmarTrackRules> {
     return this.api.worklistRuleDefinitionCopy(oid);

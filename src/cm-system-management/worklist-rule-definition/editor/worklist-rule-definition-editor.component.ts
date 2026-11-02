@@ -85,6 +85,7 @@ import {
 import { WorklistRuleDefinitionApiService } from 'src/cm-services/system-management/worklist-rule-definition-api.service';
 import { WorklistRuleAssigneeTabComponent, newRecipientRow } from '../assignee-tab/worklist-rule-assignee-tab.component';
 import { WorklistRuleDetailsModalComponent } from '../details-modal/worklist-rule-details-modal.component';
+import { WorklistRuleProcessModalComponent } from '../process-rule-modal/worklist-rule-process-modal.component';
 import { WorklistRuleGeneralTabComponent } from '../general-tab/worklist-rule-general-tab.component';
 import { takeWorklistRuleCopy, takeWorklistRulePreLoad } from '../landing/worklist-rule-definition-listing';
 import {
@@ -1965,11 +1966,27 @@ export class WorklistRuleDefinitionEditorComponent
     this.updateMyFooter({ description: this.pageTitle() });
 
     if (monitorsIndicator) {
-      // PO-7 / D-37: the Process Rule popup is out of scope — say where indicator rules are processed.
-      await this.message(WRD_MESSAGES.indicatorNotProcessedNightly, MessageIcon.info);
+      // 14.4a: the Process Rule pop-up (legacy L3841-3855), awaited so Save & close navigates only after it.
+      await this.openProcessRule(`${payload.Name ?? ''}`, this.ruleType() === 'Worklist' && !wasNew);
     }
     // CF-004: the 4th argument must be null for the success toast. Access is logged by the session (above).
     this.afterSuccessfulSave(true, !saveAndClose, false, null);
+  }
+
+  /**
+   * Opens the Process Rule pop-up for the rule just saved and resolves when it closes, processed or not. Legacy
+   * hides "Remove Existing Worklist Entries" for non-Worklist rules and on a rule's first save (`showRemove`).
+   */
+  private openProcessRule(ruleName: string, showRemove: boolean): Promise<void> {
+    const options = Utilities.getModalOptions<WorklistRuleProcessModalComponent>(
+      { ruleOid: this.oid, ruleName, showRemove },
+      'modal-dialog-centered worklist-rule-process-dialog'
+    );
+    options.ignoreBackdropClick = true;
+    // Esc goes through the pop-up's own close(), which ignores it while a Process call is running.
+    options.keyboard = false;
+    const modalRef = this.modalService.show(WorklistRuleProcessModalComponent, options);
+    return firstValueFrom(modalRef.onHidden.pipe(take(1)), { defaultValue: undefined }).then(() => undefined);
   }
 
   /**

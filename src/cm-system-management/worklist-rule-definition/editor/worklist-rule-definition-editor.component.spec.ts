@@ -33,6 +33,7 @@ import { SmarTrackDefinitionAccessLogService } from 'src/cm-services/smartrack/s
 import { WorklistRuleDefinitionApiService } from 'src/cm-services/system-management/worklist-rule-definition-api.service';
 import { newRecipientRow } from '../assignee-tab/worklist-rule-assignee-tab.component';
 import { WorklistRuleDetailsModalComponent } from '../details-modal/worklist-rule-details-modal.component';
+import { WorklistRuleProcessModalComponent } from '../process-rule-modal/worklist-rule-process-modal.component';
 import { stashWorklistRuleCopy, stashWorklistRulePreLoad } from '../landing/worklist-rule-definition-listing';
 import { WRD_MESSAGES } from '../models/worklist-rule-definition.constants';
 import { WorklistRuleDefinitionEditorComponent } from './worklist-rule-definition-editor.component';
@@ -873,14 +874,24 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(api.save).not.toHaveBeenCalled();
     });
 
-    it('PO-7: a Monitor = Indicator save points to Rule & Indicator Processing', async () => {
+    it('14.4a: a Monitor = Indicator save opens the Process Rule pop-up (no Remove on a first save)', async () => {
       validWorklist();
       g('Monitor').setValue('Indicator');
       g('Module').setValue({ OID: 3, Name: 'Falls rate' });
       c().syncSignals();
       await c().runSave(true);
-      // messageHtml escapes the ampersand, so match the text before it.
-      expect(shown.some((m) => m.message.includes('To process this rule, use Rule'))).toBeTrue();
+      const show = TestBed.inject(BsModalService).show as jasmine.Spy;
+      const call = show.calls.all().find((x) => x.args[0] === WorklistRuleProcessModalComponent);
+      expect(call).toBeDefined();
+      expect(call?.args[1]?.initialState).toEqual(jasmine.objectContaining({ showRemove: false }));
+      expect(shown.some((m) => m.message.includes('To process this rule, use Rule'))).toBeFalse();
+    });
+
+    it('14.4a: a save that does not monitor an indicator opens no Process Rule pop-up', async () => {
+      validWorklist();
+      await c().runSave(true);
+      const show = TestBed.inject(BsModalService).show as jasmine.Spy;
+      expect(show.calls.all().some((x) => x.args[0] === WorklistRuleProcessModalComponent)).toBeFalse();
     });
   });
 
