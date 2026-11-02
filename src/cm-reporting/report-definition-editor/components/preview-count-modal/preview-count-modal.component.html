@@ -14,7 +14,7 @@
       [attr.data-testid]="testIds.count"
       (symplvalue)="onCount($event)"
     ></sympl-number-field>
-    <p class="field-hint pt-1 m-0">Saved with the definition as its preview sample size.</p>
+    <p class="field-hint pt-1 m-0">Zero = No Limit. Saved with the definition as its preview sample size.</p>
     @if (submitted() && error()) {
       <p class="text-invalid pt-2 m-0" [attr.data-testid]="testIds.error">{{ error() }}</p>
     }
