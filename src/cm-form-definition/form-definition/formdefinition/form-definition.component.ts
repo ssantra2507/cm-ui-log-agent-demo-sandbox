@@ -2679,7 +2679,29 @@ export class FormDefinitionComponent
   protected getDefaultFormDefinition(): FormGroup {
     return this.fb.group({
       name: new FormControl('', {
-        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.required],
+        /**
+         * **No `noInvalidFormNameCharacters()` here, deliberately.** The rule lives on the two surfaces
+         * where a name is typed — `study-details-modal` and `duplicate-focus-study-modal` — which refuse
+         * `\ / : * ? < > | "` before they ever patch back.
+         *
+         * As a form-level backstop it only ever fired on names that were *already stored*: stored names
+         * are not migrated, and `loadData` patches the server's `Name` straight into this control. A
+         * legacy definition whose name holds one of those characters then made `theForm` invalid on load,
+         * and `saveForm`'s `theForm.valid` gate turned every Save and Save & close into a silent no-op —
+         * the name is no longer an inline field on this page, so its invalid branch has nothing to focus
+         * and shows no message. The definition became un-editable with no stated reason.
+         *
+         * It caught nothing in exchange: every path that writes `name` directly is an internal
+         * restore or revert (pill restore from session storage, the revert to `formNameRef` when a save
+         * is declined, the `@` activation re-marking) and can only put back a name that was already
+         * stored. User entry goes through the modals.
+         *
+         * Opening the details modal on a legacy definition still surfaces the bad name and requires a
+         * rename before Apply, and Export refuses it outright
+         * (`EXPORT_BLOCKED_NAME_CHARACTERS` in `focus-study-definition-list.component.ts`) — so the
+         * characters are still driven out, at points the user can see and act on.
+         */
+        validators: [Validators.required],
       }),
       focusDefnType: new FormControl('', {
         validators: [Validators.required],
