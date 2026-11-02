@@ -51,7 +51,10 @@
     background-color: var(--alloy-comp-color-table-background-subtle);
     border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
     font-weight: 600;
-    font-size: 0.875rem;
+    /* Size token only, never the type mixin: the mixin would also set line-height and a 700 weight,
+       and the fixed line-height above is what keeps the row height independent of this value. */
+    font-size: var(--alloy-alias-type-supportlabelsm-size, 0.75rem);
+    line-height: 1rem;
     padding: 0.5rem 0.75rem;
     text-align: left;
   }
@@ -76,6 +79,13 @@
   }
 }
 
+/* The global `tbody.p-element.p-datatable-tbody > tr` rule puts a full border on every PrimeNG row,
+   which the `td`-scoped reset above does not reach — so each boundary painted twice: the row's
+   full-width border plus .fse-cell-inner's indent-aligned one. Only the latter is wanted. */
+::ng-deep .p-datatable-tbody > tr.fse-data-row {
+  border: none !important;
+}
+
 /* Collapsed descendants are hidden in CSS rather than filtered out of the DOM, so the print
    stylesheet below can genuinely restore them (D-16 drops the Print button, making Ctrl+P the print
    path — a TS-side filter would leave collapsed subtrees permanently unprintable). */
@@ -86,10 +96,18 @@
 .fse-cell-inner {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
   min-height: 2rem;
   padding: 0.25rem 0.75rem;
   border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+}
+
+/* Carries the indent instead of .fse-cell-inner, so the separator above always starts at the
+   same fixed x (design 436:5090) regardless of IndentLevel. */
+.fse-row-content {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
 /* The ReporTrack Object Name column needs base left padding to align content properly.
