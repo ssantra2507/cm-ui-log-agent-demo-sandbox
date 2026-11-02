@@ -1892,19 +1892,70 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(postedLog().FocusName).toBe('COPY OF RISK ONE');
     });
 
-    it('files the audit under FD when a write reaches a row that resolves to no code', () => {
-      // The menu hides these items for such a row; this is the defensive `?? FD` in each write path.
+    it('files the audit under the listing createCode (RDED) when a write reaches a row that resolves to no code', () => {
+      // The menu hides these items for such a row; this is the defensive `?? config().createCode` fallback (engg-task 11.12; was a hard-coded FD).
       useRde();
       init();
       component.onRowMenu({ id: 'toggle-active', row: prRow() });
-      expect(postedLog().FunctionCode).toBe(MidasFunctions.FD);
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.RDED);
 
       component.onRowMenu({ id: 'toggle-active', row: prRow({ Name: 'PR ONE@' }) });
-      expect(postedLog().FunctionCode).toBe(MidasFunctions.FD);
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.RDED);
 
       component.onRowMenu({ id: 'duplicate', row: prRow() });
       (lastModalRef.content['confirmed'] as Subject<unknown>).next({ name: 'COPY OF PR ONE' });
-      expect(postedLog().FunctionCode).toBe(MidasFunctions.FD);
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.RDED);
+    });
+  });
+
+  // ── Medical Records Definition support (engg-task 11.12) ──────────────────────────────────────
+
+  describe('Medical Records Definition (MRS) config', () => {
+    const mrsConfig: DefinitionListConfig = {
+      ...FD_LIST_CONFIG,
+      createCode: MidasFunctions.MRS,
+      showType: false,
+    };
+
+    it('hides the Type column when config.showType is false', () => {
+      const testFixture = TestBed.createComponent(FocusStudyDefinitionListComponent);
+      testFixture.componentRef.setInput('config', mrsConfig);
+      testFixture.detectChanges();
+      const cols = testFixture.componentInstance.columns;
+      expect(cols.map((c) => c.field)).toEqual(['Name', 'LastUpdate', 'Status']);
+      expect(cols.find((c) => c.field === 'Type')).toBeUndefined();
+    });
+
+    it('widens Name to 63% when Type is hidden, keeping other columns at 14.5%', () => {
+      const testFixture = TestBed.createComponent(FocusStudyDefinitionListComponent);
+      testFixture.componentRef.setInput('config', mrsConfig);
+      testFixture.detectChanges();
+      const widths = testFixture.componentInstance.columns.map((c) => c.width);
+      expect(widths).toEqual(['63%', '14.5%', '14.5%']);
+      expect(testFixture.componentInstance.columns[0].field).toBe('Name');
+    });
+
+    it('auditCodeForRow falls back to the config createCode when rowCode returns undefined', () => {
+      const configWithUndefinedRowCode = {
+        ...mrsConfig,
+        rowCode: () => undefined,
+      };
+      const testFixture = TestBed.createComponent(FocusStudyDefinitionListComponent);
+      testFixture.componentRef.setInput('config', configWithUndefinedRowCode);
+      testFixture.detectChanges();
+      const postedLog = (): AccessLog => accesslogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+      testFixture.componentInstance.onRowMenu({ id: 'toggle-active', row: activeRow() });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.MRS);
+    });
+
+    it('audits a duplicate under the MRS code the rowCode hook resolves', () => {
+      const testFixture = TestBed.createComponent(FocusStudyDefinitionListComponent);
+      testFixture.componentRef.setInput('config', { ...mrsConfig, rowCode: () => MidasFunctions.MRS });
+      testFixture.detectChanges();
+      const postedLog = (): AccessLog => accesslogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+      testFixture.componentInstance.onRowMenu({ id: 'duplicate', row: activeRow() });
+      (lastModalRef.content['confirmed'] as Subject<unknown>).next({ name: 'COPY OF ALPHA' });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.MRS);
     });
   });
 });

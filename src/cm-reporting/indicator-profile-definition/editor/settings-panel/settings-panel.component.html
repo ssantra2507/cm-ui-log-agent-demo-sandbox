@@ -1,0 +1,47 @@
+<div class="ipd-panel">
+  <div class="ipd-panel__header d-flex align-items-center">
+    <sympl-icon name="si-settings" size="sm" class="me-2"></sympl-icon>
+    <h3 class="ipd-panel__title mb-0">Settings</h3>
+    <sympl-icon class="ms-auto cursor-pointer" name="si-x" size="sm" role="button" aria-label="Close settings" (click)="onClose()">
+    </sympl-icon>
+  </div>
+
+  <div class="ipd-panel__content" [formGroup]="form">
+    <cm-restrictions-grid
+      [rows]="restrictions"
+      [isInquiry]="isInquiry"
+      (addRow)="addRestriction.emit()"
+      (removeRow)="removeRestriction.emit($event)"
+    ></cm-restrictions-grid>
+
+    <sympl-separator type="horizontal" class="my-3"></sympl-separator>
+
+    <label for="ipdComments" class="col-form-label-span pb-1">Comments</label>
+    <p class="ipd-comments-hint">Included below the indicator table when this profile is rendered or printed.</p>
+    <cm-comment
+      id="ipdComments"
+      formControlName="Comments"
+      [showCounter]="true"
+      [maxCharacters]="commentsMaxLength"
+      [placeHolder]="'Add comments or notes about this profile'"
+      [commentRows]="5"
+      [secure]="secureComments"
+      [override]="secureOverride"
+      [viewonly]="isInquiry"
+      [inquire]="isInquiry"
+      commentsCSS="text-break"
+    ></cm-comment>
+
+    <div class="pt-3 ipd-confidentiality">
+      <sympl-check-box
+        formControlName="ShowConfidentialityStatement"
+        label="Confidentiality Statement"
+      ></sympl-check-box>
+    </div>
+  </div>
+
+  <div class="ipd-panel__footer d-flex justify-content-end">
+    <sympl-primary-button size="sm" type="button" text="Apply" [disabled]="isInquiry" (click)="onApply()">
+    </sympl-primary-button>
+  </div>
+</div>

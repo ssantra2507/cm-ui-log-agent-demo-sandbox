@@ -61,6 +61,12 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
    *  server-searched dictionary control that need the same precedence. */
   @Input() public preferDisplayValue = false;
 
+  /** when false, the deep-search modal drops the Actions column holding the indicator-details button.
+   *  That column is keyed off the SmarTrackRules dictionary, which also backs non-indicator rules
+   *  (SmarTrack worklist / patient-tracking rules) where the overlay has nothing to show. Defaults to
+   *  `true` so existing lookups are unchanged. */
+  @Input() public showIndicatorDetails = true;
+
   @Input() fetch; /** Fetch all data rather then search column code/description */
   @Input() IndexExactMatch;
   /** Extra, locally-sourced terms merged into the server typeahead results, filtered by the typed term and
@@ -83,6 +89,9 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   @Input() public trailingTerms: DictTerm[] = [];
 
 
+  /** Placeholder text for the typeahead input, e.g. "Search employee...". Empty by default so a
+   *  consumer that doesn't set one keeps today's blank-input look. */
+  @Input() public placeholder = '';
   /**
    * requestDisplayFields sets DictLookupParameters.DisplayFields on the lookup request itself
    * (distinct from displayFields above, which only composes the display label). getDictionary
@@ -407,32 +416,48 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
         this.searching = true;
         this.setValueAfterSearch = false;
         let latestSearch = this.valueName;
-        this.getDictionaryAsObservable(this.valueName).subscribe(
+        // AB#1777995 (reopened). Gated on the resolved `UserFunctions` dictionary, not the
+        // `'Favorites'` key specifically — any other consumer of this control searching the same
+        // dictionary hits the identical legacy-caption mismatch and needs the same fallback (see
+        // `DictLookupComponent.loadDictionaryData`'s own copy of this check for the modal path).
+        const isUserFunctionsSearch = this.dictionaryList[this.dictionary] === DictionaryEnum.Favorites;
+        const searchTerm = this.dictionary === 'Favorites' ? this.resolveFavoritesSearchTerm(this.valueName) : this.valueName;
+        this.getDictionaryAsObservable(searchTerm).subscribe(
           (result: DictTerm[]) => {
             this.searching = false;
             if (result) {
-              /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
-              if (this.dictionary === 'Favorites') {
-                result = this.dictionaryService.updateFavoriteList(result, 'Code', 'Name');
-              }
-              /**End */
-              if (this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
-                result = result.map((item) => ({
-                  ...item,
-                  OriginalName: item.Name,
-                  Name: item.Name?.replace(/\s+(Entry|Inquiry)$/i, '')?.trim(),
-                }));
-              }
-              if (this.setValueAfterSearch) {
-                if (result.length === 1) {
-                  this.onSelect({ item: result[0] });
-                  throw new Error();
-                } else {
-                  this.openDictionarySearch(null, null, latestSearch);
+              /**
+               * AB#1774799. The "Favorites" search runs server-side against Cache's own, often
+               * pre-rename FunctionList caption — a search for a function's *new* label (e.g.
+               * 'Record Delete') can come back empty even though the function is favoritable,
+               * because the server only ever matched the old caption. Re-searches once with the
+               * known legacy term and merges, deduped by `Code`, before the rename below relabels
+               * everything for display. See `DictionaryService.getFavoritesSearchFallbackTerm`.
+               */
+              if (isUserFunctionsSearch) {
+                const fallbackTerm = this.dictionaryService.getFavoritesSearchFallbackTerm(latestSearch);
+                if (fallbackTerm) {
+                  this.getDictionaryAsObservable(fallbackTerm).subscribe(
+                    (fallbackResult: DictTerm[]) => {
+                      const merged = [...result];
+                      (fallbackResult ?? []).forEach((item) => {
+                        if (!merged.some((existing) => existing.Code === item.Code)) {
+                          merged.push(item);
+                        }
+                      });
+                      this.emitFavoritesResult(merged, latestSearch, observer);
+                    },
+                    () => {
+                      // The fallback re-search is a bonus, not the primary result — if it fails,
+                      // fall back to what the primary search already found instead of hanging.
+                      this.searching = false;
+                      this.emitFavoritesResult(result, latestSearch, observer);
+                    }
+                  );
+                  return;
                 }
-              } else {
-                observer.next(result);
               }
+              this.emitFavoritesResult(result, latestSearch, observer);
             } else {
               observer.next([]);
             }
@@ -444,6 +469,39 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
         );
       }
     });
+  }
+
+  /**
+   * The rest of the "Favorites" dictionary search's result handling — the `CareManagementDocFunctions`
+   * rename, the single-result auto-select, and the final emit — shared between the plain-result path
+   * and the AB#1774799 fallback-merged path above, so neither duplicates it.
+   */
+  private emitFavoritesResult(
+    result: DictTerm[],
+    latestSearch: string,
+    observer: { next: (value: DictTerm[]) => void }
+  ): void {
+    let finalResult = result;
+    if (this.dictionary === 'Favorites') {
+      finalResult = this.dictionaryService.updateFavoriteList(finalResult, 'Code', 'Name');
+    }
+    if (this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
+      finalResult = finalResult.map((item) => ({
+        ...item,
+        OriginalName: item.Name,
+        Name: item.Name?.replace(/\s+(Entry|Inquiry)$/i, '')?.trim(),
+      }));
+    }
+    if (this.setValueAfterSearch) {
+      if (finalResult.length === 1) {
+        this.onSelect({ item: finalResult[0] });
+        throw new Error();
+      } else {
+        this.openDictionarySearch(null, null, latestSearch);
+      }
+    } else {
+      observer.next(finalResult);
+    }
   }
 
   public abstract onSelect(event: { item: DictTerm }, control?: AbstractControl): void;
@@ -511,7 +569,10 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     let array = Dictionaries.parseDictionary(dictionaryResponse, undefined, this.preferDisplayValue);
 
     if (this.oidIgnoreList?.length > 0) {
-      array = array.filter((oid) => this.oidIgnoreList.indexOf(oid.OID) < 0);
+      // Compare numerically - some dictionaries (e.g. MsgBoardRecipients) return OID as a string,
+      // and strict indexOf would silently never match against a numeric oidIgnoreList.
+      const ignoreList = this.oidIgnoreList.map(Number);
+      array = array.filter((oid) => ignoreList.indexOf(Number(oid.OID)) < 0);
     }
 
     return array;
@@ -662,5 +723,32 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
       return !serverNames.has(name);
     });
     return [...(results ?? []), ...additions];
+  }
+
+  /**
+   * Favorites search is a server-side starts-with match against Cache's stored captions. Rule & Indicator
+   * Processing (task 14.5) merges the legacy STP ("Indicator Processing") and STPW ("Worklist/Rule
+   * Processing") favorites into one page — `DictionaryService.updateFavoriteList()` already relabels
+   * either stored row to "Rule & Indicator Processing" once a search returns one — but "Rule & Indicator
+   * Processing" itself was never a stored caption, so typing it found nothing (user feedback; typing
+   * either legacy caption already worked). This substitutes the term sent to the server with the STP
+   * caption once the typed text has unambiguously committed to this item, so the existing STP row (and
+   * `updateFavoriteList()`'s relabel/recode of it) comes back exactly as a literal "Indicator Processing"
+   * search already does today.
+   *
+   * The length-6 ("rule &") guard is load-bearing, not cosmetic: `care-management-functions.ts` also has a
+   * "Rule Function Definition" Favorite, which shares the first five characters ("Rule ") with "Rule &
+   * Indicator Processing" — rewriting on a shorter, still-ambiguous prefix (e.g. a bare "r" or "rule")
+   * would silently hijack every other Favorite starting with "R", including that one. Once 6 characters
+   * are typed, `startsWith` below only continues to match if the 6th was "&", which is already enough to
+   * distinguish the two.
+   */
+  private resolveFavoritesSearchTerm(term: string): string {
+    const RULE_INDICATOR_PROCESSING_SEARCH = 'rule & indicator processing';
+    const RULE_INDICATOR_PROCESSING_ALIAS = 'Indicator Processing';
+    const normalized = (term ?? '').trim().toLowerCase();
+    const isRuleIndicatorProcessingSearch =
+      normalized.length >= 'rule &'.length && RULE_INDICATOR_PROCESSING_SEARCH.startsWith(normalized);
+    return isRuleIndicatorProcessingSearch ? RULE_INDICATOR_PROCESSING_ALIAS : term;
   }
 }

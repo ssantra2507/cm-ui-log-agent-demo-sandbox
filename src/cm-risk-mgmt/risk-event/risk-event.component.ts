@@ -1612,7 +1612,7 @@ export class RiskEventComponent
     this.updateMyFooter({
       componentKey: this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID,
     });
-    this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.riskEventForm, this.riskEvent, this.accessLog, event.closeDirtyForm);
       }

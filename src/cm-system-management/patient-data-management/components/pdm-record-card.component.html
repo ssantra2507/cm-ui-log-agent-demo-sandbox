@@ -1,0 +1,52 @@
+<!--
+  A read-only record card: title + optional badge, optional lead line, then the server-authored
+  Prompt/Value body. Every value goes through cellText/cellTooltip so the '<Blocked>' privacy sentinel
+  can never render as literal text, and a long value truncates with its full text as a tooltip (CF-022).
+
+  Content is projected for the card's actions (links, "Change encounter") via <ng-content>, so the card
+  owns chrome and privacy while the caller owns behaviour.
+-->
+<div class="pdm-record-card" [class.pdm-record-card--critical]="accent === 'critical'" [class.pdm-record-card--success]="accent === 'success'">
+  <div class="pdm-record-card-header">
+    <span class="pdm-record-card-title">{{ cardTitle }}</span>
+    @if (badgeText) {
+    <span
+      class="pdm-record-card-badge"
+      [class.pdm-record-card-badge--critical]="accent === 'critical'"
+      [class.pdm-record-card-badge--success]="accent === 'success'"
+      >{{ badgeText }}</span
+    >
+    }
+  </div>
+
+  <div class="pdm-record-card-body">
+    @if (leadText) {
+    <div class="pdm-record-card-lead">{{ leadText }}</div>
+    }
+
+    @if (items?.length) {
+    <dl class="pdm-record-card-items">
+      @for (item of items; track trackItem($index, item)) {
+      <div class="pdm-record-card-item">
+        <dt class="pdm-record-card-key">{{ item.Prompt }}</dt>
+        <dd
+          class="pdm-record-card-value text-ellipsis"
+          [class.private]="isBlocked(item.Value)"
+          [tooltip]="cellTooltip(item.Value)"
+          container="body"
+        >
+          {{ cellText(item.Value) }}
+        </dd>
+      </div>
+      }
+    </dl>
+    }
+
+    @if (items?.length) {
+    <hr class="pdm-record-card-divider" />
+    }
+    <div class="pdm-record-card-actions">
+      <ng-content></ng-content>
+    </div>
+  </div>
+</div>

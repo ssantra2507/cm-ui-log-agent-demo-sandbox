@@ -1,0 +1,194 @@
+<!--
+  Screen C — one dictionary term. Legacy state 3 of DictMaintenance.vb: the fixed Description/Code
+  pair, then the server-built dynamic panel, then the Deactivate/Cancel/Save footer.
+
+  A full page rather than the prototype's 420px drawer: the panel can hold grids and word-processing
+  editors, which a drawer cannot (recorded as a divergence on the task).
+-->
+<div class="term-edit-page position-relative">
+  <div class="d-flex flex-column pt-4 pb-1 scrollbar term-edit-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 padding-content">
+      <!--
+        The shared page chrome, the same component Screens A and B use, not a local copy of the
+        markup. `.main-title-container { display: flex; justify-content: space-between }` and the
+        `.mirror-sympl-tools-menu` rules that make a tertiary button read as a tools-menu item both
+        live in form-header's *component-scoped* stylesheet. The copied block this replaces carried
+        those class names with nothing behind them in this scope, so Help dropped below the title and
+        rendered unstyled.
+      -->
+      <cm-form-header
+        [title]="(isNew ? 'Add Term' : 'Edit Term') + ' - ' + dictionaryName"
+        [showHelp]="true"
+        (helpRequested)="helpRequested.emit()"
+      ></cm-form-header>
+
+      <!--
+        One flush card, not the `container-fluid > col-lg-12 > .p-3` nesting this replaces. Those two
+        bootstrap wrappers each added half a gutter, so the card's border sat one gutter inside the page
+        frame while the header's own row sat a different amount in — the title could not line up with the
+        border below it — and the innermost gutter is what pushed the content past the frame and drew the
+        page's horizontal scrollbar. `.padding-content` owns the page gutter; nothing in here adds to it.
+
+        Same construction as Screen B's `.dict-edit-container`, so the two read as one surface.
+      -->
+      <div class="term-edit-card">
+        <!--
+          Lock contention. Legacy shows it in a modal *and* converts the form to Inquiry; the modal
+          still fires (dismissable), and this bar keeps the reason on screen afterwards — the
+          message is the only contention signal this form gets (CF-024).
+        -->
+        @if (lockMessage) {
+        <div class="row">
+          <div class="col-md-12">
+            <sympl-message-bar
+              lang="en"
+              icon-style="standard"
+              message-bar-type="warning"
+              overlay="false"
+              persistent="true"
+              [message]="lockMessage"
+              [attr.data-testid]="'term-edit-lock-message'"
+            ></sympl-message-bar>
+          </div>
+        </div>
+        }
+
+        <!--
+          Every field type the server can send has a renderer, and a type without one is refused
+          loudly instead of saved blank — the payload round-trips the whole Fields array.
+        -->
+        @if (unsupportedFields.length) {
+        <div class="row mt-2">
+          <div class="col-md-12">
+            <sympl-message-bar
+              lang="en"
+              icon-style="standard"
+              message-bar-type="error"
+              overlay="false"
+              persistent="true"
+              message="This term contains a field type this screen cannot edit yet. Maintain it in the desktop application — saving here would blank that field."
+              [attr.data-testid]="'term-edit-unsupported-message'"
+            ></sympl-message-bar>
+          </div>
+        </div>
+        }
+
+        @if (isVersioned) {
+        <div class="row mt-2">
+          <div class="col-md-12">
+            <sympl-message-bar
+              lang="en"
+              icon-style="standard"
+              message-bar-type="error"
+              overlay="false"
+              persistent="true"
+              message="This dictionary keeps dated versions of its terms, which this screen does not support yet. Maintain it in the desktop application."
+              [attr.data-testid]="'term-edit-versioned-message'"
+            ></sympl-message-bar>
+          </div>
+        </div>
+        }
+
+        @if (theForm) {
+        <form [formGroup]="theForm" autocomplete="off">
+          <!--
+            Fields[0] is Code and Fields[1] is Description. Description leads visually because
+            that is the legacy tab order, but the payload order is fixed by position, not layout.
+          -->
+          <div class="row mt-2">
+            <div class="col-md-8">
+              <div class="form-icon-wrapper">
+                <label class="ControlLabel required" for="termDescription">Description</label>
+                <cm-text
+                  id="termDescription"
+                  [formControl]="descriptionControl"
+                  [maxlength]="descriptionMaxLength"
+                  [readonly]="isInquiry || fixedFieldsReadOnly"
+                  [cmclass]="descriptionControl?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  (onblur)="onDescriptionBlur()"
+                  class="w-100"
+                  [attr.data-testid]="'term-edit-description'"
+                ></cm-text>
+                @if (descriptionControl?.invalid) {
+                <span class="d-block hasTexError text-invalid">{{
+                  validationError(descriptionControl, 'Description')
+                }}</span>
+                }
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-icon-wrapper">
+                <label class="ControlLabel required" for="termCode">Code</label>
+                <cm-text
+                  id="termCode"
+                  [formControl]="codeControl"
+                  [maxlength]="maximumCodeLength || null"
+                  [readonly]="isInquiry || fixedFieldsReadOnly"
+                  [cmclass]="codeControl?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  (onblur)="onCodeBlur()"
+                  class="w-100"
+                  [attr.data-testid]="'term-edit-code'"
+                ></cm-text>
+                @if (codeControl?.invalid) {
+                <span class="d-block hasTexError text-invalid">{{ validationError(codeControl, 'Code') }}</span>
+                }
+              </div>
+            </div>
+          </div>
+
+          @if (renderFields.length) {
+          <div class="line-divider mt-3"></div>
+
+          <div class="row mt-2">
+            <div class="col-md-12">
+              <cm-dict-maint-dynamic-panel
+                [theForm]="theForm"
+                [renderFields]="renderFields"
+                [isInquiry]="isInquiry"
+                [secureFields]="secureFields"
+                [commentOverride]="commentOverride"
+              ></cm-dict-maint-dynamic-panel>
+            </div>
+          </div>
+          }
+        </form>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer: legacy's btnDeactivate / btnCancel / btnSave, in legacy's order. -->
+  <div class="container-fluid bottom-buttons global-actions py-2">
+    <div class="padding-content">
+      <div class="row">
+        <div class="col">
+          <div class="lower-btn-row d-flex justify-content-end align-items-center">
+            <sympl-secondary-button
+              type="button"
+              [text]="deactivateLabel"
+              class="text-nowrap button-pad float-end"
+              [disabled]="deactivateDisabled"
+              (click)="toggleActivation()"
+              [attr.data-testid]="'term-edit-deactivate-btn'"
+            ></sympl-secondary-button>
+            <sympl-tertiary-button
+              type="button"
+              text="Cancel"
+              class="text-nowrap button-pad float-end"
+              (click)="cancel()"
+              [attr.data-testid]="'term-edit-cancel-btn'"
+            ></sympl-tertiary-button>
+            <sympl-primary-button
+              type="button"
+              text="Save term"
+              class="text-nowrap button-pad float-end"
+              [disabled]="isInquiry || isSaving || isVersioned"
+              (click)="save()"
+              [attr.data-testid]="'term-edit-save-btn'"
+            ></sympl-primary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

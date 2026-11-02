@@ -1,0 +1,347 @@
+/**
+ * CPMS Mapping - Comparative Database Dictionary
+ * Matches DataVision Navigator layout pattern
+ */
+
+@import 'src/cm-core/styles/two-panel-layout';
+
+// Host fills the .content-wrapper (100dvh - 85px for header) and manages container + footer as siblings
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+// Container takes available space, leaving room for footer
+.two-panel-container {
+  flex: 1;
+  min-height: 0; // Critical: allows content to shrink and scroll
+  overflow: hidden;
+}
+
+// Override cm-form-footer's internal absolute positioning to work with flexbox
+:host ::ng-deep cm-form-footer {
+  flex-shrink: 0;
+
+  // Match .two-panel-container's 3.5rem horizontal padding so the footer's
+  // button strip lines up with the body content border (footer is a flex
+  // sibling of the container, not nested inside its padding). Measured via
+  // devtools: default 2.35rem left the last button ~28px short of the
+  // content border once .container-fluid's own gutter and the Bootstrap
+  // col's padding are accounted for; 1rem here closes that gap.
+  --cm-form-footer-padding-right: 1rem;
+
+  .position-absolute {
+    position: static !important;
+  }
+
+  .global-actions {
+    position: static !important;
+  }
+}
+
+// Content area fills available space and enables internal scrolling
+.two-panel-content {
+  flex: 1;
+  min-height: 0; // Allows grid children (panels) to scroll
+}
+
+// Footer inside container, pinned at bottom
+.two-panel-footer {
+  flex-shrink: 0;
+  background: var(--Alias-Background-default, #F2F6FA);
+  padding: 1rem 3.5rem;
+  border-top: 1px solid var(--alloy-alias-color-border-subtle, #e8eef4);
+}
+
+// Right panel fixed width override — widened from the original 320px so the
+// facility-term Description column has room before truncating to ellipsis.
+.two-panel-content.fixed-right {
+  grid-template-columns: 1fr 480px;
+}
+
+// Left panel tree container structure (matches DataVision Navigator)
+.left-panel {
+  .tree-container {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+
+    .global-search-container {
+      padding: var(--sympl-spacing-md, 12px);
+      border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
+      background-color: var(--sympl-color-background-default, #ffffff);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--sympl-spacing-sm, 8px);
+    }
+
+    .search-box-wrapper {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+
+      ::ng-deep sympl-search-box {
+        width: 100%;
+
+        .sympl-search-box-wrapper {
+          position: relative;
+        }
+
+        input {
+          padding-left: 2rem !important;
+          padding-right: 2rem !important;
+          border-radius: .25rem;
+          font-size: 13px;
+        }
+
+        .sympl-search-box--action-button {
+          right: 0.5rem;
+        }
+      }
+
+      button.fa-search {
+        position: absolute;
+        left: 0.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--alloy-alias-color-text-subtle, #5b6b7b);
+        font-size: 0.8125rem;
+        cursor: pointer;
+        padding: 0;
+        z-index: 5;
+        pointer-events: auto;
+      }
+    }
+
+    .global-search-box {
+      width: 100%;
+    }
+
+    .sections-scrollable-container {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      position: relative;
+      transition: opacity 0.2s ease;
+    }
+
+    .tree-select-hint {
+      font-size: 12px;
+      color: var(--alloy-alias-color-text-subtle);
+    }
+
+    .dictionaries-section-header {
+      padding-inline: calc(var(--spacing) * 1);
+      gap: calc(var(--spacing) * 2);
+      margin-bottom: calc(var(--spacing) * 1);
+      align-items: center;
+      display: flex;
+      padding-left: 1rem;
+      padding-top: 1rem;
+    }
+
+    .dictionaries-section-label {
+      text-transform: uppercase;
+      color: var(--alloy-alias-color-text-subtle);
+    }
+
+    .dictionaries-section-divider {
+      height: 1px;
+      flex: 1;
+      background-color: var(--alloy-alias-color-border-subtle);
+      margin-left: 0.5rem;
+      margin-right: 1rem;
+    }
+  }
+}
+
+// Deep styling for search box to match DataVision
+:host ::ng-deep {
+  .global-search-box sympl-search-box {
+    width: 100%;
+
+    input {
+      width: 100%;
+    }
+  }
+}
+
+// Right panel content structure
+// Override base two-panel-layout to remove outer scroll
+.right-panel {
+  overflow: hidden !important; // Override base layout's overflow-y: auto
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0;
+  height: 100%;
+
+  .panel-content {
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .panel-card-title {
+    font-weight: var(--alloy-alias-type-headingsm-weight, 600);
+    margin: -1rem -1rem 1rem;
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #e8eef4);
+  }
+
+  .selected-group {
+    font-weight: 400;
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle, #5b6b7b);
+    text-transform: capitalize;
+    margin-bottom: 0.25rem;
+    flex-shrink: 0;
+  }
+
+  .selected-term-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    flex-shrink: 0;
+  }
+
+  .selected-term {
+    font-weight: var(--alloy-alias-type-headingmd-weight, 700);
+    font-size: 1.125rem;
+    color: var(--alloy-alias-color-text-strong);
+    // Takes the remaining row width and wraps within it — without this the
+    // badge sibling was being squeezed by the flex row and wrapping its own
+    // text ("0" / "linked" on separate lines) instead of the title wrapping.
+    flex: 1;
+    min-width: 0;
+  }
+
+  .panel-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.625rem;
+    background: var(--alloy-alias-color-background-primary-light);
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--alloy-alias-color-text-primary-strong);
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .panel-helper-text {
+    color: var(--alloy-alias-color-text-subtle);
+    font-size: 0.875rem;
+    margin: 0.75rem 0;
+    flex-shrink: 0;
+  }
+
+  .panel-search {
+    margin: 0.75rem 0;
+    flex-shrink: 0;
+
+    .search-box-wrapper {
+      position: relative;
+
+      ::ng-deep sympl-search-box {
+        width: 100%;
+
+        .sympl-search-box-wrapper {
+          position: relative;
+        }
+
+        input {
+          padding-left: 2rem !important;
+          padding-right: 2rem !important;
+        }
+
+        .sympl-search-box--action-button {
+          right: 0.5rem;
+        }
+      }
+
+      button.fa-search {
+        position: absolute;
+        left: 0.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--alloy-alias-color-text-subtle, #5b6b7b);
+        font-size: 0.8125rem;
+        cursor: pointer;
+        padding: 0;
+        z-index: 5;
+        pointer-events: auto;
+      }
+    }
+  }
+
+  .term-list-container {
+    margin-top: 0.75rem;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-empty-state {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+
+    .empty-state-content {
+      .empty-state-message {
+        color: var(--alloy-alias-color-text-subtle, #5b6b7b);
+        font-size: 0.875rem;
+      }
+    }
+  }
+
+  // PrimeNG table styling overrides
+  ::ng-deep .cpms-term-table {
+    font-size: 0.875rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+
+    .p-datatable-wrapper {
+      flex: 1;
+      min-height: 0;
+      max-height: 100%;
+      overflow-y: auto !important;
+      overflow-x: hidden;
+    }
+
+    .p-datatable-thead > tr > th {
+      background-color: var(--alloy-comp-color-table-background-subtle);
+      color: var(--alloy-alias-color-text-default, #20344d);
+      font-weight: 600;
+      font-size: 0.75rem;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #e8eef4);
+    }
+
+    .p-datatable-tbody > tr > td {
+      padding: 0.625rem 0.75rem;
+    }
+  }
+}

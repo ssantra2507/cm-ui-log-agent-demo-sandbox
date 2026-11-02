@@ -510,6 +510,7 @@ export class EncounterComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     this.uiControlComponentService?.UIControlValueChanges?.subscribe((data: [string, unknown]) => {
       if (data[0] === 'Complaints') {
         if (!this.isInpatient) {

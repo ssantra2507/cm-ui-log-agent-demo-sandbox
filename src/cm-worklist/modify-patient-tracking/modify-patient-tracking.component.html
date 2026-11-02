@@ -1,0 +1,221 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<!-- NO `position-relative` here, deliberately. `cm-form-footer`'s band is `.position-absolute`
+     (Bootstrap, so `!important`) with the global `.lower-button-bar { bottom: 2.38rem }` offset, and
+     `.left-container` up in the app layout is NOT positioned — so the band resolves against the
+     initial containing block and docks 2.38rem above the viewport, clearing the pills bar. That is
+     how every sibling form (Surgery, Medical Records, Critical Care) gets its footer placed. Adding
+     a positioning context here captures the band into this element instead, which parks it partway
+     up the page with the card running on underneath it. -->
+<div class="mpt-page">
+  <div class="d-flex flex-column pt-4 pb-1 mpt-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 padding-content">
+      <!-- Title + Help OUTSIDE the white card. `helpDocumentKey` is deliberately empty (no
+           `#define` exists for this screen, Q9); `cm-form-header` leaves that case to
+           `helpRequested`, handled by `onHelpRequested()` to open the help index. -->
+      <cm-form-header
+        [title]="messages.pageTitle"
+        [showHelp]="true"
+        [helpDocumentKey]="helpDocumentKey"
+        (helpRequested)="onHelpRequested()"
+        [attr.data-testid]="testIds.formHeader"
+      ></cm-form-header>
+
+      <div class="container-fluid no-padding alloybody form-background mpt-body">
+        <div class="row mpt-card-row">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border mpt-card">
+          <div class="p-3 mpt-card-inner" [formGroup]="theForm">
+            <!-- Filter row: Rule field left, `+ Add patient` right. One flex line, NOT a col-md-6
+                 split — halving the row would stretch the input and push the button to the 50% mark. -->
+            <div class="row mpt-filter-row">
+              <div class="col-md-12 d-flex align-items-end justify-content-between gap-3 mpt-filter-line">
+                <!-- `form-icon-wrapper` supplies the positioning context for the control's
+                     absolutely-positioned search/clear icon (CF-012). -->
+                <div class="form-icon-wrapper mpt-rule">
+                  <label for="Rule" class="ControlLabel required">Rule</label>
+                  <!-- `fieldLabelText` set explicitly (CF-011): without it the control's DOM walk
+                       returns the FIRST label inside the nearest `.row`, which on this layout is
+                       this cell's own label today but silently breaks the moment anything else is
+                       added to the row. Term set + filter come from the legacy source lines, never
+                       from the field's name (CF-015).
+
+                       `[showIndicatorDetails]="false"` — legacy's lookup lists Code + Description
+                       only (`PatTrackMod.vb:112`, `DictDisplayFields.DefaultValue`). The deep-search
+                       modal's Actions column carries the indicator-details button and is keyed off the
+                       SmarTrackRules dictionary, which this screen shares with the indicator screens,
+                       so it is opted out here rather than removed from the shared modal. -->
+                  <cm-dictionary
+                    id="Rule"
+                    formControlName="Rule"
+                    [dictionary]="ruleDictionary"
+                    [filter]="ruleFilter"
+                    fieldLabelText="Rule"
+                    lookuptitle="Rule"
+                    container="body"
+                    class="w-100"
+                    [showIndicatorDetails]="false"
+                    [readonly]="ruleFieldDisabled()"
+                    [disabled]="ruleFieldDisabled()"
+                    [cmclass]="hasError(theForm.get('Rule')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (changed)="onRuleChanged()"
+                    [attr.data-testid]="testIds.rule"
+                  ></cm-dictionary>
+                  <!-- CF-001 — a wired validator with no error UI is the recurring defect. `cm-dictionary`
+                       does not self-render errors; only `cm-comment` does. Gated behind
+                       `submittedInvalid` via `hasError`/`validationError`. -->
+                  @if (hasError(theForm.get('Rule'))) {
+                    <span class="text-invalid pt-1" [attr.data-testid]="testIds.ruleError">
+                      {{ validationError(theForm.get('Rule'), 'Rule') }}
+                    </span>
+                  }
+                </div>
+
+                <!-- Above the grid, top-right (D-1; legacy has it in a right-hand stack). Enabled iff
+                     a rule is loaded AND not lock-forced read-only. Deliberately NOT disabled when the
+                     list is empty — legacy's BtnToggle exempts Add by name (`:357`), so an emptied rule
+                     can still be repopulated. `[disabled]` bound by hand: `theForm.disable()` cannot
+                     reach a button (CF-014). Hidden entirely (not just disabled) until a rule is
+                     loaded — File Structure Explorer precedent: nothing below the divider until a pick
+                     is made. -->
+                @if (ruleLoaded()) {
+                  <sympl-secondary-button
+                    type="button"
+                    icon="si-plus"
+                    size="sm"
+                    text="Add patient"
+                    class="text-nowrap mpt-add-btn"
+                    [disabled]="!canAddPatient()"
+                    (click)="addPatient()"
+                    [attr.data-testid]="testIds.addPatientBtn"
+                  ></sympl-secondary-button>
+                }
+              </div>
+            </div>
+
+            <!-- Separator between the Rule filter row and the listing, drawn UNCONDITIONALLY — same
+                 as File Structure Explorer's divider, which sits above its own empty-until-picked
+                 state. -->
+            <div class="line-divider mt-3"></div>
+
+            @if (ruleLoaded()) {
+            <!-- Plain scrollable grid, virtual scroll deliberately OFF for now (D-14 / CF-036 still
+                 applies once Feature_System_Management's grid work is merged — re-add
+                 [virtualScroll]/[virtualScrollItemSize] + dataKey then if row counts show a real
+                 stall). Removed because Feature_System_Management's virtualScrollGrid mixin isn't on
+                 this branch yet and the hand-rolled box-shadow substitute was double-bordering rows. -->
+            <div class="row mt-2 mpt-listing-row">
+              <div class="col-md-12 mpt-listing-scroll">
+                <p-table
+                  styleClass="mpt-scroll-grid"
+                  [value]="rows()"
+                  [scrollable]="true"
+                  scrollHeight="flex"
+                  dataKey="PatientOID"
+                  selectionMode="single"
+                  [selection]="selectedRow()"
+                  (selectionChange)="onSelectionChange($event)"
+                  [attr.data-testid]="testIds.patientsGrid"
+                >
+                  <ng-template pTemplate="header">
+                    <tr>
+                      <!-- D-10 resolved: legacy's grid header is Nonclickable (`PatTrackMod.vb:164`) — no
+                           `pSortableColumn` here, matching legacy. Row order itself is NOT unsorted: it's
+                           sorted ascending by Name once on load (see `loadRule()` in the .ts), replicating
+                           legacy's one-time `lvwPatients.Sorting = SortOrder.Ascending` pass; the user just
+                           can't re-trigger it from the header, same as legacy. -->
+                      <th style="width: 45%" [attr.data-testid]="testIds.colName">Patient Name</th>
+                      <th style="width: 25%" [attr.data-testid]="testIds.colDob">Birth Date</th>
+                      <!-- New column (D-2): legacy's visible third column is residual MListView width,
+                           not a declared column. `mpt-actions-col` is shared with the body `<td>` below
+                           so header and cell always agree on width/alignment under `table-layout: fixed`
+                           (Employee Health's `quick-menu-col` precedent,
+                           `eh-expandable-grid.component.html:46,73-79`) — an inline `style="width: 30%"`
+                           on only the header, with no matching width on the body cell, is what let the
+                           two disagree and made the header text and the Remove button resolve against
+                           two different right edges. -->
+                      <th class="mpt-actions-col" [attr.data-testid]="testIds.colActions">Actions</th>
+                    </tr>
+                  </ng-template>
+
+                  <ng-template pTemplate="body" let-row>
+                    <tr [pSelectableRow]="row">
+                      <!-- CF-022 — `text-ellipsis` WITHOUT a tooltip is a regression once the column is
+                           narrower than the data, and patient names demonstrably overflow
+                           (`QCSPatchTest,SPT20141103_105752_01` in the legacy screenshot). -->
+                      <td
+                        class="text-ellipsis"
+                        [tooltip]="row?.Name"
+                        container="body"
+                        [adaptivePosition]="false"
+                        triggers="mouseenter:mouseleave"
+                        [attr.data-testid]="testIds.cellName"
+                      >
+                        {{ row?.Name }}
+                      </td>
+                      <!-- D-9 — `DOB` is a pre-formatted STRING on the server class
+                           (`ServerClasses.vb:4257`). Bound verbatim: never parsed into a `cm-date`,
+                           never re-formatted. The label says "Birth Date" and the correct
+                           implementation is the one that looks lazy. -->
+                      <td
+                        class="text-ellipsis"
+                        [tooltip]="row?.DOB"
+                        container="body"
+                        [adaptivePosition]="false"
+                        triggers="mouseenter:mouseleave"
+                        [attr.data-testid]="testIds.cellDob"
+                      >
+                        {{ row?.DOB }}
+                      </td>
+                      <!-- D-3 — per-row inline action, NOT a `[⋮]` menu: one action does not earn an
+                           overlay, so neither `sympl-contextual-menu` nor PrimeNG `MenuModule` is
+                           imported. Label carried forward from legacy's `&Remove Patient` (D-4); NOT
+                           relabelled "Delete" — remove unstages the patient from a rule, it does not
+                           delete the patient record. No confirmation modal: legacy has none. -->
+                      <td class="mpt-actions-col">
+                        <sympl-tertiary-button
+                          type="button"
+                          icon="si-x"
+                          text="Remove"
+                          [disabled]="!canRemoveRow()"
+                          (click)="removeRow(row)"
+                          [attr.data-testid]="testIds.removeBtn"
+                        ></sympl-tertiary-button>
+                      </td>
+                    </tr>
+                  </ng-template>
+
+                  <ng-template pTemplate="emptymessage">
+                    <!-- D-15 — the grid itself is only ever rendered once `ruleLoaded()` is true (see
+                         the `@if` around this block), so this message now covers a single state: a
+                         loaded rule with zero patients. -->
+                    <tr>
+                      <td colspan="3" class="text-center" [attr.data-testid]="testIds.emptyMessage">
+                        {{ showEmptyMessage() ? messages.emptyList : '' }}
+                      </td>
+                    </tr>
+                  </ng-template>
+                </p-table>
+              </div>
+            </div>
+            }
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Root-level sibling of `.mpt-page`, not a child — see the positioning note above.
+     Cancel -> Save -> Save & close in edit mode, Close in inquiry (lock-forced read-only) mode, in
+     `cm-form-footer`'s own fixed order. Save / Save & close are NOT `[disabled]` on validity —
+     gating goes through `updateFormValidity` -> `processInvalidSave`, because a disabled Save gives
+     the user nothing to act on. `[disabled]` here is the save-in-flight guard only. -->
+<cm-form-footer
+  [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+  [disabled]="saveClicked"
+  (save)="onSave($event)"
+  (cancelled)="cancelForm(theForm, theData, accessLog)"
+  [attr.data-testid]="testIds.formFooter"
+></cm-form-footer>

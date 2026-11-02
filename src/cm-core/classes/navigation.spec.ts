@@ -304,6 +304,21 @@ describe('Navigation', () => {
       expect(lockingService.lockCheck).toHaveBeenCalled();
     });
 
+    it('should skip the pre-navigation lock check entirely for System Security codes (SD/SCM/CS) and navigate straight through', () => {
+      // The reported bug: SCM/CS previously routed through lockCheck() here, which (being keyed the
+      // same way as the record's own real lock) could genuinely find it locked and show the generic
+      // "Record is Locked" modal — a second, differently-worded lock UI on top of the one the screen
+      // itself already shows from its own GET (CF-024). System Security's codes now skip this check
+      // so that per-tab message is the only lock UI the user ever sees.
+      openItemsService.getItemByProp.and.returnValue(null);
+      spyOn(navigation, 'openMessage');
+      navigation.navigate('SCM' as any, 0, 0, 0, '0', {} as BsModalRef);
+
+      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+      expect(navigation.openMessage).not.toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalledWith(['/system-security/', 'SCM'], { state: { navParams: {} } });
+    });
+
     it('should navigate when lock check returns Not Locked', () => {
       openItemsService.getItemByProp.and.returnValue(null);
       lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
@@ -1230,6 +1245,12 @@ describe('Navigation', () => {
       Object.defineProperty(router, 'url', { value: '/reporting/userreportprocessing/', configurable: true });
       const pillTabSwitch = new Subject<string>();
       Object.defineProperty(openItemsService, 'pillTabSwitch', { value: pillTabSwitch, configurable: true });
+      // A sibling Reports tab (RSPRE) is already open — this is the "open report-processing pill" the
+      // sibling-shell shortcut in renavigate() finds via cmItemList.OpenItems.
+      Object.defineProperty(openItemsService, 'cmItemList', {
+        value: { OpenItems: [{ componentKey: 'RSPRE', isHidden: false, route: '/reporting/userreportprocessing/' }] },
+        configurable: true,
+      });
       spyOn(pillTabSwitch, 'next');
       spyOn(navigation, 'close');
 

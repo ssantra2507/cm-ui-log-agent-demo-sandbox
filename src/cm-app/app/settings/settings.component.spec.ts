@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { of } from 'rxjs';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MidasUser } from 'src/cm-model/public-api';
-import { AuthenticationService, HomeService } from 'src/cm-services/public-api';
+import { AuthenticationService, HomeService, OpenitemsService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { SettingsComponent } from './settings.component';
@@ -105,6 +105,16 @@ describe('SettingsComponent', () => {
     setUser: jasmine.createSpy('setUser'),
     setSideBarState: jasmine.createSpy('setSideBarState'),
     encryptCOWString: jasmine.createSpy('encryptCOWString').and.returnValue(of('encrypted')),
+    isEmergencyAccessActive: jasmine.createSpy('isEmergencyAccessActive').and.returnValue(false),
+    loadUser: jasmine.createSpy('loadUser').and.returnValue(of(buildMidasUser())),
+  };
+
+  const modalServiceMock = {
+    show: jasmine.createSpy('show'),
+  };
+
+  const openitemsServiceMock = {
+    anyOpenPills: jasmine.createSpy('anyOpenPills').and.returnValue(false),
   };
 
   const homeServiceMock = {
@@ -133,6 +143,13 @@ describe('SettingsComponent', () => {
     authServiceMock.setSideBarState.calls.reset();
     authServiceMock.encryptCOWString.calls.reset();
     authServiceMock.encryptCOWString.and.returnValue(of('encrypted'));
+    authServiceMock.isEmergencyAccessActive.calls.reset();
+    authServiceMock.isEmergencyAccessActive.and.returnValue(false);
+    authServiceMock.loadUser.calls.reset();
+    authServiceMock.loadUser.and.returnValue(of(buildMidasUser()));
+    modalServiceMock.show.calls.reset();
+    openitemsServiceMock.anyOpenPills.calls.reset();
+    openitemsServiceMock.anyOpenPills.and.returnValue(false);
     homeServiceMock.saveHomePreferences.calls.reset();
     homeServiceMock.saveHomePreferences.and.returnValue(of(true));
     homeServiceMock.getRSSFeedAddress.calls.reset();
@@ -157,6 +174,8 @@ describe('SettingsComponent', () => {
         { provide: PatientService, useValue: patientServiceMock },
         { provide: HelpService, useValue: helpServiceMock },
         { provide: CommonPropertiesService, useValue: commonPropertiesMock },
+        { provide: BsModalService, useValue: modalServiceMock },
+        { provide: OpenitemsService, useValue: openitemsServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -259,6 +278,41 @@ describe('SettingsComponent', () => {
       component.ngOnInit();
       expect(component.midasUser).toBeUndefined();
       expect(component.userSettings.primaryFacility).toBeNull();
+    });
+
+    // AB#1778217 (follow-up, 2026-10-14): a plain browser refresh rehydrates the stale sessionStorage
+    // user snapshot — ngOnInit must re-fetch via authenticationService.loadUser() so a permission an
+    // admin just revoked (or granted) is reflected without requiring a logout/login.
+    it('should refresh midasUser.AllowEmergencyAccess from authenticationService.loadUser()', () => {
+      authServiceMock.getUser.and.returnValue(buildMidasUser({ AllowEmergencyAccess: true }));
+      authServiceMock.loadUser.and.returnValue(of(buildMidasUser({ AllowEmergencyAccess: false })));
+      component.ngOnInit();
+      expect(authServiceMock.loadUser).toHaveBeenCalled();
+      expect(component.midasUser.AllowEmergencyAccess).toBeFalse();
+    });
+
+    it('should persist the refreshed AllowEmergencyAccess via authenticationService.setUser()', () => {
+      authServiceMock.getUser.and.returnValue(buildMidasUser({ AllowEmergencyAccess: false }));
+      authServiceMock.loadUser.and.returnValue(of(buildMidasUser({ AllowEmergencyAccess: true })));
+      component.ngOnInit();
+      expect(authServiceMock.setUser).toHaveBeenCalledWith(component.midasUser);
+      expect(component.midasUser.AllowEmergencyAccess).toBeTrue();
+    });
+
+    it('should NOT throw and leave midasUser untouched when loadUser() emits a falsy user and midasUser is null', () => {
+      authServiceMock.getUser.and.returnValue(null);
+      authServiceMock.loadUser.and.returnValue(of(null));
+      expect(() => component.ngOnInit()).not.toThrow();
+      expect(component.midasUser).toBeNull();
+      expect(authServiceMock.setUser).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call setUser when loadUser() emits a falsy user', () => {
+      authServiceMock.getUser.and.returnValue(buildMidasUser({ AllowEmergencyAccess: true }));
+      authServiceMock.loadUser.and.returnValue(of(null));
+      component.ngOnInit();
+      expect(authServiceMock.setUser).not.toHaveBeenCalled();
+      expect(component.midasUser.AllowEmergencyAccess).toBeTrue();
     });
   });
 
@@ -375,6 +429,60 @@ describe('SettingsComponent', () => {
     it('should call settingsRef.hide', () => {
       component.close();
       expect(settingsRefMock.hide).toHaveBeenCalled();
+    });
+  });
+
+  // ============================================================
+  // emergencyAccessButtonText
+  // ============================================================
+  describe('emergencyAccessButtonText', () => {
+    it('should read "Activate Emergency Access" when authenticationService.isEmergencyAccessActive is false', () => {
+      authServiceMock.isEmergencyAccessActive.and.returnValue(false);
+      expect(component.emergencyAccessButtonText()).toBe('Activate Emergency Access');
+    });
+
+    it('should read "End Emergency Access" when authenticationService.isEmergencyAccessActive is true', () => {
+      authServiceMock.isEmergencyAccessActive.and.returnValue(true);
+      expect(component.emergencyAccessButtonText()).toBe('End Emergency Access');
+    });
+  });
+
+  // ============================================================
+  // openEmergencyAccess
+  // ============================================================
+  describe('openEmergencyAccess', () => {
+    it('should close Settings first', () => {
+      component.openEmergencyAccess();
+      expect(settingsRefMock.hide).toHaveBeenCalled();
+    });
+
+    it('should open the modal with mode "activate" and blocked=false when not active and no pills are open', () => {
+      authServiceMock.isEmergencyAccessActive.and.returnValue(false);
+      openitemsServiceMock.anyOpenPills.and.returnValue(false);
+      component.openEmergencyAccess();
+      const initialState = modalServiceMock.show.calls.mostRecent().args[1].initialState;
+      expect(initialState.mode).toBe('activate');
+      expect(initialState.blocked).toBeFalse();
+    });
+
+    it('should open the modal with mode "end" when Emergency Access is currently active', () => {
+      authServiceMock.isEmergencyAccessActive.and.returnValue(true);
+      openitemsServiceMock.anyOpenPills.and.returnValue(false);
+      component.openEmergencyAccess();
+      const initialState = modalServiceMock.show.calls.mostRecent().args[1].initialState;
+      expect(initialState.mode).toBe('end');
+    });
+
+    it('should set blocked=true when at least one pill is open', () => {
+      openitemsServiceMock.anyOpenPills.and.returnValue(true);
+      component.openEmergencyAccess();
+      const initialState = modalServiceMock.show.calls.mostRecent().args[1].initialState;
+      expect(initialState.blocked).toBeTrue();
+    });
+
+    it('should check anyOpenPills via openitemsService', () => {
+      component.openEmergencyAccess();
+      expect(openitemsServiceMock.anyOpenPills).toHaveBeenCalled();
     });
   });
 

@@ -16,6 +16,8 @@ import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MidasUser } from 'src/cm-model/public-api';
 import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
+import { ModuleConflictService } from 'src/cm-services/app/module-conflict.service';
+import { MessageComponent, MessageIcon, MessageButtonType, MessageAction } from 'src/cm-core/modal/message/message.component';
 import { CoreService } from './core.service';
 import { SessionStorageService } from './session-storage.service';
 import { ToastNotificationService } from './toast-notification.service';
@@ -61,6 +63,7 @@ export class MenuService {
     private authService: AuthService,
     private sessionStorage: SessionStorageService,
     private smartReportService: SmartReportService,
+    private moduleConflictService: ModuleConflictService,
     private coreService: CoreService
   ) {
     this.cmFunctions = new CareManagementFunctions();
@@ -311,9 +314,11 @@ export class MenuService {
     // dispatchers (this service and the Favorites rail). When the *listing* pill is open we switch to
     // it; when only editor pills are open we let the ClickAction open the listing fresh.
     // Deliberately not extended to RDE*: those still open modals and are out of scope.
+    // `MRS` (Medical Records Definition, engg-task 11.12) shares the FD listing-pill shape (`MRS|`).
     if (
       selectedMenuItem?.FunctionCode === MidasFunctions.FD ||
-      selectedMenuItem?.FunctionCode === MidasFunctions.ESD
+      selectedMenuItem?.FunctionCode === MidasFunctions.ESD ||
+      selectedMenuItem?.FunctionCode === MidasFunctions.MRS
     ) {
       // false = "handled here, don't run the ClickAction"; true = "open the listing".
       return !this.activateDefinitionListingPill(selectedMenuItem.FunctionCode);
@@ -502,6 +507,25 @@ export class MenuService {
    */
   public openDefaultRouteFunction(cmFunction: CMFunction): void {
     let functionCode = cmFunction?.FunctionCode;
+
+    // Block Role Maintenance if User/Role Definition is currently open
+    if (functionCode === MidasFunctions.ROLEMT && this.moduleConflictService.isRoleMaintenanceBlocked()) {
+      const blocker = this.moduleConflictService.getBlockingModuleName();
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Role Maintenance blocked',
+          message: `${blocker} is currently open.`,
+          icon: MessageIcon.lock,
+          responseButtons: [
+            { text: 'Close', value: 'close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      );
+      this.modalService.show(MessageComponent, modalOptions);
+      return;
+    }
+
     if (functionCode && cmFunction.AlternateFunctionCodes?.length > 0) {
       if (!this.authenticationService.hasFunctionOrWorklistFunctionSecurity(functionCode, true, false, false, false)) {
         const altCode = cmFunction.AlternateFunctionCodes.find((code) =>
@@ -523,5 +547,23 @@ export class MenuService {
       this.encounterService
     );
     nv.navigate(functionCode, 0, 0, 0, '', null, null, null, 0);
+  }
+
+  /** Navigate to a route specified in ActionArgs
+   * @param cmFunction is the Care Management Functions object containing the route in ActionArgs[0]
+   * @param event is the click event (optional)
+   */
+  public routerLink(cmFunction: CMFunction, event?): void {
+    if (event) {
+      if (event.originalEvent) {
+        event.originalEvent.preventDefault();
+      } else {
+        event.preventDefault();
+      }
+    }
+
+    if (cmFunction?.ActionArgs && cmFunction.ActionArgs.length > 0) {
+      this.router.navigateByUrl(cmFunction.ActionArgs[0]);
+    }
   }
 }

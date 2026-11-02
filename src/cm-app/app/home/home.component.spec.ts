@@ -912,6 +912,60 @@ describe('HomeComponent', () => {
         expect(launchSpy).toHaveBeenCalled();
       });
     });
+
+    // --- System FeatureLevel, and codes with no entry at all: the default branch ---
+    /**
+     * `FeatureLevel` has five members and the switch handles four. The fifth, `System`, covers every
+     * System Manager utility (`PTDEL`, `MVENC`, `SD`, `SCM`, `DJB`, …), and before the `default:` branch
+     * existed a rule-email link to one of them did nothing whatsoever — no navigation, no message, no
+     * console line. The two assertions are therefore "the user is told" and "nothing is launched", and
+     * the second is the load-bearing one: no route under `src/cm-system-management/` registers
+     * `FeatureAccessGuard`, so launching from a client-supplied GUID would bypass function security
+     * entirely, which is exactly what the `userHasSecurityFor*` call in each of the other branches is
+     * there to prevent.
+     */
+    describe('System FeatureLevel (default branch)', () => {
+      beforeEach(() => {
+        spyOn(CareManagementFunctions.prototype, 'getFunctionFromFunctionCode').and.returnValue(
+          createModuleFunctionMock(FeatureLevel.System)
+        );
+      });
+
+      it('should surface an error rather than silently doing nothing', fakeAsync(() => {
+        authServiceMock.getHyperLinkFromEmailAccessToken.and.returnValue(of({
+          FunctionCode: MidasFunctions.PTDEL,
+          PatientOID: 100,
+        }));
+
+        component['processAccessGUID']('system-level-guid');
+        tick(500);
+        expect(modalServiceMock.show).toHaveBeenCalled();
+      }));
+
+      it('should not launch a System utility from a GUID — no FeatureAccessGuard covers those routes', () => {
+        authServiceMock.getHyperLinkFromEmailAccessToken.and.returnValue(of({
+          FunctionCode: MidasFunctions.PTDEL,
+          PatientOID: 100,
+        }));
+
+        const markSpy = spyOn(component, 'markTraversal');
+        component['processAccessGUID']('system-level-guid-2');
+        expect(markSpy).not.toHaveBeenCalled();
+        expect(coreServiceMock.userHasSecurityForPatient).not.toHaveBeenCalled();
+      });
+
+      it('should also cover a function code this build has no entry for', fakeAsync(() => {
+        (CareManagementFunctions.prototype.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue(undefined);
+        authServiceMock.getHyperLinkFromEmailAccessToken.and.returnValue(of({
+          FunctionCode: 'ZZZZ',
+          PatientOID: 100,
+        }));
+
+        component['processAccessGUID']('unknown-code-guid');
+        tick(500);
+        expect(modalServiceMock.show).toHaveBeenCalled();
+      }));
+    });
   });
 
   // ============================================================

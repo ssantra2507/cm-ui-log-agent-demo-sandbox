@@ -30,6 +30,7 @@ import {
   RDEService,
   WorklistService,
 } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -245,6 +246,9 @@ describe('MedicalRecordsComponent', () => {
         { provide: ApiNeonatalService, useValue: jasmine.createSpyObj('NeonatalService', ['getNeonatalLockStatus']) },
         { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
         { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },
+        // DictionaryService (via CmCoreModule's dictionary-lookup controls) injects
+        // ApiDictionaryService — same NG0201 chain as above.
+        { provide: ApiDictionaryService, useValue: {} },
         {
           provide: AccessLogService,
           useValue: jasmine.createSpyObj('AccessLogService', ['setAccessLogAction', 'addAuditLog']),

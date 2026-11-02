@@ -10,12 +10,12 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { formatDate, NgStyle } from '@angular/common';
 import { UntypedFormBuilder } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { formatDate } from '@angular/common';
 import { EMPTY, forkJoin, map, Observable, of, switchMap, take } from 'rxjs';
 import {
   ConfidentialityStatement,
@@ -65,11 +65,18 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DrilldownContext } from 'src/cm-model/indicator-drilldown';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
+import type { Worksheet } from 'exceljs';
+import {
+  DEFAULT_FONT_NAME,
+  decodeLegacyColor,
+  parseFontSize,
+  parseFontStyle,
+} from '../../indicator-profile-definition/editor/indicator-profile-format';
 
 @Component({
   selector: 'cm-app-profile-details',
   standalone: true,
-  imports: [CmCoreModule, NgxSpinnerModule, TableModule],
+  imports: [CmCoreModule, NgxSpinnerModule, TableModule, NgStyle],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './profile-details.component.html',
@@ -595,6 +602,7 @@ export class ProfileDetailsComponent
         benchMark: hasBenchMark ? ind.BenchMark || '' : undefined,
         values,
         color: ind.Color || undefined,
+        fontName: ind.FontName || undefined,
         fontStyle: ind.FontStyle || undefined,
         fontSize: ind.FontSize || undefined,
       });
@@ -1327,23 +1335,54 @@ export class ProfileDetailsComponent
       headerRow[col.Label] = col.Label;
     });
 
-    const dataRows = rows
-      .filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow)
-      .map((row) => {
-        const obj: Record<string, string> = { Indicator: row.indicator };
-        if (this.showFacilityColumn()) {
-          obj.Facility = row.facility || '';
-        }
-        if (this.showBenchMark()) {
-          obj['Bench Mark'] = row.benchMark || '';
-        }
-        columns.forEach((col) => {
-          obj[col.Label] = row.values[col.Label] || '';
-        });
-        return obj;
+    const exportableRows = rows.filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow);
+    const dataRows = exportableRows.map((row) => {
+      const obj: Record<string, string> = { Indicator: row.indicator };
+      if (this.showFacilityColumn()) {
+        obj.Facility = row.facility || '';
+      }
+      if (this.showBenchMark()) {
+        obj['Bench Mark'] = row.benchMark || '';
+      }
+      columns.forEach((col) => {
+        obj[col.Label] = row.values[col.Label] || '';
       });
+      return obj;
+    });
 
-    Utilities.exportToExcelFile([headerRow, ...dataRows], this.profileTitle() || 'Profile');
+    Utilities.exportToExcelFile([headerRow, ...dataRows], this.profileTitle() || 'Profile', [], (worksheet) =>
+      this.applyExcelRowFormatting(worksheet as Worksheet, exportableRows)
+    );
+  }
+
+  /**
+   * Mirrors each row's on-screen formatting (`getRowStyle`, same Color/FontName/FontStyle/FontSize legacy
+   * columns) onto the exported workbook — legacy's Export to Excel carries the indicator's Display
+   * Properties through, so a row customized there keeps its look in the spreadsheet (AB#1785968 follow-up).
+   * ExcelJS font size is already in points, so unlike the on-screen CSS px conversion, `parseFontSize` is
+   * used directly. Row 1 is the header; data rows start at ExcelJS's 1-based row 2.
+   *
+   * `eachCell` is called with `{ includeEmpty: true }` — without it, ExcelJS's default `eachCell` skips
+   * any cell whose value is `null`/`undefined` (`row.js: eachCell()`), so a blank value cell (e.g. a column
+   * with no value for this indicator) would be left with no font at all, visibly breaking the uniform
+   * row-level look `getRowStyle` guarantees on screen.
+   */
+  private applyExcelRowFormatting(worksheet: Worksheet, exportableRows: ProfileTableRow[]): void {
+    exportableRows.forEach((row, index) => {
+      const flags = parseFontStyle(row.fontStyle);
+      const argb = `FF${decodeLegacyColor(row.color).replace('#', '').toUpperCase()}`;
+      worksheet.getRow(index + 2).eachCell({ includeEmpty: true }, (cell) => {
+        cell.font = {
+          name: row.fontName || DEFAULT_FONT_NAME,
+          size: parseFontSize(row.fontSize),
+          bold: flags.has('Bold'),
+          italic: flags.has('Italic'),
+          underline: flags.has('Underline'),
+          strike: flags.has('Strikeout'),
+          color: { argb },
+        };
+      });
+    });
   }
 
   copyAsText(): void {
@@ -1474,5 +1513,29 @@ export class ProfileDetailsComponent
       [`/reporting/indicator-drilldown/${this.functionCode}/${indicatorOID}/${profileType}/${dates}/${crossTabOID}`],
       { state: { payload: result, ddi, drilldownContext } }
     );
+  }
+
+  /**
+   * Shares `decodeLegacyColor`/`parseFontStyle`/`parseFontSize` with the Indicator Profile Definition
+   * editor's own grid preview (`indicators-grid.component.ts: rowStyle()`) rather than re-deriving the
+   * encoding here — legacy's `Color`/`FontStyle`/`FontSize` columns have exactly one correct decoding
+   * (`indicator-profile-format.ts`), and an earlier version of this method got it wrong (it treated
+   * `"&hRRGGBB"` as a VB6 `RGB()` Long — BGR byte order — when it is actually .NET's `Color.Name` with the
+   * alpha byte stripped, already in RGB order; swapping bytes rendered the wrong colour, AB#1785968).
+   */
+  getRowStyle(row: ProfileTableRow): Record<string, string | null> {
+    const flags = parseFontStyle(row.fontStyle);
+    const decorations = [flags.has('Underline') ? 'underline' : '', flags.has('Strikeout') ? 'line-through' : '']
+      .filter(Boolean)
+      .join(' ');
+
+    return {
+      color: decodeLegacyColor(row.color),
+      'font-family': row.fontName || null,
+      'font-style': flags.has('Italic') ? 'italic' : null,
+      'font-weight': flags.has('Bold') ? '700' : '400',
+      'font-size': `${parseFontSize(row.fontSize) * (4 / 3)}px`,
+      'text-decoration': decorations || null,
+    };
   }
 }

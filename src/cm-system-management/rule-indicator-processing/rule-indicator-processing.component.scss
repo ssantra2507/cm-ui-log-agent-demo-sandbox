@@ -1,0 +1,194 @@
+/*
+ * Rule & Indicator Processing page frame — the same bounded-height / single-scroll / pinned-footer chain
+ * System Security and Patient Data Management use: the host is bounded to the viewport, `.rip-page__scroll`
+ * is the one scroll container (header + tab card), and the footer renders as that container's flex sibling
+ * so it never scrolls out of view, full width, same as System Security's `.system-security-footer`.
+ *
+ * Default (emulated) encapsulation is enough here, unlike PDM/System Security: `.rip-page__card` is left a
+ * plain block rather than a flex column, so it grows to its tab content's natural height and the scroll
+ * container above it clips the overflow — nothing needs to reach inside `<sympl-tabs>`'s own internals.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  /*
+   * Bounded height, and bounded without trusting the ancestor chain: `height: 100%` is only as good as
+   * the layout above it, and any ancestor resolving to `auto` would turn this into a content-sized box
+   * that grows past the viewport with nothing definite to shrink against. The max-height restates the
+   * same bound (header + pill bar, the same 85px System Security and PDM use) so a definite height is
+   * guaranteed either way.
+   */
+  height: 100%;
+  max-height: calc(100dvh - 85px);
+}
+
+.rip-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  /* The single scroll container for the screen: header + tab card grow to their natural (possibly tall)
+     content height, and this is the one place that clips/scrolls that overflow. */
+  &__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  &__content {
+    min-height: 0;
+  }
+
+  &__card {
+    padding: 0.75rem 0.5rem;
+
+    /*
+     * Tab button chrome — matching System Security / PDM: a 1px midtone bottom border on every inactive
+     * tab, a 2px `border-strong` underline on the active one, and a hover fill on the inactive tabs only.
+     * `::ng-deep` is required to reach `.sympl-tab__header` (an element `<sympl-tabs>` renders internally,
+     * not one in this component's own template) because this component keeps default encapsulation —
+     * PDM / System Security reach it unscoped only because they're `ViewEncapsulation.None`.
+     */
+    sympl-tabs {
+      ::ng-deep button.sympl-tab__header {
+        border: none;
+        border-bottom: 0.0625rem solid transparent;
+        background: transparent;
+        cursor: pointer;
+        line-height: 1.5;
+
+        /* `sympl-tab__header--selected` — NOT `sympl-tab--selected`. The two are different elements:
+           `sympl-tabs.js` puts `--selected` on the header <button>, while `sympl-tab--selected` is the
+           *panel* class on <sympl-tab>. Matching a button against the panel class can never succeed. */
+        &:not(.sympl-tab__header--selected) {
+          border-bottom-color: var(--alloy-alias-color-border-midtone);
+          font-weight: 400;
+        }
+
+        &.sympl-tab__header--selected {
+          border-bottom: 0.125rem solid var(--alloy-alias-color-border-strong);
+          background-color: transparent;
+        }
+
+        &:hover {
+          background-color: var(--alloy-alias-color-background-primary-light);
+        }
+      }
+    }
+  }
+
+  /*
+   * The footer band — a flex sibling of `__scroll`, outside it, so it stays visible under a tall tab
+   * instead of scrolling away with the content above it (System Security's `.system-security-footer`).
+   */
+  &__footer {
+    flex: 0 0 auto;
+    width: 100%;
+
+    /*
+     * `cm-form-footer` positions its action band with Bootstrap's bare `.position-absolute` (no offsets),
+     * which only renders correctly in a static-flow page. `::ng-deep` is required here (not PDM/System
+     * Security's unscoped rule) because this component keeps default encapsulation — the same piercing
+     * `rip-tab.scss`'s own per-tab footer rule already uses for this identical component.
+     */
+    ::ng-deep cm-form-footer {
+      .position-absolute,
+      .global-actions {
+        position: static !important;
+      }
+
+      .lower-button-bar {
+        width: 100% !important;
+        left: auto !important;
+        right: auto !important;
+      }
+
+      sympl-tertiary-button {
+        margin-right: 0.4rem;
+      }
+    }
+
+    /* Delete Entries' destructive primary — re-points the primarycta tokens the component already reads
+       (Alloy publishes no destructive button variant), the same PDM Record Delete pattern. Custom
+       properties inherit through the DOM regardless of view encapsulation, so no `::ng-deep` is needed. */
+    &--destructive {
+      --alloy-comp-color-action-primarycta-background-default: var(--alloy-alias-color-status-critical-default);
+      --alloy-comp-color-action-primarycta-background-hover: var(--alloy-alias-color-status-critical-strong);
+      --alloy-comp-color-action-primarycta-background-pressed: var(--alloy-alias-color-status-critical-strong);
+      --alloy-comp-color-action-primarycta-border-default: var(--alloy-alias-color-status-critical-default);
+      --alloy-comp-color-action-primarycta-border-focus: var(--alloy-alias-color-status-critical-strong);
+      --alloy-comp-color-action-primarycta-text-default: var(--alloy-alias-color-text-light);
+      --alloy-comp-color-action-primarycta-text-hover: var(--alloy-alias-color-text-light);
+      --alloy-comp-color-action-primarycta-text-pressed: var(--alloy-alias-color-text-light);
+    }
+  }
+}
+
+::ng-deep {
+  .rule-indicator-dictionary-lookup-modal {
+
+    /*
+     * `.modal-content` fills that now-safely-bounded dialog height — the same `display: flex;
+     * flex-direction: column` shape `.select-case-modal` already uses elsewhere in this app ("stretch to
+     * the dialog, pin the footer, scroll the list internally") — instead of sizing to its own content or
+     * fighting the dialog with a height of its own. The grid section (below) then flex-grows into
+     * whatever's left: extra room on a tall screen becomes more visible grid instead of a dead gap above
+     * the footer, and the pager bar's presence/absence no longer changes the modal's total height — the
+     * grid just gives up a little of its own flex-grown space to it.
+     */
+    .modal-content {
+      height: 100% !important;
+      max-height: 100% !important;
+      min-height: 0 !important;
+      display: flex !important;
+      flex-direction: column;
+      overflow: hidden;
+    }
+  }
+
+  /*
+   * User feedback (AB): every one of RIP's own check/confirm dialogs (`rip-dialogs.ts`'s `openRipDialog`,
+   * used by every tab's grid-selection checks — Worklists/Focus/Patient Tracking, Process and Modify Job
+   * Queue alike) can stack several paragraphs of message (one per rejected term). Caps the dialog height
+   * and keeps the icon/title and the buttons fixed while only the message text scrolls, instead of the
+   * whole dialog growing past the viewport.
+   *
+   * `MessageComponent` (`cm-core/modal/message/message.component.html`) is a shared, app-wide component
+   * with no wrapper classes of its own to hook into, and it is deliberately left unmodified here — every
+   * other call site across the app must render exactly as before. `display: contents` collapses whatever
+   * wrapper level(s) sit between `.modal-content` and the component's own rows (ngx-bootstrap's own
+   * `.modal-body`, and the component's unclassed root `<div>`) so those rows become direct flex children
+   * of `.modal-content` without needing to know or touch that structure. The message row is the only one
+   * carrying both `.row` and `.my-3` and `.mx-3` together — that is what makes it the one that scrolls;
+   * the icon, title and button rows (`.row.my-3` without `.mx-3`) stay put.
+   */
+  .rip-message-dialog {
+    .modal-content {
+      max-height: 80vh;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-content > *,
+    .modal-content > * > * {
+      display: contents;
+    }
+
+    .row.my-3 {
+      flex: 0 0 auto;
+    }
+
+    .row.my-3.mx-3 {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
+  }
+}

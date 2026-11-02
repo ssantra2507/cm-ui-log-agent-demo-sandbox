@@ -33,6 +33,9 @@
     </div>
   </div>
 
+  <!-- Medical Records Definition (engg-task 11.12) has no Type and no options: every MRS definition is
+       Encounter, and the copy is saved Active with Draft / Authentication / Preview off (D-5). -->
+  @if (showType) {
   <div class="row mt-3">
     <div class="col-12">
       <!-- Static text, not a control: a copy always keeps the source's Type (spec-02 §3a).
@@ -54,7 +57,9 @@
       <span class="info-line__text">Duplicated definitions keep the original Type and are saved as Draft.</span>
     </div>
   </div>
+  }
 
+  @if (showOptions) {
   <div class="row mt-3">
     <div class="col-12">
       <label class="ControlLabel">Options</label>
@@ -88,6 +93,7 @@
       ></sympl-check-box>
     </div>
   </div>
+  }
 
   <div class="row mt-3 border-bottom border-1"></div>
   <div class="row justify-content-end my-3">

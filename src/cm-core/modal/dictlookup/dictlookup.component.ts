@@ -108,6 +108,11 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public dataInput: DictTerm[];
   /** dictionary name of the table */
   public dictName: string;
+  /** When the lookup is on `dictName` (SmarTrackRules), the grid adds an Actions column carrying the
+   *  indicator-details button. That dictionary also backs non-indicator rules (SmarTrack worklist /
+   *  patient-tracking rules), where the details overlay has nothing to show, so a consumer can opt the
+   *  column out. Defaults to `true` so the indicator screens keep their existing column. */
+  public showIndicatorDetails = true;
   /** Locally-sourced terms merged into the server results (those the server does not already return are
    * appended), filtered by the same Begins With / Contains search the grid uses. Opt-in and empty by
    * default. The Rules-tab `Field name` picker forwards its {@link CommonDictionaryComponent.extraLocalTerms}
@@ -139,9 +144,15 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   /** Suppresses the `SmarTrackRules` Actions (Details) column — set by `cm-dictionary`'s `hideLookupActions`. */
   public hideActions: boolean = false;
 
-  /** The Actions (Details) column is only for `SmarTrackRules` lookups, and only when the caller has not opted out. */
+  /** Hides the grid's Actions/Details column for this lookup instance even when `dictionary` matches
+   * `dictName` (set by callers, e.g. Rule & Indicator Processing, that already surface their own
+   * details affordance outside this modal). */
+  public hideActionsColumn: boolean = false;
+
+  /** The Actions (Details) column is only for `SmarTrackRules` lookups, and only when the caller has not opted out
+   *  (via `showIndicatorDetails`, `hideActions` or `hideActionsColumn`). */
   public get showActionsColumn(): boolean {
-    return this.dictionary === this.dictName && !this.hideActions;
+    return this.dictionary === this.dictName && this.showIndicatorDetails && !this.hideActions && !this.hideActionsColumn;
   }
 
   /** lookup Grid view child used for the grid control */
@@ -268,55 +279,90 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
       this.subSink.sink = this.dictionaryService
         .getDictionary(this.dictionary, additionalParameters)
         .subscribe((response) => {
-          if (response) {
-            this.title = response.Title;
-            this.columnDefs = this.columnDefs ?? this.buildColumns(response.ColumnHeaders, response.ColumnWidths);
+          if (response?.Results && this.dictionary === DictionaryEnum.Favorites) {
+            const fallbackTerm = this.dictionaryService.getFavoritesSearchFallbackTerm(this.dictContains);
+            if (fallbackTerm) {
+              const fallbackParameters: DictLookupParameters = { ...additionalParameters };
+              fallbackParameters.Input = additionalParameters?.Input?.startsWith('[')
+                ? `[${fallbackTerm}`
+                : fallbackTerm;
 
-            if (response.Results) {
-              this.rowData = this.parseDictionary(response);
-              /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
-              if (this.filter === 'ManageFavoritesFunction') {
-                this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
-              }
-              if (this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
-                this.rowData = this.rowData.map((row) => ({
-                  ...row,
-                  OriginalName: row.Name,
-                  Name: row.Name?.replace(/\s+(Entry|Inquiry)$/i, '').trim(),
-                }));
-              }
-
-              /** Special case for favorites: Paging will be off for now since we filter results */
-              this.paging = {
-                TotalBatches: response.PageCount,
-                TotalCases: response.NumResults,
-                WorkID: response.WorkID,
-                BatchNumber: response.CurrentPage,
-                SelectedBatch: response.CurrentPage,
-              };
-              this.currentPageView = this.paging.BatchNumber;
-            } else {
-              this.rowData = [];
-              this.paging = { TotalBatches: 0, TotalCases: 0, WorkID: null, BatchNumber: null, SelectedBatch: null };
-              this.currentPageView = 0;
+              this.subSink.sink = this.dictionaryService
+                .getDictionary(this.dictionary, fallbackParameters)
+                .subscribe((fallbackResponse) => {
+                  const merged = this.parseDictionary(response);
+                  if (fallbackResponse?.Results) {
+                    this.parseDictionary(fallbackResponse).forEach((item) => {
+                      if (!merged.some((existing) => existing.Code === item.Code)) {
+                        merged.push(item);
+                      }
+                    });
+                  }
+                  this.applyDictionaryResponse(response, merged);
+                });
+              return;
             }
             // Surface caller-supplied unsaved local terms (see `extraLocalTerms`) that the server didn't
             // return — filtered by the current search — so a live-added Fields-tab field appears here too.
             this.rowData = this.mergeExtraLocalTerms(this.rowData);
             this.rowData = this.pinTerms(this.rowData);
           }
-          this.initializeFields();
-          // This is a Special Case for Focus Lookup (Entry/Inquiry) functionality where  the Dictionary FocusCriteriaDefn
-          // is not a true dictionary in Cache, but a global ^MIDPFC (Focus Criteria Definition) and Code is not property for this and Search by Code is Not applicable
-          // Refer to the Bug 368865: UI / UX Angular: In Focus Entry and Inquiry Search by Code Option does not work
-          if (this.searchSelectors.length > 0 && this.dictionary === DictionaryEnum.FocusCriteriaDefn) {
-            this.searchSelectors = ['Description'];
-          }
 
-          this.isLoaded = true;
-          this.updateGridHeight();
+          this.applyDictionaryResponse(response, response?.Results ? this.parseDictionary(response) : null);
         });
     }
+  }
+
+  /**
+   * AB#1777995 (reopened). Finishes a dictionary lookup response — shared by the direct path and
+   * the `UserFunctions` legacy-caption-fallback-merge path above, so neither duplicates the
+   * title/columns/paging/relabel handling. `parsedRows` is `null` only for a response with no
+   * `Results` at all (the existing empty-grid case).
+   */
+  private applyDictionaryResponse(response: DictLookupResults, parsedRows: DictTerm[] | null): void {
+    if (response) {
+      this.title = response.Title;
+      this.columnDefs = this.columnDefs ?? this.buildColumns(response.ColumnHeaders, response.ColumnWidths);
+
+      if (parsedRows) {
+        this.rowData = parsedRows;
+        /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
+        if (this.filter === 'ManageFavoritesFunction') {
+          this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
+        }
+        if (this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
+          this.rowData = this.rowData.map((row) => ({
+            ...row,
+            OriginalName: row.Name,
+            Name: row.Name?.replace(/\s+(Entry|Inquiry)$/i, '').trim(),
+          }));
+        }
+
+        /** Special case for favorites: Paging will be off for now since we filter results */
+        this.paging = {
+          TotalBatches: response.PageCount,
+          TotalCases: response.NumResults,
+          WorkID: response.WorkID,
+          BatchNumber: response.CurrentPage,
+          SelectedBatch: response.CurrentPage,
+        };
+        this.currentPageView = this.paging.BatchNumber;
+      } else {
+        this.rowData = [];
+        this.paging = { TotalBatches: 0, TotalCases: 0, WorkID: null, BatchNumber: null, SelectedBatch: null };
+        this.currentPageView = 0;
+      }
+    }
+    this.initializeFields();
+    // This is a Special Case for Focus Lookup (Entry/Inquiry) functionality where  the Dictionary FocusCriteriaDefn
+    // is not a true dictionary in Cache, but a global ^MIDPFC (Focus Criteria Definition) and Code is not property for this and Search by Code is Not applicable
+    // Refer to the Bug 368865: UI / UX Angular: In Focus Entry and Inquiry Search by Code Option does not work
+    if (this.searchSelectors.length > 0 && this.dictionary === DictionaryEnum.FocusCriteriaDefn) {
+      this.searchSelectors = ['Description'];
+    }
+
+    this.isLoaded = true;
+    this.updateGridHeight();
   }
 
   /** getLocalData - Called if localDataSearch is true to parse the results from the data object passed into control */

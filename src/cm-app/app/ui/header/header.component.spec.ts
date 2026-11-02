@@ -264,16 +264,32 @@ describe('HeaderComponent', () => {
       expect(menuServiceMock.getMegaMenuSMItems).toHaveBeenCalled();
     });
 
-    it('should set showChangePassword to true when authType is CMU', () => {
+    it('should set showChangePassword to true when authType is CMU and AllowPasswordChange is true', () => {
       authServiceMock.getAuthType.and.returnValue(of(MidasAuthType.CMU));
+      authServiceMock.getUser.and.returnValue({ ...testData.midasUser, AllowPasswordChange: true });
       component.ngOnInit();
       expect(component['showChangePassword']).toBeTrue();
     });
 
     it('should set showChangePassword to false when authType is not CMU', () => {
       authServiceMock.getAuthType.and.returnValue(of(MidasAuthType.AD));
+      authServiceMock.getUser.and.returnValue({ ...testData.midasUser, AllowPasswordChange: true });
       component.ngOnInit();
       expect(component['showChangePassword']).toBeFalse();
+    });
+
+    it('should set showChangePassword to false when authType is CMU but AllowPasswordChange is false', () => {
+      authServiceMock.getAuthType.and.returnValue(of(MidasAuthType.CMU));
+      authServiceMock.getUser.and.returnValue({ ...testData.midasUser, AllowPasswordChange: false });
+      component.ngOnInit();
+      expect(component['showChangePassword']).toBeFalse();
+    });
+
+    it('should set showChangePassword to true when authType is CMU and AllowPasswordChange is undefined (treat missing flag as allowed)', () => {
+      authServiceMock.getAuthType.and.returnValue(of(MidasAuthType.CMU));
+      authServiceMock.getUser.and.returnValue({ ...testData.midasUser, AllowPasswordChange: undefined });
+      component.ngOnInit();
+      expect(component['showChangePassword']).toBeTrue();
     });
 
     it('should subscribe to comment sidebar status', () => {

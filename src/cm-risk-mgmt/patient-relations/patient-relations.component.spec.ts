@@ -155,7 +155,7 @@ describe('PatientRelationsComponent', () => {
       pillCloseEvent: new Subject(),
       accessArray: [],
       cmItemList: { OpenItems: [] },
-      loadAction: null,
+      pendingCancelPillIndex: null,
     });
     openItemsService.getItem.and.returnValue({ componentKey: '', name: '', route: '' } as any);
     openItemsService.getItemList.and.returnValue([]);

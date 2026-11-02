@@ -298,6 +298,15 @@ export class Utilities {
       return 'Please enter valid data';
     }
 
+    // AB#1787288: checked ahead of the generic `dateSyntax` fallback below, since `yearTooLow` is set
+    // alongside `dateSyntax` (never instead of it) — existing callers that only check `dateSyntax` are
+    // unaffected; this gives the specific legacy message precedence where it's checked.
+    if (field?.errors?.yearTooLow) {
+      return field.errors?.fieldDisplayName
+        ? `${field.errors?.fieldDisplayName} cannot be before 1/1/1800`
+        : 'Date cannot be before 1/1/1800.';
+    }
+
     if (field.errors?.dateSyntax) {
       return 'Invalid date';
     }
@@ -446,6 +455,9 @@ export class Utilities {
     }
     if (field.hasError('duplicateDashboardName')) {
       return 'A dashboard with this name already exists';
+    }
+    if (field.hasError('duplicateCode')) {
+      return 'Code already exists';
     }
     return '';
   }
@@ -946,6 +958,40 @@ export class Utilities {
   }
 
   /**
+   * True when the current route is a Focus study entry. Focus study refreshes Keyoti once (shared) for comments
+   * that get a value without focus — on load or filled by a rule/template — and per comment when it is first
+   * focused, instead of on every comment's init — each refresh re-runs the spell-check API for every textbox.
+   */
+  public static isFocusStudyRoute(): boolean {
+    return window.location.hash?.includes('focusstudy') || window.location.hash?.startsWith('#/focus/');
+  }
+
+  /** Pending refresh queued by requestKeyotiRefresh, cleared once it runs or is cancelled */
+  private static pendingKeyotiRefresh: ReturnType<typeof setTimeout> = null;
+
+  /**
+   * Request a Keyoti refresh; requests made within 300ms of each other run a single refresh. Since one refresh
+   * scans and checks every textbox on the page, N comments asking at load need only one call, not N.
+   */
+  public static requestKeyotiRefresh(): void {
+    clearTimeout(Utilities.pendingKeyotiRefresh);
+    Utilities.pendingKeyotiRefresh = setTimeout(() => {
+      Utilities.pendingKeyotiRefresh = null;
+      Utilities.refreshKeyotiControls();
+    }, 300);
+  }
+
+  /**
+   * Drop a refresh queued by requestKeyotiRefresh. Call this right before an immediate refreshKeyotiControls():
+   * that one scans every textbox anyway, and the late queued one would rebuild the Keyoti iframes again —
+   * possibly while focus/caret is being placed in one.
+   */
+  public static cancelPendingKeyotiRefresh(): void {
+    clearTimeout(Utilities.pendingKeyotiRefresh);
+    Utilities.pendingKeyotiRefresh = null;
+  }
+
+  /**
    * Spell Checker is controlled via a user setting.
    * to enable it when user activates, set ayt_aytEnabled to true
    * to scan and spell check all active text areas use ayt_setupTextBoxes
@@ -1247,6 +1293,15 @@ export class Utilities {
     const urlRegex =
       /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
     return urlRegex.test(url);
+  }
+
+  // Names should always arrive as "Lastname,Firstname" but sometimes come back as
+  // "Lastname Firstname" instead - turn the separating space into a comma in that case.
+  public static formatLastFirst(name: string): string {
+    if (!name || name.includes(',')) {
+      return name;
+    }
+    return name.replace(' ', ',');
   }
 
   /** function to Format a given DOB string to mm-dd-yyyy format */

@@ -2,13 +2,27 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import {
+  DictTerm,
   EmailCheckResult,
+  SmarTrackEmail,
   SmarTrackRules,
   SmarTrackRulesConditionValidate,
   SmarTrackRulesQualifyingConditions,
   SmarTrackRulesSaveResponse,
   WorklistRuleDefinitionService,
 } from 'projects/cm-midas-api';
+
+/**
+ * `ServerClasses.SmarTrackRules` as the server now returns it. The generated `SmarTrackRules` model lacks
+ * the three members T2 added to `Midas.Models/Server/ServerClasses.vb` (`:6798-6800`, matching legacy
+ * `Globals/ServerClasses.vb:6447-6449`), so they are declared here until the client is regenerated.
+ * Shared with Rule & Indicator Processing (STP/STPW).
+ */
+export interface SmarTrackRulesDetail extends SmarTrackRules {
+  AssignedToProvider?: DictTerm;
+  SendProviderEmail?: SmarTrackEmail;
+  AutocompleteWL?: boolean;
+}
 
 /**
  * Transport for `api/WorklistRuleDefinition` (14.4 Worklist / Rule Definition, legacy

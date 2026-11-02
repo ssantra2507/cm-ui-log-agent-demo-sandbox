@@ -1,0 +1,16 @@
+.ipd-detail__warning {
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-left: 3px solid var(--alloy-alias-color-status-warning-strong, #d18b00);
+  background: var(--alloy-alias-color-background-light, #ffffff);
+}
+
+// AB#1783026: the shared `.required::before` rule (controls.scss) pulls the asterisk `-0.625rem` to
+// the left of the label, assuming enough buffer in the surrounding container (the same rule AB#1705859
+// found crowds/clips on a `<th>` for the same reason). This modal's root (`container-fluid form-section
+// ipd-detail`) combines `.form-section`'s `overflow-x: hidden` with `container-fluid`'s own padding,
+// leaving less margin than the editor's own side panels use elsewhere — cancel just the negative shift
+// here, scoped to this component only, rather than touching the shared rule or any other `.required`
+// label in the app.
+label.required::before {
+  margin-left: 0;
+}

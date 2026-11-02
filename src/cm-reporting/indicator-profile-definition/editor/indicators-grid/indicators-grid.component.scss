@@ -1,0 +1,159 @@
+@use 'src/cm-app/commonmixins' as *;
+
+// Height of a cm-text / cm-dictionary input, used to center the grip and remove icons on the field line.
+$ipd-field-height: 2.75rem;
+
+.required::before {
+  margin-left: 0 !important;
+}
+.ipd-grid {
+  &__header {
+    gap: 0.5rem;
+  }
+
+  &__title {
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+  }
+
+  &__actions {
+    gap: 0.5rem;
+  }
+
+  &__handle-col {
+    width: 2rem;
+    text-align: center;
+  }
+
+  /* `width: 100%` + `justify-content: center` centers the grip on both axes, independent of row height. */
+  &__handle {
+    cursor: grab;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Indicator/label field fills the cell; the Display properties button sits right after it. */
+  &__field {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Label field: tag icon inside the field's right end (like the indicator search icon), with cm-text's clear
+   * (×) button shifted left of it — the same "× then icon" pair the indicator lookup shows. */
+  &__field--label {
+    position: relative;
+
+    ::ng-deep .form-icon.fa-times {
+      right: 2.125rem; // tag offset (0.5rem) + its width + a ~0.5rem gap, so × and tag don't touch
+    }
+
+    ::ng-deep input.form-control {
+      padding-right: 3.75rem;
+    }
+  }
+
+  &__field-icon {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem; // lines the tag up under cm-dictionary's search icon (slightly wider glyph)
+    transform: translateY(-50%);
+    color: var(--alloy-alias-color-background-strong);
+    pointer-events: none;
+  }
+
+  &__skip-col {
+    width: 11rem;
+  }
+
+  /* AB#1783028: `text-align: right` pinned the remove button to the cell's right edge instead of centering
+   * it like every other column — `center` matches. */
+  &__delete-col {
+    width: 4rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* `vertical-align: middle` on the td only centers
+   * sympl-icon-button's own margin box, not an internal top/bottom offset inside its shadow DOM. */
+  &__delete-wrap {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* AB#1783028: a remove action reads as destructive — same red token + selector shape as the existing
+   * `sympl-icon[name='si-x']` remove icon in scheduled-reports-sidebar.component.scss, applied unconditionally
+   * (not just on `:hover`) since this one has no separate "neutral" resting state in the design. */
+  &__delete-col sympl-icon[name='si-x'] {
+    color: var(--alloy-alias-color-text-danger, #dc3545);
+    cursor: pointer;
+  }
+
+  &__format-marker {
+    vertical-align: middle;
+    margin-right: 0.25rem;
+  }
+
+  &__indicator-cell,
+  &__label-cell {
+    min-width: 0;
+  }
+
+  &__label-cell {
+    cursor: pointer;
+  }
+
+  &__label-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+}
+
+/* Table header band — the verified grid tokens (common-grid-pattern.md §1). */
+:host ::ng-deep .ipd-grid-table {
+  /*
+   * AB#1783028: caps the grid at a fixed height with its own internal scrollbar once indicators overflow
+   * it, instead of growing unbounded and handing the scrollbar up to the page. `.p-datatable-wrapper`
+   * already carries `overflow: auto` by default (PrimeNG's own base styles) — this only needs to bound its
+   * height. 316px = 19.75rem (316 / 16).
+   */
+  .p-datatable-wrapper {
+    max-height: 19.75rem;
+  }
+
+  .p-datatable-thead > tr > th {
+    background: var(--alloy-comp-color-table-background-light);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  }
+
+  .p-datatable-tbody > tr.p-highlight > td {
+    background-color: var(--alloy-alias-color-background-primary-subtle);
+  }
+
+  /*
+   * Top-align every cell (same as the RIP term grid): an inline error under one field makes the row taller,
+   * and middle-alignment would push the other cells' fields down out of line with it.
+   */
+  .p-datatable-tbody > tr > td {
+    vertical-align: top;
+    // cm-text / cm-dictionary leave ~0.5rem of extra height under the input (their floated icons), so the
+    // bottom padding is reduced by that much to give the field an equal gap above and below.
+    padding: 0.75rem 0.5rem 0.25rem;
+  }
+
+  /* The grip and remove icons get the field's height so they stay centered on the field line, not the row. */
+  .p-datatable-tbody > tr > td.ipd-grid__handle-col .ipd-grid__handle,
+  .p-datatable-tbody > tr > td.ipd-grid__delete-col sympl-icon {
+    height: $ipd-field-height;
+  }
+
+  .p-datatable-tbody > tr > td.ipd-grid__delete-col sympl-icon {
+    display: inline-flex;
+    align-items: center;
+  }
+}
