@@ -620,7 +620,6 @@ export class FocusEntryComponent
 
             /** Generate document button click execution block */
             if (this.documentGenerateSelectied !== null) {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
 
               if (this.documentGenerateSelectied === 'singleDocument') {
                 this.generateDocumentsComponent.loadSingleDocument();
@@ -639,7 +638,6 @@ export class FocusEntryComponent
             }
             /** End */
             // auditLog
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
             this.AccessLogSaved = true;
             this.onClosePillRemoveDocDetails(this.storageKey);
             this.toastService.successToast();

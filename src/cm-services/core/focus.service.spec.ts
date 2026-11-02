@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { CoreService, FocusService as ApiFocusService, MidasFunctions, FocusDefnCriteriaOrigin } from 'projects/cm-midas-api';
+import { CoreService, FocusService as ApiFocusService, MidasFunctions,FocusDefnType, FocusDefnCriteriaOrigin } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { FocusService } from './focus.service';
 
@@ -43,28 +43,64 @@ describe('FocusService', () => {
     service = TestBed.inject(FocusService);
   });
 
-  it('findFocusID delegates to focusLookupByIDAllTypes', () => {
-    apiFocusService.focusLookupByIDAllTypes.and.returnValue(of({}) as never);
-    service.findFocusID('20-1', true, true);
-    expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('20-1', true, true);
+  // ─── findFocusID ──────────────────────────────────────────────────────────
+
+  describe('findFocusID', () => {
+    it('should delegate to focusLookupByIDAllTypes', () => {
+      apiFocusService.focusLookupByIDAllTypes.and.returnValue(of({}) as never);
+      service.findFocusID('20-1', true, true);
+      expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('20-1', true, true, undefined);
+    });
+
+    it('should default Precheck to false when not supplied', () => {
+      service.findFocusID('10-001', false);
+      expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('10-001', false, false, undefined);
+    });
+
+    it('should pass focusType through as the FocusType argument', () => {
+      service.findFocusID('26-125', true, true, FocusDefnType.Patient);
+      expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('26-125', true, true, FocusDefnType.Patient);
+    });
+
+    it('should return the Observable from apiFocusService', () => {
+      const mockObs = of({ result: 'ok' }) as any;
+      apiFocusService.focusLookupByIDAllTypes.and.returnValue(mockObs);
+      expect(service.findFocusID('1', false)).toBe(mockObs);
+    });
   });
 
-  it('findFocusID uses false as the default for Precheck', () => {
-    apiFocusService.focusLookupByIDAllTypes.and.returnValue(of({}) as never);
-    service.findFocusID('20-1', true);
-    expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('20-1', true, false);
+  // ─── autoAssignFocusID ────────────────────────────────────────────────────
+
+  describe('autoAssignFocusID', () => {
+    it('should delegate to apiFocusService.focusIDAutoAssign', () => {
+      service.autoAssignFocusID('01/01/2020');
+      expect(apiFocusService.focusIDAutoAssign).toHaveBeenCalled();
+    });
+
+    it('should call with the correct focusDate', () => {
+      service.autoAssignFocusID('12/31/2023');
+      expect(apiFocusService.focusIDAutoAssign).toHaveBeenCalledWith('12/31/2023');
+    });
+
+    it('should return the Observable from apiFocusService', () => {
+      const mockObs = of('24-001') as any;
+      apiFocusService.focusIDAutoAssign.and.returnValue(mockObs);
+      expect(service.autoAssignFocusID('01/01/2024')).toBe(mockObs);
+    });
   });
 
-  it('autoAssignFocusID delegates to focusIDAutoAssign', () => {
-    apiFocusService.focusIDAutoAssign.and.returnValue(of('') as never);
-    service.autoAssignFocusID('2024-01-01');
-    expect(apiFocusService.focusIDAutoAssign).toHaveBeenCalledWith('2024-01-01');
-  });
+  // ─── checkForDuplicateFocusID ─────────────────────────────────────────────
 
-  it('checkForDuplicateFocusID delegates to duplicateIDCheck', () => {
-    apiFocusService.duplicateIDCheck.and.returnValue(of(0) as never);
-    service.checkForDuplicateFocusID('20-1', 5, 6);
-    expect(apiFocusService.duplicateIDCheck).toHaveBeenCalledWith(5, 6, '20-1');
+  describe('checkForDuplicateFocusID', () => {
+    it('should delegate to apiFocusService.duplicateIDCheck', () => {
+      service.checkForDuplicateFocusID('20-172', 861, 0);
+      expect(apiFocusService.duplicateIDCheck).toHaveBeenCalled();
+    });
+
+    it('should call duplicateIDCheck with args in order: formOID, episodeOID, focusID', () => {
+      service.checkForDuplicateFocusID('20-172', 861, 99);
+      expect(apiFocusService.duplicateIDCheck).toHaveBeenCalledWith(861, 99, '20-172');
+    });
   });
 
   it('deleteFocusProcessEntry delegates to focusDelete', () => {
