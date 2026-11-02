@@ -49,6 +49,15 @@ export type gridFieldsState = Map<string, gridFieldRowState>;
 
 type formlyFunction = (model: UserFieldsModel, formState, field: FormlyFieldConfig) => boolean;
 
+/**
+ * The RDE database criteria that stay editable on the RDE entry screen despite their definition being
+ * flagged read-only — matched by criterion name, which is the identity of an RDE DB field (`Event Date`
+ * is `11||2`, `Event No.` is `11||15`). `Facility` (`11||32`) carries the same flag but is deliberately
+ * absent: legacy locks it, because it was chosen on the launch screen and the patient lookup and record
+ * lock were both taken against it. Verified against the legacy entry screen for form 3012 (`RDEDR`).
+ */
+const RDE_EDITABLE_DB_FIELDS: ReadonlySet<string> = new Set(['Event Date', 'Event No.']);
+
 class FieldsGroupModel {
   type?: string;
   className?: string;
@@ -125,6 +134,16 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * so only hosts that set it see a change.
    */
   @Input() public deferInitialValidation = false;
+  /**
+   * Opt-in: keep the `RDE_EDITABLE_DB_FIELDS` criteria editable even though their definitions are
+   * flagged read-only. `UserFormDefnGet` marks `Event Date`, `Event No.` and `Facility` as
+   * `Readonly: true`; the legacy client receives byte-for-byte the same payload yet leaves the first two
+   * editable on its entry screen, so honouring the flag for them was an Angular-only divergence, not a
+   * data problem. Off by default: only the RDE form-entry host sets it, so the other 28 hosts of this
+   * renderer keep honouring the flag. Supersedes the narrower `originalSource === 'EMR'` check added for
+   * AB#1415509, since EMR Linking reaches the form only through that same host.
+   */
+  @Input() public unlockRdeDbFields = false;
   /** The form fields, updated by service response */
   public fields: FormlyFieldConfig[][];
   /** flat list of user fields */
@@ -2715,8 +2734,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     const fieldID = (field as any)?.data?.fieldID as string;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fieldName = (field as any)?.data?.fieldName as string;
-    // Enable 'Event Date' for EMR Linking
-    if (this.rdeService.originalSource === 'EMR' && fieldName === 'Event Date') {
+    // RDE pre-populates these DB fields from its launch screen but, as in legacy, leaves them editable.
+    if (this.unlockRdeDbFields && RDE_EDITABLE_DB_FIELDS.has(fieldName)) {
       return false;
     } else {
       return (

@@ -1776,12 +1776,43 @@ describe('UserFieldsComponent', () => {
       expect(result).toBeTruthy();
     });
 
-    it('should return false for EMR Event Date field', () => {
-      (component as any).rdeService = { originalSource: 'EMR' };
-      component.theModel.isDisabled.set('F1', true);
-      const field = { data: { fieldID: 'F1', fieldName: 'Event Date' }, key: 'F1' } as any;
+    // Legacy parity for form 3012: Event Date and Event No. stay editable on the RDE entry screen
+    // despite `Readonly: true`; Facility carries the same flag and legacy does lock it.
+    ['Event Date', 'Event No.'].forEach((fieldName) => {
+      it(`should return false for ${fieldName} when unlockRdeDbFields is set`, () => {
+        component.unlockRdeDbFields = true;
+        component.theModel.isDisabled.set('F1', true);
+        component.theModel.isReadOnly.set('F1', true);
+        const field = { data: { fieldID: 'F1', fieldName }, key: 'F1' } as any;
+        const result = (component as any).isFormlyFieldDisabled({}, {}, field);
+        expect(result).toBeFalse();
+      });
+
+      it(`should still honour the read-only flag on ${fieldName} when unlockRdeDbFields is not set`, () => {
+        component.theModel.isDisabled.set('F1', false);
+        component.theModel.isReadOnly.set('F1', true);
+        const field = { data: { fieldID: 'F1', fieldName }, key: 'F1' } as any;
+        const result = (component as any).isFormlyFieldDisabled({}, {}, field);
+        expect(result).toBeTruthy();
+      });
+    });
+
+    it('should keep Facility locked even when unlockRdeDbFields is set', () => {
+      component.unlockRdeDbFields = true;
+      component.theModel.isDisabled.set('F1', false);
+      component.theModel.isReadOnly.set('F1', true);
+      const field = { data: { fieldID: 'F1', fieldName: 'Facility' }, key: 'F1' } as any;
       const result = (component as any).isFormlyFieldDisabled({}, {}, field);
-      expect(result).toBeFalse();
+      expect(result).toBeTruthy();
+    });
+
+    it('should keep unrelated fields locked when unlockRdeDbFields is set', () => {
+      component.unlockRdeDbFields = true;
+      component.theModel.isDisabled.set('F1', false);
+      component.theModel.isReadOnly.set('F1', true);
+      const field = { data: { fieldID: 'F1', fieldName: 'Event Type' }, key: 'F1' } as any;
+      const result = (component as any).isFormlyFieldDisabled({}, {}, field);
+      expect(result).toBeTruthy();
     });
   });
 
