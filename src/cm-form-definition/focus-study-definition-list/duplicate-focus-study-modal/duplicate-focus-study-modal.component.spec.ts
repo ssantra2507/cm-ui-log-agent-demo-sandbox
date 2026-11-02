@@ -212,6 +212,35 @@ describe('DuplicateFocusStudyModalComponent', () => {
         expect(component.validationMessage).toBe('Cannot contain ^, ~, or \\');
       });
 
+      // The path-reserved set, restricted on duplicate alongside the Cache characters above.
+      ['/', ':', '*', '?', '<', '>', '|', '"'].forEach((char) => {
+        it(`refuses the path-reserved ${char} and blocks Duplicate`, () => {
+          component.nameControl.setValue(`COPY OF ALPHA${char}`);
+          expect(component.invalidCacheCharacters).toBe(char);
+          expect(component.validationMessage).toBe(`Cannot contain ${char}`);
+          expect(component.isConfirmDisabled).toBeTrue();
+        });
+      });
+
+      it('does not block typing a path-reserved character — the value is kept, not stripped', () => {
+        component.nameControl.setValue('COPY OF ALPHA/BETA');
+        expect(component.nameControl.value).toBe('COPY OF ALPHA/BETA');
+      });
+
+      it('surfaces Cache and path-reserved characters together, in the declared order', () => {
+        component.nameControl.setValue('COPY OF A|B/C^');
+        expect(component.validationMessage).toBe('Cannot contain ^, /, or |');
+      });
+
+      // A source definition saved before this restriction prefills `COPY OF <NAME>` carrying the
+      // character; the copy is refused until the user edits it, the same way an over-length prefill is.
+      it('refuses a prefill inherited from a source name that carries a restricted character', () => {
+        component.proposedName = 'COPY OF ALPHA/BETA';
+        component.ngOnInit();
+        expect(component.validationMessage).toBe('Cannot contain /');
+        expect(component.isConfirmDisabled).toBeTrue();
+      });
+
       it('ranks the character message above length and duplicate, below Required', () => {
         component.nameControl.setValue('A'.repeat(component.maxLength + 1) + '~');
         component.isDuplicateName = true;

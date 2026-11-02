@@ -129,9 +129,9 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   }
 
   public ngOnInit(): void {
-    // Same delimiter rule as the editor's `Focus Study detail` modal — `^ ~ \` are hard-rejected on a
-    // definition name by legacy (`DictLU/DLUcontrol.vb:864-885`), and the copy's name is typed here.
-    this.nameControl.addValidators(this.customValidators.noInvalidCacheCharacters());
+    // Same character rule as the editor's `Focus Study detail` modal: `\ / : * ? < > | "` plus Cache's
+    // `^ ~` are hard-rejected on a definition name, and the copy's name is typed here.
+    this.nameControl.addValidators(this.customValidators.noInvalidFormNameCharacters());
     // `addValidators` does not re-run validation on its own; explicit so the order here is not load-bearing.
     this.nameControl.updateValueAndValidity();
     // The full proposed name, over-length or not (spec-02 §3a — never clip the prefill).
@@ -156,7 +156,7 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
     return this.name.length === 0;
   }
 
-  /** The offending delimiters, already formatted by the validator as `^`, `^ or ~`, `^, ~, or \`. */
+  /** The offending characters, already formatted by the validator as `^`, `^ or ~`, `^, ~, or \`. */
   public get invalidCacheCharacters(): string {
     return (this.nameControl.errors?.invalidCacheCharacters as string) ?? '';
   }

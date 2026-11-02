@@ -2482,6 +2482,37 @@ describe('FormDefinitionComponent', () => {
       component.saveForm(false);
       expect(component['validateMandatoryFields']).toHaveBeenCalled();
     });
+
+    /**
+     * Stored names are not migrated, so a definition saved before `noInvalidFormNameCharacters`
+     * existed can still hold `\ / : * ? < > | "`, and `loadData` patches it straight into `name`.
+     * The rule belongs on the surfaces where a name is *typed* (`study-details-modal`,
+     * `duplicate-focus-study-modal`): on `theForm` it only ever fired on these already-stored names,
+     * and the `theForm.valid` gate above turned every Save into a silent no-op — the name is not an
+     * inline field on this page, so the invalid branch has nothing to focus and says nothing.
+     */
+    ['/', ':', '*', '?', '<', '>', '|', '"', '\\'].forEach((char) => {
+      it(`still saves a legacy stored name holding \`${char}\``, () => {
+        component.functionCode = MidasFunctions.FD;
+        component.isRDE = false;
+        formDefinitionService.enableEditInfo = false;
+        component.theForm.get('name').setValue(`LEGACY${char}NAME`);
+        spyOn(component as any, 'validateAnyActiveStatusChange');
+        spyOn(component as any, 'processInvalidSave');
+
+        component.saveForm(false);
+
+        expect(component.theForm.get('name').valid).toBeTrue();
+        expect(component['validateAnyActiveStatusChange']).toHaveBeenCalled();
+        expect(component['processInvalidSave']).not.toHaveBeenCalled();
+      });
+    });
+
+    it('still requires a name', () => {
+      // Only `required` is left on the control — an empty name must keep blocking the save.
+      component.theForm.get('name').setValue('');
+      expect(component.theForm.get('name').valid).toBeFalse();
+    });
   });
 
   // ====== saveDefinition ======
