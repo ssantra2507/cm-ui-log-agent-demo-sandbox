@@ -924,7 +924,7 @@ describe('FieldsTabV2Component', () => {
       seedRows({ Criteria: 'Alpha', FieldID: 3 }, { Criteria: 'Beta', FieldID: 4 });
       component.duplicateRow(0);
       expect(component.fieldsTab.length).toBe(3);
-      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha Copy');
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha - Copy');
       expect(component.fieldsTab.at(1).get('FieldID')?.value).toBe(5);
       expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta');
     });
@@ -934,7 +934,7 @@ describe('FieldsTabV2Component', () => {
       // both rows and blocked Save before the user had touched anything.
       seedRows({ Criteria: 'Alpha', FieldID: 1 });
       component.duplicateRow(0);
-      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha Copy');
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha - Copy');
       expect(component.fieldsTab.at(1).get('Criteria')?.errors).toBeNull();
       expect(component.fieldsTab.at(0).get('Criteria')?.errors).toBeNull();
     });
@@ -945,7 +945,7 @@ describe('FieldsTabV2Component', () => {
       seedRows({ Criteria: 'N'.repeat(80), FieldID: 1 });
       component.duplicateRow(0);
       const copied = component.fieldsTab.at(1).get('Criteria');
-      expect(copied?.value).toBe(`${'N'.repeat(75)} Copy`);
+      expect(copied?.value).toBe(`${'N'.repeat(73)} - Copy`);
       expect(copied?.value.length).toBe(80);
       expect(copied?.errors).toBeNull();
     });
@@ -978,7 +978,7 @@ describe('FieldsTabV2Component', () => {
       // the command has to be addressed by FormArray index derived from the row object.
       const [, second] = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
       component.duplicateRow(component.indexOf(second));
-      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta Copy');
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta - Copy');
     });
 
     /*
@@ -1020,7 +1020,7 @@ describe('FieldsTabV2Component', () => {
       first.get('Criteria')?.setValue('Alpha');
       component.duplicateRow(component.indexOf(second));
       expect(component.fieldsTab.length).toBe(3);
-      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta Copy');
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta - Copy');
     });
 
     it('does nothing when the index is out of range', () => {
@@ -1398,7 +1398,7 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.at(1).get('Criteria')?.touched).toBeTrue();
     });
 
-    // One duplicate is clean now (it is named "… Copy"); a second one off the same source is not, and that
+    // One duplicate is clean now (it is named "… - Copy"); a second one off the same source is not, and that
     // is the case the scoring still has to catch.
     it('flags the clash a second duplicate of the same row creates', () => {
       seedRows({ Criteria: 'Alpha', ResponseType: 'TEXT', FieldID: 1 });
@@ -5605,12 +5605,12 @@ describe('FieldsTabV2Component', () => {
     // Cover line 1445: copyNameFor with nullish value
     it('handles copyNameFor with undefined', () => {
       const result = component['copyNameFor'](undefined);
-      expect(result).toBe(' Copy');
+      expect(result).toBe(' - Copy');
     });
 
     it('handles copyNameFor with null', () => {
       const result = component['copyNameFor'](null);
-      expect(result).toBe(' Copy');
+      expect(result).toBe(' - Copy');
     });
 
     // Cover line 1451: duplicateKey with nullish value
