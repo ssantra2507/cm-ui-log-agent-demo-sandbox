@@ -1,6 +1,10 @@
+<<<<<<< HEAD
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+=======
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+>>>>>>> 12f020f478d1590237944630cd3d0b7152586563
 import { Subject } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -150,6 +154,7 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       const field = byId(`${UserPromptsModalTestIds.prompt}-1`) as HTMLElement;
       const focusSpy = spyOn(field, 'focus');
       component.save();
+      expect(`texts=${JSON.stringify(component.texts())} showCount=${modalService.show.calls.count()}`).toBe('DEBUG');
       expect(modalService.show.calls.mostRecent().args[0]).toBe(MessageComponent);
       expect(messageArgs().message).toBe('At least one prompt must be defined.');
       expect(modalRef.hide).not.toHaveBeenCalled();
