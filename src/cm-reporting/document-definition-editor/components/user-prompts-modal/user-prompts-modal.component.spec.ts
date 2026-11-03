@@ -1,10 +1,31 @@
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DocumentPrompt, promptMergeName } from '../../services/document-items';
 import { PROMPT_MAX_LENGTH, UserPromptsModalComponent, UserPromptsSaved } from './user-prompts-modal.component';
 import { UserPromptsModalTestIds } from './user-prompts-modal.testids';
+
+/**
+ * Stand-in for `cm-text`. The real component (via `CmCoreModule`) pulls in `ModalModule.forRoot()`, which
+ * would shadow this suite's `BsModalService` spy — the same workaround as
+ * `more-report-data-modal.component.spec.ts`. This suite only needs to verify the wiring
+ * ([value]/[maxlength]/[disabled] in, (changed) out); `cm-text`'s own `maxlength` DOM enforcement is
+ * covered by `text.component.spec.ts`.
+ */
+@Component({
+  selector: 'cm-text',
+  template: '',
+})
+class StubTextComponent {
+  @Input() value: string;
+  @Input() maxlength: number;
+  @Input() disabled: boolean;
+  @Output() changed = new EventEmitter<string>();
+}
 
 describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
   let fixture: ComponentFixture<UserPromptsModalComponent>;
@@ -12,8 +33,6 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
   let modalRef: jasmine.SpyObj<BsModalRef>;
   let modalService: jasmine.SpyObj<BsModalService>;
   let messageHidden: Subject<void>;
-
-  const detail = <T>(value: T): Event => new CustomEvent('symplvalue', { detail: value });
 
   const create = (overrides: Partial<UserPromptsModalComponent> = {}): UserPromptsModalComponent => {
     fixture = TestBed.createComponent(UserPromptsModalComponent);
@@ -23,9 +42,12 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
     return comp;
   };
 
-  const type = (comp: UserPromptsModalComponent, texts: string[]): void => texts.forEach((t, i) => comp.onText(i, detail(t)));
+  const type = (comp: UserPromptsModalComponent, texts: string[]): void => texts.forEach((t, i) => comp.onText(i, t));
 
   const byId = (id: string): HTMLElement | null => (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${id}"]`);
+
+  const stubAt = (slot: number): StubTextComponent =>
+    fixture.debugElement.query(By.css(`[data-testid="${UserPromptsModalTestIds.prompt}-${slot}"]`)).componentInstance;
 
   const textProp = (id: string): string => (byId(id) as unknown as { text: string }).text;
 
@@ -44,7 +66,12 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
         { provide: BsModalRef, useValue: modalRef },
         { provide: BsModalService, useValue: modalService },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(UserPromptsModalComponent, {
+        remove: { imports: [CmCoreModule] },
+        add: { imports: [StubTextComponent] },
+      })
+      .compileComponents();
     component = create();
   });
 
@@ -82,21 +109,27 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       const comp = create({ prompts: null as unknown as DocumentPrompt[] });
       expect(comp.texts()).toEqual(['', '', '', '']);
     });
+
+    // A prompt saved before this cap existed must not load untouched over the limit.
+    it('clamps a prompt that is already over the 80-char max', () => {
+      const comp = create({ prompts: [{ promptNumber: 1, text: 'x'.repeat(100) }] });
+      expect(comp.texts()[0].length).toBe(PROMPT_MAX_LENGTH);
+    });
   });
 
   describe('onText', () => {
     it('updates only the indexed slot', () => {
-      component.onText(1, detail('Name'));
+      component.onText(1, 'Name');
       expect(component.texts()).toEqual(['', 'Name', '', '']);
     });
 
     it('truncates to the 80-char max', () => {
-      component.onText(0, detail('x'.repeat(100)));
+      component.onText(0, 'x'.repeat(100));
       expect(component.texts()[0].length).toBe(PROMPT_MAX_LENGTH);
     });
 
-    it('treats a null detail as empty', () => {
-      component.onText(0, detail(null));
+    it('treats a null value as empty', () => {
+      component.onText(0, null as unknown as string);
       expect(component.texts()[0]).toBe('');
     });
   });
@@ -148,6 +181,15 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       comp.save();
       expect(saved[0].removedMergeNames).toEqual([promptMergeName({ promptNumber: 2, text: 'B' })]);
       expect(modalRef.hide).toHaveBeenCalled();
+    });
+
+    // Guards save() itself, not just onText/ngOnInit, as the final backstop before anything leaves this dialog.
+    it('clamps a text that is over the 80-char max at save time', () => {
+      const saved: UserPromptsSaved[] = [];
+      component.saved.subscribe((s) => saved.push(s));
+      component.texts.set(['x'.repeat(100), '', '', '']);
+      component.save();
+      expect(saved[0].prompts).toEqual([{ promptNumber: 1, text: 'x'.repeat(PROMPT_MAX_LENGTH) }]);
     });
 
     it('reports every cleared prompt, not just the first', () => {
@@ -230,9 +272,15 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
   describe('template', () => {
     it('renders four prompt fields with Cancel and Save when editable', () => {
       const el: HTMLElement = fixture.nativeElement;
-      expect(el.querySelectorAll('sympl-text-field').length).toBe(4);
+      expect(el.querySelectorAll('cm-text').length).toBe(4);
       expect(byId(UserPromptsModalTestIds.save)).not.toBeNull();
       expect(textProp(UserPromptsModalTestIds.cancel)).toBe('Cancel');
+    });
+
+    it('passes the 80-char max into every prompt field', () => {
+      for (let i = 1; i <= 4; i++) {
+        expect(stubAt(i).maxlength).toBe(PROMPT_MAX_LENGTH);
+      }
     });
 
     it('read-only hides Save and relabels Cancel as Close', () => {
@@ -250,8 +298,8 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       expect(modalRef.hide).toHaveBeenCalledTimes(2);
     });
 
-    it('a symplvalue event on a field updates that slot', () => {
-      byId(`${UserPromptsModalTestIds.prompt}-3`)?.dispatchEvent(new CustomEvent('symplvalue', { detail: 'Third' }));
+    it('a changed event on a field updates that slot', () => {
+      stubAt(3).changed.emit('Third');
       expect(component.texts()[2]).toBe('Third');
     });
   });
