@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import _remove from 'lodash/remove';
 import {
   CoreService as ApiCoreService,
@@ -26,6 +26,9 @@ import { BehaviorSubject, Observable, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { UserFieldsModel } from 'src/cm-model/user-fields';
+/** The part of a FormGroup the ExtScreenData builders read from - lets hidden-tab controls be resolved alongside theForm's */
+type FormLookup = Pick<UntypedFormGroup, 'get'>;
+
 /** Injectable declarator */
 @Injectable({
   providedIn: 'root',
@@ -266,31 +269,65 @@ export class CoreService {
    * @param theForm The form
    * @param theModel The model
    * @param extScreenData User From data
+   * @param detachedControls controls of fields inside a hidden tab. Formly unregisters them from theForm on hide,
+   * but they still hold the live value and must be saved (legacy saves invisible fields' values too).
    * @returns Extended Screen Data
    */
   public buildExtScreenData(
     theForm: UntypedFormGroup,
     theModel: UserFieldsModel,
-    extScreenData: UserFormForm
+    extScreenData: UserFormForm,
+    detachedControls?: Map<string, AbstractControl>
   ): UserFormForm {
     this.theModel = theModel;
 
     if (extScreenData?.RootField?.Fields) {
       const data = extScreenData.Data ?? [];
+      const fieldTypes = this.flattenArray(extScreenData.RootField.Fields);
 
       // Update new form value to match model to send back to cache.
-      this.buildData(
-        Object.keys(theForm.controls),
-        data,
-        theForm,
-        this.flattenArray(extScreenData.RootField.Fields),
-        theModel
-      );
+      this.buildData(Object.keys(theForm.controls), data, theForm, fieldTypes, theModel);
+      this.buildDetachedData(detachedControls, data, theForm, fieldTypes, theModel);
 
       extScreenData.Data = data;
     }
 
     return extScreenData;
+  }
+
+  /**
+   * Builds data for the fields of a hidden tab. Runs as its own pass, one field at a time, so a field that cannot be
+   * serialized is logged and skipped instead of aborting the whole save (that field then keeps its loaded value).
+   * @param detachedControls controls unregistered from theForm, keyed by FieldID
+   * @param data data to build
+   * @param theForm the form
+   * @param fieldTypes fieldtypes
+   * @param theModel Model for the form
+   */
+  private buildDetachedData(
+    detachedControls: Map<string, AbstractControl> | undefined,
+    data: UserFormFieldData[],
+    theForm: UntypedFormGroup,
+    fieldTypes: UserFormField[],
+    theModel: UserFieldsModel
+  ): void {
+    if (!detachedControls?.size) {
+      return;
+    }
+    const formLookup: FormLookup = {
+      get: (path: string) => theForm.get(path) ?? detachedControls.get(path) ?? null,
+    };
+    detachedControls.forEach((_control, fieldID) => {
+      if (!fieldTypes.some((field) => field.FieldID === fieldID)) {
+        return;
+      }
+      try {
+        const theField = data.find((field) => field.FieldID === fieldID);
+        this.buildField(theField, data, fieldID, formLookup, fieldTypes, 0, null, false, theModel);
+      } catch (error) {
+        console.error('[buildExtScreenData] Could not save hidden-tab field', fieldID, error);
+      }
+    });
   }
 
   /**
@@ -348,7 +385,7 @@ export class CoreService {
   private buildGridData(
     array: unknown[],
     data: UserFormFieldData[],
-    theForm: UntypedFormGroup,
+    theForm: FormLookup,
     fieldTypes: UserFormField[],
     parentID: string,
     theModel: UserFieldsModel = null
@@ -364,11 +401,15 @@ export class CoreService {
 
         const gridRowCount = Math.max(array.length - 1, 1);
         for (let i = 0; i < gridRowCount; i++) {
+          // Formly removes a grid's row controls when a parent tab is hidden, while the model keeps the rows
+          // (resetOnHide is off) - such rows can only be built from the model
+          const rowControlMissing = !(theForm?.get(parentID) as UntypedFormArray)?.controls?.[i];
           // const fields = Object.keys(array[i]);
           fields.forEach((fieldID) => {
             const theField = data.find((field) => field.FieldID === fieldID && field.RowID === i);
             //in case the grid is invisible or column inside the grid is invisble
             if (
+              rowControlMissing ||
               (theModel.isVisible?.has(parentID) && !theModel.isVisible?.get(parentID)) ||
               (theModel.isVisible?.has(fieldID) && !theModel.isVisible?.get(fieldID))
             ) {
@@ -392,7 +433,7 @@ export class CoreService {
   private buildMultiSelectData(
     array: unknown[],
     data: UserFormFieldData[],
-    theForm: UntypedFormGroup,
+    theForm: FormLookup,
     fieldTypes: UserFormField[],
     fieldID: string
   ): void {
@@ -486,9 +527,14 @@ export class CoreService {
   ): void {
     let baseForm;
     if (parentID) {
-      baseForm = theForm.get(parentID).controls[row]?.get(fieldID);
+      baseForm = theForm.get(parentID)?.controls[row]?.get(fieldID);
     } else {
       baseForm = theForm.get(fieldID);
+    }
+    // theForm/theModel can be mid-rebuild (e.g. re-entering a pill) so the control described
+    // by theModel/fieldTypes may not exist yet in theForm - nothing to build in that case.
+    if (!baseForm) {
+      return;
     }
     if (theField) {
       const originalField = fieldTypes.find((field) => field.FieldID === theField.FieldID);

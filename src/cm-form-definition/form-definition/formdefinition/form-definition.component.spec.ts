@@ -1,3 +1,4 @@
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
@@ -2430,6 +2431,28 @@ describe('FormDefinitionComponent', () => {
       expect(component.applyChange).toHaveBeenCalled();
     });
 
+    it('should reset the Customizations sub-tabs when the save goes ahead (AB#1791231)', () => {
+      formDefinitionService.enableEditInfo = false;
+      component.fieldsTabComponent = {
+        closeOpenConfigPanel: jasmine.createSpy('closeOpenConfigPanel'),
+        resetSubTabs: jasmine.createSpy('resetSubTabs'),
+        refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue([]),
+      } as any;
+      spyOn(component as any, 'validateAnyActiveStatusChange');
+      component.saveForm(false);
+      expect(component.fieldsTabComponent.resetSubTabs).toHaveBeenCalled();
+    });
+
+    it('should not reset the Customizations sub-tabs when the save is abandoned', () => {
+      component.isDuplicateName = true;
+      component.fieldsTabComponent = {
+        resetSubTabs: jasmine.createSpy('resetSubTabs'),
+        refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue([]),
+      } as any;
+      component.saveForm(false);
+      expect(component.fieldsTabComponent.resetSubTabs).not.toHaveBeenCalled();
+    });
+
     it('should call validateAnyActiveStatusChange for non-ESD non-RDE', () => {
       component.functionCode = MidasFunctions.FD;
       component.isRDE = false;
@@ -2481,6 +2504,37 @@ describe('FormDefinitionComponent', () => {
       spyOn(component as any, 'validateMandatoryFields');
       component.saveForm(false);
       expect(component['validateMandatoryFields']).toHaveBeenCalled();
+    });
+
+    /**
+     * Stored names are not migrated, so a definition saved before `noInvalidFormNameCharacters`
+     * existed can still hold `\ / : * ? < > | "`, and `loadData` patches it straight into `name`.
+     * The rule belongs on the surfaces where a name is *typed* (`study-details-modal`,
+     * `duplicate-focus-study-modal`): on `theForm` it only ever fired on these already-stored names,
+     * and the `theForm.valid` gate above turned every Save into a silent no-op — the name is not an
+     * inline field on this page, so the invalid branch has nothing to focus and says nothing.
+     */
+    ['/', ':', '*', '?', '<', '>', '|', '"', '\\'].forEach((char) => {
+      it(`still saves a legacy stored name holding \`${char}\``, () => {
+        component.functionCode = MidasFunctions.FD;
+        component.isRDE = false;
+        formDefinitionService.enableEditInfo = false;
+        component.theForm.get('name').setValue(`LEGACY${char}NAME`);
+        spyOn(component as any, 'validateAnyActiveStatusChange');
+        spyOn(component as any, 'processInvalidSave');
+
+        component.saveForm(false);
+
+        expect(component.theForm.get('name').valid).toBeTrue();
+        expect(component['validateAnyActiveStatusChange']).toHaveBeenCalled();
+        expect(component['processInvalidSave']).not.toHaveBeenCalled();
+      });
+    });
+
+    it('still requires a name', () => {
+      // Only `required` is left on the control — an empty name must keep blocking the save.
+      component.theForm.get('name').setValue('');
+      expect(component.theForm.get('name').valid).toBeFalse();
     });
   });
 
@@ -2677,6 +2731,22 @@ describe('FormDefinitionComponent', () => {
       await settle();
 
       expect(component.fieldsTabComponent.getFieldsData).toHaveBeenCalledWith(true);
+    });
+
+    it('clears the cached dictionary lookups, since the save re-stages the session lookup dictionaries', async () => {
+      component['saveAnCancelStatus'] = true;
+      component.name = 'Test';
+      component.formOID = 100;
+      component.fieldsTabComponent = undefined as any;
+      spyOn(component['openItemsService'], 'setItemIsDirty');
+      spyOn(component as any, 'loadData').and.resolveTo();
+      spyOn(component['toastService'], 'successToast');
+      spyOn(DictionaryService, 'clearLookupCache');
+
+      component['saveAndContinueMessage']({ OID: 100 });
+      await settle();
+
+      expect(DictionaryService.clearLookupCache).toHaveBeenCalled();
     });
 
     it('does not blow up on save and continue when the Fields tab is not rendered', async () => {

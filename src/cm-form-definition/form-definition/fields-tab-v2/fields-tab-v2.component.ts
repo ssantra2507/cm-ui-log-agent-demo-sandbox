@@ -43,7 +43,6 @@ import {
   FORM_DEFINITION_SPINNER,
   MemberOfTypes,
   RDEFormTypeWithMandatory,
-  validationMessage,
 } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -447,6 +446,16 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** Raised after DB rows are pushed into `fieldsTab` (modal Select or the D-19 pre-load). */
   readonly databaseRowsAdded = output<{ preloaded: boolean }>();
 
+  /** Raised by the Employee Health RDE empty state's "Add Database fields"; the shell opens its lookup. */
+  readonly databaseFieldsRequested = output<void>();
+
+  /**
+   * Whether the shell's RDE Type (`focusDefnType`) is valid, gating the empty state's "Add Database fields"
+   * exactly as the header button is gated. Bound by the shell, which owns the control: an input change
+   * re-renders this OnPush tab, where a Type change on the shell's form alone would not.
+   */
+  readonly rdeTypeChosen = input(false);
+
   /** A D-19 pre-load asked for while the IndexedDB read was still in flight; run when it settles. */
   private pendingPreloadWorkId: number | null = null;
 
@@ -637,6 +646,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
     public get isRdeForm(): boolean {
     return this.fieldTabService?.isRDEForm(this.functionCode);
+  }
+
+  /** Employee Health RDE (`RDEEHE`): its empty state offers Add formatting / Add Database fields. */
+  public get isEmployeeHealthRde(): boolean {
+    return this.rdeFilemanNo === RDEFormTypeWithMandatory.RDEEHE;
   }
 
   /**
@@ -984,16 +998,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           );
           const rows = (lookup?.Criteria ?? []).filter((row) => required.has(row?.LocationToStore));
           this.rdeRequiredPreloaded = true;
-          // AB#1773998: a type with no required DB fields has nothing to pre-load, so ask the user to pick
-          // database fields (legacy message). The emit records the pre-load so a pill restore doesn't repeat it.
-          if (!required.size) {
-            this.formDefinitionService
-              .userResponseModal(validationMessage.RDE_Select_Database_Fields, false)
-              .pipe(takeUntilDestroyed(this.destroyRef))
-              .subscribe();
-            this.databaseRowsAdded.emit({ preloaded: true });
-            return;
-          }
           this.addDatabaseRows(rows, true);
         },
         error: () => this.toastService.genericToast('Required database fields could not be loaded.', '', 'error'),
@@ -2373,6 +2377,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // an open row is invalid — so `rowMenuItemsFor` needs to know without going looking for it.
     this.openConfigRow.set(expanded ? row : null);
     this.watchPanelValidity(expanded ? row : null);
+  }
+
+  /**
+   * Forget every row's last-selected Customizations sub-tab (AB#1791231). Called by the shell as a save goes
+   * ahead: `subTabKey` exists so an open panel survives a pill switch, but after a save the next open must
+   * land on the response type's first tab, not the last one used. A close without saving keeps it.
+   *
+   * Silent writes: every emitting `setValue` would reach the Rules tab's `fieldsTab.valueChanges` re-snapshot
+   * (AB#1767922), which `suppressRowEvents` does not gate. Nothing listens for this key — the panel reads it
+   * when it next opens, and the IndexedDB snapshot reads the form directly.
+   */
+  public resetSubTabs(): void {
+    ((this.fieldsTab?.controls as AbstractControl[]) ?? []).forEach((row) => {
+      const subTabKey = row?.get('subTabKey');
+      if (subTabKey?.value) {
+        subTabKey.setValue('', { emitEvent: false });
+      }
+    });
   }
 
   /**

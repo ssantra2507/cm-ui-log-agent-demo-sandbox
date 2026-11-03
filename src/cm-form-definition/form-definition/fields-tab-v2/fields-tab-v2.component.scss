@@ -4,7 +4,7 @@
 @use '../dx-grid-scrollbar' as *;
 
 
-$active-row-outline: var(--alloy-comp-color-table-border-strong);
+$active-row-outline: var(--alloy-comp-color-table-border-default);
 $active-row-background: var(--alloy-comp-color-table-background-light);
 
 
@@ -477,9 +477,10 @@ cm-app-fields-tab-v2 {
    *
    * Surface and outline: the panel is `background-primary-light` (`#e6f7fb`) inside the same
    * `$active-row-outline` the active row carries, with `border-top: 0` so the two meet. Both halves
-   * sharing one fill and one accent border is the point — the row and the panel it opened are one
-   * block, which is what the design shows and what tells the user the panel below belongs to the row
-   * above rather than to the list.
+   * sharing one fill and one border is the point — the row and the panel it opened are one block,
+   * which is what the design shows and what tells the user the panel below belongs to the row above
+   * rather than to the list. The outline is the standard neutral table border, not the blue `-strong`
+   * accent, which made the panel's edges stand out from every other bordered surface.
    *
    * The fill is deliberately the *same value* as the active row's `table-background-light`, so there is
    * no seam where the row ends. An earlier revision made this `background-default` (`#f2f6fa`) to hold

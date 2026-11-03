@@ -786,6 +786,67 @@ describe('DictLookupComponent', () => {
       component.ignoreList = [{ OID: 5 } as any];
       expect(component.rowDisabled(0)).toBeTrue();
     });
+
+    it('should disable other rows sharing the OID of a selected row in multiple mode', () => {
+      const term = { OID: 5, Name: 'Term', RowKey: 0 };
+      const synonym = { OID: 5, Name: 'Synonym', RowKey: 1 };
+      const other = { OID: 6, Name: 'Other', RowKey: 2 };
+      component.selectionMode = 'multiple';
+      component.ignoreList = [];
+      component.lookupGrid = { value: [term, synonym, other], selection: [term], selectionKeys: { 0: 1 } } as any;
+
+      expect(component.rowDisabled(0)).toBeFalse();
+      expect(component.rowDisabled(1)).toBeTrue();
+      expect(component.rowDisabled(2)).toBeFalse();
+    });
+
+    it('should not disable rows sharing an OID in single mode', () => {
+      const term = { OID: 5, RowKey: 0 };
+      const synonym = { OID: 5, RowKey: 1 };
+      component.selectionMode = 'single';
+      component.ignoreList = [];
+      component.lookupGrid = { value: [term, synonym], selection: term, selectionKeys: {} } as any;
+
+      expect(component.rowDisabled(1)).toBeFalse();
+    });
+  });
+
+  describe('onRowSelect - shift range over rows sharing an OID', () => {
+    it('should keep only the first row per OID and drop ignored rows', () => {
+      const term = { OID: 5, RowKey: 0 };
+      const synonym = { OID: 5, RowKey: 1 };
+      const ignored = { OID: 7, RowKey: 2 };
+      const other = { OID: 6, RowKey: 3 };
+      component.selectionMode = 'multiple';
+      component.ignoreList = [7];
+      component.lookupGrid = {
+        selection: [term, synonym, ignored, other],
+        selectionKeys: { 0: 1, 1: 1, 2: 1, 3: 1 },
+      } as any;
+
+      component.onRowSelect({ originalEvent: { ctrlKey: false, shiftKey: true, type: 'click' }, data: other });
+
+      expect(component.lookupGrid.selection).toEqual([term, other]);
+      expect(Object.keys(component.lookupGrid.selectionKeys)).toEqual(['0', '3']);
+    });
+
+    it('should also dedupe a ctrl selection (Ctrl+click / Ctrl+A) without shift', () => {
+      const term = { OID: 5, RowKey: 0 };
+      const synonym = { OID: 5, RowKey: 1 };
+      const ignored = { OID: 7, RowKey: 2 };
+      component.selectionMode = 'multiple';
+      component.ignoreList = [7];
+      component.lookupGrid = {
+        selection: [term, synonym, ignored],
+        selectionKeys: { 0: 1, 1: 1, 2: 1 },
+      } as any;
+
+      component.onRowSelect({ originalEvent: { ctrlKey: true, shiftKey: false, type: 'click' }, data: synonym });
+
+      expect(component.lookupGrid.selection).toEqual([term]);
+      expect((component as any).selectedRows).toEqual([term]);
+      expect(Object.keys(component.lookupGrid.selectionKeys)).toEqual(['0']);
+    });
   });
 
   describe('updateGridHeight', () => {
@@ -855,6 +916,17 @@ describe('DictLookupComponent', () => {
       component.save();
       expect(component.selectedData.length).toBe(1);
       expect(mockDictLookupRef.hide).toHaveBeenCalled();
+    });
+
+    it('should return the selected synonym by RowKey without the RowKey field', () => {
+      component.selectionMode = 'multiple';
+      component.rowData = [
+        { OID: 5, Name: 'Term', RowKey: 0 } as any,
+        { OID: 5, Name: 'Synonym', RowKey: 1 } as any,
+      ];
+      component.lookupGrid = { selectionKeys: { 1: 1 }, selection: [], value: [] } as any;
+      component.save();
+      expect(component.selectedData).toEqual([{ OID: 5, Name: 'Synonym' }]);
     });
 
     it('should handle rowData with no OID', () => {

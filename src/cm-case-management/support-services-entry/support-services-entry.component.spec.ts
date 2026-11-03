@@ -1290,6 +1290,137 @@ describe('SupportServicesEntryComponent', () => {
 
       expect(component['closeEvent']).toBe('SaveAddEntry');
     });
+
+    describe('user field sub tab errors', () => {
+      let genericToastSpy: jasmine.Spy;
+      let saveDataSpy: jasmine.Spy;
+      let subTabValidationSpy: jasmine.Spy;
+      let processInvalidSaveSpy: jasmine.Spy;
+
+      beforeEach(() => {
+        spyOn(component, 'updateModelFromForm' as any);
+        spyOn(component as any, 'beforeSave');
+        processInvalidSaveSpy = spyOn(component as any, 'processInvalidSave');
+        subTabValidationSpy = spyOn(component as any, 'subTabValidation');
+        spyOn(component as any, 'ErrorAccordionSettings');
+        spyOn(component as any, 'chkAgencyFilterValidation').and.returnValue(Promise.resolve(true));
+        saveDataSpy = spyOn(component as any, 'saveData');
+        genericToastSpy = spyOn(fixture.debugElement.injector.get(ToastNotificationService), 'genericToast').and.stub();
+        Object.keys(component.theForm.controls).forEach((key) => component.theForm.get(key).setErrors(null));
+        (component as any).child = { theModel: { invalidGrids: [] } };
+        component['multipleUserfields'] = undefined;
+        component['invalidTabAndFields']?.clear();
+      });
+
+      it('should block save and show toast when series user field grids are invalid', async () => {
+        (component as any).seriesUserFields = { theModel: { invalidGrids: ['grid1'] } };
+
+        await component.saveForm();
+
+        expect(saveDataSpy).not.toHaveBeenCalled();
+        expect(genericToastSpy).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+        expect(component.submittedInvalid).toBeTrue();
+      });
+
+      it('should not show series toast when only main form is invalid', async () => {
+        (component as any).seriesUserFields = { theModel: { invalidGrids: [] } };
+        component.theForm.get('DateEntered').setErrors({ required: true });
+
+        await component.saveForm();
+
+        expect(saveDataSpy).not.toHaveBeenCalled();
+        expect(genericToastSpy).not.toHaveBeenCalled();
+      });
+
+      it('should not throw when seriesUserFields is missing and main form is invalid', async () => {
+        (component as any).seriesUserFields = undefined;
+        component.theForm.get('DateEntered').setErrors({ required: true });
+
+        await expectAsync(component.saveForm()).toBeResolved();
+
+        expect(genericToastSpy).not.toHaveBeenCalled();
+      });
+
+      it('should show toast when subTabValidation flags an invalid user field sub tab', async () => {
+        (component as any).seriesUserFields = { theModel: { invalidGrids: [] } };
+        component['multipleUserfields'] = { _results: [{ theForm: { status: 'INVALID' } }] } as any;
+        subTabValidationSpy.and.callFake(() => {
+          component.issubtabUserFieldTabInvalid = true;
+        });
+
+        await component.saveForm();
+
+        expect(saveDataSpy).not.toHaveBeenCalled();
+        expect(subTabValidationSpy).toHaveBeenCalledWith(jasmine.anything(), true);
+        expect(genericToastSpy).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+      });
+
+      it('should run subTabValidation before deciding to show the toast', async () => {
+        (component as any).seriesUserFields = { theModel: { invalidGrids: [] } };
+        component.theForm.get('DateEntered').setErrors({ required: true });
+        subTabValidationSpy.and.callFake(() => {
+          expect(genericToastSpy).not.toHaveBeenCalled();
+          component.issubtabUserFieldTabInvalid = true;
+        });
+
+        await component.saveForm();
+
+        expect(genericToastSpy).toHaveBeenCalledTimes(1);
+      });
+
+      it('should reset a stale issubtabUserFieldTabInvalid flag at the start of save', async () => {
+        component.issubtabUserFieldTabInvalid = true;
+        (component as any).seriesUserFields = { theModel: { invalidGrids: [] } };
+        component.theForm.get('DateEntered').setErrors({ required: true });
+
+        await component.saveForm();
+
+        expect(component.issubtabUserFieldTabInvalid).toBeFalse();
+        expect(genericToastSpy).not.toHaveBeenCalled();
+      });
+
+      it('should show toast only once when grids are invalid and a sub tab is flagged', async () => {
+        (component as any).seriesUserFields = { theModel: { invalidGrids: ['grid1'] } };
+        subTabValidationSpy.and.callFake(() => {
+          component.issubtabUserFieldTabInvalid = true;
+        });
+
+        await component.saveForm();
+
+        expect(genericToastSpy).toHaveBeenCalledTimes(1);
+      });
+
+      it('should show toast only once when both episode and series user fields are invalid', async () => {
+        (component as any).seriesUserFields = { theModel: { invalidGrids: [] } };
+        component['multipleUserfields'] = {
+          _results: [{ theForm: { status: 'INVALID' } }, { theForm: { status: 'INVALID' } }],
+        } as any;
+        subTabValidationSpy.and.callFake(() => {
+          component.issubtabUserFieldTabInvalid = true;
+          component['invalidTabAndFields'].set('EpisodeUserFields', new Set<string>());
+          component['invalidTabAndFields'].set('SeriesUserFields', new Set<string>());
+        });
+
+        await component.saveForm();
+
+        expect(saveDataSpy).not.toHaveBeenCalled();
+        expect(genericToastSpy).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+      });
+
+      it('should suppress the base class toasts so only one toast is shown', async () => {
+        (component as any).seriesUserFields = { theModel: { invalidGrids: [] } };
+        component.theForm.get('DateEntered').setErrors({ required: true });
+        processInvalidSaveSpy.and.callFake(() => {
+          component['invalidTabAndFields'].set('General', new Set(['DateEntered']));
+        });
+
+        await component.saveForm();
+
+        expect(processInvalidSaveSpy).toHaveBeenCalledWith(jasmine.anything(), false);
+        expect(component['timeProcess']).toEqual(jasmine.any(Date));
+        expect(genericToastSpy).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+      });
+    });
   });
 
   describe('clearValidation', () => {
@@ -1781,6 +1912,122 @@ describe('SupportServicesEntryComponent', () => {
       await component['saveData']();
 
       expect(component['formState']).toBe('Create');
+    });
+
+    describe('user field validation', () => {
+      let setHCMSpy: jasmine.Spy;
+      let genericToastSpy: jasmine.Spy;
+      let processInvalidSaveSpy: jasmine.Spy;
+      let subTabValidationSpy: jasmine.Spy;
+      let errorAccordionSpy: jasmine.Spy;
+
+      const buildUserFields = (rulesPassed: boolean, formInvalid = false) => ({
+        userFieldsData: () => ({}),
+        processOnSaveRules: () => Promise.resolve(rulesPassed),
+        theForm: { invalid: formInvalid },
+      });
+
+      beforeEach(() => {
+        setHCMSpy = spyOn(HCMServiceMock, 'setHCMSupport').and.returnValue(of({ OID: 1, SubOID: 5 } as any));
+        genericToastSpy = spyOn(fixture.debugElement.injector.get(ToastNotificationService), 'genericToast').and.stub();
+        processInvalidSaveSpy = spyOn(component as any, 'processInvalidSave');
+        subTabValidationSpy = spyOn(component as any, 'subTabValidation');
+        errorAccordionSpy = spyOn(component as any, 'ErrorAccordionSettings');
+        spyOn(component as any, 'afterSave');
+        spyOn(component as any, 'sharedProcessSessionStorageData');
+        spyOn(component as any, 'sharedDocumentListSave');
+        spyOn(component as any, 'accessLogApi');
+      });
+
+      const expectSaveBlocked = () => {
+        expect(setHCMSpy).not.toHaveBeenCalled();
+        expect(genericToastSpy).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+        expect(processInvalidSaveSpy).toHaveBeenCalledWith(jasmine.anything(), false);
+        expect(subTabValidationSpy).toHaveBeenCalledWith(jasmine.anything(), true);
+        expect(errorAccordionSpy).toHaveBeenCalled();
+        expect(component.submittedInvalid).toBeTrue();
+        expect(component['documentGenerateSelectied']).toBeNull();
+        expect(component['timeProcess']).toEqual(jasmine.any(Date));
+        expect(component['focusInvalidInEntry']).toBeTrue();
+      };
+
+      it('should save and not show error toast when rules pass and user field forms are valid', async () => {
+        (component as any).child = buildUserFields(true);
+        (component as any).seriesUserFields = buildUserFields(true);
+
+        await component['saveData']();
+
+        expect(setHCMSpy).toHaveBeenCalled();
+        expect(genericToastSpy).not.toHaveBeenCalled();
+        expect(processInvalidSaveSpy).not.toHaveBeenCalled();
+      });
+
+      it('should save when seriesUserFields is not present', async () => {
+        (component as any).child = buildUserFields(true);
+        (component as any).seriesUserFields = undefined;
+
+        await component['saveData']();
+
+        expect(setHCMSpy).toHaveBeenCalled();
+        expect(genericToastSpy).not.toHaveBeenCalled();
+      });
+
+      it('should block save and show toast when episode user field rules fail', async () => {
+        (component as any).child = buildUserFields(false);
+        (component as any).seriesUserFields = buildUserFields(true);
+        component['documentGenerateSelectied'] = 'singleDocument';
+
+        await component['saveData']();
+
+        expectSaveBlocked();
+      });
+
+      it('should block save and show toast when series user field rules fail', async () => {
+        (component as any).child = buildUserFields(true);
+        (component as any).seriesUserFields = buildUserFields(false);
+
+        await component['saveData']();
+
+        expectSaveBlocked();
+      });
+
+      it('should block save and show toast when episode user field form is invalid', async () => {
+        (component as any).child = buildUserFields(true, true);
+        (component as any).seriesUserFields = buildUserFields(true);
+
+        await component['saveData']();
+
+        expectSaveBlocked();
+      });
+
+      it('should block save and show toast when series user field form is invalid', async () => {
+        (component as any).child = buildUserFields(true);
+        (component as any).seriesUserFields = buildUserFields(true, true);
+
+        await component['saveData']();
+
+        expectSaveBlocked();
+      });
+
+      it('should show the error toast only once when rules fail and forms are invalid', async () => {
+        (component as any).child = buildUserFields(false, true);
+        (component as any).seriesUserFields = buildUserFields(false, true);
+
+        await component['saveData']();
+
+        expect(genericToastSpy).toHaveBeenCalledTimes(1);
+        expect(setHCMSpy).not.toHaveBeenCalled();
+      });
+
+      it('should hide the spinner after a blocked save', async () => {
+        const spinnerHideSpy = spyOn(component['spinner'], 'hide');
+        (component as any).child = buildUserFields(false);
+        (component as any).seriesUserFields = buildUserFields(true);
+
+        await component['saveData']();
+
+        expect(spinnerHideSpy).toHaveBeenCalled();
+      });
     });
   });
 
@@ -2971,6 +3218,9 @@ describe('SupportServicesEntryComponent', () => {
       const setHCMSpy = spyOn(HCMServiceMock, 'setHCMSupport').and.returnValue(of({} as any));
       spyOn(component as any, 'sharedProcessSessionStorageData');
       spyOn(component as any, 'sharedDocumentListSave');
+      spyOn(component as any, 'processInvalidSave');
+      spyOn(component as any, 'subTabValidation');
+      spyOn(component as any, 'ErrorAccordionSettings');
       (component as any).child = { userFieldsData: () => ({}), processOnSaveRules: () => Promise.resolve(false) };
       (component as any).seriesUserFields = { userFieldsData: () => ({}), processOnSaveRules: () => Promise.resolve(true) };
 

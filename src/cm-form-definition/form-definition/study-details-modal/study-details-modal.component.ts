@@ -127,9 +127,11 @@ export class StudyDetailsModalComponent implements OnInit {
   }
 
   public ngOnInit(): void {
-    // `^ ~ \` are hard-rejected on this field by legacy (`DictLU/DLUcontrol.vb:864-885`). Attached here,
-    // not in the field initializer, because `customValidators` is a constructor parameter property.
-    this.nameControl.addValidators(this.customValidators.noInvalidCacheCharacters());
+    // `\ / : * ? < > | "` plus Cache's `^ ~` are hard-rejected on a definition name — the path-reserved
+    // set because the name reaches the filesystem through document/export naming, `^ ~` by legacy
+    // (`DictLU/DLUcontrol.vb:864-885`). Attached here, not in the field initializer, because
+    // `customValidators` is a constructor parameter property.
+    this.nameControl.addValidators(this.customValidators.noInvalidFormNameCharacters());
     // `addValidators` does not re-run validation on its own; explicit so the order here is not load-bearing.
     this.nameControl.updateValueAndValidity();
     this.nameControl.setValue((this.studyName ?? '').toUpperCase());
@@ -203,7 +205,7 @@ export class StudyDetailsModalComponent implements OnInit {
     return this.name.length === 0;
   }
 
-  /** The offending delimiters, already formatted by the validator as `^`, `^ or ~`, `^, ~, or \`. */
+  /** The offending characters, already formatted by the validator as `^`, `^ or ~`, `^, ~, or \`. */
   public get invalidCacheCharacters(): string {
     return (this.nameControl.errors?.invalidCacheCharacters as string) ?? '';
   }

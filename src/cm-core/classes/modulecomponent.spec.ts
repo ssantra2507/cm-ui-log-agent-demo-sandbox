@@ -390,6 +390,74 @@ describe('ModuleComponent', () => {
     });
   });
 
+  describe('selectTabByName', () => {
+    it('should find and select ngx-bootstrap tab by exact heading match', () => {
+      component.formTabs = {
+        tabs: [
+          { active: false, heading: 'General' },
+          { active: false, heading: 'UserFields' },
+          { active: false, heading: 'Details' },
+        ],
+      } as any;
+      spyOn(component, 'selectTab');
+
+      const result = (component as any).selectTabByName('UserFields');
+
+      expect(result).toBeTrue();
+      expect(component.selectTab).toHaveBeenCalledWith(1);
+    });
+
+    it('should find and select Alloy tab by partial text match', () => {
+      const mockButton = { innerText: 'Episode user fields', click: jasmine.createSpy('click') };
+      (component as any).tabHeader = { UserFields: 'User Fields' };
+      component.cmAlloyTabs = {
+        nativeElement: {
+          querySelectorAll: jasmine.createSpy('querySelectorAll').and.returnValue([
+            { innerText: 'General', click: jasmine.createSpy('click') },
+            mockButton,
+          ]),
+        },
+      } as any;
+      component.formTabs = null;
+
+      const result = (component as any).selectTabByName('UserFields');
+
+      expect(result).toBeTrue();
+      expect(mockButton.click).toHaveBeenCalled();
+    });
+
+    it('should return false when tab is not found', () => {
+      component.formTabs = {
+        tabs: [
+          { active: false, heading: 'General' },
+          { active: false, heading: 'Details' },
+        ],
+      } as any;
+      component.cmAlloyTabs = null;
+
+      const result = (component as any).selectTabByName('UserFields');
+
+      expect(result).toBeFalse();
+    });
+
+    it('should resolve the invalidTabAndFields key to its heading text via tabHeader before matching', () => {
+      // invalidTabAndFields uses the key 'UserFields' (no space), but the template heading is 'User Fields' (with space)
+      (component as any).tabHeader = { UserFields: 'User Fields' };
+      component.formTabs = {
+        tabs: [
+          { active: false, heading: 'General' },
+          { active: false, heading: 'User Fields' },
+        ],
+      } as any;
+      spyOn(component, 'selectTab');
+
+      const result = (component as any).selectTabByName('UserFields');
+
+      expect(result).toBeTrue();
+      expect(component.selectTab).toHaveBeenCalledWith(1);
+    });
+  });
+
   describe('cancelForm', () => {
     it('should call leavePage when form is pristine', () => {
       spyOn(component, 'leavePage');
@@ -1486,6 +1554,28 @@ describe('ModuleComponent', () => {
       expect(rulesService.setValidationDisplayStatus).toHaveBeenCalledWith(true);
       expect(mockChild.processOnSaveRules).toHaveBeenCalled();
     }));
+
+    it('should select tab 0 even when a tab is flagged invalid (the jump to that tab happens later, in assignFields, after the deferred form actually finishes loading)', () => {
+      component.invalidTabAndFields = new Map([['UserFields', new Set<string>()]]);
+      spyOn(component, 'setFormStatus');
+      spyOn(component, 'selectTab');
+      const selectTabByName = spyOn<any>(component, 'selectTabByName');
+
+      component.ngAfterViewInit();
+
+      expect(component.selectTab).toHaveBeenCalledWith(0);
+      expect(selectTabByName).not.toHaveBeenCalled();
+    });
+
+    it('should select tab 0 when no tabs are flagged invalid', () => {
+      component.invalidTabAndFields = new Map<string, Set<string>>();
+      spyOn(component, 'setFormStatus');
+      spyOn(component, 'selectTab');
+
+      component.ngAfterViewInit();
+
+      expect(component.selectTab).toHaveBeenCalledWith(0);
+    });
   });
 
   describe('ngAfterViewChecked', () => {
@@ -3080,6 +3170,56 @@ describe('ModuleComponent', () => {
 
       // Called twice: once for theData.ExtScreenID, once for extraKey1
       expect(coreService.extendedScreenAppVarsGet).toHaveBeenCalledTimes(2);
+    }));
+
+    it('should jump to the first invalid tab once loaded when restoring from storage', fakeAsync(() => {
+      const userFieldLoadedSubject = new BehaviorSubject<boolean>(false);
+      Object.defineProperty(fieldRulesService, 'userFieldLoaded$', {
+        value: userFieldLoadedSubject.asObservable(),
+        configurable: true,
+      });
+
+      component.theData = { OID: 1, ExtScreenID: 'ext1' } as any;
+      component.theForm = fb.group({ Prop1: [''] });
+      component.userFieldExtraKeys = [];
+      component.invalidTabAndFields = new Map([['UserFields', new Set<string>()]]);
+
+      coreService.extendedScreenAppVarsGet.and.returnValue(of({ AppVars: [] }));
+
+      spyOn(component as any, 'onAssignedField');
+      const selectTabByName = spyOn<any>(component, 'selectTabByName');
+
+      component.assignFields(true);
+
+      userFieldLoadedSubject.next(true);
+      tick();
+
+      expect(selectTabByName).toHaveBeenCalledWith('UserFields');
+    }));
+
+    it('should not jump tabs when not restoring from storage', fakeAsync(() => {
+      const userFieldLoadedSubject = new BehaviorSubject<boolean>(false);
+      Object.defineProperty(fieldRulesService, 'userFieldLoaded$', {
+        value: userFieldLoadedSubject.asObservable(),
+        configurable: true,
+      });
+
+      component.theData = { OID: 1, ExtScreenID: 'ext1' } as any;
+      component.theForm = fb.group({ Prop1: [''] });
+      component.userFieldExtraKeys = [];
+      component.invalidTabAndFields = new Map([['UserFields', new Set<string>()]]);
+
+      coreService.extendedScreenAppVarsGet.and.returnValue(of({ AppVars: [] }));
+
+      spyOn(component as any, 'onAssignedField');
+      const selectTabByName = spyOn<any>(component, 'selectTabByName');
+
+      component.assignFields(false);
+
+      userFieldLoadedSubject.next(true);
+      tick();
+
+      expect(selectTabByName).not.toHaveBeenCalled();
     }));
   });
 

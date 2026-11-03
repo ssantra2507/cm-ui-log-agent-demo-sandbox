@@ -439,8 +439,10 @@
                         [attr.data-testid]="testIds.cmAppFieldsTabV2"
                         [rdeRequiredPreloaded]="rdeRequiredPreloaded"
                         [rdeFieldIdByLfn]="rdeFieldIdByLfn"
+                        [rdeTypeChosen]="!!theForm?.controls?.focusDefnType?.valid"
                         (fieldsLoaded)="onFieldsLoaded()"
                         (databaseRowsAdded)="onDatabaseRowsAdded($event)"
+                        (databaseFieldsRequested)="openDatabaseFields()"
                       ></cm-app-fields-tab-v2>
                       }
                     </sympl-tab>
