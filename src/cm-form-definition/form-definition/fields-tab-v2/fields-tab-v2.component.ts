@@ -2677,8 +2677,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.suppressRowEvents--;
     }
     this.invalidateMemberOfOptions();
-    // Still scored: the " Copy" name is unique in the ordinary case, but duplicating the same row twice —
-    // or duplicating a row whose "… Copy" already exists — clashes, and both sides need flagging.
+    // Still scored: the " - Copy" name is unique in the ordinary case, but duplicating the same row twice —
+    // or duplicating a row whose "… - Copy" already exists — clashes, and both sides need flagging.
     this.refreshDuplicateNames();
     this.publishTabValidity();
     this.markRowsChanged();
@@ -2945,7 +2945,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /**
    * The rows that name `row` as their container. Membership is by name (`MemberOf.Name`), but while a
-   * copy shares its source's name (the user removed the " Copy" suffix) the name no longer says which
+   * copy shares its source's name (the user removed the " - Copy" suffix) the name no longer says which
    * of the two is the container, so fall back to `MemberOf.OID` against the row's own `FieldID`.
    * Otherwise deleting the duplicate would also delete — and first confirm deleting — the original's members.
    */
@@ -3523,8 +3523,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
-  /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
-  private static readonly copySuffix = ' Copy';
+  /** " - Copy" (the Rules tab's format, so a duplicate reads the same on every tab), and the 80 characters
+   * `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
+  private static readonly copySuffix = ' - Copy';
   private static readonly nameMaxLength = 80;
 
   private copyNameFor(value: unknown): string {
