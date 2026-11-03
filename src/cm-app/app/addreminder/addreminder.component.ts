@@ -195,7 +195,8 @@ export class AddReminderComponent
 
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
-    if (this.openItemsService.loadAction === 'C') {
+    if (this.openItemsService.pendingCancelPillIndex === this.footerItemIndex) {
+      this.openItemsService.pendingCancelPillIndex = null;
       this.cancelButton();
     }
   }

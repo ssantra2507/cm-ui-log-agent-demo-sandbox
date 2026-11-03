@@ -34,12 +34,6 @@ export interface ReportDataTsfrResponse extends PreCheckResponse {
   ReportID?: number;
 }
 
-export interface ReportCheckStatusResponse {
-  ReturnType?: string;
-  Status?: string;
-  MessageError?: string;
-}
-
 export interface FileGetFromDiskResponse {
   Name?: string;
   OriginalFilename?: string;
@@ -92,8 +86,9 @@ export class ReportDataTransferService {
     return this.indicatorProfileService.reportDataTsfrWithRflag(request) as Observable<ReportDataTsfrResponse>;
   }
 
-  reportCheckStatus(reportID: number | string): Observable<ReportCheckStatusResponse> {
-    return this.indicatorProfileService.reportCheckStatus(Number(reportID)) as Observable<ReportCheckStatusResponse>;
+  /** Raw status string from WebAPI (`IndicatorProfileController.cs:258-262`) — `""` while compiling, `"DONE"` when finished. */
+  reportCheckStatus(reportID: number | string): Observable<string> {
+    return this.indicatorProfileService.reportCheckStatus(Number(reportID)) as unknown as Observable<string>;
   }
 
   fileGetFromDiskAsBlob(filename: string): Observable<Blob> {

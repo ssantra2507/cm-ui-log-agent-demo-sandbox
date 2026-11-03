@@ -5,6 +5,8 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { QREvent } from 'src/cm-model/public-api';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { of } from 'rxjs';
 
 import { ProcessComentsComponent } from './process-comments.component';
 
@@ -28,6 +30,7 @@ describe('ProcessComentsComponent', () => {
   let fixture: ComponentFixture<ProcessComentsComponent>;
   let fb: UntypedFormBuilder;
   let modalServiceMock: jasmine.SpyObj<BsModalService>;
+  let dictionaryServiceMock: jasmine.SpyObj<DictionaryService>;
 
   const customValidators = new CMValidators();
 
@@ -105,11 +108,15 @@ describe('ProcessComentsComponent', () => {
       onHidden: jasmine.createSpyObj('EventEmitter', ['subscribe']),
     });
 
+    dictionaryServiceMock = jasmine.createSpyObj('DictionaryService', ['getDictionary']);
+    dictionaryServiceMock.getDictionary.and.returnValue(of({ Results: { Results: { Dict: [] } } }));
+
     await TestBed.configureTestingModule({
       declarations: [ProcessComentsComponent, MockControlValueAccessorComponent],
       imports: [ReactiveFormsModule],
       providers: [
         { provide: BsModalService, useValue: modalServiceMock },
+        { provide: DictionaryService, useValue: dictionaryServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -133,7 +140,7 @@ describe('ProcessComentsComponent', () => {
     });
 
     it('should have null currentFormGroup before ngOnInit', () => {
-      const fresh = new ProcessComentsComponent(modalServiceMock);
+      const fresh = new ProcessComentsComponent(modalServiceMock, dictionaryServiceMock);
       expect(fresh.currentFormGroup).toBeNull();
     });
 
@@ -803,12 +810,6 @@ describe('ProcessComentsComponent', () => {
       const data = [{ OID: 1, Name: 'Reviewer 1' }];
       component.qmReviewer = data;
       expect(component.qmReviewer).toBe(data);
-    });
-
-    it('should accept and store qmReviewTemplate', () => {
-      const data = [{ OID: 1, Name: 'Template 1' }];
-      component.qmReviewTemplate = data;
-      expect(component.qmReviewTemplate).toBe(data);
     });
 
     it('should accept and store qmStdOfCare', () => {

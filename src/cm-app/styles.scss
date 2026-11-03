@@ -913,6 +913,10 @@ input::-ms-clear {
 // Modals Styling
 @include meta.load-css('src/cm-core/styles/modal');
 
+// Rule & Indicator Processing's own details-modal sizing (`.rip-details-modal` — not in the shared
+// modal.scss above, since it's specific to that module's two read-only Rule/Indicator details popups).
+@include meta.load-css('src/cm-system-management/rule-indicator-processing/shared/rip-details-modal');
+
 // Controls styling
 @import 'src/cm-core/styles/controls.scss';
 
@@ -1525,12 +1529,13 @@ $typeahead-z: var(--typeahead-z);
 .rde-save-option-small-Ipad {
   height: calc((var(--vh, 1vh) * 100) - 26rem) !important;
 }
+// Fills the Focus/RDE definition tab panel, which scrolls itself if needed - no fixed height or own scrollbar.
 .rde-save-options {
-  overflow-y: scroll;
   overflow-x: hidden;
   position: relative;
   display: block;
-  height: calc(100vh - 23.5rem);
+  flex: 1 1 auto;
+  min-height: 0;
   textarea,
   iframe {
     height: 16vh !important;

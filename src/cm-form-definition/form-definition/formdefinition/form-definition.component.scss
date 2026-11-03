@@ -10,9 +10,20 @@
 .form-wrapper-class {
   height: 100%;
 }
+/*
+ * 24px of breathing room between the mega menu and the header card.
+ *
+ * It goes on the screen's own top wrapper, not on the card: the layout pads the content area by
+ * exactly the fixed header's height (`.fixed-header-padding`, 48px = `app-header`), so this screen
+ * otherwise starts flush against the menu. Padding rather than margin keeps the wrapper's
+ * `height: calc(...)` budget intact — the scroll area gives up the 24px instead of overflowing.
+ */
 .desktop-page-wrapper {
+  display: flex;
+  flex-direction: column;
   height: calc(100vh - 10.6rem);
   overflow-y: clip;
+  padding-top: 1.5rem;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
@@ -26,18 +37,31 @@
   height: calc(100vh - 30.1rem) !important;
 }
 
-.SaveOption-header-small {
-  height: calc(100vh - 26.5rem);
-}
-
 @media only screen and (max-device-width: 1024px) {
   .edit-info {
     height: calc(100vh - 32.6rem) !important;
   }
 }
+/* Same 24px on the iPad wrapper, which stands in for `.desktop-page-wrapper` there. */
 .page-container {
+  display: flex;
+  flex-direction: column;
   height: calc(100vh - 13.12rem);
   overflow-y: clip;
+  padding-top: 1.5rem;
+}
+
+/*
+ * The page wrapper is the one element on this screen with a real, viewport-derived height, so it is
+ * the only sound place to start a height chain from. `> .row` is the single grid row inside it; it
+ * takes the wrapper's leftover height so `.main-content-body-height` below has something definite
+ * to be a percentage of. Bootstrap's `col-lg-11` still supplies the width — `flex` only restates
+ * the main-axis (here, vertical) sizing.
+ */
+.desktop-page-wrapper > .row,
+.page-container > .row {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .ipad-tab-height {
@@ -69,6 +93,7 @@
 }
 .form-area {
   border-radius: 0rem;
+  border: none;
 }
 .form-def-view-Panel {
   border-bottom: 0.063rem solid $table-row-border-color;
@@ -133,9 +158,7 @@
     width: 100%;
   }
 }
-.Fields-container {
-  height: calc(100vh - 19.25rem);
-}
+
 @media only screen and (min-device-width: 992px) and (max-device-width: 1024px) {
   .si-eye-tab-mr-top-26 {
     margin-top: 1.125rem;
@@ -146,9 +169,17 @@
   }
   /* Ends */
 }
-/* Main COntainer Height */
+/*
+ * Main container height.
+ *
+ * Was `calc(100vh - 5rem)`, which is 5.6rem *taller* than the `calc(100vh - 10.6rem)` wrapper that
+ * clips it — so the bottom of this body was always cut off, and any child sized against it inherited
+ * that error. `100%` makes it exactly the space the wrapper actually shows, which is what the flex
+ * chain down to the Fields grid has to measure against. This class is only used by this template.
+ */
 .main-content-body-height {
-  height: calc(100vh - 5rem);
+  height: 100%;
+  min-height: 0;
 }
 /* End */
 
@@ -193,13 +224,18 @@
   min-height: 4.375rem;
 }
 .definition-name {
-  @include typography-content(bodyxlbold, --alloy-alias-color-text-default);
+  /* Figma: Lato Bold 18/24 on `text-strong`. `bodyxlbold` is that tier. */
+  @include typography-content(bodyxlbold, --alloy-alias-color-text-strong);
 }
 .secondary-content {
   @include typography-content(bodylg, --alloy-alias-color-text-subtle);
 }
+/* Figma `18440:24112`/`24114` — a 24px badge: 12px text on a 16px line, 4px/8px padding, 2px border,
+   8px radius. `bodysm` carries a 20px line-height, which made the badge 28px and rounder than the
+   design, so the line-height alone is pinned back to the design's 16px. */
 .option {
   @include typography-content('bodysm', --alloy-alias-color-text-default);
+  line-height: 1rem;
   padding: 0.25rem 0.5rem;
   background: var(--alloy-alias-color-background-primary-light);
   border: 0.125rem solid var(--alloy-alias-color-border-primary-default);
@@ -235,17 +271,6 @@ body .p-dropdown {
 .checkboxinput {
   margin-left: 0.625rem !important;
 }
-.required::before {
-  content: none;
-}
-.required::after {
-  content: '*';
-  color: var(--alloy-alias-color-status-critical-strong);
-  display: inline;
-  margin-right: 0.25rem;
-  position: relative;
-  padding-left: 0.188rem;
-}
 /* End */
 /* Icon Label styles*/
 .expand-label {
@@ -273,10 +298,21 @@ body .p-dropdown {
 }
 .sympalloy-icon {
   display: flex;
+  align-items: center;
   position: absolute;
-  top: 0.5rem !important;
+  top: 1.5rem !important;
   right: 0.625rem;
   column-gap: 0.25rem;
+}
+
+/**
+ * "Add Row" is an outlined button on the tab strip rather than an icon-rail entry, so it is centred
+ * against the tab captions instead of carrying the rail's `mt-2` top margin.
+ */
+.add-row-button {
+  display: flex;
+  align-items: center;
+  align-self: center;
 }
 .designer-preview-content {
   top: 3.3rem !important;
@@ -347,10 +383,561 @@ body .p-dropdown {
 .flex-grow {
   flex-grow: 1;
 }
+/* The grey/draft badge. Figma asks for `#EAEAEB` on a 2px `#5F6268` border; neither hex exists as an
+   Alloy alias token, so the nearest ones are used deliberately (`background-subtle` #E0E3E7 and
+   `text-midtone` #464749 — roughly two shades off). Do not hardcode the Figma hexes here: a
+   hardcoded colour stops following a theme change, which costs more than the shade. */
 .draftcheckbox {
   @include typography-content('bodysm', --alloy-alias-color-text-default);
+  /* 16px line, not `bodysm`'s 20px — see `.option`; both badges are 24px in the design. */
+  line-height: 1rem;
   padding: 0.25rem 0.5rem;
   background-color: var(--alloy-alias-color-background-subtle);
   border: 0.125rem solid var(--alloy-alias-color-text-midtone);
   border-radius: 0.5rem;
+}
+
+/* ------------------------------------------------------------------------- *
+ * Read-only definition header + tools bar
+ *
+ * Replaces the old inline `Edit`/`Apply` panel. `.mirror-sympl-tools-menu`
+ * (`cm-app/commonmixins.scss`) is what makes a `sympl-tertiary-button` read as
+ * a tools-bar item, so only the pieces Alloy has no equivalent for live here:
+ * the pipe separators, the destructive colour, the status/type chips and the
+ * `Settings` popover's contents.
+ * ------------------------------------------------------------------------- */
+/* 24px between the identity block and the tools bar (`18440:24095`), and the design's 38px content
+   row (`18440:24117`) — 38px + the card's 1rem padding is the 70px bar. The rendered card is 72px:
+   Figma strokes the 1px border *inside* the padding box, CSS puts it outside, and shaving the padding
+   to 0.9375rem to win back the 2px would trade a design token for an arbitrary number. */
+.study-header {
+  gap: 1.5rem;
+  min-height: 2.375rem;
+}
+
+/* Figma's border colour for the card. Bootstrap's `.border` utility on the same element would
+   otherwise win with `--bs-border-color`, hence the `!important`. */
+.study-header-card {
+  border-color: var(--alloy-alias-color-border-subtle, #c0c7cf) !important;
+}
+
+/* One 16px gap for the whole identity row: `18440:24096` spaces the name group from the tag list by
+   16px and `18440:24111` spaces the tags from each other by the same 16px, so a single `gap` on the
+   flattened row reproduces both. */
+.study-header-identity {
+  gap: 1rem;
+}
+
+/* The name and its trailing pipe are closer to each other (12px) than the group is to the badges. */
+.study-header-name {
+  gap: 0.75rem;
+}
+
+.identity-divider {
+  @include typography-content('bodylg', --alloy-alias-color-text-default);
+  user-select: none;
+}
+
+.study-header-tools {
+  gap: 0.125rem;
+  /* The tools bar must not wrap onto a second line and push the tabs down. */
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+/* A hairline pipe, not a border colour: the design's divider is the pale `border-midtone` (#D9D9D9)
+   and spans the full 38px content height (`18440:24119`, a 5x38 text node), so it reads as a
+   separator rather than as text.
+ *
+ * No margin: `18440:24117` spaces every child of the tools bar by the same 2px, which
+ * `.study-header-tools`' `gap` already provides. A margin here added 2px on each side on top of
+ * that gap, so the two dividers sat in 6px channels while the buttons sat 2px apart. */
+.tools-divider {
+  color: var(--alloy-alias-color-border-midtone, #d9d9d9);
+  /* 16px glyph on the design's 38px row — the font size is stated rather than inherited so the
+     pipe cannot follow a container font change and desync from the buttons' height. */
+  font-size: 1rem;
+  line-height: 2.375rem;
+  user-select: none;
+}
+
+/*
+ * 16px icons, per every button in `18440:24117` (`size-[16px]`). Alloy's `si-sm` is 1.125rem/18px —
+ * the next step down, `si-xs`, is 12px — so the design's size is set here rather than by picking a
+ * different `size` on the component. Both the `<i>` and its `::before` glyph box carry the size in
+ * `alloy-icons`, so both are overridden or the glyph keeps its 18px box and re-inflates the row.
+ *
+ * Scoped to this tools bar: it is a deliberate deviation from the design system's icon scale for
+ * this one header, not an app-wide change.
+ */
+:host ::ng-deep .study-header-tools .sympl-icon.si-sm {
+  &,
+  &::before {
+    height: 1rem;
+    width: 1rem;
+  }
+}
+
+/* `Focus study details` and `Help` are the dark pair in the design; `Settings` and `Preview` keep the
+   default tertiary teal. Alloy has no per-item colour on a tertiary button, so it is overridden
+   through the host's own custom properties, with a `::ng-deep` fallback for the rendered parts. */
+.tools-strong {
+  --alloy-alias-color-text-primary-default: var(--alloy-alias-color-text-strong, #2d4460);
+  /* `text-strong`, not `graphic-strong` (#627388) — the design draws the icon in the label's colour. */
+  --alloy-alias-color-graphic-primary-default: var(--alloy-alias-color-text-strong, #2d4460);
+
+  ::ng-deep .sympl-button__text,
+  ::ng-deep .sympl-icon {
+    color: var(--alloy-alias-color-text-strong, #2d4460);
+  }
+}
+
+/* The overlay panel positions itself against its offset parent. */
+.settings-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+/* ------------------------------------------------------------------------- *
+ * `Settings` popover — Figma `Contextual Menu` `17639:114249`, a 215x316 frame.
+ * Horizontal padding sits on each *row*, not on the panel, so a row's hover fill
+ * spans the full width. White background, 2px radius and shadow come from
+ * `sympl-overlay-panel`, whose defaults `.settings-overlay` below has to undo
+ * first — without that none of the numbers here survive.
+ * ------------------------------------------------------------------------- */
+
+/*
+ * Undoes three `sympl-overlay-panel` defaults that would otherwise override this panel's
+ * measurements: `.sympl-callout__content`'s `padding: 1rem` (a *second* 16px on rows that already pad
+ * themselves, so 32px inset and an over-wide panel) and its 18.75rem/300px caps (this menu is 316px,
+ * so it scrolled), plus `.sympl-overlay-panel-header`'s `padding-bottom`, kept even with no `header`
+ * set.
+ *
+ * `:host ::ng-deep` because these target markup the web component renders itself, which carries no
+ * emulated-encapsulation attribute. Anchoring on `:host` keeps the pierce inside this component — a
+ * leading `::ng-deep` would leak out and hit every overlay panel in the app.
+ */
+:host ::ng-deep .settings-overlay {
+  .sympl-callout__content {
+    max-height: none;
+    max-width: none;
+    padding: 0;
+  }
+
+  .sympl-overlay-panel-header {
+    display: none;
+  }
+}
+.settings-panel-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  /* `sympl-callout` is `width: max-content`, so without this the panel sizes to its longest label. */
+  width: 13.4375rem;
+  padding: 0.375rem 0 0.75rem;
+}
+
+/* `17639:114250` — a 34px row, its 18px text centred rather than sitting at the top. `bodymdbold` is
+   the design's Lato Bold 14/18 (`bodysmbold` is 12px), on `text-strong`. */
+.settings-section-title {
+  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+  align-items: center;
+  display: flex;
+  margin: 0;
+  min-height: 2.125rem;
+  padding: 0 1rem;
+}
+
+/* `Status options` is fenced off from the display options by a rule, and sits lower than the first
+   heading (16px above / 8px below, against the panel's 8px row gap). */
+.settings-section-title-divided {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-midtone, #d9d9d9);
+  min-height: 0;
+  padding: 1rem 1rem 0.5rem;
+}
+
+/* A 34px row: the toggle first, then the label — the design puts the control on the left. */
+.settings-option {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  min-height: 2.125rem;
+  padding: 0.125rem 1rem;
+}
+
+/*
+ * `Activate study` / `Delete` — `17639:114263` / `18437:21683`, 36px rows of 8px padding around a
+ * 20px icon. Buttons, not rows: they act on click, so they carry the affordance — but they must read
+ * as menu entries, hence the reset down to a bare, left-aligned line of text.
+ */
+.settings-action {
+  align-items: center;
+  background: none;
+  border: 0;
+  display: flex;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.5rem 1rem;
+  text-align: left;
+  width: 100%;
+
+  /* `si-sm` is not a size modifier in Alloy's icon CSS — it only does anything inside
+     `.sympl-icon-button-icon` — so the design's 20px is set here rather than by a class. */
+  .si {
+    color: var(--alloy-alias-color-graphic-default);
+    font-size: 1.25rem;
+    line-height: 1.25rem;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--alloy-alias-color-background-secondary-subtle);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+
+    .si,
+    .settings-option-name {
+      color: var(--alloy-alias-color-status-draft-default, #94979a) !important;
+    }
+  }
+}
+
+.settings-option-name {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+}
+
+/*
+ * `sympl-toggle` always renders its own On/Off text — an empty `text-on` falls
+ * back to the literal "On" (`sympl-toggle.js`) — so the label is a sibling span
+ * and the component's own text is hidden rather than fought with.
+ */
+.settings-toggle ::ng-deep .sympl-toggle-text {
+  display: none;
+}
+
+/*
+ * Alloy's stock knob (0.75rem, `sympl-toggle.css`) sits slightly off-centre in its own
+ * 0.875rem track and reads small against this row's label. Bumping both a touch keeps the
+ * track's footprint (and the 8px gap the design in `17639:117654` calls for) intact while the
+ * ball fills it properly — pinned here per-module rather than touching Alloy's own CSS.
+ */
+.settings-toggle ::ng-deep .sympl-toggle {
+  height: 1rem;
+}
+
+.settings-toggle ::ng-deep .sympl-toggle .sympl-toggle-slider::before {
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-top: -0.45rem;
+}
+
+/* ------------------------------------------------------------------------- *
+ * Tab strip — Figma `Left Tabs + Icons` (17639:132029).
+ *
+ * Only the strip is styled here; nothing inside a tab panel is touched.
+ * `::ng-deep` is required because Alloy tabs render into light DOM.
+ *
+ * Design vs. Alloy's defaults:
+ *   - label        Body/Large 16/24 on `text/strong`  → Alloy sizes 16px but
+ *                  leaves line-height to the flex box, so the tier is applied
+ *                  explicitly (`bodylg` / `bodylgbold`).
+ *   - selected     Bold, i.e. `bodylgbold` — Alloy keeps it Regular.
+ *   - tab box      4px top / 5px bottom over a 24px label, 16px sides → 34px
+ *                  tall; Alloy's default is 36px.
+ *   - underline    a single 2px `Border/strong` rule. Alloy already draws that
+ *                  as the selected tab's bottom border, then stacks a redundant
+ *                  1px `::after` on top of it, which reads as 3px.
+ * ------------------------------------------------------------------------- */
+/*
+ * The tab card carries one box, matching the Surgery form card (`.bord` in
+ * `cm-quality-management/surgery/surgery.component.scss`: 1px `border-subtle`, 0.25rem radius) and this
+ * screen's own header card above it. The box goes on the outer `.Fields-container` only; the inner
+ * tab-panel column stays borderless, because `module-form.scss`'s global `.form-area` would otherwise draw
+ * a second box inside the first.
+ */
+.Fields-container.form-area {
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+#form-def-tabpanel.form-area {
+  border: 0;
+}
+
+/*
+ * `.br-1` separates the tab panel from the Preview panel beside it. At `col-lg-12` there is no
+ * panel beside it (Focus Definition, and the iPad layouts), so the separator would read as a
+ * stray right-hand edge of the box just removed.
+ */
+#form-def-tabpanel.col-lg-12.br-1 {
+  border-right: 0;
+}
+
+/*
+ * The panel scrolls, and it is the panel — not its content — that is sized.
+ *
+ * Alloy's `sympl-tabs` and `sympl-segment` are inline-level custom elements, so the panel took its
+ * box from whatever the tab happened to render. That is what put the bottom border in the wrong
+ * place: it traced the content's intrinsic box instead of the region the panel occupies. This flex
+ * chain, from the tab-panel column down to the segment, makes the panel fill the column and take
+ * the overflow — so the border follows the panel and the content scrolls inside it.
+ *
+ * `min-height: 0` at each level is what lets a flex child shrink below its content and actually
+ * scroll, rather than pushing the border past the bottom of the column.
+ */
+/*
+ * `min-width: 0` down this whole flex chain, not just `min-height: 0`.
+ *
+ * `#form-def-tabpanel` is a flex *item* of `.Fields-container` (a `d-flex` row) and every element
+ * below it here is itself a flex parent. A flex item defaults to `min-width: auto`, so it refuses to
+ * shrink below its content's intrinsic min-content width. The Rules tab's two-pane split prefers
+ * ~1393px (789px grid + 588px builder), so without `min-width: 0` at each level that intrinsic width
+ * wins and the panel stays 1393px wide even when the Favorites/sidebar rail narrows `.left-container`
+ * to 75% — the builder pane then overflows *under* the rail (the rules-tab panes carry their own
+ * `min-width: 0` and are ready to shrink, but the constraint never reaches them). Adding it lets the
+ * 75% width propagate down so the split shrinks to fit instead of overflowing.
+ *
+ * The two links the chain was missing: the region that wraps the tab area, and the card inside it.
+ * Without these the grid's `height: 100%` had no definite ancestor, so it fell back to its intrinsic
+ * height — and with `rowRenderingMode="virtual"` that intrinsic height is only the handful of rows
+ * DevExtreme had rendered, which is why the card collapsed to ~3 rows with a scrollbar in it.
+ */
+.tab-region {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.Fields-container {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/*
+ * Empty spacer that only exists to hold the 24px gap above the action strip. Bootstrap's `.col` is
+ * `flex: 1 0 0%`, which in this column-direction parent means "grow vertically" — it was taking the
+ * height the tab region needs. `flex: 0 0 auto` keeps the gap without the growth.
+ */
+.tab-action-spacer {
+  flex: 0 0 auto;
+}
+
+#form-def-tabpanel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.Tabwidth {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+:host ::ng-deep sympl-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+:host ::ng-deep .sympl-tabs__header__container {
+  flex: 0 0 auto;
+}
+
+/*
+ * Column direction, not the default row. The panel stacks vertically, so the main axis has to be the
+ * vertical one: that is the axis the segment's `flex: 1 1 auto` below is meant to grow along, and it
+ * is what makes each child stretch to the full width instead of sharing the row between them.
+ *
+ * Scoped to a direct child of `sympl-tabs`: Alloy also expects a `.sympl-tabs__content` *inside* the
+ * header (see `.sympl-tabs__header .sympl-tabs__content` in its own sheet), and making that one a
+ * flex column would lay the tab headers out vertically.
+ */
+:host ::ng-deep sympl-tabs > .sympl-tabs__content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/*
+ * The `sympl-tab` wrapper is the actual flex *item* of `.sympl-tabs__content` — not the
+ * `sympl-segment` inside it. Alloy leaves it at `display: block` with the flex default
+ * `min-width: auto`, so it refuses to shrink below its content's intrinsic width (the ~1389px Rules
+ * split) and stays wide even though `.sympl-tabs__content` above it is correctly the 75% width —
+ * which is exactly where the overflow under the Favorites rail was originating. Making the *selected*
+ * tab a shrinkable flex column (`min-width: 0`) lets the constraint finally reach the segment and the
+ * split below it. Scoped with `:has()` to the selected tab so the hidden tabs are untouched.
+ */
+:host ::ng-deep sympl-tab:has(> sympl-segment.sympl-tab--selected) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+:host ::ng-deep sympl-tab {
+  display: contents;
+}
+
+/*
+ * The panel itself carries **no** border. In the UX prototype the box belongs to the Fields grid,
+ * not to the tab panel, and giving the grid its own card is out of scope here — so a border on the
+ * panel would be a stand-in for a box the design puts somewhere else.
+ *
+ * `sympl-tab` renders a `sympl-segment`, and it is that segment's host that carries
+ * `.sympl-tab--selected` (`display: block; padding: 1rem`) — hence the selector.
+ *
+ * The global `.Fields-container .sympl-tab--selected` rule zeroes that padding outright, which
+ * leaves the panel content sitting flush against the tab strip. `padding-top` puts back the 8px
+ * gap the design asks for without reinstating the side and bottom padding the global rule removed
+ * on purpose. It is scoped here rather than in the global sheet because `:host ::ng-deep` outranks
+ * that selector, so the override lands without an `!important`.
+ */
+:host ::ng-deep sympl-segment.sympl-tab--selected {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  /* Pair to the chain above: without `min-width: 0` this segment (the last flex parent over the
+     rules-tab host) refuses to shrink below the split's intrinsic width, re-introducing the overflow
+     under the Favorites rail one level lower down. */
+  min-width: 0;
+  overflow: auto;
+  padding-top: 0.5rem;
+  width: 100%;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+:host ::ng-deep sympl-tab[name='Rules'] sympl-segment.sympl-tab--selected {
+  overflow: visible;
+}
+
+/*
+ * The Fields tab's Response Type / Member Of dropdowns (`cm-staticdropdown` → `sympl-dropdown` →
+ * `sympl-callout`) render their list *inline* in the grid's light DOM (Alloy's dropdown has no
+ * body-overlay/portal option — only `calloutClass` and a 300px `maxHeight`), so it is clipped by the
+ * first overflow ancestor. The fields-tab-v2 grid already lifts overflow on its own DevExtreme
+ * containers, but this selected tab panel — one level up, `overflow: auto` above — was still cropping a
+ * long open list at the panel's bottom edge (visible as the list being cut off "inside the table").
+ *
+ * The Rules tab clears this unconditionally just above, because its two-pane split manages its own
+ * scrolling. The Fields grid also scrolls internally (`.dx-datagrid-rowsview`), so the panel's own
+ * `overflow: auto` is only ever the clip and never a needed scroller — but this is scoped to a live
+ * open callout (`:has(... [aria-expanded='true'])`, the same marker the grid's own overflow-lift uses)
+ * to keep the panel's normal clipping in place at every other moment.
+ *
+ * Keyed on the hosted `cm-app-fields-tab-v2`, not `sympl-tab[name='Fields']`: the tab's `name` is
+ * `fieldsTabLabel`, which is `Criteria` for a Medical Records Definition, so a name selector never
+ * matched there and the panel clipped the lower Response Type options (AB#1787495).
+ */
+:host ::ng-deep sympl-segment.sympl-tab--selected:has(cm-app-fields-tab-v2 cm-staticdropdown [aria-expanded='true']) {
+  overflow: visible;
+}
+
+/*
+ * Save Options' Buttons dropdown is the last control on the tab, so the panel's `overflow: auto` left
+ * too little room under it and Alloy's
+ * `flip()` opened the list upward over the URL row. Same open-callout-only lift as the Fields tab above,
+ * so the list opens down; the page wrapper is already lifted by the rule below.
+ */
+:host ::ng-deep sympl-tab[name='Save Options'] sympl-segment.sympl-tab--selected:has(cm-staticdropdown [aria-expanded='true']),
+:host ::ng-deep .rde-save-options:has(cm-staticdropdown [aria-expanded='true']) {
+  overflow: visible;
+}
+
+/*
+ * The last clip in the chain above the Fields dropdown. Once the grid's own containers and the tab
+ * panel (both above) stop cropping the inline callout, a downward-opening 300px list is cut off at the
+ * page wrapper's bottom edge instead — `.desktop-page-wrapper` (and its iPad stand-in `.page-container`)
+ * carry `overflow-y: clip` on a `calc(100vh - …)` height, so anything past that height is hidden.
+ *
+ * Lift it only while a callout is open (same `[aria-expanded='true']` marker as the rest of the chain).
+ * The screen's own content is height-bounded and the Fields grid scrolls internally, so nothing but the
+ * open callout can exceed the wrapper in that window — and a low-row callout flips upward rather than
+ * down, so this never needs to give the wrapper a real scrollbar. `::ng-deep` because the marker
+ * (`cm-staticdropdown`) lives in a child component, so the `:has()` must match the live DOM rather than
+ * be scoped to this component's emulated-encapsulation attribute.
+ */
+:host ::ng-deep .desktop-page-wrapper:has(cm-staticdropdown [aria-expanded='true']),
+:host ::ng-deep .page-container:has(cm-staticdropdown [aria-expanded='true']) {
+  overflow-y: visible;
+}
+
+:host ::ng-deep .sympl-tabs__header {
+  .sympl-tab__header {
+    height: 2.125rem;
+    padding: 0 1rem;
+  }
+
+  .sympl-tab__header__name {
+    @include typography-content(bodylg, --alloy-alias-color-text-strong);
+  }
+
+  .sympl-tab__header--selected {
+    border-color: var(--alloy-alias-color-border-strong);
+
+    .sympl-tab__header__name {
+      @include typography-content(bodylgbold, --alloy-alias-color-text-strong);
+    }
+
+    /* The 2px bottom border above is the design's whole underline. */
+    &::after {
+      content: none;
+    }
+  }
+}
+
+/*
+ * Clear ("x") button on every single-line control in the Focus Definition form.
+ *
+ * The global sheet (`cm-core/styles/controls.scss`) keeps `.form-icon.fa-times` at `display: none` and
+ * only reveals it under a `.form-icon-wrapper:focus-within` ancestor — which almost no control on the
+ * Fields / Rules tabs has (the Fields grid's Field name, the Prompt / Layout / Radio / Categorical /
+ * Computed inputs, the sub-tab dictionaries). Rather than wrapping every template, the control host
+ * itself is the focus scope here: the button is a direct child of the `cm-*` host, so `:focus-within`
+ * on the host shows it exactly while that control has focus, the same behaviour the wrapper gives
+ * elsewhere in the app.
+ *
+ * The controls' own `[hidden]` (empty value, `readonly`) still wins — Bootstrap's reboot makes
+ * `[hidden]` `display: none !important` — so read-only / inquiry mode stays x-free. `:host ::ng-deep`
+ * keeps it inside this form; modals render outside the host and are unaffected.
+ *
+ * Size: the glyph has no size of its own (Font Awesome 5 `.fa` sets none, and reboot gives `button`
+ * `font-size: inherit`), so it takes whatever its container sets — 12px inside the Rules builder and
+ * grid, 16px under the Fields sub-tabs' `.tab-container`. On Risk Event (e.g. Event No.) nothing between
+ * the control and `body` sets a size, so the x there is the body size; pinning it to the same
+ * `--bs-body-font-size` makes every x in this form match regardless of the container.
+ */
+:host ::ng-deep {
+  cm-text > button.fa-times,
+  cm-dictionary > button.fa-times,
+  cm-dictionarylocal > button.fa-times {
+    font-size: var(--bs-body-font-size);
+  }
+
+  cm-text:focus-within > button.fa-times,
+  cm-dictionary:focus-within > button.fa-times,
+  cm-dictionarylocal:focus-within > button.fa-times {
+    display: inline-block;
+    opacity: 1;
+    outline: 0;
+  }
 }

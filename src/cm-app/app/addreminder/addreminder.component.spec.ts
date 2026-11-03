@@ -83,7 +83,7 @@ describe('AddReminderComponent', () => {
       getOrInitializePill: jasmine.createSpy('getOrInitializePill').and.returnValue(false),
       pillCloseEvent: pillCloseSubject.asObservable(),
       setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
-      loadAction: '',
+      pendingCancelPillIndex: null,
       getItem: jasmine.createSpy('getItem').and.returnValue(null),
       removeItem: jasmine.createSpy('removeItem'),
       updateItem: jasmine.createSpy('updateItem'),
@@ -145,7 +145,7 @@ describe('AddReminderComponent', () => {
     mockOpenItemsService.getOrInitializePill.calls.reset();
     mockOpenItemsService.getOrInitializePill.and.returnValue(false);
     mockOpenItemsService.setItemIsDirty.calls.reset();
-    mockOpenItemsService.loadAction = '';
+    mockOpenItemsService.pendingCancelPillIndex = null;
     mockModalService.show.calls.reset();
     mockRouter.navigate.calls.reset();
   });
@@ -295,15 +295,18 @@ describe('AddReminderComponent', () => {
   });
 
   describe('ngAfterViewInit', () => {
-    it('should call cancelButton when loadAction is "C"', () => {
-      mockOpenItemsService.loadAction = 'C';
+    it('should call cancelButton when pendingCancelPillIndex matches footerItemIndex', () => {
+      component['footerItemIndex'] = 1;
+      mockOpenItemsService.pendingCancelPillIndex = 1;
       const cancelSpy = spyOn(component, 'cancelButton');
       component.ngAfterViewInit();
       expect(cancelSpy).toHaveBeenCalled();
+      expect(mockOpenItemsService.pendingCancelPillIndex).toBeNull();
     });
 
-    it('should NOT call cancelButton when loadAction is not "C"', () => {
-      mockOpenItemsService.loadAction = '';
+    it('should NOT call cancelButton when pendingCancelPillIndex does not match footerItemIndex', () => {
+      component['footerItemIndex'] = 1;
+      mockOpenItemsService.pendingCancelPillIndex = 2;
       const cancelSpy = spyOn(component, 'cancelButton');
       component.ngAfterViewInit();
       expect(cancelSpy).not.toHaveBeenCalled();

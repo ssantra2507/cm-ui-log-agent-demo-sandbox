@@ -1,0 +1,63 @@
+<!--
+  Disks tab grid (read-only). Two columns per the task's Disks tools-bar table.
+
+  `.psm-tab`/`.psm-tab__grid` (`@include scrollableGrid` in disks-tab.component.scss) +
+  `[scrollable]="true" scrollHeight="flex"` mirror JobsTabComponent's own scroll region
+  (display-jobs/jobs-tab.component.html/.scss) exactly: a pure-CSS flex chain, no runtime height
+  measurement — the grid scrolls in its own bounded space, sized entirely by the ancestor flex chain
+  (see processor-status-monitor.component.scss's `.sympl-tab--selected` link), rather than letting
+  `.sympl-tabs__content` (or the page) grow to fit every row.
+
+  Sort icon anchored to each column's trailing edge via `float-end`, matching the jobs-tab convention
+  (display-jobs/jobs-tab.component.html) — not `<p-sortIcon>`, which PrimeNG renders immediately after
+  the label instead. See the class remarks for why sorting is additive here (legacy has none) and for
+  FreeSpace's own lexicographic-vs-magnitude caveat.
+-->
+<div class="psm-tab">
+  <div class="psm-tab__grid">
+    <p-table
+      [value]="disks"
+      dataKey="DriveLetter"
+      [rowTrackBy]="trackByDrive"
+      styleClass="p-datatable-sm psm-grid"
+      [attr.data-testid]="'psm-disks-grid'"
+      [scrollable]="true"
+      scrollHeight="flex"
+      (onSort)="onSort($event)"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="DriveLetter">
+            Drive
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'DriveLetter',
+              'si-arrow-up': sortField() === 'DriveLetter' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'DriveLetter' && sortOrder() === -1
+            }"></i>
+          </th>
+          <th pSortableColumn="FreeSpace">
+            Free Space
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'FreeSpace',
+              'si-arrow-up': sortField() === 'FreeSpace' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'FreeSpace' && sortOrder() === -1
+            }"></i>
+          </th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+        <tr [attr.data-testid]="'psm-disks-row-' + rowIndex">
+          <td class="p-2">{{ cellText(row.DriveLetter) }}</td>
+          <td class="p-2">{{ cellText(row.FreeSpace) }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="2" class="p-3">No drives to display.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

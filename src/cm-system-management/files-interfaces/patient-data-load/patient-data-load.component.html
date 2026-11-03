@@ -1,0 +1,96 @@
+<!--
+  Patient Data Load — the list of ^MIDIC(2019) interfaces, one Upload action per row.
+
+  This is a READ-ONLY list, not an editable grid: nothing on a row is editable here, so the
+  collapsed-column contract in common-grid-pattern.md does not apply (that file scopes itself to
+  editable grids / form arrays and expandable `cm-app-grid` rows). The row is a launcher for the load
+  dialog, which is where every load decision is made.
+
+  "Date Last Loaded" is shown in the upload modal (fetched on row click via PatLoadGetFilename),
+  not in the grid — the value is only available after the user selects an interface.
+-->
+<!-- AB#1770867: the app-wide loading convention, replacing a bare `[loading]` overlay. -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="container-fluid no-padding">
+  <div class="row mb-3">
+    <div class="col-md-4">
+      <label class="ControlLabel" for="patient-data-search">Search interfaces</label>
+      <sympl-search-box
+        id="patient-data-search"
+        placeholder="Search..."
+        [value]="searchFilter"
+        show-icon="true"
+        search-icon="Search"
+        (symplvalue)="searchFilter = $event.detail"
+        [attr.data-testid]="'patient-data-search'"
+      ></sympl-search-box>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-md-12">
+      <p-table
+        [value]="filteredInterfaces"
+        dataKey="OID"
+        styleClass="p-datatable-sm patient-data-load-grid"
+        [attr.data-testid]="'patient-data-interface-grid'"
+        sortField="Name"
+        [sortOrder]="1"
+        (onSort)="onSort($event)"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th pSortableColumn="Name">
+              Interface Name
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Name',
+                'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th style="width: 120px" class="text-center">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+          <!--
+            CF-022: each text cell truncates and carries its own full value as a tooltip on body, so
+            a long interface name stays readable without widening the grid.
+          -->
+          <tr [attr.data-testid]="'patient-data-interface-row-' + rowIndex">
+            <td
+              class="p-2 text-ellipsis"
+              [tooltip]="row.Name"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+            >
+              {{ row.Name || '—' }}
+            </td>
+            <td class="p-2 text-center">
+              <sympl-tertiary-button
+                type="button"
+                size="sm"
+                icon="si-upload"
+                text="Upload"
+                class="text-nowrap"
+                (click)="upload(row)"
+                [attr.data-testid]="'patient-data-upload-btn-' + rowIndex"
+              ></sympl-tertiary-button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="2" class="p-3">
+              @if (searchFilter?.trim()) {
+                No items found matching "{{ searchFilter }}"
+              } @else {
+                No interfaces are defined.
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</div>

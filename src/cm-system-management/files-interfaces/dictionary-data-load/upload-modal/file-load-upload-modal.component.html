@@ -1,0 +1,173 @@
+<!--
+  Dictionary Data Load — upload dialog. Legacy SystemManager/FileLoad.vb, one specification at a time.
+
+  The specification is fixed by the row the user clicked (design decision D-1/D-3/D-4), so it is shown
+  read-only and there is no lookup for it. Everything below it is legacy's own order: file, then the
+  version step when it applies, then the note panel the server fills in.
+-->
+<div class="container-fluid form-section h-100" id="FileLoadUploadContainer">
+  <div class="row">
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <span class="file-load-title">Load dictionary data file</span>
+    </div>
+    <div class="col-2 modal-header text-end">
+      <sympl-icon
+        name="si-x"
+        size="md"
+        aria-label="Close"
+        (click)="cancel()"
+        [attr.data-testid]="'file-load-upload-close-icon'"
+      ></sympl-icon>
+    </div>
+  </div>
+
+  <form [formGroup]="theForm" class="px-2 pt-2">
+    <!-- Read-only: the row the user clicked is the specification, and it is not editable here. -->
+    <div class="row">
+      <div class="col-md-12">
+        <sympl-text-field
+          label="Dictionary"
+          [value]="dictionaryName"
+          [readOnly]="true"
+          [attr.data-testid]="'file-load-upload-dictionary'"
+        ></sympl-text-field>
+      </div>
+    </div>
+
+    <!--
+      File input: text field shows the server path + Browse button uploads from user's computer.
+      Legacy txtDiskFile was manual entry only; web adds Browse to upload from local machine.
+    -->
+    <div class="row mt-3">
+      <div class="col-md-10">
+        <sympl-text-field
+          label="File"
+          placeholder="Click Browse to select a file..."
+          formControlName="DiskFile"
+          required
+          [readOnly]="true"
+          [attr.data-testid]="'file-load-upload-diskfile'"
+        ></sympl-text-field>
+      </div>
+      <div class="col-md-2 d-flex align-items-start pt-4">
+        <input
+          #fileInput
+          type="file"
+          class="d-none"
+          (change)="onFileSelected($event)"
+          accept=".txt,.csv"
+          [attr.data-testid]="'file-load-upload-file-input'"
+        />
+        <sympl-secondary-button
+          type="button"
+          text="Browse"
+          class="w-100"
+          [disabled]="isBusy || loadFailed || processStarted || isUploading"
+          (click)="fileInput.click()"
+          [attr.data-testid]="'file-load-upload-browse-btn'"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+
+    <!-- Legacy pre-fills the box with this name (FileLoad.vb:524); repeated here so it stays visible. -->
+    @if (suggestedFilename) {
+    <div class="row">
+      <div class="col-md-12">
+        <p class="body-sm mb-0 file-load-hint" [attr.data-testid]="'file-load-upload-suggested-name'">
+          This dictionary is normally loaded from file <strong>{{ suggestedFilename }}</strong>.
+        </p>
+      </div>
+    </div>
+    }
+    @if (uploadedFileMessage) {
+    <div class="row">
+      <div class="col-md-12">
+        <p class="body-sm mb-0 text-muted" [attr.data-testid]="'file-load-upload-server-path'">
+          {{ uploadedFileMessage }}
+        </p>
+      </div>
+    </div>
+    }
+
+    <!--
+      Step 2 — legacy's FileLoadVersionInfo dialog, inline. Shown on the same conjunction legacy
+      prompts on (versioned AND no version element defined), never on IsVersioned alone.
+    -->
+    @if (versionRequired) {
+    <div class="row mt-3">
+      <div class="col-md-12">
+        <p class="body-sm file-load-version-info" [attr.data-testid]="'file-load-upload-version-info'">
+          {{ versionInfoText }}
+        </p>
+        <div class="form-icon-wrapper">
+          <label class="ControlLabel required" for="fileLoadVersion">Version</label>
+          <cm-dictionary
+            id="fileLoadVersion"
+            dictionary="DictionaryVersions"
+            container="body"
+            fieldLabelText="Version"
+            [lookuptitle]="versionLookupTitle"
+            formControlName="Version"
+            [readonly]="isBusy || processStarted"
+            [cmclass]="
+              theForm?.get('Version').invalid && theForm?.get('Version').touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="'file-load-upload-version'"
+          ></cm-dictionary>
+          @if (theForm?.get('Version').invalid && theForm?.get('Version').touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ validationError() }}</span>
+          }
+        </div>
+      </div>
+    </div>
+    }
+
+    <!--
+      wpNote. The server's own summary, read-only and verbatim — record counts, rejects and invalid
+      fields are what support reads, so the text is never reformatted or truncated here.
+    -->
+    <div class="row mt-3">
+      <div class="col-md-12">
+        <sympl-text-area
+          label="Preview results"
+          [value]="noteText"
+          [readOnly]="true"
+          rows="10"
+          [attr.data-testid]="'file-load-upload-note'"
+        ></sympl-text-area>
+      </div>
+    </div>
+  </form>
+
+  <!-- Cancel -> Preview -> Process Now. All float-end, so they read left-to-right in that order. -->
+  <div class="row mt-2 mb-2 btn-footer">
+    <div class="col text-center">
+      <sympl-primary-button
+        type="button"
+        text="Process Now"
+        class="m-2 text-nowrap button-pad float-end"
+        [disabled]="processDisabled"
+        (click)="processNow()"
+        [attr.data-testid]="'file-load-upload-process-btn'"
+      ></sympl-primary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Preview"
+        class="m-2 text-nowrap button-pad float-end"
+        [disabled]="previewDisabled"
+        (click)="preview()"
+        [attr.data-testid]="'file-load-upload-preview-btn'"
+      ></sympl-secondary-button>
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        class="m-2 text-nowrap button-pad float-end"
+        [disabled]="isBusy"
+        (click)="cancel()"
+        [attr.data-testid]="'file-load-upload-cancel-btn'"
+      ></sympl-tertiary-button>
+    </div>
+  </div>
+</div>

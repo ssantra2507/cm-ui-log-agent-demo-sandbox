@@ -110,6 +110,14 @@ describe('InfectionCtrlComponent', () => {
   };
 
   beforeEach(async () => {
+    // OpenComponent defaults to a REAL SessionStorageService (opencomponent.ts), keyed only on
+    // footerItemIndex ('OpenItems|<index>') - not on componentKey/functionCode - and that storage
+    // survives across every spec file in the same Karma/Chrome run. Other specs (e.g.
+    // system-security.component.spec.ts) mock getItemIndexByProp to return 0 to simulate an "existing
+    // pill" and leave their own data behind under that same key; since this spec also resolves
+    // footerItemIndex to 0 (mockOpenItemsService.getItemIndexByProp below), ngOnInit would otherwise
+    // restore that leftover data instead of reading the mocked route params.
+    sessionStorage.clear();
     // Create mock services
     mockAuthService = jasmine.createSpyObj(
       'AuthenticationService',
@@ -182,7 +190,7 @@ describe('InfectionCtrlComponent', () => {
       {
         pillCloseEvent: new Subject<closePillEventData>(),
         accessArray: [],
-        loadAction: '',
+        pendingCancelPillIndex: null,
         // rewriteURL() indexes into this by footerItemIndex — a generously-sized default of empty
         // pill entries covers every footerItemIndex a test sets without each one having to stub it.
         cmItemList: { OpenItems: Array.from({ length: 50 }, () => ({ route: '', componentKey: '' })) },

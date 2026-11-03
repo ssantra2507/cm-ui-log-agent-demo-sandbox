@@ -1,0 +1,87 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.secure-comments-info {
+  .basic-info-helper {
+    font-size: 0.8rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .tree-actions {
+    display: flex;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .tree-empty {
+    @include typography-content('bodymd', --alloy-alias-color-text-midtone);
+    padding: 1rem 0.25rem;
+  }
+
+  // The tree is the tab's whole body, so it scrolls rather than pushing the screen footer down.
+  ::ng-deep .secure-comments-tree {
+    // `.p-treenode-content` below deliberately bleeds 1em past this element's own padding box on
+    // both sides (to land flush with the tab's true edges — see that rule's own comment). That bleed
+    // is tuned to land EXACTLY at this element's outer edge, not past it, but collapsing the tree down
+    // to a single (root-only) row was observed to trip a horizontal scrollbar that a taller, multi-row
+    // tree never shows — the outer scroll container's own vertical scrollbar (and the width it
+    // otherwise occupies) disappearing at the same moment is the most likely trigger, not anything
+    // about collapse itself changing the row's own width math. Clipping here is a zero-visual-cost
+    // guard either way: the bleed's own edges already line up with this box, so `hidden` only ever
+    // hides an unintended sub-pixel/rounding overflow, never any of the intentional bleed.
+    overflow-x: hidden;
+
+    // No PrimeNG theme is loaded app-wide (this project skins PrimeNG structural CSS itself), so the
+    // checkbox box has no border/fill out of the box. Colors are the prototype's own checked-state
+    // rule (`--alloy-alias-color-background/border-secondary-strong`, #1a846b) — confirmed against
+    // the Comments Security Maintenance prototype screen, not a guess.
+    .p-checkbox-box {
+      width: 1.125rem;
+      height: 1.125rem;
+      border: 1px solid var(--alloy-alias-color-border-default, #627388);
+      border-radius: 0.2rem;
+      background-color: var(--alloy-alias-color-background-light, #fff);
+      margin-left: 0.4rem;
+
+      &.p-highlight,
+      &.p-indeterminate {
+        background-color: var(--alloy-alias-color-background-secondary-strong, #1a846b);
+        border-color: var(--alloy-alias-color-border-secondary-strong, #1a846b);
+      }
+
+      .p-checkbox-icon {
+        color: #fff;
+        font-size: 0.75rem;
+      }
+    }
+
+    // Every ancestor up to the tree root must be forced to full width — PrimeNG's own tree.css
+    // leaves `.p-treenode`/`.p-treenode-children` unsized, so a row only shrink-wraps to its
+    // label's content width and the hover highlight below stops short of the panel's right edge.
+    .p-tree-container,
+    .p-treenode,
+    .p-treenode-children {
+      width: 100%;
+    }
+
+    // `box-sizing: border-box` keeps the row's own `padding-left` (indentation, set inline per
+    // nesting level) from adding to the width and pushing the row past the container's edge.
+    //
+    // PrimeNG's global `body .p-tree { padding: 0.571em 1em; }` (primeng.scss) also insets the
+    // *whole tree* by 1em left/right, so even at 100% width a row's hover fill stopped 1em short
+    // of the tab content's true edges. Cancelling that with a matching negative margin (and
+    // growing width by the same 2em) bleeds the row into that padding; adding the 1em back as this
+    // row's own padding keeps the checkbox/label at their original visual position.
+    .p-treenode-content {
+      display: flex;
+      align-items: center;
+      box-sizing: border-box;
+      width: calc(100% + 1em);
+      margin: 0 -1em;
+      padding: 0 1em;
+
+      &:hover {
+        background-color: var(--alloy-alias-color-background-secondary-subtle, #d2f6e8);
+      }
+    }
+  }
+}

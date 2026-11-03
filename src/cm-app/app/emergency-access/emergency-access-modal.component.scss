@@ -1,0 +1,27 @@
+// AB#1778217: same hand-built warning-banner rules as record-delete-tab.component.scss / move-encounter-sidebar.component.scss.
+.warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alloy-alias-color-status-warning-strong);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-status-warning-subtle);
+}
+
+.warning-banner-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.warning-banner-text {
+  font-size: 0.825rem;
+  line-height: 1.25rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+// `cm-comment` ships a global (ViewEncapsulation.None) `textarea { height: 80px }` rule that overrides
+// the `[rows]` binding — pierce it with ::ng-deep so the Reason field renders at the taller height.
+:host ::ng-deep cm-comment textarea {
+  height: 220px;
+}

@@ -1,0 +1,108 @@
+.mapping-tree {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.tree-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.tree-empty-message {
+  padding: 0.75rem 1rem;
+  color: var(--alloy-alias-color-text-subtle, #5b6b7b);
+  font-size: 0.875rem;
+}
+
+.group-row,
+.term-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sympl-spacing-xs, 4px);
+  padding: var(--sympl-spacing-sm, 8px) var(--sympl-spacing-md, 12px);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: #d1fae5;
+  }
+}
+
+.group-row .group-badge,
+.term-badge {
+    color: var(--alloy-alias-color-text-subtle);
+}
+
+.term-row {
+  padding-left: 3.5rem;
+
+  &.selected {
+    background: #8ceabd;
+  }
+}
+
+// highlightMatch() (mapping-tree.component.ts) wraps only the matched substring in a <mark>, so
+// just that substring gets a background, not the whole dictionary/term name (AB#1748437). ::ng-deep
+// is required because [innerHTML] content isn't covered by Angular's view-encapsulation attribute.
+:host ::ng-deep mark.search-match {
+  background-color: var(--alloy-alias-color-background-primary-strong);
+  color: var(--alloy-alias-color-text-light);
+  padding: 0;
+}
+
+.expand-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  color: var(--sympl-color-text-secondary, #666666);
+  transition: color 0.2s ease;
+
+  &:hover {
+    color: var(--alloy-alias-color-text-interactive, #0d47a1);
+  }
+
+  sympl-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.node-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--sympl-color-text-secondary, #666666);
+}
+
+.group-name,
+.term-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--sympl-font-size-sm, 14px);
+  color: var(--sympl-color-text-primary, #333333);
+  padding-top: 0.2rem;
+  padding-left: 0.2rem;
+}
+
+.group-badge,
+.term-badge {
+  flex-shrink: 0;
+  font-size: var(--sympl-font-size-xs, 12px);
+  color: var(--alloy-alias-color-text-primary-default);
+  white-space: nowrap;
+}
+
+.term-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sympl-spacing-xs, 4px);
+}

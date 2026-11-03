@@ -1,0 +1,215 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<!--
+  Indicator Profile Definition — landing page (DINP).
+
+  Layout matches RPTRK's own landing list (`report-document-definition.component.html`): ONE bordered card
+  holds the toolbar, result count, and grid+pager together — not a toolbar on the bare page background with
+  only the grid bordered (Role Definition's own layout, this form's earlier structural twin, which this page
+  no longer matches on layout). There is no footer action bar — there is no form to save on this page
+  (common-layout-pattern.md §8 Exception B: list-driven, per-row Delete).
+-->
+<div class="ipd-list-page">
+  <div class="d-flex flex-column pt-4 ipd-list-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+      <cm-form-header [title]="title" [showHelp]="true" [helpDocumentKey]="helpTopic"></cm-form-header>
+      <p class="ipd-list__subtitle">Define and manage groups of indicators for reporting profiles.</p>
+
+      <!-- ONE bordered card holds the toolbar, the count AND the grid+pager — matching RPTRK's own landing
+           list (`report-document-definition.component.html`'s `.form-area`), not a toolbar floating on the
+           page background with only the grid bordered. -->
+      <div class="ipd-list__card">
+        <div class="ipd-list__card-body px-3 py-3">
+          <div class="ipd-list__toolbar d-flex align-items-center list-toolbar">
+            <!--
+              `sympl-search-box`, matching RPTRK's own landing list (`report-document-definition.component.html`)
+              exactly — no typeahead/suggestion dropdown and no dictionary-lookup modal on the magnifier. Filtering
+              is live over the already-loaded in-memory list (RPTRK's one-load, filter-everywhere pattern); the
+              overlay search-trigger button and Enter both just call `onSearchSubmit()`, which only persists state —
+              the grid is already filtered by the time either fires.
+            -->
+            <div class="search-wrapper">
+              <sympl-search-box
+                label="Search by name or code"
+                placeholder="Search by name or code"
+                [value]="searchInput()"
+                (symplvalue)="onSearchChange($event)"
+                (search)="onSearchSubmit()"
+                (clear)="clearResults()"
+                class="global-search-box"
+              ></sympl-search-box>
+              <button
+                type="button"
+                class="fa fa-search form-icon search-trigger"
+                aria-label="Search by name or code"
+                (click)="onSearchSubmit()"
+              ></button>
+            </div>
+
+            <sympl-primary-button text="Create profile" icon="si-plus" class="ms-auto" (click)="createProfile()">
+            </sympl-primary-button>
+          </div>
+
+          @if (loadFailed()) {
+          <sympl-message-bar
+            lang="en"
+            icon-style="standard"
+            message-bar-type="error"
+            overlay="false"
+            persistent="true"
+            message="The profile list could not be loaded. Try again, or contact support."
+          ></sympl-message-bar>
+          }
+
+          <!-- The FILTERED count (RPTRK's "N results" rule) — the same predicate the grid renders, so the two can
+               never disagree. A count at the one-shot lookup's cap is surfaced, never silent. -->
+          <div class="ipd-list__count">
+            {{ resultCount() }} {{ resultCount() === 1 ? 'result' : 'results' }}
+            @if (truncated()) {
+            <span class="ipd-list__count-note">
+              — the list stops at {{ resultCount() }} profiles; refine the search to see the rest.
+            </span>
+            }
+          </div>
+
+          <!--
+            `loadAllProfiles` asks for the whole list in one call (no `PageSize`), but the GRID still paginates —
+            RPTRK's split (`report-document-list.component.ts`: host filters, grid sorts+pages) applied inline here
+            rather than as a separate component. `pagedRows()` is the current page's slice; no more virtual scroll.
+          -->
+          <div class="ipd-list__grid">
+            <p-table
+          [value]="pagedRows()"
+          styleClass="p-datatable-sm ipd-list-grid"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <!-- Sort arrows: a plain icon floated to the trailing edge, never <p-sortIcon> (repo convention). -->
+              <th class="ipd-list__sortable ipd-list__name-col" (click)="onSort('Name')">
+                Name
+                <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField() !== 'Name',
+                    'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                    'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+                  }"
+                ></i>
+              </th>
+              <th class="ipd-list__sortable ipd-list__code-col" (click)="onSort('Code')">
+                Code
+                <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField() !== 'Code',
+                    'si-arrow-up': sortField() === 'Code' && sortOrder() === 1,
+                    'si-arrow-down': sortField() === 'Code' && sortOrder() === -1
+                  }"
+                ></i>
+              </th>
+              <!-- Title / Last Modified (D-32, landed): `loadAllProfiles`'s `DisplayFields: IndicatorProfiles` now returns both. -->
+              <th class="ipd-list__title-col">Title</th>
+              <!-- No sort affordance while the column is empty (D-22): it would offer a sort that does nothing. -->
+              <th
+                class="ipd-list__modified-col"
+                [class.ipd-list__sortable]="lastModifiedSortable()"
+                [class.ipd-list__sortable--disabled]="!lastModifiedSortable()"
+                (click)="lastModifiedSortable() && onSort('LastModified')"
+              >
+                Last Modified
+                @if (lastModifiedSortable()) {
+                <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField() !== 'LastModified',
+                    'si-arrow-up': sortField() === 'LastModified' && sortOrder() === 1,
+                    'si-arrow-down': sortField() === 'LastModified' && sortOrder() === -1
+                  }"
+                ></i>
+                }
+              </th>
+              <th class="ipd-list__actions-col">Actions</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-row>
+            <tr class="ipd-list__row" (click)="openProfile(row.OID)">
+              <td
+                class="text-truncate"
+                [tooltip]="row.Name"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+              >
+                <span class="ipd-list__link ipd-list__truncate">{{ row.Name }}</span>
+              </td>
+              <td class="text-truncate">{{ row.Code }}</td>
+              <td class="text-truncate">{{ row.Title || '-' }}</td>
+              <td class="text-truncate">{{ row.LastModified }}</td>
+              <!--
+                Four inline buttons, matching RPTRK's row actions exactly (`report-document-list.component.html`)
+                — `sympl-tertiary-button` with a tooltip, not `sympl-icon-button` and not `sympl-quick-menu`. The
+                whole row opens the profile, so these buttons' own clicks must not bubble to it.
+              -->
+              <td class="ipd-list__actions-col" (click)="$event.stopPropagation()">
+                <sympl-tertiary-button
+                  type="button"
+                  icon="si-folder-open"
+                  size="sm"
+                  aria-label="Open"
+                  tooltip="Open"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
+                  (click)="openProfile(row.OID)"
+                ></sympl-tertiary-button>
+                <sympl-tertiary-button
+                  type="button"
+                  icon="si-copy-plus"
+                  size="sm"
+                  aria-label="Duplicate"
+                  tooltip="Duplicate"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
+                  (click)="duplicateProfile(row)"
+                ></sympl-tertiary-button>
+                <sympl-tertiary-button
+                  type="button"
+                  icon="si-trash-2"
+                  size="sm"
+                  aria-label="Delete"
+                  tooltip="Delete"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
+                  (click)="deleteProfile(row)"
+                ></sympl-tertiary-button>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="5" class="text-center">No results found.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+
+        <!-- Inside the SAME bordered box as the table, not floating below it outside the border — the
+             pager is part of this grid's own layout, matching RPTRK's containment exactly. Numbered page
+             selector plus the "1-10 of N" record range, not the compact page-jumper. -->
+        @if (pageCount() > 0) {
+        <div class="ipd-list__pager">
+          <sympl-paginator
+            [current]="currentPage()"
+            [pageSize]="pageSize()"
+            [total]="resultCount()"
+            [showTotal]="true"
+            (paginate)="onPageChange($event)"
+          ></sympl-paginator>
+        </div>
+        }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

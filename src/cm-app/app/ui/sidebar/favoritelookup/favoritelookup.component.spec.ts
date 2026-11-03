@@ -25,6 +25,7 @@ import {
   QMService as ApiQMService,
   NeonatalService as ApiNeonatalService,
 } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 
 describe('FavoriteLookupComponent', () => {
   let favoriteLookupRef: BsModalRef;
@@ -66,6 +67,7 @@ describe('FavoriteLookupComponent', () => {
         ApiCoreService,
         ApiAuthService,
         ApiHelpService,
+        ApiDictionaryService,
         // LockingService now depends on the generated QMService (OB lock-status) and
         // NeonatalService (MIDNEO lock-status); both are @Injectable() (not
         // providedIn:'root'), so they must be provided here.
@@ -433,6 +435,56 @@ describe('FavoriteLookupComponent', () => {
       ];
       // Assert
       expect(component.blockSelectedFavoriteGroups()).toEqual(true);
+    });
+
+    // ── AB#1773998: RDE Definition duplicate blocking ─────────────────────────
+
+    it(`should block RDEDR favorite when RDEEHE is already selected`, () => {
+      // Arrange
+      component.primaryFavorite = { OID: 1, Name: 'RDE Definition', Code: 'RDEDR' };
+      component.secondaryFavorite = null;
+      component.selectedFavorites = [{ FunctionCode: 'RDEEHE', ButtonText: 'RDE Definition' }];
+      spyOn(dictionaryService, 'isRdeDefinitionFunction').and.callFake(
+        (code: string) => ['RDED', 'RDEDR', 'RDEDP', 'RDEEHE'].includes(code)
+      );
+      // Assert
+      expect(component.blockSelectedFavoriteGroups()).toEqual(true);
+    });
+
+    it(`should block RDEEHE favorite when RDED is already selected`, () => {
+      // Arrange
+      component.primaryFavorite = { OID: 1, Name: 'RDE Definition', Code: 'RDEEHE' };
+      component.secondaryFavorite = null;
+      component.selectedFavorites = [{ FunctionCode: 'RDED', ButtonText: 'Remote Data Entry Definition' }];
+      spyOn(dictionaryService, 'isRdeDefinitionFunction').and.callFake(
+        (code: string) => ['RDED', 'RDEDR', 'RDEDP', 'RDEEHE'].includes(code)
+      );
+      // Assert
+      expect(component.blockSelectedFavoriteGroups()).toEqual(true);
+    });
+
+    it(`should NOT block RDEDR favorite when no RDE favorite is selected`, () => {
+      // Arrange
+      component.primaryFavorite = { OID: 1, Name: 'RDE Definition', Code: 'RDEDR' };
+      component.secondaryFavorite = null;
+      component.selectedFavorites = [{ FunctionCode: 'URE', ButtonText: 'Concurrent Review' }];
+      spyOn(dictionaryService, 'isRdeDefinitionFunction').and.callFake(
+        (code: string) => ['RDED', 'RDEDR', 'RDEDP', 'RDEEHE'].includes(code)
+      );
+      // Assert
+      expect(component.blockSelectedFavoriteGroups()).toEqual(false);
+    });
+
+    it(`should NOT block non-RDE favorite when RDED is already selected`, () => {
+      // Arrange
+      component.primaryFavorite = { OID: 1, Name: 'Concurrent Review', Code: 'URE' };
+      component.secondaryFavorite = null;
+      component.selectedFavorites = [{ FunctionCode: 'RDED', ButtonText: 'Remote Data Entry Definition' }];
+      spyOn(dictionaryService, 'isRdeDefinitionFunction').and.callFake(
+        (code: string) => ['RDED', 'RDEDR', 'RDEDP', 'RDEEHE'].includes(code)
+      );
+      // Assert
+      expect(component.blockSelectedFavoriteGroups()).toEqual(false);
     });
   });
 

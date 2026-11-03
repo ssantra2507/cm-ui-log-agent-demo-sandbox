@@ -456,21 +456,31 @@ a.app-title:hover {
   box-shadow: 2px 2px 5px lightgrey;
 }
 
-:host ::ng-deep .p-megamenu .p-megamenu-grid div {
+:host ::ng-deep .p-megamenu .p-megamenu-grid > div {
   border-left: 2px solid #c0c7cf;
 }
 
-:host ::ng-deep .p-megamenu .p-megamenu-grid div:first-child {
+:host ::ng-deep .p-megamenu .p-megamenu-grid > div:first-child {
   border-left: none;
 }
 
-:host ::ng-deep .p-megamenu .p-megamenu-grid [class^='p-megamenu-col-'] {
-  padding: 0px;
-  padding-left: 10px;
-  padding-right: 10px;
-  width: 20%;
-  display: grid;
-  justify-content: space-evenly;
+// Both mega-menus wrap 5 columns per row, so child 6 is the first column of row 2.
+:host ::ng-deep .p-megamenu .p-megamenu-grid > div:nth-child(6) {
+  border-left: none;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-grid {
+  flex-wrap: wrap;
+  [class^='p-megamenu-col-'] {
+    padding: 0px;
+    padding-left: 10px;
+    padding-right: 10px;
+    width: 20%;
+    display: grid;
+  }
+  ul.p-submenu-list {
+    padding: 0px;
+  }
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-submenu li:nth-child(2) {
@@ -505,10 +515,6 @@ a.app-title:hover {
 :host ::ng-deep .p-megamenu .p-megamenu-panel .p-menuitem-text {
   color: #00586c !important;
   padding-left: 10px;
-}
-
-:host ::ng-deep .sm-mega-menu .p-megamenu-grid [class^='p-megamenu-col-'] {
-  width: calc(100% / 3);
 }
 
 .header-text {

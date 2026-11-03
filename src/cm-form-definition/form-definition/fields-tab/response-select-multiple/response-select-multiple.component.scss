@@ -4,6 +4,17 @@
   width: 80%;
 }
 
+/* The Categorical / Forms tabs style the same `req_field` class with `::after`; this panel puts the asterisk
+   in front of the label instead. Same glyph and colour, leading rather than trailing. */
+.req_field::before {
+  padding-left: 0.125rem;
+  content: '*';
+  color: $error;
+  display: inline;
+  margin-right: 0.125rem;
+  position: relative;
+}
+
 .icon-column {
   width: 20%;
 }
@@ -29,6 +40,25 @@
   border: 0px;
   height: auto;
   overflow: unset;
+}
+
+/* Subcriteria rows (`cm-dictionarymultr`): each row's `.input-group` is a flex row, so the global
+   `.form-icon` float is ignored and the clear-X is an in-flow flex item — when it appears on focus it takes
+   its width from the input, and the focused row shrinks out of line with the rows below. Absolutely
+   positioned it is no longer a flex item, so the input keeps its width. `right` clears the "..." menu and
+   the search icon, leaving the same small gap before the search glyph the X had before. */
+:host ::ng-deep cm-dictionarymultr {
+  .input-group-multiple {
+    position: relative;
+  }
+
+  .form-icon-mult-x {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 4rem;
+    z-index: 1;
+  }
 }
 .pl-0 {
   padding-left: 0 !important;

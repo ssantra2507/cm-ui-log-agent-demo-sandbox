@@ -507,6 +507,16 @@ describe('DictionaryComponent', () => {
       component.getInputDetails(event);
       expect(component.tWidth).toBeGreaterThan(0);
     });
+
+    it('should open the list above the input near the bottom of the window', () => {
+      const h = window.innerHeight;
+      const event = {
+        srcElement: { clientWidth: 400 },
+        target: { getBoundingClientRect: () => ({ left: 100, right: 500, top: h - 80, bottom: h - 40 }) },
+      };
+      component.getInputDetails(event);
+      expect(component.dropup).toBeTrue();
+    });
   });
 
   describe('property setters/getters', () => {
@@ -659,6 +669,36 @@ describe('DictionaryComponent', () => {
       // hasBeenInitialized was false, _value was set, so changed.emit should have been called
       // because tChanged is true (val.OID is truthy)
       expect(component['changed'].emit).toHaveBeenCalled();
+    });
+  });
+
+  describe('pinTerms (leadingTerms / trailingTerms)', () => {
+    const pin = (results: unknown[], term = '') => (component as any).pinTerms(results, term).map((t) => t.Name);
+    const server = [
+      { OID: 1, Name: 'Alpha' },
+      { OID: 2, Name: 'Beta' },
+    ];
+
+    it('should return the results unchanged when nothing is pinned', () => {
+      expect(pin(server)).toEqual(['Alpha', 'Beta']);
+    });
+
+    it('should move a pinned server term instead of repeating it', () => {
+      component.leadingTerms = [{ OID: 2, Code: '', Name: 'Beta' }];
+      component.trailingTerms = [{ OID: 9, Code: '', Name: 'Zulu' }];
+      expect(pin(server)).toEqual(['Beta', 'Alpha', 'Zulu']);
+    });
+
+    it('should filter pinned terms by the typed term', () => {
+      component.leadingTerms = [{ OID: 8, Code: '', Name: 'Yankee' }];
+      component.trailingTerms = [{ OID: 9, Code: '', Name: 'Zulu' }];
+      expect(pin([], 'zu')).toEqual(['Zulu']);
+    });
+
+    it('should show a term in both lists once, at the top', () => {
+      component.leadingTerms = [{ OID: 9, Code: '', Name: 'Zulu' }];
+      component.trailingTerms = [{ OID: 9, Code: '', Name: 'Zulu' }];
+      expect(pin(server)).toEqual(['Zulu', 'Alpha', 'Beta']);
     });
   });
 
@@ -1068,6 +1108,19 @@ describe('DictionaryComponent', () => {
 
       const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
       expect(callArgs.dictSearchBy).toBe('Description');
+    });
+  });
+
+  // TEMP DIAGNOSTIC — does the input DOM reflect valueName after value is set on a fresh control?
+  describe('DIAG render of hydrated value into input DOM', () => {
+    it('logs the input DOM value after setting a hydrated term', () => {
+      component.displayFields = ['Name'];
+      component.value = { OID: 5, Name: 'Diagnosis', Code: '' };
+      fixture.detectChanges();
+      const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+      // eslint-disable-next-line no-console
+      console.log('>>>DIAG valueName=', JSON.stringify(component.valueName), 'inputValue=', JSON.stringify(input?.value));
+      expect(input).toBeTruthy();
     });
   });
 });

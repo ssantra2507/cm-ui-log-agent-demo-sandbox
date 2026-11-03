@@ -1,0 +1,174 @@
+<div class="rule-details" data-testid="rule-details-modal">
+  <div class="rule-details__header d-flex align-items-center justify-content-between">
+    <span class="rule-details__title" data-testid="rule-details-title">{{ title() }}</span>
+    <sympl-icon name="si-x" size="sm" role="button" aria-label="Close" (click)="close()"></sympl-icon>
+  </div>
+
+  <div class="rule-details__meta d-flex gap-5">
+    <div>
+      <div class="rule-details__label">Code</div>
+      <div data-testid="rule-details-code">{{ meta().code }}</div>
+    </div>
+    <div>
+      <div class="rule-details__label">Rule Type</div>
+      <div data-testid="rule-details-type">{{ meta().ruleType }}</div>
+    </div>
+    <div>
+      <div class="rule-details__label">Status</div>
+      <div data-testid="rule-details-status">{{ meta().status }}</div>
+    </div>
+  </div>
+
+  <div class="rule-details__body">
+    @if (loading()) {
+      <div class="text-subtle py-3">Loading…</div>
+    } @else if (failed()) {
+      <div class="text-invalid py-3" data-testid="rule-details-error">The rule details could not be loaded.</div>
+    } @else {
+      <sympl-tabs has-separator="true" has-extended-separator="false" (selectedTabWithInfo)="onTabSelect($event)">
+        <sympl-tab name="General" [selected]="activeTab() === 'General'">
+          <div class="rule-details__grid pt-3">
+            <div>
+              <div class="rule-details__label">Monitor</div>
+              <div class="rule-details__label__value">{{ general().monitor }}</div>
+            </div>
+            @if (general().targetLabel) {
+              <div>
+                <div class="rule-details__label">{{ general().targetLabel }}</div>
+                <div class="rule-details__label__value">{{ general().target }}</div>
+              </div>
+            }
+            <div>
+              <div class="rule-details__label">Sample Rate</div>
+              <div class="rule-details__label__value">{{ general().sampleRate }}</div>
+            </div>
+            <div>
+              <div class="rule-details__label">Reference Date</div>
+              <div class="rule-details__label__value">{{ general().referenceDate }}</div>
+            </div>
+            @if (general().focus) {
+              <div>
+                <div class="rule-details__label">Focus</div>
+                <div class="rule-details__label__value">{{ general().focus }}</div>
+              </div>
+            }
+            @if (isWorklistRule()) {
+              <div>
+                <div class="rule-details__label">Title</div>
+                <div class="rule-details__label__value">{{ general().title }}</div>
+              </div>
+              <div>
+                <div class="rule-details__label">Follow-up Days</div>
+                <div class="rule-details__label__value">{{ general().followupDays }}</div>
+              </div>
+              <div>
+                <div class="rule-details__label">Follow-up Attribute</div>
+                <div class="rule-details__label__value">{{ general().followupAttribute }}</div>
+              </div>
+            }
+          </div>
+
+          
+            <div class="pt-3">
+              <div class="rule-details__label pb-1">Worklist Instructions</div>
+              <div class="rule-details__instructions">
+                @if (general().instructions) {
+                  {{ general().instructions }}
+                } @else {
+                  --
+                }
+              </div>
+            </div>
+
+          <div class="pt-3">
+            <div class="rule-details__label">Conditions</div>
+            @for (cond of conditions(); track $index) {
+              <div class="rule-details__operator">{{ cond.operator }}@if (cond.group) { ({{ cond.group }}) }</div>
+              <div class="rule-details__condition d-flex flex-wrap align-items-center gap-2">
+                <span class="rule-details__chip rule-details__chip--field">{{ cond.field }}</span>
+                <span class="rule-details__chip">{{ cond.verb }}</span>
+                @for (value of cond.values; track $index; let first = $first) {
+                  @if (!first) {
+                    <em class="text-subtle">{{ cond.joiner }}</em>
+                  }
+                  <span class="rule-details__chip">{{ value }}</span>
+                }
+              </div>
+            } @empty {
+              <div class="text-subtle">No conditions.</div>
+            }
+          </div>
+        </sympl-tab>
+
+        @if (isWorklistRule()) {
+          <sympl-tab name="Assignment" [selected]="activeTab() === 'Assignment'">
+            <div class="pt-3">
+              <div class="rule-details__primary__label pb-2">PRIMARY ASSIGNEE</div>
+              <div class="rule-details__grid">
+                <div>
+                  <div class="rule-details__label">Assign To</div>
+                  <div class="rule-details__label__value">{{ assignment().assignTo }}</div>
+                </div>
+                <div>
+                  <div class="rule-details__label">Send E-mail</div>
+                  <div class="rule-details__label__value">{{ assignment().sendEmail }}</div>
+                </div>
+                <div>
+                  <div class="rule-details__label">Access Function</div>
+                  <div class="rule-details__label__value">{{ assignment().accessFunction }}</div>
+                </div>
+                <div>
+                  <div class="rule-details__label">Provider Assign To</div>
+                  <div class="rule-details__label__value">{{ assignment().providerAssignTo }}</div>
+                </div>
+                <div>
+                  <div class="rule-details__label">Provider Send E-mail</div>
+                  <div class="rule-details__label__value">{{ assignment().providerSendEmail }}</div>
+                </div>
+                <div>
+                  <div class="rule-details__label">Virtual Worklist Target</div>
+                  <div class="rule-details__label__value">{{ assignment().virtualWorklist }}</div>
+                </div>
+              </div>
+              <div class="pt-4 rule-details__grid">
+                <sympl-check-box label="Appear more than once" [value]="assignment().appearMoreThanOnce" disabled="true"></sympl-check-box>
+                <sympl-check-box
+                  label="Remove entries that no longer qualify"
+                  [value]="assignment().removeNotQualified"
+                  disabled="true"
+                ></sympl-check-box>
+                <sympl-check-box label="Auto-complete worklist entries" [value]="assignment().autoComplete" disabled="true"></sympl-check-box>
+              </div>
+              <div class="rule-details__primary__label pt-3 pb-1">OTHER E-MAIL RECIPIENTS</div>
+              <div class="common-grid">
+                <p-table [value]="assignment().recipients" styleClass="p-datatable-sm color-table">
+                  <ng-template pTemplate="header">
+                    <tr>
+                      <th>Recipient</th>
+                      <th>E-mail Option</th>
+                    </tr>
+                  </ng-template>
+                  <ng-template pTemplate="body" let-rec>
+                    <tr>
+                      <td>{{ rec.recipient }}</td>
+                      <td>{{ rec.option }}</td>
+                    </tr>
+                  </ng-template>
+                  <ng-template pTemplate="emptymessage">
+                    <tr>
+                      <td colspan="2" class="text-center text-subtle">No additional recipients.</td>
+                    </tr>
+                  </ng-template>
+                </p-table>
+              </div>
+            </div>
+          </sympl-tab>
+        }
+      </sympl-tabs>
+    }
+  </div>
+
+  <div class="rule-details__footer d-flex justify-content-end">
+    <sympl-secondary-button text="Close" (click)="close()" data-testid="rule-details-close"></sympl-secondary-button>
+  </div>
+</div>

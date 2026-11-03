@@ -1,0 +1,47 @@
+// Remote Data Entry Parameters — Field help tab.
+//
+// Default (Emulated) encapsulation: only these rules plus the globally loaded ones.
+@use 'src/cm-app/commonmixins' as *;
+
+:host {
+  display: block;
+}
+
+// The tab root must not be its own scroll container: the page scrolls as one unit (outer-scroll
+// pattern, form-tabs-alloy-migration.scss). The global `.form-section` (overflow-y: auto) plus
+// `.over-flow-x-hidden` would make it one, and on Field help the visible character counters overflow
+// it by a few pixels, so an inner scrollbar appeared. `clip`, not `hidden`, on x: with `hidden` the
+// browser silently turns overflow-y: visible into auto, which keeps the scrollbar.
+.rde-parameters-basic-info {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+// Section card, per common-layout-pattern.md §7 (headingsm title + subtle divider).
+.rde-parameters-section {
+  padding-top: 1rem;
+  padding-bottom: 0.5rem;
+}
+
+// No divider under the title, matching the prototype and the Parameters tab.
+.rde-parameters-section-title {
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+  margin-bottom: 0.75rem;
+}
+
+.rde-parameters-helper {
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// General instructions box at double the default height. cm-comment fixes every textarea at
+// `height: 80px` (comment.component.scss), so `[commentRows]` doesn't change its size; its own
+// `h-200`+ classes start at 200px and, set via `commentsCSS`, would replace its invalid-state styling.
+// Scoped to this field only.
+:host ::ng-deep .rde-parameters-general-instructions textarea {
+  height: 160px;
+}
+
+// The first block starts right under the tab bar: the tab root's pt-2 is the only top gap.
+.rde-parameters-section--first {
+  padding-top: 0;
+}

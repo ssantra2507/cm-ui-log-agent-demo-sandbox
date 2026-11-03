@@ -1,11 +1,13 @@
 import { Component, OnInit } from '@angular/core';
-import { BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MidasUser, UserSettings } from 'src/cm-model/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { AuthenticationService, HomeService } from 'src/cm-services/public-api';
+import { AuthenticationService, HomeService, OpenitemsService } from 'src/cm-services/public-api';
+import { EmergencyAccessModalComponent } from '../emergency-access/emergency-access-modal.component';
 
 /** Component Declarator for Settings component */
 @Component({
@@ -66,6 +68,7 @@ export class SettingsComponent implements OnInit {
    * @param patientService is the service used for patient demographics
    * @param helpService is the instance of Help Service.
    * @param commonProperties is the instance of commonPropertiesService
+   * @param modalService is the service used to open the Emergency Access confirm modal
    *
    */
   constructor(
@@ -74,12 +77,25 @@ export class SettingsComponent implements OnInit {
     private homeService: HomeService,
     private patientService: PatientService,
     protected helpService: HelpService,
-    private commonProperties: CommonPropertiesService
+    private commonProperties: CommonPropertiesService,
+    private modalService: BsModalService,
+    private openitemsService: OpenitemsService
   ) {}
 
   /** Initialize current instance */
   ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
+
+    // AB#1778217: the cached `midasUser` (sessionStorage, set once at login) never re-syncs with the
+    // server on a plain browser refresh, so a permission an admin just revoked (e.g. AllowEmergencyAccess)
+    // keeps showing stale here until an actual logout/login. Refresh it from the server every time
+    // Settings opens, mirroring the same `loadUser()` wrapper login.component.ts already uses.
+    this.authenticationService.loadUser().subscribe((freshUser) => {
+      if (freshUser && this.midasUser) {
+        this.midasUser.AllowEmergencyAccess = freshUser.AllowEmergencyAccess;
+        this.authenticationService.setUser(this.midasUser);
+      }
+    });
 
     if (this.midasUser) {
       // Get initial values
@@ -139,6 +155,31 @@ export class SettingsComponent implements OnInit {
   /** Close Settings panel */
   close() {
     this.settingsRef.hide();
+  }
+
+  /** Label for the Emergency Access tertiary button, toggling with the current session state (AB#1778217).
+   * Read from `AuthenticationService` (not a local field) because the Settings modal/component is
+   * destroyed and recreated every time it is reopened — a local field would reset to "Activate" every time. */
+  emergencyAccessButtonText(): string {
+    return this.authenticationService.isEmergencyAccessActive() ? 'End Emergency Access' : 'Activate Emergency Access';
+  }
+
+  /** Opens the Activate/End Emergency Access modal, closing Settings first — mirrors legacy's Tools menu
+   * Activate/End Emergency Access flow (AB#1778217). The modal applies its own result to
+   * `AuthenticationService` on success, so no toggling is needed here.
+   * AB#1778217: with any pill still open, Activate/End is blocked — opening the activation form while
+   * another form holds a lock/dirty state is not a legacy flow worth reproducing, so this surfaces a
+   * dedicated "close your forms first" notice instead of the normal modal. */
+  openEmergencyAccess(): void {
+    this.close();
+
+    const isActive = this.authenticationService.isEmergencyAccessActive();
+    const blocked = this.openitemsService.anyOpenPills();
+    const modalOptions = Utilities.getModalOptions<EmergencyAccessModalComponent>(
+      { mode: isActive ? 'end' : 'activate', blocked },
+      blocked || isActive ? 'emergency-access-end-modal' : 'emergency-access-modal'
+    );
+    this.modalService.show(EmergencyAccessModalComponent, modalOptions);
   }
 
   /** Save new settings (may return server-side error message(s))

@@ -1,0 +1,143 @@
+<!--
+  System Management -> System/User Securities -> System Security.
+
+  Shell only: the title bar with the single shared Help affordance, the tabset, and the footer strip.
+  Each tab renders one legacy form's fields and owns nothing global.
+
+  Tabs are rendered from `accessibleTabs`, which is `SYSTEM_SECURITY_TABS` filtered in place, so the
+  rendered order is the fixed order and the rendered index is the index `selectTab()` clicks and
+  `getTabReferences()` maps fields to.
+-->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="system-security-page position-relative" [attr.data-testid]="testIds.page">
+  <div class="d-flex flex-column pt-4 scrollbar system-security-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+      <cm-form-header
+        [title]="title"
+        [attr.data-testid]="testIds.header"
+      ></cm-form-header>
+
+      @if (hasNoAccessibleTab) {
+      <!-- Reachable only through an AlternateFunctionCodes launch whose own tab the user lacks. -->
+      <div class="container-fluid no-padding alloybody form-background">
+        <div class="col-12 form-area mt-2 p-4">
+          <sympl-message-bar variant="informative" [attr.data-testid]="testIds.noAccess">
+            You do not have access to any part of System Security.
+          </sympl-message-bar>
+        </div>
+      </div>
+      } @else {
+      <form
+        [formGroup]="theForm"
+        class="container-fluid no-padding alloybody form-background p-0"
+        [(appSelectFirstInvalid)]="focusInvalidField"
+        [delay]="100"
+      >
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+          <div class="tabs-container">
+            <!-- Help button sits to the right of the tab strip, topic-switching per active tab —
+                 same pattern as indicator-landing's tabs-with-help layout. -->
+            <div class="tabs-with-help">
+            <sympl-tabs
+              has-separator="false"
+              has-extended-separator="false"
+              #cmAlloyTabs
+              (selectedTabWithInfo)="onTabSelect($event)"
+              [attr.data-testid]="testIds.tabs"
+            >
+              <!-- Tab 1 — System Parameters (SD). Takes no lock, so never read-only for lock reasons. -->
+              @if (isTabRendered(TabId.SecurityDefinition)) {
+              <sympl-tab
+                [name]="allTabs[0].label"
+                disabled="false"
+                [selected]="isTabActive(TabId.SecurityDefinition)"
+                [icon]="isTabValid(TabId.SecurityDefinition) ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.tab + '-' + TabId.SecurityDefinition"
+              >
+                <cm-security-definition
+                  [theForm]="tabForm(TabId.SecurityDefinition)"
+                  [theModel]="theData?.SecurityDefinition"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="allTabs[0].functionCode"
+                  [isInquiry]="isTabInquiry(TabId.SecurityDefinition)"
+                ></cm-security-definition>
+              </sympl-tab>
+              }
+
+              <!-- Tab 2 — Secure Comment Maintenance (SCM). Its GET takes a lock; contention makes
+                   THIS tab read-only and leaves the others alone. -->
+              @if (isTabRendered(TabId.SecureComments)) {
+              <sympl-tab
+                [name]="allTabs[1].label"
+                disabled="false"
+                [selected]="isTabActive(TabId.SecureComments)"
+                [icon]="isTabValid(TabId.SecureComments) ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.tab + '-' + TabId.SecureComments"
+              >
+                <cm-secure-comments
+                  [theForm]="tabForm(TabId.SecureComments)"
+                  [theModel]="theData?.SecureComments"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="allTabs[1].functionCode"
+                  [isInquiry]="isTabInquiry(TabId.SecureComments)"
+                  [lockMessage]="lockMessageFor(TabId.SecureComments)"
+                  [expandedState]="secureCommentsExpandedState"
+                  (expandedStateChange)="secureCommentsExpandedState = $event"
+                  [active]="isTabActive(TabId.SecureComments)"
+                ></cm-secure-comments>
+              </sympl-tab>
+              }
+
+              <!-- Tab 3 — Confidentiality Statement Definition (CS). Default (SERVER) statement only:
+                   no Default/Facility radio group and no facilities grid (divergence D-9). -->
+              @if (isTabRendered(TabId.ConfidentialityStatement)) {
+              <sympl-tab
+                [name]="allTabs[2].label"
+                disabled="false"
+                [selected]="isTabActive(TabId.ConfidentialityStatement)"
+                [icon]="isTabValid(TabId.ConfidentialityStatement) ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.tab + '-' + TabId.ConfidentialityStatement"
+              >
+                <cm-confidentiality-statement
+                  [theForm]="tabForm(TabId.ConfidentialityStatement)"
+                  [theModel]="theData?.ConfidentialityStatement"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="allTabs[2].functionCode"
+                  [isInquiry]="isTabInquiry(TabId.ConfidentialityStatement)"
+                  [lockMessage]="lockMessageFor(TabId.ConfidentialityStatement)"
+                  [secureComments]="secureComments"
+                  [secureOverride]="secureOverride"
+                ></cm-confidentiality-statement>
+              </sympl-tab>
+              }
+            </sympl-tabs>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="help-action pe-2"
+              aria-label="Open Help Document"
+              (click)="onHelpRequested()"
+            ></sympl-tertiary-button>
+            </div>
+          </div>
+        </div>
+      </form>
+      }
+    </div>
+  </div>
+
+  <!-- Cancel -> Save -> Save & close. Inquiry (every accessible tab locked) renders Close only.
+       Wrapped in its own flex-shrink:0 band (cpms-mapping.component.html's pattern) rather than
+       relying on cm-form-footer's own height alone — the same fix that makes it reliably visible
+       there. -->
+  <div class="system-security-footer">
+    <cm-form-footer
+      [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+      [disabled]="saveClicked"
+      (save)="onSave($event)"
+      (cancelled)="onCancel()"
+      [attr.data-testid]="testIds.footer"
+    ></cm-form-footer>
+  </div>
+</div>

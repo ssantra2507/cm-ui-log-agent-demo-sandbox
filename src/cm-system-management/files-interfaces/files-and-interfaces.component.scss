@@ -1,0 +1,141 @@
+/*
+ * Page frame. Same flex chain as dictionary-maintenance (page -> content) so the tab body scrolls
+ * while the title bar and the footer strip stay put — no viewport calc(), so it holds at any zoom.
+ */
+.files-interfaces-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.files-interfaces-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  /* The padding-content div inside needs proper flex setup too */
+  .padding-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* Title bar stays fixed height */
+.form-top-bar {
+  flex: 0 0 auto;
+}
+
+/* Form background - flex container but scroll is deeper in the tree */
+.form-background {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  .form-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* Title container - flexbox layout matching Dictionary Maintenance */
+.main-title-container {
+  justify-content: space-between;
+  display: flex;
+  align-items: center;
+}
+
+.title-container {
+  display: flex;
+}
+
+.button-group {
+  gap: 0.5rem;
+}
+
+/* Footer buttons stay fixed at bottom */
+.bottom-buttons {
+  flex: 0 0 auto;
+  margin-top: 1.8rem;
+}
+
+/* Tabs container with proper styling - flex container for tabs */
+.tabs-container {
+  padding: 1rem 1rem 0rem 1.5rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * Tab content area scrolling setup - allows tabs header to stay fixed while content scrolls.
+ */
+::ng-deep .files-interfaces-page {
+  sympl-tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
+
+    /* Tabs header container - fixed height */
+    .sympl-tabs__header__container {
+      flex: 0 0 auto;
+    }
+
+    /* Tab content area - this is where scrolling happens - BEM naming with double underscores */
+    .sympl-tabs__content {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      max-height: 100%;
+
+      /*
+       * AB#1770867 follow-up: `sympl-tabs` wraps each tab's projected content in a plain, auto-height
+       * `<sympl-segment class="sympl-tab--selected">` plus an unclassed child `<div>` (compiled
+       * `sympl-tab.css` — `display: block`, no flex/height at all). A plain `height: 100%` on a tab's
+       * own content (e.g. File Manager) can't resolve through an auto-height ancestor, so without this
+       * override a tab that fills its own box via CSS alone collapses to its short content instead —
+       * exactly the bug a one-time JS measurement was previously used to paper over. Forcing both
+       * wrapper layers into the same flex/height chain as `.sympl-tabs__content` above lets any tab's
+       * own `height: 100%` resolve correctly, and — because this is plain CSS, not a one-time
+       * measurement — it re-resolves live on every tab switch, not just whichever tab happened to be
+       * active when the page first mounted.
+       */
+      .sympl-tab--selected {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+
+        > div {
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+          min-height: 0;
+        }
+      }
+    }
+  }
+}
+
+/*
+ * File Manager tab already has its own grid-bound scroll (file-manager.component.scss), sized via
+ * JS to the space this same .sympl-tabs__content leaves available. That leaves this outer
+ * overflow-y as a second, redundant scrollbar next to Actions whenever the JS measurement is a few
+ * pixels off. Scoped to the overrideVerticalScroll host class (set from
+ * files-and-interfaces.component.ts activeTab) so only this tab drops the outer scrollbar — the
+ * other four tabs keep relying on it untouched.
+ */
+::ng-deep .files-interfaces-page.overrideVerticalScroll {
+  sympl-tabs .sympl-tabs__content {
+    overflow-y: hidden;
+  }
+}
