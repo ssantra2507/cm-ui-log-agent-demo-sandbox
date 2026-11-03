@@ -150,7 +150,6 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       const field = byId(`${UserPromptsModalTestIds.prompt}-1`) as HTMLElement;
       const focusSpy = spyOn(field, 'focus');
       component.save();
-      expect(`texts=${JSON.stringify(component.texts())} showCount=${modalService.show.calls.count()}`).toBe('DEBUG');
       expect(modalService.show.calls.mostRecent().args[0]).toBe(MessageComponent);
       expect(messageArgs().message).toBe('At least one prompt must be defined.');
       expect(modalRef.hide).not.toHaveBeenCalled();
