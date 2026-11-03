@@ -1652,14 +1652,28 @@ export class IndicatorLandingComponent
     const placeholder$ = this.placeholderSubjectMap[tab]?.[type];
 
     /**
-     * If user forcefully select all acility checkbbox then no need to disable the dropdown,
-     * user can select the facility from dropdown if they want to, so we are not disabling the dropdown in this case.
-     * If disabling based on profile type and select all facility checkbox is checked then  we should  disable the dropdown because user can't select the facility from dropdown if they want to.
-     * For GraphTab facility: Never disable when "Select all" is checked - allow both allFacilities AND specific selections
+     * Handle facility lookup enable/disable state.
+     * AB#1751606: Employee Health/Worker's Comp indicators force facility disabled.
+     *
+     * Legacy: IndicatorGraphs.vb EmployeeHealthCheck() line 945
+     *
+     * Rules:
+     * - If enablefacility: false (Employee Health), force disable facility lookup
+     * - If enablefacility: true (mixed/regular indicators), force enable facility lookup
+     * - Otherwise, default GraphTab facility behavior: never disabled (allow both all AND specific)
      */
 
-    this.disableLookupMap[tab][type] =
-      (event.enablefacility === true || tab === 'GraphTab') && type === 'facility' ? false : checked;
+    if (event.enablefacility === false && type === 'facility') {
+      // Employee Health case: Force disable facility lookup (AB#1751606)
+      this.disableLookupMap[tab][type] = true;
+    } else if (event.enablefacility === true && type === 'facility') {
+      // Explicitly enable facility lookup (AB#1751606)
+      this.disableLookupMap[tab][type] = false;
+    } else {
+      // Default behavior: GraphTab facility never disabled when "Select all" checked
+      this.disableLookupMap[tab][type] =
+        tab === 'GraphTab' && type === 'facility' ? false : checked;
+    }
     /** End */
 
     if (!placeholder$) return;
@@ -2311,9 +2325,37 @@ export class IndicatorLandingComponent
     const graphTab = this.theForm.get('GraphTab');
     this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
+    if (graphTab.invalid) {
+    return;
+   }
 
     const selectAllChecked = graphTab?.get('selectAllFacilitiesCheckBox')?.value === true;
     const facilitiesCtrl = graphTab?.get('facilities');
+
+    // AB#1751606: Check if Employee Health indicators selected (facilities disabled) and no facilities assigned
+    const facilitiesDisabled = this.disableLookupMap.GraphTab?.facility === true;
+    const facilitiesArray = facilitiesCtrl?.value ?? [];
+    const hasValidFacilities = facilitiesArray.some(
+      (f: { facility?: { OID?: number } }) => !!f?.facility?.OID
+    );
+
+    if (facilitiesDisabled && !hasValidFacilities) {
+      // Show "No facilities assigned" modal
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: '',
+          message: 'No facilities are assigned to you. Please contact your system administrator',
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Ok', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }
+          ]
+        },
+        'message-dialog'
+      );
+      modalOptions.ignoreBackdropClick = true;
+      this.modalService.show(MessageComponent, modalOptions);
+      return;
+    }
 
     facilitiesCtrl?.updateValueAndValidity({ emitEvent: false });
     graphTab?.updateValueAndValidity({ emitEvent: false });

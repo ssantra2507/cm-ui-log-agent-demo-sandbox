@@ -1013,6 +1013,54 @@ export class CMValidators {
       return { invalidCacheCharacters: message };
     };
   }
+
+  /** The characters a definition name may not contain: Cache's own `^ ~ \` delimiters, which
+   * `noInvalidCacheCharacters` already rejected on this field, plus the rest of the path-reserved set
+   * `/ : * ? < > | "` — a definition name reaches the filesystem through document/export naming,
+   * where these are illegal.
+   *
+   * `^ ~ \` lead deliberately: the message lists the characters in this order, and keeping them first
+   * means an existing name's wording (`Cannot contain ^, ~, or \`) is unchanged by the additions.
+   */
+  public static readonly invalidFormNameCharacters: ReadonlyArray<string> = [
+    '^',
+    '~',
+    '\\',
+    '/',
+    ':',
+    '*',
+    '?',
+    '<',
+    '>',
+    '|',
+    '"',
+  ];
+
+  /** noInvalidFormNameCharacters Validator checks a definition name (Focus Study / RDE / Medical Records /
+   * User Fields) for the characters above, on create, edit and duplicate alike.
+   * Reuses the `invalidCacheCharacters` error key so the existing "Cannot contain ..." message and the
+   * commit gates that read it keep working unchanged.
+   * @return a JSON object with the validation error ({invalidCacheCharacters: string}) or null
+   */
+  noInvalidFormNameCharacters(): ValidatorFn {
+    return (control: AbstractControl): { invalidCacheCharacters: string } | null => {
+      const val = control.value;
+      if (typeof val !== 'string') {
+        return null;
+      }
+      const found = CMValidators.invalidFormNameCharacters.filter((char) => val.includes(char));
+      if (!found.length) {
+        return null;
+      }
+      const message =
+        found.length === 1
+          ? found[0]
+          : found.length === 2
+            ? `${found[0]} or ${found[1]}`
+            : `${found.slice(0, -1).join(', ')}, or ${found[found.length - 1]}`;
+      return { invalidCacheCharacters: message };
+    };
+  }
   /** noInvalidFieldNameCharacters Validator checks to see if Field (Criteria) names contain a backtick,
    * tilde, backslash, pipe or caret; all cause downstream lookup/delimiter failures.
    * @return a JSON object with the validation error ({invalidFieldNameCharacter: string}) or null

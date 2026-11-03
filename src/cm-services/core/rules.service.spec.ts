@@ -2189,7 +2189,7 @@ describe('RulesService', () => {
   describe('valueCheckCondition — array paths', () => {
     it('HasAnyValue returns true for array with OID > 0', () => {
       service.context.theForm.addControl('FArrOID',
-        new (require('@angular/forms').UntypedFormControl)([{ OID: 5 }])
+        new (require('@angular/forms').UntypedFormControl)([{ FArrOID: { OID: 5 } }])
       );
       const condition: any = {
         Operator: RuleOperator.HasAnyValue,
@@ -2226,9 +2226,24 @@ describe('RulesService', () => {
       expect(service.valueCheckCondition(condition, 0)).toBeFalse();
     });
 
+    it('HasAnyValue returns false for array with only an empty placeholder row (regression)', () => {
+      // Placeholder row nests an OID:0 term - must not count as "has a value" just
+      // because the nested object itself is truthy.
+      service.context.theForm.addControl('FArrPlaceholder',
+        new (require('@angular/forms').UntypedFormControl)([{ FArrPlaceholder: { OID: 0 } }])
+      );
+      const condition: any = {
+        Operator: RuleOperator.HasAnyValue,
+        FieldID: 'FArrPlaceholder',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [],
+      };
+      expect(service.valueCheckCondition(condition, 0)).toBeFalse();
+    });
+
     it('HasNoValue returns true when array contains only OID=0 objects', () => {
       service.context.theForm.addControl('FArrZero',
-        new (require('@angular/forms').UntypedFormControl)([{ OID: 0, FArrZero: '' }])
+        new (require('@angular/forms').UntypedFormControl)([{ FArrZero: { OID: 0 } }])
       );
       const condition: any = {
         Operator: RuleOperator.HasNoValue,
@@ -2241,7 +2256,7 @@ describe('RulesService', () => {
 
     it('HasNoValue returns false when array contains a non-zero OID', () => {
       service.context.theForm.addControl('FArrNonZero',
-        new (require('@angular/forms').UntypedFormControl)([{ OID: 3 }])
+        new (require('@angular/forms').UntypedFormControl)([{ FArrNonZero: { OID: 3 } }])
       );
       const condition: any = {
         Operator: RuleOperator.HasNoValue,
@@ -2801,6 +2816,25 @@ describe('RulesService', () => {
         Values: [{ UserEntered: 'True', ApplicationVariableType: BaseFieldTypes.TextSingle }],
       };
       expect(service.comparisonCondition(condition, 0)).toBeTrue();
+    });
+
+    it('CheckBox type: string "False" from raw-data fallback stays false for Equal True (regression)', () => {
+      // No live FormControl for FCheckRaw - forces getFieldValue to use the raw-data
+      // fallback, which returns the string 'False' (see core.service.ts's checkbox
+      // serialization). Boolean('False') is true in JS, so this used to incorrectly
+      // evaluate as met.
+      service.context.formRawData.Data = [
+        { FieldID: 'FCheckRaw', DisplayValue: 'False', LogicalValue: null } as any,
+      ];
+      service.context.theModel.isVisible.set('FCheckRaw', true);
+      service.context.userFields.set('FCheckRaw', { FieldID: 'FCheckRaw', Type: BaseFieldTypes.CheckBox } as any);
+      const condition: any = {
+        Operator: RuleOperator.Equal,
+        FieldID: 'FCheckRaw',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ UserEntered: 'True', ApplicationVariableType: BaseFieldTypes.TextSingle }],
+      };
+      expect(service.comparisonCondition(condition, 0)).toBeFalse();
     });
 
     it('YesNo type: extracts .value from object for Equal comparison', () => {

@@ -18,7 +18,6 @@ import {
   warningMessages,
   constantMedicalRecordsDefinition,
 } from 'src/cm-core/classes/constant';
-import { validationMessage } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -101,6 +100,7 @@ describe('FieldsTabV2Component', () => {
       CriteriaCode: new FormControl(values.CriteriaCode ?? ''),
       SystemField: new FormControl(values.SystemField ?? false),
       isCustomize: new FormControl(false),
+      subTabKey: new FormControl(''),
       LocationToStore: new FormControl(''),
       MemberOfDisabled: new FormControl(false),
       ResponseValidation: new FormGroup({
@@ -441,6 +441,95 @@ describe('FieldsTabV2Component', () => {
       component.addRow();
       expect(component.fieldsTab.length).toBe(1);
       expect(component.hasNoFields()).toBeFalse();
+    });
+
+    describe('Employee Health RDE actions', () => {
+      const query = (testId: string) => fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
+
+      beforeEach(() => {
+        // The shared stub reports every code as non-RDE; mirror the real `FieldTabService.isRDEForm` codes.
+        spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.callFake((code: string) =>
+          ['RDEDR', 'RDEEHE', 'RDEDP'].includes(code)
+        );
+        component.functionCode = 'RDEEHE' as never;
+        fixture.componentRef.setInput('rdeTypeChosen', true);
+        fixture.componentRef.setInput('isInquiryMode', false);
+      });
+
+      it('is only true for Employee Health RDE', () => {
+        expect(component.isEmployeeHealthRde).toBeTrue();
+        ['RDEDR', 'RDEDP', 'FD', 'ESD', 'MRS'].forEach((code) => {
+          component.functionCode = code as never;
+          expect(component.isEmployeeHealthRde).withContext(code).toBeFalse();
+        });
+      });
+
+      it('shows Add formatting and Add Database fields under the message, and no Copy-from', () => {
+        fixture.detectChanges();
+
+        expect(query('fields-tab-v2-empty').textContent).toContain('No fields added yet.');
+        expect(query('fields-tab-v2-add-row').text).toBe('Add formatting');
+        expect(query('fields-tab-v2-add-database-fields')).not.toBeNull();
+        expect(query('fields-tab-v2-copy-fields')).toBeNull();
+      });
+
+      it('asks the shell to open the Database fields lookup', () => {
+        const requested = jasmine.createSpy('databaseFieldsRequested');
+        component.databaseFieldsRequested.subscribe(requested);
+        fixture.detectChanges();
+
+        query('fields-tab-v2-add-database-fields').click();
+
+        expect(requested).toHaveBeenCalledTimes(1);
+      });
+
+      it('adds a formatting row from Add formatting', () => {
+        fixture.detectChanges();
+
+        query('fields-tab-v2-add-row').click();
+
+        expect(component.fieldsTab.length).toBe(1);
+      });
+
+      it('disables Add Database fields until the shell reports a chosen type', () => {
+        fixture.componentRef.setInput('rdeTypeChosen', false);
+        fixture.detectChanges();
+        expect(query('fields-tab-v2-add-database-fields').disabled).toBeTrue();
+
+        // The shell binds this input; its change alone must re-render this OnPush tab.
+        fixture.componentRef.setInput('rdeTypeChosen', true);
+        fixture.detectChanges();
+        expect(query('fields-tab-v2-add-database-fields').disabled).toBeFalse();
+      });
+
+      it('defaults rdeTypeChosen to false', () => {
+        expect(TestBed.createComponent(FieldsTabV2Component).componentInstance.rdeTypeChosen()).toBeFalse();
+      });
+
+      it('keeps Add Database fields off a non-RDE form, which still gets Add Row', () => {
+        component.functionCode = 'FD' as never;
+        fixture.detectChanges();
+
+        expect(query('fields-tab-v2-add-row').text).toBe('Add Row');
+        expect(query('fields-tab-v2-add-database-fields')).toBeNull();
+      });
+
+      it('shows no actions in inquiry mode', () => {
+        fixture.componentRef.setInput('isInquiryMode', true);
+        fixture.detectChanges();
+
+        expect(query('fields-tab-v2-add-row')).toBeNull();
+        expect(query('fields-tab-v2-add-database-fields')).toBeNull();
+      });
+
+      it('shows no actions for the other RDE types', () => {
+        component.functionCode = 'RDEDR' as never;
+        fixture.detectChanges();
+
+        expect(query('fields-tab-v2-empty')).not.toBeNull();
+        expect(query('fields-tab-v2-add-row')).toBeNull();
+        expect(query('fields-tab-v2-add-database-fields')).toBeNull();
+      });
     });
 
   });
@@ -2749,6 +2838,51 @@ describe('FieldsTabV2Component', () => {
 
       expect(grid.collapseRow).not.toHaveBeenCalled();
       expect(a.get('isCustomize')?.value).toBeTrue();
+    });
+
+    it('forgets every row’s last sub-tab on save so the panel reopens on its first tab (AB#1791231)', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      a.get('subTabKey')?.setValue('Instructions');
+      b.get('subTabKey')?.setValue('Prompt');
+
+      component.resetSubTabs();
+
+      expect(a.get('subTabKey')?.value).toBe('');
+      expect(b.get('subTabKey')?.value).toBe('');
+    });
+
+    it('resets sub-tabs without emitting fieldsTab.valueChanges', () => {
+      // Each emission reaches the Rules tab's full re-snapshot (AB#1767922); the reset needs none.
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      a.get('subTabKey')?.setValue('Instructions');
+      b.get('subTabKey')?.setValue('Prompt');
+      const emitted = jasmine.createSpy('valueChanges');
+      const sub = component.fieldsTab.valueChanges.subscribe(emitted);
+
+      component.resetSubTabs();
+      sub.unsubscribe();
+
+      expect(emitted).not.toHaveBeenCalled();
+    });
+
+    it('does not write rows that have no remembered sub-tab', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const setValue = spyOn(a.get('subTabKey') as FormControl, 'setValue').and.callThrough();
+
+      component.resetSubTabs();
+
+      expect(setValue).not.toHaveBeenCalled();
+    });
+
+    it('keeps the remembered sub-tab when a panel closes without a save', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      a.get('subTabKey')?.setValue('Instructions');
+      stubGrid();
+
+      component.closeOpenConfigPanel();
+
+      expect(a.get('subTabKey')?.value).toBe('Instructions');
     });
   });
 
@@ -6314,8 +6448,7 @@ describe('FieldsTabV2Component', () => {
         expect(component.fieldsTab.length).toBe(0);
         // Still marked done, so a user who deleted every row is not handed them again.
         expect(component.rdeRequiredPreloaded).toBeTrue();
-        // AB#1773998: With the empty-Fields guard, null is treated as empty (size 0), so it emits.
-        expect(added).toHaveBeenCalledOnceWith({ preloaded: true });
+        expect(added).not.toHaveBeenCalled();
       });
 
       it('runs on a form with no fields array yet', () => {
@@ -6381,47 +6514,8 @@ describe('FieldsTabV2Component', () => {
         expect(component.fieldsTab.length).toBe(0);
       });
 
-      it('shows RDE_Select_Database_Fields modal when no required DB fields exist for the type (AB#1773998)', () => {
-        const emptyRequired = { Fields: [] };
-        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(emptyRequired) as never);
-        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
-        getDatabaseFields.and.returnValue(
-          of({
-            Criteria: [{ Criteria: 'Event Date', LocationToStore: '11.01' }],
-          }) as never,
-        );
-        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
-
-        component.preloadRequiredDbRows(7);
-
-        expect(userResponseSpy).toHaveBeenCalledWith(validationMessage.RDE_Select_Database_Fields, false);
-        expect(component.rdeRequiredPreloaded).toBeTrue();
-        expect(added).toHaveBeenCalledOnceWith({ preloaded: true });
-        expect(component.fieldsTab.length).toBe(0);
-      });
-
-      it('passes the exact RDE_Select_Database_Fields literal text to userResponseModal (AB#1773998)', () => {
-        const emptyRequired = { Fields: [] };
-        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(emptyRequired) as never);
-        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
-        getDatabaseFields.and.returnValue(
-          of({
-            Criteria: [{ Criteria: 'Event Date', LocationToStore: '11.01' }],
-          }) as never,
-        );
-        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
-
-        component.preloadRequiredDbRows(7);
-
-        expect(userResponseSpy).toHaveBeenCalledWith(
-          'All required Field Names are missing. Click the Add Database fields button to add them to the form before saving the definition.<br>Any changes made to the data on this form were not saved.',
-          false
-        );
-      });
-
-      it('does NOT show RDE_Select_Database_Fields modal when required DB fields exist', () => {
-        const required = { Fields: [{ LocatationToStore: '11.01' }] };
-        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(required) as never);
+      it('does not open a modal when the type has no required DB fields', () => {
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of({ Fields: [] }) as never);
         spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
         getDatabaseFields.and.returnValue(
           of({
@@ -6433,7 +6527,73 @@ describe('FieldsTabV2Component', () => {
         component.preloadRequiredDbRows(7);
 
         expect(userResponseSpy).not.toHaveBeenCalled();
-        expect(component.fieldsTab.length).toBe(1);
+        expect(component.rdeRequiredPreloaded).toBeTrue();
+        expect(added).not.toHaveBeenCalled();
+        expect(component.fieldsTab.length).toBe(0);
+      });
+
+      it('does not open a modal on load of a new Employee Health definition with no required DB fields', () => {
+        component.functionCode = 'RDEEHE' as never;
+        const mandatory = spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of({ Fields: [] }) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
+        getDatabaseFields.and.returnValue(
+          of({
+            Criteria: [{ Criteria: 'Employee Name', LocationToStore: '40.01' }],
+          }) as never,
+        );
+        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+
+        component.preloadRequiredDbRows(7);
+
+        expect(mandatory).toHaveBeenCalledWith(40);
+        expect(getDatabaseFields).toHaveBeenCalledWith(40, 7);
+        expect(userResponseSpy).not.toHaveBeenCalled();
+        expect(component.rdeRequiredPreloaded).toBeTrue();
+        expect(added).not.toHaveBeenCalled();
+        expect(component.fieldsTab.length).toBe(0);
+      });
+
+      it('does not open a modal when the mandatory-fields response is null', () => {
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(null) as never);
+        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+
+        component.preloadRequiredDbRows(7);
+
+        expect(userResponseSpy).not.toHaveBeenCalled();
+        expect(component.rdeRequiredPreloaded).toBeTrue();
+      });
+
+      it('does not open a modal when required DB fields exist, and pre-loads them', () => {
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(
+          of({ Fields: [{ LocatationToStore: '11.01' }] }) as never,
+        );
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
+        getDatabaseFields.and.returnValue(
+          of({
+            Criteria: [{ Criteria: 'Event Date', LocationToStore: '11.01' }],
+          }) as never,
+        );
+        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+
+        component.preloadRequiredDbRows(7);
+
+        expect(userResponseSpy).not.toHaveBeenCalled();
+        expect(criteria()).toEqual(['Event Date']);
+        expect(added).toHaveBeenCalledOnceWith({ preloaded: true });
+      });
+
+      it('does not refetch or open a modal on a second call once a no-required-fields type is pre-loaded', () => {
+        const mandatory = spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of({ Fields: [] }) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
+        getDatabaseFields.and.returnValue(of({ Criteria: [] }) as never);
+        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+
+        component.preloadRequiredDbRows(7);
+        component.preloadRequiredDbRows(7);
+
+        expect(mandatory).toHaveBeenCalledTimes(1);
+        expect(userResponseSpy).not.toHaveBeenCalled();
+        expect(component.fieldsTab.length).toBe(0);
       });
     });
 
