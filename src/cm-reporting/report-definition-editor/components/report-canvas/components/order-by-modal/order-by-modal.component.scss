@@ -129,6 +129,19 @@
       width: max-content;
     }
 
+    // Alloy tints the whole option on hover; drop the background (same fix as
+    // document-definition-editor.component.scss's own order-by radio group).
+    ::ng-deep .sympl-radio:hover {
+      background: none !important;
+    }
+
+    // Alloy draws a dark focus/focus-within border around the selected option (sympl-radio-group.css); not
+    // wanted here (same fix as export-file-modal.component.scss).
+    ::ng-deep .sympl-radio:focus,
+    ::ng-deep .sympl-radio:focus-within {
+      border-color: transparent !important;
+    }
+
     ::ng-deep .sympl-radio-group-button {
       margin: 0 !important;
       vertical-align: middle;
