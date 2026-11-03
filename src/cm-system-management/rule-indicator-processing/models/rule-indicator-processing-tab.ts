@@ -84,6 +84,10 @@ export interface JobQueueState {
 export interface DeleteState {
   selectedOption: WorklistOption;
   rowsByOption: Record<WorklistOption, DictRef[]>;
+  /** Whether a prior Delete attempt had already revealed inline errors — carried across a pill round-trip
+   * (Home and back) so those errors stay visible instead of resetting silently, mirroring Process/Modify
+   * Job Queue's own `errorsRevealed`. */
+  errorsRevealed: boolean;
 }
 
 /** Start Daily/Weekly restorable state — one view, no rail (T0.7). */
@@ -211,6 +215,7 @@ export const emptyJobQueueState = (selectedOption: QueueOption = 'Worklists'): J
 export const emptyDeleteState = (): DeleteState => ({
   selectedOption: 'Worklists',
   rowsByOption: emptyWorklistRows<DictRef[]>(() => []),
+  errorsRevealed: false,
 });
 
 /** T0.7: one view, default Daily (legacy `rbDaily` Checked=True). */
@@ -238,20 +243,29 @@ export const coerceDictRef = (value: unknown): DictRef | null => {
   return { OID: oid, Code: asString(v.Code), Name: asString(v.Name) };
 };
 
-export const coerceDraftRow = (value: unknown): DraftRow | null => {
+/** Matches what `DictionaryComponent`'s value setter writes for a blanked lookup cell. */
+const BLANK_DICT_REF: DictRef = { OID: 0, Code: '', Name: '' };
+
+/**
+ * A row with no term (lookup cleared after dates were filled in) is still a real row — dropping it on
+ * restore would silently discard the dates along with the blanked term. Keep it with a blank term instead,
+ * same as the live grid does, so the row (and its "Required" term error) survives a pill round-trip.
+ */
+export const coerceDraftRow = (value: unknown): DraftRow => {
   const v = (value ?? {}) as Record<string, unknown>;
-  const term = coerceDictRef(v.term);
-  if (!term) {
-    return null;
-  }
+  const term = coerceDictRef(v.term) ?? BLANK_DICT_REF;
   return { term, start: asString(v.start), end: asString(v.end), monthsBack: asString(v.monthsBack) };
 };
 
-const coerceRows = (value: unknown): DraftRow[] =>
-  (Array.isArray(value) ? value : []).map((row) => coerceDraftRow(row)).filter((row): row is DraftRow => !!row);
+const coerceRows = (value: unknown): DraftRow[] => (Array.isArray(value) ? value : []).map((row) => coerceDraftRow(row));
 
-const coerceRefs = (value: unknown): DictRef[] =>
-  (Array.isArray(value) ? value : []).map((ref) => coerceDictRef(ref)).filter((ref): ref is DictRef => !!ref);
+/**
+ * Delete Entries rows are term-only (no dates), but a blanked term is still a row the live grid keeps
+ * in place (empty, showing its own "Required" error) rather than removing — so restore must not drop it
+ * either, same reasoning as `coerceDraftRow` above, to keep row count/position stable across a pill
+ * round-trip.
+ */
+const coerceRefs = (value: unknown): DictRef[] => (Array.isArray(value) ? value : []).map((ref) => coerceDictRef(ref) ?? BLANK_DICT_REF);
 
 const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
   (allowed as readonly unknown[]).includes(value) ? (value as T) : fallback;
@@ -299,6 +313,7 @@ export const coerceDeleteState = (value: unknown): DeleteState => {
   for (const option of WORKLIST_OPTIONS) {
     state.rowsByOption[option] = coerceRefs(rows[option]);
   }
+  state.errorsRevealed = asBoolean(v.errorsRevealed);
   return state;
 };
 

@@ -170,6 +170,32 @@ describe('JobQueueTabComponent (T9)', () => {
     expect(names('Worklists')).toEqual(['B', 'A']);
   });
 
+  it('shows the Required error immediately on restore for a draft row whose term was blanked before leaving (Home and back, no prior Modify attempt needed)', () => {
+    const restored = emptyJobQueueState('Focus');
+    restored.editedOptions = ['Focus'];
+    restored.draftsByOption.Focus = {
+      primary: [{ term: { OID: 0, Code: '', Name: '' }, start: '04/01/2026', end: '04/30/2026', monthsBack: '' }],
+      secondary: [],
+    };
+    create({ restored, active: true });
+    const row = component.gridArray('Focus', 0).at(0);
+    expect(row.controls.term.touched).toBeTrue();
+    expect(row.controls.term.dirty).toBeTrue();
+  });
+
+  it('leaves a validly-termed restored draft row pristine (no spurious touch)', () => {
+    const restored = emptyJobQueueState('Focus');
+    restored.editedOptions = ['Focus'];
+    restored.draftsByOption.Focus = {
+      primary: [{ term: { OID: 30, Code: 'X', Name: 'Draft' }, start: '04/01/2026', end: '04/30/2026', monthsBack: '' }],
+      secondary: [],
+    };
+    create({ restored, active: true });
+    const row = component.gridArray('Focus', 0).at(0);
+    expect(row.controls.term.touched).toBeFalse();
+    expect(row.controls.term.dirty).toBeFalse();
+  });
+
   it('marks an option edited on a user change and re-fetches before merging on Modify', () => {
     create({ active: true });
     component.selectOption('Focus');
