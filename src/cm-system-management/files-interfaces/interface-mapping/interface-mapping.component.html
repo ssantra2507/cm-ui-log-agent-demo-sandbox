@@ -1,0 +1,225 @@
+<!--
+  Tab 4 — Interface Mapping. Legacy SystemManager/InterfaceDictMapping.vb, function code IFDM.
+
+  Two-panel layout: left panel shows facilities list, right panel shows selected facility details +
+  dictionary selector + mapping grid.
+-->
+<!-- AB#1770867: the app-wide loading convention, replacing a bare `[loading]` overlay on the mapping grid. -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="container-fluid no-padding">
+  <div class="row">
+    <!-- ============================= Left Panel: Facilities ============================= -->
+    <div class="col-md-4">
+      <div class="border rounded bg-white">
+        <div class="px-3 py-2 border-bottom">
+          <span class="heading-small">Facilities</span>
+        </div>
+        <div class="px-3 py-2 border-bottom">
+          <label class="ControlLabel" for="interface-mapping-facility-search">Search facilities</label>
+          <sympl-search-box
+            id="interface-mapping-facility-search"
+            placeholder="Search..."
+            [value]="facilitySearchFilter"
+            show-icon="true"
+            search-icon="Search"
+            (symplvalue)="facilitySearchFilter = $event.detail"
+            [attr.data-testid]="'interface-mapping-facility-search'"
+          ></sympl-search-box>
+        </div>
+        <div class="facility-list">
+          @for (facility of filteredFacilities; track facility.OID) {
+            <div
+              class="facility-item px-3 py-2 cursor-pointer"
+              [class.selected]="facility.OID === selectedFacilityOID"
+              (click)="selectFacility(facility)"
+              [attr.data-testid]="'interface-mapping-facility-' + facility.OID"
+            >
+              <div class="facility-name">{{ facility.Name }}</div>
+            </div>
+          } @empty {
+            <div class="px-3 py-3 text-muted">
+              @if (facilitySearchFilter?.trim()) {
+                No items found matching "{{ facilitySearchFilter }}"
+              } @else {
+                No facilities available.
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================= Right Panel: Details + Grid ============================= -->
+    <div class="col-md-8">
+      <div class="border rounded bg-white p-3 mapping-panel">
+        <form [formGroup]="theForm" [(appSelectFirstInvalid)]="focusInvalidField">
+          <!-- Selected facility details (read-only) -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="field-label">Facility name</label>
+              <div class="field-value">{{ theForm.get('Facility')?.value?.Name || '—' }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="field-label">Facility code</label>
+              <div class="field-value">{{ theForm.get('FacilityCode')?.value || '—' }}</div>
+            </div>
+          </div>
+
+          <!-- Dictionary selector and Dictionary number -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <div class="form-icon-wrapper">
+                <label class="ControlLabel required" for="interfaceMappingDirectory">Dictionary</label>
+                <cm-dictionary
+                  id="interfaceMappingDirectory"
+                  dictionary="MidsDictDirectory"
+                  container="body"
+                  fieldLabelText="Dictionary"
+                  formControlName="Directory"
+                  [readonly]="isLoading || hasBlockingRowError"
+                  [cmclass]="fieldError('Directory', 'Dictionary') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="'interface-mapping-directory'"
+                  [tooltip]="hasBlockingRowError ? blockingRowErrorDictionaryMessage : ''"
+                ></cm-dictionary>
+                @if (fieldError('Directory', 'Dictionary')) {
+                <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ fieldError('Directory', 'Dictionary') }}</span>
+                }
+              </div>
+            </div>
+            @if (pairLoaded) {
+              <div class="col-md-6">
+                <label class="field-label">Dictionary number</label>
+                <div class="field-value">{{ theForm.get('DictionaryNumber')?.value || '—' }}</div>
+              </div>
+            }
+          </div>
+
+          <!-- Checkbox and Add Mapping button row -->
+          @if (pairLoaded || isLoading) {
+            <div class="row mb-2">
+              <div class="col-md-12 d-flex justify-content-between align-items-center">
+                <sympl-check-box
+                  label="Default unmapped codes to Midas codes"
+                  formControlName="DefaultUnmappedCodes"
+                  [disabled]="!pairLoaded || isSaving"
+                  [attr.data-testid]="'interface-mapping-default-unmapped'"
+                ></sympl-check-box>
+                <sympl-secondary-button
+                  type="button"
+                  text="Add Mapping"
+                  [disabled]="!canAddRow"
+                  (click)="addRow()"
+                  [tooltip]="!canAddRow && pairLoaded && !midasCodeDictionaryMissing ? 'Correct the errors before adding a row.' : ''"
+                  [attr.data-testid]="'interface-mapping-add-row-btn'"
+                ></sympl-secondary-button>
+              </div>
+            </div>
+
+            <!-- Mapping grid — loading state (isLoading while a dictionary's mappings are being
+                 fetched, isSaving while a save is in flight) now surfaces via the app-wide
+                 `ngx-spinner` above, not a `p-table`-local overlay (AB#1770867). -->
+            <div class="row">
+              <div class="col-md-12">
+                <p-table
+                  [value]="mappings.controls"
+                  styleClass="p-datatable-sm interface-mapping-grid"
+                  [attr.data-testid]="'interface-mapping-grid'"
+                >
+                  <ng-template pTemplate="header">
+                    <tr>
+                      <th class="col-his-code"><span class="required-table-header">HIS Code</span></th>
+                      <th class="col-midas-code"><span class="required-table-header">Midas Code</span></th>
+                      <th>Description</th>
+                      <th class="col-actions text-center">Actions</th>
+                    </tr>
+                  </ng-template>
+                  <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+                    <tr
+                      [formGroup]="row"
+                      [attr.data-testid]="'interface-mapping-row-' + rowIndex"
+                    >
+                      <!-- HIS Code — editable, mandatory, max 40, case-sensitive unique. -->
+                      <td>
+                        <div class="form-icon-wrapper">
+                          <cm-text
+                            formControlName="HISCode"
+                            maxlength="40"
+                            (ngModelChange)="onHisCodeChanged()"
+                            (onfocus)="onHisCodeFocus(rowIndex)"
+                            [readonly]="!pairLoaded"
+                            [cmclass]="rowError(row, 'HISCode', 'HIS Code') && showRowErrorMessage(row, 'HISCode', rowIndex) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                            [attr.data-testid]="'interface-mapping-his-code-' + rowIndex"
+                          ></cm-text>
+                          @if (rowError(row, 'HISCode', 'HIS Code') && showRowErrorMessage(row, 'HISCode', rowIndex)) {
+                          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ rowError(row, 'HISCode', 'HIS Code') }}</span>
+                          }
+                        </div>
+                      </td>
+
+                      <!-- Midas Code — editable via cm-dictionarylocal, mandatory. -->
+                      <td>
+                        <div class="form-icon-wrapper">
+                          <cm-dictionarylocal
+                            formControlName="MidasTerm"
+                            container="body"
+                            fieldLabelText="Midas Code"
+                            [dictdata]="midasCodeDictData"
+                            [displayFields]="['Code']"
+                            [searchSelectors]="midasCodeSearchSelectors"
+                            (ngModelChange)="onMidasTermChanged(row)"
+                            [cmclass]="rowError(row, 'MidasTerm', 'Midas Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                            [attr.data-testid]="'interface-mapping-midas-code-' + rowIndex"
+                          ></cm-dictionarylocal>
+                          @if (rowError(row, 'MidasTerm', 'Midas Code')) {
+                          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ rowError(row, 'MidasTerm', 'Midas Code') }}</span>
+                          }
+                        </div>
+                      </td>
+
+                      <!-- Description — read-only, populated by onMidasTermChanged. Truncates with an
+                           ellipsis when it overflows the column; tooltip on hover shows the full text. -->
+                      <td>
+                        <sympl-text-field
+                          formControlName="MidasDescription"
+                          [readOnly]="true"
+                          [tooltip]="row.get('MidasDescription')?.value"
+                          container="body"
+                          [attr.data-testid]="'interface-mapping-description-' + rowIndex"
+                        ></sympl-text-field>
+                      </td>
+
+                      <!-- Actions — Delete button -->
+                      <td class="text-center">
+                        <sympl-tertiary-button
+                          type="button"
+                          size="sm"
+                          text="Delete"
+                          (click)="deleteRow(rowIndex)"
+                          [attr.data-testid]="'interface-mapping-delete-' + rowIndex"
+                        ></sympl-tertiary-button>
+                      </td>
+                    </tr>
+                  </ng-template>
+                  <ng-template pTemplate="emptymessage">
+                    <tr>
+                      <td colspan="4" class="text-center">
+                        No mappings yet. Click "Add Mapping" to create one.
+                      </td>
+                    </tr>
+                  </ng-template>
+                </p-table>
+              </div>
+            </div>
+          } @else {
+            <div class="row">
+              <div class="col-md-12 text-center text-muted py-4">
+                Select a dictionary to load mappings.
+              </div>
+            </div>
+          }
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

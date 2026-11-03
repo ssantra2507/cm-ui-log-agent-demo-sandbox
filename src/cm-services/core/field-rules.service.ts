@@ -123,6 +123,11 @@ export class FieldRulesService {
     let ruleIndex = 0;
     rawData.Rules.forEach((rule) => {
       if (
+        // A deactivated rule never fires - every execution path in `RulesService` gates on `Active`
+        // (`rules.service.ts:345`, `:350`, `:608`, `:624`, `:2929`). Describing one here made the
+        // display disagree with the behaviour: it counted towards `hasRules` (so the `Show Field Rules`
+        // tools-bar entry appeared) and was listed in the Field Rules modal as though it applied.
+        rule?.Active &&
         rule?.FieldIDsAffected?.length > 0 &&
         rule.FieldIDsAffected.split(',') &&
         rule.FieldIDsAffected.split(',').length > 0 &&

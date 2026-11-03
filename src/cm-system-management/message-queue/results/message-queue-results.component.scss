@@ -1,0 +1,165 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/* The host is a link in the page's flex chain, not a passive wrapper: an unstyled host is a
+   content-sized block, so `height: 100%` on anything inside it resolves against that content
+   height and the whole chain collapses. Same `:host` shape as cpms-mapping/term-list. */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.message-queue-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.message-queue-grid {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  @include border(--alloy-comp-color-table-border-default);
+  border-radius: 4px;
+  overflow: hidden;
+  justify-content: space-between;
+
+  /* PrimeNG flex scrollable contract: `scrollHeight="flex"` (template) makes PrimeNG size the
+     wrapper to fill the parent and keep the header sticky. These rules establish the flex context.
+     Sized by flex, not a viewport calc(): the page root already anchors the chain to the viewport, and
+     a second, independent calc() came out shorter than the grid, leaving a gap above the count strip.
+     The `<p-table>` host element must join the chain too — left as a plain block it sizes to its rows,
+     the table grows past the grid and pushes the count strip out of view. */
+  p-table {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  ::ng-deep .p-datatable {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  ::ng-deep .p-datatable-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
+:host ::ng-deep .message-queue-grid .p-datatable-thead > tr > th {
+  background-color: var(--alloy-comp-color-table-background-subtle);
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+}
+
+/* PrimeNG's `.p-datatable-table` defaults to `table-layout: auto`, under which the Type/Time
+   `<th>` pixel widths are only hints — a long, unbroken Message value (this screen's widest,
+   least-bounded column, cf. CF-022) stretches the table past its card and forces a horizontal
+   scrollbar, which reads as "the grid isn't displaying" rather than "the grid overflowed".
+   `fixed` makes the browser honor the declared widths so `.truncate`'s `max-width: 1px` +
+   `overflow: hidden` can actually clip the Message cell instead of being ignored (same pattern
+   as fse-structure-table.component.scss). */
+:host ::ng-deep .message-queue-results .p-datatable-table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: unset;
+}
+
+.mono {
+  font-family: 'Courier New', monospace;
+}
+
+.truncate {
+  /* Under table-layout: fixed the Message <th> has no declared width, so it simply takes
+     whatever space is left after the 130px/96px columns — no max-width trick needed here. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background-color: var(--alloy-comp-color-table-background-subtle);
+  @include typography-content('supportlabelsm');
+
+  /* Per-queue colour, set by typeClass(); Backup keeps the neutral default background. */
+  &.chip-error {
+    background-color: var(--alloy-alias-color-status-critical-subtle);
+    color: var(--alloy-alias-color-status-critical-strong)!important;
+  }
+
+  &.chip-high-priority {
+    background-color: var(--alloy-alias-color-status-warning-subtle);
+    color: var(--alloy-alias-color-status-warning-strong)!important;
+  }
+
+  &.chip-low-priority {
+    background-color: var(--alloy-alias-color-status-info-subtle);
+    color: var(--alloy-alias-color-status-info-strong)!important;
+  }
+
+  &.chip-interface {
+    background-color: var(--alloy-alias-color-status-success-subtle);
+    color: var(--alloy-alias-color-status-success-strong)!important;
+  }
+
+  &.chip-backup {
+    color: var(--alloy-alias-color-text-subtle)!important;
+  }
+}
+
+.message-queue-empty {
+  padding: 120px 24px;
+  text-align: center;
+  @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+}
+
+.message-queue-count-strip {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  background-color: var(--alloy-comp-color-table-background-subtle);
+  @include border(--alloy-comp-color-table-border-default, 'top');
+  @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+}
+
+// Row dividers (per the UX prototype). No global PrimeNG rule draws them, so set them on the cells —
+// same approach as the detail modal's variables table. The empty-state row stays borderless.
+:host ::ng-deep .message-queue-results .p-datatable-tbody > tr:not(.no-hover-row) > td {
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+}
+
+// Non-interactive row (empty-state message): cancel the global table hover tint and pointer.
+:host ::ng-deep .message-queue-results .p-datatable-tbody > tr.no-hover-row {
+  cursor: default;
+
+  &:hover,
+  &:hover > td {
+    background-color: transparent;
+  }
+}
+
+// Clickable row styling for message detail modal
+:host ::ng-deep .message-queue-results .p-datatable-tbody .clickable-row {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  // `-hovered`/`-pressed` table tokens don't exist in the Alloy theme (an undefined var resolves to
+  // transparent and cancels the global hover tint), so use `-light` — the same token the global rule uses.
+  &:hover,
+  &:active,
+  &.row-selected {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+}

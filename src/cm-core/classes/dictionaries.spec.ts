@@ -248,6 +248,24 @@ describe('Dictionaries', () => {
     it('should have NotDefinedInEnum value', () => {
       expect(DictionaryEnum.NotDefinedInEnum).toBe('NotDefinedInEnum');
     });
+
+    // Rule & Indicator Processing (14.4/14.5) term-grid dictionaries — promoted from the "must be kept in
+    // sync" comment block so `DictionaryEnum[name]` resolves.
+    it('should have MonitorIndicatorRules enum value', () => {
+      expect(DictionaryEnum.MonitorIndicatorRules).toBe('MonitorIndicatorRules');
+    });
+
+    it('should have WorklistRules enum value', () => {
+      expect(DictionaryEnum.WorklistRules).toBe('WorklistRules');
+    });
+
+    it('should have FocusRules enum value', () => {
+      expect(DictionaryEnum.FocusRules).toBe('FocusRules');
+    });
+
+    it('should have PatientTrackingRules enum value', () => {
+      expect(DictionaryEnum.PatientTrackingRules).toBe('PatientTrackingRules');
+    });
   });
 
   // -------------------------------------------------------

@@ -126,6 +126,13 @@ export interface FieldData {
   rangeConfig?: FormlyFieldConfig | null;
   indicatorName?: string;
   isMoment?: boolean;
+  /** Reads the live Focus study OID from a sibling control — used by
+   *  ProcessFocusMultiselectComponent to scope its search to the selected Focus. */
+  getFocusOID?: () => number;
+  /** Reads the live Focus study Name from a sibling control — used by
+   *  ProcessFocusMultiselectComponent for its "Focus ID - <id> does not exist in <FocusName>
+   *  process." message. */
+  getFocusName?: () => string;
 }
 /** custom Type to check the grid field visibility */
 export type gridFieldVisibility = {
@@ -794,6 +801,21 @@ export class RulesService {
     return true;
   }
 
+  /** Parses a CheckBox value, handling the literal string "True"/"False" — `Boolean('False')` is `true` in JS. */
+  private toCheckboxBoolean(value: unknown): unknown {
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase();
+      if (normalized === 'false') {
+        return false;
+      }
+      if (normalized === 'true') {
+        return true;
+      }
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return value ? Boolean(value) : value;
+  }
+
   /**
    * Equals condition
    * @param condition rule condition
@@ -833,8 +855,8 @@ export class RulesService {
       if (userFieldType) {
         switch (userFieldType) {
           case BaseFieldTypes.CheckBox: {
-            checkValue = checkValue ? Boolean(checkValue) : checkValue;
-            value = value ? Boolean(value) : value;
+            checkValue = this.toCheckboxBoolean(checkValue);
+            value = this.toCheckboxBoolean(value);
             break;
           }
           case BaseFieldTypes.DateField: {
@@ -1126,17 +1148,13 @@ export class RulesService {
       case RuleOperator.HasAnyValue:
         if (Array.isArray(value)) {
           let dictFieldCondition = value?.some((val) => {
-            if (
-              (typeof val === 'object' && val?.OID && val?.OID !== 0) ||
-              (val[condition.FieldID] && val[condition.FieldID] !== '')
-            ) {
-              return true;
-            } else {
-              //condition for multi-text string if no oid as literal string for multi-text
-              // false if this condition fails and maintaining existing false for failed condition
-              let hasValueinMultiText = value.some(values => !!values) ? true : false;
-              return hasValueinMultiText;
+            if (typeof val === 'object' && val !== null) {
+              const nested = val[condition.FieldID];
+              return typeof nested === 'object' && nested !== null
+                ? Number(nested?.OID) > 0
+                : !!nested && nested !== '';
             }
+            return !!val; // for primitives in array
           });
           isMet = dictFieldCondition ? true : false;
         } else {
@@ -1147,8 +1165,12 @@ export class RulesService {
         if (Array.isArray(value)) {
           // true if all values are empty or OID=0
           let dictFieldCondition = value.every((val) => {
-            if (typeof val === 'object') {
-              return (val?.OID === 0 || val?.OID === '0') && (!val[condition.FieldID] || val[condition.FieldID] === '');
+            if (typeof val === 'object' && val !== null) {
+              const nested = val[condition.FieldID];
+              const rowHasValue = typeof nested === 'object' && nested !== null
+                ? Number(nested?.OID) > 0
+                : !!nested && nested !== '';
+              return !rowHasValue;
             }
             return !val; // for primitives in array
           });
@@ -1260,7 +1282,7 @@ export class RulesService {
       if (fieldValue === null && this.context?.formRawData?.Data) {
         const userFieldData = this.context?.formRawData?.Data.find((d) => d.FieldID === condition?.FieldID);
         if (userFieldData) {
-          fieldValue = userFieldData.DisplayValue ?? userFieldData.LogicalValue ?? null;
+          fieldValue = this.getRawDataFieldValue(condition.FieldID, userFieldData);
         }
       }
     } else if (condition.ApplicationVariableOID) {
@@ -1269,6 +1291,35 @@ export class RulesService {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.GenericValue(fieldValue);
   }
+  /**
+   * Value of a field read from the saved data, shaped like the value its control would give once built.
+   * On a deferred User Fields tab the on-load rules can run before formly has created the controls; a single-select
+   * control's value is its item value / OID (LogicalValue), not the label (DisplayValue), so comparing the label would
+   * make the condition fail on load even though it passes once the control exists.
+   * @param fieldID field ID
+   * @param userFieldData saved data row of the field
+   * @returns the field value
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private getRawDataFieldValue(fieldID: string, userFieldData: UserFormFieldData): any {
+    const hasLogicalValue = userFieldData.LogicalValue !== null && userFieldData.LogicalValue !== undefined && userFieldData.LogicalValue !== '';
+    switch (this.context?.userFields?.get(fieldID)?.Type) {
+      case BaseFieldTypes.SelectSingleFromList:
+        if (hasLogicalValue) {
+          return userFieldData.LogicalValue;
+        }
+        break;
+      case BaseFieldTypes.SelectSingleFromLookup:
+        if (hasLogicalValue) {
+          // Lookup LogicalValue is the row OID; keep the raw value if it isn't numeric rather than returning NaN
+          const oid = Number(userFieldData.LogicalValue);
+          return Number.isNaN(oid) ? userFieldData.LogicalValue : oid;
+        }
+        break;
+    }
+    return userFieldData.DisplayValue ?? userFieldData.LogicalValue ?? null;
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private GenericValue(value: any): any {
     if (typeof value === 'string') {
@@ -1783,6 +1834,20 @@ export class RulesService {
    */
   visibilityTabCheck(fieldID: string, isVisible: boolean) {
     this.tabIsVisibleModel.next(this.context.theModel);
+    this.applyTabDomVisibility(fieldID, isVisible);
+  }
+
+  /**
+   * Applies (or re-applies) the show/hide DOM style for a tab header, without emitting
+   * tabIsVisibleModel. Split out of visibilityTabCheck so the tab component can re-apply
+   * visibility once the (lazily rendered) tabset DOM exists — the rule pass may run before
+   * the tab <li> elements are in the DOM, at which point the querySelectorAll below finds
+   * nothing and the hide is silently lost. Callers that only need to re-sync the DOM to the
+   * model use this method to avoid re-triggering the tabIsVisibleModel subscription (infinite loop).
+   * @param fieldID field ID
+   * @param isVisible is field visible
+   */
+  applyTabDomVisibility(fieldID: string, isVisible: boolean) {
     const tabIndex = this.context.theModel.tabList.indexOf(fieldID);
     if (tabIndex > -1) {
       // Array.from converts NodeList to array

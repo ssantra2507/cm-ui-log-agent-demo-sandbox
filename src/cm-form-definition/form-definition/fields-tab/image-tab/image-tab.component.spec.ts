@@ -46,7 +46,7 @@ describe('ImageTabComponent', () => {
         CMValidators,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
-        FieldTabService,
+        { provide: FieldTabService, useValue: {} },
         RDEService,
 
         CoreService,

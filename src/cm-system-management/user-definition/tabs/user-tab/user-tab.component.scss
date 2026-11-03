@@ -1,0 +1,6 @@
+// Reserved error space to maintain alignment with E-mail Address field
+// when E-mail shows an error but Network ID doesn't
+.user-tab-reserved-error {
+  height: 1.5rem; // Matches the height of the error message span
+  display: block;
+}

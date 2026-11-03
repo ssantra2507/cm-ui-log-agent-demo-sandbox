@@ -1,4 +1,3 @@
-@if (this.rdeService.isReady | async) {
 <!-- Timeoout Screen -->
 @if (this.checkTimeout()) {
 <div class="p-3">
@@ -17,100 +16,22 @@
 <!-- Main -->
 @if (!this.rdeService.timeoutExpired) {
 <div>
-  <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-    <!-- main form pane -->
-    <div class="container-fluid form-divide ipad-container-padding">
-      <div class="row justify-content-end mx-5">
-        <div class="d-flex flex-row-reverse align-items-end align-self-end">
-          <sympl-tertiary-button
-            icon="si-help-circle"
-            text="Help"
-            class="mirror-sympl-tools-menu"
-            (click)="loadHelpDocument()"
-            disabled="true"
-          >
-          </sympl-tertiary-button>
-          @if (this.formType === 'Focus' || this.formType === 'RDE') {
-          <sympl-tertiary-button
-            icon="si-paperclip"
-            [text]="'Attachments (' + CountFiles() + ')'"
-            (click)="AttachFiles()"
-            class="mirror-sympl-tools-menu"
-            disabled="true"
-          >
-          </sympl-tertiary-button>
-          } @if (this.qualifyingCriteria?.length > 0) {
-          <sympl-tertiary-button
-            icon="si-map"
-            (click)="OpenQualifyingCriteria()"
-            [text]="this.formType === 'RDE' ? 'Description' : 'Qualifying Criteria'"
-            type="button"
-            class="mirror-sympl-tools-menu"
-          >
-          </sympl-tertiary-button>
-          }
-          <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
-        </div>
-      </div>
-      <div class="row focus-card">
-        <div class="col">
-          <div class="row pt-3 mx-3 focus-header">
-            <div class="col-4 page-title px-0 wb-bw">{{ focusName }}</div>
-            @if (this.formType === 'Focus') {
-            <div class="col-8">
-              <div class="row">
-                <div class="col-2 focus-label required pt-1 mt-2">Date &nbsp;</div>
-                <div class="col-4 form-icon-wrapper px-1">
-                  <cm-date
-                    formControlName="focusDate"
-                    [cmclass]="hasError(theForm.get('focusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                    [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
-                    (onblur)="focusIDAutoAssign()"
-                    ngDefaultControl
-                  ></cm-date>
-                  @if (hasError(theForm.get('focusDate'))) {
-                  <span class="text-invalid">{{ validationError(theForm.get('focusDate'), 'Date') }}</span>
-                  } @if (!hasError(theForm.get('focusDate'))) {
-                  <span>&nbsp;</span>
-                  }
-                </div>
-                <div class="col-2 focus-label required pt-1 mt-2">Focus ID &nbsp;</div>
-                <div class="col-4 form-icon-wrapper px-1">
-                  <cm-text
-                    name="focusID"
-                    formControlName="focusID"
-                    [cmclass]="hasError(theForm.get('focusID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                    ngDefaultControl
-                    maxlength="30"
-                    [disabled]="this.formSaved"
-                  ></cm-text>
-                  @if (hasError(theForm.get('focusID'))) {
-                  <span class="text-invalid">{{ validationError(theForm.get('focusID'), 'Focus ID') }}</span>
-                  } @if (!hasError(theForm.get('focusID'))) {
-                  <span>&nbsp;</span>
-                  }
-                </div>
-              </div>
-            </div>
-            }
-          </div>
-          <div class="container-fluid focus-container px-0">
-            <div
-              class="container-fluid userfields-tab-overflow"
-              [ngClass]="this.formType === 'Focus' ? 'form-section-nonmodal-focus' : 'form-section-nonmodal'"
-            >
-              @if (theData?.RootField) {
-              <cm-tab-user-fields
-                [formRawData]="theData"
-                (keydown)="this.rdeService.toggleTimeoutCheck()"
-                (mousedown)="this.rdeService.toggleTimeoutCheck()"
-              ></cm-tab-user-fields>
-              }
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </form>
+  <!-- The shared renderer. It reports back when it is on screen so the RDE header/footer (both
+       gated on rdeService.isReady) appear at the same moment they always did.
+
+       `blockRules` is bound explicitly rather than left to the renderer's default: this route has no
+       toggle to source it from, and before the renderer was extracted it sent no `PreviewBlockRules`
+       member at all - so rules must go on being evaluated here. -->
+  <cm-form-preview-form
+    [formOID]="formOID"
+    [allowTrialSave]="true"
+    [releaseLockOnInit]="true"
+    [blockRules]="false"
+    (formTypeChange)="onFormType($event)"
+    (ready)="onPreviewReady()"
+    (loadFailed)="onPreviewLoadFailed($event)"
+    (activity)="this.rdeService.toggleTimeoutCheck()"
+    (dirtyChange)="this.rdeService.displayCloseFormModal = true"
+  ></cm-form-preview-form>
 </div>
-} }
+}

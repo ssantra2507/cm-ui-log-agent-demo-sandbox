@@ -154,6 +154,34 @@ describe('DictlookupSelectValueComponent', () => {
       expect(component.isLoaded).toBeTrue();
     }));
 
+    it('should drop duplicate OID rows from the server so a selected row cannot be silently unselected (AB#1786837)', fakeAsync(() => {
+      const response = {
+        Title: 'Test Dict',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: {
+          Dict: [
+            { OID: '4280', Description: 'Worklist 4280', Code: '4280' },
+            { OID: '4280', Description: 'Worklist 4280', Code: '4280' },
+            { OID: '4272', Description: 'Worklist 4272', Code: '4272' },
+          ],
+        },
+        PageCount: 1,
+        NumResults: 3,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      mockDictionaryService.getDictionary.and.returnValue(of(response));
+      component.localDataSearch = false;
+      component.ignoreList = [];
+
+      component.loadDictionaryData({});
+      tick();
+
+      expect(component.rowData.length).toBe(2);
+      expect(component.rowData.map((r) => r.OID)).toEqual(['4280', '4272'] as any);
+    }));
+
     it('should handle no Results in response', fakeAsync(() => {
       const response = {
         Title: 'Empty',
@@ -588,6 +616,28 @@ describe('DictlookupSelectValueComponent', () => {
       // OID 5 is already in allPageSelections, ignoreList should not duplicate it
       expect(component.selectedData.length).toBe(1);
     });
+
+    // Server rows can carry the OID as a string; preserved (ignoreList) items are keyed numerically.
+    it('should not duplicate a kept value whose row OID arrives as a string', () => {
+      component.rowData = [
+        { OID: '5' as unknown as number, Name: 'Kept', selected: true } as any,
+        { OID: '6' as unknown as number, Name: 'Also kept', selected: true } as any,
+      ];
+      component.ignoreList = [{ OID: 5, Name: 'Kept', Code: 'K' } as any, { OID: 6, Name: 'Also kept', Code: 'A' } as any];
+      component.save();
+      expect(component.selectedData.length).toBe(2);
+    });
+
+    it('should drop a deselected pre-selected value and keep the rest once each', () => {
+      const kept = { OID: '5' as unknown as number, Name: 'Kept', selected: true } as any;
+      const dropped = { OID: '6' as unknown as number, Name: 'Dropped', selected: true } as any;
+      component.rowData = [kept, dropped];
+      component.ignoreList = [{ OID: 5, Name: 'Kept', Code: 'K' } as any, { OID: 6, Name: 'Dropped', Code: 'D' } as any];
+      dropped.selected = false;
+      component.onCheckboxChange({ target: { checked: false, blur: () => undefined } } as unknown as Event, dropped);
+      component.save();
+      expect(component.selectedData.map((d) => Number(d.OID))).toEqual([5]);
+    });
   });
 
   describe('close', () => {
@@ -626,7 +676,7 @@ describe('DictlookupSelectValueComponent', () => {
 
     it('should return correct height for desktop multiple', () => {
       component.selectionMode = 'multiple';
-      expect(component.getScrollHeight()).toBe('calc(100vh - 18.75rem)');
+      expect(component.getScrollHeight()).toBe('calc(100vh - 23.75rem)');
     });
 
     it('should return correct height for desktop paging', () => {

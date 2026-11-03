@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { FocusRestrictionFieldComponent } from './focus-restriction-field.component';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { of, Subject } from 'rxjs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NO_ERRORS_SCHEMA, EventEmitter } from '@angular/core';
@@ -195,6 +195,42 @@ describe('FocusRestrictionFieldComponent', () => {
 
       expect(component['closeIcon']).toBe(false);
     });
+
+    it('should disable an enabled field when disabled is true', () => {
+      component['focusModal'] = new FormGroup({ focusRestricationField: new FormControl('') });
+      component.disabled = true;
+      component.ngOnChanges();
+
+      expect(component['focusModal'].get('focusRestricationField').disabled).toBe(true);
+    });
+
+    it('should enable a disabled field when disabled is false', () => {
+      component['focusModal'] = new FormGroup({ focusRestricationField: new FormControl({ value: '', disabled: true }) });
+      component.disabled = false;
+      component.ngOnChanges();
+
+      expect(component['focusModal'].get('focusRestricationField').enabled).toBe(true);
+    });
+
+    it('should leave the field untouched when its state already matches', () => {
+      component['focusModal'] = new FormGroup({ focusRestricationField: new FormControl({ value: '', disabled: true }) });
+      component.disabled = true;
+      component.ngOnChanges();
+      expect(component['focusModal'].get('focusRestricationField').disabled).toBe(true);
+
+      component['focusModal'].get('focusRestricationField').enable();
+      component.disabled = false;
+      component.ngOnChanges();
+      expect(component['focusModal'].get('focusRestricationField').enabled).toBe(true);
+    });
+
+    it('should not throw when focusModal is not built yet', () => {
+      component['focusModal'] = undefined;
+      component.disabled = true;
+      expect(() => component.ngOnChanges()).not.toThrow();
+      component.disabled = false;
+      expect(() => component.ngOnChanges()).not.toThrow();
+    });
   });
 
   describe('ngOnDestroy', () => {
@@ -228,13 +264,18 @@ describe('FocusRestrictionFieldComponent', () => {
       expect(component['closeIcon']).toBe(false);
     });
 
-    it('should reset form value to null', () => {
+    it('should clear the form value and emit a null selection', () => {
       component.ngOnInit();
-      component['focusModal'].patchValue({ focusRestricationField: 'test value' });
+      component['focusModal'].patchValue({ focusRestricationField: 'test value' }, { emitEvent: false });
+      spyOn(component.SelectedData, 'emit');
+      spyOn(component, 'dictonaryLookServiceCall');
 
       component.close();
 
-      expect(component['focusModal'].get('focusRestricationField').value).toBeNull();
+      expect(component['focusModal'].get('focusRestricationField').value).toBe('');
+      expect(component.focusRestrictionValue).toBe('');
+      expect(component.SelectedData.emit).toHaveBeenCalledWith(null);
+      expect(component.dictonaryLookServiceCall).not.toHaveBeenCalled();
     });
   });
 
@@ -245,6 +286,15 @@ describe('FocusRestrictionFieldComponent', () => {
       component.onClickFocusRestriction();
 
       expect(component.ClickFocusRestrictionText.emit).toHaveBeenCalled();
+    });
+
+    it('should not emit when disabled', () => {
+      spyOn(component.ClickFocusRestrictionText, 'emit');
+      component.disabled = true;
+
+      component.onClickFocusRestriction();
+
+      expect(component.ClickFocusRestrictionText.emit).not.toHaveBeenCalled();
     });
   });
 

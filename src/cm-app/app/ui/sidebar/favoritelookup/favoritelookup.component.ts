@@ -285,6 +285,13 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     let returnValue = false;
     // Only required to check selected favorites that have no secondary favorite
     if (!this.favoriteHasValue(this.secondaryFavorite)) {
+      // AB#1773998: every RDE Definition favorite opens the same combined listing, so allow only one.
+      if (
+        this.dictionaryService.isRdeDefinitionFunction(this.primaryFavorite.Code) &&
+        this.selectedFavorites.some((favorite) => this.dictionaryService.isRdeDefinitionFunction(favorite.FunctionCode))
+      ) {
+        return true;
+      }
       // Get translated Generic Focus name
       const newFavoriteName = this.favoriteService.getFocusText(this.primaryFavorite.Name);
       // Loop selected favorite list

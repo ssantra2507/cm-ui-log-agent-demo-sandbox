@@ -653,7 +653,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       forceInquiry = true;
     }
 
-    if (this.functionCode === inquirycode || forceInquiry) {
+    // `isInquiryMode` already being set is a third way in, for forms whose read-only mode is **not** a
+    // function code: a page that restored `readOnly` from its own storage (or took it off the
+    // navigation state) has decided before the data arrived, and this call must honour that rather
+    // than reset it. Defaults `false`, so a form driven by an inquiry code is unaffected.
+    if (this.functionCode === inquirycode || forceInquiry || this.isInquiryMode) {
       this.isInquiryMode = true;
       theForm.disable();
 
@@ -710,6 +714,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     const lockMessage = formdata?.LockMessage;
     if (!lockMessage || this.functionCode === MidasFunctions.PMHI) {
       // Read-only for a reason other than lock contention - nothing to report.
+      return;
+    }
+
+    // The module's User Fields Definition is open: the module can't be entered at all, read-only included.
+    if (LockingService.isUserFieldsDefinitionLock(lockMessage)) {
+      const ufdSubscription = this.openMessage(
+        'Midas',
+        lockMessage + ' Data cannot be entered at this time.',
+        MessageIcon.warning,
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      )?.subscribe(() => {
+        ufdSubscription?.unsubscribe();
+        this.leavePage(this.theData, this.accessLog);
+      });
       return;
     }
 
@@ -812,6 +830,38 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  protected selectTabByName(tabName: string): boolean {
+    const headingText = this.tabHeader?.[tabName] ?? tabName;
+    const normalizeText = (text: string) => (text ?? '').replace(/\s+/g, '').toLowerCase();
+    const normalized = normalizeText(headingText);
+    const getWords = (text: string): string[] => (text.match(/\b\w+\b/gi) || []).map((w: string) => w.toLowerCase());
+    const searchWords = getWords(headingText);
+
+    // Try ngx-bootstrap tabs by heading match (normalized to tolerate whitespace differences)
+    if (this.formTabs?.tabs?.length) {
+      const index = this.formTabs.tabs.findIndex((tab) => normalizeText(tab.heading) === normalized);
+      if (index > -1) {
+        this.selectTab(index);
+        return true;
+      }
+    }
+
+    // Try Alloy tabs: match if all words from search term appear as complete words in button text (prevents substring collisions like "User Fields" vs "User History")
+    const alloyButtons = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button');
+    if (alloyButtons?.length) {
+      const matchingButton = Array.from(alloyButtons).find((btn: HTMLElement) => {
+        const btnWords = getWords(btn.innerText);
+        return searchWords.every(sw => btnWords.some(bw => bw === sw));
+      });
+      if (matchingButton) {
+        (matchingButton as HTMLElement).click();
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   /** Open message box with info/warning/error message
    * @param titleText is the title for the message box
    * @param messageText is the text of the message in the box
@@ -862,10 +912,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (theData) {
       this.theData = theData;
     }
-    // theForm/theDate overload is pending a refactor.
-    if (this.openItemsService.loadAction === 'C' || this.authenticationService.loggingOut) {
+    this.checkPendingCancel();
+  }
+
+  /** Consumes a pending close-while-dirty signal left by the footer for this exact pill (see
+   * `OpenitemsService.pendingCancelPillIndex`). Pulled out of `ngAfterViewInit` so subclasses that
+   * override that lifecycle hook without calling `super` can still opt into this check on its own. */
+  protected checkPendingCancel(): void {
+    const isTargeted = this.openItemsService.pendingCancelPillIndex === this.footerItemIndex;
+    if (isTargeted || this.authenticationService.loggingOut) {
       if (this.authenticationService.loggingOut) {
         this.functionCode = null;
+      }
+      if (isTargeted) {
+        this.openItemsService.pendingCancelPillIndex = null;
       }
       this.cancelForm(this.theForm, this.theData, this.accessLog);
     }
@@ -948,8 +1008,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param theData is the form data
    * @param accessLog is access log data
    * @param closeDirtyForm is a flag for determining if a dirty form should be closed without saving
+   * @param customMessage overrides the modal's default message text (e.g. so a multi-tab shell like
+   * Patient Data Management can name which tab is dirty) without changing anything else about this
+   * modal — every other caller leaves it undefined and sees the exact original wording.
    */
-  cancelForm(theForm: UntypedFormGroup, theData: T, accessLog?: AccessLog, closeDirtyForm: boolean = false) {
+  cancelForm(
+    theForm: UntypedFormGroup,
+    theData: T,
+    accessLog?: AccessLog,
+    closeDirtyForm: boolean = false,
+    customMessage?: string
+  ) {
     this.closeEvent = 'Cancel';
     if (
       (theForm.dirty || this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty')) &&
@@ -960,7 +1029,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: 'Unsaved Changes',
-          message: 'Would you like to save your changes before closing this page?',
+          message: customMessage ?? 'Would you like to save your changes before closing this page?',
           icon: MessageIcon.warning,
           responseButtons: [
             { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
@@ -1304,6 +1373,78 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         accessLog.NonPatientName = null;
         accessLog.FocusName = null;
         accessLog.GenericID = null;
+        break;
+      case MidasFunctions.SD:
+      case MidasFunctions.SCM:
+      case MidasFunctions.CS:
+        // System Security (Security Definition / Secure Comment Maintenance / Confidentiality
+        // Statement Definition). System-wide singletons: no patient, no encounter, no employee and no
+        // record OID, so every default above has to be zeroed — the generic
+        // `theData?.EncounterOID || theData?.OID` would otherwise log the screen's placeholder OID as
+        // an encounter. GenericID carries the function code so the three tabs are distinguishable in
+        // the audit trail: they share one screen and one pill but are three separate legacy records.
+        accessLog.GenericID = functionCode;
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.EmployeeOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        break;
+      case MidasFunctions.DP:
+        // User Definition (System Management -> System/User Securities). Keyed by the user record, not by
+        // a patient, encounter or employee: legacy sets `objAccess.UserDefinitionOID = miUserDefnOID`
+        // (SystemManager/UserDefinition.vb:3259-3267) and nothing else.
+        //
+        // `UserDefinitionOID` already existed on the AccessLog model (src/cm-model/accesslog.ts) and was
+        // used by no case until now.
+        //
+        // Every patient/encounter/employee default above has to be zeroed explicitly. The generic
+        // `accessLog.EncounterOID = theData?.EncounterOID || theData?.OID` would otherwise log the USER's
+        // OID as an EncounterOID — the same trap the employee-keyed cases above zero out, and the reason
+        // the zeros are written rather than left to the defaults.
+        accessLog.UserDefinitionOID = theData?.OID ?? 0;
+        accessLog.GenericID = theData?.user?.UserID ?? '';
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.EmployeeOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        break;
+      case MidasFunctions.DINP:
+        // Indicator Profile Definition (SmarTrack Reporting). A non-patient dictionary-term record: legacy logs
+        // it generically through the non-patient branch of General.LogAccess (General.vb:56), so every
+        // patient/encounter/employee default above is zeroed — the generic `EncounterOID || OID` fallback would
+        // otherwise log the profile's ^MIDIC(137) OID as an encounter. GenericID carries the profile's Code.
+        accessLog.GenericID = theData?.profile?.Code ?? '';
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.EmployeeOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        break;
+      case MidasFunctions.STP:
+      case MidasFunctions.STPW:
+        // Rule & Indicator Processing (14.5, legacy IndicatorProc.vb). A system utility with no record: no
+        // patient, encounter or employee, and the screen's placeholder OID must not leak into EncounterOID
+        // through the generic default above. GenericID carries the launch code, as on System Security.
+        accessLog.GenericID = functionCode;
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.EmployeeOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        break;
+      case MidasFunctions.STDW:
+        // Worklist / Rule Definition (14.4, legacy WorklistRuleDefn.vb). Keyed by the rule, not by a patient:
+        // GenericID is the rule's Code, and the rule OID must not be logged as an EncounterOID.
+        accessLog.GenericID = theData?.Code ?? '';
+        // `theData.Name` is the rule's description here, not a Focus name.
+        accessLog.FocusName = null;
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.EmployeeOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
         break;
     }
 
@@ -1650,6 +1791,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         tap(() => {
           if (this.afterUserFieldsLoaded) {
             this.afterUserFieldsLoaded(fromStorage);
+          }
+          // Restore the previously-invalid tab now that real data has loaded, not before.
+          if (fromStorage) {
+            const firstInvalidTabName = Array.from(this.invalidTabAndFields?.keys() ?? [])[0];
+            if (firstInvalidTabName) {
+              this.selectTabByName(firstInvalidTabName);
+            }
           }
           this.spinner?.hide();
         })

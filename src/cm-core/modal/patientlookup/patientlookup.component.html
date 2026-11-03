@@ -75,7 +75,7 @@
           type="button"
           text="Recent patients"
           icon=""
-          [disabled]="!hasRecentResults()"
+          [disabled]="!hasRecentResults() || isSearchLocked"
           [hidden]="isRecentShown"
           (click)="showRecents()"
         ></sympl-secondary-button>
@@ -123,7 +123,7 @@
                 #lastnamecontrol
                 [(ngModel)]="lastname"
                 name="lastname"
-                [disabled]="isIdSearch() || isEventNumberSearch()"
+                [disabled]="isIdSearch() || isEventNumberSearch() || isSearchLocked"
                 (change)="clearDOB()"
                 (cleared)="clearDOB()"
                 (keyup)="closeValidationToast($event)"
@@ -140,7 +140,7 @@
               <cm-text
                 [(ngModel)]="firstname"
                 name="firstname"
-                [disabled]="isIdSearch() || isEventNumberSearch()"
+                [disabled]="isIdSearch() || isEventNumberSearch() || isSearchLocked"
                 (change)="clearDOB()"
                 (cleared)="clearDOB()"
                 (keyup)="closeValidationToast($event)"
@@ -161,7 +161,7 @@
                 [(ngModel)]="dob"
                 name="dob"
                 [currentDateError]="dobDateErrorText"
-                [disabled]="!isDOBEnabled() || !isNameSearchValid()"
+                [disabled]="!isDOBEnabled() || !isNameSearchValid() || isSearchLocked"
                 (changed)="dobDateValidationError()"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
@@ -181,7 +181,7 @@
                 name="idtype"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
-                [disabled]="isEventNumberSearch() || isNameSearchValid()"
+                [disabled]="isEventNumberSearch() || isNameSearchValid() || isSearchLocked"
                 fieldLabelText="ID Type"
               ></cm-dictionary>
             </div>
@@ -195,6 +195,7 @@
               <cm-text
                 [(ngModel)]="lastnamecontains"
                 name="lastnamecontains"
+                [disabled]="isSearchLocked"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
                 (change)="clearDOB()"
@@ -208,7 +209,7 @@
               <cm-text
                 [(ngModel)]="idnumber"
                 name="idnumber"
-                [disabled]="isEventNumberSearch() || isNameSearchValid()"
+                [disabled]="isEventNumberSearch() || isNameSearchValid() || isSearchLocked"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
               ></cm-text>
@@ -223,6 +224,7 @@
               <cm-text
                 [(ngModel)]="firstnamecontains"
                 name="firstnamecontains"
+                [disabled]="isSearchLocked"
                 (change)="clearDOB()"
                 (cleared)="clearDOB()"
                 (keyup)="closeValidationToast($event)"
@@ -245,7 +247,7 @@
                 [filterParameter]="this.functionDefn?.FunctionType === 'I' ? 'I' : ''"
                 [(ngModel)]="facility"
                 name="facility"
-                [disabled]="isEventNumberSearch() || isNameSearchValid() || isFacilityDisabled()"
+                [disabled]="isEventNumberSearch() || isNameSearchValid() || isFacilityDisabled() || isSearchLocked"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
                 fieldLabelText="Facility"
@@ -259,7 +261,7 @@
               <cm-text
                 [(ngModel)]="eventnumber"
                 name="eventnumber"
-                [disabled]="!isEventNumberEnabled()"
+                [disabled]="!isEventNumberEnabled() || isSearchLocked"
                 (keyup)="closeValidationToast($event)"
                 (onblur)="closeValidationToast()"
               ></cm-text>
@@ -384,11 +386,12 @@
     <div
       class="TableList"
       [ngClass]="{
-        maxContentHeight: !focusDefn,
-        maxContentHeightFocusDef: focusDefn,
-        maxContentHeightdataSearch: !focusDefn && isContainsNameSearch(),
-        maxContentFocusDefdataSearch: focusDefn && isContainsNameSearch(),
-        maxContentHeightdataSearchIPADAIR: !isRecentShown && isContainsNameSearch() && !focusDefn
+        maxContentHeight: !focusDefn && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightFocusDef: focusDefn && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightdataSearch: !focusDefn && isContainsNameSearch() && !shouldBlockEncountersForPatientLevel(),
+        maxContentFocusDefdataSearch: focusDefn && isContainsNameSearch() && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightdataSearchIPADAIR: !isRecentShown && isContainsNameSearch() && !focusDefn && !shouldBlockEncountersForPatientLevel(),
+        maxContentHeightEncountersBlocked: shouldBlockEncountersForPatientLevel()
       }"
     >
       <!-- recent patient list table -->
@@ -421,12 +424,11 @@
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-recentpatient let-columns>
-            @let recentDisabled = isRecentRowDisabled(recentpatient);
             <tr
               [pSelectableRow]="recentpatient"
-              [pSelectableRowDisabled]="recentDisabled"
-              [ngClass]="{ disabledrow: recentDisabled }"
-              [attr.title]="recentDisabled ? 'Already selected' : null"
+              [pSelectableRowDisabled]="isRecentRowDisabled(recentpatient)"
+              [ngClass]="{ disabledrow: isRecentRowDisabled(recentpatient) }"
+              [attr.title]="isRecentRowDisabled(recentpatient) ? 'Already selected' : null"
             >
               <td [ngClass]="'patient-table-data patient-table-data-fix-size-name'">
                 <span
@@ -521,15 +523,17 @@
           [scrollHeight]="'flex'"
           [resizableColumns]="true"
           [columns]="results.PatientColumnHeaders"
-          [(selection)]="selectedPatient"
-          (onRowSelect)="setCurrentPatient($event)"
-          (onRowUnselect)="resetSelectedPatient()"
+          [selection]="multiSelect ? selectedPatientsMulti : selectedPatient"
+          (selectionChange)="onPatientSelectionChange($event)"
+          (onRowSelect)="multiSelect ? null : setCurrentPatient($event)"
+          (onRowUnselect)="multiSelect ? null : resetSelectedPatient()"
           dataKey="ID"
-          selectionMode="single"
+          [selectionMode]="multiSelect ? 'multiple' : 'single'"
           #patientsTable
         >
           <ng-template pTemplate="header" let-columns>
             <tr class="patient-table-header-row">
+              <th *ngIf="multiSelect" class="patient-table-header" style="width: 2.5rem"></th>
               @for (col of results.PatientColumnHeaders; track $index) {
               <th class="patient-table-header" pResizableColumn>
                 {{ col }}
@@ -538,15 +542,17 @@
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-patient let-columns>
-            @let patientDisabled = isPatientRowDisabled(patient);
             <tr
               [pSelectableRow]="patient"
-              [pSelectableRowDisabled]="patientDisabled"
-              [ngClass]="{ disabledrow: patientDisabled }"
-              [attr.title]="patientDisabled ? 'Already selected' : null"
+              [pSelectableRowDisabled]="isPatientRowDisabled(patient)"
+              [ngClass]="{ disabledrow: isPatientRowDisabled(patient) }"
+              [attr.title]="isPatientRowDisabled(patient) ? 'Already selected' : null"
             >
+              <td *ngIf="multiSelect">
+                <p-tableCheckbox [value]="patient"></p-tableCheckbox>
+              </td>
               <td [ngClass]="'d-flex align-items-center'">
-                <span class="dot" [hidden]="patient.HasEncounter === 0 || this.blockEncDisForPat"></span>
+                <span class="dot" [hidden]="patient.HasEncounter === 0 || shouldBlockEncountersForPatientLevel()"></span>
                 <span
                   [ngClass]="patient.Name === '<Blocked>' ? 'private' : ''"
                   [tooltip]="patient.Name === '<Blocked>' ? 'Private' : ''"
@@ -611,12 +617,12 @@
       </div>
       <!-- Encounter list for selected patient -->
       <div class="patientEncounterList">
-        @if (!this.blockEncDisForPat) {
+        @if (!shouldBlockEncountersForPatientLevel()) {
         <div
           class="encounterCountOfPatient"
-          [hidden]="isRecentShown || !hasCurrentEncounters || this.blockEncDisForPat"
+          [hidden]="isRecentShown || !hasCurrentEncounters || shouldBlockEncountersForPatientLevel()"
         >
-          <p class="EncLabel" [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
+          <p class="EncLabel" [hidden]="!hasCurrentEncounters || shouldBlockEncountersForPatientLevel()">
             {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
             {{ selectedPatient?.Name.replace(',', ', ') }}
           </p>
@@ -634,7 +640,7 @@
         }
         <div class="encountertableList" [hidden]="isRecentShown">
           @if(!firstPatientEncounter) {
-          <p class="encountermsg happy-text" [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat">
+          <p class="encountermsg happy-text" [hidden]="!results.Patients || selectedPatient || shouldBlockEncountersForPatientLevel()">
             Select a Patient to View Encounter Data
           </p>
           }
@@ -665,7 +671,8 @@
             [scrollHeight]="twoTablesListMaxHeight"
             [resizableColumns]="true"
             [columns]="results.EncounterColumnHeaders"
-            [(selection)]="selectedEncounter"
+            [selection]="multiSelect ? selectedEncountersMulti : selectedEncounter"
+            (selectionChange)="onEncounterSelectionChange($event)"
             [class]="'encounter-table px-0'"
             dataKey="OID"
             [selectionMode]="getEncounterSelectionMode()"
@@ -673,6 +680,7 @@
           >
             <ng-template pTemplate="header" let-columns>
               <tr class="">
+                <th *ngIf="multiSelect" style="width: 2.5rem"></th>
                 @for (col of results.EncounterColumnHeaders; track $index) {
                 <th pResizableColumn [ngClass]="''">
                   {{ col }}
@@ -681,13 +689,15 @@
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-encounter let-columns>
-              @let encounterDisabled = isEncounterRowDisabled(encounter);
               <tr
                 [pSelectableRow]="encounter"
-                [pSelectableRowDisabled]="encounterDisabled"
-                [ngClass]="{ disabledrow: !this.isEncounterSelectionEnabled || encounterDisabled }"
-                [attr.title]="encounterDisabled ? 'Already selected' : null"
+                [pSelectableRowDisabled]="isEncounterRowDisabled(encounter)"
+                [ngClass]="{ disabledrow: !this.isEncounterSelectionEnabled || isEncounterRowDisabled(encounter) }"
+                [attr.title]="isEncounterRowDisabled(encounter) ? 'Already selected' : null"
               >
+                <td *ngIf="multiSelect">
+                  <p-tableCheckbox [value]="encounter"></p-tableCheckbox>
+                </td>
                 <td [ngClass]="'encounter-table-data'">
                   <span
                     [ngClass]="encounter.StartDate === '<Blocked>' ? 'private' : ''"

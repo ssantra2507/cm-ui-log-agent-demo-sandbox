@@ -1,0 +1,670 @@
+@import 'src/cm-app/commonmixins.scss';
+
+/*
+ * Page frame — the same flex chain Patient / Encounter Data, System Security and Files & Interfaces use
+ * (page -> content -> padding-content), so the whole area between the app header and the bottom of the
+ * page scrolls as one and the scrollbar sits at the page edge.
+ *
+ * Everything is scoped under `.interface-status-page` on purpose: this component uses
+ * ViewEncapsulation.None (required so the `cm-form-footer` fix below can reach the footer's own band),
+ * so an unscoped rule here would leak to every screen in the app.
+ *
+ * `cm-form-footer` sits as a sibling AFTER `.interface-status-layout-container`, not nested inside the
+ * content column — a full-width band spanning both the content area and the docked panel when it is
+ * open, matching the Concurrent Review reference pattern.
+ */
+
+/*
+ * The routed host element. Angular leaves custom elements `display: inline`, so without a rule here the
+ * page's own flex chain has no sized parent to hang off. Styling the element selector rather than
+ * `:host` because this component is ViewEncapsulation.None; it stays scoped to this screen either way.
+ */
+cm-interface-status {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  /*
+   * Bounded height, and bounded without trusting the ancestor chain: `height: 100%` is only as good as
+   * the layout above it, and any ancestor resolving to `auto` would turn this into a content-sized box
+   * that grows past the viewport with nothing definite to shrink against. The max-height restates the
+   * same bound so a definite height is guaranteed either way.
+   */
+  height: 100%;
+  max-height: calc(100dvh - 85px);
+}
+
+.interface-status-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  /*
+   * Docked panel layout — the same `.content-area`/`.with-sidebar` + `.sidebar-area`/`.visible`
+   * mechanism `patient-data-management.component.scss` and `indicator-landing.component.scss` use. No
+   * `position: fixed`, no dark overlay: the task file's 520px fixed overlay is not the repo's docked
+   * panel, and an overlay would cover the tree the panel's own new-search affordance re-filters.
+   */
+  .interface-status-layout-container {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* Prototype: no footer - users close via pill only */
+
+  .interface-status-content-area {
+    /*
+     * Content area always fills the container. The sidebar overlays with position: fixed,
+     * so no flex adjustment needed (unlike the old pattern where the sidebar was a flex sibling).
+     */
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /*
+   * Prototype: 520px slide-out panel that overlays the Favorites rail (position: fixed, high z-index).
+   * Matches the Outbound Interface Export pattern.
+   */
+  .interface-status-sidebar-area {
+    display: none;
+
+    &.visible {
+      display: block;
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 520px;
+      max-width: 90vw;
+      background-color: var(--alloy-alias-color-background-light, #fff);
+      border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+      box-shadow: -2px 0 8px rgba(0, 0, 0, 0.15);
+      z-index: 1050;
+      overflow: hidden;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+      }
+      to {
+        transform: translateX(0);
+      }
+    }
+  }
+
+  /* Content container - NO scrolling here. Only the tree scrolls internally. */
+  .interface-status-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; // No scroll at this level - only tree scrolls
+
+    .padding-content {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  .form-top-bar {
+    flex: 0 0 auto;
+  }
+
+  // Override global .alloybody background for this screen - interface-section is the card
+  .alloybody {
+    background: transparent !important;
+  }
+
+  .container-fluid {
+    border: none !important; // No border - interface-section is the card
+  }
+
+  .form-background {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: transparent !important; // No background - interface-section is the card
+    border: none !important; // No border - interface-section is the card
+
+    .form-area {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 1.5rem;
+      background: transparent !important; // No background - interface-section is the card
+      border: none !important; // No border - interface-section is the card
+    }
+  }
+
+  /* ---------------------------------------------------------------------------
+     Page header with title + Message Queue/Help links (prototype pattern)
+     --------------------------------------------------------------------------- */
+  .page-title {
+    @include typography-content(headingsm, --alloy-alias-color-text-strong);
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  /* Search for row: narrow AND/OR dropdown, text inputs fill remaining space */
+  .search-conditional-wrapper {
+    flex: 0 0 auto;
+    width: 80px; // Just wide enough for "AND" or "OR"
+  }
+
+  /* Override global padding-right increase on focus/active for search fields to prevent width growth */
+  .d-flex .flex-grow-1 .form-icon-wrapper .form-icon-field:focus,
+  .d-flex .flex-grow-1 .form-icon-wrapper .form-icon-field:active {
+    padding-right: 0.313rem; // Match default padding instead of 1.25rem
+  }
+
+  /* ---------------------------------------------------------------------------
+     Single card containing search form + results (prototype pattern)
+     --------------------------------------------------------------------------- */
+  .interface-section {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--alloy-alias-color-border-default, #dee2e6);
+    border-radius: 0.375rem;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 0.75rem;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .interface-search-header {
+    padding-bottom: 1rem;
+  }
+
+  .interface-results-section {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .interface-section-title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--alloy-alias-color-text-strong, #2d4460);
+    margin-bottom: 0.25rem;
+  }
+
+  .search-summary-text {
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle, #627388);
+  }
+
+  .btn-edit-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-primary-default, #0969da);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0.375rem 0.75rem;
+    transition: color 0.2s ease;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--alloy-alias-color-text-primary-strong, #0550ae);
+    }
+  }
+
+  /* Link/Processor status info bar (prototype: gray bar with bold labels) */
+  .status-info-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 0.75rem;
+    background-color: var(--alloy-alias-color-background-subtle, #f8f9fa);
+    border-radius: 0.25rem;
+    font-size: 0.8125rem;
+  }
+
+  .status-info-item {
+    color: var(--alloy-alias-color-text-subtle, #627388);
+
+    .fw-bold {
+      color: var(--alloy-alias-color-text-strong, #2d4460);
+    }
+  }
+
+  .status-divider {
+    color: var(--alloy-alias-color-border-default, #dee2e6);
+    user-select: none;
+  }
+
+  /* Read-only Processor / Link readouts — legacy's two ReadOnly TextBoxes. */
+  .interface-status-readout {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-subtle, #627388);
+    min-height: 1.5rem;
+    line-height: 1.5rem;
+    max-width: 100%;
+  }
+
+  .interface-legend-list {
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 0.5rem;
+
+    li {
+      margin-bottom: 0.375rem;
+    }
+  }
+
+  .interface-legend-text {
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-subtle, #627388);
+  }
+
+  /* ---------------------------------------------------------------------------
+     Results controls row (prototype pattern) — filter chips + refresh controls, displayed after search.
+     Filters on left, refresh controls on right, both introduced in screen 2 (not screen 1 landing page).
+     --------------------------------------------------------------------------- */
+  .interface-results-controls {
+    padding: 0.75rem 1rem;
+    background-color: transparent;
+    border-bottom: 1px solid var(--alloy-alias-color-border-default, #dee2e6);
+  }
+
+  .interface-filter-chips {
+    flex: 0 0 auto; // Don't grow to fill height - stay as a thin bar
+    min-width: 0;
+
+    .filter-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--alloy-alias-color-text-strong, #2d4460);
+      margin-right: 0.25rem;
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.375rem 0.75rem;
+      font-size: 0.8125rem;
+      border: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+      border-radius: 1rem;
+      background-color: var(--alloy-alias-color-background-light, #fff);
+      color: var(--alloy-alias-color-text-subtle, #627388);
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      &:hover {
+        background-color: var(--alloy-alias-color-background-primary-light, #eef4fb);
+        border-color: var(--alloy-alias-color-border-primary, #0969da);
+      }
+
+      &.active {
+        background-color: var(--alloy-alias-color-background-primary, #0969da);
+        border-color: var(--alloy-alias-color-background-primary, #0969da);
+        color: var(--alloy-alias-color-text-inverse, #fff);
+        font-weight: 600;
+      }
+
+      /* Chip-specific status dot colors (not the tree's slot-reserved status-dot) */
+      &.filter-chip--green .status-dot {
+        background-color: #1f883d;
+      }
+
+      &.filter-chip--yellow .status-dot {
+        background-color: #d4a017;
+      }
+
+      &.filter-chip--red .status-dot {
+        background-color: #cf222e;
+      }
+
+      &.filter-chip--blue .status-dot {
+        background-color: #0969da;
+      }
+
+      &.filter-chip--unprocessed .status-dot {
+        background-color: transparent;
+        border: 1px solid var(--alloy-alias-color-border-default, #dee2e6);
+      }
+    } // .filter-chip
+  } // .interface-filter-chips
+
+  .interface-refresh-controls {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+  }
+
+  // Refresh Interval label - matches Monitor Processor Status styling
+  .interface-refresh-interval-label {
+    font-weight: 400;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    margin-bottom: 0;
+  }
+
+  // Refresh Interval dropdown - narrow width for short values (10s, 30s, 60s, etc.)
+  .refresh-interval-select {
+    display: inline-block;
+    width: 4.5rem;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Empty state (prototype pattern: simple centered message)
+     --------------------------------------------------------------------------- */
+  .interface-empty-state {
+    padding: 2rem 0; // Reduced padding for tighter layout
+
+    .interface-empty-message {
+      font-size: 0.8125rem; // 13px
+      color: var(--alloy-alias-color-text-subtle, #627388);
+      margin: 0;
+    }
+  }
+
+  /* ---------------------------------------------------------------------------
+     The tree. Flat rows, indented by kind, because legacy calls `ExpandAll()` on every rebuild — the
+     indentation is what carries the interface -> day -> transaction hierarchy.
+     --------------------------------------------------------------------------- */
+  .interface-tree {
+    flex: 1 1 auto;
+    min-height: 0;
+    // Only left border on container - rows provide top, right, and bottom borders so they don't extend over scrollbar
+    border-left: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    border-radius: 0.375rem;
+    /*
+     * Only this element scrolls. The page itself has no scrollbar.
+     * `resize: vertical` lets an analyst trade the rest of the page
+     * for tree height, which is what legacy's resizable window gave them.
+     */
+    overflow-y: auto;
+    overflow-x: hidden;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+
+    // Basic tree mode: increase padding-left on day rows to indent them under interface headers
+    &.interface-tree--basic .interface-tree-row--day {
+      padding-left: 2.5rem;
+    }
+  }
+
+  .interface-tree-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1rem;
+    min-width: 0;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-subtle, #627388);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #dee2e6);
+    border-right: 1px solid var(--alloy-comp-color-table-border-default, #dee2e6);
+
+    // First row gets the top border
+    &:first-child {
+      border-top: 1px solid var(--alloy-comp-color-table-border-default, #dee2e6);
+    }
+
+    &.interface-tree-row--interface {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--alloy-comp-color-table-strong, #2d4460);
+      text-transform: uppercase;
+      letter-spacing: 0.025em;
+      padding: 0.625rem 1rem;
+      background-color: var(--alloy-comp-color-table-background-subtle, #f8f9fa);
+      display: flex;
+      align-items: center;
+
+      .interface-prefix {
+        text-transform: none; // Keep "Interface" in normal case, not uppercase
+      }
+
+      .interface-txn-count {
+        margin-left: auto;
+        font-size: 0.6875rem; // 11px
+        font-weight: 400; // Normal weight, not bold
+        color: var(--alloy-alias-color-text-subtle, #627388);
+        text-transform: none; // Don't uppercase like the header
+      }
+    }
+
+    &.interface-tree-row--day {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--alloy-alias-color-text-default, #2d4460);
+      padding: 0.625rem 1.5rem;
+      gap: 0.5rem;
+      background-color: var(--alloy-alias-color-background-light, #fff);
+
+      .day-row-label {
+        font-size: 0.8125rem; // 13px
+        font-weight: 500;
+        color: var(--alloy-alias-color-text-default, #2d4460);
+
+        .day-row-date {
+          // Date stays in default color
+        }
+
+        .day-row-stats {
+          margin-left: 0.75rem; // Space between date and stats
+          color: var(--alloy-alias-color-text-subtle, #627388); // More subtle color
+          font-weight: 400; // Normal weight instead of medium
+        }
+      }
+
+      .day-row-stats {
+        margin-left: 0.5rem; // ml-2 = 8px
+        font-size: 0.75rem; // 12px
+        color: var(--alloy-alias-color-text-subtle, #627388);
+      }
+    }
+
+    &.interface-tree-row--txn {
+      padding: 0.5rem 3rem;
+      font-size: 0.75rem;
+      background-color: var(--alloy-alias-color-background-light, #fff);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    &.clickable {
+      cursor: pointer;
+
+      &:hover {
+        background-color: var(--alloy-alias-color-background-subtle, #f8f9fa);
+      }
+    }
+
+    &.selected {
+      background-color: var(--alloy-alias-color-background-primary-subtle, #e6f2ff);
+    }
+  }
+
+  // Transaction row sub-elements (separate selector for specificity)
+  .interface-tree-row--txn {
+    // Transaction number (monospace)
+    .txn-number {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.75rem;
+      width: 52px;
+      flex-shrink: 0;
+      color: var(--alloy-comp-color-table-text-default, #2d4460);
+    }
+
+    // Raw data (truncated)
+    .txn-data {
+      font-size: 0.8125rem;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--alloy-comp-color-table-text-default, #2d4460);
+    }
+
+    // Timestamp
+    .txn-time {
+      font-size: 0.6875rem;
+      color: var(--alloy-alias-color-text-subtle, #627388);
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    // Selected state styling
+    &.selected {
+      .txn-number,
+      .txn-data {
+        color: var(--alloy-alias-color-text-primary-default, #0969da);
+        font-weight: 700;
+      }
+    }
+  }
+
+  /* Chevron icon for expandable day rows (prototype pattern - 13px like lucide) */
+  .tree-chevron {
+    flex: 0 0 auto;
+    width: 13px;
+    height: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--alloy-alias-color-text-subtle, #627388);
+
+    i {
+      font-size: 13px;
+      line-height: 1;
+      transition: transform 0.15s ease;
+    }
+  }
+
+  /* Folder icon for day rows (prototype pattern - 14px like lucide) */
+  .tree-folder {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--alloy-alias-color-text-primary-default, #0969da);
+
+    i {
+      font-size: 14px;
+      line-height: 1;
+    }
+  }
+
+  .interface-tree-text {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /*
+   * The slot is always reserved even when there is no dot: legacy's "No dot = not (yet) processed" is a
+   * real state, and letting the caption slide left for those rows would make the column unreadable.
+   */
+  .status-dot-slot {
+    flex: 0 0 auto;
+    width: 0.625rem;
+    height: 0.625rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    flex: 0 0 auto;
+
+    /*
+     * Literal colours, not semantic tokens: legacy's server sends the words "green"/"yellow"/"red"/
+     * "blue" and the legend explains each by colour name, so remapping green to a "success" token that a
+     * theme could change would break the legend's own wording.
+     */
+    &--green {
+      background-color: #1f883d;
+    }
+
+    &--yellow {
+      background-color: #d4a017;
+    }
+
+    &--red {
+      background-color: #cf222e;
+    }
+
+    &--blue {
+      background-color: #0969da;
+    }
+
+    &--unprocessed {
+      background-color: transparent;
+      border: 1px solid var(--alloy-alias-color-border-default, #dee2e6);
+    }
+  }
+
+  .interface-tree-placeholder {
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-subtle, #627388);
+    padding: 0.75rem 0.5rem;
+  }
+
+  /* Footer row (prototype pattern - grey background like header) */
+  .interface-tree-footer {
+    padding: 0.5rem 1rem;
+    background-color: var(--alloy-comp-color-table-background-subtle, #f8f9fa);
+    border-top: 1px solid var(--alloy-comp-color-table-border-default, #dee2e6);
+
+    .interface-tree-footer-text {
+      font-size: 0.6875rem; // 11px
+      color: var(--alloy-alias-color-text-subtle, #627388);
+      margin: 0;
+    }
+  }
+}
+
+// Constrain the refresh interval dropdown width aggressively - sized for short values like "60s"
+::ng-deep .interface-status-page {
+  cm-staticdropdown.refresh-interval-select,
+  .refresh-interval-select {
+    sympl-dropdown {
+      width: 4.5rem !important;
+      min-width: 4.5rem !important;
+      max-width: 4.5rem !important;
+    }
+
+    // Target the actual input element that displays the selected value
+    input[type='text'],
+    .sympl-input,
+    .sympl-dropdown__input {
+      padding-left: 0.3rem !important;
+      padding-right: 0.3rem !important;
+    }
+  }
+}

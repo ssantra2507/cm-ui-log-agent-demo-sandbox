@@ -59,6 +59,7 @@ describe('ObservationComponent', () => {
 
     authServiceMock = jasmine.createSpyObj('AuthenticationService', ['hasFunctionOrWorklistFunctionSecurity']);
     authServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+    authServiceMock.loggingOut = false;
 
     helpServiceMock = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
     toastServiceMock = jasmine.createSpyObj('ToastNotificationService', ['successToast', 'ErrorToast', 'genericToast']);
@@ -83,6 +84,7 @@ describe('ObservationComponent', () => {
     });
     openItemsServiceMock.accessArray = [];
     openItemsServiceMock.pillCloseEvent = new Subject();
+    openItemsServiceMock.pendingCancelPillIndex = null;
 
     await TestBed.configureTestingModule({
       imports: [ReactiveFormsModule],

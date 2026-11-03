@@ -1,0 +1,164 @@
+@use 'src/cm-app/variables' as *;
+
+.cm-fd-logic {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cm-fd-logic-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Figma: subhead colour #2D4460 -> Alloy text-strong. */
+.cm-fd-subhead {
+  margin: 0;
+  font-family: var(--alloy-alias-type-supportsubheadmd-font);
+  font-size: var(--alloy-alias-type-supportsubheadmd-size);
+  line-height: var(--alloy-alias-type-supportsubheadmd-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadmd-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadmd-weight);
+  color: var(--alloy-alias-color-text-strong);
+}
+
+.cm-fd-note {
+  margin: 0;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.cm-fd-action-card {
+  padding: 12px;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-light);
+}
+
+.cm-fd-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Same responsive treatment as the condition row: when the builder pane narrows the Action selector
+   keeps a usable floor and the Fields picker wraps below it rather than both being crushed; with room
+   they stay side-by-side exactly as before. */
+.cm-fd-action-type {
+  flex: 1 1 200px;
+  min-width: 160px;
+  max-width: 200px;
+}
+
+.cm-fd-action-payload {
+  flex: 1 1 220px;
+  min-width: 200px;
+  position: relative;
+}
+
+.cm-fd-action-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Read-only "Then": the label sits inside the card, left of an inner chip box (prototype ThenBlock). */
+.cm-fd-then-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cm-fd-then-label {
+  flex: 0 0 auto;
+  font-family: var(--alloy-alias-type-supportsubheadsm-font);
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  line-height: var(--alloy-alias-type-supportsubheadsm-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadsm-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadsm-weight);
+  color: var(--alloy-alias-color-text-strong);
+}
+
+.cm-fd-action-card--view .cm-fd-action-summary {
+  flex: 1 1 auto;
+  /* Let the chip box shrink to the card instead of growing to its widest pill. */
+  min-width: 0;
+  min-height: 36px;
+  padding: 8px;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 4px;
+  background-color: var(--alloy-alias-color-background-light);
+}
+
+.cm-fd-action-operator-text {
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-text-strong);
+}
+
+.cm-fd-label {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysmbold-weight);
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.req_field::before {
+  content: '*';
+  color: var(--alloy-alias-color-status-critical-strong);
+  display: inline;  
+  position: relative;
+  padding-right: 0.313rem;
+}
+
+.cm-fd-action-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cm-fd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background-color: var(--alloy-alias-color-background-primary-light);
+  color: var(--alloy-alias-color-text-primary-default);
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+}
+
+.cm-fd-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-fd-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}

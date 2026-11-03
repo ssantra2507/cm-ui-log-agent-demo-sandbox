@@ -1,0 +1,77 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.form-section {
+  label {
+    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+    margin-bottom: 0;
+  }
+
+  label.required::before {
+    content: "*";
+    padding-left: 0.7rem;
+  }
+}
+
+.security-definition-info {
+  .security-section {
+    border: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+
+    .security-section-title {
+      @include typography-content(headingsm, --alloy-alias-color-text-strong);
+      padding-bottom: 0.5rem;
+    }
+  }
+
+  .checkbox-group {
+    margin-left: 0;
+
+    ::ng-deep sympl-check-box input[type="checkbox"] {
+      margin-right: -16px;
+    }
+  }
+
+  .checkbox-helper-text {
+    display: block;
+    padding-left: 1.5rem;
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  }
+
+  ::ng-deep sympl-check-box {
+    display: block;
+
+    label {
+      padding-top: 0 !important;
+    }
+  }
+
+  .checkbox-group ::ng-deep sympl-check-box {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .field-info-icon {
+    cursor: pointer;
+    color: var(--alloy-alias-color-text-subtle, #6c757d);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  ::ng-deep sympl-icon.field-info-icon {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .text-invalid {
+    display: block;
+  }
+}
+
+::ng-deep .popover-content {
+  white-space: pre-line;
+}
+
+.label-all {
+  min-height: 44px;
+}

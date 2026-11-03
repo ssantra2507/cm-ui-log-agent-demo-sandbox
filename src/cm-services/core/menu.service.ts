@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import $ from 'jquery';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { MegaMenuItem, MenuItem } from 'primeng/api';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
@@ -10,19 +10,17 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { EmployeeLookupComponent } from 'src/cm-core/modal/employeelookup/employeelookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
-import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
-import { AuthService, FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
-import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
+import { AuthService, MidasFunctions } from 'projects/cm-midas-api';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MidasUser } from 'src/cm-model/public-api';
 import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
+import { ModuleConflictService } from 'src/cm-services/app/module-conflict.service';
+import { MessageComponent, MessageIcon, MessageButtonType, MessageAction } from 'src/cm-core/modal/message/message.component';
 import { CoreService } from './core.service';
 import { SessionStorageService } from './session-storage.service';
 import { ToastNotificationService } from './toast-notification.service';
-
-type UICMFunction = FunctionListItem & CMFunction;
 
 /** MenuService provides the menuitems for the menus */
 @Injectable({
@@ -40,7 +38,6 @@ export class MenuService {
   /** JSON Array for loading the Mega Menu (System Management) and rendering through user security */
   private megaMenuSMArray: CMFunction[] = [];
 
-  private bsModalRef: BsModalRef;
   midasUser: MidasUser;
   signonurl: string;
   disableMenu: boolean;
@@ -66,6 +63,7 @@ export class MenuService {
     private authService: AuthService,
     private sessionStorage: SessionStorageService,
     private smartReportService: SmartReportService,
+    private moduleConflictService: ModuleConflictService,
     private coreService: CoreService
   ) {
     this.cmFunctions = new CareManagementFunctions();
@@ -311,6 +309,20 @@ export class MenuService {
     let isNewTabItem = true;
     const footerTabItems = this.openitemsService?.getItemList();
     const excludeList = ['RDEDR', 'RDEDRI', 'RDEEHE', 'RDEEHEI', 'RDEDP', 'RDEDPI', 'ESD', 'ESDI', 'FD', 'FDI'];
+    // `FD` and `ESD`: the menu entry must never be a no-op. The exclude list matches on the function
+    // code alone, so any open definition pill — listing OR editor — used to deaden the entry for both
+    // dispatchers (this service and the Favorites rail). When the *listing* pill is open we switch to
+    // it; when only editor pills are open we let the ClickAction open the listing fresh.
+    // Deliberately not extended to RDE*: those still open modals and are out of scope.
+    // `MRS` (Medical Records Definition, engg-task 11.12) shares the FD listing-pill shape (`MRS|`).
+    if (
+      selectedMenuItem?.FunctionCode === MidasFunctions.FD ||
+      selectedMenuItem?.FunctionCode === MidasFunctions.ESD ||
+      selectedMenuItem?.FunctionCode === MidasFunctions.MRS
+    ) {
+      // false = "handled here, don't run the ClickAction"; true = "open the listing".
+      return !this.activateDefinitionListingPill(selectedMenuItem.FunctionCode);
+    }
     if (footerTabItems && footerTabItems.length > 0) {
       const isTabItemAdded = footerTabItems?.filter((tabItem) => {
         return (
@@ -322,6 +334,31 @@ export class MenuService {
       isNewTabItem = isTabItemAdded?.length === 0;
     }
     return isNewTabItem;
+  }
+
+  /**
+   * Switches to the already-open definition **listing** pill (Focus Study or User Fields), if there
+   * is one.
+   *
+   * The listing pill's key is the bare function code (`'FD|'` / `'ESD|'`) — see
+   * `CMFunctionsTree.FocusDefinitionDef.GetPillKey` / `UserFieldDef.GetPillKey` — which is what
+   * distinguishes it from the editor pills (`FD|0|0|<formOID>|0`).
+   *
+   * @param functionCode the listing's function code (`FD` or `ESD`)
+   * @returns true when a listing pill was found and activated
+   */
+  private activateDefinitionListingPill(functionCode: MidasFunctions): boolean {
+    const listingKey = functionCode + '|';
+    const listingPill = this.openitemsService
+      ?.getItemList()
+      ?.find((tabItem) => tabItem?.componentKey === listingKey && !tabItem.isHidden);
+    if (!listingPill) {
+      return false;
+    }
+    // Same shape as a pill-strip click (footer.component.ts).
+    this.openitemsService.selectItem(listingPill.id);
+    this.router.navigate([listingPill.route]);
+    return true;
   }
 
   /** buildMenuItem builds a PrimeNG MenuItem from a Care Management Functions entry or lookup navigation menu
@@ -460,37 +497,6 @@ export class MenuService {
     this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
   }
 
-  /** opens the RDE Parameters (settings) modal
-   * @param cmFunction is the Care Management Functions object to use.
-   * @param event is the handler to the lookup event.
-   */
-  public openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event): void {
-    if (event?.originalEvent) {
-      event.originalEvent.preventDefault();
-    } else {
-      event.preventDefault();
-    }
-    const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
-      {
-        cmFunction,
-      },
-      'rde-parameter-lookup-modal'
-    );
-    this.modalService.show(RdeParameterLookupComponent, modalOptions);
-  }
-
-  /** opens the process User Field Definition lookup modal
-   * @param args - An array of any arguments to pass to the method to execute
-   */
-  public openUserFieldDefinitionLookup(args: UICMFunction) {
-    const modalOptions = Utilities.getModalOptions<UserFieldsDefinitionComponent>(
-      { functioncode: args.FunctionCode },
-      'userFieldDefinition-lookup-modal'
-    );
-    this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
-    return false;
-  }
-
   /** opens the DataVision SmartReport URL in a new browser tab */
   public openSmartReport(): void {
     this.smartReportService.launchSmartReport();
@@ -501,6 +507,25 @@ export class MenuService {
    */
   public openDefaultRouteFunction(cmFunction: CMFunction): void {
     let functionCode = cmFunction?.FunctionCode;
+
+    // Block Role Maintenance if User/Role Definition is currently open
+    if (functionCode === MidasFunctions.ROLEMT && this.moduleConflictService.isRoleMaintenanceBlocked()) {
+      const blocker = this.moduleConflictService.getBlockingModuleName();
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Role Maintenance blocked',
+          message: `${blocker} is currently open.`,
+          icon: MessageIcon.lock,
+          responseButtons: [
+            { text: 'Close', value: 'close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      );
+      this.modalService.show(MessageComponent, modalOptions);
+      return;
+    }
+
     if (functionCode && cmFunction.AlternateFunctionCodes?.length > 0) {
       if (!this.authenticationService.hasFunctionOrWorklistFunctionSecurity(functionCode, true, false, false, false)) {
         const altCode = cmFunction.AlternateFunctionCodes.find((code) =>
@@ -522,5 +547,23 @@ export class MenuService {
       this.encounterService
     );
     nv.navigate(functionCode, 0, 0, 0, '', null, null, null, 0);
+  }
+
+  /** Navigate to a route specified in ActionArgs
+   * @param cmFunction is the Care Management Functions object containing the route in ActionArgs[0]
+   * @param event is the click event (optional)
+   */
+  public routerLink(cmFunction: CMFunction, event?): void {
+    if (event) {
+      if (event.originalEvent) {
+        event.originalEvent.preventDefault();
+      } else {
+        event.preventDefault();
+      }
+    }
+
+    if (cmFunction?.ActionArgs && cmFunction.ActionArgs.length > 0) {
+      this.router.navigateByUrl(cmFunction.ActionArgs[0]);
+    }
   }
 }

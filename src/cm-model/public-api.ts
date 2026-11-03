@@ -18,3 +18,4 @@ export * from './accesslog';
 export * from './patient-registration';
 export * from './medical-records';
 export * from './member-relations';
+export * from './role-maintenance';

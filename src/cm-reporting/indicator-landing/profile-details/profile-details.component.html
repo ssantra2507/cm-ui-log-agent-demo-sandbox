@@ -118,12 +118,9 @@
                 [class.child-row]="row.isCrossTabChild"
                 [class.child-row-first]="row.isFirstCrossTabChild"
                 [class.group-first]="row.isFirstInGroup"
-                [style.color]="row.color || null"
-                [style.font-style]="row.fontStyle === 'Italic' ? 'italic' : null"
-                [style.font-weight]="row.fontStyle === 'Bold' ? 'bold' : null"
-                [style.font-size]="row.fontSize ? row.fontSize + 'pt' : null"
+                [ngStyle]="getRowStyle(row)"
               >
-                <td class="indicator-col" pFrozenColumn>
+                <td class="indicator-col" pFrozenColumn [ngStyle]="getRowStyle(row)">
                   <div class="indicator-cell" [class.indicator-child]="row.isCrossTabChild">
                     @if (!row.isSpannedByParent) {
                     <span class="indicator-name"
@@ -145,6 +142,7 @@
                   class="facility-col"
                   [class.facility-group-first]="row.isFirstFacilityInBlock && row.facilityRowSpan > 1"
                   [class.facility-group-middle]="row.isCrossTabChild && !row.isFirstFacilityInBlock"
+                  [ngStyle]="getRowStyle(row)"
                 >
                   @if (row.showFacilityName) {
                   <span class="facility-name"
@@ -153,7 +151,7 @@
                   }
                 </td>
                 } @if (showBenchMark()) {
-                <td class="benchmark-col">{{ row.benchMark }}</td>
+                <td class="benchmark-col" [ngStyle]="getRowStyle(row)">{{ row.benchMark }}</td>
                 } @for (col of columns(); track col.Label) {
                 <td
                   class="value-col"
@@ -161,6 +159,7 @@
                     selectedCell()?.rowIndex === rowIndex && selectedCell()?.colLabel === col.Label
                   "
                   (click)="onCellClick(rowIndex, col.Label)"
+                  [ngStyle]="getRowStyle(row)"
                 >
                   {{ row.values[col.Label] }}
                 </td>

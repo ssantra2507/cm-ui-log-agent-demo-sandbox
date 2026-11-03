@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { CommentsObj, CrossTabObj, DocumentObj, InterQualObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, CrossTabObj, DocumentObj, MessageBoardEntryObj, MessageBoardFormSnapshot, InterQualObj } from 'src/cm-model/sidebarComments';
 import { Dictionary, DictTerm, HCMAssignMethByRulesRule } from 'projects/cm-midas-api';
 import { AssignmentFieldOption } from 'src/cm-model/staff-assign-method';
 
@@ -185,6 +185,15 @@ export interface CommentTemplateSidebarDetails {
   code: string;
   functions: DictTerm[];
   prompts: CommentTemplatePromptRow[];
+  /** Whether to show the multi-select section (Functions/Services) */
+  showMultiSelect?: boolean;
+  /** Label for the multi-select section (e.g., "Areas where available", "Services") - also used to derive which dictionary to open */
+  multiSelectLabel?: string;
+  /** Whether "All Services" is checked (QM templates only) */
+  allServices?: boolean;
+  /** AB#1789377: A Save was already attempted against this data and failed validation, so the
+   * drawer's inline messages should show immediately on (re)build rather than waiting for touch/blur. */
+  showValidationErrors?: boolean;
 }
 
 /** Edited template values flowing back from the drawer to the Comments Template Definition screen. */
@@ -193,6 +202,7 @@ export interface CommentTemplateSaveRequest {
   code: string;
   functions: DictTerm[];
   prompts: CommentTemplatePromptRow[];
+  allServices?: boolean;
 }
 
 /** Details pushed into the right-side "Details for [patient]" drawer for the Reschedule Reviews tab. */
@@ -405,6 +415,17 @@ export class SidebarCommentsService {
     this.#commentTemplateCodeRequest.next();
   }
 
+  readonly #commentTemplateCloseRequest = new Subject<void>();
+  readonly commentTemplateCloseRequest$ = this.#commentTemplateCloseRequest.asObservable();
+
+  /**
+   * Drawer requests to close (user clicked Cancel/X). The main component will check for unsaved changes
+   * and show a confirmation modal if needed before actually closing.
+   */
+  requestCommentTemplateClose(): void {
+    this.#commentTemplateCloseRequest.next();
+  }
+
   readonly #commentTemplateCodeAssigned = new Subject<string>();
   readonly commentTemplateCodeAssigned$ = this.#commentTemplateCodeAssigned.asObservable();
 
@@ -422,12 +443,56 @@ export class SidebarCommentsService {
 
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
+  /** Move Encounter's own confirm side panel (Patient/Encounter Data Management), coordinated with
+   * the Favorites/Notifications flyout the same bidirectional way CrossTab/Schedule already are:
+   * opening this panel force-closes Favorites, and opening Favorites requests this panel close
+   * itself (via `moveEncounterCloseRequest$`), reopening Favorites once it has. */
+  showMoveEncounterSidebar = new BehaviorSubject<boolean>(false);
+
+  readonly #moveEncounterCloseRequest = new Subject<void>();
+  readonly moveEncounterCloseRequest$ = this.#moveEncounterCloseRequest.asObservable();
+
+  /** Change Encounter Facility's own docked panel (Patient/Encounter Data Management, task 18.28),
+   * coordinated with the Favorites/Notifications flyout exactly as Move Encounter's sibling panel is:
+   * opening this panel force-closes Favorites, and opening Favorites requests this panel close itself
+   * (via `encFacilityChangeCloseRequest$`), reopening Favorites once it has. A *close request* rather
+   * than a hide, because this panel holds an encounter record lock it must release on the way out. */
+  showEncFacilityChangeSidebar = new BehaviorSubject<boolean>(false);
+
+  readonly #encFacilityChangeCloseRequest = new Subject<void>();
+  readonly encFacilityChangeCloseRequest$ = this.#encFacilityChangeCloseRequest.asObservable();
+
+  /** Display Jobs' docked session panel (Users tab), coordinated with Favorites/Notifications the same
+   * bidirectional way Move Encounter's panel is: opening this panel force-closes Favorites, and opening
+   * Favorites requests this panel close itself (via `displayJobsSessionCloseRequest$`), reopening
+   * Favorites once it has. */
+  showDisplayJobsSessionSidebar = new BehaviorSubject<boolean>(false);
+
+  readonly #displayJobsSessionCloseRequest = new Subject<void>();
+  readonly displayJobsSessionCloseRequest$ = this.#displayJobsSessionCloseRequest.asObservable();
+
   crossTabDetails = new BehaviorSubject<CrossTabObj | null>(null);
 
   crossTabCheckedCount = signal<number>(0);
 
   readonly #crossTabCloseRequest = new Subject<void>();
   readonly crossTabCloseRequest$ = this.#crossTabCloseRequest.asObservable();
+
+  showMessageBoardSidebar = new BehaviorSubject<boolean>(false);
+  messageBoardDetails = new Subject<MessageBoardEntryObj>();
+  readonly #messageBoardSaved = new Subject<void>();
+  readonly messageBoardSaved$ = this.#messageBoardSaved.asObservable();
+
+  readonly #messageBoardCloseRequest = new Subject<void>();
+  readonly messageBoardCloseRequest$ = this.#messageBoardCloseRequest.asObservable();
+
+  readonly #messageBoardCloseDeclined = new Subject<void>();
+  readonly messageBoardCloseDeclined$ = this.#messageBoardCloseDeclined.asObservable();
+
+  readonly #messageBoardDirtyChanged = new Subject<boolean>();
+  readonly messageBoardDirtyChanged$ = this.#messageBoardDirtyChanged.asObservable();
+
+  readonly #messageBoardFormSnapshot = new BehaviorSubject<MessageBoardFormSnapshot | null>(null);
 
   readonly #showScheduleSidebar = new BehaviorSubject<boolean>(false);
   readonly #showGraphScheduleSidebar = new BehaviorSubject<boolean>(false);
@@ -502,6 +567,41 @@ export class SidebarCommentsService {
     this.DocumentDetails.next(commentsData);
   }
 
+  getMoveEncounterSidebarStatus(): Observable<boolean> {
+    return this.showMoveEncounterSidebar.asObservable();
+  }
+
+  setMoveEncounterSidebarStatus(state: boolean): void {
+    this.showMoveEncounterSidebar.next(state);
+  }
+
+  requestCloseMoveEncounterSidebar(): void {
+    this.#moveEncounterCloseRequest.next();
+  }
+
+  getEncFacilityChangeSidebarStatus(): Observable<boolean> {
+    return this.showEncFacilityChangeSidebar.asObservable();
+  }
+
+  setEncFacilityChangeSidebarStatus(state: boolean): void {
+    this.showEncFacilityChangeSidebar.next(state);
+  }
+
+  requestCloseEncFacilityChangeSidebar(): void {
+    this.#encFacilityChangeCloseRequest.next();
+  }
+
+  getDisplayJobsSessionSidebarStatus(): Observable<boolean> {
+    return this.showDisplayJobsSessionSidebar.asObservable();
+  }
+
+  setDisplayJobsSessionSidebarStatus(state: boolean): void {
+    this.showDisplayJobsSessionSidebar.next(state);
+  }
+
+  requestCloseDisplayJobsSessionSidebar(): void {
+    this.#displayJobsSessionCloseRequest.next();
+  }
 
   getAssignmentRulesSidebarStatus(): Observable<boolean> {
     return this.showAssignmentRulesSidebar.asObservable();
@@ -689,6 +789,50 @@ export class SidebarCommentsService {
 
   requestCloseCrossTabSidebar(): void {
     this.#crossTabCloseRequest.next();
+  }
+
+  getMessageBoardSidebarStatus(): Observable<boolean> {
+    return this.showMessageBoardSidebar.asObservable();
+  }
+
+  setMessageBoardSidebarStatus(state: boolean): void {
+    this.showMessageBoardSidebar.next(state);
+  }
+
+  getMessageBoardDetails(): Observable<MessageBoardEntryObj> {
+    return this.messageBoardDetails.asObservable();
+  }
+
+  setMessageBoardDetails(data: MessageBoardEntryObj): void {
+    this.messageBoardDetails.next(data);
+  }
+
+  notifyMessageBoardSaved(): void {
+    this.#messageBoardSaved.next();
+  }
+
+  requestCloseMessageBoardSidebar(): void {
+    this.#messageBoardCloseRequest.next();
+  }
+
+  notifyMessageBoardCloseDeclined(): void {
+    this.#messageBoardCloseDeclined.next();
+  }
+
+  notifyMessageBoardDirtyChanged(isDirty: boolean): void {
+    this.#messageBoardDirtyChanged.next(isDirty);
+  }
+
+  setMessageBoardFormSnapshot(snapshot: MessageBoardFormSnapshot | null): void {
+    this.#messageBoardFormSnapshot.next(snapshot);
+  }
+
+  getMessageBoardFormSnapshot(): MessageBoardFormSnapshot | null {
+    return this.#messageBoardFormSnapshot.getValue();
+  }
+
+  clearMessageBoardFormSnapshot(): void {
+    this.#messageBoardFormSnapshot.next(null);
   }
 
   getScheduleSidebarStatus(): Observable<boolean> {

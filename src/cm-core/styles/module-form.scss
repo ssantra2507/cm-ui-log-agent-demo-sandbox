@@ -36,6 +36,29 @@
   border: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
+/*
+ * Horizontal inset shared by a page's title bar, tabbed/card body and footer strip, so all three
+ * line up on the same left/right edge. Global here.
+ */
+.padding-content {
+  padding-right: 3.5rem;
+  padding-left: 3.5rem;
+}
+
+/*
+ * Fixed footer strip chrome. Without these a footer's action buttons render as bare text on the
+ * page background instead of a contained band. Global here for the same reason as .padding-content
+ * above; a page's own .scss still wins if it needs a different look (component-scoped CSS always
+ * out-specifies this global rule).
+ */
+.global-actions {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.bottom-buttons {
+  background-color: var(--alloy-alias-color-background-default);
+}
+
 .form-header {
   padding-top: 12px;
   padding-bottom: 12px;

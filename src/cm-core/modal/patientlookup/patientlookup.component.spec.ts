@@ -1386,6 +1386,71 @@ describe('PatientlookupComponent', () => {
     });
   });
 
+  // ─── isSearchLocked ──────────────────────────────────────────────────────────
+
+  describe('isSearchLocked', () => {
+    it('should return true when AutoLoadPatientOID is set (pre-selected patient — Merge Encounter)', () => {
+      component.cmFunction = {
+        FunctionCode: 'MG',
+        LookupOptions: { AutoLoadPatientOID: 100 },
+      } as any;
+
+      expect(component.isSearchLocked).toBeTrue();
+    });
+
+    it('should return false when AutoLoadPatientOID is 0', () => {
+      component.cmFunction = {
+        FunctionCode: 'MG',
+        LookupOptions: { AutoLoadPatientOID: 0 },
+      } as any;
+
+      expect(component.isSearchLocked).toBeFalse();
+    });
+
+    it('should return false when AutoLoadPatientOID is absent (all other callers)', () => {
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+
+      expect(component.isSearchLocked).toBeFalse();
+    });
+
+    it('should return false when LookupOptions is absent', () => {
+      component.cmFunction = { FunctionCode: 'RE' } as any;
+
+      expect(component.isSearchLocked).toBeFalse();
+    });
+  });
+
+  // ─── ngOnInit — search field pre-fill (AutoLoadPatientOID / InitialLastName) ─
+
+  describe('ngOnInit — InitialLastName / InitialFirstName pre-fill', () => {
+    it('should pre-fill lastname and firstname when provided in LookupOptions', () => {
+      component.cmFunction = {
+        FunctionCode: 'MG',
+        LookupOptions: {
+          AutoLoadPatientOID: 100,
+          InitialLastName: 'Richards',
+          InitialFirstName: 'Irving',
+        },
+      } as any;
+
+      component.ngOnInit();
+
+      expect(component.lastname).toBe('Richards');
+      expect(component.firstname).toBe('Irving');
+    });
+
+    it('should not override lastname/firstname when InitialLastName is absent', () => {
+      component.lastname = 'Smith';
+      component.firstname = 'John';
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+
+      component.ngOnInit();
+
+      expect(component.lastname).toBe('Smith');
+      expect(component.firstname).toBe('John');
+    });
+  });
+
   describe('hasCurrentEncounters', () => {
     it('should return true when there are current encounters', () => {
       component.currentEncounters = [{ OID: 1 }] as any;
@@ -2196,7 +2261,12 @@ describe('PatientlookupComponent', () => {
       component.openPatientLookupDocumentUtility();
       expect(closeSpy).toHaveBeenCalled();
       expect(component.opening).toBeFalse();
-      expect(nextSpy).toHaveBeenCalledWith({ OID: 1, Name: 'Test', SelectedEncounter: { OID: 2 } } as any);
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 1,
+        Name: 'Test',
+        Encounters: [],
+        SelectedEncounter: { OID: 2 },
+      } as any);
     });
   });
 
@@ -7925,6 +7995,7 @@ describe('PatientlookupComponent', () => {
       expect(nextSpy).toHaveBeenCalledWith({
         OID: 100,
         Name: 'John Doe',
+        Encounters: [],
         SelectedEncounter: { OID: 200, FacilityName: 'Main Hospital' },
       });
     });
@@ -7942,6 +8013,7 @@ describe('PatientlookupComponent', () => {
       expect(nextSpy).toHaveBeenCalledWith({
         OID: 300,
         Name: 'Jane Smith',
+        Encounters: [],
         SelectedEncounter: null,
       });
     });
@@ -7959,8 +8031,72 @@ describe('PatientlookupComponent', () => {
       expect(nextSpy).toHaveBeenCalledWith({
         OID: 400,
         Name: 'Bob Johnson',
+        Encounters: [],
         SelectedEncounter: undefined,
       });
+    });
+
+    // ==========================================================================
+    // AB#1762452 (issue 2): the payload must always carry the encounters the modal was showing.
+    // On the main Search path `selectedPatient` comes from `getPatientInfoByParamsWithoutEnc`, so it has
+    // no `Encounters` of its own and the rows live only in `currentEncounters`.
+    // ==========================================================================
+
+    it('should fall back to currentEncounters when selectedPatient carries no Encounters', () => {
+      const patientService = TestBed.inject(PatientService);
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+      spyOn(component, 'close');
+
+      component.selectedPatient = { OID: 500, Name: 'Search Path' } as any;
+      component.currentEncounters = [{ OID: 11 }, { OID: 12 }] as any;
+      component.selectedEncounter = { OID: 11 } as any;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 500,
+        Name: 'Search Path',
+        Encounters: [{ OID: 11 }, { OID: 12 }],
+        SelectedEncounter: { OID: 11 },
+      } as any);
+    });
+
+    it("should prefer selectedPatient's own Encounters when the row-click path populated them", () => {
+      const patientService = TestBed.inject(PatientService);
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+      spyOn(component, 'close');
+
+      component.selectedPatient = { OID: 600, Name: 'Row Click', Encounters: [{ OID: 21 }] } as any;
+      component.currentEncounters = [{ OID: 99 }] as any;
+      component.selectedEncounter = { OID: 21 } as any;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 600,
+        Name: 'Row Click',
+        Encounters: [{ OID: 21 }],
+        SelectedEncounter: { OID: 21 },
+      } as any);
+    });
+
+    it('should emit an empty Encounters array when there are no encounters anywhere', () => {
+      const patientService = TestBed.inject(PatientService);
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+      spyOn(component, 'close');
+
+      component.selectedPatient = { OID: 700, Name: 'No Encounters' } as any;
+      component.currentEncounters = null;
+      component.selectedEncounter = null;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 700,
+        Name: 'No Encounters',
+        Encounters: [],
+        SelectedEncounter: null,
+      } as any);
     });
   });
 
@@ -8242,4 +8378,128 @@ describe('PatientlookupComponent', () => {
     });
   });
 
+
+  // ============================================================================
+  // Bug AB#1746174: repeating a search must not grant entry access to an inquiry user
+  // ============================================================================
+
+  describe('patientSearch - AB#1746174 repeated search for inquiry-only user', () => {
+    /** arrangeNameSearch stubs out the lookup calls used by the name search branch
+     * @param authFunctions - the function codes the logged in user is authorized for
+     */
+    const arrangeNameSearch = (authFunctions: string[]): void => {
+      const coreService = TestBed.inject(CoreService);
+      const th = new TestHarness();
+      const mUser = th.getDefaultUser();
+      mUser.PrivacyProfile.MinCharsFirstName = 0;
+      mUser.PrivacyProfile.MinCharsLastName = 0;
+      mUser.PrivacyProfile.BlockContainsLookup = false;
+      mUser.AuthFunctions = authFunctions.map((code) => ({ FuncCode: code })) as any;
+      component.authservice.setUser(mUser);
+      sessionStorage.setItem('MidasUser', JSON.stringify(mUser));
+
+      component.lastname = 'Smith';
+      component.eventnumber = '';
+      spyOn(component, 'isSearchPrivacyProfileValid').and.returnValue(true);
+      const patientResults = {
+        Patients: [
+          { OID: 1, Name: 'Smith,John', BirthDate: '', Encounters: [{ OID: 10 }], IDNumber1: '', IDNumber2: '' },
+        ],
+      };
+      spyOn(patientservice.apiPatientService, 'getPatientInfoByParamsWithoutEnc').and.returnValue(
+        of(patientResults) as any
+      );
+      spyOn(patientservice, 'lookUp').and.returnValue(of(patientResults));
+      spyOn(coreService, 'userHasSecurityForPatient').and.returnValue(of(''));
+    };
+
+    it('should not report entry access when the function code was already downgraded to inquiry', () => {
+      // State left behind by a first search for an inquiry-only user: the function code has
+      // already been downgraded from the entry code (RE) to the inquiry code (RI).
+      component.cmFunction = { FunctionCode: 'RI', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = false;
+      component.hasInquiryAccess = true;
+      arrangeNameSearch(['RI']);
+
+      component.patientSearch();
+
+      // Entry access must stay false so the Episode Selection screen hides the Add button.
+      expect(component.hasEntryAccess).toBeFalse();
+      expect(component.hasInquiryAccess).toBeTrue();
+      // Function code is normalized to RE then re-downgraded to RI - never blanked out.
+      expect(component.cmFunction.FunctionCode).toBe('RI');
+    });
+
+    it('should keep entry access for an entry user', () => {
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = true;
+      component.hasInquiryAccess = false;
+      arrangeNameSearch(['RE']);
+
+      component.patientSearch();
+
+      expect(component.hasEntryAccess).toBeTrue();
+      expect(component.cmFunction.FunctionCode).toBe('RE');
+      expect(component.cmFunction.LookupOptions.ReadOnly).toBeFalse();
+    });
+  });
+
+  describe('selectRecentPatient - AB#1746174 recent patient with downgraded function code', () => {
+    /** arrangeRecentPatient stubs the patient level security calls used by selectRecentPatient
+     * @param authFunctions - the function codes the logged in user is authorized for
+     */
+    const arrangeRecentPatient = (authFunctions: string[]): void => {
+      const th = new TestHarness();
+      const mUser = th.getDefaultUser();
+      mUser.AuthFunctions = authFunctions.map((code) => ({ FuncCode: code })) as any;
+      component.authservice.setUser(mUser);
+      sessionStorage.setItem('MidasUser', JSON.stringify(mUser));
+
+      component.patientOID = 0;
+      spyOn(component, 'isPatientLevel').and.returnValue(true);
+      spyOn(component, 'checkPatientSecurity').and.returnValue(
+        of({
+          hasEntryAccess: true,
+          hasInquiryAccess: true,
+          entrySecurityMessage: '',
+          inquirySecurityMessage: '',
+        })
+      );
+      spyOn(component, 'setRecentPatient').and.callFake(() => {});
+      spyOn(component, 'setSecurityResponse').and.callFake(() => {});
+    };
+
+    it('should not report entry access when the function code was already downgraded to inquiry', () => {
+      component.cmFunction = { FunctionCode: 'RI', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = false;
+      component.hasInquiryAccess = true;
+      arrangeRecentPatient(['RI']);
+
+      component.selectRecentPatient({ data: { PatOID: 1, EncOID: 0 } });
+
+      expect(component.hasEntryAccess).toBeFalse();
+      expect(component.hasInquiryAccess).toBeTrue();
+      expect(component.cmFunction.FunctionCode).toBe('RI' as any);
+    });
+
+    it('should keep entry access for an entry user', () => {
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = true;
+      component.hasInquiryAccess = false;
+      arrangeRecentPatient(['RE']);
+
+      component.selectRecentPatient({ data: { PatOID: 1, EncOID: 0 } });
+
+      expect(component.hasEntryAccess).toBeTrue();
+      expect(component.cmFunction.FunctionCode).toBe('RE' as any);
+    });
+  });
 });

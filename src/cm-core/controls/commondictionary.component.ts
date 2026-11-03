@@ -11,17 +11,8 @@ import {
 } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import {
-  DictDisplayFields,
-  DictFilter,
-  DictLookupParameters,
-  DictLookupResults,
-  DictSearchIndices,
-  DictTerm,
-  MidasFunctions,
-  SortColumnDirection,
-} from 'projects/cm-midas-api';
-import { forkJoin, Observable } from 'rxjs';
+import { DictDisplayFields, DictFilter, DictLookupParameters, DictLookupResults, DictSearchIndices, DictTerm, MidasFunctions, SortColumnDirection } from 'projects/cm-midas-api';
+import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { Dictionaries, DictionaryEnum, DictionaryConfigs } from '../classes/dictionaries';
@@ -70,9 +61,37 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
    *  server-searched dictionary control that need the same precedence. */
   @Input() public preferDisplayValue = false;
 
+  /** when false, the deep-search modal drops the Actions column holding the indicator-details button.
+   *  That column is keyed off the SmarTrackRules dictionary, which also backs non-indicator rules
+   *  (SmarTrack worklist / patient-tracking rules) where the overlay has nothing to show. Defaults to
+   *  `true` so existing lookups are unchanged. */
+  @Input() public showIndicatorDetails = true;
+
   @Input() fetch; /** Fetch all data rather then search column code/description */
   @Input() IndexExactMatch;
+  /** Extra, locally-sourced terms merged into the server typeahead results, filtered by the typed term and
+   * de-duplicated against the server rows (server row wins on an OID *or* Name match, so only terms the
+   * server does not already return are appended).
+   *
+   * Opt-in and empty by default — no existing consumer changes. The Rules-tab `Field name` picker
+   * (`FocusDefnConditions`) uses it to surface fields added on the Fields tab in the current, unsaved
+   * session: that on-the-fly dictionary is staged server-side from the *saved* definition, so a
+   * live-added field is absent from the lookup until the definition is saved and re-staged. */
+  @Input() public extraLocalTerms: DictTerm[] = [];
 
+  /** Terms pinned to the top ({@link leadingTerms}) and bottom ({@link trailingTerms}) of the server results,
+   * filtered by the typed term. A server row with the same OID or Name is moved, not repeated.
+   *
+   * Opt-in and empty by default, so no existing consumer changes. The Rules-tab condition Value picker uses
+   * it for a Select field whose Customize row uses `Begin/End` terms: its `Begin With` terms lead the list and
+   * its `End With` terms close it, with the rest of the dictionary in between. */
+  @Input() public leadingTerms: DictTerm[] = [];
+  @Input() public trailingTerms: DictTerm[] = [];
+
+
+  /** Placeholder text for the typeahead input, e.g. "Search employee...". Empty by default so a
+   *  consumer that doesn't set one keeps today's blank-input look. */
+  @Input() public placeholder = '';
   /**
    * requestDisplayFields sets DictLookupParameters.DisplayFields on the lookup request itself
    * (distinct from displayFields above, which only composes the display label). getDictionary
@@ -165,6 +184,25 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   /** dictLookupID getter */
   public get dictLookupID(): string {
     return this._dictLookupID;
+  }
+
+  /** dictDisplayFields attribute declaration — opt-in override for the payload's `DisplayFields`.
+   * The `displayFields` array input above only composes the *client-side* display text; the server
+   * `DisplayFields` is otherwise always sent as `DefaultValue` (see `DictionaryService.getDictionary`).
+   * Some on-the-fly dictionaries (e.g. `FocusDefnConditions`, legacy `dicCondField.DisplayFields = "Name"`)
+   * return nothing under `DefaultValue` and must ask for a specific display column. Left unset, behavior
+   * is unchanged. */
+  @HostBinding('attr.dictDisplayFields') protected _dictDisplayFields: DictDisplayFields = null;
+
+  /** dictDisplayFields setter */
+  @Input()
+  public set dictDisplayFields(value: DictDisplayFields) {
+    this._dictDisplayFields = value;
+  }
+
+  /** dictDisplayFields getter */
+  public get dictDisplayFields(): DictDisplayFields {
+    return this._dictDisplayFields;
   }
 
   /** dictEncounterOID attribute declaration */
@@ -310,29 +348,6 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   public get showDeactivate(): boolean {
     return this._showDeactivate;
   }
-  /**
-   * dictDisplayFields — the Cache `DisplayFields` set to request for this control's lookup.
-   *
-   * `dictionary.service.ts`:70 defaults every lookup to `DefaultValue`, which makes Cache return the
-   * generic `Code`/`Description` column pair. Legacy sets this per lookup control
-   * (`ReporTrackGroupDefn.vb`:72 `DictDisplayFields.Name`, :241 `DictDisplayFields.ReporTrackNameTracer`),
-   * and the set chosen decides both the columns and their headers, so a control whose legacy counterpart
-   * asked for a named set has to ask for the same one or its lookup grid shows the right data under the
-   * wrong headings. Left null the existing `DefaultValue` behaviour is unchanged for every other caller.
-   */
-  @HostBinding('attr.dictDisplayFields') protected _dictDisplayFields: DictDisplayFields = null;
-
-  /** dictDisplayFields setter */
-  @Input()
-  public set dictDisplayFields(value: DictDisplayFields) {
-    this._dictDisplayFields = value;
-  }
-
-  /** dictDisplayFields getter */
-  public get dictDisplayFields(): DictDisplayFields {
-    return this._dictDisplayFields;
-  }
-
   /** functionCode attribute declaration */
   @HostBinding('attr.functionCode') protected _functionCode: MidasFunctions = null;
 
@@ -401,32 +416,48 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
         this.searching = true;
         this.setValueAfterSearch = false;
         let latestSearch = this.valueName;
-        this.getDictionaryAsObservable(this.valueName).subscribe(
+        // AB#1777995 (reopened). Gated on the resolved `UserFunctions` dictionary, not the
+        // `'Favorites'` key specifically — any other consumer of this control searching the same
+        // dictionary hits the identical legacy-caption mismatch and needs the same fallback (see
+        // `DictLookupComponent.loadDictionaryData`'s own copy of this check for the modal path).
+        const isUserFunctionsSearch = this.dictionaryList[this.dictionary] === DictionaryEnum.Favorites;
+        const searchTerm = this.dictionary === 'Favorites' ? this.resolveFavoritesSearchTerm(this.valueName) : this.valueName;
+        this.getDictionaryAsObservable(searchTerm).subscribe(
           (result: DictTerm[]) => {
             this.searching = false;
             if (result) {
-              /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
-              if (this.dictionary === 'Favorites') {
-                result = this.dictionaryService.updateFavoriteList(result, 'Code', 'Name');
-              }
-              /**End */
-              if (this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
-                result = result.map((item) => ({
-                  ...item,
-                  OriginalName: item.Name,
-                  Name: item.Name?.replace(/\s+(Entry|Inquiry)$/i, '')?.trim(),
-                }));
-              }
-              if (this.setValueAfterSearch) {
-                if (result.length === 1) {
-                  this.onSelect({ item: result[0] });
-                  throw new Error();
-                } else {
-                  this.openDictionarySearch(null, null, latestSearch);
+              /**
+               * AB#1774799. The "Favorites" search runs server-side against Cache's own, often
+               * pre-rename FunctionList caption — a search for a function's *new* label (e.g.
+               * 'Record Delete') can come back empty even though the function is favoritable,
+               * because the server only ever matched the old caption. Re-searches once with the
+               * known legacy term and merges, deduped by `Code`, before the rename below relabels
+               * everything for display. See `DictionaryService.getFavoritesSearchFallbackTerm`.
+               */
+              if (isUserFunctionsSearch) {
+                const fallbackTerm = this.dictionaryService.getFavoritesSearchFallbackTerm(latestSearch);
+                if (fallbackTerm) {
+                  this.getDictionaryAsObservable(fallbackTerm).subscribe(
+                    (fallbackResult: DictTerm[]) => {
+                      const merged = [...result];
+                      (fallbackResult ?? []).forEach((item) => {
+                        if (!merged.some((existing) => existing.Code === item.Code)) {
+                          merged.push(item);
+                        }
+                      });
+                      this.emitFavoritesResult(merged, latestSearch, observer);
+                    },
+                    () => {
+                      // The fallback re-search is a bonus, not the primary result — if it fails,
+                      // fall back to what the primary search already found instead of hanging.
+                      this.searching = false;
+                      this.emitFavoritesResult(result, latestSearch, observer);
+                    }
+                  );
+                  return;
                 }
-              } else {
-                observer.next(result);
               }
+              this.emitFavoritesResult(result, latestSearch, observer);
             } else {
               observer.next([]);
             }
@@ -438,6 +469,39 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
         );
       }
     });
+  }
+
+  /**
+   * The rest of the "Favorites" dictionary search's result handling — the `CareManagementDocFunctions`
+   * rename, the single-result auto-select, and the final emit — shared between the plain-result path
+   * and the AB#1774799 fallback-merged path above, so neither duplicates it.
+   */
+  private emitFavoritesResult(
+    result: DictTerm[],
+    latestSearch: string,
+    observer: { next: (value: DictTerm[]) => void }
+  ): void {
+    let finalResult = result;
+    if (this.dictionary === 'Favorites') {
+      finalResult = this.dictionaryService.updateFavoriteList(finalResult, 'Code', 'Name');
+    }
+    if (this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
+      finalResult = finalResult.map((item) => ({
+        ...item,
+        OriginalName: item.Name,
+        Name: item.Name?.replace(/\s+(Entry|Inquiry)$/i, '')?.trim(),
+      }));
+    }
+    if (this.setValueAfterSearch) {
+      if (finalResult.length === 1) {
+        this.onSelect({ item: finalResult[0] });
+        throw new Error();
+      } else {
+        this.openDictionarySearch(null, null, latestSearch);
+      }
+    } else {
+      observer.next(finalResult);
+    }
   }
 
   public abstract onSelect(event: { item: DictTerm }, control?: AbstractControl): void;
@@ -505,7 +569,10 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     let array = Dictionaries.parseDictionary(dictionaryResponse, undefined, this.preferDisplayValue);
 
     if (this.oidIgnoreList?.length > 0) {
-      array = array.filter((oid) => this.oidIgnoreList.indexOf(oid.OID) < 0);
+      // Compare numerically - some dictionaries (e.g. MsgBoardRecipients) return OID as a string,
+      // and strict indexOf would silently never match against a numeric oidIgnoreList.
+      const ignoreList = this.oidIgnoreList.map(Number);
+      array = array.filter((oid) => ignoreList.indexOf(Number(oid.OID)) < 0);
     }
 
     return array;
@@ -549,17 +616,13 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     if (this.IndexExactMatch) {
       addlParams.IndexExactMatch = this.IndexExactMatch;
     }
+    if (this.dictDisplayFields) {
+      addlParams.DisplayFields = this.dictDisplayFields;
+    }
+
     const maxToReturn = this.maxToReturn();
     if (maxToReturn != null) {
       addlParams.MaxToReturn = maxToReturn;
-    }
-
-    // Applied here rather than only in getDictionaryParameters so the lookup MODAL gets it as well —
-    // `openDictionarySearch` passes `addPayerAndContext(...)` through as the modal's addlParams, and the
-    // typeahead and the modal must agree on the column set or the two disagree on what a row means.
-    // `removeCode` already writes its own DisplayFields there, so it wins when both are set.
-    if (this.dictDisplayFields && !addlParams.DisplayFields) {
-      addlParams.DisplayFields = this.dictDisplayFields;
     }
 
     return addlParams;
@@ -601,44 +664,91 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
       ? 'Description'
       : 'Both';
     const addlParams = this.addPayerAndContext(this.getDictionaryParameters(term, searchBy));
-    const primary = this.dictionaryService
+    return this.dictionaryService
       .getDictionary(this.dictionaryList[this.dictionary], addlParams, false)
-      .pipe(map((dict) => this.parseDictionary(dict)));
+      .pipe(
+        map((dict) => this.parseDictionary(dict)),
+        map((results) => this.mergeExtraLocalTerms(results, term)),
+        map((results) => this.pinTerms(results, term))
+      );
+  }
 
-    // Favorites functions the Web app displays under a name other than the legacy Cache function name are
-    // unfindable by that display name — Cache prefix-matches the stored legacy name — so search the legacy
-    // name too and let updateFavoriteList rename the row back. Empty for every ordinary term, so the extra
-    // lookup only ever runs for the handful of renamed functions.
-    const aliases =
-      this.dictionary === 'Favorites' ? this.dictionaryService.getFavoriteSearchAliases(term) : [];
-    if (!aliases.length) {
-      return primary;
+  /** Moves {@link leadingTerms} to the top and {@link trailingTerms} to the bottom of the results. Each pinned
+   * term must match the typed term (same `includes` test as {@link mergeExtraLocalTerms}), and any server row
+   * with the same OID or Name is dropped so the term shows once. A no-op when neither list is supplied. */
+  protected pinTerms(results: DictTerm[], term: string): DictTerm[] {
+    const leading = this.leadingTerms ?? [];
+    const trailing = this.trailingTerms ?? [];
+    if (!leading.length && !trailing.length) {
+      return results;
     }
-    const aliasLookups = aliases.map((alias) =>
-      this.dictionaryService
-        .getDictionary(
-          this.dictionaryList[this.dictionary],
-          this.addPayerAndContext(this.getDictionaryParameters(alias.legacyName, searchBy)),
-          false
-        )
-        .pipe(
-          map((dict) => Dictionaries.parseDictionary(dict).filter((row) => row.Code === (alias.code as string)))
-        )
+    const needle = (term ?? '').trim().toLowerCase();
+    const nameOf = (t: DictTerm) => (t?.Name ?? '').trim().toLowerCase();
+    const matches = (t: DictTerm) => !!nameOf(t) && (!needle || nameOf(t).includes(needle));
+    const pinned = [...leading, ...trailing];
+    const pinnedOids = new Set(pinned.map((t) => Number(t?.OID)).filter(Boolean));
+    const pinnedNames = new Set(pinned.map(nameOf).filter(Boolean));
+    const middle = (results ?? []).filter(
+      (r) => !(Number(r?.OID) && pinnedOids.has(Number(r.OID))) && !pinnedNames.has(nameOf(r))
     );
-    return forkJoin<DictTerm[][]>([primary, ...aliasLookups]).pipe(
-      map((results) => {
-        const merged: DictTerm[] = results[0] ?? [];
-        const seen = new Set(merged.map((row) => row.OID));
-        for (const aliasRows of results.slice(1)) {
-          for (const row of aliasRows ?? []) {
-            if (!seen.has(row.OID)) {
-              seen.add(row.OID);
-              merged.push(row);
-            }
-          }
-        }
-        return merged;
-      })
+    const leadingNames = new Set(leading.map(nameOf));
+    return [
+      ...leading.filter(matches),
+      ...middle,
+      ...trailing.filter((t) => matches(t) && !leadingNames.has(nameOf(t))),
+    ];
+  }
+
+  /** Appends {@link extraLocalTerms} that the server results don't already contain — filtered by the typed
+   * term (same as the server filters) and de-duplicated by OID or Name so the server row always wins.
+   * A no-op when no extra terms are supplied. */
+  protected mergeExtraLocalTerms(results: DictTerm[], term: string): DictTerm[] {
+    const extras = this.extraLocalTerms ?? [];
+    if (!extras.length) {
+      return results;
+    }
+    const needle = (term ?? '').trim().toLowerCase();
+    const serverOids = new Set((results ?? []).map((r) => Number(r?.OID)).filter(Boolean));
+    const serverNames = new Set(
+      (results ?? []).map((r) => (r?.Name ?? '').trim().toLowerCase()).filter(Boolean)
     );
+    const additions = extras.filter((t) => {
+      const name = (t?.Name ?? '').trim().toLowerCase();
+      if (!name || (needle && !name.includes(needle))) {
+        return false;
+      }
+      if (Number(t?.OID) && serverOids.has(Number(t.OID))) {
+        return false;
+      }
+      return !serverNames.has(name);
+    });
+    return [...(results ?? []), ...additions];
+  }
+
+  /**
+   * Favorites search is a server-side starts-with match against Cache's stored captions. Rule & Indicator
+   * Processing (task 14.5) merges the legacy STP ("Indicator Processing") and STPW ("Worklist/Rule
+   * Processing") favorites into one page — `DictionaryService.updateFavoriteList()` already relabels
+   * either stored row to "Rule & Indicator Processing" once a search returns one — but "Rule & Indicator
+   * Processing" itself was never a stored caption, so typing it found nothing (user feedback; typing
+   * either legacy caption already worked). This substitutes the term sent to the server with the STP
+   * caption once the typed text has unambiguously committed to this item, so the existing STP row (and
+   * `updateFavoriteList()`'s relabel/recode of it) comes back exactly as a literal "Indicator Processing"
+   * search already does today.
+   *
+   * The length-6 ("rule &") guard is load-bearing, not cosmetic: `care-management-functions.ts` also has a
+   * "Rule Function Definition" Favorite, which shares the first five characters ("Rule ") with "Rule &
+   * Indicator Processing" — rewriting on a shorter, still-ambiguous prefix (e.g. a bare "r" or "rule")
+   * would silently hijack every other Favorite starting with "R", including that one. Once 6 characters
+   * are typed, `startsWith` below only continues to match if the 6th was "&", which is already enough to
+   * distinguish the two.
+   */
+  private resolveFavoritesSearchTerm(term: string): string {
+    const RULE_INDICATOR_PROCESSING_SEARCH = 'rule & indicator processing';
+    const RULE_INDICATOR_PROCESSING_ALIAS = 'Indicator Processing';
+    const normalized = (term ?? '').trim().toLowerCase();
+    const isRuleIndicatorProcessingSearch =
+      normalized.length >= 'rule &'.length && RULE_INDICATOR_PROCESSING_SEARCH.startsWith(normalized);
+    return isRuleIndicatorProcessingSearch ? RULE_INDICATOR_PROCESSING_ALIAS : term;
   }
 }

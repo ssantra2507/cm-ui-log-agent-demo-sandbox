@@ -167,6 +167,31 @@ export class DashboardService {
     private route: ActivatedRoute
   ) {
     this.loadParameters();
+    // Service is a root singleton, so clear the previous user's dashboard state on logout (same-tab re-login)
+    this.authenticationService?.logoutEvent?.subscribe(() => {
+      this.resetDashboardState();
+    });
+  }
+
+  /** resetDashboardState clears all user-specific dashboard data held in memory */
+  resetDashboardState(): void {
+    // Cancel any in-flight requests so they cannot repopulate state after reset
+    this.subSink.unsubscribe();
+    this.isLoaded = false;
+    this.isReadOnly = true;
+    this.isDashboardDirty = false;
+    this.footerItemIndex = 0;
+    this.lock = {};
+    this.totalDashboards = 0;
+    this.selectedDashboardOID = 0;
+    this.selectedDashboard = {};
+    this.selectedDashboardUserReferenceList = [];
+    this.userDashboards = [];
+    this.userDashboardList = [];
+    this.dashboards = [];
+    this.dashboardList = [];
+    this.changeDashboardOid.next(null);
+    this.showDashboardSidebar.next(false);
   }
 
   /** get IND-SINGLE FACILITY? site parameter to determine if single facility mode is enabled. This controls the 'Select all facilities' checkbox for widget definitions. */
@@ -240,6 +265,10 @@ export class DashboardService {
 
         // pre-select first dashboard for user
         this.loadDashboard(Number(list[0]?.key));
+      } else {
+        // No dashboards assigned to user, ensure no stale dashboards are displayed
+        this.userDashboards = [];
+        this.userDashboardList = [];
       }
       // User Dashboards Loaded
       this.isLoaded = true;
@@ -451,6 +480,17 @@ export class DashboardService {
    */
   public getDashboards(): Observable<Dashboard[]> {
     return this.apiDashboardService.dashboardsGet();
+  }
+
+  /**
+   * Rebuilds the server-side Dashboard lookup (legacy: `MidasObj.Server.DashboardBuildLU(SessionID)`,
+   * called unconditionally on every User Definition form load — UserDefinition.vb:3189 — right before
+   * the Dashboard Access grid's dependent-field lookup is used). AB#1773590: without this, a dashboard
+   * created/changed since app startup can fail to round-trip through the grid's dependent lookup.
+   * @return boolean observable (HTTP Get)
+   */
+  public buildDashboardLookup(): Observable<boolean> {
+    return this.apiDashboardService.dashboardBuildLU();
   }
 
   /** getDashboard calls into the dashboard api service and retrieves the Dashboards given the Dashboard ID.

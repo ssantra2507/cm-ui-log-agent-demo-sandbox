@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, EventEmitter, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import _toLower from 'lodash/toLower';
@@ -66,6 +66,13 @@ export interface PatientSecurityResult {
  * Patient Lookup component represents the page that comes up from the top level menu and allows the user to search for
  * a patient, non-patient, and their encounters.  This will allow bringing up module forms.
  */
+/** PatLUResultsEncounter has no patient-identifying field of its own — multi-select callers
+ *  display "Start Date - Patient Name", so emitMultiSelectDone() stamps the owning patient's
+ *  name onto each picked encounter here. */
+export interface EncounterMultiSelectRow extends PatLUResultsEncounter {
+  PatientName?: string;
+}
+
 @Component({
   standalone: false,
   selector: 'cm-core-patientlookup',
@@ -132,6 +139,17 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   selectedPatient: PatLUResultsPatient = null;
   /**  Selected Encounter: The encounter that has been selected by the user in the form.  */
   selectedEncounter: PatLUResultsEncounter = null;
+  /** When true, the results tables let the caller pick several patients/encounters and return
+   *  them via multiSelectDone instead of completing the single-select flow — used by report
+   *  criteria pickers (e.g. Focus Summary's Encounter/Patient Entry fields). Set via
+   *  BsModalService initialState, same as cmFunction above. Existing single-select callers are
+   *  unaffected since this defaults to false. */
+  multiSelect = false;
+  /** Emits the checked rows when the caller closes the dialog with OK in multi-select mode. */
+  multiSelectDone = new EventEmitter<PatLUResultsPatient[] | EncounterMultiSelectRow[]>();
+  /** Selected rows in multi-select mode (parallel to selectedPatient/selectedEncounter above). */
+  selectedPatientsMulti: PatLUResultsPatient[] = [];
+  selectedEncountersMulti: PatLUResultsEncounter[] = [];
   /** Has Set the Current Patient:Boolean for determining completion of the service call and assignments of models*/
   hasSetCurrentPatient = false;
   /** boolean to determine if the recent patient list is being displayed */
@@ -311,6 +329,26 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.subSink.sink = this.loaderService.isLoading.subscribe((val) => {
       this.opening = val;
     });
+    // Initialise params with all defaults so that the recent/current patient path
+    // (which calls setCurrentPatient → getRecentEncounterWithFacilityRestriction without ever
+    // going through the search handler that normally builds this.params at line 1250) never
+    // operates on an undefined object. The search handler overwrites these with the user's actual
+    // criteria; for the recent path they stay as defaults and the PatientOID / FunctionCode are
+    // patched on just before the API call.
+    this.params = {
+      LastName: '',
+      FirstName: '',
+      MaxToReturn: 100,
+      FunctionCode: this.cmFunction?.FunctionCode,
+      PatientOID: 0,
+      IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
+      ExistingDataOnly: false,
+      BirthDate: '',
+      IDTypeOID: 0,
+      FacilityOID: 0,
+      IDNumber: '',
+      IsReportFunction: false,
+    };
     const muser = this.authservice.getUser();
     this.blockEncDisForPat = muser?.PrivacyProfile?.BlockEncDispPatLevelFunc;
     this.currentPatient = this.patientservice.getLastPatient();
@@ -344,6 +382,25 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.setDefaultIdType(muser);
     this.setDefaultFacility(muser);
     this.getRecentPatients(); // load recent patient list.
+
+    // Pre-fill name search fields when provided by the caller.
+    if (this.cmFunction?.LookupOptions?.InitialLastName) {
+      this.lastname = this.cmFunction.LookupOptions.InitialLastName;
+    }
+    if (this.cmFunction?.LookupOptions?.InitialFirstName) {
+      this.firstname = this.cmFunction.LookupOptions.InitialFirstName;
+    }
+
+    // Auto-load a specific patient's data and encounters on open (e.g. Merge Encounter
+    // keeper lookup pre-loading the already-selected patient) without hiding the search form.
+    const autoLoadOID = this.cmFunction?.LookupOptions?.AutoLoadPatientOID;
+    if (autoLoadOID > 0 && !this.enteringPatientOID) {
+      const autoParams: PatLUParams = {
+        ...this.params,
+        PatientOID: autoLoadOID,
+      };
+      this.getRecentEncounterWithFacilityRestriction(autoParams, null);
+    }
     this.showAddToPatientTypeButtons = false;
     this.showButtonNewPatient = true;
     this.showButtonNewEncounter = true;
@@ -532,6 +589,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
   /** okButtonFunction - route the correct OK button function depending on the functioncode */
   public okButtonFunction(): void {
+    if (this.multiSelect) {
+      this.emitMultiSelectDone();
+      return;
+    }
     if (!this.opening) {
       this.opening = true;
       if (!['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim())) {
@@ -562,12 +623,51 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
   //this function when the functioncode is CMDL and invokes patient lookup and encounter lookup
   openPatientLookupDocumentUtility() {
+    // Current patient/encounter and Recent-row shortcuts all funnel through here. In multi-select
+    // mode, add the pick to the running list instead of closing — the caller finishes via OK
+    // (emitMultiSelectDone), same as checking rows in the search results table.
+    if (this.multiSelect) {
+      if (this.formLevel === 'Encounter') {
+        if (this.selectedEncounter && !this.selectedEncountersMulti.some((e) => e.OID === this.selectedEncounter.OID)) {
+          this.selectedEncountersMulti = [...this.selectedEncountersMulti, this.selectedEncounter];
+        }
+      } else if (this.selectedPatient && !this.selectedPatientsMulti.some((p) => p.OID === this.selectedPatient.OID)) {
+        this.selectedPatientsMulti = [...this.selectedPatientsMulti, this.selectedPatient];
+      }
+      this.opening = false;
+      return;
+    }
     this.close();
     this.opening = false;
     this.patientservice.patientLookupDetails.next({
       ...this.selectedPatient,
+      // AB#1762452: on the main Search path `selectedPatient` is taken from the
+      // `getPatientInfoByParamsWithoutEnc` response, so it carries no `Encounters` — the encounters are
+      // merged into a separate result graph and only ever reach `currentEncounters`, which is what this
+      // modal's own encounters grid renders. Spreading `selectedPatient` alone therefore handed consumers
+      // (Move Encounter, Merge Encounter) an empty encounter list even though the user could see
+      // encounter rows in the modal. Prefer the patient's own encounters when the patient-row-click path
+      // populated them, otherwise fall back to the rows the user was just looking at.
+      Encounters: this.selectedPatient?.Encounters?.length
+        ? this.selectedPatient.Encounters
+        : this.currentEncounters ?? [],
       SelectedEncounter: this.selectedEncounter,
     });
+  }
+
+  /** Emits the checked rows for a multi-select caller (e.g. a report criteria picker) instead of
+   *  the single-result patientLookupDetails stream existing callers use. */
+  private emitMultiSelectDone(): void {
+    this.close();
+    this.opening = false;
+    if (this.formLevel === 'Encounter') {
+      // Stamp the owning patient's name onto each picked encounter — encounters have no name of
+      // their own, and the caller displays "Start Date - Patient Name" per row.
+      const patientName = this.selectedPatient?.Name ?? '';
+      this.multiSelectDone.emit(this.selectedEncountersMulti.map((e) => ({ ...e, PatientName: patientName })));
+    } else {
+      this.multiSelectDone.emit(this.selectedPatientsMulti);
+    }
   }
 
   /**
@@ -576,6 +676,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * @returns true if button is disabled
    */
   public okButtonDisabled(): boolean {
+    if (this.multiSelect) {
+      return this.formLevel === 'Encounter' ? !this.selectedEncountersMulti?.length : !this.selectedPatientsMulti?.length;
+    }
     return this.formLevel === 'Encounter'
       ? !this.selectedEncounter
       : !this.selectedPatient || !this.hasSecurityForPatient;
@@ -587,7 +690,26 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * @returns a string of the encounter select mode or empty string if no select mode is enabled
    */
   public getEncounterSelectionMode(): string {
+    if (this.multiSelect) return 'multiple';
     return this.isEncounterSelectionEnabled ? 'single' : '';
+  }
+
+  /** Routes the patients table's selection to whichever selection model is active. */
+  public onPatientSelectionChange(value: PatLUResultsPatient | PatLUResultsPatient[]): void {
+    if (this.multiSelect) {
+      this.selectedPatientsMulti = (value as PatLUResultsPatient[]) ?? [];
+    } else {
+      this.selectedPatient = value as PatLUResultsPatient;
+    }
+  }
+
+  /** Routes the encounters table's selection to whichever selection model is active. */
+  public onEncounterSelectionChange(value: PatLUResultsEncounter | PatLUResultsEncounter[]): void {
+    if (this.multiSelect) {
+      this.selectedEncountersMulti = (value as PatLUResultsEncounter[]) ?? [];
+    } else {
+      this.selectedEncounter = value as PatLUResultsEncounter;
+    }
   }
 
   /**
@@ -894,7 +1016,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   selectCurrentPatient(selEncounter: boolean = false): void {
     this.closeAllToasts();
 
-    if (this.currentPatient) {
+    // Prefer enteringPatientOID (explicitly scoped caller) over the app's last patient.
+    const patientOIDToLoad = this.enteringPatientOID > 0
+      ? this.enteringPatientOID
+      : this.currentPatient?.Info?.PatientOID;
+
+    if (patientOIDToLoad) {
       // Reset selected items
       this.resetSelectedPatient();
 
@@ -904,7 +1031,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         // eslint-disable-next-line @typescript-eslint/naming-convention
         MaxToReturn: 50,
         // eslint-disable-next-line @typescript-eslint/naming-convention
-        PatientOID: this.currentPatient.Info.PatientOID,
+        PatientOID: patientOIDToLoad,
+        // eslint-disable-next-line @typescript-eslint/naming-convention
+        IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
       };
       const viewFunction = this.inquiryFunctionCode;
       let inquiryParams = Object.assign({}, tPayload);
@@ -1293,7 +1422,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           // eslint-disable-next-line @typescript-eslint/naming-convention
           IsReportFunction: false,
           // eslint-disable-next-line @typescript-eslint/naming-convention
-          IncorrectEncounterOID: 0,
+          IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
           // eslint-disable-next-line @typescript-eslint/naming-convention
           FunctionCode: this.entryFunctionCode,
           PatientOID: 0,
@@ -1437,9 +1566,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         if (curentPatient) {
           const patientDetails = this.cleanPatientResults(response[0]);
 
-          if (!patientDetails?.Patients || !this.results?.Patients) {
+          if (!patientDetails?.Patients) {
             this.searchStatusMessage = 'No results found.';
             return;
+          }
+
+          // No prior search in this modal instance — bootstrap results from the fresh API
+          // response so the encounter mapping below can proceed. This is the common path for
+          // the "Encounter to keep" lookup where the user selects from recents without searching.
+          if (!this.results?.Patients) {
+            this.results = patientDetails;
           }
 
           const patientMap = new Map();
@@ -1869,6 +2005,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     return this.recentresults?.RecentPatients?.length > 0;
   }
 
+  /** True when the caller pre-selected a patient — search fields and recents are locked. */
+  get isSearchLocked(): boolean {
+    return (this.cmFunction?.LookupOptions?.AutoLoadPatientOID ?? 0) > 0;
+  }
+
   spellCheckSet() {
     let functionCode;
     this.helpService.routeNo.subscribe((res) => {
@@ -1897,6 +2038,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * setCurrentPatient method, or has no Current Encounter
    */
   get isNoEncountersMessageShown(): boolean {
+    // AB#1771065: Hide the "No Encounters" message when encounters are blocked by privacy profile
+    if (this.shouldBlockEncountersForPatientLevel()) {
+      return true;
+    }
+
     // special handling for when lookup is launched from worklist entry
     if (_toLower(location.hash).indexOf('worklist') > 0 && this.enteringPatientOID && this.currentPatient) {
       return this.hasCurrentEncounters;
@@ -2017,6 +2163,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.selectedEncounter = null;
     if (encounters.length === 0) {
       encounters = this.selectedPatient.Encounters;
+    }
+
+    // AB#1771065: Block encounters for patient-level functions when privacy profile requires it
+    // Matches legacy PatientLookup.vb behavior where encounters are hidden when:
+    // MidasObj.CurrentFunction.Level = FunctionLevel.Patient AND BlockEncDispPatLevelFunc = true
+    if (this.shouldBlockEncountersForPatientLevel()) {
+      this.resetCurrentEncounters();
+      return;
     }
 
     if (encounters) {
@@ -2229,6 +2383,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       MaxToReturn: 50,
       // eslint-disable-next-line @typescript-eslint/naming-convention
       PatientOID: this.selectedRecent?.PatOID,
+      // Carry IncorrectEncounterOID so the server excludes the already-selected duplicate
+      // encounter from the keeper lookup results when selecting via recents.
+      // eslint-disable-next-line @typescript-eslint/naming-convention
+      IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
     };
 
     this.getRecentEncounterWithFacilityRestriction(tPayload);
@@ -3335,5 +3493,32 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     return this.disabledSelections.some(
       (s) => s.patientOID === patientOID && (encounterOID === undefined || (s.encounterOID ?? 0) === (encounterOID ?? 0))
     );
+  }
+
+  /**
+   * Determines if encounters should be blocked based on privacy profile.
+   * Encounters are blocked ONLY when:
+   * 1. User's privacy profile has BlockEncDispPatLevelFunc set to true, AND
+   * 2. The current function is Patient-level (not Encounter-level)
+   *
+   * This matches legacy behavior in PatientLookup.vb line 2048, which checks:
+   * MidasObj.CurrentFunction.Level = ServerClasses.FunctionLevel.Patient
+   *
+   * @returns true if encounters should be hidden
+   */
+  shouldBlockEncountersForPatientLevel(): boolean {
+    if (!this.blockEncDisForPat) {
+      return false;
+    }
+
+    // Check the function's actual Level from the database (matches legacy MidasObj.CurrentFunction.Level)
+    // The functionDefn.Level is loaded from the API and represents the function's true level
+    if (this.functionDefn?.Level === FunctionLevel.Patient) {
+      return true;
+    }
+
+    // Fallback to UI formLevel check if functionDefn is not yet loaded or doesn't have Level set
+    // This handles edge cases during initialization
+    return this.isPatientLevel();
   }
 }

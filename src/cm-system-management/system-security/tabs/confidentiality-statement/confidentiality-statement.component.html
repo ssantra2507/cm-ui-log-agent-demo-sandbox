@@ -1,0 +1,63 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  class="container-fluid confidentiality-statement-info"
+  [attr.data-testid]="testIds.form"
+>
+  <!-- Lock contention for THIS tab only (D-7, CF-024). -->
+  @if (lockMessage) {
+  <div class="row">
+    <div class="col-md-12">
+      <sympl-message-bar
+        lang="en"
+        icon-style="standard"
+        message-bar-type="warning"
+        overlay="false"
+        persistent="true"
+        [message]="lockMessage"
+        [attr.data-testid]="testIds.readOnlyBar"
+      ></sympl-message-bar>
+    </div>
+  </div>
+  }
+
+  <div class="row">
+    <div class="col-md-12 basic-info-helper">
+      This statement will be displayed on all printed documents and reports throughout the system.
+    </div>
+  </div>
+
+  <!--
+    Single label + textarea, matching the UX prototype's ConfidentialityTab.tsx. No mode radios and no
+    Facilities grid: Individual-Facility mode is out of scope (D-9), so there is nothing for the user
+    to choose between. The label carries no required marker — the statement is not mandatory in
+    Default mode.
+
+    The 500-character limit is stated by cm-comment's own `x/500 characters` counter rather than by a
+    static hint. `[maxCharacters]` is what narrows the control's ceiling (32,500 by default) to the 500
+    this field actually stores, and it feeds the counter, the textarea's `maxlength` and the overflow
+    message alike — so all three report the real limit. The `maxlength` it puts on the textarea is also
+    what restores legacy's behaviour of simply refusing the 501st keystroke (`MaxLength = 500` on
+    `wpConfidentStatement`); the parent's maxLength validator stays as the net for over-long text
+    arriving from the server.
+  -->
+  <div class="row statement-row">
+    <div class="col-md-12">
+      <label [attr.for]="controlName" class="pb-1">Confidentiality Statement</label>
+      <cm-comment
+        [formControlName]="controlName"
+        [showCounter]="true"
+        [maxCharacters]="maxlength"
+        [placeHolder]="'Enter your confidentiality statement...'"
+        [commentRows]="8"
+        [secure]="secureComments"
+        [override]="secureOverride"
+        [viewonly]="isInquiry"
+        [inquire]="isInquiry"
+        [id]="'confidentialityStatement'"
+        commentsCSS="text-break"
+        [attr.data-testid]="testIds.statement"
+      ></cm-comment>
+    </div>
+  </div>
+</form>

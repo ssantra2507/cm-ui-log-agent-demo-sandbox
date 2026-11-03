@@ -1,0 +1,57 @@
+<!--
+  Modify Job Queue: the ^MIDISTP queue per option, drafts overlaid on edited options. The worklist-type Run
+  radios are display-only, Tonight checked (T0.4: every MODIFY flag is LATER); INDICATORS options have no
+  Run row, as in legacy.
+-->
+<div class="rip-tab" data-testid="rip-queue-tab">
+  <div class="rip-tab__body">
+    <cm-rip-option-rail
+      class="rip-tab__rail"
+      ariaLabel="Type of modification"
+      testId="rip-queue-rail"
+      [groups]="railGroups()"
+      [selected]="selectedOption()"
+      (selectedChange)="selectOption($any($event))"
+    ></cm-rip-option-rail>
+
+    <div class="rip-tab__content">
+      <div class="rip-tab__title" data-testid="rip-queue-title">{{ optionLabels[selectedOption()] }}</div>
+
+      @if (isIndicatorOption() && defaultScheduleHint()) {
+        <cm-rip-note [message]="defaultScheduleHint()" testId="rip-queue-default-schedule-note"></cm-rip-note>
+      }
+
+      @if (isWorklistOption()) {
+        <div class="rip-run d-flex align-items-center" data-testid="rip-queue-run">
+          <span class="rip-run__label">Run:</span>
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="radio" id="rip-queue-run-now" name="rip-queue-run" [checked]="false" disabled />
+            <label class="form-check-label lh-lg pt-0 ps-2" for="rip-queue-run-now">Now</label>
+          </div>
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="radio" id="rip-queue-run-tonight" name="rip-queue-run" [checked]="true" disabled />
+            <label class="form-check-label lh-lg pt-0 ps-2" for="rip-queue-run-tonight">Tonight</label>
+          </div>
+        </div>
+      }
+
+      @if (loading() && !loaded()) {
+        <div class="text-subtle py-3" data-testid="rip-queue-loading">Loading the job queue…</div>
+      } @else {
+        @for (spec of grids(); track spec.caption + spec.termLabel; let gi = $index) {
+          <cm-rip-term-grid
+            class="rip-tab__grid"
+            [spec]="spec"
+            [rows]="currentArrays()[gi]"
+            [readOnly]="isReadOnly()"
+            [dictionaryBinding]="dictionaryFor(gi)"
+            [testId]="'rip-queue-grid-' + gi"
+            (add)="onAdd(gi)"
+            (remove)="onRemove(gi, $event)"
+            (details)="onDetails(spec, $event)"
+          ></cm-rip-term-grid>
+        }
+      }
+    </div>
+  </div>
+</div>

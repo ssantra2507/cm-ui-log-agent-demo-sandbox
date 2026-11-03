@@ -4,7 +4,7 @@
       <!-- Module-specific actions render before the standard set -->
       <ng-content select="[actionsStart]"></ng-content>
 
-      @if (isEditMode()) { @if (hasSaveMenu()) {
+      @if (isEditMode()) { @if (showSaveClose()) { @if (hasSaveMenu()) {
       <sympl-split-button
         [text]="labels().saveClose"
         class="text-nowrap float-end"
@@ -23,11 +23,8 @@
         [attr.data-testid]="testIds()?.saveClose"
         (click)="saveForm(true)"
       ></sympl-primary-button>
-      }
-      <!-- Optional actions rendered BETWEEN Save and Save & close (e.g. the Report Definition editor's
-           "Save as"). Every button here is `float-end`, so DOM order is right-to-left: projected content placed
-           after Save & close and before Save lands visually between them. Give projected buttons `float-end`. -->
-      <ng-content select="[actionsBeforeSaveClose]"></ng-content>
+      } }
+      @if (showSave()) {
       <sympl-secondary-button
         type="button"
         [text]="labels().save"
@@ -36,6 +33,7 @@
         [attr.data-testid]="testIds()?.save"
         (click)="saveForm(false)"
       ></sympl-secondary-button>
+      }
       @if (showCancel()) {
       <sympl-tertiary-button
         type="button"

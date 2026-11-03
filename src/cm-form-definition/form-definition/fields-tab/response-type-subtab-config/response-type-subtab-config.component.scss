@@ -101,7 +101,10 @@ div#cm_dataEntryPrompt,
 #cm_criteriaInstructions {
   textarea.form-control {
     resize: none;
-    cursor: pointer !important;
+    cursor: text !important;
+    &.scrollbar-hover {
+      cursor: default !important;
+    }
   }
   span.text-invalid,
   .counter-qualifying {
@@ -110,7 +113,6 @@ div#cm_dataEntryPrompt,
   .new-comment {
     padding-right: 0rem !important;
   }
-  cursor: pointer !important;
   ::-webkit-scrollbar {
     width: 0.625rem;
     background-color: var(--alloy-alias-color-background-light);

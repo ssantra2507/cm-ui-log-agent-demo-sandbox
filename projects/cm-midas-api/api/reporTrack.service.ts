@@ -17,6 +17,8 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
+import { FileStructure } from '../model/fileStructure';
+import { FileStructureDataSourceList } from '../model/fileStructureDataSourceList';
 import { CrystalReportFileImportResult } from '../model/crystalReportFileImportResult';
 import { CrystalReportFileRenameRequest } from '../model/crystalReportFileRenameRequest';
 import { CrystalReportFileRenameResult } from '../model/crystalReportFileRenameResult';
@@ -1818,4 +1820,209 @@ export class ReporTrackService {
         );
     }
 
+
+    /**
+     * Compiles a ReporTrack tabular/worksheet report. Returns a jobId for SignalR progress tracking.
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public apiReporTrackCompileReportPost(body?: GetTabularReportRequest, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public apiReporTrackCompileReportPost(body?: GetTabularReportRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public apiReporTrackCompileReportPost(body?: GetTabularReportRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public apiReporTrackCompileReportPost(body?: GetTabularReportRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/ReporTrack/compilereport`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Gets the result file paths for a compiled tabular report job.
+     * @param userId
+     * @param jobId
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public apiReporTrackGetCompileReportResultGet(userId: string, jobId: string, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public apiReporTrackGetCompileReportResultGet(userId: string, jobId: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public apiReporTrackGetCompileReportResultGet(userId: string, jobId: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public apiReporTrackGetCompileReportResultGet(userId: string, jobId: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (userId === null || userId === undefined) {
+            throw new Error('Required parameter userId was null or undefined when calling apiReporTrackGetCompileReportResultGet.');
+        }
+
+        if (jobId === null || jobId === undefined) {
+            throw new Error('Required parameter jobId was null or undefined when calling apiReporTrackGetCompileReportResultGet.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<any>('get',`${this.basePath}/api/ReporTrack/compilereportresult/${encodeURIComponent(String(userId))}/${encodeURIComponent(String(jobId))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     * @param oid
+     * @param className
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getFileStructure(oid: number, className?: string, observe?: 'body', reportProgress?: boolean): Observable<FileStructure>;
+    public getFileStructure(oid: number, className?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FileStructure>>;
+    public getFileStructure(oid: number, className?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FileStructure>>;
+    public getFileStructure(oid: number, className?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (oid === null || oid === undefined) {
+            throw new Error('Required parameter oid was null or undefined when calling getFileStructure.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (className !== undefined && className !== null) {
+            queryParameters = queryParameters.set('className', <any>className);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<FileStructure>('get',`${this.basePath}/api/ReporTrack/filestructure/${encodeURIComponent(String(oid))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     * @param includeModules
+     * @param includeDictionaries
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getFileStructureDataSources(includeModules?: boolean, includeDictionaries?: boolean, observe?: 'body', reportProgress?: boolean): Observable<FileStructureDataSourceList>;
+    public getFileStructureDataSources(includeModules?: boolean, includeDictionaries?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FileStructureDataSourceList>>;
+    public getFileStructureDataSources(includeModules?: boolean, includeDictionaries?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FileStructureDataSourceList>>;
+    public getFileStructureDataSources(includeModules?: boolean, includeDictionaries?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (includeModules !== undefined && includeModules !== null) {
+            queryParameters = queryParameters.set('includeModules', <any>includeModules);
+        }
+        if (includeDictionaries !== undefined && includeDictionaries !== null) {
+            queryParameters = queryParameters.set('includeDictionaries', <any>includeDictionaries);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<FileStructureDataSourceList>('get',`${this.basePath}/api/ReporTrack/filestructure/datasources`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
 }

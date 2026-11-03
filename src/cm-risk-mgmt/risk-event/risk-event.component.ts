@@ -1612,7 +1612,7 @@ export class RiskEventComponent
     this.updateMyFooter({
       componentKey: this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID,
     });
-    this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.riskEventForm, this.riskEvent, this.accessLog, event.closeDirtyForm);
       }
@@ -2533,7 +2533,7 @@ export class RiskEventComponent
   private updateMandatoryFlags(): void {
     if (this.extScreenData && this.child) {
       // Get current user field data from child component
-      const currentUserFieldData = this.child.userFieldsData();
+      const currentUserFieldData = this.child?.userFieldsData();
       this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
         currentUserFieldData,
         this.riskEventForm

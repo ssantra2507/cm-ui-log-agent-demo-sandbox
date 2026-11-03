@@ -553,6 +553,40 @@ describe('OpenComponent', () => {
     });
   });
 
+  // AB#1780054 — a lazy module's own BsModalService is not reached by AuthenticationService.logout().
+  describe('closeModalsOnLogout', () => {
+    // `hide()` with no id, never `closeAllModals()`'s `hide(1..count)`: modal ids come from a
+    // session-wide counter, so guessed ids miss the open modal (reproduced live on 2026-10-15).
+    it('hides every modal (no id) once the user is logged out, not via closeAllModals', () => {
+      modalService.getModalsCount.and.returnValue(2);
+      const closeAll = spyOn(component, 'closeAllModals');
+      component['closeModalsOnLogout'](false);
+      expect(modalService.hide).toHaveBeenCalledOnceWith();
+      expect(closeAll).not.toHaveBeenCalled();
+    });
+
+    it('leaves modals alone while the user is still logged in (ordinary navigation)', () => {
+      modalService.getModalsCount.and.returnValue(2);
+      const closeAll = spyOn(component, 'closeAllModals');
+      component['closeModalsOnLogout'](true);
+      expect(closeAll).not.toHaveBeenCalled();
+      expect(modalService.hide).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when logged out with no modal open', () => {
+      modalService.getModalsCount.and.returnValue(0);
+      const closeAll = spyOn(component, 'closeAllModals');
+      component['closeModalsOnLogout'](false);
+      expect(closeAll).not.toHaveBeenCalled();
+      expect(modalService.hide).not.toHaveBeenCalled();
+    });
+
+    it('does not throw without a modal service', () => {
+      component['modalService'] = null;
+      expect(() => component['closeModalsOnLogout'](false)).not.toThrow();
+    });
+  });
+
   describe('initializePageTracking', () => {
     it('should be callable (noop)', () => {
       expect(() => component['initializePageTracking']()).not.toThrow();

@@ -1,6 +1,10 @@
 <div class="bottom-bar">
   @for (openitem of this.getItemList(); track openItemsTracking(i, openitem); let i = $index) {
-  <div class="page-pill" [ngClass]="openitem.selected ? 'selected' : ''" (click)="pillClick(openitem.id)">
+  <div
+    class="page-pill"
+    [ngClass]="{ selected: openitem.selected, 'page-pill-wrap-label': pillNeedsWrapLabel(openitem.componentKey) }"
+    (click)="pillClick(openitem.id)"
+  >
     <ng-container>
       <div
         [class]="openitem.selected ? 'page-pill-quit-selected' : 'page-pill-quit'"
