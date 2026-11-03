@@ -6,7 +6,7 @@ import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { SubSink } from 'subsink';
 import { switchMap, tap, catchError, map } from 'rxjs/operators';
-import { of, EMPTY, Observable } from 'rxjs';
+import { of, EMPTY, Observable, timer } from 'rxjs';
 import { saveAs } from 'file-saver';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -114,6 +114,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
 
   userOID = 0;
   sessionID = 0;
+  lookupID = '';
   userName = '';
 
   // For embedded mode: session storage key (since embedded doesn't use pill system)
@@ -141,6 +142,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     const user = this.authService.getUser();
     this.userOID = user?.OID || 0;
     this.sessionID = this.authService.getSessionId() || 0;
+    this.lookupID = this.sessionID ? `${this.sessionID}` : '';
     this.userName = user?.Name || '';
 
     this.initializeForm();
@@ -448,22 +450,36 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     this.progress.set(40);
   }
 
+  /**
+   * Legacy starts the compile then polls (`Report_ReportDataTsfr.vb:262-280`, `ReportDataTransferThread`): every
+   * 1.5s, call ReportCheckStatus; `""` means still compiling, any non-empty value ends the poll, and the file is
+   * only transferred when that value is exactly `"DONE"`. The WebAPI's `ReportCheckStatus` action returns that
+   * same raw string (`IndicatorProfileController.cs:258-262`) — not an object — so a one-shot `.MessageError`
+   * check here was always a no-op, and calling FileGetFromDiskAsBlob immediately after a single check raced the
+   * still-running server-side compile job, downloading whatever rows had been written so far (AB#1778032-area:
+   * Report Toolpack compile returning only a handful of rows).
+   */
   private checkReportStatus(tsfResult: { ReportID?: number; Filename?: string, FilenameNoPath?: string }): Observable<{ ReportID?: number; Filename?: string, FilenameNoPath?: string }> {
     if (!tsfResult.ReportID) {
       return of(tsfResult);
     }
 
-    return this.service.reportCheckStatus(tsfResult.ReportID).pipe(
-      tap((statusResult) => {
-        if (statusResult?.MessageError) {
-          console.error('ReportCheckStatus error:', statusResult.MessageError);
+    return this.pollReportStatus(tsfResult.ReportID).pipe(map(() => tsfResult));
+  }
+
+  /** 1.5s poll cadence matches legacy's `Thread.Sleep(1500)` in `ReportDataTransferThread`. */
+  private pollReportStatus(reportID: number): Observable<string> {
+    return this.service.reportCheckStatus(reportID).pipe(
+      switchMap((result) => {
+        const status = typeof result === 'string' ? result : '';
+        if (status === '') {
+          return timer(1500).pipe(switchMap(() => this.pollReportStatus(reportID)));
         }
-      }),
-      catchError((error) => {
-        console.warn('ReportCheckStatus failed, continuing anyway:', error);
-        return of(null);
-      }),
-      map(() => tsfResult)
+        if (status !== 'DONE') {
+          throw new Error('Error in compiling report.');
+        }
+        return of(status);
+      })
     );
   }
 
@@ -601,43 +617,6 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
         ]
       }
     };
-  }
-
-  private downloadMacroFile(): void {
-    const macroFilename = 'DVTOOLS2.xls';
-    const macroFolder = 'DataVision';
-
-    this.service.fileInfoGet(macroFilename, macroFolder).pipe(
-      tap(() => this.progress.set(95)),
-      switchMap(() => this.service.fileGet(macroFilename, macroFolder)),
-      tap((result) => {
-        if (result.MessageError) {
-          throw new Error(result.MessageError);
-        }
-
-        const base64Data = result.FileStream || result.FileData;
-        if (!base64Data) {
-          throw new Error('No file data');
-        }
-
-        const binaryString = atob(base64Data);
-        const bytes = new Uint8Array(binaryString.length);
-        for (let i = 0; i < binaryString.length; i++) {
-          bytes[i] = binaryString.charCodeAt(i);
-        }
-
-        saveAs(new Blob([bytes], { type: 'application/vnd.ms-excel' }), macroFilename);
-        this.progress.set(100);
-        this.isCompiling.set(false);
-        this.toastService.genericToast('Success', 'Macro file downloaded successfully', 'success');
-      }),
-      catchError((error) => {
-        console.error('Error downloading macro file:', error);
-        this.isCompiling.set(false);
-        this.toastService.genericToast('Warning', 'Macro file could not be downloaded', 'warning');
-        return EMPTY;
-      })
-    ).subscribe();
   }
 
   /** Opens Help documentation for the Report Tool Pack page. */

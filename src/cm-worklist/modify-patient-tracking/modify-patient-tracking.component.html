@@ -171,15 +171,23 @@
                            imported. Label carried forward from legacy's `&Remove Patient` (D-4); NOT
                            relabelled "Delete" — remove unstages the patient from a rule, it does not
                            delete the patient record. No confirmation modal: legacy has none. -->
+                      <!-- Bare button with an inline icon, following Comments Template Definition's
+                           action column (`comments-template-definition.component.html:164-173`),
+                           not `sympl-tertiary-button`: that control's `--sm` variant carries a 34px
+                           min-height, which set the row height to 53px against the sibling grids' 33px. -->
                       <td class="mpt-actions-col">
-                        <sympl-tertiary-button
-                          type="button"
-                          icon="si-x"
-                          text="Remove"
-                          [disabled]="!canRemoveRow()"
-                          (click)="removeRow(row)"
-                          [attr.data-testid]="testIds.removeBtn"
-                        ></sympl-tertiary-button>
+                        <div class="mpt-actions">
+                          <button
+                            type="button"
+                            class="mpt-action mpt-action-remove"
+                            [disabled]="!canRemoveRow()"
+                            (click)="removeRow(row)"
+                            [attr.data-testid]="testIds.removeBtn"
+                          >
+                            <sympl-icon name="si-x" size="sm"></sympl-icon>
+                            Remove
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   </ng-template>

@@ -48,6 +48,7 @@
           <cm-tab-user-fields
             [formRawData]="extScreenData"
             [formHeight]="600"
+            [unlockRdeDbFields]="true"
             (keydown)="this.rdeService.toggleTimeoutCheck()"
             (mousedown)="this.rdeService.toggleTimeoutCheck()"
           ></cm-tab-user-fields>

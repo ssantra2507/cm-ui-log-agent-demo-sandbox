@@ -80,6 +80,22 @@ export const DUPLICATE_SAVE_OMITTED_FIELDS = [
   'LockItems',
 ] as const satisfies readonly (keyof FocusCriteriaDefn)[];
 
+/**
+ * The characters that make a focus name un-exportable: the path-reserved set, which cannot appear in
+ * the `<name>.xml` download name the export writes.
+ *
+ * `noInvalidFormNameCharacters` now refuses these on create / edit / duplicate, so a name typed today
+ * can never reach here — this guards the names stored **before** that rule, which are not migrated.
+ * Export is the one action that turns a stored name into a file name, so it is the one action that has
+ * to refuse them.
+ *
+ * The `^ ~` Caché delimiters the name validator also rejects are deliberately absent: they are legal
+ * in a file name, so export has no reason to stop on them. Everything that *is* path-reserved belongs
+ * here, `"` included — the message builds its character list from this array, so a character blocked
+ * here is always one the toast names.
+ */
+export const EXPORT_BLOCKED_NAME_CHARACTERS: ReadonlyArray<string> = ['\\', '/', ':', '*', '?', '<', '>', '|', '"'];
+
 /** What survives a pill switch-away (spec-02 §6.1). */
 export interface FocusStudyDefnListEntity extends PillEntity {
   /** The page of rows that was on screen — restored as-is, so a switch-back refetches nothing. */
@@ -1111,9 +1127,22 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
    *
    * The `isExportable` check repeats the row menu's `disabled` on purpose — the menu item is the only
    * visible path today, but the handler is what actually spends the request.
+   *
+   * The name-character refusal is raised **here** rather than through the menu item's `disabled`, and
+   * that is the whole point: a greyed-out Export says nothing about why, whereas a legacy name is
+   * fixable and the user needs to be told how. So the item stays clickable and the click is answered
+   * with the reason. Checked against the **stored** name, which is what becomes the file name.
    */
   private exportDefinition(row: FocusDefnRow): void {
     if (!row?.OID || row.OID <= 0 || !row?.Name || !this.isExportable(row)) {
+      return;
+    }
+    if (EXPORT_BLOCKED_NAME_CHARACTERS.some((char) => row.Name.includes(char))) {
+      this.toastService.genericToast(
+        `Cannot export focus because the focus name contains unsupported characters: ${EXPORT_BLOCKED_NAME_CHARACTERS.join(' ')}.`,
+        'Rename the focus and try again.',
+        'error'
+      );
       return;
     }
     this.loading.set(true);

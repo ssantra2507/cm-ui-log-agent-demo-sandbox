@@ -175,7 +175,11 @@
     background-color: var(--alloy-comp-color-table-background-subtle);
     border-bottom: 0.063rem solid var(--alloy-comp-color-table-border-default);
     font-weight: 600;
-    font-size: 0.875rem;
+    /* Size token only, never the type mixin — see the matching note in
+       `fse-structure-table.component.scss`. `line-height` is pinned so the header row height stays
+       put: PrimeNG leaves it `normal`, which would otherwise track the font size. */
+    font-size: var(--alloy-alias-type-supportlabelsm-size, 0.75rem);
+    line-height: 1.1875rem;
     padding: 0.5rem 0.75rem;
     white-space: nowrap;
   }
@@ -196,6 +200,54 @@
   .mpt-actions-col {
     width: 9rem;
     text-align: center;
+  }
+
+  /* Inline row action, following Comments Template Definition
+     (`comments-template-definition.component.scss:275-318`) rather than `sympl-tertiary-button`:
+     that control's `--sm` variant carries `min-height: 34px`, which made every row 53px tall against
+     the sibling grids' 33px. A bare button with `padding: 0` and no chrome takes its height from the
+     icon and label alone, so the row is sized by the cell padding as the other columns are.
+     `justify-content: center` rather than CTD's default start, to keep the column's centering. */
+  .mpt-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .mpt-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+
+      &:hover {
+        text-decoration: none;
+      }
+    }
+  }
+
+  /* The icon is a masked pseudo-element, so it is tinted with `background-color` on `::before` —
+     `color` alone would leave the glyph unstyled (same note as display-jobs' lockout toggle). */
+  .mpt-action-remove {
+    color: var(--alloy-alias-color-text-primary-default);
+
+    .sympl-icon::before {
+      background-color: var(--alloy-alias-color-graphic-primary);
+    }
   }
 
   /* Truncation half of CF-022; the tooltip half is the `[tooltip]` binding in the template. The two
