@@ -20,7 +20,7 @@
       <span class="d-block" [attr.data-testid]="testIds.rule">{{ ruleName }}</span>
     </div>
 
-    <div class="col-6 ps-0">
+    <div class="col-6 ps-0 form-icon-wrapper">
       <label class="pb-1 pt-0 d-block required">Start Month</label>
       <cm-date
         formControlName="StartMonth"
@@ -37,7 +37,7 @@
         <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Must be before 2700</span>
       }
     </div>
-    <div class="col-6 pe-0">
+    <div class="col-6 pe-0 form-icon-wrapper">
       <label class="pb-1 pt-0 d-block required">End Month</label>
       <cm-date
         formControlName="EndMonth"
