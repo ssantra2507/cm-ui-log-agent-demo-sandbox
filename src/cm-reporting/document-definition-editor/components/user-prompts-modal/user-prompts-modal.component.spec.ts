@@ -1,10 +1,6 @@
-<<<<<<< HEAD
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-=======
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
->>>>>>> 12f020f478d1590237944630cd3d0b7152586563
 import { Subject } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
