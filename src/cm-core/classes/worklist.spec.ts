@@ -104,6 +104,35 @@ describe('WorklistColumns', () => {
       expect(result).toEqual('11-55');
     });
 
+    it('should return QmIqCritStatus for QMIQCritStatus column when patientRow is false', () => {
+      const data = { QmIqCritStatus: 'Met' } as unknown as SmarTrackWorklist;
+      const result = instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQCritStatus, false);
+      expect(result).toEqual('Met');
+    });
+
+    it('should return QmIqCritSubset for QMIQCritSubset column when patientRow is false', () => {
+      const data = { QmIqCritSubset: 'Acute Adult' } as unknown as SmarTrackWorklist;
+      const result = instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQCritSubset, false);
+      expect(result).toEqual('Acute Adult');
+    });
+
+    it('should return QmIqRevStatus for QMIQRevStatus column when patientRow is false', () => {
+      const data = { QmIqRevStatus: 'Completed' } as unknown as SmarTrackWorklist;
+      const result = instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQRevStatus, false);
+      expect(result).toEqual('Completed');
+    });
+
+    it('should return undefined for QM InterQual columns when patientRow is true', () => {
+      const data = {
+        QmIqCritStatus: 'Met',
+        QmIqCritSubset: 'Acute Adult',
+        QmIqRevStatus: 'Completed',
+      } as unknown as SmarTrackWorklist;
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQCritStatus, true)).toBeUndefined();
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQCritSubset, true)).toBeUndefined();
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQRevStatus, true)).toBeUndefined();
+    });
+
     it('should return data for RM columns when patientRow is false', () => {
       const data = { RmNo: '11-55' } as unknown as SmarTrackWorklist;
       const result = instance.GetItemWithRow(data, SmarTrackWorklistColumnType.RmNo, false);
@@ -219,6 +248,49 @@ describe('WorklistColumns', () => {
       ];
       const result = instance.FilterColumnsForSecurity(columns, mockAuthService);
       expect(result.length).toBe(1);
+    });
+
+    it('should keep QM InterQual columns when user has QAE security', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((func) => func === 'QAE');
+      const columns: SmarTrackWorklistColumn[] = [
+        { ColumnType: SmarTrackWorklistColumnType.QMIQCritStatus },
+        { ColumnType: SmarTrackWorklistColumnType.QMIQCritSubset },
+        { ColumnType: SmarTrackWorklistColumnType.QMIQRevStatus },
+      ];
+      const result = instance.FilterColumnsForSecurity(columns, mockAuthService);
+      expect(result.map((c) => c.ColumnType)).toEqual([
+        SmarTrackWorklistColumnType.QMIQCritStatus,
+        SmarTrackWorklistColumnType.QMIQCritSubset,
+        SmarTrackWorklistColumnType.QMIQRevStatus,
+      ]);
+    });
+
+    it('should keep QM InterQual columns when user has only QAI security', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((func) => func === 'QAI');
+      const columns: SmarTrackWorklistColumn[] = [
+        { ColumnType: SmarTrackWorklistColumnType.QMIQCritStatus },
+        { ColumnType: SmarTrackWorklistColumnType.QMIQCritSubset },
+        { ColumnType: SmarTrackWorklistColumnType.QMIQRevStatus },
+      ];
+      const result = instance.FilterColumnsForSecurity(columns, mockAuthService);
+      expect(result.length).toBe(3);
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('QAI');
+    });
+
+    it('should remove QM InterQual columns when user has no QM security', () => {
+      spyOn(console, 'log');
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const columns: SmarTrackWorklistColumn[] = [
+        { ColumnType: SmarTrackWorklistColumnType.QMIQCritStatus },
+        { ColumnType: SmarTrackWorklistColumnType.QMIQCritSubset },
+        { ColumnType: SmarTrackWorklistColumnType.QMIQRevStatus },
+      ];
+      const result = instance.FilterColumnsForSecurity(columns, mockAuthService);
+      expect(result.length).toBe(0);
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('QAE');
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('QAI');
+      // removed for security, not because the lookup entry is missing
+      expect(console.log).not.toHaveBeenCalled();
     });
 
     it('should handle empty columns array', () => {
