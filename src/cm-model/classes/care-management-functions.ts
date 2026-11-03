@@ -34,6 +34,10 @@ export class PatientLookupOptions {
    * (with no episode) instead of blocking with "No episode available" when the encounter has none.
    */
   AllowNoEpisode?: boolean;
+  /** Full lookup title; replaces the built "Patient lookup - …" title when set. */
+  Title?: string;
+  /** With `Title`: re-titles "<Patient|Encounter|Episode> lookup - <TitleHost>" from the function definition once loaded. */
+  TitleHost?: string;
 }
 
 export class CMFunction {

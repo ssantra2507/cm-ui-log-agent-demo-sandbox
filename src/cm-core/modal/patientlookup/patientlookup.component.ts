@@ -186,6 +186,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   episodeOID = 0;
   /** enteringPatientOID is the already selected patient */
   enteringPatientOID: number;
+  /** disabledSelections are entries the caller already holds (e.g. report episode lists); matching rows can't be selected. */
+  disabledSelections: { patientOID: number; encounterOID?: number }[] = [];
   /** selected non-patient name is used for opening pages using this variable */
   nonpatientName = '';
   /** nonPatientDictionary is the dictionary to use for the non-patient lookup.  This changes based on function. */
@@ -363,6 +365,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         .getFunctionDefn(defnFunctionCode)
         .subscribe((response) => {
           this.functionDefn = response;
+          this.applyReportLookupTitle();
         });
     }
     this.title = 'Patient lookup - ';
@@ -478,11 +481,30 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         break;
     }
 
+    // Reporting lookups name themselves as legacy does ("Episode lookup - ReporTrack"), after the per-function titles above.
+    this.applyReportLookupTitle();
+
     this.centerButtons = !this.showAddToPatientTypeButtons;
 
     this.showButtonNewEncounter = this.authservice.hasFunctionOrWorklistFunctionSecurity('EE', true, false)
       ? this.showButtonNewEncounter
       : false;
+  }
+
+  /**
+   * applyReportLookupTitle - a reporting lookup's own title. With `TitleHost`, the function definition decides the level
+   * as legacy `PatientLookup.SetupReportingConfig` (`PatientLookup.vb:2091-2099`): Encounter level selecting episodes is
+   * "Episode lookup", Encounter level otherwise "Encounter lookup", any other level "Patient lookup".
+   */
+  private applyReportLookupTitle(): void {
+    const options = this.cmFunction?.LookupOptions;
+    if (!options?.Title) return;
+    this.title = options.Title;
+    if (options.TitleHost && this.functionDefn) {
+      const { Level, AllowSelectEpisode } = this.functionDefn;
+      const level = Level === 'Encounter' ? (AllowSelectEpisode ? 'Episode' : 'Encounter') : 'Patient';
+      this.title = `${level} lookup - ${options.TitleHost}`;
+    }
   }
 
   /** ngOnDestroy - Destroy method clears anything that needs to go away when the page closes */
@@ -3424,6 +3446,31 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   isPatientLevel(): boolean {
     return this.cmFunction.LookupOptions?.FormLevel === 'Patient' || this.formLevel === 'Patient';
+  }
+
+  /** isRecentRowDisabled - the recent patient (patient level) or encounter is already in disabledSelections. */
+  public isRecentRowDisabled(recent: RecentPatient): boolean {
+    return this.isAlreadySelected(recent?.PatOID, this.isPatientLevel() ? undefined : recent?.EncOID);
+  }
+
+  /** isPatientRowDisabled - the patient is already in disabledSelections (patient-level lookups only). */
+  public isPatientRowDisabled(patient: PatLUResultsPatient): boolean {
+    return this.isPatientLevel() && this.isAlreadySelected(patient?.OID);
+  }
+
+  /** isEncounterRowDisabled - the selected patient's encounter is already in disabledSelections. */
+  public isEncounterRowDisabled(encounter: PatLUResultsEncounter): boolean {
+    return !this.isPatientLevel() && this.isAlreadySelected(this.selectedPatient?.OID, encounter?.OID);
+  }
+
+  /** Episode-level lookups stay selectable: an encounter can hold several episodes. */
+  private isAlreadySelected(patientOID: number, encounterOID?: number): boolean {
+    if (!this.disabledSelections?.length || !patientOID || this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+      return false;
+    }
+    return this.disabledSelections.some(
+      (s) => s.patientOID === patientOID && (encounterOID === undefined || (s.encounterOID ?? 0) === (encounterOID ?? 0))
+    );
   }
 
   /**

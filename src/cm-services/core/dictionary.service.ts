@@ -369,6 +369,13 @@ export class DictionaryService {
             if (item[code] === MidasFunctions.BBRT) {
               item[label] = 'Blood Review Templates';
             }
+            // Cache's FunctionList caption predates the Report/Document Definition migration (AB#1744250).
+            if (item[code] === MidasFunctions.RTGD) {
+              item[label] = 'Report Group definition';
+            }
+            if (item[code] === MidasFunctions.RPTRK) {
+              item[label] = 'Report & Document Definition';
+            }
             // Cache's FunctionList row for SD still carries the older, module-qualified caption
             // ("System Security Parameters"); the tab itself is labelled 'Security Parameters'
             // (system-security-tab.ts) and the two are otherwise never reconciled.
@@ -883,5 +890,8 @@ export class DictionaryService {
     // module as "Change Facility" — 'Encounter'/'Encounter Facility' have no substring match against
     // the legacy caption, so they returned empty despite 'Change'/'Facility' already working.
     { newLabel: 'Change Encounter Facility', legacyTerm: 'Change Facility' },
+    // AB#1744250. RTGD/RPTRK's FunctionList caption predates the Report/Document Definition migration.
+    { newLabel: 'Report Group definition', legacyTerm: 'ReporTrack Group Definition' },
+    { newLabel: 'Report & Document Definition', legacyTerm: 'ReporTrack' },
   ];
 }
