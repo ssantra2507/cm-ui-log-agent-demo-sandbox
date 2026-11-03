@@ -100,6 +100,7 @@ describe('FieldsTabV2Component', () => {
       CriteriaCode: new FormControl(values.CriteriaCode ?? ''),
       SystemField: new FormControl(values.SystemField ?? false),
       isCustomize: new FormControl(false),
+      subTabKey: new FormControl(''),
       LocationToStore: new FormControl(''),
       MemberOfDisabled: new FormControl(false),
       ResponseValidation: new FormGroup({
@@ -161,9 +162,8 @@ describe('FieldsTabV2Component', () => {
             isRDEForm: () => false,
             // Task 11.11: every row is a user field unless a test says otherwise.
             rdeFieldKind: () => 'userField',
-            // No DB key and no L-F7 lock unless a test says otherwise; the real rules live in field-tab.service.spec.ts.
+            // No DB key unless a test says otherwise; the real rules live in field-tab.service.spec.ts.
             rdeDbFieldKey: () => '',
-            eventDateNameLockForRDE: () => false,
             workId: undefined,
             modalServiceResposeCheck: () => true,
             fieldDisableCheck: () => false,
@@ -2838,6 +2838,51 @@ describe('FieldsTabV2Component', () => {
       expect(grid.collapseRow).not.toHaveBeenCalled();
       expect(a.get('isCustomize')?.value).toBeTrue();
     });
+
+    it('forgets every row’s last sub-tab on save so the panel reopens on its first tab (AB#1791231)', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      a.get('subTabKey')?.setValue('Instructions');
+      b.get('subTabKey')?.setValue('Prompt');
+
+      component.resetSubTabs();
+
+      expect(a.get('subTabKey')?.value).toBe('');
+      expect(b.get('subTabKey')?.value).toBe('');
+    });
+
+    it('resets sub-tabs without emitting fieldsTab.valueChanges', () => {
+      // Each emission reaches the Rules tab's full re-snapshot (AB#1767922); the reset needs none.
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      a.get('subTabKey')?.setValue('Instructions');
+      b.get('subTabKey')?.setValue('Prompt');
+      const emitted = jasmine.createSpy('valueChanges');
+      const sub = component.fieldsTab.valueChanges.subscribe(emitted);
+
+      component.resetSubTabs();
+      sub.unsubscribe();
+
+      expect(emitted).not.toHaveBeenCalled();
+    });
+
+    it('does not write rows that have no remembered sub-tab', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const setValue = spyOn(a.get('subTabKey') as FormControl, 'setValue').and.callThrough();
+
+      component.resetSubTabs();
+
+      expect(setValue).not.toHaveBeenCalled();
+    });
+
+    it('keeps the remembered sub-tab when a panel closes without a save', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      a.get('subTabKey')?.setValue('Instructions');
+      stubGrid();
+
+      component.closeOpenConfigPanel();
+
+      expect(a.get('subTabKey')?.value).toBe('Instructions');
+    });
   });
 
   /**
@@ -5079,6 +5124,75 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.length).toBe(2);
       expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['Good', 'AlsoGood']);
     });
+
+    // AB#1792569: the Rules tab re-snapshots every row on each `fieldsTab.valueChanges`, so a copy that
+    // emitted per row (push + each control write) was quadratic in its size.
+    it('notifies fieldsTab (and the root form) once for the whole copy, not per row', () => {
+      seedRows({ Criteria: 'Existing', FieldID: 1 });
+      let fieldsTabEmits = 0;
+      let rootEmits = 0;
+      const subs = [
+        component.fieldsTab.valueChanges.subscribe(() => fieldsTabEmits++),
+        component.theForm.valueChanges.subscribe(() => rootEmits++),
+      ];
+
+      component['appendCopiedFields']([
+        { Criteria: 'A', FieldID: 1 },
+        { Criteria: 'B', FieldID: 2 },
+        { Criteria: 'C', FieldID: 3 },
+      ]);
+      subs.forEach((sub) => sub.unsubscribe());
+
+      expect(component.fieldsTab.length).toBe(4);
+      expect(fieldsTabEmits).toBe(1);
+      expect(rootEmits).toBe(1);
+    });
+
+    it('hands the copied rows to fieldsTab already finished, so the one emission carries their final values', () => {
+      seedRows({ Criteria: 'Existing', FieldID: 1 });
+      const emitted: Record<string, unknown>[][] = [];
+      const sub = component.fieldsTab.valueChanges.subscribe(() => emitted.push(component.fieldsTab.getRawValue()));
+
+      component['appendCopiedFields']([{ Criteria: 'A', FieldID: 7, CriteriaCode: 'HT01' }]);
+      sub.unsubscribe();
+
+      const copiedRow = emitted[0]?.[1];
+      expect(copiedRow?.FieldID).toBe(2);
+      expect(copiedRow?.CriteriaCode).toBe('');
+      expect(copiedRow?.Edited).toBeTrue();
+      expect(component.fieldsTab.at(1).dirty).toBeTrue();
+      expect(component.fieldsTab.dirty).toBeTrue();
+    });
+
+    it('works out the next FieldID once and numbers the copies consecutively from it', () => {
+      seedRows({ Criteria: 'Existing', FieldID: 5 });
+      const returnMax = spyOn(TestBed.inject(FormDefinitionService), 'ReturnMax').and.callThrough();
+
+      const newIdBySourceId = component['appendCopiedFields']([
+        { Criteria: 'A', FieldID: 1 },
+        { Criteria: 'B', FieldID: 2 },
+        { Criteria: 'C', FieldID: 3 },
+      ]);
+
+      expect(returnMax).toHaveBeenCalledTimes(1);
+      expect(component.fieldsTab.getRawValue().map((row) => row.FieldID)).toEqual([5, 6, 7, 8]);
+      expect([...newIdBySourceId.entries()]).toEqual([
+        [1, 6],
+        [2, 7],
+        [3, 8],
+      ]);
+    });
+
+    it('numbers the copies from 1 when there is no max to go on', () => {
+      spyOn(TestBed.inject(FormDefinitionService), 'ReturnMax').and.returnValue(undefined as never);
+
+      component['appendCopiedFields']([
+        { Criteria: 'A', FieldID: 10 },
+        { Criteria: 'B', FieldID: 20 },
+      ]);
+
+      expect(component.fieldsTab.getRawValue().map((row) => row.FieldID)).toEqual([1, 2]);
+    });
   });
 
   describe('member of — clearing', () => {
@@ -6825,12 +6939,11 @@ describe('FieldsTabV2Component', () => {
     });
 
     describe('cell locks', () => {
-      it('locks the field name of the RDE event date (L-F7)', () => {
-        const lock = spyOn(fieldTabService, 'eventDateNameLockForRDE').and.returnValue(true as never);
-        const row = realRow();
+      it('leaves the field name of the RDE event date DB field editable (legacy parity)', () => {
+        rdeFieldKind.and.returnValue('module' as never);
+        const row = realRow({ Criteria: 'Event Date', Mandatory: true });
 
-        expect(component.isFieldNameLocked(row)).toBeTrue();
-        expect(lock).toHaveBeenCalledWith(row, 'RDEDR' as never);
+        expect(component.isFieldNameLocked(row)).toBeFalse();
       });
 
       it('leaves an ordinary RDE field name editable', () => {

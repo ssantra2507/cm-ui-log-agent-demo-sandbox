@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import _trimEnd from 'lodash/trimEnd';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -20,7 +20,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
 })
 
 /** Export class for FormlySelect Component */
-export class FormlySelectComponent extends FormlyBaseComponent implements OnInit {
+export class FormlySelectComponent extends FormlyBaseComponent implements OnInit, OnDestroy {
   /** View child of formly select component */
   @ViewChild('select') select: NgSelectComponent;
   /** Field data of formly text component */
@@ -66,8 +66,9 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
 
-    // User Fields has the value for multi-selects in the defaultValue
-    if (this.field.defaultValue?.length > 0) {
+    // User Fields has the value for multi-selects in the defaultValue.
+    // Apply it only once - on re-creation (parent tab hidden/shown) the formControl already holds the live value.
+    if (this.field.defaultValue?.length > 0 && !this.isInitialValueApplied) {
       let valueArray = [];
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.field.defaultValue.length; i++) {
@@ -79,6 +80,7 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
       }
       this.formControl.patchValue(valueArray);
     }
+    this.markInitialValueApplied();
 
     this.dictionaryKey = this.coreService.getDictKeyByValue(
       this.field.templateOptions?.queryParams?.Dictionary
@@ -125,6 +127,45 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
         }
       }
     });
+
+    if (this.to?.multiple && !this.fieldData?.inGrid) {
+      this.subSink.sink = this.options?.fieldChanges
+        ?.pipe(filter(({ field, type }) => field === this.field && type === 'hidden'))
+        .subscribe(({ value: hidden }) => (hidden ? this.captureMultiSelectValue() : this.restoreMultiSelectValue()));
+    }
+  }
+
+  ngOnDestroy() {
+    // Formly may destroy this component when a parent tab is hidden - keep the live value first
+    this.captureMultiSelectValue();
+    super.ngOnDestroy();
+  }
+
+  /**
+   * cm-dictionarymultr replaces this field's formControl in the form with its own FormArray, so user edits never
+   * reach field.formControl. Copy the live FormArray value into the model so formly re-registers it when the field
+   * is shown again (a parent tab being hidden and made visible), instead of the stale load-time value.
+   */
+  private captureMultiSelectValue(): void {
+    if (!this.to?.multiple || this.fieldData?.inGrid || !this.model) {
+      return;
+    }
+    const liveControl = this.form?.get(this.fieldID);
+    if (liveControl && liveControl !== this.formControl) {
+      this.model[this.fieldID] = liveControl.value;
+    }
+  }
+
+  /**
+   * On show, formly puts field.formControl back into the form in place of cm-dictionarymultr's FormArray.
+   * Re-set the value as a new array reference so cm-dictionarymultr rebuilds and re-registers its FormArray.
+   */
+  private restoreMultiSelectValue(): void {
+    const value = this.model?.[this.fieldID];
+    if (Array.isArray(value)) {
+      this.formControl.setValue([...value]);
+      this.cdRef.markForCheck();
+    }
   }
 
   /**

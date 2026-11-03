@@ -93,6 +93,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { PreviewLoadFailure } from 'src/cm-form-preview/component/form-preview-form/form-preview-form.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -962,6 +963,8 @@ export class FormDefinitionComponent
       // that follows the save would hydrate the definition with the panel expanded again. Placed after the
       // guards above, all of which abandon the save and so must leave the panel where the user had it.
       this.fieldsTabComponent?.closeOpenConfigPanel?.();
+      // AB#1791231: a saved row's panel reopens on its first sub-tab, not the one last used.
+      this.fieldsTabComponent?.resetSubTabs?.();
       if (this.formDefinitionService?.enableEditInfo) {
         this.applyChange();
       }
@@ -1585,6 +1588,9 @@ export class FormDefinitionComponent
    * * Save and continue/Close Logic
    */
   private saveAndContinueMessage(response) {
+    // A successful save re-stages this session's lookup dictionaries on the server (same request body,
+    // new contents), so cached user-field dropdown options from before the save would be stale.
+    DictionaryService.clearLookupCache();
     const listingFileNumber = this.listingStandardFileNumber();
     // `theData.OID` is refreshed first since a first-time save's `theData` still carries the pre-save
     // (0/undefined) OID and accessLogAdd's EncounterOID/GenericID fallbacks (modulecomponent.ts:1220
