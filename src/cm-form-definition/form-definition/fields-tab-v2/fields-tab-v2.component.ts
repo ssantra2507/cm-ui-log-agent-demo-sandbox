@@ -2790,13 +2790,26 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     row.get('LocationToStore')?.setValue('');
   }
 
-  /** @returns source `FieldID` → the copied row's new `FieldID`, for re-pointing the copied rules. */
+  /**
+   * @returns source `FieldID` → the copied row's new `FieldID`, for re-pointing the copied rules.
+   *
+   * Every row is finished *before* it joins `fieldsTab`, and joins it silently (AB#1792569). A change on a
+   * row already in the FormArray bubbles to `fieldsTab.valueChanges`, which the Rules tab answers with a
+   * full `getRawValue()` of every row (`RulesTabComponent.refreshCriteria`) — so pushing first and then
+   * setting the row's controls cost ~7 re-snapshots per row, quadratic in the copy size (1,007 fields took
+   * close to a minute). A detached row emits nothing, and the single `updateValueAndValidity()` at the end
+   * is the one notification the Rules tab and the root form get. `suppressRowEvents` only silences this
+   * component's own row subscriptions, never that one.
+   */
   private appendCopiedFields(fields: Record<string, unknown>[]): Map<number, number> {
     const newIdBySourceId = new Map<number, number>();
     if (!fields.length) {
       return newIdBySourceId;
     }
     const copied: FormGroup[] = [];
+    // Read once: `nextFieldId` scans every row's raw value, so calling it per row was quadratic on its own.
+    // The copied rows are not in `fieldsTab` until the end, so their ids are counted up from here.
+    let fieldId = (Number(this.nextFieldId()) || 1) - 1;
 
     this.suppressRowEvents++;
     try {
@@ -2809,8 +2822,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         // Same heal as `applyStoredValues`: the definition being copied from can be as old as any other.
         this.fieldTabService?.applyDefaultDictionary(row);
         this.fieldTabService?.normalizeCommentLineEndings(row);
-        const fieldId = this.nextFieldId();
-        this.fieldsTab?.push(row);
+        fieldId++;
         row.get('FieldID')?.setValue(fieldId);
         this.clearSavedIdentity(row);
         row.get('isCustomize')?.setValue(false);
@@ -2826,6 +2838,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         copied.push(row);
       });
 
+      // Still detached, so re-pointing a member at its copied container emits nothing either.
       copied.forEach((row) => {
         const memberOfOID = row.get('MemberOf')?.get('OID');
         const remapped = newIdBySourceId.get(Number(memberOfOID?.value));
@@ -2833,6 +2846,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           memberOfOID.setValue(remapped);
         }
       });
+
+      copied.forEach((row) => this.fieldsTab?.push(row, { emitEvent: false }));
+      // The one notification for the whole copy: the Rules tab re-reads the field domain once, here.
+      this.fieldsTab?.updateValueAndValidity();
     } finally {
       this.suppressRowEvents--;
     }

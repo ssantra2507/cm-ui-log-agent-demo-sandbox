@@ -5124,6 +5124,75 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.length).toBe(2);
       expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['Good', 'AlsoGood']);
     });
+
+    // AB#1792569: the Rules tab re-snapshots every row on each `fieldsTab.valueChanges`, so a copy that
+    // emitted per row (push + each control write) was quadratic in its size.
+    it('notifies fieldsTab (and the root form) once for the whole copy, not per row', () => {
+      seedRows({ Criteria: 'Existing', FieldID: 1 });
+      let fieldsTabEmits = 0;
+      let rootEmits = 0;
+      const subs = [
+        component.fieldsTab.valueChanges.subscribe(() => fieldsTabEmits++),
+        component.theForm.valueChanges.subscribe(() => rootEmits++),
+      ];
+
+      component['appendCopiedFields']([
+        { Criteria: 'A', FieldID: 1 },
+        { Criteria: 'B', FieldID: 2 },
+        { Criteria: 'C', FieldID: 3 },
+      ]);
+      subs.forEach((sub) => sub.unsubscribe());
+
+      expect(component.fieldsTab.length).toBe(4);
+      expect(fieldsTabEmits).toBe(1);
+      expect(rootEmits).toBe(1);
+    });
+
+    it('hands the copied rows to fieldsTab already finished, so the one emission carries their final values', () => {
+      seedRows({ Criteria: 'Existing', FieldID: 1 });
+      const emitted: Record<string, unknown>[][] = [];
+      const sub = component.fieldsTab.valueChanges.subscribe(() => emitted.push(component.fieldsTab.getRawValue()));
+
+      component['appendCopiedFields']([{ Criteria: 'A', FieldID: 7, CriteriaCode: 'HT01' }]);
+      sub.unsubscribe();
+
+      const copiedRow = emitted[0]?.[1];
+      expect(copiedRow?.FieldID).toBe(2);
+      expect(copiedRow?.CriteriaCode).toBe('');
+      expect(copiedRow?.Edited).toBeTrue();
+      expect(component.fieldsTab.at(1).dirty).toBeTrue();
+      expect(component.fieldsTab.dirty).toBeTrue();
+    });
+
+    it('works out the next FieldID once and numbers the copies consecutively from it', () => {
+      seedRows({ Criteria: 'Existing', FieldID: 5 });
+      const returnMax = spyOn(TestBed.inject(FormDefinitionService), 'ReturnMax').and.callThrough();
+
+      const newIdBySourceId = component['appendCopiedFields']([
+        { Criteria: 'A', FieldID: 1 },
+        { Criteria: 'B', FieldID: 2 },
+        { Criteria: 'C', FieldID: 3 },
+      ]);
+
+      expect(returnMax).toHaveBeenCalledTimes(1);
+      expect(component.fieldsTab.getRawValue().map((row) => row.FieldID)).toEqual([5, 6, 7, 8]);
+      expect([...newIdBySourceId.entries()]).toEqual([
+        [1, 6],
+        [2, 7],
+        [3, 8],
+      ]);
+    });
+
+    it('numbers the copies from 1 when there is no max to go on', () => {
+      spyOn(TestBed.inject(FormDefinitionService), 'ReturnMax').and.returnValue(undefined as never);
+
+      component['appendCopiedFields']([
+        { Criteria: 'A', FieldID: 10 },
+        { Criteria: 'B', FieldID: 20 },
+      ]);
+
+      expect(component.fieldsTab.getRawValue().map((row) => row.FieldID)).toEqual([1, 2]);
+    });
   });
 
   describe('member of — clearing', () => {
