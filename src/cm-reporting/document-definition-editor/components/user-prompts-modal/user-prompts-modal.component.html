@@ -11,14 +11,14 @@
     </p>
     @for (slot of slots; track slot; let i = $index) {
       <div class="pb-3">
-        <sympl-text-field
-          [label]="'Prompt ' + slot"
-          [maxchar]="maxLength"
+        <label class="field-label">Prompt {{ slot }}</label>
+        <cm-text
+          [maxlength]="maxLength"
           [value]="texts()[i]"
           [disabled]="readOnly"
           [attr.data-testid]="testIds.prompt + '-' + slot"
-          (symplvalue)="onText(i, $event)"
-        ></sympl-text-field>
+          (changed)="onText(i, $event)"
+        ></cm-text>
       </div>
     }
   </div>
