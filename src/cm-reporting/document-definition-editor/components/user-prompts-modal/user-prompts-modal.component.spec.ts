@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -13,8 +13,6 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
   let modalService: jasmine.SpyObj<BsModalService>;
   let messageHidden: Subject<void>;
 
-  const detail = <T>(value: T): Event => new CustomEvent('symplvalue', { detail: value });
-
   const create = (overrides: Partial<UserPromptsModalComponent> = {}): UserPromptsModalComponent => {
     fixture = TestBed.createComponent(UserPromptsModalComponent);
     const comp = fixture.componentInstance;
@@ -23,7 +21,7 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
     return comp;
   };
 
-  const type = (comp: UserPromptsModalComponent, texts: string[]): void => texts.forEach((t, i) => comp.onText(i, detail(t)));
+  const type = (comp: UserPromptsModalComponent, texts: string[]): void => texts.forEach((t, i) => comp.onText(i, t));
 
   const byId = (id: string): HTMLElement | null => (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${id}"]`);
 
@@ -82,21 +80,27 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       const comp = create({ prompts: null as unknown as DocumentPrompt[] });
       expect(comp.texts()).toEqual(['', '', '', '']);
     });
+
+    // A prompt saved before this cap existed must not load untouched over the limit.
+    it('clamps a prompt that is already over the 80-char max', () => {
+      const comp = create({ prompts: [{ promptNumber: 1, text: 'x'.repeat(100) }] });
+      expect(comp.texts()[0].length).toBe(PROMPT_MAX_LENGTH);
+    });
   });
 
   describe('onText', () => {
     it('updates only the indexed slot', () => {
-      component.onText(1, detail('Name'));
+      component.onText(1, 'Name');
       expect(component.texts()).toEqual(['', 'Name', '', '']);
     });
 
     it('truncates to the 80-char max', () => {
-      component.onText(0, detail('x'.repeat(100)));
+      component.onText(0, 'x'.repeat(100));
       expect(component.texts()[0].length).toBe(PROMPT_MAX_LENGTH);
     });
 
-    it('treats a null detail as empty', () => {
-      component.onText(0, detail(null));
+    it('treats a null value as empty', () => {
+      component.onText(0, null as unknown as string);
       expect(component.texts()[0]).toBe('');
     });
   });
@@ -117,6 +121,7 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       const field = byId(`${UserPromptsModalTestIds.prompt}-1`) as HTMLElement;
       const focusSpy = spyOn(field, 'focus');
       component.save();
+      expect(`texts=${JSON.stringify(component.texts())} showCount=${modalService.show.calls.count()}`).toBe('DEBUG');
       expect(modalService.show.calls.mostRecent().args[0]).toBe(MessageComponent);
       expect(messageArgs().message).toBe('At least one prompt must be defined.');
       expect(modalRef.hide).not.toHaveBeenCalled();
@@ -148,6 +153,15 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       comp.save();
       expect(saved[0].removedMergeNames).toEqual([promptMergeName({ promptNumber: 2, text: 'B' })]);
       expect(modalRef.hide).toHaveBeenCalled();
+    });
+
+    // Guards save() itself, not just onText/ngOnInit, as the final backstop before anything leaves this dialog.
+    it('clamps a text that is over the 80-char max at save time', () => {
+      const saved: UserPromptsSaved[] = [];
+      component.saved.subscribe((s) => saved.push(s));
+      component.texts.set(['x'.repeat(100), '', '', '']);
+      component.save();
+      expect(saved[0].prompts).toEqual([{ promptNumber: 1, text: 'x'.repeat(PROMPT_MAX_LENGTH) }]);
     });
 
     it('reports every cleared prompt, not just the first', () => {
@@ -230,10 +244,22 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
   describe('template', () => {
     it('renders four prompt fields with Cancel and Save when editable', () => {
       const el: HTMLElement = fixture.nativeElement;
-      expect(el.querySelectorAll('sympl-text-field').length).toBe(4);
+      expect(el.querySelectorAll('cm-text').length).toBe(4);
       expect(byId(UserPromptsModalTestIds.save)).not.toBeNull();
       expect(textProp(UserPromptsModalTestIds.cancel)).toBe('Cancel');
     });
+
+    // `cm-text`'s `maxlength` sets a real DOM `maxlength` attribute (deferred a tick), unlike the Alloy
+    // field's purely cosmetic `maxchar` counter it replaced — this is what actually blocks typing past 80.
+    it('sets a hard maxlength of 80 on every prompt field', fakeAsync(() => {
+      create();
+      tick(30);
+      fixture.detectChanges();
+      for (let i = 1; i <= 4; i++) {
+        const input = byId(`${UserPromptsModalTestIds.prompt}-${i}`)?.querySelector('input');
+        expect(input?.getAttribute('maxlength')).toBe(String(PROMPT_MAX_LENGTH));
+      }
+    }));
 
     it('read-only hides Save and relabels Cancel as Close', () => {
       create({ readOnly: true });
@@ -250,8 +276,11 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       expect(modalRef.hide).toHaveBeenCalledTimes(2);
     });
 
-    it('a symplvalue event on a field updates that slot', () => {
-      byId(`${UserPromptsModalTestIds.prompt}-3`)?.dispatchEvent(new CustomEvent('symplvalue', { detail: 'Third' }));
+    it('typing in a field updates that slot', () => {
+      const input = byId(`${UserPromptsModalTestIds.prompt}-3`)?.querySelector('input') as HTMLInputElement;
+      input.value = 'Third';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
       expect(component.texts()[2]).toBe('Third');
     });
   });

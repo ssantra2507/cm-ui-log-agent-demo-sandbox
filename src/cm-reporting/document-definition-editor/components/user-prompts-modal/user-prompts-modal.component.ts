@@ -14,6 +14,7 @@ import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { compactPrompts, DocumentPrompt, promptMergeName } from '../../services/document-items';
@@ -36,7 +37,7 @@ export interface UserPromptsSaved {
 @Component({
   selector: 'cm-app-dde-user-prompts-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [CommonModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-prompts-modal.component.html',
   styleUrl: './user-prompts-modal.component.scss',
@@ -65,7 +66,8 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
     const texts = ['', '', '', ''];
     (this.prompts ?? []).forEach((p) => {
       if (p.promptNumber >= 1 && p.promptNumber <= 4) {
-        texts[p.promptNumber - 1] = p.text ?? '';
+        // Clamped on load too: a prompt saved before this cap existed must not come back untouched over the limit.
+        texts[p.promptNumber - 1] = (p.text ?? '').slice(0, PROMPT_MAX_LENGTH);
       }
     });
     this.texts.set(texts);
@@ -76,9 +78,11 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
     this.saved.complete();
   }
 
-  onText(index: number, event: Event): void {
-    const value = String((event as CustomEvent<string>).detail ?? '').slice(0, PROMPT_MAX_LENGTH);
-    this.texts.update((list) => list.map((t, i) => (i === index ? value : t)));
+  /** `cm-text`'s `(changed)` emits the raw string value (its `maxlength` input is a real DOM `maxlength`
+   *  attribute, so typing past it is already blocked); this still clamps defensively. */
+  onText(index: number, value: string): void {
+    const clamped = String(value ?? '').slice(0, PROMPT_MAX_LENGTH);
+    this.texts.update((list) => list.map((t, i) => (i === index ? clamped : t)));
   }
 
   /**
@@ -91,7 +95,8 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
     if (this.readOnly) {
       return;
     }
-    const texts = this.texts().map((t) => (t ?? '').trim());
+    // Clamped again here, not just in onText/ngOnInit, as the final guard before anything leaves this dialog.
+    const texts = this.texts().map((t) => (t ?? '').trim().slice(0, PROMPT_MAX_LENGTH));
     if (texts.every((t) => !t)) {
       this.showMessage('At least one prompt must be defined.', () => this.focusPrompt(1));
       return;
