@@ -2083,14 +2083,15 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return this.isRowLocked(row) || this.isConfigOpen(row) || this.isLockedByInvalidRow(row);
   }
 
-  /** Field name is fixed for system fields, RDE facility fields and inquiry mode. */
+  /**
+   * Field name is fixed for system fields, RDE facility fields and inquiry mode. The RDE `Event Date` name stays
+   * editable: legacy `LockFocusGridCellsForRDE` (the load path) clears its read-only flag rather than setting it.
+   */
   public isFieldNameLocked(row: FormGroup): boolean {
     return !!(
       this.isInquiryMode() ||
       row?.get('SystemField')?.value ||
-      (this.isRdeForm && this.fieldTabService?.fieldFacilityCheckForRDE(row)) ||
-      // L-F7
-      (this.isRdeForm && this.fieldTabService?.eventDateNameLockForRDE(row, this.functionCode))
+      (this.isRdeForm && this.fieldTabService?.fieldFacilityCheckForRDE(row))
     );
   }
 
