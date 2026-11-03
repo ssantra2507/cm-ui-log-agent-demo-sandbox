@@ -162,9 +162,8 @@ describe('FieldsTabV2Component', () => {
             isRDEForm: () => false,
             // Task 11.11: every row is a user field unless a test says otherwise.
             rdeFieldKind: () => 'userField',
-            // No DB key and no L-F7 lock unless a test says otherwise; the real rules live in field-tab.service.spec.ts.
+            // No DB key unless a test says otherwise; the real rules live in field-tab.service.spec.ts.
             rdeDbFieldKey: () => '',
-            eventDateNameLockForRDE: () => false,
             workId: undefined,
             modalServiceResposeCheck: () => true,
             fieldDisableCheck: () => false,
@@ -6940,12 +6939,11 @@ describe('FieldsTabV2Component', () => {
     });
 
     describe('cell locks', () => {
-      it('locks the field name of the RDE event date (L-F7)', () => {
-        const lock = spyOn(fieldTabService, 'eventDateNameLockForRDE').and.returnValue(true as never);
-        const row = realRow();
+      it('leaves the field name of the RDE event date DB field editable (legacy parity)', () => {
+        rdeFieldKind.and.returnValue('module' as never);
+        const row = realRow({ Criteria: 'Event Date', Mandatory: true });
 
-        expect(component.isFieldNameLocked(row)).toBeTrue();
-        expect(lock).toHaveBeenCalledWith(row, 'RDEDR' as never);
+        expect(component.isFieldNameLocked(row)).toBeFalse();
       });
 
       it('leaves an ordinary RDE field name editable', () => {
