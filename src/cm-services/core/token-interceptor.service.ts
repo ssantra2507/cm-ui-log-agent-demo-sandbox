@@ -29,9 +29,12 @@ export class TokenInterceptorService implements HttpInterceptor {
       });
       // the remembered-device cookie (skips the MFA code) is read by Login and set by CompleteMfaLogin,
       // and the EUM login binding cookie (login CSRF protection) is set by ValidateEUMUser,
+      // and EumLogout reads the symplr-session-id cookie to end the EUM session,
       // so only these endpoints need to send/store cookies
       const cookieEndpoints = ['/api/Auth/CompleteMfaLogin', '/api/Auth/Login', '/api/EUM/ValidateEUMUser'];
-      if (cookieEndpoints.some((e) => request.url.includes(e))) {
+      // exact match: a plain "includes" would also match /api/EUM/EumLogoutUrl, which needs no cookie
+      const isEumLogout = /\/api\/EUM\/EumLogout(\?|$)/.test(request.url);
+      if (isEumLogout || cookieEndpoints.some((e) => request.url.includes(e))) {
         request = request.clone({ withCredentials: true });
       }
       // if there is no token, and we are trying to unlock, this is a dispose call after user has been logged out
