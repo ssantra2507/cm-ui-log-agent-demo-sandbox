@@ -960,6 +960,7 @@ export class DictionaryService {
   public savePayerVersions(payload: PayerVersionSaveRequest): Observable<PayerVersionSaveResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return this.apiDictionaryService.payerVersionDataSet(payload as any).pipe(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       map((resp) => resp as any as PayerVersionSaveResponse),
       DictionaryService.clearsLookupCache()
     );
@@ -969,9 +970,12 @@ export class DictionaryService {
    * turns out to be term-specific after all, keyed by `DictOID` (the term's own OID). */
   public getPrivacyProfTreeDefs(oid: number): Observable<PrivacyProfTreeDefsResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService
-      .privacyProfTreeDefsGet(oid)
-      .pipe(map((resp) => resp as any as PrivacyProfTreeDefsResponse));
+    return (
+      this.apiDictionaryService
+        .privacyProfTreeDefsGet(oid)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .pipe(map((resp) => resp as any as PrivacyProfTreeDefsResponse))
+    );
   }
 
   /**
