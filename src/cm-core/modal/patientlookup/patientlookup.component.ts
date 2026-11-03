@@ -2877,6 +2877,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             : 0;
           this.close();
           this.opening = false;
+          if (this.toggleFormsFlag) {
+            // Non-patient episode (legacy Report_ChosenPatient.IsNonPatient / NonPatientName, LetterEpisodes.vb:930-931).
+            const npName: string = this.existingNPName?.NonPatientName || this.existingNPName?.Name || '';
+            this.patientservice.patientLookupDetails.next({
+              OID: 0,
+              Name: npName,
+              IsNonPatient: true,
+              NonPatientName: npName,
+              SelectedEpisodeOID: episodeOID ?? 0,
+            });
+            return;
+          }
           this.patientservice.patientLookupDetails.next({
             ...this.selectedPatient,
             SelectedEncounter: this.selectedEncounter,
@@ -3319,6 +3331,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         })
         .pipe(
           tap((response) => {
+            if (this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+              // Reporting picks an existing episode; it never opens the module form.
+              if (response.Episodes?.length > 0) {
+                this.openEpisodeSelection(response);
+              } else {
+                this.toastService.genericToast('No episode available for this non-patient', '', 'warning');
+                this.opening = false;
+              }
+              return;
+            }
             if (
               response.Episodes &&
               (this.cmFunction.FunctionCode === (MidasFunctions.URE || MidasFunctions.URI || MidasFunctions.URSE)

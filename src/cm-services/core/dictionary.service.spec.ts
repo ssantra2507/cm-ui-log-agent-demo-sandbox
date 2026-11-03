@@ -1093,31 +1093,34 @@ describe('DictionaryService', () => {
     });
   });
 
-  // ─── getFavoriteSearchAliases ────────────────────────────────────────────────
-  describe('getFavoriteSearchAliases', () => {
-    it('should return the alias when the term prefixes the display name but not the legacy name', () => {
-      const result = service.getFavoriteSearchAliases('Report Group');
-      expect(result.length).toBe(1);
-      expect(result[0].code).toBe(MidasFunctions.RTGD);
-      expect(result[0].legacyName).toBe('ReporTrack Group Definition');
+  // ─── ReporTrack Favorites renames (RTGD / RPTRK) ─────────────────────────────
+  describe('ReporTrack Favorites renames', () => {
+    it('should fall back to the legacy RTGD caption when the term matches only the display name', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Report Group')).toBe('ReporTrack Group Definition');
     });
 
-    it('should be case and whitespace insensitive', () => {
-      expect(service.getFavoriteSearchAliases('  report group definition  ').length).toBe(1);
+    it('should be case and whitespace insensitive for the RTGD fallback', () => {
+      expect(service.getFavoritesSearchFallbackTerm('  report group definition  ')).toBe('ReporTrack Group Definition');
     });
 
-    it('should return nothing when the term already prefixes the legacy name', () => {
-      // 'Report' prefixes 'ReporTrack...' too, so the Cache lookup already finds the row.
-      expect(service.getFavoriteSearchAliases('Report')).toEqual([]);
+    it('should fall back to the legacy RPTRK caption for the Report & Document Definition display name', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Report & Document')).toBe('ReporTrack');
     });
 
-    it('should return nothing for an ordinary term', () => {
-      expect(service.getFavoriteSearchAliases('Quality')).toEqual([]);
+    it('should return null when the term is the legacy caption itself', () => {
+      expect(service.getFavoritesSearchFallbackTerm('ReporTrack')).toBeNull();
     });
 
-    it('should return nothing for an empty or missing term', () => {
-      expect(service.getFavoriteSearchAliases('')).toEqual([]);
-      expect(service.getFavoriteSearchAliases(null)).toEqual([]);
+    it('should relabel RTGD and RPTRK lookup rows to their Web display names', () => {
+      authServiceMock.isFunctionSupported.and.returnValue(true);
+      favoriteServiceMock.isFocusFunction.and.returnValue(false);
+      const data = [
+        { Code: MidasFunctions.RTGD, Name: 'ReporTrack Group Definition' },
+        { Code: MidasFunctions.RPTRK, Name: 'ReporTrack' },
+      ];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.find((r) => r.Code === MidasFunctions.RTGD)?.Name).toBe('Report Group definition');
+      expect(result.find((r) => r.Code === MidasFunctions.RPTRK)?.Name).toBe('Report & Document Definition');
     });
   });
 });

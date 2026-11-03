@@ -542,8 +542,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    * @return JSON representation of the dictionary row
    */
   private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm_Ext {
-    // The OID is always the first piece of the row.
-    let displayEntry = '{"OID":"' + dictRow.OID + '"';
+    // Seed Name from DisplayValue as a fallback; a real Description/Name header later overwrites it.
+    let displayEntry =
+      '{"OID":"' + dictRow.OID + '","Name":"' + String(dictRow.DisplayValue ?? '').replace(/"/g, '') + '"';
     for (let header of dictHeaders) {
       displayEntry += ',';
       const dictHeader = JSON.stringify(this.logicalName(header).replace(/[^A-Za-z0-9_]/g, ''));

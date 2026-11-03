@@ -10,6 +10,7 @@
         class="text-nowrap float-end"
         [menuOptions]="saveMenuOptions()"
         [disabled]="disabled()"
+        [attr.data-testid]="testIds()?.saveClose"
         (selected)="onSaveOptionSelected($event)"
         (defaultButtonClick)="saveForm(true)"
       ></sympl-split-button>
@@ -19,6 +20,7 @@
         [text]="labels().saveClose"
         class="text-nowrap button-pad float-end"
         [disabled]="disabled()"
+        [attr.data-testid]="testIds()?.saveClose"
         (click)="saveForm(true)"
       ></sympl-primary-button>
       } }
@@ -28,6 +30,7 @@
         [text]="labels().save"
         class="text-nowrap button-pad float-end"
         [disabled]="disabled()"
+        [attr.data-testid]="testIds()?.save"
         (click)="saveForm(false)"
       ></sympl-secondary-button>
       }
@@ -36,6 +39,7 @@
         type="button"
         [text]="labels().cancel"
         class="text-nowrap button-pad float-end"
+        [attr.data-testid]="testIds()?.cancel"
         (click)="cancelForm()"
       ></sympl-tertiary-button>
       } } @else {
@@ -43,6 +47,7 @@
         type="button"
         [text]="labels().close"
         class="text-nowrap button-pad float-end"
+        [attr.data-testid]="testIds()?.close"
         (click)="cancelForm()"
       ></sympl-secondary-button>
       }
