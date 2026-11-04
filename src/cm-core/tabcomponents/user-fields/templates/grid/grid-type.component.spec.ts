@@ -1220,6 +1220,39 @@ describe('DatatableTypeComponent', () => {
       expect((component as any).gridErrors.some((e) => e.type === 1)).toBeTrue(); // YearTooHigh
     });
 
+    // AB#1737699: a CombinedDateTime grid column's actual yearTooHigh validator runs on the
+    // `dt-{key}-date` sub-control, not the parent control itself — the parent never gets the error
+    // directly, so the fallback check must look at the sub-control for CombinedDateTime columns.
+    it('should push YearTooHigh via the CombinedDateTime date sub-control fallback when the parent control has no error of its own', () => {
+      component.ngOnInit();
+      (component as any).to.columns[0].field = { Type: 'CombinedDateTime' };
+      const fa = component.field.formControl as UntypedFormArray;
+      const row = fa.controls[0] as UntypedFormGroup;
+      row.addControl('dt-col1-date', new UntypedFormControl(''));
+      row.markAsDirty();
+      row.controls['col1'].setErrors(null);
+      row.controls['dt-col1-date'].setErrors({ yearTooHigh: true });
+      mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
+      (component as any).gridErrors = [];
+      (component as any).findInvalidControls(row, 0, false);
+      expect((component as any).gridErrors.some((e) => e.type === 1)).toBeTrue(); // YearTooHigh
+    });
+
+    it('should NOT apply the CombinedDateTime sub-control fallback to a non-CombinedDateTime column', () => {
+      component.ngOnInit();
+      // to.columns[0].field.Type defaults to 'TextSingle' per buildFieldConfig()
+      const fa = component.field.formControl as UntypedFormArray;
+      const row = fa.controls[0] as UntypedFormGroup;
+      row.addControl('dt-col1-date', new UntypedFormControl(''));
+      row.markAsDirty();
+      row.controls['col1'].setErrors(null);
+      row.controls['dt-col1-date'].setErrors({ yearTooHigh: true });
+      mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
+      (component as any).gridErrors = [];
+      (component as any).findInvalidControls(row, 0, false);
+      expect((component as any).gridErrors.some((e) => e.type === 1)).toBeFalse(); // YearTooHigh
+    });
+
     it('should push InvalidTime error when control has invalidTime error', () => {
       component.ngOnInit();
       const fa = component.field.formControl as UntypedFormArray;
