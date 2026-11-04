@@ -660,6 +660,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
             this.addFieldToCol(field, ColFields, false, false);
           }
+          // Group fields can land in the same column with unrelated fields (row 0 is a catch-all for
+          // fields with no row/column designation), so scoping the scroll to the column would stretch it
+          // across everything stacked there. Wrap just the consecutive grid fields so the scroll area is
+          // sized to their own content and multiple adjacent grids still share one scroll, in sync.
+          ColFields.fieldGroup = this.wrapConsecutiveGridFields(ColFields.fieldGroup);
           addFieldTo(RowFields.fieldGroup, ColFields);
         }
         addFieldTo(this.fields, RowFields);
@@ -853,6 +858,37 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     if (target && field) {
       target.push(field);
     }
+  }
+
+  /**
+   * Wraps consecutive grid fields within a column's fieldGroup in their own `grid-scroll-group` so a
+   * horizontal scroll can be scoped to just their own height. A column's fieldGroup can mix grids with
+   * unrelated fields (row 0 is a catch-all for fields with no row/column designation), so scrolling the
+   * column itself would stretch the scroll area across everything stacked there. Wrapping only the
+   * consecutive grid run keeps adjacent grids sharing one scrollbar, in sync, without that side effect.
+   * @param fieldGroup a column's fieldGroup array
+   * @returns the same array with any consecutive run of grid fields replaced by one wrapper entry
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private wrapConsecutiveGridFields(fieldGroup: any[]): any[] {
+    const result = [];
+    let gridRun = [];
+    const flushGridRun = () => {
+      if (gridRun.length) {
+        result.push({ fieldGroupClassName: 'grid-scroll-group', fieldGroup: gridRun });
+        gridRun = [];
+      }
+    };
+    for (const item of fieldGroup || []) {
+      if (item?.type === 'cm-formly-datatable') {
+        gridRun.push(item);
+      } else {
+        flushGridRun();
+        result.push(item);
+      }
+    }
+    flushGridRun();
+    return result;
   }
 
   /**
@@ -2216,6 +2252,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               }
             }
           });
+          ColFields.fieldGroup = this.wrapConsecutiveGridFields(ColFields.fieldGroup);
           this.addFieldTo(RowFields.fieldGroup, ColFields);
         }
         this.addFieldTo(targetTab.fieldGroup, RowFields);
@@ -2369,6 +2406,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               }
             }
           });
+          ColFields.fieldGroup = this.wrapConsecutiveGridFields(ColFields.fieldGroup);
           this.addFieldTo(RowFields.fieldGroup, ColFields);
         }
         this.addFieldTo(targetGroup.fieldGroup, RowFields);

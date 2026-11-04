@@ -957,7 +957,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           formGroup.controls[key].setErrors({ required: true });
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.Required));
         }
-        if (formGroup.controls[key]?.errors?.yearTooHigh) {
+        if (
+          formGroup.controls[key]?.errors?.yearTooHigh ||
+          (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-date`]?.errors?.yearTooHigh)
+        ) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.YearTooHigh));
         }
         if (

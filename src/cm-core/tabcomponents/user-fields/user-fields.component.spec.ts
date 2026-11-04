@@ -6148,4 +6148,53 @@ describe('UserFieldsComponent', () => {
       expect(result.length).toBeGreaterThan(0);
     });
   });
+
+  // AB#1737699 follow-up (CF-related grid scrollbar fix): wrapConsecutiveGridFields groups adjacent
+  // cm-formly-datatable fields into one grid-scroll-group so they share a single horizontal scrollbar.
+  describe('wrapConsecutiveGridFields', () => {
+    const gridField = (name: string) => ({ type: 'cm-formly-datatable', key: name });
+    const otherField = (name: string) => ({ type: 'input', key: name });
+
+    it('should wrap a single consecutive run of grid fields in one grid-scroll-group', () => {
+      const fieldGroup = [otherField('a'), gridField('g1'), gridField('g2'), otherField('b')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual([
+        otherField('a'),
+        { fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g1'), gridField('g2')] },
+        otherField('b'),
+      ]);
+    });
+
+    it('should wrap two separate (non-adjacent) grid runs independently', () => {
+      const fieldGroup = [gridField('g1'), otherField('a'), gridField('g2'), gridField('g3')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual([
+        { fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g1')] },
+        otherField('a'),
+        { fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g2'), gridField('g3')] },
+      ]);
+    });
+
+    it('should leave non-grid fields unchanged and unwrapped', () => {
+      const fieldGroup = [otherField('a'), otherField('b')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual(fieldGroup);
+    });
+
+    it('should return a single grid field still wrapped in its own grid-scroll-group', () => {
+      const fieldGroup = [gridField('g1')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual([{ fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g1')] }]);
+    });
+
+    it('should return an empty array unchanged when given an empty fieldGroup', () => {
+      const result = (component as any).wrapConsecutiveGridFields([]);
+      expect(result).toEqual([]);
+    });
+
+    it('should return an empty array when given undefined (the `fieldGroup || []` guard)', () => {
+      const result = (component as any).wrapConsecutiveGridFields(undefined);
+      expect(result).toEqual([]);
+    });
+  });
 });
