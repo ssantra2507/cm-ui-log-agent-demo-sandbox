@@ -263,6 +263,36 @@ export const dropEmptyGroups = (parameters: readonly ReporTrackReportParameter[]
   return list;
 };
 
+/**
+ * Fills each returned parameter's missing `DataType` from the matching parameter that was SENT.
+ *
+ * `DataType` is a derived, read-only value (legacy `ReportParameter.DataType`, `Reporting/ReportParameter.vb:71-89`)
+ * that the server computes on its LOAD path only — a save response echoes the parameters without it. Adopting that
+ * response as-is left every criterion untyped, so the run-time prompt (`parameter-processor.service.ts`, which keys
+ * date pickers off `DataType`) fell back to plain text boxes for every date criterion until the next full load.
+ *
+ * Matched by the criterion's identity (fields, formula, operator, name) first, `OID` only as a fallback: a save can
+ * renumber OIDs (a new criterion's temporary negative OID among them), so an OID alone could pair a criterion with a
+ * DIFFERENT one's type. A type the server DID return always wins.
+ */
+export const carryParameterDataTypes = (
+  returned: readonly ReporTrackReportParameter[] | null | undefined,
+  sent: readonly ReporTrackReportParameter[] | null | undefined
+): ReporTrackReportParameter[] => {
+  const identity = (p: ReporTrackReportParameter): string =>
+    [(p.DataSourceFields ?? []).join('|'), p.FormulaOID ?? 0, p.Operator ?? '', p.DisplayName ?? ''].join('~');
+  const typed = (sent ?? []).filter((p) => !!p?.DataType);
+  const byOid = new Map(typed.filter((p) => p.OID != null).map((p) => [p.OID, p.DataType]));
+  const byIdentity = new Map(typed.map((p) => [identity(p), p.DataType]));
+  return (returned ?? []).map((p) => {
+    if (!p || p.DataType) {
+      return p;
+    }
+    const carried = byIdentity.get(identity(p)) ?? byOid.get(p.OID);
+    return carried ? { ...p, DataType: carried } : p;
+  });
+};
+
 /** Characters a group name or criterion value may not contain, same repo-wide rule as `noInvalidCacheCharacters`. */
 export const GROUP_NAME_INVALID_CHARS = ['^', '~', '\\'];
 

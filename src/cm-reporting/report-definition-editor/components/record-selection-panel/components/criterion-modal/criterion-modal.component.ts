@@ -713,6 +713,11 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     const original = this.parameter;
     const formula = this.isFormula();
     const sameField = !formula && !!original && (original.DataSourceFields ?? []).join('|') === this.fieldKeys().join('|');
+    // Same identity question as `sameField`, for the formula half of the pick: editing an existing formula
+    // criterion WITHOUT swapping its formula resolves `dataTypeName()` from `formulaResultType()`, which
+    // `ngOnInit` can ALSO populate over HTTP (`getFormula`, for a formula not offered in `this.formulas`) —
+    // the identical async-race shape as the field case below, just on a different signal.
+    const sameFormula = formula && !!original && (original.FormulaOID ?? 0) === this.formulaOid();
     const { values, isCode } = this.predicateValues();
     const base: ReporTrackReportParameter = original ?? {
       OID: this.tempOid,
@@ -741,7 +746,19 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
         RightClickCode: sameField ? (original.RightClickCode ?? '') : '',
         RightClickSourceSchemaTable: sameField ? (original.RightClickSourceSchemaTable ?? '') : '',
         FormulaOID: formula ? this.formulaOid() : sameField ? (original.FormulaOID ?? 0) : 0,
-        DataType: this.dataTypeName() || base.DataType,
+        // `base.DataType` wins whenever the pick itself didn't change (`sameField` / `sameFormula`):
+        // `dataTypeName()` depends on `lastField()`/`formulaResultType()`, and `ngOnInit` can populate EITHER
+        // over HTTP for an EXISTING criterion — `getDataSourceField` when the field needs a fresh lookup,
+        // `getFormula` when the formula isn't in `this.formulas`. Saving before that call returns left the
+        // signal at its unresolved default, and for the field path that default resolves through
+        // `fieldSqlDataType('')` to the TRUTHY string `'String'` — silently overwriting a correct 'Date' (or
+        // any other type) and permanently breaking the date-field rendering everywhere this parameter is read
+        // (compile/schedule/export), not just here. A field or formula that WAS re-picked is unaffected:
+        // `setPick`/`onFormulaPicked` set the signal synchronously from data already on screen, no HTTP round trip.
+        DataType:
+          (sameField && !formula) || sameFormula
+            ? base.DataType || this.dataTypeName()
+            : this.dataTypeName() || base.DataType,
       },
       sourcePath: this.sourcePath(),
     });
