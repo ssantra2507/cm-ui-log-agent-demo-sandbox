@@ -574,8 +574,10 @@ export class SupportServicesEntryComponent
   }
   protected loadTheData() {
     this.episodeOID = this.episodeIDFromParent ?? this.episodeOID;
+    // A new entry doesn't use the encounter's existing supports, so tell the API to skip loading them.
+    const newEntry = !this.episodeOID && this.status === 'New';
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
+      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode, newEntry)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.loadData = response;
         this.episodeLockID = response.Data.LockID;
