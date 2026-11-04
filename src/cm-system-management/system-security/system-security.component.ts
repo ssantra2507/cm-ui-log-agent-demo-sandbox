@@ -589,7 +589,7 @@ export class SystemSecurityComponent
     // pill must be able to close itself too.
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
-        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm, this.unsavedChangesMessage());
       }
     });
   }
@@ -1111,6 +1111,32 @@ export class SystemSecurityComponent
   }
 
   /**
+   * Names the dirty tab(s) in the base class's own Unsaved-Changes modal, via `cancelForm`'s
+   * `customMessage` override (`modulecomponent.ts`) — the same mechanism, and the same line-per-tab
+   * message shape, Patient Data Management's `closeShell` uses for its own multi-tab shell
+   * (`patient-data-management.constants.ts`'s `singleTabUnsavedChangesMessage`/
+   * `multiTabUnsavedChangesMessage`). Keeps the base's own closing question verbatim; only names
+   * which tab(s) it is about, each on its own line.
+   *
+   * `MessageComponent`'s `message` binds via `[innerHTML]` (`message.component.html:14`), so a plain
+   * `\n` would collapse rather than break the line — `<br>` is used directly instead of going through
+   * Patient Data Management's own `messageToHtml()` escaping helper, since a tab label is always plain
+   * text (never user-entered), so there is nothing to escape.
+   *
+   * Returns `undefined` when nothing is dirty — `cancelForm`'s `theForm.dirty` check already gates
+   * whether the modal shows at all, so there is nothing to name and the base's default message
+   * (unused in that case) is left alone.
+   */
+  private unsavedChangesMessage(): string | undefined {
+    const names = this.dirtyTabs().map((tab) => tab.label);
+    if (names.length === 0) {
+      return undefined;
+    }
+    const heading = names.length === 1 ? 'You have unsaved changes in the following tab:' : 'You have unsaved changes in the following tabs:';
+    return `${heading}<br>${names.join('<br>')}<br>Would you like to save your changes before closing this page?`;
+  }
+
+  /**
    * Advisory shown when more than one tab has changes — **from the Save action only**, never from tab
    * navigation. Three legacy screens are being saved at once and each writes a different record, so
    * the user is told exactly what is about to be written before anything is.
@@ -1545,8 +1571,9 @@ export class SystemSecurityComponent
   }
 
   /** Footer Cancel / Close. The base's modal already spans all three tabs — the root group is dirty
-   * whenever any child group is, so no cm-core change is needed to make it cross-tab. */
+   * whenever any child group is — and now names whichever tab(s) are actually dirty via
+   * `unsavedChangesMessage()`, so no cm-core change is needed to make it cross-tab or tab-aware. */
   onCancel(): void {
-    this.cancelForm(this.theForm, this.theData, this.accessLog);
+    this.cancelForm(this.theForm, this.theData, this.accessLog, false, this.unsavedChangesMessage());
   }
 }

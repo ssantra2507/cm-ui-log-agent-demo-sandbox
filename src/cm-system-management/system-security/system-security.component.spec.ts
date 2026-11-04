@@ -1448,6 +1448,47 @@ describe('SystemSecurityComponent', () => {
       expect(shown.responseButtons.map((button) => button.text)).toEqual(['Cancel', 'Discard Changes', 'Save Changes']);
     });
 
+    // `unsavedChangesMessage()` names the dirty tab(s) via `cancelForm`'s `customMessage` override, so
+    // the user knows which tab to look at without opening every one.
+    it('names the single dirty tab, on its own line, in the unsaved-changes message', () => {
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+
+      component.onCancel();
+
+      const shown = modalService.show.calls.mostRecent().args[1]?.initialState as { message: string };
+      expect(shown.message).toBe(
+        'You have unsaved changes in the following tab:<br>Security Parameters<br>Would you like to save your changes before closing this page?'
+      );
+    });
+
+    it('names every dirty tab, each on its own line, when more than one tab is dirty', () => {
+      selectTab(SystemSecurityTabId.SecureComments);
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      group(SystemSecurityTabId.SecureComments).markAsDirty();
+
+      component.onCancel();
+
+      const shown = modalService.show.calls.mostRecent().args[1]?.initialState as { message: string };
+      expect(shown.message).toBe(
+        'You have unsaved changes in the following tabs:<br>Security Parameters<br>Comments Security Maintenance<br>Would you like to save your changes before closing this page?'
+      );
+    });
+
+    // CF-005: the pill "X" close runs through the same `cancelForm` call, with the same tab-naming —
+    // asserted separately here since it is a different subscription path (`pillCloseEvent`) than
+    // `onCancel`'s direct call.
+    it('names the dirty tab in the unsaved-changes message shown from the pill close path', () => {
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+
+      (openItemsService.pillCloseEvent as Subject<unknown>).next({ id: component.footerItemIndex, closeDirtyForm: false });
+
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+      const shown = modalService.show.calls.mostRecent().args[1]?.initialState as { message: string };
+      expect(shown.message).toBe(
+        'You have unsaved changes in the following tab:<br>Security Parameters<br>Would you like to save your changes before closing this page?'
+      );
+    });
+
     it('releases every held lock when the user discards', () => {
       selectTab(SystemSecurityTabId.SecureComments);
       selectTab(SystemSecurityTabId.ConfidentialityStatement);
