@@ -1474,10 +1474,18 @@ export class ReportingService {
    * `ReporTrackDataSourceDictCreate(chkModules, chkDictionaries, SessionID)` on open and on every checkbox change
    * (`SQLReporting/ReporTrack.vb:4958`, `:5494-5501`). Until it runs the lookup returns an empty set with no error.
    */
-  public primeDataSourceLookup(includeModules: boolean, includeDictionaries: boolean): Observable<boolean> {
-    const params = new HttpParams()
+  public primeDataSourceLookup(
+    includeModules: boolean,
+    includeDictionaries: boolean,
+    reportName = ''
+  ): Observable<boolean> {
+    let params = new HttpParams()
       .set('includeModules', String(!!includeModules))
       .set('includeDictionaries', String(!!includeDictionaries));
+    // The server picks the KB (M.) or CSQL schema from the report's SQL type — AB#1792880.
+    if (reportName) {
+      params = params.set('reportName', reportName);
+    }
     return this.httpClient.post<boolean>(
       `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDataSourceLookupPrime`,
       null,
