@@ -2533,7 +2533,7 @@ export class RiskEventComponent
   private updateMandatoryFlags(): void {
     if (this.extScreenData && this.child) {
       // Get current user field data from child component
-      const currentUserFieldData = this.child.userFieldsData();
+      const currentUserFieldData = this.child?.userFieldsData();
       this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
         currentUserFieldData,
         this.riskEventForm

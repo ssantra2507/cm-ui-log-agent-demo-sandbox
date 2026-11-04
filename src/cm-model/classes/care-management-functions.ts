@@ -2078,40 +2078,6 @@ export class CMFunctionsTree {
     },
   };
 
-  /**
-   * Worklist / Rule Definition (14.4, `STDW`) — legacy `SmarTrackWorklists/WorklistRuleDefn.vb`
-   * (`GetFormInstance.vb:556-559`). Moved from Function > Worklists to System Management > System Management
-   * Utilities (divergence D-46).
-   *
-   * No `IDView` (no inquiry code). The rule lock is taken **server-side** by `SmarTrackDefnGet` on
-   * `^MIDIC(136)` when a rule is opened — never by the pre-navigation `lockCheck`, which has no rule OID to
-   * check at launch (the rule is picked inside the page). `MidFMNumber: 136` is the SmarTrackRules
-   * dictionary; `GlobalReference: ['MIDIC']` names the lock's global.
-   *
-   * `FeatureLevel.System` pins the pre-navigation check's `lockCheckID` to the constant `1` — but because
-   * `GlobalReference` here is the real legacy global `SmarTrackDefnGet` locks on, that is NOT harmless the
-   * way it is for a fictitious reference like `ProcessorStatusMonitor`'s `['MPS']`: whenever any session
-   * genuinely has SmarTrackRules OID 1 open, the constant-1 check would find it locked and, with no
-   * `IDView` to offer as read-only, strand the launch behind "Available in desktop application only".
-   * `navigation.ts`'s `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` therefore carries an `STDW` entry with
-   * `skipPreNavigationLockCheck: true` — this page answers contention itself, from its own GET's
-   * `LockMessage`, same as `PatientDataManagement` (CF-024).
-   *
-   * `GetPillKey` returns the function code: one editor pill (`IndicatorProfile` precedent).
-   */
-  public static WorklistRuleDefinition: CMModuleFunction = {
-    IDEdit: MidasFunctions.STDW,
-    FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/worklist-rule-definition/',
-    MidFMNumber: 136,
-    GlobalReference: ['MIDIC'],
-    GetPillKey: (functionCode: MidasFunctions) => {
-      return functionCode;
-    },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
-      return [baseRoute, functionCode];
-    },
-  };
 
   /**
    * System Manager -> Monitor Processor Status (legacy SystemManager/ProcessorStatusMonitor.vb,
@@ -3352,13 +3318,6 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
       AlternateFunctionCodes: [MidasFunctions.STP],
     },
-    // Worklist / Rule Definition (14.4, STDW) — single code, same three reasons as above. Registered with
-    // the Rule & Indicator Processing rows so both System Management Utilities leaves resolve here.
-    {
-      DisplayName: 'Worklist / Rule Definition',
-      FunctionCode: MidasFunctions.STDW,
-      ClickAction: 'openDefaultRouteFunction',
-    },
     {
       DisplayName: 'Message Board',
       FunctionCode: MidasFunctions.MBALL,
@@ -4085,22 +4044,19 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.MPS,
           },
           /*
-           * Rule & Indicator Processing (14.5) and Worklist / Rule Definition (14.4), after Monitor Processor
-           * Status, in the prototype's order (`SystemManagementMenu.tsx`, capture S-1). `FunctionCode` is
-           * STPW (not STP) so a user holding both codes — the common case — lands this leaf's default open
-           * on Worklist Rules → Worklists, not Indicator Summaries (per user feedback; `MenuService.
-           * openDefaultRouteFunction` always tries the primary `FunctionCode` first and only falls back to
-           * an alternate when the user lacks it). The leaf carries the STP alternate itself:
-           * `MenuService.traverseCMFunctionForAccess` tests a leaf on its own codes before falling back to
-           * `AlternateFunctionCodes` for visibility, so without it an STP-only user would lose the leaf. The
-           * group node needs no alternate — it is kept while any SubMenu survives.
+           * Rule & Indicator Processing (14.5), after Monitor Processor Status, in the prototype's order
+           * (`SystemManagementMenu.tsx`, capture S-1). `FunctionCode` is STPW (not STP) so a user holding
+           * both codes — the common case — lands this leaf's default open on Worklist Rules → Worklists,
+           * not Indicator Summaries (per user feedback; `MenuService.openDefaultRouteFunction` always tries
+           * the primary `FunctionCode` first and only falls back to an alternate when the user lacks it).
+           * The leaf carries the STP alternate itself: `MenuService.traverseCMFunctionForAccess` tests a
+           * leaf on its own codes before falling back to `AlternateFunctionCodes` for visibility, so
+           * without it an STP-only user would lose the leaf. The group node needs no alternate — it is kept
+           * while any SubMenu survives.
            */
           {
             FunctionCode: MidasFunctions.STPW,
             AlternateFunctionCodes: [MidasFunctions.STP],
-          },
-          {
-            FunctionCode: MidasFunctions.STDW,
           },
           // Modify Patient Tracking List, relocated from the 'Function' mega menu's Worklist group
           // (which had STTL as its only child and is removed with this move).

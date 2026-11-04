@@ -8,6 +8,12 @@
   --cm-form-footer-padding-right-tablet: 0rem;
 }
 
+// With Favorites open the card's right margin drops from 64px to 48px, so the strip's inset drops by the
+// same 1rem to keep the rightmost button (Save & close / inquiry Close) on the card's edge (AB#1788859).
+:host-context(body.sidebar-is-open) {
+  --cm-form-footer-padding-right: 1.35rem;
+}
+
 .form-footer-container {
   background-color: var(--alloy-alias-color-background-default);
 }

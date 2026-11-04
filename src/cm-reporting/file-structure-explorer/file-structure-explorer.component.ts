@@ -420,6 +420,10 @@ export class FileStructureExplorerComponent
             // current value (`'modules'` unless a checkbox interaction already happened before the
             // restore completed — an edge case not worth persisting a whole extra field for).
             this.selectionOwner = this.determineSelectionOwner();
+          } else {
+            // A pointer drill-down target is not in the root list, so keep the display-only
+            // sentinel instead of leaving the picker blank.
+            this.selectedDataSource = { OID: -1, Name: state.selectedDisplayName, Code: null };
           }
         }
         this.cdr.markForCheck();

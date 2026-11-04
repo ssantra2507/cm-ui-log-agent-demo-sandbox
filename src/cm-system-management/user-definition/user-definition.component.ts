@@ -1487,9 +1487,16 @@ export class UserDefinitionComponent
       next: (authType) => {
         this.midasAuthType = authType;
         this.isSSOEnabled.set(authType === MidasAuthType.SSO && this.context() === 'U');
-        this.isNetworkAuthEnabled.set(
-          (authType === MidasAuthType.AD || authType === MidasAuthType.CWUC) && this.context() === 'U'
-        );
+        const networkAuthEnabled = (authType === MidasAuthType.AD || authType === MidasAuthType.CWUC) && this.context() === 'U';
+        this.isNetworkAuthEnabled.set(networkAuthEnabled);
+
+        // Pre-populate LDAP cache so <cm-dictionary dictionary="LDAPList1"> can work.
+        // The standard dictionary lookup expects ^TPO("SESSION",SessionID,"LDAPList",...) to already
+        // be populated, which only happens via UserDefinitionController.GetLookup(NetworkUsers).
+        if (networkAuthEnabled) {
+          this.subSink.sink = this.userDefinitionService.primeNetworkUsersCache().subscribe();
+        }
+
         this.applyPasswordMandatory();
         this.applySSOLoginMandatory();
       },

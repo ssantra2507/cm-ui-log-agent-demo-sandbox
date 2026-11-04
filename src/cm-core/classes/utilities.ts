@@ -958,6 +958,40 @@ export class Utilities {
   }
 
   /**
+   * True when the current route is a Focus study entry. Focus study refreshes Keyoti once (shared) for comments
+   * that get a value without focus — on load or filled by a rule/template — and per comment when it is first
+   * focused, instead of on every comment's init — each refresh re-runs the spell-check API for every textbox.
+   */
+  public static isFocusStudyRoute(): boolean {
+    return window.location.hash?.includes('focusstudy') || window.location.hash?.startsWith('#/focus/');
+  }
+
+  /** Pending refresh queued by requestKeyotiRefresh, cleared once it runs or is cancelled */
+  private static pendingKeyotiRefresh: ReturnType<typeof setTimeout> = null;
+
+  /**
+   * Request a Keyoti refresh; requests made within 300ms of each other run a single refresh. Since one refresh
+   * scans and checks every textbox on the page, N comments asking at load need only one call, not N.
+   */
+  public static requestKeyotiRefresh(): void {
+    clearTimeout(Utilities.pendingKeyotiRefresh);
+    Utilities.pendingKeyotiRefresh = setTimeout(() => {
+      Utilities.pendingKeyotiRefresh = null;
+      Utilities.refreshKeyotiControls();
+    }, 300);
+  }
+
+  /**
+   * Drop a refresh queued by requestKeyotiRefresh. Call this right before an immediate refreshKeyotiControls():
+   * that one scans every textbox anyway, and the late queued one would rebuild the Keyoti iframes again —
+   * possibly while focus/caret is being placed in one.
+   */
+  public static cancelPendingKeyotiRefresh(): void {
+    clearTimeout(Utilities.pendingKeyotiRefresh);
+    Utilities.pendingKeyotiRefresh = null;
+  }
+
+  /**
    * Spell Checker is controlled via a user setting.
    * to enable it when user activates, set ayt_aytEnabled to true
    * to scan and spell check all active text areas use ayt_setupTextBoxes

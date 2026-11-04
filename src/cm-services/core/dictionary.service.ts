@@ -19,7 +19,18 @@ import {
   SortColumnDirection,
 } from 'projects/cm-midas-api';
 import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
-import { iif, map, Observable, of, Subject } from 'rxjs';
+import {
+  catchError,
+  iif,
+  map,
+  MonoTypeOperatorFunction,
+  Observable,
+  of,
+  shareReplay,
+  Subject,
+  tap,
+  throwError,
+} from 'rxjs';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FavoritesService } from 'src/cm-services/app/favorites.service';
 import { AuthenticationService } from './authentication.service';
@@ -60,6 +71,7 @@ export class DictionaryService {
   ) {
     this.authenticationService?.logoutEvent?.subscribe(() => {
       DictionaryService.dictionaryCache.clear();
+      DictionaryService.lookupCache.clear();
     });
   }
 
@@ -169,6 +181,41 @@ export class DictionaryService {
 
   private static dictionaryCache = new Map<Dictionary, MultipleDictLookupResults>();
 
+  /** How long a `getDictionaryLookup` response is reused before the next identical request goes back to the API. */
+  private static readonly lookupCacheTtlMs = 5 * 60 * 1000;
+
+  /** `getDictionaryLookup` responses keyed by the serialized request body. Each entry holds the shared
+   * (`shareReplay`) observable rather than the resolved value, so identical requests made while the first is
+   * still in flight — e.g. several user fields on one form pointing at the same dictionary/LookupID — join
+   * that one HTTP call instead of each firing their own. */
+  private static lookupCache = new Map<string, { expiresAt: number; response$: Observable<DictLookupResults> }>();
+
+  /** Drops every cached {@link getDictionaryLookup} response. Call this after anything that makes the server
+   * re-stage a lookup dictionary — e.g. a Form Definition save, which rebuilds the per-session
+   * (`LookupID` = SessionID) dictionaries such as `FocusSubcriteria_144`, so the same request body would
+   * otherwise keep returning the pre-save list. */
+  public static clearLookupCache(): void {
+    DictionaryService.lookupCache.clear();
+  }
+
+  /** Piped onto every dictionary write this service exposes (`saveDictionaryEntry`, `saveDictMaint*`,
+   * `savePayerVersions`) so a term added/edited anywhere — Dictionary Maintenance, Add To Dictionary, Focus
+   * Restriction — is never served stale from {@link lookupCache}. Clears on success only: a failed write
+   * changed nothing on the server. */
+  private static clearsLookupCache<T>(): MonoTypeOperatorFunction<T> {
+    return tap<T>(() => DictionaryService.clearLookupCache());
+  }
+
+  /** Drops expired {@link lookupCache} entries. Run on every insert so keys that are never requested again
+   * (other forms, other sessions' LookupIDs) can't accumulate for the life of the app. */
+  private static pruneExpiredLookups(now: number): void {
+    DictionaryService.lookupCache.forEach((entry, key) => {
+      if (entry.expiresAt <= now) {
+        DictionaryService.lookupCache.delete(key);
+      }
+    });
+  }
+
   /** Get Dictionaries
    * @param dictionaries Array of dictionaries
    */
@@ -218,10 +265,15 @@ export class DictionaryService {
    */
   public saveDictionaryEntry(dictionary: DictMaint, fileManNo: number = 0): Observable<number> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return this.apiCoreService.saveDictionaryEntry(dictionary, fileManNo);
+    return this.apiCoreService.saveDictionaryEntry(dictionary, fileManNo).pipe(DictionaryService.clearsLookupCache());
   }
 
   /** Get Dictionary Lookup
+   *
+   * Identical requests (same body) share one HTTP call and reuse its response for
+   * {@link lookupCacheTtlMs}; see {@link lookupCache}. A failed request is evicted so the next caller retries.
+   * Every subscriber receives its own deep copy of the response, so one consumer mutating its result can't
+   * change what the other fields sharing the cached call see.
    * @return HTTP get object containing dictionary items in User Fields
    */
   public getDictionaryLookup(dictionary): Observable<DictLookupResults> {
@@ -235,7 +287,28 @@ export class DictionaryService {
       SortColumn: 0,
     };
 
-    return this.apiCoreService.dictionaryLookup(body);
+    const key = JSON.stringify(body);
+    const now = Date.now();
+    const cached = DictionaryService.lookupCache.get(key);
+    // The response is plain JSON straight off the wire, so a JSON round-trip is a complete deep copy
+    // (and, unlike `structuredClone`, works on every browser in the support matrix).
+    const copyPerSubscriber = map((response: DictLookupResults) => JSON.parse(JSON.stringify(response)) as DictLookupResults);
+    if (cached && cached.expiresAt > now) {
+      return cached.response$.pipe(copyPerSubscriber);
+    }
+
+    const response$: Observable<DictLookupResults> = this.apiCoreService.dictionaryLookup(body).pipe(
+      catchError((error: unknown) => {
+        if (DictionaryService.lookupCache.get(key)?.response$ === response$) {
+          DictionaryService.lookupCache.delete(key);
+        }
+        return throwError(() => error);
+      }),
+      shareReplay({ bufferSize: 1, refCount: false })
+    );
+    DictionaryService.pruneExpiredLookups(now);
+    DictionaryService.lookupCache.set(key, { expiresAt: now + DictionaryService.lookupCacheTtlMs, response$ });
+    return response$.pipe(copyPerSubscriber);
   }
 
   /** getBatch - Gets page from paginated dictionary lookup
@@ -554,9 +627,12 @@ export class DictionaryService {
     });
   }
 
-  /** Favorites caption for the per-type RDE Definition functions, which Angular merges into one (AB#1773998). */
+  /**
+   * Favorites caption for the per-type RDE Definition functions, which Angular merges into one (AB#1773998).
+   * The legacy names go in brackets after the Angular name, same format as Rule & Indicator Processing above.
+   */
   public static readonly RDE_DEFINITION_FAVORITE_TEXT =
-    'Remote Data Entry Definition - Risk/Patient Relations/Employee Health';
+    'Remote Data Entry Definition (Risk/Patient Relations/Employee Health)';
 
   /** True for the combined RDE Definition (`RDED`) and its per-type functions (Risk, Pat Rel, Employee Health). */
   public isRdeDefinitionFunction(functionCode: string): boolean {
@@ -690,7 +766,7 @@ export class DictionaryService {
    */
   public saveDictMaintAgency(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintAgencySet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintAgencySet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   /** dictMaintProviderGet loads the structured maintenance payload for one Provider dictionary term.
@@ -703,7 +779,7 @@ export class DictionaryService {
   /** saveDictMaintProvider writes the structured Provider payload back after an edit. */
   public saveDictMaintProvider(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintProviderSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintProviderSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   /*
@@ -724,7 +800,7 @@ export class DictionaryService {
 
   public saveDictMaintPrivacyProfile(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintPrivacyProfileSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintPrivacyProfileSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   public dictMaintHCMRuleGet(oid: number): Observable<StructuredDictResponse> {
@@ -733,7 +809,7 @@ export class DictionaryService {
 
   public saveDictMaintHCMRule(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintHCMRuleSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintHCMRuleSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   public dictMaintAttendeesOthersGet(oid: number): Observable<StructuredDictResponse> {
@@ -742,7 +818,7 @@ export class DictionaryService {
 
   public saveDictMaintAttendeesOthers(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintAttendeesOthersSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintAttendeesOthersSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   public dictMaintPracticeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
@@ -751,7 +827,7 @@ export class DictionaryService {
 
   public saveDictMaintPractice(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintPracticeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintPracticeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   public dictMaintMajorPrivilegeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
@@ -760,7 +836,7 @@ export class DictionaryService {
 
   public saveDictMaintMajorPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintMajorPrivilegeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintMajorPrivilegeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   public dictMaintIndividualPrivilegeGet(oid: number): Observable<StructuredDictResponse> {
@@ -769,7 +845,7 @@ export class DictionaryService {
 
   public saveDictMaintIndividualPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintIndividualPrivilegeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintIndividualPrivilegeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   public dictMaintPayerGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
@@ -778,7 +854,7 @@ export class DictionaryService {
 
   public saveDictMaintPayer(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintPayerSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintPayerSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   public dictMaintFacilityGet(oid: number): Observable<StructuredDictResponse> {
@@ -787,7 +863,7 @@ export class DictionaryService {
 
   public saveDictMaintFacility(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintFacilityObjSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintFacilityObjSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   public dictMaintOrganizationGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
@@ -796,7 +872,7 @@ export class DictionaryService {
 
   public saveDictMaintOrganization(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintOrganizationSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintOrganizationSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   public dictMaintSpecialtiesGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
@@ -805,7 +881,7 @@ export class DictionaryService {
 
   public saveDictMaintSpecialties(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintSpecialtiesSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintSpecialtiesSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   public dictMaintContractTypeGet(oid: number): Observable<StructuredDictResponse> {
@@ -814,7 +890,7 @@ export class DictionaryService {
 
   public saveDictMaintContractType(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintContractTypeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+    return this.apiDictionaryService.dictMaintContractTypeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
   }
 
   /** getPayerVersions loads Payer's "Dictionary Versions" tab — a separate endpoint from
@@ -827,7 +903,7 @@ export class DictionaryService {
   /** savePayerVersions writes Payer's "Dictionary Versions" tab back — `payerVersionDataSet`. */
   public savePayerVersions(payload: PayerVersionSaveRequest): Observable<PayerVersionSaveResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.payerVersionDataSet(payload as any).pipe(map((resp) => resp as any as PayerVersionSaveResponse));
+    return this.apiDictionaryService.payerVersionDataSet(payload as any).pipe(map((resp) => resp as any as PayerVersionSaveResponse), DictionaryService.clearsLookupCache());
   }
 
   /** getPrivacyProfTreeDefs loads the "Block the following:" tree's own definition for one term —

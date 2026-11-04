@@ -32,6 +32,15 @@
   width: calc(100% - 0.063rem) !important;
 }
 
+// multiple grids (e.g. Administration + Components) sit side by side in one User Fields section;
+// each gets its own native horizontal scrollbar, and the browser's unstyled default height (~17px)
+// reads thicker/odder next to this app's own scrollbar convention (styles.scss styles the vertical
+// scrollbar at 0.625rem). Matches that thickness here instead — stays fully interactive/visible,
+// just slimmer. WebKit/Blink (Chrome, Edge, Safari) only; Firefox keeps the browser default.
+:host ::ng-deep .ngx-datatable .datatable-body::-webkit-scrollbar:horizontal {
+  height: 0.625rem;
+}
+
 :host ::ng-deep .ngx-datatable .datatable-body-row {
   min-width: 100% !important;
   width: fit-content !important;
@@ -58,9 +67,20 @@
   padding: 0px;
 }
 
+// height pinned to 0 so a validation message doesn't grow the table and shift the next field/grid on the tab;
+// .grids-validation-section below overlays the message via position: absolute instead
 :host ::ng-deep .ngx-datatable .datatable-footer .datatable-footer-inner {
-  height: unset !important;
-  padding-top: 5px;
+  height: 0 !important;
+  padding-top: 0;
+  position: relative;
+  overflow: visible;
+}
+
+// the inner box above collapses to 0 height on purpose, which collapses this outer box too (no
+// explicit height of its own) — its library default overflow: auto then clips the absolutely
+// positioned validation message at that 0px boundary even though the inner box is overflow: visible
+:host ::ng-deep .ngx-datatable .datatable-footer {
+  overflow: visible;
 }
 
 :host ::ng-deep .ngx-datatable.footer-disabled .datatable-footer {
@@ -86,7 +106,6 @@
 .grids-validation-section,
 .grid-validation-section {
   @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
-  position: relative;
   z-index: 999;
   span {
     text-overflow: ellipsis !important;
@@ -96,6 +115,14 @@
       width: 100%;
     }
   }
+}
+
+// absolute so the message overlays below the grid instead of expanding the zero-height footer row
+.grids-validation-section {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
 }
 
 span.grid-validation-section {

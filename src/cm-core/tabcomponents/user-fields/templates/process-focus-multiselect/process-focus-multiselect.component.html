@@ -1,0 +1,78 @@
+<!-- Row layout mirrors cm-multitext (multi-dict-item / multiline-row); each row's icons follow the
+     cm-dictionary look (x to unselect, search to open the lookup). Rows also accept a typed
+     Focus ID, resolved on blur/Enter via commitTypedEntry(). -->
+<div class="process-focus-multiselect">
+  @for (row of rows; track row.Name.OID; let i = $index) {
+  <div class="multi-dict-item">
+    <div class="multiline-row">
+      <div class="input-group input-group-multiple form-icon-wrapper">
+        <input
+          #rowInput
+          type="text"
+          class="form-control form-icon-field lookup-input row-input"
+          [value]="row.NameName"
+          [title]="row.NameName"
+          [disabled]="props.disabled"
+          (keydown.enter)="rowInput.blur(); $event.preventDefault()"
+          (blur)="commitTypedEntry(rowInput.value, i, rowInput)"
+        />
+        <span class="row-icons">
+          <button
+            type="button"
+            class="fa fa-times form-icon remove-row"
+            [disabled]="props.disabled"
+            [hidden]="props.disabled"
+            (mousedown)="$event.preventDefault()"
+            (click)="removeRow(i)"
+            aria-label="Remove"
+            tabindex="-1"
+          ></button>
+          <button
+            type="button"
+            class="fa fa-search form-icon"
+            [disabled]="props.disabled"
+            (mousedown)="$event.preventDefault()"
+            (click)="openLookup(i)"
+            aria-label="Search Focus entries"
+          ></button>
+        </span>
+      </div>
+    </div>
+  </div>
+  }
+  <div class="multi-dict-item">
+    <div class="multiline-row">
+      <div class="input-group input-group-multiple form-icon-wrapper">
+        <input
+          #newInput
+          type="text"
+          class="form-control form-icon-field lookup-input row-input"
+          [disabled]="props.disabled"
+          (input)="newInputHasValue = !!newInput.value"
+          (keydown.enter)="newInput.blur(); $event.preventDefault()"
+          (blur)="commitTypedEntry(newInput.value)"
+        />
+        <span class="row-icons">
+          <button
+            type="button"
+            class="fa fa-times form-icon remove-row"
+            [disabled]="props.disabled"
+            [hidden]="props.disabled || !newInputHasValue"
+            (mousedown)="$event.preventDefault()"
+            (click)="clearNewInput()"
+            aria-label="Remove"
+            tabindex="-1"
+          ></button>
+          <button
+            type="button"
+            class="fa fa-search form-icon"
+            [disabled]="props.disabled"
+            (mousedown)="$event.preventDefault()"
+            (click)="openLookup()"
+            aria-label="Search Focus entries"
+          ></button>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>

@@ -59,6 +59,11 @@ export interface FormDefinitionStorageEntity extends PillEntity {
    * `navParams.readOnly` and every later restore reads it from here.
    */
   readOnly?: boolean;
+  /**
+   * `SystemFocus` off the definition. Only `loadData` reads it from the server, and a pill restore skips
+   * `loadData`, so it is carried here for the Settings Deactivate/Delete gate and the Rules-tab lock (AB#1793203).
+   */
+  systemFocus?: boolean;
   /** RDE (Task 11.11, S3): the required DB rows were pre-loaded, so a restore never re-adds them. */
   rdeRequiredPreloaded?: boolean;
   /** RDE (L-F13): `DDFieldLFN` -> FieldID of DB rows added/removed this session (legacy `mhtRDEDDLFNs`). */
@@ -693,9 +698,4 @@ export const validationMessage = {
   // eslint-disable-next-line quotes
   RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
   No_Fields_Added_Error: 'No fields have been added to the form. You must add at least one field before the definition can be saved.',
-  // AB#1773998: shown on create when the RDE type has no required DB fields (legacy `UserFormDefinition.vb:9418`
-  // wording, naming the "Add Database fields" button).
-  RDE_Select_Database_Fields:
-    'All required Field Names are missing. Click the Add Database fields button to add them to the form before saving the definition.' +
-    '<br>Any changes made to the data on this form were not saved.',
 };

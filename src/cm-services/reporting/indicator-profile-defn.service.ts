@@ -135,88 +135,13 @@ export class IndicatorProfileDefnService {
       .pipe(map((response) => this.toPagedProfiles(response)));
   }
 
-  /** Jumps to a page of the committed search's `WorkID` — the existing `DictionaryService.getBatch`. Parsed
-   * with {@link toProfilePage}, not {@link toPagedProfiles}, so a page beyond 1 still carries Title/Last
-   * Modified — the server remembers the original call's `DisplayFields` for every subsequent page on the
-   * same `WorkID`. */
+  /** Jumps to a page of the committed search's `WorkID` — the existing `DictionaryService.getBatch`. */
   pageProfiles(
     direction: 'next' | 'previous' | 'page',
     workID: number,
     page: number = 0
   ): Observable<{ items: IndicatorProfileRow[]; paging: Paging; truncated: boolean }> {
-    return this.dictionaryService.getBatch(direction, workID, page).pipe(map((response) => this.toProfilePage(response)));
-  }
-
-  /**
-   * AB#1790102 (second pass): real per-page server pagination for the **browsing** (no committed search)
-   * case only — `Input` is always `''`, matching the proven `loadAllProfiles` request exactly, just with
-   * `PageSize` added and `paging: true`.
-   *
-   * Deliberately never sends `SearchColumn: 'Both'`. `CoreController.cs:100-141`'s `DictionaryLookup`
-   * action only returns the Cache layer's own `NumResults`/`PageCount` untouched when
-   * `parameters.SearchColumn != "Both"` (the `if` branch, `:100-103`); the `else` branch it takes for
-   * `"Both"` — needed to search the Code *and* Description indices and re-sort exact matches first —
-   * unconditionally overwrites `result.NumResults` with `result.Results.Tables[0].Rows.Count` (`:138`), i.e.
-   * **this response's own row count**, not the true match total. Confirmed live: with `PageSize: 10` that
-   * made the landing grid report "10 results" instead of the true ~1499. Browsing never searches by text at
-   * all (`Input` is always `''`), so there is nothing to search "Both" indices for — omitting it keeps this
-   * call on the `if` branch, where `TotalBatches`/`TotalCases` are the server's real numbers. A committed
-   * search still needs `'Both'` and so still needs {@link searchAllProfiles}'s bulk-fetch shape instead.
-   */
-  loadProfilesPage(
-    sortField: IndicatorProfileSortField = '',
-    sortOrder: 1 | -1 = 1,
-    pageSize: number = IndicatorProfileDefnService.PAGE_SIZE
-  ): Observable<{ items: IndicatorProfileRow[]; paging: Paging; truncated: boolean }> {
-    return this.dictionaryService
-      .getDictionary(
-        Dictionary.IndicatorProfiles137,
-        {
-          Filter: DictFilter.IndicatorProfileDefnRuleType,
-          Input: '',
-          DisplayFields: DictDisplayFields.IndicatorProfiles,
-          FunctionCode: MidasFunctions.DINP,
-          ShowDeactivatedTerms: true,
-          MaxToReturn: IndicatorProfileDefnService.MAX_TO_RETURN,
-          PageSize: pageSize,
-          UserOID: this.authenticationService.getUser()?.OID ?? 0,
-          EpisodeOID: 0,
-          Fetch: DictFetch.DefaultValue,
-          SortColumn: IndicatorProfileDefnService.SORT_COLUMN_INDEX[sortField] ?? 2,
-          SortColumnDirection: sortOrder === 1 ? SortColumnDirection.Ascending : SortColumnDirection.Descending,
-        },
-        true
-      )
-      .pipe(map((response) => this.toProfilePage(response)));
-  }
-
-  /**
-   * AB#1790102 (second pass): the **search** (committed non-empty text) case — a bulk fetch, same one-call
-   * shape `loadAllProfiles` already uses for the unsearched case, just with `Input`/`SearchColumn: 'Both'`
-   * added so Cache searches both the Code and Description indices ("Search by name or code"). Deliberately
-   * does not try to paginate server-side: per {@link loadProfilesPage}'s own doc comment, `SearchColumn:
-   * 'Both'` makes `NumResults` unusable for that — but a bulk fetch never reads `NumResults` for anything
-   * (the caller uses `items.length` once everything is in hand), so the bug simply doesn't apply here.
-   */
-  searchAllProfiles(search: string): Observable<{ items: IndicatorProfileRow[]; truncated: boolean }> {
-    return this.dictionaryService
-      .getDictionary(
-        Dictionary.IndicatorProfiles137,
-        {
-          Filter: DictFilter.IndicatorProfileDefnRuleType,
-          Input: `[${search.trim()}`,
-          DisplayFields: DictDisplayFields.IndicatorProfiles,
-          FunctionCode: MidasFunctions.DINP,
-          ShowDeactivatedTerms: true,
-          MaxToReturn: IndicatorProfileDefnService.MAX_TO_RETURN,
-          UserOID: this.authenticationService.getUser()?.OID ?? 0,
-          EpisodeOID: 0,
-          Fetch: DictFetch.DefaultValue,
-          SearchColumn: 'Both',
-        },
-        false
-      )
-      .pipe(map((response) => this.toProfileRows(response)));
+    return this.dictionaryService.getBatch(direction, workID, page).pipe(map((response) => this.toPagedProfiles(response)));
   }
 
   /**
@@ -489,51 +414,6 @@ export class IndicatorProfileDefnService {
     const numResults = response?.NumResults ?? items.length;
     return {
       items,
-      truncated: numResults >= IndicatorProfileDefnService.MAX_TO_RETURN,
-    };
-  }
-
-  /**
-   * AB#1790102: {@link toPagedProfiles}'s paging-contract parse, plus {@link toProfileRows}'s Title/Last
-   * Modified header extraction — the shape {@link loadProfilesPage} and {@link pageProfiles} both need. A
-   * new method rather than changing either existing parser, so neither's own passing spec cases move.
-   */
-  private toProfilePage(response: DictLookupResults): {
-    items: IndicatorProfileRow[];
-    paging: Paging;
-    truncated: boolean;
-  } {
-    const headers: string[] = response?.ColumnHeaders ?? [];
-    const rows = (response?.Results?.Dict ?? []) as unknown as Record<string, string>[];
-    const nameIndex = headers.findIndex((header) => header?.toUpperCase() === 'DESCRIPTION');
-    const nameHeader = headers[nameIndex >= 0 ? nameIndex : 0];
-    const codeHeader = headers.find((header) => header?.toUpperCase() === 'CODE');
-    const titleHeader = headers.find((header) => header?.toUpperCase() === 'TITLE');
-    // Cache returns this header as "Last Modified" (with a space), not "LastModified".
-    const lastModifiedHeader = headers.find((header) => header?.toUpperCase().replace(/\s+/g, '') === 'LASTMODIFIED');
-
-    const items = rows
-      .map(
-        (row): IndicatorProfileRow => ({
-          OID: Number(row?.OID ?? 0) || 0,
-          Code: codeHeader ? String(row?.[codeHeader] ?? '') : '',
-          Name: String(row?.DisplayValue ?? (nameHeader ? row?.[nameHeader] ?? '' : '')).trim(),
-          Title: titleHeader ? String(row?.[titleHeader] ?? '') : '',
-          LastModified: lastModifiedHeader ? String(row?.[lastModifiedHeader] ?? '') : '',
-        })
-      )
-      .filter((item) => item.OID > 0);
-
-    const numResults = response?.NumResults ?? 0;
-    return {
-      items,
-      paging: {
-        TotalCases: numResults,
-        TotalBatches: response?.PageCount ?? 0,
-        BatchNumber: response?.CurrentPage ?? 1,
-        WorkID: response?.WorkID ?? 0,
-        SelectedBatch: response?.CurrentPage ?? 1,
-      },
       truncated: numResults >= IndicatorProfileDefnService.MAX_TO_RETURN,
     };
   }

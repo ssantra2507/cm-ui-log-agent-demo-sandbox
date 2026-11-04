@@ -25,6 +25,9 @@ import { TextComponent } from '../../controls/text/text.component';
 import { IndicatordetailsComponent } from './indicatordetails/indicatordetails.component';
 import { AddToDictionaryModalComponent } from './addToDictionary/addToDictionary.component';
 
+/** A grid row. `RowKey` is the grid's `dataKey`: OID can't be, because synonym rows share their term's OID. */
+type LookupRow = DictTerm & { OriginalName?: string; RowKey?: number };
+
 /**
  * The dictionary Lookup component is used for all dictionary lookups across nearly every function in the application.
  * This is a generic tool designed to be embedded in a modal for both single and multi select dictionaries.
@@ -59,7 +62,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   /** column Definitions used for data table */
   public columnDefs: DictionaryColumn[];
   /** row Data used for data Table */
-  public rowData: DictTerm[];
+  public rowData: LookupRow[];
   /** paging used for the paging controls */
   public paging = {} as Paging;
   /** string for list of OIDs present in current multiple array (multiple only) */
@@ -328,6 +331,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
             Name: row.Name?.replace(/\s+(Entry|Inquiry)$/i, '').trim(),
           }));
         }
+              this.rowData = this.withRowKeys(this.rowData);
 
         /** Special case for favorites: Paging will be off for now since we filter results */
         this.paging = {
@@ -377,7 +381,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
       this.currentPageView = 1;
       this.rowData = this.localFilteredRows.slice(0, this.localPageSize);
     } else {
-      this.rowData = filteredData ?? [];
+      this.rowData = this.withRowKeys(filteredData ?? []);
     }
     this.applyPreselection();
 
@@ -579,8 +583,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     // is Not applicable. So "Code" column should not be displayed in the Dictionary results. Passing this additional parameter
     // DisplayFields as "Name"(instead of DefaultValue) to the DictLookupExecute will return only "Description" Column
     // Refer to the Bug 368865: UI / UX Angular: In Focus Entry and Inquiry Search by Code Option does not work
+    // `TypeName` is only the default: a caller that passes its own `DisplayFields` in `addlParams` keeps it
+    // (the Fields tab's "Copy fields from" asks for `Name`, as legacy's `dicCopyFrom` does).
     if (this.dictionary === DictionaryEnum.FocusCriteriaDefn) {
-      additionalParameters.DisplayFields = DictDisplayFields.TypeName;
+      additionalParameters.DisplayFields ??= DictDisplayFields.TypeName;
     }
     const searchQuery = this.buildSearchQuery(additionalParameters);
     if (searchQuery) {
@@ -652,6 +658,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
             if (this.filter === 'ManageFavoritesFunction') {
               this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
             }
+            this.rowData = this.withRowKeys(this.rowData);
           } else {
             this.rowData = [];
           }
@@ -692,13 +699,8 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
           this.deselectAll();
           this.lookupGrid.selection = [event.data];
         }
-        if (event.originalEvent.shiftKey) {
-          // There is a bug in PrimeNG where selecting a group (with shift key) selects entries that are otherwise unselectable. This resolves.
-          if (this.ignoreList && this.ignoreList.indexOf(event.data.OID) >= 0) {
-            this.lookupGrid.selection.pop();
-            delete this.lookupGrid.selectionKeys[event.data.OID];
-          }
-        }
+        // PrimeNG range selections (shift-click, Ctrl+A) pick up rows `rowDisabled` greys out; enforce it on every selection.
+        this.dropUnselectableRows();
         this.selectedRows = this.lookupGrid.selection;
         // Doubleclick works like a click in single selectMode.
         if (event.originalEvent.type === 'dblclick') {
@@ -717,27 +719,77 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     }
   }
 
-  /** rowDisabled - Checks against ignore list to determine if a row should not be selectable.
+  /** dropUnselectableRows - Removes ignored rows, and all but the first row per OID, from a multiple selection.
+   * Range selections (shift-click, Ctrl+A) pick up every row, including ones `rowDisabled` greys out.
+   */
+  private dropUnselectableRows(): void {
+    const seenOids = new Set<string>();
+    const kept: LookupRow[] = [];
+    for (const row of (this.lookupGrid.selection ?? []) as LookupRow[]) {
+      const oid = String(row.OID);
+      if (!this.isIgnored(row.OID) && !seenOids.has(oid)) {
+        seenOids.add(oid);
+        kept.push(row);
+      }
+    }
+    this.lookupGrid.selection = kept;
+    this.lookupGrid.selectionKeys = {};
+    for (const row of kept) {
+      this.lookupGrid.selectionKeys[this.rowKey(row)] = 1;
+    }
+  }
+
+  /** isIgnored - Checks an OID against the ignore list (OIDs already used by the host control).
+   * @param oid - The OID to check.
+   * @return boolean - Whether the OID is in the ignore list.
+   */
+  private isIgnored(oid: number | string): boolean {
+    // OID is a number, and we have a string, so ignoring triple-equals rule intentionally
+    return (
+      !!this.ignoreList &&
+      this.ignoreList[0] !== null &&
+      // Ignoring === rule
+      // eslint-disable-next-line eqeqeq
+      this.ignoreList.findIndex((obj) => obj == oid || obj?.OID == oid) >= 0
+    );
+  }
+
+  /** rowDisabled - Determines if a row should not be selectable: its OID is on the ignore list, or (multiple mode)
+   * another row with the same OID, such as a synonym of the same term, is already selected.
    * @param rowIndex - The index in the grid for the method to pull the OID value of the row.
    * @return boolean - Whether or not the row should be disabled.
    */
   public rowDisabled(rowIndex: number): boolean {
     // primeNG table is 1-based, TypeScript Arrays are 0-based
-    if (this.lookupGrid.value[rowIndex]) {
-      const lookupVal = this.lookupGrid.value[rowIndex].OID;
-      if (this.ignoreList) {
-        // OID is a number, and we have a string, so ignoring triple-equals rule intentionally
-        if (
-          this.ignoreList[0] !== null &&
-          // Ignoring === rule
-          // eslint-disable-next-line eqeqeq
-          this.ignoreList.findIndex((obj) => obj == lookupVal || obj?.OID == lookupVal) >= 0
-        ) {
-          return true;
-        }
-      }
+    const row = this.lookupGrid.value[rowIndex] as LookupRow;
+    if (!row) {
+      return false;
+    }
+    if (this.isIgnored(row.OID)) {
+      return true;
+    }
+    if (this.selectionMode === 'multiple' && Array.isArray(this.lookupGrid.selection)) {
+      const key = this.rowKey(row);
+      // eslint-disable-next-line eqeqeq
+      return this.lookupGrid.selection.some((selected: LookupRow) => selected.OID == row.OID && this.rowKey(selected) !== key);
     }
     return false;
+  }
+
+  /** withRowKeys - Copies the rows, giving each a unique `RowKey` for the grid's `dataKey`.
+   * @param rows - The rows for the grid.
+   * @return the keyed copies.
+   */
+  private withRowKeys(rows: DictTerm[]): LookupRow[] {
+    return rows.map((row, index): LookupRow => ({ ...row, RowKey: index }));
+  }
+
+  /** rowKey - The grid selection key of a row; OID for rows that were never keyed.
+   * @param row - The row.
+   * @return the key.
+   */
+  private rowKey(row: LookupRow): string {
+    return String(row.RowKey ?? row.OID);
   }
 
   /** updateGridHeight - Updates heights in the modal DOM element
@@ -797,7 +849,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
       const source = this.localDataSearch && this.localPageSize > 0 ? this.localRows() : this.rowData;
       for (let data of source) {
         if (data.OID) {
-          if (this.lookupGrid.selectionKeys[data.OID]) {
+          if (this.lookupGrid.selectionKeys[this.rowKey(data)]) {
             selected.push(data);
           }
         }
@@ -805,10 +857,12 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
       this.selectedRows = selected;
     }
 
-    this.selectedData = this.selectedRows.map(
-      (row: DictTerm & { OriginalName?: string }): DictTerm =>
-        row.OriginalName ? { ...row, Name: row.OriginalName } : row
-    );
+    this.selectedData = this.selectedRows.map((row: LookupRow): DictTerm => {
+      const term: LookupRow = row.OriginalName ? { ...row, Name: row.OriginalName } : { ...row };
+      // RowKey is grid-only; hosts get the term as the dictionary returned it.
+      delete term.RowKey;
+      return term;
+    });
 
     this.close();
   }
