@@ -104,33 +104,33 @@ describe('WorklistColumns', () => {
       expect(result).toEqual('11-55');
     });
 
-    it('should return QmIqCritStatus for QMIQCritStatus column when patientRow is false', () => {
-      const data = { QmIqCritStatus: 'Met' } as unknown as SmarTrackWorklist;
-      const result = instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQCritStatus, false);
+    it('should return QmIQCritStatus for QmIQCritStatus column when patientRow is false', () => {
+      const data = { QmIQCritStatus: 'Met' } as unknown as SmarTrackWorklist;
+      const result = instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmIQCritStatus, false);
       expect(result).toEqual('Met');
     });
 
-    it('should return QmIqCritSubset for QMIQCritSubset column when patientRow is false', () => {
-      const data = { QmIqCritSubset: 'Acute Adult' } as unknown as SmarTrackWorklist;
-      const result = instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQCritSubset, false);
+    it('should return QmIQCritSubset for QmIQCritSubset column when patientRow is false', () => {
+      const data = { QmIQCritSubset: 'Acute Adult' } as unknown as SmarTrackWorklist;
+      const result = instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmIQCritSubset, false);
       expect(result).toEqual('Acute Adult');
     });
 
-    it('should return QmIqRevStatus for QMIQRevStatus column when patientRow is false', () => {
-      const data = { QmIqRevStatus: 'Completed' } as unknown as SmarTrackWorklist;
-      const result = instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQRevStatus, false);
+    it('should return QmIQRevStatus for QmIQRevStatus column when patientRow is false', () => {
+      const data = { QmIQRevStatus: 'Completed' } as unknown as SmarTrackWorklist;
+      const result = instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmIQRevStatus, false);
       expect(result).toEqual('Completed');
     });
 
     it('should return undefined for QM InterQual columns when patientRow is true', () => {
       const data = {
-        QmIqCritStatus: 'Met',
-        QmIqCritSubset: 'Acute Adult',
-        QmIqRevStatus: 'Completed',
+        QmIQCritStatus: 'Met',
+        QmIQCritSubset: 'Acute Adult',
+        QmIQRevStatus: 'Completed',
       } as unknown as SmarTrackWorklist;
-      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQCritStatus, true)).toBeUndefined();
-      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQCritSubset, true)).toBeUndefined();
-      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QMIQRevStatus, true)).toBeUndefined();
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmIQCritStatus, true)).toBeUndefined();
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmIQCritSubset, true)).toBeUndefined();
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmIQRevStatus, true)).toBeUndefined();
     });
 
     it('should return data for RM columns when patientRow is false', () => {
@@ -253,24 +253,24 @@ describe('WorklistColumns', () => {
     it('should keep QM InterQual columns when user has QAE security', () => {
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((func) => func === 'QAE');
       const columns: SmarTrackWorklistColumn[] = [
-        { ColumnType: SmarTrackWorklistColumnType.QMIQCritStatus },
-        { ColumnType: SmarTrackWorklistColumnType.QMIQCritSubset },
-        { ColumnType: SmarTrackWorklistColumnType.QMIQRevStatus },
+        { ColumnType: SmarTrackWorklistColumnType.QmIQCritStatus },
+        { ColumnType: SmarTrackWorklistColumnType.QmIQCritSubset },
+        { ColumnType: SmarTrackWorklistColumnType.QmIQRevStatus },
       ];
       const result = instance.FilterColumnsForSecurity(columns, mockAuthService);
       expect(result.map((c) => c.ColumnType)).toEqual([
-        SmarTrackWorklistColumnType.QMIQCritStatus,
-        SmarTrackWorklistColumnType.QMIQCritSubset,
-        SmarTrackWorklistColumnType.QMIQRevStatus,
+        SmarTrackWorklistColumnType.QmIQCritStatus,
+        SmarTrackWorklistColumnType.QmIQCritSubset,
+        SmarTrackWorklistColumnType.QmIQRevStatus,
       ]);
     });
 
     it('should keep QM InterQual columns when user has only QAI security', () => {
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((func) => func === 'QAI');
       const columns: SmarTrackWorklistColumn[] = [
-        { ColumnType: SmarTrackWorklistColumnType.QMIQCritStatus },
-        { ColumnType: SmarTrackWorklistColumnType.QMIQCritSubset },
-        { ColumnType: SmarTrackWorklistColumnType.QMIQRevStatus },
+        { ColumnType: SmarTrackWorklistColumnType.QmIQCritStatus },
+        { ColumnType: SmarTrackWorklistColumnType.QmIQCritSubset },
+        { ColumnType: SmarTrackWorklistColumnType.QmIQRevStatus },
       ];
       const result = instance.FilterColumnsForSecurity(columns, mockAuthService);
       expect(result.length).toBe(3);
@@ -281,9 +281,9 @@ describe('WorklistColumns', () => {
       spyOn(console, 'log');
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       const columns: SmarTrackWorklistColumn[] = [
-        { ColumnType: SmarTrackWorklistColumnType.QMIQCritStatus },
-        { ColumnType: SmarTrackWorklistColumnType.QMIQCritSubset },
-        { ColumnType: SmarTrackWorklistColumnType.QMIQRevStatus },
+        { ColumnType: SmarTrackWorklistColumnType.QmIQCritStatus },
+        { ColumnType: SmarTrackWorklistColumnType.QmIQCritSubset },
+        { ColumnType: SmarTrackWorklistColumnType.QmIQRevStatus },
       ];
       const result = instance.FilterColumnsForSecurity(columns, mockAuthService);
       expect(result.length).toBe(0);

@@ -163,9 +163,9 @@ export interface SmarTrackWorklist {
     QmEvDt?: string;
     QmDesc?: string;
     QmInfSrc?: string;
-    QmIqCritStatus?: string;
-    QmIqCritSubset?: string;
-    QmIqRevStatus?: string;
+    QmIQCritStatus?: string;
+    QmIQCritSubset?: string;
+    QmIQRevStatus?: string;
     QmEvt?: string;
     QmOutc?: string;
     QmSig?: string;

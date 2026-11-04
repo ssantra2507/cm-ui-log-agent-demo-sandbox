@@ -1176,22 +1176,22 @@ export class WorklistColumns {
       [SmarTrackWorklistColumnType.QmInfSrc]: 'QmInfSrc',
     },
     {
-      ColumnType: SmarTrackWorklistColumnType.QMIQCritStatus,
+      ColumnType: SmarTrackWorklistColumnType.QmIQCritStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QMIQCritStatus]: 'QmIqCritStatus',
+      [SmarTrackWorklistColumnType.QmIQCritStatus]: 'QmIQCritStatus',
     },
     {
-      ColumnType: SmarTrackWorklistColumnType.QMIQCritSubset,
+      ColumnType: SmarTrackWorklistColumnType.QmIQCritSubset,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QMIQCritSubset]: 'QmIqCritSubset',
+      [SmarTrackWorklistColumnType.QmIQCritSubset]: 'QmIQCritSubset',
     },
     {
-      ColumnType: SmarTrackWorklistColumnType.QMIQRevStatus,
+      ColumnType: SmarTrackWorklistColumnType.QmIQRevStatus,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
-      [SmarTrackWorklistColumnType.QMIQRevStatus]: 'QmIqRevStatus',
+      [SmarTrackWorklistColumnType.QmIQRevStatus]: 'QmIQRevStatus',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.QmNo,
