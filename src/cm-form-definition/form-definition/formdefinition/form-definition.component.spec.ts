@@ -5176,6 +5176,133 @@ describe('FormDefinitionComponent', () => {
     });
   });
 
+  // ====== system focus gate (AB#1793203) ======
+  // Legacy `UserFormDefinition.vb:8237-8240`: a system focus can be neither deactivated nor deleted.
+  describe('system focus gate (AB#1793203)', () => {
+    let getIndicatorMsg: jasmine.Spy;
+
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      component['isInquiryMode'] = false;
+      component.isEsd = false;
+      component.formOID = 100;
+      component.functionCode = MidasFunctions.FD;
+      component.theData = { StandardFileNumber: '2' } as any;
+      component.theForm.get('name').setValue('TEST');
+      const fs = fixture.debugElement.injector.get(FS);
+      getIndicatorMsg = spyOn(fs, 'getIndicatorMsg').and.returnValue(
+        of({ DeleteFlag: 'NoDefinition', Message: '' } as FocusCriteriaDefnDeleteIndicators)
+      );
+    });
+
+    describe('toggleActivation', () => {
+      it('does nothing for a system focus', () => {
+        component.systemFocus = true;
+        const nameFieldValue = spyOn(component as any, 'nameFieldValue');
+        const syncPill = spyOn(component as any, 'syncPillDescription');
+        component.toggleActivation();
+        expect(nameFieldValue).not.toHaveBeenCalled();
+        expect(syncPill).not.toHaveBeenCalled();
+        expect(component.theForm.get('name').dirty).toBeFalse();
+        expect(component.theForm.get('name').value).toBe('TEST');
+      });
+
+      it('still toggles a non-system focus', () => {
+        component.systemFocus = false;
+        const nameFieldValue = spyOn(component as any, 'nameFieldValue');
+        spyOn(component as any, 'syncPillDescription');
+        component.toggleActivation();
+        expect(nameFieldValue).toHaveBeenCalledWith('Deactivate form');
+      });
+
+      it('is blocked from the Settings Status options entry too', () => {
+        component.systemFocus = true;
+        const nameFieldValue = spyOn(component as any, 'nameFieldValue');
+        component.onActivationFromSettings();
+        expect(nameFieldValue).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('deleteForm', () => {
+      it('makes no server call for a system focus', () => {
+        component.systemFocus = true;
+        const handleCaseCount = spyOn(component, 'handleCaseCount');
+        component.deleteForm();
+        expect(getIndicatorMsg).not.toHaveBeenCalled();
+        expect(handleCaseCount).not.toHaveBeenCalled();
+      });
+
+      it('leaves StandardFileNumber untouched for a system focus', () => {
+        component.systemFocus = true;
+        component.theData = { StandardFileNumber: '' } as any;
+        component.deleteForm();
+        expect(component.theData.StandardFileNumber).toBe('');
+      });
+
+      it('still runs the indicator check for a non-system focus', () => {
+        component.systemFocus = false;
+        component.deleteForm();
+        expect(getIndicatorMsg).toHaveBeenCalledWith(100, 2, MidasFunctions.FD);
+      });
+
+      it('is blocked from the Settings Status options entry too', () => {
+        component.systemFocus = true;
+        component.onDeleteFromSettings();
+        expect(getIndicatorMsg).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('carried through pill storage (a restore skips loadData)', () => {
+      it('writes systemFocus into getDataToStore', () => {
+        component.systemFocus = true;
+        expect(component['getDataToStore']().systemFocus).toBeTrue();
+        component.systemFocus = false;
+        expect(component['getDataToStore']().systemFocus).toBeFalse();
+      });
+
+      it('writes systemFocus into getSessionData', () => {
+        component.systemFocus = true;
+        expect(component.getSessionData().systemFocus).toBeTrue();
+        component.systemFocus = false;
+        expect(component.getSessionData().systemFocus).toBeFalse();
+      });
+
+      it('re-seats systemFocus from the stored data on restore', fakeAsync(() => {
+        component.systemFocus = false;
+        component['restoreRulesFromStorage']({ systemFocus: true });
+        flush();
+        expect(component.systemFocus).toBeTrue();
+      }));
+
+      it('clears a stale systemFocus when the stored data has none', fakeAsync(() => {
+        component.systemFocus = true;
+        component['restoreRulesFromStorage']({});
+        flush();
+        expect(component.systemFocus).toBeFalse();
+      }));
+
+      it('tolerates missing stored data', fakeAsync(() => {
+        component.systemFocus = true;
+        component['restoreRulesFromStorage'](undefined);
+        flush();
+        expect(component.systemFocus).toBeFalse();
+      }));
+
+      it('round-trips: a stored system focus blocks Delete and Deactivate after restore', fakeAsync(() => {
+        component.systemFocus = true;
+        const stored = component['getDataToStore']();
+        component.systemFocus = false;
+        component['restoreRulesFromStorage'](stored);
+        flush();
+        const nameFieldValue = spyOn(component as any, 'nameFieldValue');
+        component.toggleActivation();
+        component.deleteForm();
+        expect(nameFieldValue).not.toHaveBeenCalled();
+        expect(getIndicatorMsg).not.toHaveBeenCalled();
+      }));
+    });
+  });
+
   // ====== onAssignedField ======
   describe('onAssignedField', () => {
     it('should call setInquiryMode', () => {
