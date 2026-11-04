@@ -172,13 +172,11 @@ describe('AuthenticationService', () => {
   let service: AuthenticationService;
   let mocks: ReturnType<typeof buildMocks>;
 
-  const eumServiceMock = { eumLogoutUrl: jasmine.createSpy('eumLogoutUrl'), eumLogout: jasmine.createSpy('eumLogout') };
+  const eumServiceMock = { eumSignOut: jasmine.createSpy('eumSignOut') };
 
   beforeEach(() => {
     mocks = buildMocks();
-    eumServiceMock.eumLogoutUrl.calls.reset();
-    eumServiceMock.eumLogout.calls.reset();
-    eumServiceMock.eumLogout.and.returnValue(of(true));
+    eumServiceMock.eumSignOut.calls.reset();
 
     TestBed.configureTestingModule({
       providers: [
@@ -224,39 +222,30 @@ describe('AuthenticationService', () => {
       mocks.sessionStorageMock.getItemAsString.and.returnValue(null);
     });
 
-    it('should end the CM session, request the EUM logout url and skip the SAML flow', () => {
-      eumServiceMock.eumLogoutUrl.and.returnValue(throwError(() => new Error('no url')));
+    it('should sign out with a single EumSignOut call and skip the SAML flow', () => {
+      eumServiceMock.eumSignOut.and.returnValue(of({ url: null }));
 
       service.logout();
 
-      expect(mocks.authServiceMock.logout).toHaveBeenCalled();
-      expect(eumServiceMock.eumLogoutUrl).toHaveBeenCalled();
+      expect(eumServiceMock.eumSignOut).toHaveBeenCalledTimes(1);
+      expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
       expect(mocks.authServiceMock.getIsLoggedInFlag).not.toHaveBeenCalled();
     });
 
-    it('should end the EUM session before the CM logout', () => {
-      eumServiceMock.eumLogoutUrl.and.returnValue(throwError(() => new Error('no url')));
+    it('should route to the login page when EumSignOut returns no url', () => {
+      eumServiceMock.eumSignOut.and.returnValue(of({}));
 
       service.logout();
 
-      expect(eumServiceMock.eumLogout).toHaveBeenCalledBefore(mocks.authServiceMock.logout);
-    });
-
-    it('should still sign out of CM when the EUM logout call fails', () => {
-      eumServiceMock.eumLogout.and.returnValue(throwError(() => new Error('eum down')));
-      eumServiceMock.eumLogoutUrl.and.returnValue(throwError(() => new Error('no url')));
-
-      service.logout();
-
-      expect(mocks.authServiceMock.logout).toHaveBeenCalled();
       expect(mocks.routerMock.navigate).toHaveBeenCalledWith(['/login'], jasmine.anything());
     });
 
-    it('should fall back to the login page when the EUM logout url cannot be built', () => {
-      eumServiceMock.eumLogoutUrl.and.returnValue(throwError(() => new Error('no url')));
+    it('should route to the login page when EumSignOut fails', () => {
+      eumServiceMock.eumSignOut.and.returnValue(throwError(() => new Error('unauthorized')));
 
       service.logout();
 
+      expect(eumServiceMock.eumSignOut).toHaveBeenCalledTimes(1);
       expect(mocks.routerMock.navigate).toHaveBeenCalledWith(['/login'], jasmine.anything());
     });
   });

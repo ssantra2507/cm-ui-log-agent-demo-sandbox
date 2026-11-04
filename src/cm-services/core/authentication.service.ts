@@ -791,29 +791,32 @@ export class AuthenticationService {
     }
   }
   /**
-   * Signs an EUM user out of CM and then sends the browser to the EUM Logout URL.
-   * EUM keeps its own session cookie in the browser, so only a browser navigation to EUM can clear it.
+   * Signs an EUM user out with a single EumSignOut call (EUM session, CM session and session cookie)
+   * and then opens the application's login page.
    */
   private logoutEum(): void {
     const [base, hash] = window.location.href.split('#/');
     const firstSegment = hash?.split('/')[0];
     const baseUrl = firstSegment === 'rde' ? `${base}#/rde` : `${base}#/login`;
 
-    const getEumLogoutUrl = () => {
-      this.eumService.eumLogoutUrl(baseUrl).subscribe(
-        (response) => this.completeEumLogout(response?.url),
-        () => this.completeEumLogout(null)
-      );
-    };
-    // Whether or not the CM logout succeeds, the EUM session must still be ended.
-    const logoutCm = () => this.authService.logout().subscribe(getEumLogoutUrl, getEumLogoutUrl);
-    // EUM is called first, while the CM token (which holds the EUM session id) is still valid.
-    // A failure here must not block the sign out.
-    this.eumService.eumLogout().subscribe(logoutCm, logoutCm);
+    // One call ends the EUM session, ends the CM session, removes the session cookie and returns the login page.
+    // If it fails (for example the CM token already expired) there is nothing left to end, so just show the login page.
+    this.eumService.eumSignOut(baseUrl).subscribe(
+      (response) => this.completeEumLogout(response?.url),
+      () => {
+        // Best-effort: EumSignOut failed, so end the CM session ourselves. This must be issued before
+        // completeEumLogout clears ApiToken, otherwise the request goes out unauthenticated.
+        this.authService.logout().subscribe(
+          () => {},
+          () => {} // we do not care if it fails (session may already be invalid)
+        );
+        this.completeEumLogout(null);
+      }
+    );
   }
 
-  /** Cleans up the CM session and navigates to the EUM Logout URL (or the login page if it could not be built). */
-  private completeEumLogout(eumLogoutUrl: string): void {
+  /** Cleans up local state and opens the login page returned by EumSignOut (or routes to it when the call failed). */
+  private completeEumLogout(loginUrl: string): void {
     this.logoutEvent.emit();
     this.loggedIn = false;
     this.midasUser = null;
@@ -823,8 +826,8 @@ export class AuthenticationService {
     // Lets other tabs know the user signed out
     localStorage.setItem('logout-event', Date.now().toString());
 
-    if (eumLogoutUrl) {
-      window.location.href = eumLogoutUrl;
+    if (loginUrl) {
+      window.location.href = loginUrl;
     } else {
       this.router.navigate(['/login'], { state: { reason: this.logoutReason } });
     }
