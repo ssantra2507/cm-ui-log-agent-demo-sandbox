@@ -557,7 +557,7 @@ export class UserDefinitionComponent
         Provider: [null],
         LockedOut: [false],
         SSOLogin: ['', [cv.noInvalidCacheCharacters()]],
-        // Always an email address. Also listed in applyEUMLoginMandatory(), which replaces these validators.
+        // Always an email address. Optional, unlike its SSO twin, so it is never made mandatory.
         EUMEmail: ['', [cv.emailValidator(), cv.noInvalidCacheCharacters()]],
         Comments: ['', [cv.noInvalidCacheCharacters()]],
       }),
@@ -1476,26 +1476,6 @@ export class UserDefinitionComponent
   }
 
   /**
-   * Same rule for the EUM LoginId: mandatory exactly while {@link isEUMEnabled} shows the field.
-   * `emailValidator()` is re-listed because `setValidators` replaces {@link getReactiveForm}'s array.
-   */
-  private applyEUMLoginMandatory(): void {
-    const control = this.headerForm?.get('EUMEmail');
-    if (!control) {
-      return;
-    }
-    const validators: ValidatorFn[] = [
-      this.customValidators.emailValidator(),
-      this.customValidators.noInvalidCacheCharacters(),
-    ];
-    if (this.isEUMEnabled()) {
-      validators.unshift(Validators.required);
-    }
-    control.setValidators(validators);
-    control.updateValueAndValidity({ emitEvent: false });
-  }
-
-  /**
    * Legacy's AD/CWUC password-mandatory relaxation, ported verbatim (`UserDefinition.vb:3318-3328`):
    * mandatory is skipped only for a site running AD/CWUC network authentication **and** a user whose
    * `NetworkID` is populated (an SSO-managed account that doesn't carry a local password at all). Every
@@ -1524,7 +1504,6 @@ export class UserDefinitionComponent
         );
         this.applyPasswordMandatory();
         this.applySSOLoginMandatory();
-        this.applyEUMLoginMandatory();
       },
       error: () => {
         this.midasAuthType = null;
@@ -1533,7 +1512,6 @@ export class UserDefinitionComponent
         this.isNetworkAuthEnabled.set(false);
         this.applyPasswordMandatory();
         this.applySSOLoginMandatory();
-        this.applyEUMLoginMandatory();
       },
     });
   }

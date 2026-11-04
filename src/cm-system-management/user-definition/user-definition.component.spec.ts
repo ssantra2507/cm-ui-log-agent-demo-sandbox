@@ -1972,13 +1972,23 @@ describe('UserDefinitionComponent (shell)', () => {
       routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
     });
 
-    it('should show and mandate the EUM LoginId on an EUM site, leaving SSO alone', () => {
+    it('should show the EUM LoginId on an EUM site without mandating it, leaving SSO alone', () => {
       auth.getAuthType.and.returnValue(of(MidasAuthType.EUM));
       create();
       expect(component['isEUMEnabled']()).toBeTrue();
       expect(component['isSSOEnabled']()).toBeFalse();
-      expect(component['headerForm'].get('EUMEmail').hasError('required')).toBeTrue();
+      expect(component['headerForm'].get('EUMEmail').hasError('required')).toBeFalse();
       expect(component['headerForm'].get('SSOLogin').hasError('required')).toBeFalse();
+    });
+
+    it('should stay valid with an empty EUM LoginId on an EUM site', () => {
+      auth.getAuthType.and.returnValue(of(MidasAuthType.EUM));
+      create();
+      const field = component['headerForm'].get('EUMEmail');
+
+      field.setValue('');
+      expect(field.valid).toBeTrue();
+      expect(component['buildPayload']().EUMEmail).toBe('');
     });
 
     // The header must look exactly like an SSO site's: no Password, no Locked Out, no Deactivate.
@@ -2010,8 +2020,7 @@ describe('UserDefinitionComponent (shell)', () => {
       expect(component['buildPayload']().EUMEmail).toBe('new@eum.com');
     });
 
-    // `create()` runs loadMidasAuthType, so this also covers the format check surviving
-    // applyEUMLoginMandatory's setValidators() rebuild.
+    // Optional, but still format-checked once something is typed.
     it('should reject a malformed EUM LoginId and accept a well-formed one', () => {
       auth.getAuthType.and.returnValue(of(MidasAuthType.EUM));
       create();
