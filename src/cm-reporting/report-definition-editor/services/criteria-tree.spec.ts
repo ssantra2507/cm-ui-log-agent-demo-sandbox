@@ -2,6 +2,7 @@ import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrac
 import {
   applyFlatMode,
   buildCriteriaTree,
+  carryParameterDataTypes,
   criteriaMode,
   criterionSummary,
   flattenCriteriaTree,
@@ -106,5 +107,71 @@ describe('criteria-tree (Phase 5 nested groups)', () => {
     expect(criterionSummary(b)).toBe('B Between "1" and "9"');
     expect(criterionSummary(c)).toBe('C In list <Ask>');
     expect(criterionSummary(d)).toBe('D Is entered');
+  });
+});
+
+/**
+ * A save response echoes the parameters WITHOUT their derived `DataType` (the server computes it on load only).
+ * Adopting it raw turned every date criterion's run-time prompt into a plain text box until the next full load.
+ */
+describe('carryParameterDataTypes', () => {
+  const eventDate: ReporTrackReportParameter = {
+    OID: 2,
+    DisplayName: 'Event Date',
+    DataSourceFields: ['CSQL.Risk.EventDate'],
+    Operator: 'GreaterThan',
+    PromptForValues: true,
+    DataType: 'Date',
+  };
+  const formula: ReporTrackReportParameter = {
+    OID: 3,
+    DisplayName: 'Today +3 (Formula)',
+    DataSourceFields: [],
+    FormulaOID: 77,
+    Operator: 'EqualTo',
+    PromptForValues: true,
+    DataType: 'Date',
+  };
+  const untyped = (p: ReporTrackReportParameter): ReporTrackReportParameter => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { DataType: _dropped, ...rest } = p;
+    return rest;
+  };
+
+  it('restores the sent DataType onto every untyped returned parameter, fields and formulas alike', () => {
+    const result = carryParameterDataTypes([untyped(eventDate), untyped(formula)], [eventDate, formula]);
+    expect(result.map((p) => p.DataType)).toEqual(['Date', 'Date']);
+  });
+
+  /** A new criterion's temporary negative OID is renumbered by the save — the OID alone can't find it. */
+  it('matches a renumbered criterion by its identity', () => {
+    const sentNew = { ...eventDate, OID: -1 };
+    const result = carryParameterDataTypes([untyped({ ...eventDate, OID: 9 })], [sentNew]);
+    expect(result[0].DataType).toBe('Date');
+  });
+
+  /** Renumbering can hand a criterion an OID another one had — identity must win over OID. */
+  it('prefers identity over a colliding OID from a different criterion', () => {
+    const textField: ReporTrackReportParameter = {
+      OID: 2,
+      DisplayName: 'Comment',
+      DataSourceFields: ['CSQL.Risk.Comment'],
+      Operator: 'IsLike',
+      DataType: 'String',
+    };
+    // The returned Event Date now carries OID 2, which was the TEXT field's OID when sent.
+    const result = carryParameterDataTypes([untyped({ ...eventDate, OID: 2 })], [textField, { ...eventDate, OID: -1 }]);
+    expect(result[0].DataType).toBe('Date');
+  });
+
+  it('never overrides a type the server did return', () => {
+    const result = carryParameterDataTypes([{ ...eventDate, DataType: 'DateTime' }], [eventDate]);
+    expect(result[0].DataType).toBe('DateTime');
+  });
+
+  it('leaves a parameter with no sent counterpart untouched, and tolerates null lists', () => {
+    expect(carryParameterDataTypes([untyped(eventDate)], [])[0].DataType).toBeUndefined();
+    expect(carryParameterDataTypes(null, [eventDate])).toEqual([]);
+    expect(carryParameterDataTypes([untyped(eventDate)], null)[0].DataType).toBeUndefined();
   });
 });
