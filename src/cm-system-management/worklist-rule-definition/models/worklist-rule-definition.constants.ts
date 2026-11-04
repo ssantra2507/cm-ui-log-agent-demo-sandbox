@@ -111,7 +111,7 @@ export const FOLLOWUP_ATTRIBUTE_OPTIONS: { key: string; text: string }[] = [
 ];
 
 /** The VWL target that forces Appear More Than Once (L2189, L3812). */
-export const AHRQ_PSO_ACUTE_CARE = 'Midas AHRQ PSO ACUTE CARE';
+export const AHRQ_PSO_ACUTE_CARE_CODE = 'PSO-AC';
 
 /** Label of the elapsed-time text box, which the legacy messages are built from (L3703-3715). */
 export const ELAPSED_TIME_LABEL = 'Follow-up After';
@@ -169,8 +169,8 @@ export const WRD_MESSAGES = {
     'Save anyway?',
   /** L3686-3693. */
   appearMoreThanOnceChanged:
-    'Any change you make in the Appear More Than Once\n' +
-    'checkbox after cases have been assigned to the Worklist\n' +
+    'Any change you make in the "Create one entry per qualifying\n' +
+    'occurrence" checkbox after cases have been assigned to the Worklist\n' +
     'can create unexpected duplicate Worklist entries.\n' +
     '\n' +
     'It is recommended that, after saving this rule, you delete\n' +
@@ -210,7 +210,8 @@ export const WRD_MESSAGES = {
   /** `grdOtherEmailRecipients_BeforeColUpdate` L3487. */
   recipientNoEmail: (name: string): string => `${name} does not have an e-mail address defined.`,
   /** L3812. */
-  ahrqPso: `Check "Appear More Than Once" when the Virtual Worklist Target is "${AHRQ_PSO_ACUTE_CARE}".`,
+  ahrqPso: (name: string): string =>
+    `Check "Create one entry per qualifying occurrence" when the Virtual Worklist Target is "${name}".`,
   /** Process Rule pop-up note (`ProcessMonitorIndicatorRule.designer.vb` `lblNote`, legacy wording, 14.4a Q4). */
   processRuleNote:
     'Rules that monitor indicators are not processed nightly. To process this rule later, use Worklist/Rule processing.',

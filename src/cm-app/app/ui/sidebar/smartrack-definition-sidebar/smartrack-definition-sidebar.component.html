@@ -373,6 +373,8 @@
               class="d-block mb-2"
               label="Create one entry per qualifying occurrence"
               formControlName="AppearMoreThanOnce"
+              [invalid]="w.dupsInvalid"
+              [class.idsb-check-invalid]="w.dupsInvalid"
               data-testid="worklist-rule-appear-more-than-once"
             ></sympl-check-box>
             @if (w.showAutoComplete) {

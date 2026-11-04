@@ -27,6 +27,7 @@ export interface WorklistSettingsSidebarDetails {
   followupAttribute: string;
   removeDisabled: boolean;
   dupsDisabled: boolean;
+  dupsInvalid: boolean;
   showAutoComplete: boolean;
   showInstructions: boolean;
   secureInstructions: boolean;

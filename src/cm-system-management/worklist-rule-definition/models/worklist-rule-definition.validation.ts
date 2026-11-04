@@ -2,6 +2,7 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { SmarTrackRules } from 'projects/cm-midas-api';
 import { RESERVED_CODE } from 'src/cm-core/classes/smartrack-definition-header-checks';
 import {
+  AHRQ_PSO_ACUTE_CARE_CODE,
   ELAPSED_TIME_LABEL,
   ELAPSED_TIME_PATTERN,
   EditableRuleType,
@@ -9,7 +10,7 @@ import {
   TARGET_TABLE_REGISTRANT,
   WRD_MESSAGES,
 } from './worklist-rule-definition.constants';
-import { hasTerm, RuleFormValue } from './worklist-rule-definition.model';
+import { DictValue, hasTerm, RuleFormValue } from './worklist-rule-definition.model';
 
 /*
  * Pure validation rules of the editor, each anchored to the legacy check it carries
@@ -131,6 +132,8 @@ export const noPrimaryAssignee = (form: RuleFormValue): boolean => !hasTerm(form
 
 /** `true` when the save must run the virtual-worklist table check (`FormDataSave` L3801). */
 export const virtualWorklistCheckDue = (form: RuleFormValue): boolean => form.Monitor !== 'Indicator';
+
+export const isAhrqPsoTarget = (term: DictValue | undefined): boolean => hasTerm(term) && term.Code === AHRQ_PSO_ACUTE_CARE_CODE;
 
 /** Monitor types legacy treats as patient/encounter level for Appear More Than Once (L2353-2354). */
 export const isFixedTargetMonitor = (form: RuleFormValue): boolean =>
