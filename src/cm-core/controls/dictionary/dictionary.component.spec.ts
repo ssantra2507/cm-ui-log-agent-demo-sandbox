@@ -1066,6 +1066,43 @@ describe('DictionaryComponent', () => {
       const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
       expect(callArgs.dictSearchBy).toBe('Description');
     });
+
+    it('should default searchSelectors to Code and Description', () => {
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.searchSelectors).toEqual(['Code', 'Description']);
+    });
+
+    it('should pass a caller-supplied Description-only searchSelectors to the modal', () => {
+      component.searchSelectors = ['Description'];
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.searchSelectors).toEqual(['Description']);
+      expect(callArgs.dictSearchBy).toBe('Description');
+    });
+
+    it('should fall back to the first offered selector when the code-first default is not offered', () => {
+      component.searchIndices = 'Code' as any;
+      component.searchSelectors = ['Description'];
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Description');
+    });
   });
 
   // TEMP DIAGNOSTIC — does the input DOM reflect valueName after value is set on a fresh control?
