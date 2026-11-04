@@ -593,6 +593,7 @@ describe('SmarTrackDefinitionSidebarComponent', () => {
       followupAttribute: '',
       removeDisabled: false,
       dupsDisabled: false,
+      dupsInvalid: false,
       showAutoComplete: true,
       showInstructions: true,
       secureInstructions: true,
@@ -617,6 +618,93 @@ describe('SmarTrackDefinitionSidebarComponent', () => {
     form.get('SampleRate').setValue('');
     settings.showErrors = true;
     expect(component.fieldError('SampleRate', 'Sample rate %')).toBe('Required');
+  });
+
+  describe('"Create one entry per qualifying occurrence" check box blocked by the AHRQ PSO target', () => {
+    const form = new FormGroup({
+      AccessFunction: new FormControl(null),
+      SampleRate: new FormControl('100'),
+      AllowRemove: new FormControl(true),
+      AppearMoreThanOnce: new FormControl(false),
+      AutoComplete: new FormControl(false),
+      Notes: new FormControl(''),
+    });
+    const details = (dupsInvalid: boolean, revealTick = 0) =>
+      ({
+        view: 'worklist-settings',
+        title: 'Settings',
+        settings: {
+          form,
+          functionCode: 'STDW',
+          readOnly: false,
+          showErrors: false,
+          revealTick,
+          showAccessFunction: true,
+          followupAttributeOptions: [],
+          dupsInvalid,
+          notesMaxLength: 32500,
+          instructionsMaxLength: 32500,
+        },
+      }) as any;
+    const box = (): HTMLElement & { invalid?: boolean; componentOnReady?: () => Promise<unknown> } =>
+      query('worklist-rule-appear-more-than-once') as any;
+    const nextTask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+    const settle = async (): Promise<void> => {
+      await nextTask();
+      await box()?.componentOnReady?.();
+      await nextTask();
+    };
+
+    it('marks the box invalid and gives it the red focus ring class while dupsInvalid is set', () => {
+      details$.next(details(true));
+      render();
+      expect(box().invalid).toBeTrue();
+      expect(box().classList).toContain('idsb-check-invalid');
+
+      details$.next(details(false));
+      render();
+      expect(box().invalid).toBeFalse();
+      expect(box().classList).not.toContain('idsb-check-invalid');
+    });
+
+    it('focuses the box on a blocked Save', async () => {
+      details$.next(details(true, 1));
+      render();
+      await settle();
+      expect(box().contains(document.activeElement)).toBeTrue();
+    });
+
+    it('gives the focused box the same red focus shadow as an invalid field', async () => {
+      const field = document.createElement('input');
+      field.className = 'form-icon-field-invalid';
+      document.body.appendChild(field);
+      field.focus();
+      const fieldShadow = getComputedStyle(field).boxShadow;
+      field.remove();
+
+      details$.next(details(true, 1));
+      render();
+      await settle();
+      const ring = box().querySelector('.sympl-virtual-checkbox');
+      expect(fieldShadow).not.toBe('none');
+      expect(getComputedStyle(ring).boxShadow).toBe(fieldShadow);
+    });
+
+    it('keeps the standard focus ring once the box is no longer invalid', async () => {
+      details$.next(details(false, 1));
+      render();
+      await settle();
+      (box().querySelector('[tabindex="0"]') as HTMLElement).focus();
+      const ring = box().querySelector('.sympl-virtual-checkbox');
+      expect(getComputedStyle(ring).boxShadow).not.toContain('0px 0px 4px 0px');
+    });
+
+    it('does not focus the box on a refresh without a blocked Save', async () => {
+      details$.next(details(true, 0));
+      render();
+      await settle();
+      expect(box().contains(document.activeElement)).toBeFalse();
+    });
   });
 
   it('gives the worklist Instructions and Notes the same box as the Indicator Notes', () => {

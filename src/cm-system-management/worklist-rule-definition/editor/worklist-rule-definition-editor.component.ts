@@ -89,7 +89,6 @@ import { WorklistRuleProcessModalComponent } from '../process-rule-modal/worklis
 import { WorklistRuleGeneralTabComponent } from '../general-tab/worklist-rule-general-tab.component';
 import { takeWorklistRuleCopy, takeWorklistRulePreLoad } from '../landing/worklist-rule-definition-listing';
 import {
-  AHRQ_PSO_ACUTE_CARE,
   EditableRuleType,
   FOLLOWUP_ATTRIBUTE_OPTIONS,
   INSTRUCTIONS_MAX_LENGTH,
@@ -136,6 +135,7 @@ import {
   followupDaysValidator,
   followupError,
   hasInvalidCacheCharacters,
+  isAhrqPsoTarget,
   monitorTableChanged,
   noPrimaryAssignee,
   sampleRateValidator,
@@ -313,6 +313,7 @@ export class WorklistRuleDefinitionEditorComponent
   private sidebarShown = false;
   private detailsOpen = false;
   private settingsRevealTick = 0;
+  private ahrqPsoBlocked = false;
   private restoredTab: string | null = null;
   /** The touched control paths a restored pill brought back, re-applied after the base view init. */
   private restoredTouched: string[] | null = null;
@@ -999,6 +1000,7 @@ export class WorklistRuleDefinitionEditorComponent
     const type = this.ruleType() ?? 'Worklist';
     const value = ruleToFormValue(record, type);
     this.patching = true;
+    this.ahrqPsoBlocked = false;
     this.baseRecord = record ? { ...record } : null;
     this.headerForm.patchValue({ Name: value.Description, Code: value.Code, Title: value.Title }, { emitEvent: false });
     this.generalForm.patchValue(
@@ -1469,7 +1471,7 @@ export class WorklistRuleDefinitionEditorComponent
   /** `dicVirtualWL_Validated` (L2185-2195): the AHRQ PSO target forces Appear More Than Once. */
   protected onVirtualWorklistChanged(term: DictTerm | null): void {
     const dups = this.settingsForm.get('AppearMoreThanOnce');
-    if (!this.patching && term?.Name === AHRQ_PSO_ACUTE_CARE && !dups?.value) {
+    if (!this.patching && isAhrqPsoTarget(term) && !dups?.value) {
       dups?.setValue(true);
       dups?.markAsDirty();
     }
@@ -1657,6 +1659,10 @@ export class WorklistRuleDefinitionEditorComponent
       followupAttribute: `${this.settingsForm.get('FollowupAttribute')?.value ?? ''}`,
       removeDisabled: m.removeDisabled,
       dupsDisabled: m.fixedTargetMonitor || this.moduleUi().appearMoreThanOnceLocked,
+      dupsInvalid:
+        this.ahrqPsoBlocked &&
+        isAhrqPsoTarget(this.assigneeForm.get('VirtualWorklist')?.value as DictValue) &&
+        !this.settingsForm.get('AppearMoreThanOnce')?.value,
       showAutoComplete: m.isWorklist,
       showInstructions: m.instructionsVisible,
       secureInstructions: this.secureInstructions(),
@@ -1796,11 +1802,14 @@ export class WorklistRuleDefinitionEditorComponent
       }
     }
     // 8. AHRQ PSO forces Appear More Than Once (L3809-3818).
-    if (form.VirtualWorklist?.Name === AHRQ_PSO_ACUTE_CARE && !form.AppearMoreThanOnce) {
-      await this.message(WRD_MESSAGES.ahrqPso);
+    if (isAhrqPsoTarget(form.VirtualWorklist) && !form.AppearMoreThanOnce) {
+      await this.message(WRD_MESSAGES.ahrqPso(form.VirtualWorklist.Name ?? ''));
+      this.ahrqPsoBlocked = true;
+      this.settingsRevealTick++;
       this.openSettings();
       return;
     }
+    this.ahrqPsoBlocked = false;
 
     // 9. The server confirm loop (L3819-3840). D-39: Save keeps the lock (saveOnly=1), Save & close releases it.
     //    A new rule holds no lock yet, and `SaveOnly=1` would make IRIS take one whose id the save response does not

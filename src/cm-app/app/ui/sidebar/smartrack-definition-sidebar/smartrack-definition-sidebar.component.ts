@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
@@ -42,6 +42,7 @@ export class SmarTrackDefinitionSidebarComponent implements OnInit, OnDestroy {
 
   private readonly subSink = new SubSink();
   private readonly sidebarCommentStatus = inject(SidebarCommentsService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private lastRevealTick = 0;
 
   ngOnInit(): void {
@@ -132,6 +133,21 @@ export class SmarTrackDefinitionSidebarComponent implements OnInit, OnDestroy {
     this.lastRevealTick = tick;
     if (tick) {
       this.selectInvalidField.set(true);
+      if (this.worklistSettings?.dupsInvalid) {
+        this.focusAppearMoreThanOnce();
+      }
     }
+  }
+
+  private focusAppearMoreThanOnce(): void {
+    setTimeout(() => {
+      const box = this.host.nativeElement.querySelector<HTMLElement & { componentOnReady?: () => Promise<unknown> }>(
+        '[data-testid="worklist-rule-appear-more-than-once"]'
+      );
+      if (!box) {
+        return;
+      }
+      void Promise.resolve(box.componentOnReady?.()).then(() => box.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
+    });
   }
 }

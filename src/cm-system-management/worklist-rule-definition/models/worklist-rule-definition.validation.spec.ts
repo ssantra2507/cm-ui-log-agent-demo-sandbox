@@ -9,6 +9,7 @@ import {
   followupDaysValidator,
   followupError,
   hasInvalidCacheCharacters,
+  isAhrqPsoTarget,
   isReservedCode,
   monitorTableChanged,
   noPrimaryAssignee,
@@ -119,6 +120,11 @@ describe('worklist-rule-definition.validation', () => {
       expect(appearMoreThanOnceChanged({ WorklistDupsOK: true }, form({ AppearMoreThanOnce: true }))).toBeFalse();
       expect(appearMoreThanOnceChanged(null, form({ AppearMoreThanOnce: true }))).toBeFalse();
     });
+    it('names the check box by its on-screen label in the change warning', () => {
+      expect(WRD_MESSAGES.appearMoreThanOnceChanged.replace(/\n/g, ' ')).toContain(
+        'Any change you make in the "Create one entry per qualifying occurrence" checkbox after cases'
+      );
+    });
     it('keeps the legacy confirm texts', () => {
       expect(WRD_MESSAGES.noPrimaryAssignee).toBe(
         'There is no Primary Assignee. This worklist\nwill appear for all worklist users.\n\nSave without Primary Assignee?'
@@ -141,6 +147,22 @@ describe('worklist-rule-definition.validation', () => {
     expect(noPrimaryAssignee(form({ ProviderAssignTo: { OID: 1, Name: 'P', Code: '' } }))).toBeFalse();
     expect(virtualWorklistCheckDue(form({ Monitor: 'Indicator' }))).toBeFalse();
     expect(virtualWorklistCheckDue(form({ Monitor: 'Module' }))).toBeTrue();
+  });
+
+  it('identifies the AHRQ PSO target by its Code, not its name', () => {
+    expect(isAhrqPsoTarget({ OID: 5, Name: 'MIDAS+ AHRQ PSO ACUTE CARE', Code: 'PSO-AC' })).toBeTrue();
+    expect(isAhrqPsoTarget({ OID: 9, Name: 'RENAMED PSO TARGET', Code: 'PSO-AC' })).toBeTrue();
+    expect(isAhrqPsoTarget({ OID: 5, Name: 'Midas AHRQ PSO ACUTE CARE', Code: '' })).toBeFalse();
+    expect(isAhrqPsoTarget({ OID: 4, Name: 'BEDREADY', Code: 'BDRD' })).toBeFalse();
+    expect(isAhrqPsoTarget({ OID: 0, Name: '', Code: 'PSO-AC' })).toBeFalse();
+    expect(isAhrqPsoTarget(null)).toBeFalse();
+    expect(isAhrqPsoTarget(undefined)).toBeFalse();
+  });
+
+  it('AHRQ PSO message names the selected target', () => {
+    expect(WRD_MESSAGES.ahrqPso('MIDAS+ AHRQ PSO ACUTE CARE')).toBe(
+      'Check "Create one entry per qualifying occurrence" when the Virtual Worklist Target is "MIDAS+ AHRQ PSO ACUTE CARE".'
+    );
   });
 
   it('e-mail messages are verbatim, including legacy "An Provider"', () => {
