@@ -1063,14 +1063,15 @@ export class HCMService {
      * 
      * @param encounterID 
      * @param episodeOID 
-     * @param inquiryMode 
+     * @param inquiryMode
+     * @param newEntry
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<HCMSupportHCMExtendSupportScreen>;
-    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMSupportHCMExtendSupportScreen>>;
-    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMSupportHCMExtendSupportScreen>>;
-    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, newEntry?: boolean, observe?: 'body', reportProgress?: boolean): Observable<HCMSupportHCMExtendSupportScreen>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, newEntry?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMSupportHCMExtendSupportScreen>>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, newEntry?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMSupportHCMExtendSupportScreen>>;
+    public getHCMSupport(encounterID: number, episodeOID: number, inquiryMode?: boolean, newEntry?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (encounterID === null || encounterID === undefined) {
             throw new Error('Required parameter encounterID was null or undefined when calling getHCMSupport.');
@@ -1084,6 +1085,9 @@ export class HCMService {
         let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (inquiryMode !== undefined && inquiryMode !== null) {
             queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+        if (newEntry !== undefined && newEntry !== null) {
+            queryParameters = queryParameters.set('newEntry', <any>newEntry);
         }
 
         let headers = this.defaultHeaders;
