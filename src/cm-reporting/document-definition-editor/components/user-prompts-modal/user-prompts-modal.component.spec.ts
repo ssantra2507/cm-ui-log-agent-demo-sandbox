@@ -157,6 +157,29 @@ describe('UserPromptsModalComponent (legacy Reporting/UserPrompts.vb)', () => {
       expect(focusSpy).toHaveBeenCalled();
     });
 
+    // `^ ~ \` are invalid in Cache — same `CMValidators.noInvalidCacheCharacters` every other cache-bound
+    // text field in the app rejects (common-validator-pattern.md §0, codebase standard).
+    it('warns and does not save when a prompt contains an invalid cache character', () => {
+      type(component, ['~^\\', '', '', '']);
+      const field = byId(`${UserPromptsModalTestIds.prompt}-1`) as HTMLElement;
+      const focusSpy = spyOn(field, 'focus');
+      const spy = jasmine.createSpy('saved');
+      component.saved.subscribe(spy);
+      component.save();
+      expect(spy).not.toHaveBeenCalled();
+      expect(modalRef.hide).not.toHaveBeenCalled();
+      expect(modalService.show.calls.mostRecent().args[0]).toBe(MessageComponent);
+      expect(String(messageArgs().message)).toContain('Cannot contain ^, ~, or \\');
+      messageHidden.next();
+      expect(focusSpy).toHaveBeenCalled();
+    });
+
+    it('fieldError reports the invalid-character message for the live field', () => {
+      component.onText(0, 'a~b');
+      expect(component.fieldError(0)).toBe('Cannot contain ~');
+      expect(component.fieldError(1)).toBe('');
+    });
+
     it('emits compacted prompts, no renames and no removals when nothing was cleared', () => {
       const saved: UserPromptsSaved[] = [];
       component.saved.subscribe((s) => saved.push(s));
