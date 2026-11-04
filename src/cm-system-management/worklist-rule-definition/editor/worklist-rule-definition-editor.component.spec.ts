@@ -895,6 +895,101 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
     });
   });
 
+  describe('AHRQ PSO virtual worklist target (L2185-2195, L3809-3818)', () => {
+    const pso = { OID: 5, Name: 'MIDAS+ AHRQ PSO ACUTE CARE', Code: 'PSO-AC' };
+
+    const riskWorklist = (): void => {
+      validWorklist();
+      c().patching = false;
+      g('Monitor').setValue('Module');
+      g('Module').setValue({ OID: 12, Name: 'RISK MANAGEMENT', Code: 'RISK' });
+      c().syncSignals();
+    };
+
+    it('picking the PSO target ticks Appear More Than Once and marks it dirty', () => {
+      riskWorklist();
+      c().onVirtualWorklistChanged(pso);
+      expect(s('AppearMoreThanOnce').value).toBeTrue();
+      expect(s('AppearMoreThanOnce').dirty).toBeTrue();
+    });
+
+    it('picking another target leaves Appear More Than Once unticked', () => {
+      riskWorklist();
+      c().onVirtualWorklistChanged({ OID: 4, Name: 'BEDREADY', Code: 'BDRD' });
+      expect(s('AppearMoreThanOnce').value).toBeFalse();
+    });
+
+    it('a programmatic patch echoing the PSO target does not tick the box', () => {
+      riskWorklist();
+      c().patching = true;
+      c().onVirtualWorklistChanged(pso);
+      expect(s('AppearMoreThanOnce').value).toBeFalse();
+    });
+
+    const lastSettings = () =>
+      sidebarService.setSmarTrackDefinitionDetails.calls.mostRecent().args[0].settings;
+
+    const blockedSave = async (): Promise<void> => {
+      riskWorklist();
+      a('VirtualWorklist').setValue(pso);
+      s('AppearMoreThanOnce').setValue(false);
+      c().syncSignals();
+      await c().runSave(false);
+    };
+
+    it('does not mark the box invalid before a blocked save', () => {
+      riskWorklist();
+      a('VirtualWorklist').setValue(pso);
+      s('AppearMoreThanOnce').setValue(false);
+      c().openSettings();
+      expect(lastSettings().dupsInvalid).toBeFalse();
+    });
+
+    it('blocks the save while the box is unticked, opens Settings and marks the box invalid', async () => {
+      await blockedSave();
+      expect(shown.some((m) => m.message === 'Check "Create one entry per qualifying occurrence" when the Virtual Worklist Target is "MIDAS+ AHRQ PSO ACUTE CARE".')).toBeTrue();
+      expect(c().settingsOpen()).toBeTrue();
+      expect(lastSettings().dupsInvalid).toBeTrue();
+      expect(lastSettings().revealTick).toBeGreaterThan(0);
+      expect(api.save).not.toHaveBeenCalled();
+    });
+
+    it('marks the box invalid in an already open Settings panel', async () => {
+      riskWorklist();
+      c().openSettings();
+      a('VirtualWorklist').setValue(pso);
+      s('AppearMoreThanOnce').setValue(false);
+      c().syncSignals();
+      const tickBefore = lastSettings().revealTick;
+      await c().runSave(false);
+      expect(c().settingsOpen()).toBeTrue();
+      expect(lastSettings().dupsInvalid).toBeTrue();
+      expect(lastSettings().revealTick).toBeGreaterThan(tickBefore);
+    });
+
+    it('clears the invalid mark once the box is ticked', async () => {
+      await blockedSave();
+      s('AppearMoreThanOnce').setValue(true);
+      expect(lastSettings().dupsInvalid).toBeFalse();
+    });
+
+    it('clears the invalid mark once another target is picked', async () => {
+      await blockedSave();
+      a('VirtualWorklist').setValue({ OID: 4, Name: 'BEDREADY', Code: 'BDRD' });
+      expect(lastSettings().dupsInvalid).toBeFalse();
+    });
+
+    it('saves once the box is ticked', async () => {
+      riskWorklist();
+      a('VirtualWorklist').setValue(pso);
+      s('AppearMoreThanOnce').setValue(true);
+      c().syncSignals();
+      await c().runSave(false);
+      expect(api.save).toHaveBeenCalled();
+      expect(api.save.calls.mostRecent().args[0].WorklistDupsOK).toBeTrue();
+    });
+  });
+
   describe('monitor change (L2565-2576)', () => {
     it('resets the module and the conditions after a confirm on a rule that has them', async () => {
       validWorklist();
