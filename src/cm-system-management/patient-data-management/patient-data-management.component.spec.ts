@@ -868,6 +868,58 @@ describe('PatientDataManagementComponent', () => {
       expect(cancelFormSpy).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog, true);
     });
 
+    // The footer "X" on an *inactive* pill (navigated away from, not mounted) doesn't go through
+    // `pillCloseEvent` — there is no mounted component to receive it. Instead the footer remounts this
+    // screen (restoring from pill storage) and leaves `pendingCancelPillIndex` set; the base's
+    // `ngAfterViewInit` -> `checkPendingCancel()` is the third path into this same gate.
+    it('checkPendingCancel (inactive-pill remount) should route through the same multi-tab gate as Cancel', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.calls.reset();
+      openItemsService.pendingCancelPillIndex = component['footerItemIndex'];
+
+      component.ngAfterViewInit();
+
+      expect(modalService.show).toHaveBeenCalled();
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+      expect(openItemsService.pendingCancelPillIndex).toBeNull();
+    });
+
+    it('checkPendingCancel (inactive-pill remount) should name the single dirty tab, same as Cancel', () => {
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        sourcePatientOID: 100,
+        selectedEncounterOID: 10,
+        newFacilityOID: 20,
+        lockId: 1,
+      });
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      openItemsService.pendingCancelPillIndex = component['footerItemIndex'];
+
+      component.ngAfterViewInit();
+
+      expect(cancelFormSpy).toHaveBeenCalledWith(
+        component.theForm,
+        component.theData,
+        component.accessLog,
+        false,
+        'You have unsaved changes in the following tab:<br>Change Encounter Facility<br>Would you like to save your changes before closing this page?'
+      );
+    });
+
+    it('checkPendingCancel should do nothing when pendingCancelPillIndex does not match this pill', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.calls.reset();
+      openItemsService.pendingCancelPillIndex = component['footerItemIndex'] + 1;
+
+      component.ngAfterViewInit();
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+      expect(openItemsService.pendingCancelPillIndex).toBe(component['footerItemIndex'] + 1);
+    });
+
     it('should include Record Delete alongside another active tab in the multi-tab warning', () => {
       component.onEncFacilityChangeStateChange({
         ...emptyEncFacilityChangeState(),
