@@ -830,6 +830,38 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  protected selectTabByName(tabName: string): boolean {
+    const headingText = this.tabHeader?.[tabName] ?? tabName;
+    const normalizeText = (text: string) => (text ?? '').replace(/\s+/g, '').toLowerCase();
+    const normalized = normalizeText(headingText);
+    const getWords = (text: string): string[] => (text.match(/\b\w+\b/gi) || []).map((w: string) => w.toLowerCase());
+    const searchWords = getWords(headingText);
+
+    // Try ngx-bootstrap tabs by heading match (normalized to tolerate whitespace differences)
+    if (this.formTabs?.tabs?.length) {
+      const index = this.formTabs.tabs.findIndex((tab) => normalizeText(tab.heading) === normalized);
+      if (index > -1) {
+        this.selectTab(index);
+        return true;
+      }
+    }
+
+    // Try Alloy tabs: match if all words from search term appear as complete words in button text (prevents substring collisions like "User Fields" vs "User History")
+    const alloyButtons = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button');
+    if (alloyButtons?.length) {
+      const matchingButton = Array.from(alloyButtons).find((btn: HTMLElement) => {
+        const btnWords = getWords(btn.innerText);
+        return searchWords.every(sw => btnWords.some(bw => bw === sw));
+      });
+      if (matchingButton) {
+        (matchingButton as HTMLElement).click();
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   /** Open message box with info/warning/error message
    * @param titleText is the title for the message box
    * @param messageText is the text of the message in the box
@@ -1746,6 +1778,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         tap(() => {
           if (this.afterUserFieldsLoaded) {
             this.afterUserFieldsLoaded(fromStorage);
+          }
+          // Restore the previously-invalid tab now that real data has loaded, not before.
+          if (fromStorage) {
+            const firstInvalidTabName = Array.from(this.invalidTabAndFields?.keys() ?? [])[0];
+            if (firstInvalidTabName) {
+              this.selectTabByName(firstInvalidTabName);
+            }
           }
           this.spinner?.hide();
         })

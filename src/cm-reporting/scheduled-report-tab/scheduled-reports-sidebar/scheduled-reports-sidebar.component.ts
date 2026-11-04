@@ -666,11 +666,11 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
     let confirmationMessage: string;
 
-    if (isDeletingAll) {
-      // Deleting all recipients
+    if (totalRecipientCount <= 1) {
+      confirmationMessage = 'Are you sure you want to delete this scheduled report?';
+    } else if (isDeletingAll) {
       confirmationMessage = 'Are you sure you want to delete report instances for all recipients?';
     } else {
-      // Deleting selected recipients (1 or more)
       confirmationMessage = 'Are you sure you want to delete report instances for the selected recipient(s)?';
     }
 

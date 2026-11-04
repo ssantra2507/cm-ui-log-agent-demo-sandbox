@@ -531,46 +531,50 @@ describe('DatatableTypeComponent', () => {
   });
 
   describe('ngAfterViewInit', () => {
-    it('should set bodyHeight when table and fieldHeight exist', () => {
+    it('should set bodyHeight and remove fixed-header from its own table element', () => {
       component.ngOnInit();
       (component.field as any).data.field.FieldHeight = 300;
-      component.table = { bodyComponent: { _bodyHeight: '' } };
-      const mockElement = document.createElement('div');
-      mockElement.id = 'grid';
-      mockElement.classList.add('fixed-header');
-      document.body.appendChild(mockElement);
+      const tableElement = document.createElement('div');
+      tableElement.classList.add('fixed-header');
+      component.table = { bodyComponent: { _bodyHeight: '' }, element: tableElement };
 
       component.ngAfterViewInit();
 
       expect(component.table.bodyComponent._bodyHeight).toBe('300px');
-      expect(mockElement.classList.contains('fixed-header')).toBeFalse();
-      document.body.removeChild(mockElement);
+      expect(tableElement.classList.contains('fixed-header')).toBeFalse();
     });
 
     it('should use rows when FieldHeight is not set', () => {
       component.ngOnInit();
       (component.field as any).data.field.FieldHeight = undefined;
       (component.field as any).data.rows = 200;
-      component.table = { bodyComponent: { _bodyHeight: '' } };
-      const mockElement = document.createElement('div');
-      mockElement.id = 'grid';
-      document.body.appendChild(mockElement);
+      component.table = { bodyComponent: { _bodyHeight: '' }, element: document.createElement('div') };
 
       component.ngAfterViewInit();
 
       expect(component.table.bodyComponent._bodyHeight).toBe('200px');
-      document.body.removeChild(mockElement);
     });
 
-    it('should not set bodyHeight when table has no bodyComponent', () => {
+    it('should not throw when the datatable is not rendered (no rows/columns) and no #grid exists', () => {
       component.ngOnInit();
-      component.table = null;
-      const mockElement = document.createElement('div');
-      mockElement.id = 'grid';
-      document.body.appendChild(mockElement);
+      component.table = undefined;
+      expect(document.getElementById('grid')).toBeNull();
 
       expect(() => component.ngAfterViewInit()).not.toThrow();
-      document.body.removeChild(mockElement);
+    });
+
+    it('should not touch another grid on the page that shares id="grid"', () => {
+      component.ngOnInit();
+      const otherGrid = document.createElement('div');
+      otherGrid.id = 'grid';
+      otherGrid.classList.add('fixed-header');
+      document.body.appendChild(otherGrid);
+      component.table = { bodyComponent: { _bodyHeight: '' }, element: document.createElement('div') };
+
+      component.ngAfterViewInit();
+
+      expect(otherGrid.classList.contains('fixed-header')).toBeTrue();
+      document.body.removeChild(otherGrid);
     });
   });
 

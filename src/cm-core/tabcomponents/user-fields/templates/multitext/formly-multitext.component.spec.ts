@@ -165,6 +165,40 @@ describe('FormlyMultitextComponent', () => {
     expect(() => component.onChange()).not.toThrow();
   });
 
+  describe('onBlurField', () => {
+    it('should call fieldData.onBlur with key and empty gridName when not in grid', () => {
+      const onBlurSpy = jasmine.createSpy('onBlur');
+      component.field.data.onBlur = onBlurSpy;
+      component.field.data.inGrid = false;
+      component.onBlurField();
+      expect(onBlurSpy).toHaveBeenCalledWith('testMultitext', '');
+    });
+
+    it('should pass the parent grid field id as gridName when in grid', () => {
+      const onBlurSpy = jasmine.createSpy('onBlur');
+      component.field.data.onBlur = onBlurSpy;
+      component.field.data.inGrid = true;
+      component.field.data.parentFieldID = 'parentGrid';
+      component.onBlurField();
+      expect(onBlurSpy).toHaveBeenCalledWith('testMultitext', 'parentGrid');
+    });
+
+    it('should not throw when fieldData.onBlur is not defined', () => {
+      component.field.data.onBlur = undefined;
+      expect(() => component.onBlurField()).not.toThrow();
+    });
+
+    it('should not call onChange when only onBlur is wired, keeping the two hooks independent', () => {
+      const onChangeSpy = jasmine.createSpy('onChange');
+      const onBlurSpy = jasmine.createSpy('onBlur');
+      component.field.data.onChange = onChangeSpy;
+      component.field.data.onBlur = onBlurSpy;
+      component.onBlurField();
+      expect(onBlurSpy).toHaveBeenCalled();
+      expect(onChangeSpy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('requiredArrayValidator', () => {
     it('should return null when field is not mandatory', () => {
       const mockModel = { isMandatory: new Map([['testMultitext', false]]) };

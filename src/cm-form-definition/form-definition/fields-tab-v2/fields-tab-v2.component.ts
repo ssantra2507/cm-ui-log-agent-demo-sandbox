@@ -2083,14 +2083,15 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return this.isRowLocked(row) || this.isConfigOpen(row) || this.isLockedByInvalidRow(row);
   }
 
-  /** Field name is fixed for system fields, RDE facility fields and inquiry mode. */
+  /**
+   * Field name is fixed for system fields, RDE facility fields and inquiry mode. The RDE `Event Date` name stays
+   * editable: legacy `LockFocusGridCellsForRDE` (the load path) clears its read-only flag rather than setting it.
+   */
   public isFieldNameLocked(row: FormGroup): boolean {
     return !!(
       this.isInquiryMode() ||
       row?.get('SystemField')?.value ||
-      (this.isRdeForm && this.fieldTabService?.fieldFacilityCheckForRDE(row)) ||
-      // L-F7
-      (this.isRdeForm && this.fieldTabService?.eventDateNameLockForRDE(row, this.functionCode))
+      (this.isRdeForm && this.fieldTabService?.fieldFacilityCheckForRDE(row))
     );
   }
 
@@ -2380,6 +2381,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
+   * Forget every row's last-selected Customizations sub-tab (AB#1791231). Called by the shell as a save goes
+   * ahead: `subTabKey` exists so an open panel survives a pill switch, but after a save the next open must
+   * land on the response type's first tab, not the last one used. A close without saving keeps it.
+   *
+   * Silent writes: every emitting `setValue` would reach the Rules tab's `fieldsTab.valueChanges` re-snapshot
+   * (AB#1767922), which `suppressRowEvents` does not gate. Nothing listens for this key — the panel reads it
+   * when it next opens, and the IndexedDB snapshot reads the form directly.
+   */
+  public resetSubTabs(): void {
+    ((this.fieldsTab?.controls as AbstractControl[]) ?? []).forEach((row) => {
+      const subTabKey = row?.get('subTabKey');
+      if (subTabKey?.value) {
+        subTabKey.setValue('', { emitEvent: false });
+      }
+    });
+  }
+
+  /**
    * The chevron row action. Only one row's config panel may be open, so expanding one collapses the
    * rest; `isCustomize` is kept in step by the expanded/collapsed handlers rather than set here.
    */
@@ -2659,8 +2678,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.suppressRowEvents--;
     }
     this.invalidateMemberOfOptions();
-    // Still scored: the " Copy" name is unique in the ordinary case, but duplicating the same row twice —
-    // or duplicating a row whose "… Copy" already exists — clashes, and both sides need flagging.
+    // Still scored: the " - Copy" name is unique in the ordinary case, but duplicating the same row twice —
+    // or duplicating a row whose "… - Copy" already exists — clashes, and both sides need flagging.
     this.refreshDuplicateNames();
     this.publishTabValidity();
     this.markRowsChanged();
@@ -2771,13 +2790,26 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     row.get('LocationToStore')?.setValue('');
   }
 
-  /** @returns source `FieldID` → the copied row's new `FieldID`, for re-pointing the copied rules. */
+  /**
+   * @returns source `FieldID` → the copied row's new `FieldID`, for re-pointing the copied rules.
+   *
+   * Every row is finished *before* it joins `fieldsTab`, and joins it silently (AB#1792569). A change on a
+   * row already in the FormArray bubbles to `fieldsTab.valueChanges`, which the Rules tab answers with a
+   * full `getRawValue()` of every row (`RulesTabComponent.refreshCriteria`) — so pushing first and then
+   * setting the row's controls cost ~7 re-snapshots per row, quadratic in the copy size (1,007 fields took
+   * close to a minute). A detached row emits nothing, and the single `updateValueAndValidity()` at the end
+   * is the one notification the Rules tab and the root form get. `suppressRowEvents` only silences this
+   * component's own row subscriptions, never that one.
+   */
   private appendCopiedFields(fields: Record<string, unknown>[]): Map<number, number> {
     const newIdBySourceId = new Map<number, number>();
     if (!fields.length) {
       return newIdBySourceId;
     }
     const copied: FormGroup[] = [];
+    // Read once: `nextFieldId` scans every row's raw value, so calling it per row was quadratic on its own.
+    // The copied rows are not in `fieldsTab` until the end, so their ids are counted up from here.
+    let fieldId = (Number(this.nextFieldId()) || 1) - 1;
 
     this.suppressRowEvents++;
     try {
@@ -2790,8 +2822,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         // Same heal as `applyStoredValues`: the definition being copied from can be as old as any other.
         this.fieldTabService?.applyDefaultDictionary(row);
         this.fieldTabService?.normalizeCommentLineEndings(row);
-        const fieldId = this.nextFieldId();
-        this.fieldsTab?.push(row);
+        fieldId++;
         row.get('FieldID')?.setValue(fieldId);
         this.clearSavedIdentity(row);
         row.get('isCustomize')?.setValue(false);
@@ -2807,6 +2838,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         copied.push(row);
       });
 
+      // Still detached, so re-pointing a member at its copied container emits nothing either.
       copied.forEach((row) => {
         const memberOfOID = row.get('MemberOf')?.get('OID');
         const remapped = newIdBySourceId.get(Number(memberOfOID?.value));
@@ -2814,6 +2846,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           memberOfOID.setValue(remapped);
         }
       });
+
+      copied.forEach((row) => this.fieldsTab?.push(row, { emitEvent: false }));
+      // The one notification for the whole copy: the Rules tab re-reads the field domain once, here.
+      this.fieldsTab?.updateValueAndValidity();
     } finally {
       this.suppressRowEvents--;
     }
@@ -2927,7 +2963,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /**
    * The rows that name `row` as their container. Membership is by name (`MemberOf.Name`), but while a
-   * copy shares its source's name (the user removed the " Copy" suffix) the name no longer says which
+   * copy shares its source's name (the user removed the " - Copy" suffix) the name no longer says which
    * of the two is the container, so fall back to `MemberOf.OID` against the row's own `FieldID`.
    * Otherwise deleting the duplicate would also delete — and first confirm deleting — the original's members.
    */
@@ -3505,8 +3541,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
-  /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
-  private static readonly copySuffix = ' Copy';
+  /** " - Copy" (the Rules tab's format, so a duplicate reads the same on every tab), and the 80 characters
+   * `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
+  private static readonly copySuffix = ' - Copy';
   private static readonly nameMaxLength = 80;
 
   private copyNameFor(value: unknown): string {
