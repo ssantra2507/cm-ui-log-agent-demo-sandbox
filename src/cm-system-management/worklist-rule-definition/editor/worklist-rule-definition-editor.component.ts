@@ -1809,6 +1809,7 @@ export class WorklistRuleDefinitionEditorComponent
       this.openSettings();
       return;
     }
+    this.ahrqPsoBlocked = false;
 
     // 9. The server confirm loop (L3819-3840). D-39: Save keeps the lock (saveOnly=1), Save & close releases it.
     //    A new rule holds no lock yet, and `SaveOnly=1` would make IRIS take one whose id the save response does not

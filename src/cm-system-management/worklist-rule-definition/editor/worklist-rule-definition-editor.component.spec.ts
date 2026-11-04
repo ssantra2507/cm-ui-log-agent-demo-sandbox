@@ -973,6 +973,22 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(lastSettings().dupsInvalid).toBeFalse();
     });
 
+    it('shows the invalid mark again on an untick after a blocked save, as other fields do', async () => {
+      await blockedSave();
+      s('AppearMoreThanOnce').setValue(true);
+      s('AppearMoreThanOnce').setValue(false);
+      expect(lastSettings().dupsInvalid).toBeTrue();
+    });
+
+    it('does not mark the box invalid on an untick after the save got past the check', async () => {
+      await blockedSave();
+      s('AppearMoreThanOnce').setValue(true);
+      await c().runSave(false);
+      expect(api.save).toHaveBeenCalled();
+      s('AppearMoreThanOnce').setValue(false);
+      expect(lastSettings().dupsInvalid).toBeFalse();
+    });
+
     it('clears the invalid mark once another target is picked', async () => {
       await blockedSave();
       a('VirtualWorklist').setValue({ OID: 4, Name: 'BEDREADY', Code: 'BDRD' });
