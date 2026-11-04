@@ -19,6 +19,9 @@
           [attr.data-testid]="testIds.prompt + '-' + slot"
           (changed)="onText(i, $event)"
         ></cm-text>
+        @if (fieldError(i)) {
+          <span class="text-invalid pt-1 d-block">{{ fieldError(i) }}</span>
+        }
       </div>
     }
   </div>
