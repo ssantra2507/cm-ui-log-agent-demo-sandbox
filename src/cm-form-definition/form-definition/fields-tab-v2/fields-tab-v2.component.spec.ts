@@ -559,6 +559,25 @@ describe('FieldsTabV2Component', () => {
       expect(options.initialState.selectionMode).toBe('single');
     });
 
+    // Legacy's `dicCopyFrom` (`FocusDefinition.vb:387-389`): Focus definitions only, listed by name alone.
+    const copyLookupState = (): { filter?: string; addlParams?: { DisplayFields?: string } } =>
+      (modalService.show.calls.mostRecent().args[1] as { initialState: never }).initialState;
+
+    it('lists Focus definitions only, by name, as legacy does', () => {
+      lookupReturning([]);
+      component.openCopyFieldsLookup();
+      expect(copyLookupState().filter).toBe('FocusDefnFocus');
+      expect(copyLookupState().addlParams?.DisplayFields).toBe('Name');
+    });
+
+    it('lists Medical Records definitions only on a Medical Records Definition', () => {
+      component.functionCode = 'MRS' as never;
+      lookupReturning([]);
+      component.openCopyFieldsLookup();
+      expect(copyLookupState().filter).toBe('FocusDefnMedRecQA');
+      expect(copyLookupState().addlParams?.DisplayFields).toBe('Name');
+    });
+
     it('stays shut in inquiry mode', () => {
       fixture.componentRef.setInput('isInquiryMode', true);
       component.openCopyFieldsLookup();
