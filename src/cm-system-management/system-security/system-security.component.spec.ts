@@ -1494,6 +1494,11 @@ describe('SystemSecurityComponent', () => {
     // into the same modal, via the base's `ngAfterViewInit` -> `checkPendingCancel()`.
     it('names the dirty tab in the unsaved-changes message shown when an inactive pill is closed and remounted', () => {
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      // `ngAfterViewInit` -> the base's `setFormStatus()` runs *before* `checkPendingCancel()` and
+      // re-syncs `theForm`'s dirty/pristine state from `this.isDirty` (the field a real pill-restore
+      // would have populated from session storage) — without this, `markAsPristine()` wipes the
+      // `markAsDirty()` above right back out before `cancelForm`'s own `theForm.dirty` gate ever runs.
+      component.isDirty = true;
       openItemsService.pendingCancelPillIndex = component.footerItemIndex;
 
       component.ngAfterViewInit();
