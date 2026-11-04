@@ -133,6 +133,32 @@ describe('WorklistColumns', () => {
       expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmIQRevStatus, true)).toBeUndefined();
     });
 
+    it('should return QM physician values for QM physician columns when patientRow is false', () => {
+      const data = {
+        QmPhysician: 'Smith, John',
+        QmPhysType: 'Attending',
+        QmService: 'Surgery',
+        QmDisposition: 'No Action',
+      } as unknown as SmarTrackWorklist;
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmPhysician, false)).toEqual('Smith, John');
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmPhysType, false)).toEqual('Attending');
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmService, false)).toEqual('Surgery');
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmDisposition, false)).toEqual('No Action');
+    });
+
+    it('should return undefined for QM physician columns when patientRow is true', () => {
+      const data = {
+        QmPhysician: 'Smith, John',
+        QmPhysType: 'Attending',
+        QmService: 'Surgery',
+        QmDisposition: 'No Action',
+      } as unknown as SmarTrackWorklist;
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmPhysician, true)).toBeUndefined();
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmPhysType, true)).toBeUndefined();
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmService, true)).toBeUndefined();
+      expect(instance.GetItemWithRow(data, SmarTrackWorklistColumnType.QmDisposition, true)).toBeUndefined();
+    });
+
     it('should return data for RM columns when patientRow is false', () => {
       const data = { RmNo: '11-55' } as unknown as SmarTrackWorklist;
       const result = instance.GetItemWithRow(data, SmarTrackWorklistColumnType.RmNo, false);
@@ -289,6 +315,33 @@ describe('WorklistColumns', () => {
       expect(result.length).toBe(0);
       expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('QAE');
       expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('QAI');
+      // removed for security, not because the lookup entry is missing
+      expect(console.log).not.toHaveBeenCalled();
+    });
+
+    it('should keep QM physician columns when user has QM security', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((func) => func === 'QAI');
+      const columns: SmarTrackWorklistColumn[] = [
+        { ColumnType: SmarTrackWorklistColumnType.QmPhysician },
+        { ColumnType: SmarTrackWorklistColumnType.QmPhysType },
+        { ColumnType: SmarTrackWorklistColumnType.QmService },
+        { ColumnType: SmarTrackWorklistColumnType.QmDisposition },
+      ];
+      const result = instance.FilterColumnsForSecurity(columns, mockAuthService);
+      expect(result.length).toBe(4);
+    });
+
+    it('should remove QM physician columns when user has no QM security', () => {
+      spyOn(console, 'log');
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const columns: SmarTrackWorklistColumn[] = [
+        { ColumnType: SmarTrackWorklistColumnType.QmPhysician },
+        { ColumnType: SmarTrackWorklistColumnType.QmPhysType },
+        { ColumnType: SmarTrackWorklistColumnType.QmService },
+        { ColumnType: SmarTrackWorklistColumnType.QmDisposition },
+      ];
+      const result = instance.FilterColumnsForSecurity(columns, mockAuthService);
+      expect(result.length).toBe(0);
       // removed for security, not because the lookup entry is missing
       expect(console.log).not.toHaveBeenCalled();
     });
