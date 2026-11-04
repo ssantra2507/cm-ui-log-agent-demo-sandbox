@@ -128,6 +128,7 @@ import { ensureItemIdentity } from '../report-definition-editor/services/canvas-
 import { base64ToBytes, hasSelectionCriteria, NO_CRITERIA_WARNING } from '../report-definition-editor/services/compile-rules';
 import {
   buildCriteriaTree,
+  carryParameterDataTypes,
   flattenCriteriaTree,
   isIndicator,
   levelJoin,
@@ -3311,7 +3312,17 @@ export class DocumentDefinitionEditorComponent
       this.reportingService.markReportDocumentListStale();
     }
     if (result.Document?.Report) {
-      this.applyDocument(result.Document, result.ConcurrencyToken);
+      // The save response echoes the parameters WITHOUT their derived `DataType` (the server computes it on load
+      // only), so adopting it raw turned every date criterion's run-time prompt into a plain text box until the
+      // next full reload. Carry each type over from what was just sent.
+      const report = result.Document.Report;
+      this.applyDocument(
+        {
+          ...result.Document,
+          Report: { ...report, Parameters: carryParameterDataTypes(report.Parameters, request.Document?.Report?.Parameters) },
+        },
+        result.ConcurrencyToken
+      );
     } else {
       this.theData = { ...request.Document.Report, OID: result.OID, LastUpdate: result.LastUpdate, LockID: 0 };
       this.concurrencyToken = result.ConcurrencyToken ?? null;
