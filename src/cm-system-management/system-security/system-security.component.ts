@@ -1137,6 +1137,29 @@ export class SystemSecurityComponent
   }
 
   /**
+   * The footer "X" on an *inactive* pill (this screen navigated away from, not currently mounted)
+   * doesn't go through the live `pillCloseEvent` subscription in `ngOnInit` — there is no mounted
+   * component to receive it. Instead the footer remounts this screen (restoring from pill storage)
+   * and leaves `pendingCancelPillIndex` set; the base's `ngAfterViewInit` -> `checkPendingCancel()`
+   * (`modulecomponent.ts`) then calls `cancelForm` with no `customMessage`, so left un-overridden this
+   * third path falls back to the generic message while the other two already name the dirty tab(s).
+   * Duplicated rather than added to the base, matching the task's "scoped to System Security, no
+   * shared-component changes" constraint — same reasoning as `onCancel`'s override below.
+   */
+  protected override checkPendingCancel(): void {
+    const isTargeted = this.openItemsService.pendingCancelPillIndex === this.footerItemIndex;
+    if (isTargeted || this.authenticationService.loggingOut) {
+      if (this.authenticationService.loggingOut) {
+        this.functionCode = null;
+      }
+      if (isTargeted) {
+        this.openItemsService.pendingCancelPillIndex = null;
+      }
+      this.cancelForm(this.theForm, this.theData, this.accessLog, false, this.unsavedChangesMessage());
+    }
+  }
+
+  /**
    * Advisory shown when more than one tab has changes — **from the Save action only**, never from tab
    * navigation. Three legacy screens are being saved at once and each writes a different record, so
    * the user is told exactly what is about to be written before anything is.

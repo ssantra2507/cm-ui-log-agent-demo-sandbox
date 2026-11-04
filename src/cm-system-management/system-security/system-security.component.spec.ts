@@ -1489,6 +1489,23 @@ describe('SystemSecurityComponent', () => {
       );
     });
 
+    // The footer "X" on an *inactive* pill (navigated away from, not mounted) remounts this screen
+    // and leaves `pendingCancelPillIndex` set instead of emitting on `pillCloseEvent` — a third path
+    // into the same modal, via the base's `ngAfterViewInit` -> `checkPendingCancel()`.
+    it('names the dirty tab in the unsaved-changes message shown when an inactive pill is closed and remounted', () => {
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      openItemsService.pendingCancelPillIndex = component.footerItemIndex;
+
+      component.ngAfterViewInit();
+
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+      const shown = modalService.show.calls.mostRecent().args[1]?.initialState as { message: string };
+      expect(shown.message).toBe(
+        'You have unsaved changes in the following tab:<br>Security Parameters<br>Would you like to save your changes before closing this page?'
+      );
+      expect(openItemsService.pendingCancelPillIndex).toBeNull();
+    });
+
     it('releases every held lock when the user discards', () => {
       selectTab(SystemSecurityTabId.SecureComments);
       selectTab(SystemSecurityTabId.ConfidentialityStatement);
