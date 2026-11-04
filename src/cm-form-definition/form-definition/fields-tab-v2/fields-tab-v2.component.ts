@@ -24,7 +24,13 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/mod
 import { DxDataGridComponent } from 'devextreme-angular';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { DictFilter, FocusCriteriaDefnCriteria, MidasFunctions, UserFormDefnGrid } from 'projects/cm-midas-api';
+import {
+  DictDisplayFields,
+  DictFilter,
+  FocusCriteriaDefnCriteria,
+  MidasFunctions,
+  UserFormDefnGrid,
+} from 'projects/cm-midas-api';
 import { Observable, Subscription, catchError, forkJoin, map, of, skip, take } from 'rxjs';
 
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
@@ -2705,9 +2711,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         searchSelectors: ['Code', 'Description'],
         functionCode: this.functionCode,
         showDeactivate: false,
-        // MRS (D-16, R5): only Medical Records definitions — legacy's `Copy From` filter (`FocusDefinition.vb:3091`).
+        // Legacy's `dicCopyFrom` lists Focus definitions only (`FocusDefnFocus`, `FocusDefinition.vb:389`); MRS
+        // (D-16, R5) narrows that to Medical Records definitions (`FocusDefinition.vb:3091`). Without a filter
+        // every definition type in `^MIDPFC` (RDE, Assessment, …) is offered.
         // `DictLookupComponent.filter` is what reaches the lookup as `Filter` (`dictlookup.component.ts:524`).
-        ...(this.isMrsForm ? { filter: DictFilter.FocusDefnMedRecQA } : {}),
+        filter: this.isMrsForm ? DictFilter.FocusDefnMedRecQA : DictFilter.FocusDefnFocus,
+        // Legacy shows the definition's name alone (`DictDisplayFields.Name`, `FocusDefinition.vb:387`), not the
+        // `TypeName` pair the lookup otherwise defaults this dictionary to.
+        addlParams: { DisplayFields: DictDisplayFields.Name },
       },
       'dictionary-lookup-modal',
       false
