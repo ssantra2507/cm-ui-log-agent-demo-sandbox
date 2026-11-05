@@ -239,7 +239,7 @@ export interface DeactivateUserRequest {
 }
 
 /**
- * The save/deactivate response. A refusal is `Saved: false` with **one** of the four reason members
+ * The save/deactivate response. A refusal is `Saved: false` with **one** of the five reason members
  * set — never an HTTP error, because each reason is a legacy modal with its own text rather than a fault.
  * Callers must branch on `Saved`, never on whether a message string is empty (CF-008).
  */
@@ -248,6 +248,12 @@ export interface SaveUserDefinitionResult {
   UserOID: number;
   PasswordRuleMessage: string;
   DuplicateSSOLoginUserName: string;
+  /**
+   * The user that already holds the submitted EUM Email/UPN — `SaveUserDefinitionCommand` step 1b. The
+   * EUM twin of {@link SaveUserDefinitionResult.DuplicateSSOLoginUserName}. Rare: the field's own check
+   * normally catches a duplicate first.
+   */
+  DuplicateEUMEmailUserName: string;
   RequiresNoSecuritiesConfirmation: boolean;
   RequiresBlankAccessConfirmation: boolean;
 }

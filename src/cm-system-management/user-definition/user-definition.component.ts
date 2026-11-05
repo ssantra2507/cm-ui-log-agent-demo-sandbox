@@ -558,7 +558,12 @@ export class UserDefinitionComponent
         LockedOut: [false],
         SSOLogin: ['', [cv.noInvalidCacheCharacters()]],
         // Always an email address. Optional, unlike its SSO twin, so it is never made mandatory.
-        EUMEmail: ['', [cv.emailValidator(), cv.noInvalidCacheCharacters()]],
+        // The async validator is the duplicate check — an EUM LoginId may belong to only one user.
+        EUMEmail: [
+          '',
+          [cv.emailValidator(), cv.noInvalidCacheCharacters()],
+          [this.createEUMEmailUniqueValidator()],
+        ],
         Comments: ['', [cv.noInvalidCacheCharacters()]],
       }),
       [UserDefinitionTabId.User]: this.fb.group({
@@ -1584,6 +1589,47 @@ export class UserDefinitionComponent
     };
   }
 
+  /**
+   * Refuses an EUM LoginId another user already holds — the EUM twin of
+   * {@link createUserIdUniqueValidator}. Shows "Already in use." inline ({@link validationError}) and
+   * blocks the save; `beforeSave` re-runs it on every Save attempt, so a value that went stale on an open
+   * form is still caught.
+   *
+   * A duplicate is a security defect, not untidiness: `UserDefnSet` stores EUM Email without checking its
+   * own index, and EUM sign-in then resolves the shared address to one of the two users arbitrarily.
+   *
+   * No server call when the address is blank (the field is optional), the site is not EUM, the record is
+   * still loading, or the address is already malformed (nothing to collide with, and its format error is
+   * the message worth showing).
+   */
+  private createEUMEmailUniqueValidator(): AsyncValidatorFn {
+    return (control: AbstractControl): Observable<ValidationErrors | null> => {
+      const eumEmail = `${control.value ?? ''}`.trim();
+
+      if (!eumEmail || !this.isEUMEnabled() || !this.loaded) {
+        return of(null);
+      }
+
+      if (control.hasError('invalidEmail') || control.hasError('invalidCacheCharacters')) {
+        return of(null);
+      }
+
+      // Debounce to avoid hitting the server on every keystroke of an address.
+      return timer(400).pipe(
+        switchMap(() =>
+          // userOID read at execution time, not at validator-creation time (it is 0 until the first save).
+          this.userDefinitionService.checkEUMEmailDuplicate(eumEmail, this.userOID).pipe(
+            // The name is not kept: the inline message does not use it.
+            map((duplicateUserName) => (duplicateUserName ? { eumEmailTaken: true } : null)),
+            // On error, don't block the form — the save still has the server between it and the database.
+            catchError(() => of(null))
+          )
+        ),
+        take(1)
+      );
+    };
+  }
+
   // ---------------------------------------------------------------------------
   // Header interaction
   // ---------------------------------------------------------------------------
@@ -1669,6 +1715,10 @@ export class UserDefinitionComponent
     if (field?.hasError('commaNotAllowed')) {
       return 'Role names cannot contain a comma';
     }
+    // Does not name the other user: the record is usually one this admin cannot see.
+    if (field?.hasError('eumEmailTaken')) {
+      return 'Already in use.';
+    }
     return super.validationError(field, fieldLabel);
   }
 
@@ -1748,9 +1798,16 @@ export class UserDefinitionComponent
     return this.hasError(field);
   }
 
-  /** EUM LoginId's own `hasError` — the EUM twin of {@link ssoLoginHasError}. */
+  /**
+   * EUM LoginId's own `hasError` — the EUM twin of {@link ssoLoginHasError}, with
+   * {@link userIdHasError}'s disabled guard: `disable()` does not cancel an in-flight async validator, so
+   * a check started before the form locked would otherwise leave an error on a read-only record.
+   */
   protected eumLoginHasError(): boolean {
     const field = this.headerForm?.get('EUMEmail');
+    if (field?.disabled) {
+      return false;
+    }
     return this.hasError(field);
   }
 
@@ -1868,10 +1925,10 @@ export class UserDefinitionComponent
     // validators actually run before .valid is read.
     this.beforeSave();
 
-    // updateFormValidity() re-triggers UserID's async createUserIdUniqueValidator, which flips the control
-    // (and therefore theForm) to PENDING until the debounced check-userid call resolves. .valid reads as
-    // false while PENDING regardless of the actual result, which blocked every Save — dup or not — the
-    // moment the async validator was added. Wait for the status to settle before deciding.
+    // updateFormValidity() re-triggers the async duplicate validators (UserID's and EUMEmail's), each of
+    // which flips its control — and therefore theForm — to PENDING until its debounced check resolves.
+    // .valid reads as false while PENDING regardless of the actual result, which blocked every Save — dup
+    // or not — the moment the async validator was added. Wait for the status to settle before deciding.
     if (this.theForm.pending) {
       this.subSink.sink = this.theForm.statusChanges
         .pipe(
@@ -1958,6 +2015,15 @@ export class UserDefinitionComponent
             this.showBlockingMessage(
               'SSO Login ID',
               `SSO Login ID is associated with\n${result.DuplicateSSOLoginUserName}. Please use a different SSO Login ID.`
+            );
+            return;
+          }
+          // The server's own duplicate refusal (SaveUserDefinitionCommand step 1b), for an address claimed
+          // after the field's check passed. Names the user, since this one arrives unannounced.
+          if (result.DuplicateEUMEmailUserName) {
+            this.showBlockingMessage(
+              'EUM LoginId',
+              `EUM LoginId is associated with\n${result.DuplicateEUMEmailUserName}. Please use a different EUM LoginId.`
             );
             return;
           }
