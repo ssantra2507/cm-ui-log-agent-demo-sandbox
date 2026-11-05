@@ -1342,9 +1342,13 @@ export class ProfileDetailsComponent
     const exportableRows = rows.filter((r) => !r.isSubHeading);
     const dataRows = exportableRows.map((row) => {
       // Crosstab variable rows are indented on screen via the `.indicator-child` CSS class
-      // (profile-details.component.html:124) — Excel has no equivalent, so a leading tab
-      // character reproduces the same visual indent in the exported cell (AB#1795143 follow-up).
-      const obj: Record<string, string> = { Indicator: row.isCrossTabChild ? `\t${row.indicator}` : row.indicator };
+      // (profile-details.component.html:124) — Excel has no equivalent, and a literal tab
+      // character renders inconsistently (often collapsed/invisible) depending on the viewer,
+      // so 4 literal spaces reproduce the same visual indent in the exported cell instead
+      // (AB#1795143 follow-up).
+      const obj: Record<string, string> = {
+        Indicator: row.isCrossTabChild ? `    ${row.indicator}` : row.indicator,
+      };
       if (this.showFacilityColumn()) {
         obj.Facility = row.facility || '';
       }
