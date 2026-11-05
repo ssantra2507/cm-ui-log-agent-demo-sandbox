@@ -68,6 +68,70 @@ describe('ProfileDetailModalComponent', () => {
   // ---------------------------------------------------------------------------
   // ngOnInit
   // ---------------------------------------------------------------------------
+  // The editor passes the Description limit: 50 normally, or an opened non-MIDAS profile's loaded name length.
+  describe('Description max length (nameMaxLength)', () => {
+    const longName = 'DV AHRQ Inpatient Quality Indicators (v2020):AHRQ Inpatient Quality Indicators (v2020) - ACA';
+
+    it('should default to the 50-character limit', () => {
+      component.name = longName;
+      component.code = 'DV-12-3-1';
+      component.ngOnInit();
+      expect(component['form'].get('Name')?.hasError('maxlength')).toBeTrue();
+    });
+
+    // Too long: only cm-text's own "Cannot exceed N characters." — the popup's "Exceeds max length." is hidden.
+    it('should show only one length message for an over-long Description (not "Exceeds max length.")', () => {
+      component.name = `Copy of ${longName}`;
+      component.code = 'C1';
+      fixture.detectChanges();
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).not.toContain('Exceeds max length.');
+      expect(component['form'].get('Name')?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should still show the popup\'s own message for a non-length error (Required)', () => {
+      component.name = 'Valid';
+      component.code = 'C1';
+      fixture.detectChanges();
+      component['form'].get('Name')?.setValue('');
+      component['submittedInvalid'] = true;
+      fixture.detectChanges();
+      const errors = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.text-invalid')).map((e) =>
+        e.textContent?.trim()
+      );
+      expect(errors.some((t) => !!t && t.length > 0)).toBeTrue();
+    });
+
+    it('should refuse Apply while a Duplicate name is over 50 characters', () => {
+      component.name = `Copy of ${longName}`;
+      component.code = 'C1';
+      component.ngOnInit();
+      component['onApply']();
+      expect(component.result).toBeNull();
+      expect(modalRefMock.hide).not.toHaveBeenCalled();
+    });
+
+    it("should accept a long Description up to the passed limit (non-MIDAS: the loaded name's length)", () => {
+      component.name = longName;
+      component.code = 'DV-12-3-1';
+      component.nameMaxLength = longName.length;
+      component.ngOnInit();
+      expect(component['form'].get('Name')?.hasError('maxlength')).toBeFalse();
+      expect(component['form'].get('Name')?.valid).toBeTrue();
+      component['form'].get('Name')?.setValue(`${longName}x`);
+      expect(component['form'].get('Name')?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should still require Description and reject illegal characters with a raised limit', () => {
+      component.nameMaxLength = 93;
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('');
+      expect(component['form'].get('Name')?.hasError('required')).toBeTrue();
+      component['form'].get('Name')?.setValue('a^b');
+      expect(component['form'].get('Name')?.hasError('invalidCacheCharacters')).toBeTrue();
+    });
+  });
+
   describe('ngOnInit', () => {
     // Patches the form from the modal's inputs (set before ngOnInit runs, same as Utilities.getModalOptions does).
     it('should patch the form from name/code/title', () => {
