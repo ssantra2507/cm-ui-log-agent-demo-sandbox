@@ -648,6 +648,13 @@ export class ReportDocumentDefinitionComponent
   }
 
   /**
+   * One row's protected/encrypted check at a time, PER ROW — a rapid double-click on the same row's
+   * Duplicate/Delete must not queue a second status check (and so a second password modal, and on success
+   * a second Duplicate dialog / delete-confirm) stacked behind the first.
+   */
+  private readonly guardedRowsInFlight = new Set<string>();
+
+  /**
    * AB#1794499 — Duplicate and Delete must not run against a protected or encrypted document without the
    * user re-entering its password first (legacy never checked either for delete, `ReporTrackUtilities.vb:1312`,
    * but duplicating/deleting sensitive content silently is the defect here).
@@ -662,11 +669,17 @@ export class ReportDocumentDefinitionComponent
       proceed();
       return;
     }
-    void this.verifyProtectedDocumentAccess(row).then((allowed) => {
-      if (allowed) {
-        proceed();
-      }
-    });
+    if (this.guardedRowsInFlight.has(row.name)) {
+      return;
+    }
+    this.guardedRowsInFlight.add(row.name);
+    void this.verifyProtectedDocumentAccess(row)
+      .then((allowed) => {
+        if (allowed) {
+          proceed();
+        }
+      })
+      .finally(() => this.guardedRowsInFlight.delete(row.name));
   }
 
   /**
@@ -675,28 +688,37 @@ export class ReportDocumentDefinitionComponent
    * Duplicate/Delete click, never released, since this path never reaches the editor's own lock-release
    * lifecycle.
    *
-   * Fails open on a network error, or when the document simply has neither flag — this is a UX safety net
-   * sitting in front of calls the server does not itself require a password for, not a hard security
-   * boundary, so an unrelated network hiccup must not permanently block every document action.
+   * FAILS CLOSED on an error from either call: this check exists specifically to require a password before
+   * a protected/encrypted document is duplicated or deleted, so answering "proceed" when we could not even
+   * determine whether it IS protected/encrypted would silently defeat the entire guard on every network
+   * hiccup — exactly the kind of gap AB#1794499 is about closing, not a corner case to shrug off. A
+   * genuinely plain, unprotected, unencrypted document (the common case) still needs no prompt at all.
    */
   private async verifyProtectedDocumentAccess(row: ReportDocumentRow): Promise<boolean> {
-    let report: ReporTrackReport | null = null;
+    let report: ReporTrackReport | null;
     try {
       const loaded = await firstValueFrom(this.reportingService.getDocumentDefinition(row.name, true));
       report = loaded?.Document?.Report ?? null;
     } catch {
-      return true;
+      this.toastService.ErrorToast(`Unable to verify whether ${row.name} is protected or encrypted. Please try again.`);
+      return false;
     }
     if (!report) {
+      // No such document any more — let the real Duplicate/Delete call surface that properly.
       return true;
     }
     const isProtected = !!report.IsProtected;
-    let isEncrypted = false;
+    let isEncrypted: boolean;
     try {
       const body = await firstValueFrom(this.reportingService.getDocumentBody(row.name, report.ReportStyle ?? 2));
       isEncrypted = !!body?.IsEncrypted;
     } catch {
-      isEncrypted = false;
+      if (isProtected) {
+        // Already know enough to act on regardless of encryption status — proceed with what IS known.
+        return this.verifyProtectionPassword(report);
+      }
+      this.toastService.ErrorToast(`Unable to verify whether ${row.name} is encrypted. Please try again.`);
+      return false;
     }
     if (!isProtected && !isEncrypted) {
       return true;
@@ -710,29 +732,19 @@ export class ReportDocumentDefinitionComponent
   /**
    * The real, server-verified check (D2b) — the same "Enter its password to open it" round trip the
    * document editor runs when opening an encrypted body, just without mounting the editor to show it.
+   * A failed check (network error) is treated as an unverifiable attempt, not a wrong password, so it gets
+   * the "unable to verify" wording rather than "Password is not correct." on retry.
    */
-  private async verifyEncryptionPassword(name: string, style: number): Promise<boolean> {
-    let errorText = '';
-    for (;;) {
-      const password = await this.askPassword(
-        'Password',
-        `This document is password-encrypted. Enter its password to continue:\n${name}`,
-        errorText
-      );
-      if (password === null) {
-        return false;
-      }
-      try {
+  private verifyEncryptionPassword(name: string, style: number): Promise<boolean> {
+    return this.askPasswordUntilVerified(
+      'Password',
+      `This document is password-encrypted. Enter its password to continue:\n${name}`,
+      async (password) => {
         const result = await firstValueFrom(this.reportingService.openEncryptedDocumentBody(name, style, password));
-        if (result?.IsEncrypted && !result.DocxBase64) {
-          errorText = 'Password is not correct.';
-          continue;
-        }
-        return true;
-      } catch {
-        errorText = 'Unable to verify the password. Please try again.';
-      }
-    }
+        return !(result?.IsEncrypted && !result.DocxBase64);
+      },
+      'Unable to verify the password. Please try again.'
+    );
   }
 
   /**
@@ -742,37 +754,58 @@ export class ReportDocumentDefinitionComponent
    * editor. A document whose protection was set somewhere its metadata was never updated to match would not
    * be caught by this — opening it in the editor remains the authoritative check.
    */
-  private async verifyProtectionPassword(report: ReporTrackReport): Promise<boolean> {
+  private verifyProtectionPassword(report: ReporTrackReport): Promise<boolean> {
     const expected = (report.ProtectPassword ?? '').trim();
-    let errorText = '';
-    for (;;) {
-      const password = await this.askPassword(
-        'Password',
-        `This document is protected. Enter its password to continue:\n${report.Name ?? ''}`,
-        errorText
-      );
-      if (password === null) {
-        return false;
-      }
-      if (password.trim() === expected) {
-        return true;
-      }
-      errorText = 'Password is not correct.';
-    }
+    return this.askPasswordUntilVerified(
+      'Password',
+      `This document is protected. Enter its password to continue:\n${report.Name ?? ''}`,
+      (password) => Promise.resolve(password.trim() === expected)
+    );
   }
 
-  private askPassword(title: string, prompt: string, errorText = ''): Promise<string | null> {
+  /**
+   * One modal instance for the whole attempt, however many tries it takes — `verifyBeforeClose` on
+   * `PasswordEntryModalComponent` is what keeps it open: a wrong password shows the error INLINE in the
+   * same dialog (`showError`) instead of closing it and opening a fresh one just to display the same
+   * message, which read as the whole dialog flickering shut and reappearing for one continuous attempt.
+   * `entered` fires once per OK click here — deliberately not `take(1)`, since this one instance can submit
+   * more than once — manually torn down once `onHidden` settles this method's own Promise.
+   */
+  private askPasswordUntilVerified(
+    title: string,
+    prompt: string,
+    verify: (password: string) => Promise<boolean>,
+    verifyErrorText = 'Unable to verify the password. Please try again.'
+  ): Promise<boolean> {
     return new Promise((resolve) => {
-      let entered: string | null = null;
+      let verified = false;
       const ref = this.modalService.show(
         PasswordEntryModalComponent,
         Utilities.getModalOptions<PasswordEntryModalComponent>(
-          { title, prompt, errorText },
+          { title, prompt, verifyBeforeClose: true },
           'modal-dialog-centered dde-password-dialog'
         )
       );
-      ref.content?.entered?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((value: string) => (entered = value));
-      ref.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => resolve(entered));
+      const content = ref.content;
+      const enteredSub = content?.entered
+        ?.pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((password: string) =>
+          verify(password).then(
+            (ok) => {
+              if (ok) {
+                verified = true;
+                content.close();
+              } else {
+                content.showError('Password is not correct.');
+              }
+            },
+            () => content.showError(verifyErrorText)
+          )
+        );
+      ref.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        enteredSub?.unsubscribe();
+        resolve(verified);
+      });
     });
   }
 

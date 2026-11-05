@@ -41,7 +41,7 @@ import {
   reportLookupFunction,
   reportLookupLevel,
 } from 'src/cm-services/reporting/report-lookup';
-import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
+import { ExtendedFormlyFieldConfig, RulesService } from 'src/cm-services/core/rules.service';
 
 export interface SelectionCriteriaEpisode {
   patientName: string;
@@ -163,6 +163,7 @@ export class ReportSelectionCriteriaComponent {
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
   private customValidators = inject(CMValidators);
+  private rulesService = inject(RulesService);
   private readonly dateSyntax = this.customValidators.dateSyntaxValidator();
   private readonly monthSyntax = this.customValidators.monthYearSyntaxValidator();
 
@@ -237,6 +238,11 @@ export class ReportSelectionCriteriaComponent {
   public groupEpisodeLabel = computed(() => episodeLabelFor(this.groupFunctionCode()));
 
   constructor() {
+    // `cm-formly-date` (date.component.ts:25) hides its syntax/range error whenever the app-wide
+    // RulesService.formsaveclickedStatus flag is true — a leftover from whichever EHR edit form
+    // (encounter, risk event, etc.) the user was on before opening Reporting; that flag is never
+    // reset for this module otherwise, so date criteria here could look valid while invalid.
+    this.rulesService.setclikedsaveformStatus(false);
     // Side-effect: process top-level parameters when they change (single-report path).
     // untracked() blocks signals written by loadFromParameters from re-triggering the
     // effect; without it, emitValidity() reads inside loadFromParameters create a
@@ -1411,6 +1417,29 @@ export class ReportSelectionCriteriaComponent {
 
   private hasInvalidDate(fields: FormlyFieldConfig[]): boolean {
     return this.dateSubFields(fields).some((f) => f.formControl?.invalid && !!f.formControl.value);
+  }
+
+  /**
+   * `dateSyntax` (year < 1800 / unparseable) specifically — NOT `yearTooHigh`, which already
+   * renders correctly through Formly's own `<formly-validation-message>` (cm-core.module.ts:197-198).
+   * `dateSyntaxValidator`'s low-year branch returns 3 keys (`dateSyntax`, `yearTooLow`,
+   * `fieldDisplayName`); Formly's validation-message getter shows a message only for whichever
+   * error key happens to be first and stops there (ngx-formly's formly.validation-message.mjs),
+   * so that branch silently shows nothing. The high-year branch returns just `{ yearTooHigh }`,
+   * which is why only that one works natively. This fills the gap for the low-year case only.
+   */
+  public hasDateSyntaxError(field: FormlyFieldConfig): boolean {
+    const subFields = field.type === 'cm-formly-date' ? [field] : (field.fieldGroup ?? []).filter((f) => f.type === 'cm-formly-date');
+    return subFields.some((f) => {
+      const key = f.key?.toString();
+      const raw = (key ? (this.criteriaForm.get(key)?.value ?? this.selectionCriteriaModel[key]) : f.formControl?.value) as string;
+      if (!raw) return false;
+      // Pure-function call against a throwaway control — f.formControl?.hasError('dateSyntax')
+      // does not reliably reflect this specific low-year branch on the live, formly-managed
+      // control, even though the identical mechanism works for yearTooHigh.
+      const errors = this.dateSyntax(new FormControl(raw));
+      return !!errors && 'dateSyntax' in errors;
+    });
   }
 
   public addDictEntryFromField(field: FormlyFieldConfig): void {
