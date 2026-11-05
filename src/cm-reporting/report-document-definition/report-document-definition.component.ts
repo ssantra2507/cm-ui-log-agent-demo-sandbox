@@ -514,7 +514,7 @@ export class ReportDocumentDefinitionComponent
   onImport(): void {
     const modalOptions = Utilities.getModalOptions<ImportReportDocumentComponent>(
       {},
-      'import-report-document-dialog'
+      'modal-dialog-centered import-report-document-dialog'
     );
     const modalRef = this.modalService.show(ImportReportDocumentComponent, modalOptions);
     modalRef.content?.imported
@@ -555,7 +555,7 @@ export class ReportDocumentDefinitionComponent
   private onDuplicate(row: ReportDocumentRow): void {
     const modalOptions = Utilities.getModalOptions<DuplicateReportDocumentComponent>(
       { source: row },
-      'duplicate-report-document-dialog'
+      'modal-dialog-centered duplicate-report-document-dialog'
     );
     const modalRef = this.modalService.show(DuplicateReportDocumentComponent, modalOptions);
     modalRef.content?.duplicated

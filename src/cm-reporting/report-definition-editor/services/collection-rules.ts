@@ -67,7 +67,7 @@ export const canDeleteCollection = (collection: SqlccCollSummary, usedByCurrentR
  * thing the substitution exists to prevent, so letting it through would be carrying a bug forward for its
  * own sake. Everything else about the transform is faithful.
  */
-const SUBSTITUTED_CHARACTERS = '~`@#$%^&*()-{};\':"/<>,.=|\\!?';
+const SUBSTITUTED_CHARACTERS = '`@#$%&*()-{};\':"/<>,.=|!?';
 
 /**
  * Legacy's name transform: illegal characters and whitespace become `_`, then the whole thing is
@@ -80,9 +80,8 @@ const SUBSTITUTED_CHARACTERS = '~`@#$%^&*()-{};\':"/<>,.=|\\!?';
 export const normalizeCollectionName = (value: string): string => {
   return Array.from(value ?? '')
     .map((character) => {
-      const illegal = SUBSTITUTED_CHARACTERS.includes(character);
       const whitespace = character.trim() === '' && character !== '\t';
-      return (illegal || whitespace ? '_' : character).toUpperCase();
+      return (whitespace ? '_' : character).toUpperCase();
     })
     .join('');
 }

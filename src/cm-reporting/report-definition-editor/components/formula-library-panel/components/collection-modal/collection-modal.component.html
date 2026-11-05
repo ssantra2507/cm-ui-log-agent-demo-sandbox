@@ -24,6 +24,9 @@
           [attr.data-testid]="testIds.name"
           (symplvalue)="onName($event)"
         ></sympl-text-field>
+        @if (nameError()) {
+          <span class="text-invalid field-error" [attr.data-testid]="testIds.error + '-name'">{{ nameError() }}</span>
+        }
       </div>
       <div class="col-md-6">
         <!-- Present for the design's two-column row, but READ-ONLY and carrying legacy's own literal.
