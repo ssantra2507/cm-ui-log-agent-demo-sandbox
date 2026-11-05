@@ -242,9 +242,6 @@ export interface DeactivateUserRequest {
  * The save/deactivate response. A refusal is `Saved: false` with **one** of the four reason members
  * set — never an HTTP error, because each reason is a legacy modal with its own text rather than a fault.
  * Callers must branch on `Saved`, never on whether a message string is empty (CF-008).
- *
- * A duplicate EUM LoginId has **no** member here — the field's own validator blocks the save first, so
- * the server's matching check is a silent guard that surfaces as the generic toast if it ever fires.
  */
 export interface SaveUserDefinitionResult {
   Saved: boolean;
