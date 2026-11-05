@@ -283,7 +283,7 @@ describe('MergeEncounterTabComponent', () => {
       expect(component.patientName()).toBe('Richards,Irving');
     });
 
-    // Label and value both come from `patientdemographics`' `Info` — always the whole-patient
+    // Label and value both come from `patientdemographics`' `PrivacyProfileInfo` — always the whole-patient
     // `PatientID1Label`/`PatientID1` pair, since this chip is never shown for a specific encounter.
     // Supersedes the `PatMergePatInfoGet.Items` `Prompt`-text heuristic this tab used to fall back to.
     describe('MRN/ID — fetched via patientdemographics, never the lookup\'s IDNumber1 nor a PatMergePatInfoGet.Items heuristic', () => {
@@ -306,6 +306,23 @@ describe('MergeEncounterTabComponent', () => {
         expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 0);
         expect(component.pickedPatientMRN()).toBe('123-45-6789');
         expect(component.pickedPatientMrnLabel()).toBe('SSN');
+      });
+
+      // CF-025: `Info` is not privacy-filtered — only `PrivacyProfileInfo` substitutes the `'<Blocked>'`
+      // sentinel for a field the user's privacy profile hides, exactly as `patheader.component.ts`'s
+      // own `isPrivate`/`fieldMarkup` read only `PrivacyProfileInfo`, never `Info`.
+      it('should read the blocked sentinel from PrivacyProfileInfo, never the unfiltered value on Info', () => {
+        mockPatientService.getPatDemo.and.returnValue(
+          of({
+            Info: { PatientID1: '123-45-6789' },
+            PrivacyProfileInfo: { PatientID1: '<Blocked>' },
+          })
+        );
+
+        pickPatient();
+
+        expect(component.pickedPatientMRN()).toBe('<Blocked>');
+        expect(component.pickedPatientMRN()).not.toBe('123-45-6789');
       });
 
       it('should ignore a PatMergePatInfoGet.Items row even if it looks MRN-like', () => {

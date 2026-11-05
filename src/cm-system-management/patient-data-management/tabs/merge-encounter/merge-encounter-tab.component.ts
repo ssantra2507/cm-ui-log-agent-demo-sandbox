@@ -446,7 +446,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.patientOID.set(patientOID);
     this.pickedPatientName.set(details?.Name ?? '');
     this.pickedPatientDOB.set(details?.BirthDate ?? '');
-    // Label and value both come from `patientdemographics`' `Info`, fetched below — left blank until
+    // Label and value both come from `patientdemographics`' `PrivacyProfileInfo`, fetched below — left blank until
     // that resolves.
     this.pickedPatientMRN.set('');
     this.pickedPatientMrnLabel.set('MRN / ID');
@@ -473,7 +473,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   }
 
   /**
-   * Fetches the patient chip's MRN/ID label + value from `patientdemographics`' `Info` — always the
+   * Fetches the patient chip's MRN/ID label + value from `patientdemographics`' `PrivacyProfileInfo` — always the
    * whole-patient `PatientID1Label`/`PatientID1` pair (see `resolveMrnIdDisplay`): the chip is never
    * shown for a specific encounter, only for the picked patient, so there is no Encounter-level pair to
    * switch to here (unlike the encounter-oriented sibling tabs). `PatMergePatInfoGet`

@@ -536,7 +536,7 @@ describe('MoveEncounterTabComponent', () => {
     });
 
     // The lookup payload's own `IDNumber1` is never used — both the label and the value come from
-    // `patientdemographics`' `Info` instead (see `resolveMrnIdDisplay`), via `getPatDemo` below.
+    // `patientdemographics`' `PrivacyProfileInfo` instead (see `resolveMrnIdDisplay`), via `getPatDemo` below.
     it('should populate sourcePatientMRN/sourcePatientMrnLabel from patientdemographics’ PatientID1 pair when no encounter is combo’d', () => {
       mockPatientService.getPatDemo.and.returnValue(
         of({ PrivacyProfileInfo: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } })
@@ -548,6 +548,24 @@ describe('MoveEncounterTabComponent', () => {
       expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 0);
       expect(component.sourcePatientMRN()).toBe('557-11-8580');
       expect(component.sourcePatientMrnLabel()).toBe('SSN');
+    });
+
+    // CF-025: `Info` is not privacy-filtered — only `PrivacyProfileInfo` substitutes the `'<Blocked>'`
+    // sentinel for a field the user's privacy profile hides, exactly as `patheader.component.ts`'s own
+    // `isPrivate`/`fieldMarkup` read only `PrivacyProfileInfo`, never `Info`.
+    it('should read the blocked sentinel from PrivacyProfileInfo, never the unfiltered value on Info', () => {
+      mockPatientService.getPatDemo.and.returnValue(
+        of({
+          Info: { PatientID1: '557-11-8580' },
+          PrivacyProfileInfo: { PatientID1: '<Blocked>' },
+        })
+      );
+      component.openSourcePatientLookup();
+
+      patientLookupDetails.next(selectSourcePatientDetails());
+
+      expect(component.sourcePatientMRN()).toBe('<Blocked>');
+      expect(component.sourcePatientMRN()).not.toBe('557-11-8580');
     });
 
     it('should populate sourcePatientMRN/sourcePatientMrnLabel from the EncLevelID pair when the pick already carries a combo’d encounter', () => {
@@ -747,7 +765,7 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.encounter()?.UniversalIDTo).toBe('U1');
     });
 
-    // Label and value both come from `patientdemographics`' `Info` instead of the lookup payload's own
+    // Label and value both come from `patientdemographics`' `PrivacyProfileInfo` instead of the lookup payload's own
     // `IDNumber1` — the destination is always picked at patient level, so this is always the
     // whole-patient `PatientID1Label`/`PatientID1` pair (see `resolveMrnIdDisplay`).
     it('should populate destinationPatientMRN/destinationPatientMrnLabel from patientdemographics’ PatientID1 pair', () => {

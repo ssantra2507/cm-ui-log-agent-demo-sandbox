@@ -493,6 +493,23 @@ describe('MergePatientTabComponent', () => {
       expect(component.sourcePatient()?.mrn).toBe('MRN-100');
     });
 
+    // CF-025: `Info` is not privacy-filtered — only `PrivacyProfileInfo` substitutes the `'<Blocked>'`
+    // sentinel for a field the user's privacy profile hides, exactly as `patheader.component.ts`'s own
+    // `isPrivate`/`fieldMarkup` read only `PrivacyProfileInfo`, never `Info`.
+    it('should read the blocked sentinel from PrivacyProfileInfo, never the unfiltered value on Info', () => {
+      mockPatientService.getPatDemo.and.returnValue(
+        of({
+          Info: { PatientID1: '123-45-6789' },
+          PrivacyProfileInfo: { PatientID1: '<Blocked>' },
+        })
+      );
+
+      pickSource(100);
+
+      expect(component.sourcePatient()?.mrn).toBe('<Blocked>');
+      expect(component.sourcePatient()?.mrn).not.toBe('123-45-6789');
+    });
+
     it('should fetch the real MRN/ID for the destination patient once its card loads', () => {
       pickSource(100);
       pickDestination(200);

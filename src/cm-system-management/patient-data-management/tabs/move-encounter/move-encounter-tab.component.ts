@@ -494,7 +494,9 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
         this.emitState();
         this.cd?.detectChanges();
       },
-      error: (err) => console.error('Unable to register recent patient access', err),
+      // No `err` in the log: the demographics response/URL can carry PHI (patient name, MRN, OID) —
+      // same fix already shipped on this tab's and the sibling tabs' own MRN/ID fetches.
+      error: () => console.error('Unable to register recent patient access'),
     });
   }
 
@@ -509,7 +511,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     this.sourcePatientOID.set(patientOID);
     this.sourcePatientLabel.set(details?.Name ?? '');
     this.sourcePatientDOB.set(details?.BirthDate ?? '');
-    // Label and value both come from `patientdemographics`' `Info`, fetched below — left blank until
+    // Label and value both come from `patientdemographics`' `PrivacyProfileInfo`, fetched below — left blank until
     // that resolves.
     this.sourcePatientMRN.set('');
     this.sourcePatientMrnLabel.set('MRN / ID');

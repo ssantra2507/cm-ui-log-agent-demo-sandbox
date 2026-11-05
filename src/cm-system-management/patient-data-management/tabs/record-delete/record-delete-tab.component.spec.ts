@@ -452,7 +452,7 @@ describe('RecordDeleteTabComponent — Patient Explorer launch gating (NAV)', ()
 
 /**
  * The patient card's MRN/ID — always the whole-patient `PatientID1Label`/`PatientID1` pair from
- * `patientdemographics`' `Info` (see `resolveMrnIdDisplay`), never the patient-lookup payload's own
+ * `patientdemographics`' `PrivacyProfileInfo` (see `resolveMrnIdDisplay`), never the patient-lookup payload's own
  * `IDNumber1`: this screen's browse surface is the whole patient's record tree, never a specific
  * encounter, so there is no Encounter-level pair to switch to here.
  */
@@ -489,6 +489,23 @@ describe('RecordDeleteTabComponent — MRN/ID fetch via patientdemographics', ()
     pickPatient();
 
     expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(THIS_PATIENT, 0);
+  });
+
+  // CF-025: `Info` is not privacy-filtered — only `PrivacyProfileInfo` substitutes the `'<Blocked>'`
+  // sentinel for a field the user's privacy profile hides, exactly as `patheader.component.ts`'s own
+  // `isPrivate`/`fieldMarkup` read only `PrivacyProfileInfo`, never `Info`.
+  it('reads the blocked sentinel from PrivacyProfileInfo, never the unfiltered value on Info', () => {
+    mockPatientService.getPatDemo.and.returnValue(
+      of({
+        Info: { PatientID1: '12345678' },
+        PrivacyProfileInfo: { PatientID1: '<Blocked>' },
+      })
+    );
+
+    pickPatient();
+
+    expect(component.patientMRN()).toBe('<Blocked>');
+    expect(component.patientMRN()).not.toBe('12345678');
   });
 
   it('leaves the MRN/ID blank rather than wrong while the fetch is in flight', () => {

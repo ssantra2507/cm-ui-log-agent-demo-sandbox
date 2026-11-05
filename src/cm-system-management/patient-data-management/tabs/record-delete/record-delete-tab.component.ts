@@ -623,7 +623,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.patientOID.set(patientOID);
     this.patientLabel.set(details?.Name ?? '');
     this.patientDOB.set(details?.BirthDate ?? '');
-    // Label and value both come from `patientdemographics`' `Info`, fetched below — left blank until
+    // Label and value both come from `patientdemographics`' `PrivacyProfileInfo`, fetched below — left blank until
     // that resolves.
     this.patientMRN.set('');
     this.patientMrnLabel.set('MRN / ID');
@@ -646,7 +646,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   }
 
   /**
-   * Fetches the info card's MRN/ID label + value from `patientdemographics`' `Info` — always the
+   * Fetches the info card's MRN/ID label + value from `patientdemographics`' `PrivacyProfileInfo` — always the
    * whole-patient `PatientID1Label`/`PatientID1` pair (see `resolveMrnIdDisplay`): this screen's browse
    * surface is the whole patient's record tree, never a specific encounter, so there is no
    * Encounter-level pair to switch to here. Takes no lock, so browsing here has no side effect on the

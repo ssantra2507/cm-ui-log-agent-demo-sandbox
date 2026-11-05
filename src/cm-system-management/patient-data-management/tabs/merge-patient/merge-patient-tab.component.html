@@ -9,7 +9,7 @@
   the populated body shows the patient's name, DOB, and MRN / ID. DOB comes from the **patient-lookup
   pick** (`PatientLookupDetails.BirthDate`) — `PatMergePatInfoGet`'s `Items` list does not compose it
   (confirmed against the Merge Encounter sibling's identical chip, which sources it the same way). The
-  MRN/ID label and value both come from `patientdemographics`' `Info` instead — always the whole-patient
+  MRN/ID label and value both come from `patientdemographics`' `PrivacyProfileInfo` instead — always the whole-patient
   `PatientID1Label`/`PatientID1` pair, since neither side of a patient merge is ever a specific encounter
   (see `MergePatientTabComponent.loadMrn` / `resolveMrnIdDisplay`).
 

@@ -185,12 +185,16 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
   private lookupResultSubscription?: Subscription;
 
   /**
-   * The one live subscription on the MRN/ID demographics fetch, if any.
+   * The one live subscription on the MRN/ID demographics fetch, if any — shared between
+   * {@link applySourcePatient}'s patient-level fetch and {@link loadCurrentFacility}'s encounter-level
+   * one, since both write `sourcePatientMrnLabel`/`sourcePatientMRN`.
    *
-   * Not left to `subSink` alone: picking patient A then quickly picking patient B would otherwise leave
-   * both HTTP requests alive, and whichever response lands last wins — A's MRN/ID landing after B's would
-   * overwrite the screen (and, via `emitState()`, the persisted pill state) with the wrong patient's data.
-   * Same fix already shipped on Record Delete's own MRN fetch.
+   * Not left to `subSink` alone: picking patient A then quickly picking patient B (or selecting encounter
+   * A then quickly encounter B, or picking a patient and quickly selecting one of its encounters) would
+   * otherwise leave more than one of these HTTP requests alive at once, and whichever response lands last
+   * wins — a stale one landing after a fresher one would overwrite the screen (and, via `emitState()`, the
+   * persisted pill state) with the wrong patient's or the wrong level's data. Starting either fetch cancels
+   * whichever of the two was still outstanding. Same fix already shipped on Record Delete's own MRN fetch.
    */
   private demographicsSubscription?: Subscription;
 
@@ -408,7 +412,7 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
    * Applies a source-patient selection: releases any lock the previous selection held and replaces the
    * encounters table.
    *
-   * The MRN/ID label and value both come from `patientdemographics`' `Info`, mirroring
+   * The MRN/ID label and value both come from `patientdemographics`' `PrivacyProfileInfo`, mirroring
    * `patheader.component.html`'s own switch: no specific encounter is in context yet here (a patient was
    * just picked, no row selected below), so `PatientID1Label`/`PatientID1` is used — the same pair
    * patheader shows for its own "Patient version" header. Once a row is selected, {@link loadCurrentFacility}
@@ -580,13 +584,22 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
    * The same response also carries this encounter's `EncLevelIDLabel`/`EncLevelID`, so the info card's
    * MRN/ID field is switched over to the encounter-level pair here — a specific encounter is now in
    * context, matching `patheader.component.html`'s own Patient-vs-Encounter switch.
+   *
+   * Routed through {@link demographicsSubscription}, the same cancel-token `applySourcePatient` uses —
+   * not just `subSink` — because this is the *other* writer of `sourcePatientMrnLabel`/`sourcePatientMRN`
+   * in this tab. Without a shared token, picking a patient (patient-level fetch) and then quickly
+   * selecting one of its encounters (this encounter-level fetch) — or selecting encounter A then
+   * quickly encounter B — leaves more than one of these requests in flight at once; whichever response
+   * lands last would overwrite the card with the wrong level's or the wrong encounter's MRN/ID. Starting
+   * either fetch now cancels whichever of the two was still outstanding.
    */
   private loadCurrentFacility(encounterOID: number): void {
     const patientOID = this.sourcePatientOID();
     if (!(patientOID > 0 && encounterOID > 0)) {
       return;
     }
-    this.subSink.sink = this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
+    this.demographicsSubscription?.unsubscribe();
+    this.demographicsSubscription = this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
       next: (payload) => {
         const facility = payload?.Info?.EncFacility;
         this.currentFacilityOID.set(Number(facility?.OID) > 0 ? Number(facility.OID) : 0);
@@ -609,6 +622,7 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
         this.cd?.detectChanges();
       },
     });
+    this.subSink.sink = this.demographicsSubscription;
   }
 
   /**

@@ -413,7 +413,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
       return;
     }
     this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
-      error: (err) => console.error('Unable to register recent patient access', err),
+      // No `err` in the log: the demographics response/URL can carry PHI (patient name, MRN, OID) —
+      // same fix already shipped on this tab's and the sibling tabs' own MRN/ID fetches.
+      error: () => console.error('Unable to register recent patient access'),
     });
   }
 
@@ -453,8 +455,8 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   /**
    * Fills in the real MRN/ID label + value, once the base card is showing.
    *
-   * Both come from `patientdemographics`' `Info` — always the whole-patient `PatientID1Label`/
-   * `PatientID1` pair (see `resolveMrnIdDisplay`): neither side of a patient merge is ever a specific
+   * Both come from `patientdemographics`' `PrivacyProfileInfo` — always the whole-patient
+   * `PatientID1Label`/`PatientID1` pair (see `resolveMrnIdDisplay`): neither side of a patient merge is ever a specific
    * encounter, so there is no Encounter-level pair to switch to here. `PatMergePatInfoGet` (`toCard`'s
    * payload) carries no MRN/ID field at all, so this tab needs this separate call. Takes no lock.
    *
@@ -475,7 +477,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
         this.emitState();
         this.cd?.detectChanges();
       },
-      error: (err) => console.error(`Unable to load the MRN/ID for patient ${patientOID}`, err),
+      // No `err`, and no `patientOID`, in the log: the demographics error/URL can carry PHI (patient
+      // name, MRN, OID) — same fix already shipped on the sibling tabs' own MRN/ID fetches.
+      error: () => console.error('Unable to load the MRN/ID for the picked patient'),
     });
   }
 

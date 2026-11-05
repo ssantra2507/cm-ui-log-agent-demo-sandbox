@@ -497,6 +497,25 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       expect(component.sourcePatientMRN()).toBe('');
     });
 
+    // CF-025: `Info` is not privacy-filtered — only `PrivacyProfileInfo` substitutes the `'<Blocked>'`
+    // sentinel for a field the user's privacy profile hides, exactly as `patheader.component.ts`'s own
+    // `isPrivate`/`fieldMarkup` read only `PrivacyProfileInfo`, never `Info`. Reading `Info` instead
+    // would leak a blocked patient's real MRN/ID.
+    it('should read the blocked sentinel from PrivacyProfileInfo, never the unfiltered value on Info', () => {
+      mockPatientService.getPatDemo.and.returnValue(
+        of({
+          Info: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' },
+          PrivacyProfileInfo: { PatientID1: '<Blocked>', PatientID1Label: 'SSN:' },
+        })
+      );
+
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails());
+
+      expect(component.sourcePatientMRN()).toBe('<Blocked>');
+      expect(component.sourcePatientMRN()).not.toBe('557-11-8580');
+    });
+
     it('should register the picked source patient for the "recent" cache via getPatDemo', () => {
       component.openSourcePatientLookup();
       patientLookupDetails.next(selectSourcePatientDetails());
@@ -793,6 +812,34 @@ describe('ChangeEncounterFacilityTabComponent', () => {
         );
 
         component.selectEncounter(sourceRow.OID);
+
+        expect(component.sourcePatientMrnLabel()).toBe('Account Number');
+        expect(component.sourcePatientMRN()).toBe('ACC-9001');
+      });
+
+      // Bug fix: `applySourcePatient`'s patient-level fetch and `loadCurrentFacility`'s encounter-level
+      // one both write sourcePatientMrnLabel/sourcePatientMRN. Without a shared cancel-token, picking a
+      // patient and then quickly selecting one of its encounters leaves both HTTP requests alive, and a
+      // stale patient-level response landing after the encounter-level one would overwrite the card
+      // with the wrong level's data.
+      it('should cancel a still-in-flight patient-level fetch when an encounter is selected right after, so a stale response cannot overwrite the encounter-level MRN/ID', () => {
+        const pendingPatientLevel = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
+        mockPatientService.getPatDemo.and.returnValues(
+          pendingPatientLevel,
+          of({ PrivacyProfileInfo: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
+        );
+
+        component.openSourcePatientLookup();
+        patientLookupDetails.next(selectSourcePatientDetails());
+
+        component.selectEncounter(sourceRow.OID);
+
+        expect(component.sourcePatientMrnLabel()).toBe('Account Number');
+        expect(component.sourcePatientMRN()).toBe('ACC-9001');
+
+        // The stale patient-level response arrives late — it must be ignored because selectEncounter's
+        // own fetch already unsubscribed it.
+        pendingPatientLevel.next({ PrivacyProfileInfo: { PatientID1: '557-11-8580' } });
 
         expect(component.sourcePatientMrnLabel()).toBe('Account Number');
         expect(component.sourcePatientMRN()).toBe('ACC-9001');
