@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AbstractControl } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, of } from 'rxjs';
@@ -27,6 +28,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { normalizeReportDocumentName, REPORT_DOCUMENT_NAME_MAX_LENGTH, stripTrailingUnderscores } from '../report-document-name';
 import { DuplicateReportDocumentTestIds } from './duplicate-report-document.testids';
@@ -71,6 +73,7 @@ const NAME_CHECK_DEBOUNCE_MS = 300;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [CMValidators],
   templateUrl: './duplicate-report-document.component.html',
   styleUrl: './duplicate-report-document.component.scss',
 })
@@ -79,6 +82,7 @@ export class DuplicateReportDocumentComponent implements OnDestroy {
   private destroyRef = inject(DestroyRef);
   private spinner = inject(NgxSpinnerService);
   private modalService = inject(BsModalService);
+  private cv = inject(CMValidators);
 
   readonly testIds = DuplicateReportDocumentTestIds;
   readonly maxNameLength = REPORT_DOCUMENT_NAME_MAX_LENGTH;
@@ -94,6 +98,13 @@ export class DuplicateReportDocumentComponent implements OnDestroy {
   /** Empty by default — the user types the copy's name; nothing is auto-suggested. */
   readonly newName = signal('');
   readonly nameError = signal('');
+  /** `^ ~ \` are invalid in Cache (`CMValidators.noInvalidCacheCharacters`) — `normalizeReportDocumentName`
+   *  already substitutes them to `_` as legacy's own `KeyPress`/`CheckReport` does, so this is checked
+   *  against the RAW keystroke in `onNameChange` (before that substitution erases the evidence), purely to
+   *  surface the same warning every other cache-bound text field in the app shows
+   *  (`common-validator-pattern.md` §0 — codebase standard); it does not change the substitution/storage
+   *  behavior. */
+  readonly rawNameInvalidMessage = signal('');
   readonly checkingName = signal(false);
   readonly errorMessage = signal('');
   /** Set once Duplicate is clicked at least once — gates when a blank field shows "Required". */
@@ -144,6 +155,7 @@ export class DuplicateReportDocumentComponent implements OnDestroy {
     const raw = rawValue ?? '';
     this.nameError.set('');
     this.errorMessage.set('');
+    this.rawNameInvalidMessage.set(this.invalidCharsMessage(raw) ?? '');
     if (!raw.trim()) {
       this.newName.set('');
       this.checkingName.set(false);
@@ -153,6 +165,11 @@ export class DuplicateReportDocumentComponent implements OnDestroy {
     this.newName.set(value);
     this.checkingName.set(true);
     this.nameInput$.next(value.trim());
+  }
+
+  private invalidCharsMessage(text: string): string | null {
+    const result = this.cv.noInvalidCacheCharacters()({ value: text } as AbstractControl);
+    return result ? CMValidators.noInvalidCacheCharactersErrMsg(result.invalidCacheCharacters) : null;
   }
 
   /**
@@ -196,8 +213,13 @@ export class DuplicateReportDocumentComponent implements OnDestroy {
    * CF-001 — the inline error both renders next to the field and blocks the action. `Required` shows only
    * once `submitted` (Duplicate clicked at least once) — the field starts blank by design, and flashing
    * "Required" before the user has typed anything would be a false alarm, not a validation result.
+   * `rawNameInvalidMessage` takes priority — it's live feedback on the keystroke just typed, not gated on
+   * `submitted`.
    */
   get nameFieldError(): string {
+    if (this.rawNameInvalidMessage()) {
+      return this.rawNameInvalidMessage();
+    }
     return this.newName().trim() ? this.nameError() : this.submitted() ? 'Required' : '';
   }
 
