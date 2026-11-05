@@ -35,9 +35,9 @@
       >
       <span class="patient-info-sep">|</span>
       <!--
-        Label and value both come from `patientdemographics`' `PrivacyProfileInfo` — `PatientID1Label`/`PatientID1`
-        before an encounter is selected below, `EncLevelIDLabel`/`EncLevelID` once one is, mirroring
-        `patheader.component.html`'s own Patient-vs-Encounter switch (see `resolveMrnIdDisplay`). An
+        Label and value both come from `patientdemographics`' `PrivacyProfileInfo` — always the
+        whole-patient `PatientID1Label`/`PatientID1` pair (see `resolveMrnIdDisplay`): this card shows
+        patient information, never a per-encounter one, even once an encounter is selected below. An
         unbroken long MRN/ID has no natural line-break point, so it could grow past the card even with
         the row's own `flex-wrap` — truncate with an ellipsis and carry the full value in a tooltip
         (same treatment as the destination card's own MRN/ID cell). Also goes through `isBlocked`/

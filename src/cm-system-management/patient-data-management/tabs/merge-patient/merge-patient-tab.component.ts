@@ -472,7 +472,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
           return;
         }
 
-        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo, false);
+        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo);
         target.set({ ...current, mrn: value, mrnLabel: label });
         this.emitState();
         this.cd?.detectChanges();

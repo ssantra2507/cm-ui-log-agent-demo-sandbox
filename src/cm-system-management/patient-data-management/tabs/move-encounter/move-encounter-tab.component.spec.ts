@@ -568,17 +568,26 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.sourcePatientMRN()).not.toBe('557-11-8580');
     });
 
-    it('should populate sourcePatientMRN/sourcePatientMrnLabel from the EncLevelID pair when the pick already carries a combo’d encounter', () => {
+    // This card always shows *patient* information, never a per-encounter one — even when the pick
+    // already carries a combo'd encounter, and even if the response also carries an EncLevelID pair.
+    it('should still use the PatientID1 pair, never EncLevelID, when the pick already carries a combo’d encounter', () => {
       mockPatientService.getPatDemo.and.returnValue(
-        of({ PrivacyProfileInfo: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
+        of({
+          PrivacyProfileInfo: {
+            PatientID1: '557-11-8580',
+            PatientID1Label: 'SSN:',
+            EncLevelID: 'ACC-9001',
+            EncLevelIDLabel: 'Account Number:',
+          },
+        })
       );
 
       component.openSourcePatientLookup();
       patientLookupDetails.next(selectSourcePatientDetails({ SelectedEncounter: { OID: 10 } as any }));
 
       expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 10);
-      expect(component.sourcePatientMRN()).toBe('ACC-9001');
-      expect(component.sourcePatientMrnLabel()).toBe('Account Number');
+      expect(component.sourcePatientMRN()).toBe('557-11-8580');
+      expect(component.sourcePatientMrnLabel()).toBe('SSN');
     });
 
     it('should NOT call getPatDemo for the source MRN/ID when the picked patient has no OID', () => {
@@ -888,24 +897,35 @@ describe('MoveEncounterTabComponent', () => {
     });
 
     // `sourcePatientMRN` is NOT sourced from `getEncounter`'s `MRNFrom` — it comes from
-    // `patientdemographics` instead, and switches to the encounter-level `EncLevelID` pair once a
-    // specific encounter is selected (see `resolveMrnIdDisplay`).
-    it('should switch sourcePatientMRN/sourcePatientMrnLabel to the encounter-level EncLevelID pair when an encounter is selected', () => {
-      mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: { PatientID1: '999-99-9999' } }));
+    // `patientdemographics` instead, always the whole-patient PatientID1 pair (see
+    // `resolveMrnIdDisplay`): selecting an encounter re-confirms the same pair, never switches to
+    // anything encounter-level, even if the response also carries an EncLevelID pair.
+    it('should re-confirm the PatientID1 pair, never EncLevelID, when an encounter is selected', () => {
+      mockPatientService.getPatDemo.and.returnValue(
+        of({ PrivacyProfileInfo: { PatientID1: '999-99-9999', PatientID1Label: 'SSN:' } })
+      );
       component.openSourcePatientLookup();
       patientLookupDetails.next(selectSourcePatientDetails());
       expect(component.sourcePatientMRN()).toBe('999-99-9999');
+      expect(component.sourcePatientMrnLabel()).toBe('SSN');
 
       mockEncMove.getEncounter.and.returnValue(
         of({ LockID: 5, LockMessage: '', MRNFrom: 'should-be-ignored' } as EncMove)
       );
       mockPatientService.getPatDemo.and.returnValue(
-        of({ PrivacyProfileInfo: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
+        of({
+          PrivacyProfileInfo: {
+            PatientID1: '999-99-9999',
+            PatientID1Label: 'SSN:',
+            EncLevelID: 'ACC-9001',
+            EncLevelIDLabel: 'Account Number:',
+          },
+        })
       );
       component.selectEncounter(10);
 
-      expect(component.sourcePatientMRN()).toBe('ACC-9001');
-      expect(component.sourcePatientMrnLabel()).toBe('Account Number');
+      expect(component.sourcePatientMRN()).toBe('999-99-9999');
+      expect(component.sourcePatientMrnLabel()).toBe('SSN');
     });
 
     it('should set encounter() to null when the response is falsy', () => {
