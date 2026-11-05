@@ -63,6 +63,8 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
   public title = '';
   public profileOID = 0;
   public isInquiry = false;
+  /** Description max length from the editor — 50, or an opened non-MIDAS profile's loaded name length. */
+  public nameMaxLength = 50;
   /** Set by the dialog on Apply; null when closed any other way. */
   public result: ProfileDetailResult | null = null;
 
@@ -105,7 +107,14 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
   constructor(public modalRef: BsModalRef) {}
 
   ngOnInit(): void {
+    // The editor decides the limit (MIDAS vs non-MIDAS on Open/Edit); required + illegal characters always apply.
+    this.form.get('Name')?.setValidators([
+      Validators.required,
+      this.cv.noInvalidCacheCharacters(),
+      Validators.maxLength(this.nameMaxLength || 50),
+    ]);
     this.form.patchValue({ Name: this.name, Code: this.code, ProfileTitle: this.title }, { emitEvent: false });
+    this.form.get('Name')?.updateValueAndValidity({ emitEvent: false });
     if (this.isInquiry) {
       this.form.disable({ emitEvent: false });
     }
