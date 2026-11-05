@@ -179,15 +179,22 @@
               @if (isExpanded(item)) {
                 <dl class="formula-details" [attr.data-testid]="testIds.details + '-' + i">
                   @if (formula) {
-                    <!-- Labels and the set of rows follow the DESIGN, not legacy. Legacy's `SetFormulaDetails`
-                         (`FormulaLibrary.vb:1205-1265`) also renders a "Uses:" block listing the formula's data
-                         sources; the design drops it, so it is dropped here. Legacy's "Result Data Type:" and
-                         "Formula Code:" are the design's "Result type" and "Expression" — same values, the
-                         design's wording. -->
+                    <!-- Labels follow the design; "Result type" and "Expression" are the design's wording for
+                         legacy's "Result Data Type:" and "Formula Code:". "Uses:" (the formula's data sources,
+                         `FormulaLibrary.vb:SetFormulaDetails` `:1215-1218`) was previously dropped per design;
+                         restored (AB#1795395) — resolved from `sources` via `sourceNameMap`. -->
                     <dt>Description</dt>
                     <dd>{{ formula.Description || '—' }}</dd>
                     <dt>Result type</dt>
                     <dd>{{ typeLabel(formula) }}</dd>
+                    <dt>Uses</dt>
+                    <dd>
+                      @for (source of uses(formula); track $index) {
+                        <span class="d-block">{{ source }}</span>
+                      } @empty {
+                        —
+                      }
+                    </dd>
                     <dt>Expression</dt>
                     <dd class="formula-code">{{ formula.DisplayableFormulaCode }}</dd>
                     <dt>Used by</dt>

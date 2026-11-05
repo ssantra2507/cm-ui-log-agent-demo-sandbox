@@ -2588,7 +2588,14 @@ export class DocumentDefinitionEditorComponent
 
   /** Drives the Encrypt / Decrypt toggle and the Encrypted tag. */
   isEncrypted(): boolean {
-    return !!this.encryptionType;
+    // AB#1793332: also true when the body is locked (encrypted/unsupported) — encryptionType is only set on
+    // successful decryption, so a cancelled password prompt left it null while bodyLock carries the proof.
+    return !!this.encryptionType || !!this.bodyLock();
+  }
+
+  /** Protected tag fallback for when the body is locked and the iframe can't report protection state. */
+  isProtectedFromMetadata(): boolean {
+    return !!this.bodyLock() && !!this.theData?.IsProtected;
   }
 
   /** The strip's Protect / Unprotect toggle: applied in the page, then saved at once — no Save click needed. */
