@@ -600,13 +600,11 @@ describe('FieldsTabV2Component', () => {
 
       expect(formDefinitionService.getRdeUserFormData).toHaveBeenCalledWith(42, true);
       expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['Source A', 'Source B']);
-      // Fresh IDs and no stored location: a copy is a new field, not a second reference to the
-      // source definition's storage — the same rule `duplicateRow` follows.
+      // No stored location: a copy is a new field, not a second reference to the source definition's
+      // storage — the same rule `duplicateRow` follows. Into an empty definition the source FieldIDs are
+      // kept, as legacy's `Copy^mmUserFormDefn` does.
       expect(component.fieldsTab.getRawValue().map((row) => row.LocationToStore)).toEqual(['', '']);
-      expect(component.fieldsTab.at(0).get('FieldID')?.value).not.toBe(11);
-      expect(component.fieldsTab.at(0).get('FieldID')?.value).not.toBe(
-        component.fieldsTab.at(1).get('FieldID')?.value,
-      );
+      expect(component.fieldsTab.getRawValue().map((row) => row.FieldID)).toEqual([11, 12]);
       expect(component.hasNoFields()).toBeFalse();
     });
 
@@ -656,7 +654,7 @@ describe('FieldsTabV2Component', () => {
       onHide.next();
 
       const newFieldId = component.fieldsTab.at(0).get('FieldID')?.value;
-      expect(newFieldId).not.toBe(11);
+      expect(newFieldId).toBe(11);
       expect(rulesTab.length).toBe(1);
       const rule = rulesTab.at(0).getRawValue();
       expect(rule.Name).toBe('Copied rule');
@@ -5205,12 +5203,33 @@ describe('FieldsTabV2Component', () => {
     it('numbers the copies from 1 when there is no max to go on', () => {
       spyOn(TestBed.inject(FormDefinitionService), 'ReturnMax').and.returnValue(undefined as never);
 
-      component['appendCopiedFields']([
-        { Criteria: 'A', FieldID: 10 },
-        { Criteria: 'B', FieldID: 20 },
-      ]);
+      component['appendCopiedFields']([{ Criteria: 'A' }, { Criteria: 'B' }]);
 
       expect(component.fieldsTab.getRawValue().map((row) => row.FieldID)).toEqual([1, 2]);
+    });
+
+    it('keeps the source FieldIDs into an empty definition, numbering rows without one past the highest', () => {
+      component['appendCopiedFields']([
+        { Criteria: 'A', FieldID: 10 },
+        { Criteria: 'B' },
+        { Criteria: 'C', FieldID: 20 },
+      ]);
+
+      expect(component.fieldsTab.getRawValue().map((row) => row.FieldID)).toEqual([10, 21, 20]);
+    });
+
+    it('keeps a member attached to every container that shares its FieldID in the source', () => {
+      // 1001 ROWS FORM: many grids share FieldID 6 and one member points at 6. Legacy keeps the IDs, so every
+      // grid "has" that member and the non-draft grid check passes; renumbering left all but one grid empty.
+      component['appendCopiedFields']([
+        { Criteria: 'Grid', FieldID: 6, ResponseType: 'GRID' },
+        { Criteria: 'Grid6', FieldID: 6, ResponseType: 'GRID' },
+        { Criteria: 'YNU24', FieldID: 7, MemberOf: { Name: 'Grid', OID: 6 } },
+      ]);
+
+      const rows = component.fieldsTab.getRawValue();
+      expect(rows.map((row) => row.FieldID)).toEqual([6, 6, 7]);
+      expect(component.fieldsTab.at(2).get('MemberOf')?.get('OID')?.value).toBe(6);
     });
   });
 
