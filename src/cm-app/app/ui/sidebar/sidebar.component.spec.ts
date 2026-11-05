@@ -141,7 +141,7 @@ describe('SidebarComponent', () => {
   const facilityAssignmentValidateSubject = new Subject<void>();
   const indicatorDefinitionSidebarStatusSubject = new BehaviorSubject<boolean>(false);
 
-  const sidebarCommentsServiceMock = {
+  const createSidebarCommentsServiceMock = () => ({
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
     setCommentSidebarStatus: jasmine.createSpy('setCommentSidebarStatus'),
     getCommentDetails: jasmine.createSpy('getCommentDetails').and.returnValue(commentDetailsSubject.asObservable()),
@@ -214,7 +214,8 @@ describe('SidebarComponent', () => {
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
     }),
-  };
+  });
+  let sidebarCommentsServiceMock: ReturnType<typeof createSidebarCommentsServiceMock>;
 
   const customValidatorsMock = {
     noInvalidCacheCharacters: jasmine.createSpy('noInvalidCacheCharacters').and.returnValue(() => null),
@@ -318,8 +319,7 @@ describe('SidebarComponent', () => {
 
     commentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
     commentDetailsSubject = new Subject<any>();
-    sidebarCommentsServiceMock.getCommentSidebarStatus.and.returnValue(commentSidebarStatusSubject.asObservable());
-    sidebarCommentsServiceMock.getCommentDetails.and.returnValue(commentDetailsSubject.asObservable());
+    sidebarCommentsServiceMock = createSidebarCommentsServiceMock();
 
     authServiceMock.getUser.and.returnValue(mockMidasUser);
     authServiceMock.isAppModeCM.and.returnValue(true);

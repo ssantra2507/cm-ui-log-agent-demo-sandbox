@@ -1471,7 +1471,7 @@ export class WorklistRuleDefinitionEditorComponent
   /** `dicVirtualWL_Validated` (L2185-2195): the AHRQ PSO target forces Appear More Than Once. */
   protected onVirtualWorklistChanged(term: DictTerm | null): void {
     const dups = this.settingsForm.get('AppearMoreThanOnce');
-    if (!this.patching && isAhrqPsoTarget(term) && !dups?.value) {
+    if (!this.patching && !this.matrix().fixedTargetMonitor && isAhrqPsoTarget(term) && !dups?.value) {
       dups?.setValue(true);
       dups?.markAsDirty();
     }
@@ -1802,7 +1802,7 @@ export class WorklistRuleDefinitionEditorComponent
       }
     }
     // 8. AHRQ PSO forces Appear More Than Once (L3809-3818).
-    if (isAhrqPsoTarget(form.VirtualWorklist) && !form.AppearMoreThanOnce) {
+    if (!this.matrix().fixedTargetMonitor && isAhrqPsoTarget(form.VirtualWorklist) && !form.AppearMoreThanOnce) {
       await this.message(WRD_MESSAGES.ahrqPso(form.VirtualWorklist.Name ?? ''));
       this.ahrqPsoBlocked = true;
       this.settingsRevealTick++;
