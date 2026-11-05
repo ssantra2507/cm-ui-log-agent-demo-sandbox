@@ -1719,12 +1719,7 @@ export class FormDefinitionComponent
             this.enableEditBInfo();
             const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
             if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
-            this.DuplicateErrorMessage =
-              this.functionCode === MidasFunctions.FD
-                ? this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
-                : this.isMrs
-                ? this.theForm?.value?.name + ' ' + constantMedicalRecordsDefinition.duplicateEntryMsg
-                : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
+            this.DuplicateErrorMessage = FormDefinitionService.duplicateNameMessage(this.theForm?.value?.name, response);
           } else {
             this.isDuplicateName = false;
             if (event?.relatedTarget?.innerText) this.updateParentEvent(event?.relatedTarget?.innerText);
@@ -2009,12 +2004,11 @@ export class FormDefinitionComponent
             : ((this.fdList ?? []) as unknown as Array<{ type: string }>),
         nameMaxLength: this.isEsd ? 41 : 35,
         // Medical Records Definition (D-14): name only — every MRS definition is Encounter — with its own
-        // duplicate-name wording (D-17) and title (AB#1788195). Absent for every other code, which keeps the
-        // modal as before.
+        // title (AB#1788195). The duplicate-name wording follows the existing definition's origin like every
+        // other code (AB#1794480). Absent for every other code, which keeps the modal as before.
         ...(this.isMrs
           ? {
               showType: false,
-              duplicateNameMessage: constantMedicalRecordsDefinition.duplicateEntryMsg,
               headerTitle: 'Medical Record Definition details',
             }
           : {}),

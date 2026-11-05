@@ -937,7 +937,6 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
                 titleOverride: this.config().duplicate.title,
                 showType: this.config().duplicate.showType,
                 showOptions: this.config().duplicate.showOptions,
-                duplicateNameMessage: this.config().duplicate.duplicateNameMessage,
               }
             : {}),
           authentication: !!row.AuthenticationRequired,

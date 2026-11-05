@@ -453,6 +453,7 @@ describe('FormDefinitionComponent', () => {
     component.functionCode = MidasFunctions.FD;
     const response = {
       IsDuplicate: true,
+      FocusOrigin: FocusDefnCriteriaOrigin.Focus,
     };
     spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
     component.onFormNameChange();
@@ -461,9 +462,36 @@ describe('FormDefinitionComponent', () => {
     component.ValidateFormName();
     // Assert
     expect(component.isDuplicateName).toBe(true);
-    expect(component.DuplicateErrorMessage).toEqual(
-      'TEST ' + component.constantFocusDefinition.duplicateFocusDefinitionEntryMsg
+    expect(component.DuplicateErrorMessage).toEqual('TEST is an existing Focus name. Use another name.');
+  });
+
+  // AB#1794480: on the FD screen, a name owned by an RDE definition reads "Remote Data Entry", as legacy does.
+  it('ValidateFormName names the existing RDE owner on the FD screen (AB#1794480)', () => {
+    component.theForm.get('name').setValue('AMOGHA_FQA_TESTING');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.FD;
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(
+      of({ IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.RiskManagement })
     );
+    component.onFormNameChange();
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+    component.ValidateFormName();
+    expect(component.DuplicateErrorMessage).toEqual(
+      'AMOGHA_FQA_TESTING is an existing Remote Data Entry name. Use another name.'
+    );
+  });
+
+  it('ValidateFormName adds "system " for an existing system definition (AB#1794480)', () => {
+    component.theForm.get('name').setValue('TEST');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.FD;
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(
+      of({ IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.Focus, IsSystem: true })
+    );
+    component.onFormNameChange();
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+    component.ValidateFormName();
+    expect(component.DuplicateErrorMessage).toEqual('TEST is an existing system Focus name. Use another name.');
   });
 
   it(`should call applyChange only when the IsDuplicate is true`, () => {
@@ -3784,16 +3812,46 @@ describe('FormDefinitionComponent', () => {
   });
 
   // ====== ValidateFormName RDE duplicate message ======
-  it('should set RDE duplicate message when functionCode is not FD', () => {
+  // AB#1794480: the noun comes from the existing definition's origin, not from the screen's function code.
+  it('should set RDE duplicate message when an RDE definition owns the name', () => {
     component.theForm.get('name').setValue('TEST');
     component.NotDuplicateFormName = 'DIFFERENT';
     component.functionCode = MidasFunctions.RDEDR;
-    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: true }));
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(
+      of({ IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.RiskManagement })
+    );
     component.onFormNameChange();
     spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
     component.ValidateFormName();
     expect(component.isDuplicateName).toBe(true);
-    expect(component.DuplicateErrorMessage).toEqual('TEST ' + component.constantRDE.DuplicateMessage);
+    expect(component.DuplicateErrorMessage).toEqual('TEST is an existing Remote Data Entry name. Use another name.');
+  });
+
+  it('should name a Focus owner "Focus" on an RDE screen (AB#1794480)', () => {
+    component.theForm.get('name').setValue('TEST');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.RDEDR;
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(
+      of({ IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.Focus })
+    );
+    component.onFormNameChange();
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+    component.ValidateFormName();
+    expect(component.DuplicateErrorMessage).toEqual('TEST is an existing Focus name. Use another name.');
+  });
+
+  it('should name a Medical Records owner "Medical Records QM" on the MRS screen (AB#1794480)', () => {
+    component.theForm.get('name').setValue('TEST');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.MRS;
+    component.isMrs = true;
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(
+      of({ IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.MedicalRecordsQM })
+    );
+    component.onFormNameChange();
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+    component.ValidateFormName();
+    expect(component.DuplicateErrorMessage).toEqual('TEST is an existing Medical Records QM name. Use another name.');
   });
 
   // The spec above stubs `querySelector` to null, so the focus call is never reached. When the input
@@ -7741,11 +7799,12 @@ describe('FormDefinitionComponent', () => {
         expect(initialState.showType).toBeFalse();
       });
 
-      it('passes MRS duplicate message', () => {
+      // AB#1794480: MRS no longer overrides the wording — it follows the existing definition's origin.
+      it('passes no MRS duplicate-message override', () => {
         component.isMrs = true;
         component.enableEditBInfo();
         const initialState = (modalService.show as jasmine.Spy).calls.mostRecent().args[1].initialState;
-        expect(initialState.duplicateNameMessage).toBeDefined();
+        expect(initialState.duplicateNameMessage).toBeUndefined();
       });
 
       it('does not pass showType for FD', () => {
