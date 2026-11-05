@@ -50,6 +50,10 @@
     border: 1px solid var(--alloy-alias-color-border-subtle);
     border-radius: 1rem;
     background: var(--alloy-alias-color-background-default);
+    // AB#1795507: unbounded, a lengthy Title/Tracer grew this chip wide enough to push the header's
+    // File Structure Explorer/Help tools onto a second line (`cm-form-header`'s `.main-title-container`
+    // wraps once `.title-container` outgrows the row). Capped and truncated like `.document-name` above.
+    max-width: 16rem;
   }
 }
 
