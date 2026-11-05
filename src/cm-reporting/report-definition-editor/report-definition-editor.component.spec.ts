@@ -161,7 +161,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
         'getItemProp', 'getPreviousAvailablePill', 'getTraversalIndex', 'registerItem', 'selectItem',
         'setItemKey', 'setItemName', 'setItemRoute', 'markTraversal', 'cameFromWorklist',
       ],
-      { pillCloseEvent: new Subject(), accessArray: [], cmItemList: { OpenItems: [] }, loadAction: null }
+      { pillCloseEvent: new Subject(), accessArray: [], cmItemList: { OpenItems: [] }, loadAction: null, pendingCancelPillIndex: null }
     );
     openItemsService.getItem.and.returnValue({ componentKey: 'RPTRK|NEW', name: '', route: '' } as never);
     openItemsService.getItemList.and.returnValue([]);
