@@ -72,6 +72,9 @@ describe('ReportDocumentDefinitionComponent', () => {
       'reportDocumentHasAssociatedView',
       'deleteReportDocument',
       'exportReportDocument',
+      'getDocumentDefinition',
+      'getDocumentBody',
+      'openEncryptedDocumentBody',
     ]);
     (mockReportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     // The complete (non-partial) emission — the default for every test that is not about the
@@ -79,6 +82,13 @@ describe('ReportDocumentDefinitionComponent', () => {
     mockReportingService.loadReportDocumentListProgressive.and.returnValue(of({ rows, partial: false }));
     mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(false));
     mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
+    // AB#1794499 default: a plain, unprotected, unencrypted document — the common case, so every existing
+    // Duplicate/Delete test on a document row still proceeds straight through with no password prompt.
+    // See the dedicated 'protected/encrypted document guard' describe for the gated cases.
+    mockReportingService.getDocumentDefinition.and.returnValue(
+      of({ Document: { Report: { Name: 'Alpha document', IsProtected: false, ReportStyle: 2 } }, ConcurrencyToken: '' })
+    );
+    mockReportingService.getDocumentBody.and.returnValue(of({ Exists: true, DocxBase64: 'QUJD', IsEncrypted: false }));
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast']);
     mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
     mockAuthService = jasmine.createSpyObj('AuthenticationService', [
@@ -681,8 +691,9 @@ describe('ReportDocumentDefinitionComponent', () => {
       expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalled();
     });
 
-    it('should warn with the unresolved elements and still refresh', () => {
+    it('should warn with the unresolved elements and still refresh', fakeAsync(() => {
       component.onRowAction({ action: 'duplicate', row: rows[1] });
+      tick(); // AB#1794499: a document row's Duplicate now awaits the protected/encrypted status check first.
 
       duplicated.emit({
         duplicatedAs: 'ALPHA_DOCUMENT_COPY',
@@ -698,7 +709,7 @@ describe('ReportDocumentDefinitionComponent', () => {
         'warning'
       );
       expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalled();
-    });
+    }));
 
     /** `take(1)` — a second emission must not queue a second refresh. */
     it('should react to the first emission only', () => {
@@ -826,16 +837,17 @@ describe('ReportDocumentDefinitionComponent', () => {
     });
 
     /** Every other delete spec uses a Report row — the 'document' half of the entity-label ternary needs its own row. */
-    it('should word the confirm message for a Document row', () => {
+    it('should word the confirm message for a Document row', fakeAsync(() => {
       mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(false));
       modalRefWith(undefined);
 
       component.onRowAction({ action: 'delete', row: rows[1] });
+      tick(); // AB#1794499: a document row's Delete now awaits the protected/encrypted status check first.
 
       const options = mockModalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
       expect(options.initialState.message).toContain('this document');
       expect(options.initialState.message).not.toContain('this report');
-    });
+    }));
 
     it('should fall back to the NO-VIEW message when the associated-view check itself fails', () => {
       mockReportingService.reportDocumentHasAssociatedView.and.returnValue(throwError(() => new Error('500')));
