@@ -54,7 +54,17 @@
             </div>
             <div class="patient-card-line" [attr.data-testid]="testIds.cardMrn + '-destination'">
               <span class="patient-card-line-prompt fw-bold">{{ destinationPatient()?.mrnLabel || 'MRN / ID' }}:</span>
-              <span class="patient-card-line-value">{{ destinationPatient()?.mrn || '—' }}</span>
+              <!-- CF-025: the value can arrive as the `'<Blocked>'` sentinel under the user's privacy
+                   profile, same `isPrivate`/`fieldMarkup` treatment as `patheader.component.html`. -->
+              <span
+                class="patient-card-line-value"
+                [ngClass]="isBlocked(destinationPatient()?.mrn) ? 'private' : ''"
+                [tooltip]="cellTooltip(destinationPatient()?.mrn)"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+                >{{ cellText(destinationPatient()?.mrn) }}</span
+              >
             </div>
 
             <sympl-separator class="mt-2" type="horizontal"></sympl-separator>
@@ -112,7 +122,17 @@
             </div>
             <div class="patient-card-line" [attr.data-testid]="testIds.cardMrn + '-source'">
               <span class="patient-card-line-prompt fw-bold">{{ sourcePatient()?.mrnLabel || 'MRN / ID' }}:</span>
-              <span class="patient-card-line-value">{{ sourcePatient()?.mrn || '—' }}</span>
+              <!-- CF-025: the value can arrive as the `'<Blocked>'` sentinel under the user's privacy
+                   profile, same `isPrivate`/`fieldMarkup` treatment as `patheader.component.html`. -->
+              <span
+                class="patient-card-line-value"
+                [ngClass]="isBlocked(sourcePatient()?.mrn) ? 'private' : ''"
+                [tooltip]="cellTooltip(sourcePatient()?.mrn)"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+                >{{ cellText(sourcePatient()?.mrn) }}</span
+              >
             </div>
 
             <sympl-separator type="horizontal" class="mt-2"></sympl-separator>

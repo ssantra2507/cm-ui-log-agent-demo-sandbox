@@ -113,19 +113,22 @@
               no natural upper bound on length (a site's MRN format is whatever it is), and a flex
               item's default min-width is its content's own width — without `--mrn`'s `min-width: 0` /
               `max-width` below, a long value pushed this card past the sidebar's own edge (AB#1763182).
-              Ellipsized here; the tooltip carries the untruncated value.
+              Ellipsized here; the tooltip carries the untruncated value. Also goes through `isBlocked`
+              (CF-025): the value can arrive as the `'<Blocked>'` sentinel under the user's privacy
+              profile, same `.private` treatment as the Diagnosis line above and the encounters grid.
             -->
           <div class="destination-card-cell destination-card-cell--mrn">
             <div>
               <div class="destination-card-label">{{ destinationPatientMrnLabel }}</div>
               <div
                 class="destination-card-value"
-                [tooltip]="destinationPatientMRN || ''"
+                [ngClass]="isBlocked(destinationPatientMRN) ? 'private' : ''"
+                [tooltip]="isBlocked(destinationPatientMRN) ? blockedTooltip : destinationPatientMRN || ''"
                 container="body"
                 [adaptivePosition]="false"
                 triggers="mouseenter:mouseleave"
               >
-                {{ destinationPatientMRN || '—' }}
+                {{ isBlocked(destinationPatientMRN) ? '' : destinationPatientMRN || '—' }}
               </div>
             </div>
           </div>

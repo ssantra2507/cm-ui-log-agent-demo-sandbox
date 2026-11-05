@@ -592,6 +592,40 @@ describe('RecordDeleteTabComponent — MRN/ID fetch via patientdemographics', ()
   });
 });
 
+// CF-025: the info card's MRN/ID can arrive as the `'<Blocked>'` sentinel under the user's privacy
+// profile — same pattern as the sibling tabs' encounter-grid cells, and patheader's own isPrivate.
+describe('RecordDeleteTabComponent — CF-025 blocked MRN/ID', () => {
+  let component: RecordDeleteTabComponent;
+
+  beforeEach(async () => {
+    resetMocks();
+    component = (await createTab()).componentInstance;
+  });
+
+  it('isBlocked() should recognise only the exact server sentinel', () => {
+    expect(component.isBlocked('<Blocked>')).toBeTrue();
+    expect(component.isBlocked('123-45-6789')).toBeFalse();
+    expect(component.isBlocked('')).toBeFalse();
+    expect(component.isBlocked(undefined)).toBeFalse();
+  });
+
+  it('cellText() should render nothing for a blocked value, never the literal sentinel', () => {
+    expect(component.cellText('<Blocked>')).toBe('');
+  });
+
+  it('cellText() should render an em dash for a genuinely empty value', () => {
+    expect(component.cellText('')).toBe('—');
+  });
+
+  it('cellTooltip() should read "Private" for a blocked value, never the literal sentinel', () => {
+    expect(component.cellTooltip('<Blocked>')).toBe('Private');
+  });
+
+  it('cellTooltip() should carry the full value for a non-blocked value', () => {
+    expect(component.cellTooltip('123-45-6789')).toBe('123-45-6789');
+  });
+});
+
 /**
  * How a *failed* delete is presented — legacy has **two** presentations, not one.
  *

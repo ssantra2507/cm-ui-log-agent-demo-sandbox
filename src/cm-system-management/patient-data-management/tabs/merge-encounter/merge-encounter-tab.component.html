@@ -69,17 +69,21 @@
         `PatientID1Label`/`PatientID1` pair, since this chip is never shown for a specific encounter
         (see `resolveMrnIdDisplay`). An unbroken long MRN/ID has no natural line-break point, so it
         could grow past the card even with the row's own `flex-wrap` — truncate with an ellipsis and
-        carry the full value in a tooltip (same treatment as Move Encounter's own source card).
+        carry the full value in a tooltip (same treatment as Move Encounter's own source card). Also
+        goes through `isBlocked`/`cellText`/`cellTooltip` (CF-025): the value can arrive as the
+        `'<Blocked>'` sentinel under the user's privacy profile, same as `patheader.component.html`'s
+        own `isPrivate`/`fieldMarkup` pair.
       -->
       <span class="patient-info-field patient-info-field--mrn"
         ><span class="fw-bold patient-info-key">{{ pickedPatientMrnLabel() }}&nbsp;:&nbsp;</span
         ><span
           class="patient-info-mrn-value"
-          [tooltip]="pickedPatientMRN() || ''"
+          [ngClass]="isBlocked(pickedPatientMRN()) ? 'private' : ''"
+          [tooltip]="cellTooltip(pickedPatientMRN())"
           container="body"
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"
-          >{{ pickedPatientMRN() || '—' }}</span
+          >{{ cellText(pickedPatientMRN()) }}</span
         ></span
       >
       <span class="patient-info-sep">|</span>

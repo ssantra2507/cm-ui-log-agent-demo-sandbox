@@ -66,6 +66,8 @@ import {
 } from './delete-scope';
 import {
   activeSiblingTabsMessage,
+  BLOCKED_FIELD_TOOLTIP,
+  BLOCKED_FIELD_VALUE,
   CLEAR_CONFIRM_MESSAGE,
   CLEAR_CONFIRM_TITLE,
   DELETE_SUCCEEDED_HEADER,
@@ -1660,5 +1662,28 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
   private emitState(): void {
     this.stateChange.emit(this.currentState());
+  }
+
+  // ---------------------------------------------------------------------------
+  // Display helpers
+  // ---------------------------------------------------------------------------
+
+  /**
+   * True when the server substituted the `'<Blocked>'` sentinel for a demographic this user may not see
+   * under their privacy profile (CF-025) — same check the sibling tabs' encounter-grid cells use, here
+   * for the info card's MRN/ID field. The marker text itself is never rendered.
+   */
+  isBlocked(value: string | null | undefined): boolean {
+    return value === BLOCKED_FIELD_VALUE;
+  }
+
+  /** Cell text: blank for a blocked value (the `.private` class supplies the lock glyph), an em dash for a genuinely empty one. */
+  cellText(value: string | null | undefined): string {
+    return this.isBlocked(value) ? '' : value || '—';
+  }
+
+  /** Tooltip: `'Private'` when blocked, otherwise the full value (CF-022 truncation tooltip). */
+  cellTooltip(value: string | null | undefined): string {
+    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : value || '';
   }
 }
