@@ -1523,6 +1523,21 @@ export const fieldMarkupText = (value: string, padEmpty = true) => {
 };
 
 /**
+ * removeMarkup strips any trailing non-alphabetic character(s) (e.g. a trailing colon) off a label
+ * string returned by the API — the same helper `patheader.component.ts` keeps locally for its own
+ * `*Label` fields (`EncLevelIDLabel`, `PatientID1Label`, etc.).
+ *
+ * @param input the label text to clean up
+ * @return the cleaned-up string, or '' when input is falsy
+ */
+export const removeMarkup = (input: string): string => {
+  if (input) {
+    return input.replace(/([^a-zA-Z])+$/, '');
+  }
+  return '';
+};
+
+/**
  * updateFormValidity - Angular cannot support full descendant validation, so we must recurse through the form to validate the whole thing on save.
  *
  * @param parentControl - Initially, this is the riskEventForm. However, this is a recursive function,

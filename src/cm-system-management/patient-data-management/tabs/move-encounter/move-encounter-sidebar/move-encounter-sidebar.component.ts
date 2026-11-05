@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
-import { BLOCKED_FIELD_TOOLTIP } from '../move-encounter.constants';
+import { BLOCKED_FIELD_TOOLTIP, BLOCKED_FIELD_VALUE } from '../move-encounter.constants';
 import { MoveEncounterTestIds } from '../move-encounter.testids';
 
 /** The panel's "Encounter" summary — three plain lines, read from the selected table row. */
@@ -58,7 +58,18 @@ export class MoveEncounterSidebarComponent {
   @Input() destinationPatientLabel = '';
   @Input() destinationPatientDOB = '';
   @Input() destinationPatientMRN = '';
+  /** The destination card's MRN/ID field *label*, paired with {@link destinationPatientMRN}. */
+  @Input() destinationPatientMrnLabel = 'MRN / ID';
   @Input() isPanelInquiry = false;
+
+  /**
+   * True when the server substituted the `'<Blocked>'` sentinel for `destinationPatientMRN` under the
+   * user's privacy profile (CF-025) — the same check the encounters grid's own cells use via `isBlocked`,
+   * duplicated here (not injected) because this component is purely presentational.
+   */
+  isBlocked(value: string | null | undefined): boolean {
+    return value === BLOCKED_FIELD_VALUE;
+  }
 
   /**
    * Emitted when the header's close icon is clicked — this is the panel's own dismiss, never a page

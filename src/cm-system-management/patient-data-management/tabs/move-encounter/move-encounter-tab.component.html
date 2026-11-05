@@ -35,19 +35,26 @@
       >
       <span class="patient-info-sep">|</span>
       <!--
-        AB#1763182 (reopened): an unbroken long MRN/ID has no natural line-break point, so it could grow
-        past the card even with the row's own `flex-wrap` — truncate with an ellipsis and carry the
-        full value in a tooltip (same treatment as the destination card's own MRN/ID cell).
+        Label and value both come from `patientdemographics`' `PrivacyProfileInfo` — `PatientID1Label`/`PatientID1`
+        before an encounter is selected below, `EncLevelIDLabel`/`EncLevelID` once one is, mirroring
+        `patheader.component.html`'s own Patient-vs-Encounter switch (see `resolveMrnIdDisplay`). An
+        unbroken long MRN/ID has no natural line-break point, so it could grow past the card even with
+        the row's own `flex-wrap` — truncate with an ellipsis and carry the full value in a tooltip
+        (same treatment as the destination card's own MRN/ID cell). Also goes through `isBlocked`/
+        `cellText`/`cellTooltip` like every encounter-grid cell on this tab (CF-025): the value can
+        arrive as the `'<Blocked>'` sentinel under the user's privacy profile, same as
+        `patheader.component.html`'s own `isPrivate`/`fieldMarkup` pair.
       -->
       <span class="patient-info-field patient-info-field--mrn"
-        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span
+        ><span class="fw-bold patient-info-key">{{ sourcePatientMrnLabel() }}&nbsp;:&nbsp;</span
         ><span
           class="patient-info-mrn-value"
-          [tooltip]="sourcePatientMRN() || ''"
+          [ngClass]="isBlocked(sourcePatientMRN()) ? 'private' : ''"
+          [tooltip]="cellTooltip(sourcePatientMRN())"
           container="body"
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"
-          >{{ sourcePatientMRN() || '—' }}</span
+          >{{ cellText(sourcePatientMRN()) }}</span
         ></span
       >
       <span class="patient-info-sep">|</span>

@@ -33,10 +33,9 @@ import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
-import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { PatMergeDataService, PatMergeInfo } from 'src/cm-services/system-management/pat-merge.service';
 
-import { MergePatientCard, MergePatientState } from '../../models/patient-data-management-tab';
+import { MergePatientCard, MergePatientState, resolveMrnIdDisplay } from '../../models/patient-data-management-tab';
 import { findOpenPatientExplorerPill } from './explorer-open-gate';
 import { findOtherPillReferencingPatient } from './referencing-pills-gate';
 import {
@@ -175,7 +174,6 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   private readonly toastService = inject(ToastNotificationService);
   private readonly lockingService = inject(LockingService);
   private readonly openItemsService = inject(OpenitemsService);
-  private readonly encMove = inject(EncMoveDataService);
   private readonly cd = inject(ChangeDetectorRef);
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
@@ -415,7 +413,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
       return;
     }
     this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
-      error: (err) => console.error('Unable to register recent patient access', err),
+      // No `err` in the log: the demographics response/URL can carry PHI (patient name, MRN, OID) —
+      // same fix already shipped on this tab's and the sibling tabs' own MRN/ID fetches.
+      error: () => console.error('Unable to register recent patient access'),
     });
   }
 
@@ -453,33 +453,33 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   }
 
   /**
-   * Fills in the real MRN, once the base card is showing.
+   * Fills in the real MRN/ID label + value, once the base card is showing.
    *
-   * AB#1763182 (Move Encounter): the patient-lookup payload's `IDNumber1` is whatever a site configured
-   * as its FIRST id slot — SSN, not MRN, on the environment that was reported from — so it is never safe
-   * to show under an "MRN / ID" label. `PatMergePatInfoGet` (`toCard`'s payload) does not carry an MRN
-   * either. `EncMoveGetPatData` (`GET /api/EncMove/patient/{oid}`, `EncMoveDataService.getDestinationPatient`)
-   * is the one endpoint in this app that returns the real, unambiguous MRN by patient OID — it takes no
-   * lock, and only its `MRNTo` field is meaningful for this purpose — so this tab reuses it exactly as
-   * Move Encounter does for both its source and destination cards, despite the "EncMove" name.
+   * Both come from `patientdemographics`' `PrivacyProfileInfo` — always the whole-patient
+   * `PatientID1Label`/`PatientID1` pair (see `resolveMrnIdDisplay`): neither side of a patient merge is ever a specific
+   * encounter, so there is no Encounter-level pair to switch to here. `PatMergePatInfoGet` (`toCard`'s
+   * payload) carries no MRN/ID field at all, so this tab needs this separate call. Takes no lock.
    *
    * Guarded on `target()?.patientOID === patientOID`: if the user picks a different patient into this same
-   * side before this resolves, the card this fetch was for no longer exists, and applying its MRN to
+   * side before this resolves, the card this fetch was for no longer exists, and applying its MRN/ID to
    * whatever replaced it would show the wrong patient's id.
    */
   private loadMrn(patientOID: number, target: WritableSignal<MergePatientCard | null>): void {
-    this.subSink.sink = this.encMove.getDestinationPatient(patientOID).subscribe({
+    this.subSink.sink = this.patientService.getPatDemo(patientOID, 0).subscribe({
       next: (payload) => {
         const current = target();
         if (current?.patientOID !== patientOID) {
           return;
         }
 
-        target.set({ ...current, mrn: payload?.MRNTo ?? '' });
+        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo, false);
+        target.set({ ...current, mrn: value, mrnLabel: label });
         this.emitState();
         this.cd?.detectChanges();
       },
-      error: (err) => console.error(`Unable to load the MRN for patient ${patientOID}`, err),
+      // No `err`, and no `patientOID`, in the log: the demographics error/URL can carry PHI (patient
+      // name, MRN, OID) — same fix already shipped on the sibling tabs' own MRN/ID fetches.
+      error: () => console.error('Unable to load the MRN/ID for the picked patient'),
     });
   }
 
@@ -494,7 +494,8 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * `Items` (confirmed against the Merge Encounter sibling, which sources the same field from
    * `PatientLookupDetails` rather than `PatMergeInfo`), so a `Prompt`-text filter over `Items` finds
    * nothing to filter. The lookup payload the user just picked from is the only place it exists
-   * client-side. `mrn` starts blank here — see {@link loadMrn} for where the real value comes from.
+   * client-side. `mrn`/`mrnLabel` start blank here — see {@link loadMrn} for where the real values come
+   * from.
    */
   private toCard(payload: PatMergeInfo | null, patientOID: number, dob: string): MergePatientCard {
     return {
@@ -503,6 +504,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
       facilityName: payload?.Facility?.Name ?? '',
       dob,
       mrn: '',
+      mrnLabel: 'MRN / ID',
       items: (payload?.Items ?? []).map((item) => ({
         prompt: item?.Prompt ?? '',
         value: item?.Value ?? '',
