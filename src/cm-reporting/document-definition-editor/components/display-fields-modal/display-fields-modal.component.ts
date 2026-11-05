@@ -11,10 +11,12 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AbstractControl } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { WordField } from 'projects/cm-midas-api/model/wordField';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { mergeNameOfFieldCode, newDefaultWordField } from '../../services/date-time-formats';
@@ -35,12 +37,14 @@ interface DisplayFieldRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [CMValidators],
   templateUrl: './display-fields-modal.component.html',
   styleUrl: './display-fields-modal.component.scss',
 })
 export class DisplayFieldsModalComponent implements OnInit, OnDestroy {
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
+  private cv = inject(CMValidators);
 
   readonly testIds = DisplayFieldsModalTestIds;
   readonly maxFields = MAX_DISPLAY_FIELDS;
@@ -226,9 +230,26 @@ export class DisplayFieldsModalComponent implements OnInit, OnDestroy {
     this.selected.update((list) => list.map((wf, i) => (i === index ? { ...wf, DocumentListCaption: caption } : wf)));
   }
 
+  /** `^ ~ \` are invalid in Cache (`CMValidators.noInvalidCacheCharacters`), same as every other
+   *  cache-bound text field in the app (`common-validator-pattern.md` §0 — codebase standard). */
+  captionError(index: number): string {
+    return this.invalidCharsMessage(this.selected()[index]?.DocumentListCaption ?? '') ?? '';
+  }
+
+  private invalidCharsMessage(text: string): string | null {
+    const result = this.cv.noInvalidCacheCharacters()({ value: text } as AbstractControl);
+    return result ? CMValidators.noInvalidCacheCharactersErrMsg(result.invalidCacheCharacters) : null;
+  }
+
   /** OK — `FormDataSave` renumbers `DocumentListOrder` 1..n in list order (`DocumentKeyFields.vb:197-216`). */
   ok(): void {
     if (this.readOnly) {
+      return;
+    }
+    const invalidIndex = this.selected().findIndex((wf) => this.invalidCharsMessage(wf.DocumentListCaption ?? ''));
+    if (invalidIndex >= 0) {
+      const message = this.invalidCharsMessage(this.selected()[invalidIndex].DocumentListCaption ?? '');
+      this.showMessage(`Caption ${invalidIndex + 1}: ${message}. Remove the invalid characters and try again.`);
       return;
     }
     const listName = `${this.documentName ?? ''}_KEYFIELDS`;

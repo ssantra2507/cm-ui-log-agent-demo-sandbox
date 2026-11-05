@@ -169,6 +169,27 @@ describe('DisplayFieldsModalComponent (legacy DocumentKeyFields.vb)', () => {
     expect(modalRef.hide).toHaveBeenCalled();
   });
 
+  // `^ ~ \` are invalid in Cache — same `CMValidators.noInvalidCacheCharacters` every other cache-bound
+  // text field in the app rejects (common-validator-pattern.md §0, codebase standard).
+  it('ok warns and does not apply when a caption contains an invalid cache character', () => {
+    toggle(0, true);
+    component.onCaption(0, new CustomEvent('symplvalue', { detail: '~^\\' }));
+    const spy = jasmine.createSpy('applied');
+    component.applied.subscribe(spy);
+    component.ok();
+    expect(spy).not.toHaveBeenCalled();
+    expect(modalRef.hide).not.toHaveBeenCalled();
+    expect(modalService.show.calls.mostRecent().args[0]).toBe(MessageComponent);
+    const args = modalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
+    expect(args.initialState.message).toContain('Cannot contain ^, ~, or \\');
+  });
+
+  it('captionError reports the invalid-character message for the live field', () => {
+    toggle(0, true);
+    component.onCaption(0, new CustomEvent('symplvalue', { detail: 'a~b' }));
+    expect(component.captionError(0)).toBe('Cannot contain ~');
+  });
+
   it('ok is a no-op when read-only', () => {
     const comp = create({ readOnly: true });
     const spy = jasmine.createSpy('applied');

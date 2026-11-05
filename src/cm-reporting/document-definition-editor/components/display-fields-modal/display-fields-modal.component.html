@@ -21,6 +21,9 @@
               [attr.data-testid]="testIds.caption + '-' + i"
               (symplvalue)="onCaption(i, $event)"
             ></sympl-text-field>
+            @if (captionError(i)) {
+              <span class="text-invalid pt-1 d-block">{{ captionError(i) }}</span>
+            }
           </div>
         }
       </div>
