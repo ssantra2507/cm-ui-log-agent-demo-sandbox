@@ -168,6 +168,39 @@ export class UserDefinitionService {
     );
   }
 
+  /** `ValEUMEmail`'s own argument guards, returned in the same slot as a user name — not duplicates. */
+  private static readonly EUM_EMAIL_GUARD_ANSWERS = ['EUM EMAIL IS NULL', 'INVALID USER LFN'];
+
+  /**
+   * Is this EUM Email/UPN already used by another user? Returns the other user's name, or `''` when the
+   * address is free. Caché: `$$ValEUMEmail^mmEUMUtil`.
+   *
+   * Raw `HttpClient` like {@link checkUserIdExists} — the endpoint postdates the last `cm-midas-api`
+   * regeneration.
+   *
+   * @param eumEmail The address to check (case-insensitive).
+   * @param excludeOID OID of the record being edited, so it does not match itself. 0 for a new user.
+   */
+  checkEUMEmailDuplicate(eumEmail: string, excludeOID: number = 0): Observable<string> {
+    const basePath = this.config.basePath || '';
+    return this.http
+      .get<{ duplicateUserName: string }>(
+        `${basePath}/api/UserDefinition/check-eum-email`,
+        {
+          params: {
+            eumEmail: eumEmail ?? '',
+            excludeOID: excludeOID.toString()
+          }
+        }
+      )
+      .pipe(
+        map(response => `${response?.duplicateUserName ?? ''}`.trim()),
+        map(answer =>
+          UserDefinitionService.EUM_EMAIL_GUARD_ANSWERS.includes(answer.toUpperCase()) ? '' : answer
+        )
+      );
+  }
+
   /** Every security the site defines, with each one's loaded `SubLevelSecurity`. */
   getSecurities(): Observable<UserDefnSystemSecuritiesResult> {
     return (this.api.getUserDefinitionSecurities() as Observable<UserDefnSystemSecurities>).pipe(

@@ -188,6 +188,7 @@ describe('UserDefinitionComponent (shell)', () => {
       'releaseLock',
       'checkUserIdExists',
       'checkNameExists',
+      'checkEUMEmailDuplicate',
       'getSecurities',
       'getTreeDefinitions',
       'hasPasswordSecurityOnly',
@@ -200,6 +201,8 @@ describe('UserDefinitionComponent (shell)', () => {
     userDefinitionService.releaseLock.and.returnValue(of(true));
     userDefinitionService.checkUserIdExists.and.returnValue(of(false));
     userDefinitionService.checkNameExists.and.returnValue(of(false));
+    // '' = no duplicate; the specs that want one override this
+    userDefinitionService.checkEUMEmailDuplicate.and.returnValue(of(''));
     userDefinitionService.getSecurities.and.returnValue(of({ SystemSecurities: [] } as never));
     userDefinitionService.getTreeDefinitions.and.returnValue(of({ TreeNodeDefinition: [] } as never));
     userDefinitionService.hasPasswordSecurityOnly.and.returnValue(of(false));
@@ -2031,7 +2034,9 @@ describe('UserDefinitionComponent (shell)', () => {
       expect(component['validationError'](field, 'EUM Login ID')).toBe('Enter a valid Email');
 
       field.setValue('user@eum.com');
-      expect(field.valid).toBeTrue();
+      // Not `field.valid`: the duplicate check leaves the control PENDING for its debounce, so validity
+      // only settles asynchronously (covered in the createEUMEmailUniqueValidator specs).
+      expect(field.hasError('invalidEmail')).toBeFalse();
     });
   });
 
@@ -2060,6 +2065,160 @@ describe('UserDefinitionComponent (shell)', () => {
       tick(400);
       expect(component['headerForm'].get('UserID').hasError('userIdTaken')).toBeFalse();
     }));
+  });
+
+  describe('createEUMEmailUniqueValidator', () => {
+    /**
+     * `create()` runs here rather than inside each `fakeAsync` body — the same split the `persist` specs
+     * above use. Creating inside `fakeAsync` leaves the record load's own async work in the fake queue, so
+     * the first `tick()` finishes `ngOnInit` and **replaces `theForm`**, detaching any control captured
+     * before it; the duplicate error then lands on the old control while the assertions read the new one.
+     * For the same reason every spec below re-reads the control through {@link eumField} instead of
+     * holding onto it.
+     */
+    beforeEach(() => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      auth.getAuthType.and.returnValue(of(MidasAuthType.EUM));
+      create();
+    });
+
+    const eumField = () => component['headerForm'].get('EUMEmail');
+
+    // the duplicate speaks inline under the field, and says only "Already in use." — it does not name the
+    // colliding user, unlike the server's own Save-time refusal
+    it('should flag the field with the inline "Already in use." message when the address is taken', fakeAsync(() => {
+      userDefinitionService.checkEUMEmailDuplicate.and.returnValue(of('allien,kumar'));
+
+      eumField().setValue('cgouda@symplr.com');
+      tick(400);
+
+      expect(userDefinitionService.checkEUMEmailDuplicate).toHaveBeenCalledWith('cgouda@symplr.com', 10);
+      expect(eumField().hasError('eumEmailTaken')).toBeTrue();
+      expect(component['eumLoginHasError']()).toBeTrue();
+      expect(component.validationError(eumField(), 'EUM Login ID')).toBe('Already in use.');
+    }));
+
+    // a format error still wins the one inline slot, since the duplicate check skips a malformed address
+    it('should keep the inline format message for a malformed address', fakeAsync(() => {
+      eumField().setValue('not-an-email');
+      tick(400);
+
+      expect(component.validationError(eumField(), 'EUM Login ID')).toBe('Enter a valid Email');
+    }));
+
+    // the whole point of the feature: the duplicate never reaches UserDefnSet
+    it('should refuse the save while the address is taken', fakeAsync(() => {
+      userDefinitionService.checkEUMEmailDuplicate.and.returnValue(of('allien,kumar'));
+      eumField().setValue('cgouda@symplr.com');
+      tick(400);
+
+      component.saveForm();
+      tick(400);
+
+      expect(userDefinitionService.saveUser).not.toHaveBeenCalled();
+      // the inline message is the whole notification — no dialog of its own
+      expect(shownMessages.some((m) => m.includes('EUM LoginId'))).toBeFalse();
+    }));
+
+    // and it re-asks on the Save itself, so a value that went stale on an open form is still caught
+    it('should re-check the address on every save attempt', fakeAsync(() => {
+      eumField().setValue('cgouda@symplr.com');
+      tick(400);
+      expect(userDefinitionService.checkEUMEmailDuplicate).toHaveBeenCalledTimes(1);
+
+      userDefinitionService.checkEUMEmailDuplicate.and.returnValue(of('allien,kumar'));
+      component.saveForm();
+      tick(400);
+
+      expect(userDefinitionService.checkEUMEmailDuplicate).toHaveBeenCalledTimes(2);
+      expect(userDefinitionService.saveUser).not.toHaveBeenCalled();
+    }));
+
+    it('should let the save through once the address is free', fakeAsync(() => {
+      eumField().setValue('cgouda@symplr.com');
+      tick(400);
+
+      expect(eumField().hasError('eumEmailTaken')).toBeFalse();
+      component.saveForm();
+      tick(400);
+
+      expect(userDefinitionService.saveUser).toHaveBeenCalled();
+    }));
+
+    it('should not call the server for a blank address — the field is optional', fakeAsync(() => {
+      eumField().setValue('   ');
+      tick(400);
+
+      expect(userDefinitionService.checkEUMEmailDuplicate).not.toHaveBeenCalled();
+      expect(eumField().hasError('eumEmailTaken')).toBeFalse();
+    }));
+
+    // a malformed address is already refused by emailValidator, which also stops async validation running
+    it('should not call the server for a malformed address', fakeAsync(() => {
+      eumField().setValue('not-an-email');
+      tick(400);
+
+      expect(userDefinitionService.checkEUMEmailDuplicate).not.toHaveBeenCalled();
+      expect(eumField().hasError('invalidEmail')).toBeTrue();
+    }));
+
+    it('should not call the server while the record is still loading', fakeAsync(() => {
+      component['loaded'] = false;
+
+      eumField().setValue('cgouda@symplr.com');
+      tick(400);
+
+      expect(userDefinitionService.checkEUMEmailDuplicate).not.toHaveBeenCalled();
+    }));
+
+    it('should not block the form when the duplicate check errors', fakeAsync(() => {
+      userDefinitionService.checkEUMEmailDuplicate.and.returnValue(throwError(() => new Error('boom')));
+
+      eumField().setValue('cgouda@symplr.com');
+      tick(400);
+
+      expect(eumField().hasError('eumEmailTaken')).toBeFalse();
+      expect(eumField().valid).toBeTrue();
+    }));
+
+    it('should suppress a stale eumEmailTaken error while the field is disabled', () => {
+      eumField().setErrors({ eumEmailTaken: true });
+      eumField().disable();
+
+      expect(component['eumLoginHasError']()).toBeFalse();
+    });
+
+    describe('on a new user', () => {
+      beforeEach(() => {
+        routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '0' };
+        auth.getAuthType.and.returnValue(of(MidasAuthType.EUM));
+        create();
+      });
+
+      // 0 is ValEUMEmail's documented new-user UsrLFN, not a missing argument
+      it('should pass 0 as the excluded OID', fakeAsync(() => {
+        eumField().setValue('cgouda@symplr.com');
+        tick(400);
+
+        expect(userDefinitionService.checkEUMEmailDuplicate).toHaveBeenCalledWith('cgouda@symplr.com', 0);
+      }));
+    });
+
+    describe('on a SAML SSO site', () => {
+      beforeEach(() => {
+        routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+        auth.getAuthType.and.returnValue(of(MidasAuthType.SSO));
+        create();
+      });
+
+      // the field is not even rendered here, and a stored value must stay savable
+      it('should not call the server', fakeAsync(() => {
+        eumField().setValue('cgouda@symplr.com');
+        tick(400);
+
+        expect(userDefinitionService.checkEUMEmailDuplicate).not.toHaveBeenCalled();
+      }));
+    });
   });
 
   describe('onNameBlur — checkNameExists error', () => {

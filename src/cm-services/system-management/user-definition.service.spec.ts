@@ -257,6 +257,58 @@ describe('UserDefinitionService', () => {
     });
   });
 
+  describe('checkEUMEmailDuplicate', () => {
+    const URL = 'https://api.test/api/UserDefinition/check-eum-email';
+
+    // sends the address and defaults excludeOID to 0 (ValEUMEmail's new-user UsrLFN)
+    it('should send eumEmail and default excludeOID to 0', () => {
+      service.checkEUMEmailDuplicate('cgouda@symplr.com').subscribe();
+      const req = httpMock.expectOne((r) => r.url === URL);
+      expect(req.request.params.get('eumEmail')).toBe('cgouda@symplr.com');
+      expect(req.request.params.get('excludeOID')).toBe('0');
+      req.flush({ duplicateUserName: '' });
+    });
+
+    // an explicit excludeOID rides along, so editing a record never flags its own address
+    it('should send an explicit excludeOID', () => {
+      service.checkEUMEmailDuplicate('cgouda@symplr.com', 42).subscribe();
+      const req = httpMock.expectOne((r) => r.url === URL);
+      expect(req.request.params.get('excludeOID')).toBe('42');
+      req.flush({ duplicateUserName: '' });
+    });
+
+    // the colliding user's name comes through intact — a non-empty answer is the "duplicate" signal
+    it('should return the duplicate user name', () => {
+      let result: string | undefined;
+      service.checkEUMEmailDuplicate('cgouda@symplr.com').subscribe((r) => (result = r));
+      httpMock.expectOne((r) => r.url === URL).flush({ duplicateUserName: 'allien,kumar' });
+      expect(result).toBe('allien,kumar');
+    });
+
+    // whitespace-only and absent answers are both "no duplicate"
+    it('should normalize an empty or missing answer to an empty string', () => {
+      let result: string | undefined;
+      service.checkEUMEmailDuplicate('cgouda@symplr.com').subscribe((r) => (result = r));
+      httpMock.expectOne((r) => r.url === URL).flush({ duplicateUserName: '   ' });
+      expect(result).toBe('');
+
+      let missing: string | undefined;
+      service.checkEUMEmailDuplicate('cgouda@symplr.com').subscribe((r) => (missing = r));
+      httpMock.expectOne((r) => r.url === URL).flush({});
+      expect(missing).toBe('');
+    });
+
+    // ValEUMEmail's own argument guards share the user-name slot; they must not read as a duplicate
+    it('should map ValEUMEmail guard answers to "" rather than treat them as a user name', () => {
+      ['EUM Email is Null', 'Invalid User LFN', 'INVALID USER LFN'].forEach((guard) => {
+        let result: string | undefined;
+        service.checkEUMEmailDuplicate('cgouda@symplr.com').subscribe((r) => (result = r));
+        httpMock.expectOne((r) => r.url === URL).flush({ duplicateUserName: guard });
+        expect(result).toBe('');
+      });
+    });
+  });
+
   describe('checkNameExists', () => {
     // defaults excludeOID to 0
     it('should call the API with a default excludeOID of 0', () => {
