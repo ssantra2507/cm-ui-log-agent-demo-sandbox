@@ -881,20 +881,6 @@ describe('UserDefinitionComponent (shell)', () => {
       expect(shownMessages.some((m) => m.includes('Smith,John'))).toBeTrue();
     }));
 
-    // the EUM twin: the server's own step-1b refusal, for a duplicate the inline validator did not catch
-    it('should show a blocking message naming the other user on a duplicate EUM LoginId', fakeAsync(() => {
-      userDefinitionService.saveUser.and.returnValue(
-        of({ Saved: false, DuplicateEUMEmailUserName: 'allien,kumar' } as never)
-      );
-      component.saveForm(false);
-      tick(400);
-      expect(
-        shownMessages.some((m) => m.includes('EUM LoginId is associated with') && m.includes('allien,kumar'))
-      ).toBeTrue();
-      // must not fall through to the catch-all "server refused" toast
-      expect(toast.genericToast).not.toHaveBeenCalled();
-    }));
-
     // no securities assigned -> confirm-and-retry re-posts with ConfirmedNoSecurities true
     it('should confirm and retry with ConfirmedNoSecurities when the server requires it', fakeAsync(() => {
       userDefinitionService.saveUser.and.returnValues(

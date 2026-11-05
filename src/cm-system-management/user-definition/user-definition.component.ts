@@ -454,9 +454,8 @@ export class UserDefinitionComponent
     // Determine the correct module function based on the route's function code
     // User Definition uses DP (MidasFunctions.DP), Role Definition uses ROLEDF (MidasFunctions.ROLEDF)
     const functionCode = route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
-    const moduleFunction = functionCode === MidasFunctions.ROLEDF
-      ? CMFunctionsTree.RoleDefinition
-      : CMFunctionsTree.UserDefinition;
+    const moduleFunction =
+      functionCode === MidasFunctions.ROLEDF ? CMFunctionsTree.RoleDefinition : CMFunctionsTree.UserDefinition;
 
     super(
       authenticationService,
@@ -559,11 +558,7 @@ export class UserDefinitionComponent
         SSOLogin: ['', [cv.noInvalidCacheCharacters()]],
         // Always an email address. Optional, unlike its SSO twin, so it is never made mandatory.
         // The async validator is the duplicate check — an EUM LoginId may belong to only one user.
-        EUMEmail: [
-          '',
-          [cv.emailValidator(), cv.noInvalidCacheCharacters()],
-          [this.createEUMEmailUniqueValidator()],
-        ],
+        EUMEmail: ['', [cv.emailValidator(), cv.noInvalidCacheCharacters()], [this.createEUMEmailUniqueValidator()]],
         Comments: ['', [cv.noInvalidCacheCharacters()]],
       }),
       [UserDefinitionTabId.User]: this.fb.group({
@@ -714,9 +709,7 @@ export class UserDefinitionComponent
     // Pill restoration sets this.loaded = true and this.theData.OID; if they match the route OID, keep them.
     const oidChanged = this.theData?.OID !== this.userOID;
     // Check the correct signal based on context: roles() for User context, users() for Role context
-    const hasRestoredReferenceData = this.context() === 'R'
-      ? this.users().length > 0
-      : this.roles().length > 0;
+    const hasRestoredReferenceData = this.context() === 'R' ? this.users().length > 0 : this.roles().length > 0;
 
     if (oidChanged || !this.loaded) {
       // OID changed or first load - need to fetch everything fresh
@@ -993,11 +986,7 @@ export class UserDefinitionComponent
         this.cd?.detectChanges();
       },
       error: () => {
-        this.toastService.genericToast(
-          'Reference data could not be loaded',
-          'Try again, or contact support.',
-          'error'
-        );
+        this.toastService.genericToast('Reference data could not be loaded', 'Try again, or contact support.', 'error');
         this.cd?.detectChanges();
       },
     });
@@ -1593,14 +1582,14 @@ export class UserDefinitionComponent
    * Refuses an EUM LoginId another user already holds — the EUM twin of
    * {@link createUserIdUniqueValidator}. Shows "Already in use." inline ({@link validationError}) and
    * blocks the save; `beforeSave` re-runs it on every Save attempt, so a value that went stale on an open
-   * form is still caught.
+   * form is still caught. This is the only duplicate feedback the user gets — the server's step-1b check
+   * is a silent guard with no message of its own.
    *
    * A duplicate is a security defect, not untidiness: `UserDefnSet` stores EUM Email without checking its
    * own index, and EUM sign-in then resolves the shared address to one of the two users arbitrarily.
    *
    * No server call when the address is blank (the field is optional), the site is not EUM, the record is
-   * still loading, or the address is already malformed (nothing to collide with, and its format error is
-   * the message worth showing).
+   * still loading, or the address is already malformed (its format error is the message worth showing).
    */
   private createEUMEmailUniqueValidator(): AsyncValidatorFn {
     return (control: AbstractControl): Observable<ValidationErrors | null> => {
@@ -1621,7 +1610,8 @@ export class UserDefinitionComponent
           this.userDefinitionService.checkEUMEmailDuplicate(eumEmail, this.userOID).pipe(
             // The name is not kept: the inline message does not use it.
             map((duplicateUserName) => (duplicateUserName ? { eumEmailTaken: true } : null)),
-            // On error, don't block the form — the save still has the server between it and the database.
+            // On error, don't block the form — step 1b still guards the database, if only with a
+            // generic toast. A usable form beats a save blocked by a transient check failure.
             catchError(() => of(null))
           )
         ),
@@ -2001,7 +1991,14 @@ export class UserDefinitionComponent
           if (result.Saved) {
             // Post the access log only when save succeeds - not on failed attempts that need confirmation
             const action = this.logAccessOnSave(this.theData);
-            this.finishSaveWithDashboardRetry(result.UserOID, wasNewRecord, confirmedNoSecurities, confirmedBlankAccess, saveAndClose, action);
+            this.finishSaveWithDashboardRetry(
+              result.UserOID,
+              wasNewRecord,
+              confirmedNoSecurities,
+              confirmedBlankAccess,
+              saveAndClose,
+              action
+            );
             return;
           }
 
@@ -2015,15 +2012,6 @@ export class UserDefinitionComponent
             this.showBlockingMessage(
               'SSO Login ID',
               `SSO Login ID is associated with\n${result.DuplicateSSOLoginUserName}. Please use a different SSO Login ID.`
-            );
-            return;
-          }
-          // The server's own duplicate refusal (SaveUserDefinitionCommand step 1b), for an address claimed
-          // after the field's check passed. Names the user, since this one arrives unannounced.
-          if (result.DuplicateEUMEmailUserName) {
-            this.showBlockingMessage(
-              'EUM LoginId',
-              `EUM LoginId is associated with\n${result.DuplicateEUMEmailUserName}. Please use a different EUM LoginId.`
             );
             return;
           }

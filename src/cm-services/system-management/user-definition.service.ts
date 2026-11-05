@@ -581,7 +581,6 @@ export class UserDefinitionService {
 
   private normalizeSaveResult(response: SaveUserDefinitionResult): SaveUserDefinitionResult {
     return {
-      DuplicateEUMEmailUserName: response?.DuplicateEUMEmailUserName ?? '',
       DuplicateSSOLoginUserName: response?.DuplicateSSOLoginUserName ?? '',
       PasswordRuleMessage: response?.PasswordRuleMessage ?? '',
       RequiresBlankAccessConfirmation: response?.RequiresBlankAccessConfirmation === true,

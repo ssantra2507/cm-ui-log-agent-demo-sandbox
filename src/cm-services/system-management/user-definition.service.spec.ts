@@ -162,7 +162,6 @@ describe('UserDefinitionService', () => {
       let result: any;
       service.saveUser({ User: {} } as any).subscribe((r) => (result = r));
       expect(result).toEqual({
-        DuplicateEUMEmailUserName: '',
         DuplicateSSOLoginUserName: '',
         PasswordRuleMessage: '',
         RequiresBlankAccessConfirmation: false,
@@ -170,15 +169,6 @@ describe('UserDefinitionService', () => {
         Saved: false,
         UserOID: 0,
       });
-    });
-
-    // the EUM duplicate refusal rides the save result alongside the SSO one
-    it('should carry the duplicate EUM Email user name through', () => {
-      api.saveUserDefinition.and.returnValue(emit({ Saved: false, DuplicateEUMEmailUserName: 'allien,kumar' }));
-      let result: any;
-      service.saveUser({ User: {} } as any).subscribe((r) => (result = r));
-      expect(result.Saved).toBeFalse();
-      expect(result.DuplicateEUMEmailUserName).toBe('allien,kumar');
     });
 
     // Saved: true passes through
