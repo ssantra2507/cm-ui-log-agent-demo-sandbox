@@ -13,13 +13,14 @@ import {
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { take } from 'rxjs';
+import { firstValueFrom, take } from 'rxjs';
 import { saveAs } from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { AccessLogAction } from 'projects/cm-midas-api/model/accessLogAction';
 import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
+import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -32,6 +33,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ReportDocumentRow, ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { PasswordEntryModalComponent } from '../document-definition-editor/components/password-entry-modal/password-entry-modal.component';
 import { ReportDocumentDefinitionTestIds } from './report-document-definition.testids';
 import {
   ImportReportDocumentComponent,
@@ -634,15 +636,144 @@ export class ReportDocumentDefinitionComponent
         );
         break;
       case 'duplicate':
-        this.onDuplicate(event.row);
+        this.guardProtectedDocument(event.row, () => this.onDuplicate(event.row));
         break;
       case 'export':
         this.exportRow(event.row);
         break;
       case 'delete':
-        this.confirmDelete(event.row);
+        this.guardProtectedDocument(event.row, () => this.confirmDelete(event.row));
         break;
     }
+  }
+
+  /**
+   * AB#1794499 — Duplicate and Delete must not run against a protected or encrypted document without the
+   * user re-entering its password first (legacy never checked either for delete, `ReporTrackUtilities.vb:1312`,
+   * but duplicating/deleting sensitive content silently is the defect here).
+   *
+   * Reports have no Word body, so neither concept applies to them — `proceed` runs SYNCHRONOUSLY and
+   * immediately for a report row, deliberately not routed through the async check below at all: a report
+   * can never be protected or encrypted, so the two extra round trips the check needs would be pure waste
+   * on every single report Duplicate/Delete.
+   */
+  private guardProtectedDocument(row: ReportDocumentRow, proceed: () => void): void {
+    if (row.reportType !== 'ReporTrack Document') {
+      proceed();
+      return;
+    }
+    void this.verifyProtectedDocumentAccess(row).then((allowed) => {
+      if (allowed) {
+        proceed();
+      }
+    });
+  }
+
+  /**
+   * `getDocumentDefinition(name, true)` — INQUIRY MODE: without it this call IS the edit-lock acquisition
+   * (`ReporTrackDocumentDefinitionGet`'s own contract), which would leave a stray lock on every single
+   * Duplicate/Delete click, never released, since this path never reaches the editor's own lock-release
+   * lifecycle.
+   *
+   * Fails open on a network error, or when the document simply has neither flag — this is a UX safety net
+   * sitting in front of calls the server does not itself require a password for, not a hard security
+   * boundary, so an unrelated network hiccup must not permanently block every document action.
+   */
+  private async verifyProtectedDocumentAccess(row: ReportDocumentRow): Promise<boolean> {
+    let report: ReporTrackReport | null = null;
+    try {
+      const loaded = await firstValueFrom(this.reportingService.getDocumentDefinition(row.name, true));
+      report = loaded?.Document?.Report ?? null;
+    } catch {
+      return true;
+    }
+    if (!report) {
+      return true;
+    }
+    const isProtected = !!report.IsProtected;
+    let isEncrypted = false;
+    try {
+      const body = await firstValueFrom(this.reportingService.getDocumentBody(row.name, report.ReportStyle ?? 2));
+      isEncrypted = !!body?.IsEncrypted;
+    } catch {
+      isEncrypted = false;
+    }
+    if (!isProtected && !isEncrypted) {
+      return true;
+    }
+    if (isEncrypted) {
+      return this.verifyEncryptionPassword(row.name, report.ReportStyle ?? 2);
+    }
+    return this.verifyProtectionPassword(report);
+  }
+
+  /**
+   * The real, server-verified check (D2b) — the same "Enter its password to open it" round trip the
+   * document editor runs when opening an encrypted body, just without mounting the editor to show it.
+   */
+  private async verifyEncryptionPassword(name: string, style: number): Promise<boolean> {
+    let errorText = '';
+    for (;;) {
+      const password = await this.askPassword(
+        'Password',
+        `This document is password-encrypted. Enter its password to continue:\n${name}`,
+        errorText
+      );
+      if (password === null) {
+        return false;
+      }
+      try {
+        const result = await firstValueFrom(this.reportingService.openEncryptedDocumentBody(name, style, password));
+        if (result?.IsEncrypted && !result.DocxBase64) {
+          errorText = 'Password is not correct.';
+          continue;
+        }
+        return true;
+      } catch {
+        errorText = 'Unable to verify the password. Please try again.';
+      }
+    }
+  }
+
+  /**
+   * Word's edit-protection password is a property of the live DOCX, checked by the document editor's own
+   * iframe (`rtd:checkProtectionPassword`) — not reachable from this list, which never loads a document
+   * body. Verified here against the stored `ProtectPassword` instead, the best available check outside the
+   * editor. A document whose protection was set somewhere its metadata was never updated to match would not
+   * be caught by this — opening it in the editor remains the authoritative check.
+   */
+  private async verifyProtectionPassword(report: ReporTrackReport): Promise<boolean> {
+    const expected = (report.ProtectPassword ?? '').trim();
+    let errorText = '';
+    for (;;) {
+      const password = await this.askPassword(
+        'Password',
+        `This document is protected. Enter its password to continue:\n${report.Name ?? ''}`,
+        errorText
+      );
+      if (password === null) {
+        return false;
+      }
+      if (password.trim() === expected) {
+        return true;
+      }
+      errorText = 'Password is not correct.';
+    }
+  }
+
+  private askPassword(title: string, prompt: string, errorText = ''): Promise<string | null> {
+    return new Promise((resolve) => {
+      let entered: string | null = null;
+      const ref = this.modalService.show(
+        PasswordEntryModalComponent,
+        Utilities.getModalOptions<PasswordEntryModalComponent>(
+          { title, prompt, errorText },
+          'modal-dialog-centered dde-password-dialog'
+        )
+      );
+      ref.content?.entered?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((value: string) => (entered = value));
+      ref.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => resolve(entered));
+    });
   }
 
   /**

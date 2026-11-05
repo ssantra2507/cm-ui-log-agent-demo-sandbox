@@ -11,10 +11,12 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AbstractControl } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { compactPrompts, DocumentPrompt, promptMergeName } from '../../services/document-items';
@@ -39,6 +41,7 @@ export interface UserPromptsSaved {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [CMValidators],
   templateUrl: './user-prompts-modal.component.html',
   styleUrl: './user-prompts-modal.component.scss',
 })
@@ -46,6 +49,7 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private cv = inject(CMValidators);
 
   readonly testIds = UserPromptsModalTestIds;
   readonly maxLength = PROMPT_MAX_LENGTH;
@@ -85,6 +89,17 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
     this.texts.update((list) => list.map((t, i) => (i === index ? clamped : t)));
   }
 
+  /** `^ ~ \` are invalid in Cache (`CMValidators.noInvalidCacheCharacters`), same as every other
+   *  cache-bound text field in the app (`common-validator-pattern.md` §0 — codebase standard). */
+  fieldError(index: number): string {
+    return this.invalidCharsMessage(this.texts()[index] ?? '') ?? '';
+  }
+
+  private invalidCharsMessage(text: string): string | null {
+    const result = this.cv.noInvalidCacheCharacters()({ value: text } as AbstractControl);
+    return result ? CMValidators.noInvalidCacheCharactersErrMsg(result.invalidCacheCharacters) : null;
+  }
+
   /**
    * Save — legacy order: none entered (`UserPrompts.vb:133-137`), then compaction (`:139-160`). A prompt
    * cleared here that is still placed in the body is NOT refused: legacy's `DeletePrompt`
@@ -97,6 +112,14 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
     }
     // Clamped again here, not just in onText/ngOnInit, as the final guard before anything leaves this dialog.
     const texts = this.texts().map((t) => (t ?? '').trim().slice(0, PROMPT_MAX_LENGTH));
+    const invalidIndex = texts.findIndex((t) => this.invalidCharsMessage(t));
+    if (invalidIndex >= 0) {
+      const message = this.invalidCharsMessage(texts[invalidIndex]);
+      this.showMessage(`Prompt ${invalidIndex + 1}: ${message}. Remove the invalid characters and try again.`, () =>
+        this.focusPrompt(invalidIndex + 1)
+      );
+      return;
+    }
     if (texts.every((t) => !t)) {
       this.showMessage('At least one prompt must be defined.', () => this.focusPrompt(1));
       return;

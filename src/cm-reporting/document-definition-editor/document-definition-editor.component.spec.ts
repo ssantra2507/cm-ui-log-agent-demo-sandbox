@@ -1349,6 +1349,60 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       expect(editorService.save).not.toHaveBeenCalled();
     });
 
+    /**
+     * The save response echoes the parameters WITHOUT their derived `DataType` (the server computes it on load
+     * only). Adopting it raw turned EVERY date criterion's run-time prompt into a plain text box after a save —
+     * Event Date and a date formula alike — even though only one criterion was edited.
+     */
+    it('keeps each criterion DataType after adopting the save response', async () => {
+      confirmDoc();
+      bridge.ready.set(true);
+      addSqlDetailField();
+      const eventDate = {
+        OID: 2,
+        ParameterType: 'Data',
+        DisplayName: 'Event Date',
+        DataSourceFields: ['CSQL.Risk.EventDate'],
+        Operator: 'GreaterThan',
+        PromptForValues: true,
+        DataType: 'Date',
+      };
+      const formula = {
+        OID: -1,
+        ParameterType: 'Data',
+        DisplayName: 'Today +3 (Formula)',
+        DataSourceFields: [],
+        FormulaOID: 77,
+        Operator: 'EqualTo',
+        PromptForValues: true,
+        DataType: 'Date',
+      };
+      component['theData'] = { ...component['theData'], Parameters: [eventDate, formula] };
+      // Server echo: no DataType anywhere, and the new criterion's temp OID renumbered.
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const strip = ({ DataType: _d, ...rest }: Record<string, unknown>) => rest;
+      editorService.save.and.callFake(
+        ((request: { Document: { Report: object } }) =>
+          of({
+            Saved: true,
+            OID: 77,
+            ConcurrencyToken: 'tok',
+            Document: {
+              ...request.Document,
+              Report: { ...request.Document.Report, OID: 77, Parameters: [strip(eventDate), strip({ ...formula, OID: 3 })] },
+            },
+          })) as never
+      );
+
+      await component.saveForm(false);
+
+      const saved = component['theData'].Parameters ?? [];
+      expect(saved.map((p) => [p.DisplayName, p.DataType])).toEqual([
+        ['Event Date', 'Date'],
+        ['Today +3 (Formula)', 'Date'],
+      ]);
+    });
+
     it('saves with the body, clears the dirty state and runs the post-save path', async () => {
       confirmDoc();
       bridge.ready.set(true);

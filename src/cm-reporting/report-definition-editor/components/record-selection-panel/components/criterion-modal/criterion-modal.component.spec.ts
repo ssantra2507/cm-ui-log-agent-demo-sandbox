@@ -916,6 +916,37 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
         expect(component.formulaResultType()).toBe('');
       });
 
+      /**
+       * Same shape as the field-side race above, on the formula's own async path: a formula not offered in
+       * `this.formulas` is read via `getFormula`, not synchronously, so saving before it answers must not
+       * stamp a wrong type over the already-correct persisted one — the formula was never swapped.
+       */
+      it('keeps the original DataType when saved before the async formula-type read resolves', () => {
+        const pending = new Subject<unknown>();
+        reporting.getFormula.and.returnValue(pending as never);
+        component = create({
+          parameter: { OID: 3, FormulaOID: 5, DataSourceFields: [], PromptForValues: true, DataType: 'Date' },
+        });
+        expect(component.formulaResultType()).toBe(''); // Still loading.
+        const saved = collect();
+        component.save();
+        expect(saved[0].parameter.DataType).toBe('Date');
+        // Answering late must not retroactively change anything already saved.
+        pending.next({ OID: 5, ResultDataType: 'Numeric' });
+      });
+
+      it('re-picking a different formula resolves its own type instead of keeping the old one', () => {
+        component = create({
+          formulas: [{ OID: 5, DisplayName: 'Admit', ResultDataType: 'Date' }],
+          parameter: { OID: 3, FormulaOID: 5, DataSourceFields: [], PromptForValues: true, DataType: 'Date' },
+        });
+        component.onFormulaPicked({ OID: 9, DisplayName: 'TotalCost', ResultDataType: 'Numeric' } as never);
+        const saved = collect();
+        component.save();
+        expect(saved[0].parameter.DataType).toBe('Numeric');
+        expect(saved[0].parameter.FormulaOID).toBe(9);
+      });
+
       it('shows code values as codes, prompted criteria as report-time, and hidden output', () => {
         component = create({
           parameter: {
@@ -946,6 +977,51 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
         reporting.getDataSourceField.and.returnValue(throwError(() => new Error('boom')));
         component = create({ parameter: { OID: 3, DataSourceFields: [fieldKey(lastName)] } });
         expect(component.lastField()).toBeNull();
+      });
+
+      /**
+       * `ngOnInit` resolves an EXISTING criterion's field type over HTTP (`getDataSourceField`), not
+       * synchronously. Saving before that call answers must not corrupt the stored type: `lastField()` is
+       * still null at that point, so `dataTypeName()` falls through to `fieldSqlDataType('')` →
+       * `StringValue` → the truthy string `'String'` — which used to win over the correct persisted
+       * `DataType` every time (SUP: "Selection criteria response type like date etc. is not showing
+       * sometimes"). The field was never re-picked, so the original type is still authoritative.
+       */
+      it('keeps the original DataType when saved before the async field-type read resolves', () => {
+        const pending = new Subject<typeof dateField>();
+        reporting.getDataSourceField.and.returnValue(pending);
+        component = create({
+          parameter: {
+            OID: 3,
+            DataSourceFields: [fieldKey(dateField)],
+            Operator: 'GreaterThan',
+            PromptForValues: true,
+            DataType: 'Date',
+          },
+        });
+        expect(component.lastField()).toBeNull(); // Still loading.
+        const saved = collect();
+        component.save();
+        expect(saved[0].parameter.DataType).toBe('Date');
+        // Answering late must not retroactively change anything already saved.
+        pending.next(dateField);
+      });
+
+      it('still resolves the correct DataType when the async read answers before Save', () => {
+        reporting.getDataSourceField.and.returnValue(of(dateField));
+        component = create({
+          parameter: {
+            OID: 3,
+            DataSourceFields: [fieldKey(dateField)],
+            Operator: 'GreaterThan',
+            PromptForValues: true,
+            DataType: 'Date',
+          },
+        });
+        expect(component.lastField()).toEqual(dateField);
+        const saved = collect();
+        component.save();
+        expect(saved[0].parameter.DataType).toBe('Date');
       });
 
       it('saving the same field keeps its right-click operation and formula', () => {

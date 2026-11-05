@@ -56,6 +56,8 @@ export class DataSourceLookupModalComponent implements OnInit, OnDestroy {
   // ---- initialState
   includeModules = true;
   includeDictionaries = false;
+  /** Report whose SQL type (KB vs CSQL) the server primes the list for; empty for a new/unsaved report. */
+  reportName = '';
 
   readonly added = new EventEmitter<DataSourceLookupResult>();
 
@@ -96,7 +98,7 @@ export class DataSourceLookupModalComponent implements OnInit, OnDestroy {
     this.errorMessage.set('');
     this.dataSource.setValue({ OID: 0, Code: '', Name: '' });
     this.reportingService
-      .primeDataSourceLookup(this.modules(), this.dictionaries())
+      .primeDataSourceLookup(this.modules(), this.dictionaries(), this.reportName)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.priming.set(false),
