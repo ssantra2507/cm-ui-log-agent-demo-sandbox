@@ -100,6 +100,7 @@ describe('FieldsTabV2Component', () => {
       CriteriaCode: new FormControl(values.CriteriaCode ?? ''),
       SystemField: new FormControl(values.SystemField ?? false),
       isCustomize: new FormControl(false),
+      subTabKey: new FormControl(''),
       LocationToStore: new FormControl(''),
       MemberOfDisabled: new FormControl(false),
       ResponseValidation: new FormGroup({
@@ -161,9 +162,8 @@ describe('FieldsTabV2Component', () => {
             isRDEForm: () => false,
             // Task 11.11: every row is a user field unless a test says otherwise.
             rdeFieldKind: () => 'userField',
-            // No DB key and no L-F7 lock unless a test says otherwise; the real rules live in field-tab.service.spec.ts.
+            // No DB key unless a test says otherwise; the real rules live in field-tab.service.spec.ts.
             rdeDbFieldKey: () => '',
-            eventDateNameLockForRDE: () => false,
             workId: undefined,
             modalServiceResposeCheck: () => true,
             fieldDisableCheck: () => false,
@@ -559,6 +559,25 @@ describe('FieldsTabV2Component', () => {
       expect(options.initialState.selectionMode).toBe('single');
     });
 
+    // Legacy's `dicCopyFrom` (`FocusDefinition.vb:387-389`): Focus definitions only, listed by name alone.
+    const copyLookupState = (): { filter?: string; addlParams?: { DisplayFields?: string } } =>
+      (modalService.show.calls.mostRecent().args[1] as { initialState: never }).initialState;
+
+    it('lists Focus definitions only, by name, as legacy does', () => {
+      lookupReturning([]);
+      component.openCopyFieldsLookup();
+      expect(copyLookupState().filter).toBe('FocusDefnFocus');
+      expect(copyLookupState().addlParams?.DisplayFields).toBe('Name');
+    });
+
+    it('lists Medical Records definitions only on a Medical Records Definition', () => {
+      component.functionCode = 'MRS' as never;
+      lookupReturning([]);
+      component.openCopyFieldsLookup();
+      expect(copyLookupState().filter).toBe('FocusDefnMedRecQA');
+      expect(copyLookupState().addlParams?.DisplayFields).toBe('Name');
+    });
+
     it('stays shut in inquiry mode', () => {
       fixture.componentRef.setInput('isInquiryMode', true);
       component.openCopyFieldsLookup();
@@ -924,7 +943,7 @@ describe('FieldsTabV2Component', () => {
       seedRows({ Criteria: 'Alpha', FieldID: 3 }, { Criteria: 'Beta', FieldID: 4 });
       component.duplicateRow(0);
       expect(component.fieldsTab.length).toBe(3);
-      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha Copy');
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha - Copy');
       expect(component.fieldsTab.at(1).get('FieldID')?.value).toBe(5);
       expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta');
     });
@@ -934,7 +953,7 @@ describe('FieldsTabV2Component', () => {
       // both rows and blocked Save before the user had touched anything.
       seedRows({ Criteria: 'Alpha', FieldID: 1 });
       component.duplicateRow(0);
-      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha Copy');
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha - Copy');
       expect(component.fieldsTab.at(1).get('Criteria')?.errors).toBeNull();
       expect(component.fieldsTab.at(0).get('Criteria')?.errors).toBeNull();
     });
@@ -945,7 +964,7 @@ describe('FieldsTabV2Component', () => {
       seedRows({ Criteria: 'N'.repeat(80), FieldID: 1 });
       component.duplicateRow(0);
       const copied = component.fieldsTab.at(1).get('Criteria');
-      expect(copied?.value).toBe(`${'N'.repeat(75)} Copy`);
+      expect(copied?.value).toBe(`${'N'.repeat(73)} - Copy`);
       expect(copied?.value.length).toBe(80);
       expect(copied?.errors).toBeNull();
     });
@@ -978,7 +997,7 @@ describe('FieldsTabV2Component', () => {
       // the command has to be addressed by FormArray index derived from the row object.
       const [, second] = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
       component.duplicateRow(component.indexOf(second));
-      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta Copy');
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta - Copy');
     });
 
     /*
@@ -1020,7 +1039,7 @@ describe('FieldsTabV2Component', () => {
       first.get('Criteria')?.setValue('Alpha');
       component.duplicateRow(component.indexOf(second));
       expect(component.fieldsTab.length).toBe(3);
-      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta Copy');
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta - Copy');
     });
 
     it('does nothing when the index is out of range', () => {
@@ -1398,7 +1417,7 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.at(1).get('Criteria')?.touched).toBeTrue();
     });
 
-    // One duplicate is clean now (it is named "… Copy"); a second one off the same source is not, and that
+    // One duplicate is clean now (it is named "… - Copy"); a second one off the same source is not, and that
     // is the case the scoring still has to catch.
     it('flags the clash a second duplicate of the same row creates', () => {
       seedRows({ Criteria: 'Alpha', ResponseType: 'TEXT', FieldID: 1 });
@@ -2837,6 +2856,51 @@ describe('FieldsTabV2Component', () => {
 
       expect(grid.collapseRow).not.toHaveBeenCalled();
       expect(a.get('isCustomize')?.value).toBeTrue();
+    });
+
+    it('forgets every row’s last sub-tab on save so the panel reopens on its first tab (AB#1791231)', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      a.get('subTabKey')?.setValue('Instructions');
+      b.get('subTabKey')?.setValue('Prompt');
+
+      component.resetSubTabs();
+
+      expect(a.get('subTabKey')?.value).toBe('');
+      expect(b.get('subTabKey')?.value).toBe('');
+    });
+
+    it('resets sub-tabs without emitting fieldsTab.valueChanges', () => {
+      // Each emission reaches the Rules tab's full re-snapshot (AB#1767922); the reset needs none.
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      a.get('subTabKey')?.setValue('Instructions');
+      b.get('subTabKey')?.setValue('Prompt');
+      const emitted = jasmine.createSpy('valueChanges');
+      const sub = component.fieldsTab.valueChanges.subscribe(emitted);
+
+      component.resetSubTabs();
+      sub.unsubscribe();
+
+      expect(emitted).not.toHaveBeenCalled();
+    });
+
+    it('does not write rows that have no remembered sub-tab', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const setValue = spyOn(a.get('subTabKey') as FormControl, 'setValue').and.callThrough();
+
+      component.resetSubTabs();
+
+      expect(setValue).not.toHaveBeenCalled();
+    });
+
+    it('keeps the remembered sub-tab when a panel closes without a save', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      a.get('subTabKey')?.setValue('Instructions');
+      stubGrid();
+
+      component.closeOpenConfigPanel();
+
+      expect(a.get('subTabKey')?.value).toBe('Instructions');
     });
   });
 
@@ -5079,6 +5143,75 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.length).toBe(2);
       expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['Good', 'AlsoGood']);
     });
+
+    // AB#1792569: the Rules tab re-snapshots every row on each `fieldsTab.valueChanges`, so a copy that
+    // emitted per row (push + each control write) was quadratic in its size.
+    it('notifies fieldsTab (and the root form) once for the whole copy, not per row', () => {
+      seedRows({ Criteria: 'Existing', FieldID: 1 });
+      let fieldsTabEmits = 0;
+      let rootEmits = 0;
+      const subs = [
+        component.fieldsTab.valueChanges.subscribe(() => fieldsTabEmits++),
+        component.theForm.valueChanges.subscribe(() => rootEmits++),
+      ];
+
+      component['appendCopiedFields']([
+        { Criteria: 'A', FieldID: 1 },
+        { Criteria: 'B', FieldID: 2 },
+        { Criteria: 'C', FieldID: 3 },
+      ]);
+      subs.forEach((sub) => sub.unsubscribe());
+
+      expect(component.fieldsTab.length).toBe(4);
+      expect(fieldsTabEmits).toBe(1);
+      expect(rootEmits).toBe(1);
+    });
+
+    it('hands the copied rows to fieldsTab already finished, so the one emission carries their final values', () => {
+      seedRows({ Criteria: 'Existing', FieldID: 1 });
+      const emitted: Record<string, unknown>[][] = [];
+      const sub = component.fieldsTab.valueChanges.subscribe(() => emitted.push(component.fieldsTab.getRawValue()));
+
+      component['appendCopiedFields']([{ Criteria: 'A', FieldID: 7, CriteriaCode: 'HT01' }]);
+      sub.unsubscribe();
+
+      const copiedRow = emitted[0]?.[1];
+      expect(copiedRow?.FieldID).toBe(2);
+      expect(copiedRow?.CriteriaCode).toBe('');
+      expect(copiedRow?.Edited).toBeTrue();
+      expect(component.fieldsTab.at(1).dirty).toBeTrue();
+      expect(component.fieldsTab.dirty).toBeTrue();
+    });
+
+    it('works out the next FieldID once and numbers the copies consecutively from it', () => {
+      seedRows({ Criteria: 'Existing', FieldID: 5 });
+      const returnMax = spyOn(TestBed.inject(FormDefinitionService), 'ReturnMax').and.callThrough();
+
+      const newIdBySourceId = component['appendCopiedFields']([
+        { Criteria: 'A', FieldID: 1 },
+        { Criteria: 'B', FieldID: 2 },
+        { Criteria: 'C', FieldID: 3 },
+      ]);
+
+      expect(returnMax).toHaveBeenCalledTimes(1);
+      expect(component.fieldsTab.getRawValue().map((row) => row.FieldID)).toEqual([5, 6, 7, 8]);
+      expect([...newIdBySourceId.entries()]).toEqual([
+        [1, 6],
+        [2, 7],
+        [3, 8],
+      ]);
+    });
+
+    it('numbers the copies from 1 when there is no max to go on', () => {
+      spyOn(TestBed.inject(FormDefinitionService), 'ReturnMax').and.returnValue(undefined as never);
+
+      component['appendCopiedFields']([
+        { Criteria: 'A', FieldID: 10 },
+        { Criteria: 'B', FieldID: 20 },
+      ]);
+
+      expect(component.fieldsTab.getRawValue().map((row) => row.FieldID)).toEqual([1, 2]);
+    });
   });
 
   describe('member of — clearing', () => {
@@ -5491,12 +5624,12 @@ describe('FieldsTabV2Component', () => {
     // Cover line 1445: copyNameFor with nullish value
     it('handles copyNameFor with undefined', () => {
       const result = component['copyNameFor'](undefined);
-      expect(result).toBe(' Copy');
+      expect(result).toBe(' - Copy');
     });
 
     it('handles copyNameFor with null', () => {
       const result = component['copyNameFor'](null);
-      expect(result).toBe(' Copy');
+      expect(result).toBe(' - Copy');
     });
 
     // Cover line 1451: duplicateKey with nullish value
@@ -6825,12 +6958,11 @@ describe('FieldsTabV2Component', () => {
     });
 
     describe('cell locks', () => {
-      it('locks the field name of the RDE event date (L-F7)', () => {
-        const lock = spyOn(fieldTabService, 'eventDateNameLockForRDE').and.returnValue(true as never);
-        const row = realRow();
+      it('leaves the field name of the RDE event date DB field editable (legacy parity)', () => {
+        rdeFieldKind.and.returnValue('module' as never);
+        const row = realRow({ Criteria: 'Event Date', Mandatory: true });
 
-        expect(component.isFieldNameLocked(row)).toBeTrue();
-        expect(lock).toHaveBeenCalledWith(row, 'RDEDR' as never);
+        expect(component.isFieldNameLocked(row)).toBeFalse();
       });
 
       it('leaves an ordinary RDE field name editable', () => {

@@ -453,8 +453,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
     }
     /**Ends */
-    const element = document.getElementById('grid');
-    element.classList.remove('fixed-header');
+    // Use this grid's own datatable element, not `document.getElementById('grid')`: the datatable only renders
+    // when the grid has columns and rows (so the lookup returned null and threw on an empty grid), and every
+    // grid field shares `id="grid"`, so the global lookup only ever reached the first grid on the page.
+    (this.table?.element as HTMLElement | undefined)?.classList.remove('fixed-header');
   }
   /** function to reset the grid columns (hide/show) based on the rules logic
    * @param fieldId Id of the field to show/hide
@@ -957,7 +959,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           formGroup.controls[key].setErrors({ required: true });
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.Required));
         }
-        if (formGroup.controls[key]?.errors?.yearTooHigh) {
+        if (
+          formGroup.controls[key]?.errors?.yearTooHigh ||
+          (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-date`]?.errors?.yearTooHigh)
+        ) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.YearTooHigh));
         }
         if (

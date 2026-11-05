@@ -507,9 +507,7 @@ describe('MCGTabComponent', () => {
     ];
 
     const getBodyRows = (): HTMLTableRowElement[] =>
-      Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll('p-table tbody tr')
-      ) as HTMLTableRowElement[];
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('p-table tbody tr')) as HTMLTableRowElement[];
 
     it('should render one row per guideline with all field values populated', () => {
       component.mcgGuidelines = sampleGuidelines;

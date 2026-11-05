@@ -340,6 +340,32 @@ describe('StudyDetailsModalComponent', () => {
       expect(component.validationMessage).toBe('Cannot contain \\');
     });
 
+    // The path-reserved set, restricted on create and edit alongside the Cache characters above.
+    ['/', ':', '*', '?', '<', '>', '|', '"'].forEach((char) => {
+      it(`refuses the path-reserved ${char} and blocks Apply`, () => {
+        component.nameControl.setValue(`ALPHA${char}BETA`);
+        expect(component.invalidCacheCharacters).toBe(char);
+        expect(component.validationMessage).toBe(`Cannot contain ${char}`);
+        expect(component.isSaveDisabled).toBeTrue();
+      });
+    });
+
+    it('does not block typing a path-reserved character — the value is kept, not stripped', () => {
+      component.nameControl.setValue('ALPHA/BETA');
+      expect(component.nameControl.value).toBe('ALPHA/BETA');
+    });
+
+    it('surfaces Cache and path-reserved characters together, in the declared order', () => {
+      component.nameControl.setValue('A|B/C^');
+      expect(component.validationMessage).toBe('Cannot contain ^, /, or |');
+    });
+
+    it('keeps the deactivation marker legal', () => {
+      component.nameControl.setValue('ALPHA STUDY@');
+      expect(component.invalidCacheCharacters).toBe('');
+      expect(component.isSaveDisabled).toBeFalse();
+    });
+
     it('ranks the character message above length and duplicate', () => {
       component.nameControl.setValue('A'.repeat(component.nameMaxLength + 1) + '^');
       component.isDuplicateName = true;

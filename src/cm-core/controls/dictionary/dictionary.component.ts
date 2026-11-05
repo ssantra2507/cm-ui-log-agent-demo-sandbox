@@ -69,6 +69,11 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    * Processing's term grid already has its own "View details" button next to this control, so the
    * popup's duplicate Details action is unwanted there; other callers keep the default). */
   @Input() hideActionsColumn: boolean = false;
+  /** Options for the search popup's "Search By" dropdown. Defaults to ['Code', 'Description'] (the
+   * long-standing behaviour); a caller whose dictionary has no meaningful Code (e.g. the Rules-tab
+   * `Field name` picker over the on-the-fly `FocusDefnConditions` dictionary) passes ['Description'].
+   * Mirrors `cm-dictionarylocal`'s same-named input. */
+  @Input() searchSelectors: string[] = ['Code', 'Description'];
 
   private elementTODisaplay;
   /** autofocus attribute declaration */
@@ -360,10 +365,12 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     }
 
     const CODE_FIRST_INDICES = new Set(['Code', 'CodeName']);
-    // A code-less dictionary (removeCode) offers no "Code" search — the lookup searches by description only.
-    const initialSearchBy =
-      !this.removeCode && CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
-    const searchSelectorsList = this.removeCode ? ['Description'] : ['Code', 'Description'];
+    const searchSelectorsList = this.searchSelectors?.length ? [...this.searchSelectors] : ['Code', 'Description'];
+    let initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
+    // Never preselect a Search By option the dropdown doesn't offer.
+    if (!searchSelectorsList.includes(initialSearchBy)) {
+      initialSearchBy = searchSelectorsList[0];
+    }
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],

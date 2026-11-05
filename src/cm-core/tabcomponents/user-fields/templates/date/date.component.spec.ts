@@ -188,3 +188,113 @@ describe('FormlyDateComponent', () => {
     });
   });
 });
+
+// AB#1737699: the error <span> used to be gated by `!clikedsaveForm && !(model?.deferInitialValidation
+// && formControl.errors?.required)`, which blanket-suppressed every error type once any Save had been
+// attempted (unless deferInitialValidation + required). The fix replaced it with
+// `!formControl.errors?.required && !(clikedsaveForm && validationDisplayStatus$.value)` — only a
+// `required` error defers to Save; format errors (dateSyntax, yearTooHigh, ...) must show immediately,
+// including after a Save attempt. A separate top-level describe is used (not nested above) because
+// that suite's TestBed overrides the template with a stub `<div></div>` — these tests need the real one.
+describe('FormlyDateComponent - error message rendering (real template)', () => {
+  let component: FormlyDateComponent;
+  let fixture: ComponentFixture<FormlyDateComponent>;
+  let mockRulesService: any;
+
+  beforeEach(waitForAsync(() => {
+    mockRulesService = {
+      validationDisplayStatus$: new BehaviorSubject(false),
+      formsaveclickedStatus: new BehaviorSubject(false),
+      mandatoryStatusChange$: new Subject<string>().asObservable(),
+      gridNewRowFields: null,
+      context: {
+        ruleControlFields: new Map(),
+        userFields: new Map(),
+        formRawData: { Rules: [] },
+      },
+    };
+
+    TestBed.configureTestingModule({
+      declarations: [FormlyDateComponent, MockCmDateComponent],
+      imports: [ReactiveFormsModule, FormlyModule.forRoot()],
+      providers: [{ provide: RulesService, useValue: mockRulesService }],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+  }));
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(FormlyDateComponent);
+    component = fixture.componentInstance;
+    component.field = {
+      key: 'testDate',
+      formControl: new FormControl(''),
+      templateOptions: { label: 'Test Date', required: false },
+      data: {
+        fieldID: 'testDate',
+        fieldType: 'DateField',
+        fieldWidth: '150px',
+        promptWidth: 'col-2',
+        field: { Column: 0 },
+        inGrid: false,
+      },
+    } as FormlyFieldConfig;
+    // wire up [formControl] before forcing errors — the directive's initial setUpControl() call
+    // recomputes validity and would otherwise wipe a manually-set error back to null
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    component.ngOnDestroy();
+    fixture.destroy();
+  });
+
+  it('should render a non-required format error (dateSyntax) even after a Save attempt', () => {
+    component.formControl.setErrors({ dateSyntax: true });
+    component.clikedsaveForm = true;
+    mockRulesService.validationDisplayStatus$.next(true);
+    fixture.detectChanges();
+    const span = fixture.nativeElement.querySelector('.text-invalid');
+    expect(span).toBeTruthy();
+  });
+
+  it('should render a non-required format error before any Save attempt', () => {
+    component.formControl.setErrors({ yearTooHigh: true });
+    component.clikedsaveForm = false;
+    fixture.detectChanges();
+    const span = fixture.nativeElement.querySelector('.text-invalid');
+    expect(span).toBeTruthy();
+  });
+
+  it('should NOT render a required error until Save is attempted (still defers to Save)', () => {
+    component.formControl.setErrors({ required: true });
+    component.clikedsaveForm = false;
+    mockRulesService.validationDisplayStatus$.next(false);
+    fixture.detectChanges();
+    const span = fixture.nativeElement.querySelector('.text-invalid');
+    expect(span).toBeFalsy();
+  });
+
+  it('should NOT render a required error even after Save is attempted (required always defers)', () => {
+    component.formControl.setErrors({ required: true });
+    component.clikedsaveForm = true;
+    mockRulesService.validationDisplayStatus$.next(true);
+    fixture.detectChanges();
+    const span = fixture.nativeElement.querySelector('.text-invalid');
+    expect(span).toBeFalsy();
+  });
+
+  it('should not render the error span when the control is valid', () => {
+    component.formControl.setErrors(null);
+    fixture.detectChanges();
+    const span = fixture.nativeElement.querySelector('.text-invalid');
+    expect(span).toBeFalsy();
+  });
+
+  it('should not render the standalone error span when the field is inGrid (grid owns its own footer message)', () => {
+    (component.field as any).data.inGrid = true;
+    component.formControl.setErrors({ dateSyntax: true });
+    fixture.detectChanges();
+    const span = fixture.nativeElement.querySelector('.text-invalid');
+    expect(span).toBeFalsy();
+  });
+});

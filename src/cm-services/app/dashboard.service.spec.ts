@@ -12,7 +12,9 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 describe('DashboardService', () => {
   let service: DashboardService;
 
-  const mockAuthenticationService = {};
+  const mockAuthenticationService = {
+    logoutEvent: new Subject<void>(),
+  };
 
   const mockOpenItemsService = {
     setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
@@ -44,6 +46,8 @@ describe('DashboardService', () => {
   const mockActivatedRoute = {};
 
   beforeEach(() => {
+    // Fresh subject per test so logout emissions don't reach service instances from previous tests
+    mockAuthenticationService.logoutEvent = new Subject<void>();
     TestBed.configureTestingModule({
       providers: [
         DashboardService,
@@ -431,6 +435,19 @@ describe('DashboardService', () => {
   });
 
   describe('setDashboardData', () => {
+    it('should clear stale userDashboards when API returns no dashboards for user', () => {
+      service.userDashboards = [{ ID: 1, Name: 'Previous user dashboard' }];
+      service.userDashboardList = [{ key: 1, text: 'Previous user dashboard' }];
+      mockApiDashboardService.dashboardlistGet.and.returnValue(of(null));
+      mockApiDashboardService.dashboardsGet.and.returnValue(of([]));
+
+      service.setDashboardData();
+
+      expect(service.userDashboards).toEqual([]);
+      expect(service.userDashboardList).toEqual([]);
+      expect(service.isLoaded).toBeTrue();
+    });
+
     it('should filter dashboards with widgets and set userDashboards', () => {
       const dashboards: Dashboard[] = [
         { ID: 1, Name: 'Dash1', Widgets: [{ ID: 'w1', type: 'ind', x: 0, y: 0, rows: 1, cols: 1 }] },
@@ -1072,6 +1089,34 @@ describe('DashboardService', () => {
         done();
       });
       service.selectedDashboardChanged.emit(dashboard);
+    });
+  });
+
+  describe('resetDashboardState (on logout)', () => {
+    it('should clear previous user dashboard state when logoutEvent emits', () => {
+      service.isLoaded = true;
+      service.isReadOnly = false;
+      service.isDashboardDirty = true;
+      service.selectedDashboardOID = 7;
+      service.selectedDashboard = { ID: 7, Name: 'Dash' };
+      service.userDashboards = [{ ID: 7, Name: 'Dash' }];
+      service.userDashboardList = [{ key: 7, text: 'Dash' }];
+      service.dashboards = [{ ID: 7, Name: 'Dash' }];
+      service.dashboardList = [{ key: 7, text: 'Dash' }];
+      service.totalDashboards = 1;
+
+      mockAuthenticationService.logoutEvent.next();
+
+      expect(service.isLoaded).toBeFalse();
+      expect(service.isReadOnly).toBeTrue();
+      expect(service.isDashboardDirty).toBeFalse();
+      expect(service.selectedDashboardOID).toBe(0);
+      expect(service.selectedDashboard).toEqual({});
+      expect(service.userDashboards).toEqual([]);
+      expect(service.userDashboardList).toEqual([]);
+      expect(service.dashboards).toEqual([]);
+      expect(service.dashboardList).toEqual([]);
+      expect(service.totalDashboards).toBe(0);
     });
   });
 });

@@ -29,6 +29,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
+  EXPORT_BLOCKED_NAME_CHARACTERS,
   FOCUS_IMPORT_CODE,
   FocusStudyDefinitionListComponent,
   FocusStudyDefnListEntity,
@@ -786,6 +787,27 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(toggle.disabled(activeRow())).toBe(false);
     });
 
+    // AB#1793203: Duplicate carries the same `SystemFocus` data rule as Deactivate.
+    it('disables Duplicate for a system focus, which is a data rule not a permission', () => {
+      init();
+      const duplicate = component.rowMenu().find((i) => i.id === 'duplicate');
+      expect(duplicate.disabled(activeRow({ SystemFocus: true }))).toBe(true);
+      expect(duplicate.disabled(activeRow())).toBe(false);
+    });
+
+    it('still shows Duplicate on a system focus row for a user with FD (disabled, not hidden)', () => {
+      init();
+      const duplicate = component.rowMenu().find((i) => i.id === 'duplicate');
+      expect(duplicate.hidden(activeRow({ SystemFocus: true }))).toBe(false);
+    });
+
+    it('treats a row with no SystemFocus flag as duplicable', () => {
+      init();
+      const duplicate = component.rowMenu().find((i) => i.id === 'duplicate');
+      expect(duplicate.disabled(activeRow({ SystemFocus: undefined }))).toBe(false);
+      expect(duplicate.disabled(undefined)).toBe(false);
+    });
+
     it('labels the toggle from the active flag, not from the displayed status', () => {
       init();
       const toggle = component.rowMenu().find((i) => i.id === 'toggle-active');
@@ -1048,6 +1070,20 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(Object.keys(initial)).not.toContain('hasComputedOrElapsedFields');
     });
 
+    // AB#1793203: `onRowMenuSelect` does not re-check `disabled`, so `duplicate()` guards on its own.
+    it('opens no modal and requests nothing for a system focus', () => {
+      openDuplicate(activeRow({ SystemFocus: true }));
+      expect(shownModals.length).toBe(0);
+      expect(focusService.userFormDefnCopy).not.toHaveBeenCalled();
+      expect(focusService.setUserFormDefinition).not.toHaveBeenCalled();
+    });
+
+    it('still opens the modal for a non-system focus', () => {
+      openDuplicate(activeRow({ SystemFocus: false }));
+      expect(shownModals.length).toBe(1);
+      expect(shownModals[0].component).toBe(DuplicateFocusStudyModalComponent);
+    });
+
     it('is in Focus mode for the FD listing', () => {
       openDuplicate();
       const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
@@ -1281,6 +1317,64 @@ describe('FocusStudyDefinitionListComponent', () => {
       const exportItem = component.rowMenu().find((i) => i.id === 'export');
       expect(exportItem.icon).toBe('si-export');
       expect(exportItem.icon).not.toBe('si-download');
+    });
+
+    /**
+     * Names created today cannot carry these (`noInvalidFormNameCharacters`), but names stored before
+     * that rule can, and they would download as an illegal file name.
+     */
+    describe('a name with path-reserved characters', () => {
+      const expectRefusalToast = (): void =>
+        expect(toastService.genericToast).toHaveBeenCalledWith(
+          'Cannot export focus because the focus name contains unsupported characters: \\ / : * ? < > | ".',
+          'Rename the focus and try again.',
+          'error'
+        );
+
+      EXPORT_BLOCKED_NAME_CHARACTERS.forEach((char) => {
+        it(`spends no request and toasts for \`${char}\``, () => {
+          const saveAsSpy = spyOn(fileSaver, 'saveAs');
+          component.onRowMenu({ id: 'export', row: activeRow({ Name: `ALPHA${char}BETA` }) });
+
+          expect(focusService.focusExport).not.toHaveBeenCalled();
+          expect(saveAsSpy).not.toHaveBeenCalled();
+          expectRefusalToast();
+        });
+      });
+
+      it('names every blocked character, not just the one found', () => {
+        component.onRowMenu({ id: 'export', row: activeRow({ Name: 'ALPHA/BETA' }) });
+        // The message is a fixed sentence listing the whole rule, so it reads the same whichever
+        // character tripped it — the user renames once rather than one character per attempt.
+        const [header] = toastService.genericToast.calls.mostRecent().args;
+        EXPORT_BLOCKED_NAME_CHARACTERS.forEach((char) => expect(header).toContain(char));
+      });
+
+      it('leaves the Export menu item enabled so the click can be answered', () => {
+        // Deliberately not folded into `isExportable`: a greyed-out item gives no reason, and unlike
+        // Draft/Deactivated this one is the user's to fix.
+        const exportItem = component.rowMenu().find((i) => i.id === 'export');
+        expect(exportItem.disabled(activeRow({ Name: 'ALPHA/BETA' }))).toBe(false);
+      });
+
+      it('still exports a name holding only legal characters', () => {
+        const saveAsSpy = spyOn(fileSaver, 'saveAs');
+        component.onRowMenu({ id: 'export', row: activeRow({ Name: 'ALPHA (2026) #1 - 50%' }) });
+
+        expect(focusService.focusExport).toHaveBeenCalledWith('ALPHA (2026) #1 - 50%');
+        expect(saveAsSpy).toHaveBeenCalled();
+      });
+
+      it('does not block on the characters its message never names', () => {
+        // `^ ~` are refused on entry but are legal in a file name, so export has no reason to stop
+        // on them — and the toast does not list them. `"` is not in that group: it is path-reserved,
+        // so it is blocked and named like the rest.
+        const saveAsSpy = spyOn(fileSaver, 'saveAs');
+        component.onRowMenu({ id: 'export', row: activeRow({ Name: 'ALPHA^BETA~GAMMA' }) });
+
+        expect(focusService.focusExport).toHaveBeenCalledWith('ALPHA^BETA~GAMMA');
+        expect(saveAsSpy).toHaveBeenCalled();
+      });
     });
   });
 
