@@ -2012,7 +2012,7 @@ describe('ProfileDetailsComponent', () => {
       expect(data[7]).toEqual({ Indicator: 'Confidentiality Entered' });
     });
 
-    it('prefixes a crosstab child row\'s Indicator with a tab character, matching the on-screen indent (AB#1795143 follow-up)', () => {
+    it('prefixes a crosstab child row\'s Indicator with 4 spaces, matching the on-screen indent (AB#1795143 follow-up — a literal tab character rendered inconsistently across viewers, so 4 spaces replaced it)', () => {
       component.profileTitle.set('Title');
       component.columns.set([{ Label: 'Jan' }] as any[]);
       component.rows.set([
@@ -2024,7 +2024,20 @@ describe('ProfileDetailsComponent', () => {
       const data = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[0];
       // preRows (Title + "Facility: All Facilities" + blank) = 3, header = 1 → parent row at 4, child row at 5
       expect(data[4].Indicator).toBe('Test Count DIV');
-      expect(data[5].Indicator).toBe('\tCORRECT ENC STATUS');
+      expect(data[5].Indicator).toBe('    CORRECT ENC STATUS');
+      expect(data[5].Indicator.length).toBe('CORRECT ENC STATUS'.length + 4);
+    });
+
+    it('does not indent a non-crosstab-child row even when its Indicator text happens to start with spaces', () => {
+      component.profileTitle.set('Title');
+      component.columns.set([{ Label: 'Jan' }] as any[]);
+      component.rows.set([
+        { indicator: 'Parent', isSubHeading: false, isSpacer: false, isLabelTextRow: false, isCrossTabChild: false, values: { Jan: '1' } } as any,
+      ]);
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.exportToExcel();
+      const data = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[0];
+      expect(data[4].Indicator).toBe('Parent');
     });
 
     it('should not export when no rows', () => {
