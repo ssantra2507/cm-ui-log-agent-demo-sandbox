@@ -35,6 +35,14 @@ import { FormlyBaseComponent } from '../formly-base.component';
             "
           >
           </cm-date>
+          <!-- AB#1737699: no save-click gate here — clikedsaveForm and validationDisplayStatus$.value are
+               set true together by every Save handler, so gating on both suppressed every error type
+               (not just required) right after Save, the exact bug this exclusion was meant to fix. -->
+          @if (dateFC.status === 'INVALID' && !fieldData.inGrid && !dateFC.errors?.required) {
+          <span class="text-invalid">
+            {{ validationError(dateFC, '', false) }}
+          </span>
+          }
         </div>
         <div
           class="col-3 form-icon-wrapper pe-0 cmtimestyles"
@@ -59,7 +67,12 @@ import { FormlyBaseComponent } from '../formly-base.component';
             "
           >
           </cm-time>
-          @if (!fieldData.inGrid) {
+          <!-- AB#1737699: no save-click gate here — see the matching comment on the date span above. -->
+          @if (timeFC.status === 'INVALID' && !fieldData.inGrid && !timeFC.errors?.required) {
+          <span class="text-invalid">
+            {{ validationError(timeFC, '', false) }}
+          </span>
+          } @if (!fieldData.inGrid) {
           <div class="field-icons-overlay ps-3">
             <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
           </div>
@@ -98,6 +111,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Export Class FormlyDateTimeComponent */
 export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnInit, DoCheck, AfterViewInit {
+  /** validation error */
+  public validationError = Utilities.validationError;
+  clikedsaveForm: boolean = false;
   gridName: string = '';
   /** Time formcontrol of formly date time component */
   private timeFC: UntypedFormControl;
@@ -177,6 +193,14 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
           Utilities.markRequired(this.timeFC, this.model, this.fieldID);
         }
       });
+
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
+      this.clikedsaveForm = data;
+      if (!this.fieldData?.inGrid) {
+        Utilities.markRequired(this.dateFC, this.model, this.fieldID);
+        Utilities.markRequired(this.timeFC, this.model, this.fieldID);
+      }
+    });
   }
 
   ngAfterViewInit() {

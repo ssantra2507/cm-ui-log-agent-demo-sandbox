@@ -583,8 +583,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     // is Not applicable. So "Code" column should not be displayed in the Dictionary results. Passing this additional parameter
     // DisplayFields as "Name"(instead of DefaultValue) to the DictLookupExecute will return only "Description" Column
     // Refer to the Bug 368865: UI / UX Angular: In Focus Entry and Inquiry Search by Code Option does not work
+    // `TypeName` is only the default: a caller that passes its own `DisplayFields` in `addlParams` keeps it
+    // (the Fields tab's "Copy fields from" asks for `Name`, as legacy's `dicCopyFrom` does).
     if (this.dictionary === DictionaryEnum.FocusCriteriaDefn) {
-      additionalParameters.DisplayFields = DictDisplayFields.TypeName;
+      additionalParameters.DisplayFields ??= DictDisplayFields.TypeName;
     }
     const searchQuery = this.buildSearchQuery(additionalParameters);
     if (searchQuery) {

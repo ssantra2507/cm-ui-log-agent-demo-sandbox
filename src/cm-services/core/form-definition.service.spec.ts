@@ -6,6 +6,7 @@ import {
   RDEService,
   MidasFunctions,
   DictLookupParameters,
+  FocusDefnCriteriaOrigin,
 } from 'projects/cm-midas-api';
 import { SelectItem } from 'primeng/api';
 import {
@@ -120,6 +121,73 @@ describe('FormDefinitionService', () => {
       const obs = of({ IsDuplicate: 1 }) as any;
       rdeServiceSpy.userFormDefnCheckName.and.returnValue(obs);
       expect(service.isRdeFormExist('X')).toBe(obs);
+    });
+  });
+
+  // ─── duplicateNameMessage (AB#1794480) ─────────────────────────────────────
+  // The noun names the definition that already owns the name (`FocusOrigin`), as legacy
+  // `UserFormDefinition.vb:8105-8121` does — never the screen the user is on.
+
+  describe('duplicateNameMessage (AB#1794480)', () => {
+    const message = (FocusOrigin?: FocusDefnCriteriaOrigin, IsSystem = false): string =>
+      FormDefinitionService.duplicateNameMessage('ALPHA', { IsDuplicate: true, FocusOrigin, IsSystem });
+
+    it('names a Focus owner "Focus"', () => {
+      expect(message(FocusDefnCriteriaOrigin.Focus)).toBe('ALPHA is an existing Focus name. Use another name.');
+    });
+
+    it('names every RDE origin "Remote Data Entry"', () => {
+      const expected = 'ALPHA is an existing Remote Data Entry name. Use another name.';
+      expect(message(FocusDefnCriteriaOrigin.RiskManagement)).toBe(expected);
+      expect(message(FocusDefnCriteriaOrigin.PatientRelations)).toBe(expected);
+      expect(message(FocusDefnCriteriaOrigin.RiskRdeEmphealth)).toBe(expected);
+      expect(message(FocusDefnCriteriaOrigin.RemoteDataEntry)).toBe(expected);
+    });
+
+    it('names a User Fields screen "User Fields"', () => {
+      expect(message(FocusDefnCriteriaOrigin.ExtendedScreen)).toBe(
+        'ALPHA is an existing User Fields name. Use another name.'
+      );
+    });
+
+    it('names a Medical Records owner "Medical Records QM", as legacy does', () => {
+      expect(message(FocusDefnCriteriaOrigin.MedicalRecordsQM)).toBe(
+        'ALPHA is an existing Medical Records QM name. Use another name.'
+      );
+    });
+
+    // CCM is out of migration scope, so its legacy "CCM Assessment" case was deliberately dropped.
+    it('falls back to "Focus" for a CCM Assessment owner', () => {
+      expect(message(FocusDefnCriteriaOrigin.CCMAssessment)).toBe('ALPHA is an existing Focus name. Use another name.');
+    });
+
+    it('falls back to "Focus" for an Online Application owner, as legacy does', () => {
+      expect(message(FocusDefnCriteriaOrigin.OnlineApplication)).toBe(
+        'ALPHA is an existing Focus name. Use another name.'
+      );
+    });
+
+    it('falls back to "Focus" when the response carries no origin', () => {
+      expect(message(undefined)).toBe('ALPHA is an existing Focus name. Use another name.');
+      expect(FormDefinitionService.duplicateNameMessage('ALPHA', undefined)).toBe(
+        'ALPHA is an existing Focus name. Use another name.'
+      );
+    });
+
+    it('adds "system " for a system definition', () => {
+      expect(message(FocusDefnCriteriaOrigin.Focus, true)).toBe(
+        'ALPHA is an existing system Focus name. Use another name.'
+      );
+      expect(message(FocusDefnCriteriaOrigin.RiskManagement, true)).toBe(
+        'ALPHA is an existing system Remote Data Entry name. Use another name.'
+      );
+    });
+
+    it('uses the name exactly as given', () => {
+      expect(FormDefinitionService.duplicateNameMessage('AMOGHA_FQA_TESTING', {
+        IsDuplicate: true,
+        FocusOrigin: FocusDefnCriteriaOrigin.RiskManagement,
+      })).toBe('AMOGHA_FQA_TESTING is an existing Remote Data Entry name. Use another name.');
     });
   });
 

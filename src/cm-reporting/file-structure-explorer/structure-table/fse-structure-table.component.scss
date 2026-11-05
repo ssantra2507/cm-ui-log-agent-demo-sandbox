@@ -26,6 +26,12 @@
      just scrolled past showing above the sticky header, between it and the title. `collapse` closes
      that gap so the header's opaque background fully occludes what is behind it. */
   border-collapse: collapse;
+
+  /* The listing is boxed on all four sides (Figma 436:5090) — this was missing entirely (only the
+     per-row dividers existed), not just the doubled/then-vanished row-border regression. `<table>`
+     is a table-model element, so this paints reliably at every zoom level (see the row-divider fix
+     above for why that distinction matters here). */
+  border: 1px solid var(--alloy-comp-color-table-border-default);
 }
 
 /* PrimeNG's `.p-datatable-wrapper` sets its OWN `overflow: auto` unconditionally
@@ -74,8 +80,13 @@
   td.fse-cell {
     padding: 0;
     vertical-align: middle;
-    /* No border here — the separator belongs to .fse-cell-inner so it starts at the indent. */
+    /* The separator lives on the `td` itself, not a nested div: `border-collapse: collapse`
+       on the ancestor table (line 28) only reliably paints borders on table-model elements
+       (table/tr/td) at every zoom level — a plain div's own border inside a collapsed-border
+       table silently fails to paint at 100% zoom (confirmed live; reappears when zoomed in),
+       while the header's `<th>` border-bottom, a table-model element, never had this problem. */
     border: none;
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
   }
 }
 
@@ -98,7 +109,6 @@
   align-items: center;
   min-height: 2rem;
   padding: 0.25rem 0.75rem;
-  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
 }
 
 /* Carries the indent instead of .fse-cell-inner, so the separator above always starts at the

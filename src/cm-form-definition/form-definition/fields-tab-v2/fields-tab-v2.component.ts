@@ -24,7 +24,13 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/mod
 import { DxDataGridComponent } from 'devextreme-angular';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { DictFilter, FocusCriteriaDefnCriteria, MidasFunctions, UserFormDefnGrid } from 'projects/cm-midas-api';
+import {
+  DictDisplayFields,
+  DictFilter,
+  FocusCriteriaDefnCriteria,
+  MidasFunctions,
+  UserFormDefnGrid,
+} from 'projects/cm-midas-api';
 import { Observable, Subscription, catchError, forkJoin, map, of, skip, take } from 'rxjs';
 
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
@@ -2678,8 +2684,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.suppressRowEvents--;
     }
     this.invalidateMemberOfOptions();
-    // Still scored: the " Copy" name is unique in the ordinary case, but duplicating the same row twice —
-    // or duplicating a row whose "… Copy" already exists — clashes, and both sides need flagging.
+    // Still scored: the " - Copy" name is unique in the ordinary case, but duplicating the same row twice —
+    // or duplicating a row whose "… - Copy" already exists — clashes, and both sides need flagging.
     this.refreshDuplicateNames();
     this.publishTabValidity();
     this.markRowsChanged();
@@ -2705,9 +2711,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         searchSelectors: ['Code', 'Description'],
         functionCode: this.functionCode,
         showDeactivate: false,
-        // MRS (D-16, R5): only Medical Records definitions — legacy's `Copy From` filter (`FocusDefinition.vb:3091`).
+        // Legacy's `dicCopyFrom` lists Focus definitions only (`FocusDefnFocus`, `FocusDefinition.vb:389`); MRS
+        // (D-16, R5) narrows that to Medical Records definitions (`FocusDefinition.vb:3091`). Without a filter
+        // every definition type in `^MIDPFC` (RDE, Assessment, …) is offered.
         // `DictLookupComponent.filter` is what reaches the lookup as `Filter` (`dictlookup.component.ts:524`).
-        ...(this.isMrsForm ? { filter: DictFilter.FocusDefnMedRecQA } : {}),
+        filter: this.isMrsForm ? DictFilter.FocusDefnMedRecQA : DictFilter.FocusDefnFocus,
+        // Legacy shows the definition's name alone (`DictDisplayFields.Name`, `FocusDefinition.vb:387`), not the
+        // `TypeName` pair the lookup otherwise defaults this dictionary to.
+        addlParams: { DisplayFields: DictDisplayFields.Name },
       },
       'dictionary-lookup-modal',
       false
@@ -2974,7 +2985,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /**
    * The rows that name `row` as their container. Membership is by name (`MemberOf.Name`), but while a
-   * copy shares its source's name (the user removed the " Copy" suffix) the name no longer says which
+   * copy shares its source's name (the user removed the " - Copy" suffix) the name no longer says which
    * of the two is the container, so fall back to `MemberOf.OID` against the row's own `FieldID`.
    * Otherwise deleting the duplicate would also delete — and first confirm deleting — the original's members.
    */
@@ -3552,8 +3563,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
-  /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
-  private static readonly copySuffix = ' Copy';
+  /** " - Copy" (the Rules tab's format, so a duplicate reads the same on every tab), and the 80 characters
+   * `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
+  private static readonly copySuffix = ' - Copy';
   private static readonly nameMaxLength = 80;
 
   private copyNameFor(value: unknown): string {

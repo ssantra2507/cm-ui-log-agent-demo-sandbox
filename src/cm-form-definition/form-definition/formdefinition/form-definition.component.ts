@@ -1242,6 +1242,8 @@ export class FormDefinitionComponent
    * the `@ViewChild` is still undefined at the moment the stored data lands.
    */
   private restoreRulesFromStorage(storedData): void {
+    // Every restore path skips `loadData`, the only place `systemFocus` is read from the server (AB#1793203).
+    this.systemFocus = !!storedData?.systemFocus;
     // RDE (S3 / L-F13): every restore path passes through here, so the RDE pill state is re-seated too.
     this.rdeRequiredPreloaded = !!storedData?.rdeRequiredPreloaded;
     this.rdeFieldIdByLfn = storedData?.rdeFieldIdByLfn ?? {};
@@ -1717,14 +1719,11 @@ export class FormDefinitionComponent
             this.enableEditBInfo();
             const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
             if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
-            this.DuplicateErrorMessage =
-              this.functionCode === MidasFunctions.FD
-                ? this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
-                : this.isMrs
-                ? this.theForm?.value?.name + ' ' + constantMedicalRecordsDefinition.duplicateEntryMsg
-                : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
+            this.DuplicateErrorMessage = FormDefinitionService.duplicateNameMessage(this.theForm?.value?.name, response);
           } else {
             this.isDuplicateName = false;
+            // The message is per-response (owner origin, system flag), so a stale one must not outlive its verdict.
+            this.DuplicateErrorMessage = '';
             if (event?.relatedTarget?.innerText) this.updateParentEvent(event?.relatedTarget?.innerText);
           }
         });
@@ -2007,12 +2006,11 @@ export class FormDefinitionComponent
             : ((this.fdList ?? []) as unknown as Array<{ type: string }>),
         nameMaxLength: this.isEsd ? 41 : 35,
         // Medical Records Definition (D-14): name only — every MRS definition is Encounter — with its own
-        // duplicate-name wording (D-17) and title (AB#1788195). Absent for every other code, which keeps the
-        // modal as before.
+        // title (AB#1788195). The duplicate-name wording follows the existing definition's origin like every
+        // other code (AB#1794480). Absent for every other code, which keeps the modal as before.
         ...(this.isMrs
           ? {
               showType: false,
-              duplicateNameMessage: constantMedicalRecordsDefinition.duplicateEntryMsg,
               headerTitle: 'Medical Record Definition details',
             }
           : {}),
@@ -2604,7 +2602,8 @@ export class FormDefinitionComponent
    * server call and no toast here (the listing's row action is the immediate-write path).
    */
   public toggleActivation(): void {
-    if (this.isInquiryMode || !this.canToggleActivation) {
+    // AB#1793203: a system focus cannot be deactivated (legacy `UserFormDefinition.vb:8237-8240`).
+    if (this.isInquiryMode || !this.canToggleActivation || this.systemFocus) {
       return;
     }
     this.nameFieldValue(this.isDeactivated ? 'Activate form' : 'Deactivate form');
@@ -3479,6 +3478,7 @@ export class FormDefinitionComponent
       newFormStatus:
         this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
       readOnly: this.isInquiryMode,
+      systemFocus: this.systemFocus,
       rdeRequiredPreloaded: this.rdeRequiredPreloaded,
       rdeFieldIdByLfn: this.rdeFieldIdByLfn,
       showInactiveItems: this.showInactiveItems,
@@ -3726,6 +3726,10 @@ export class FormDefinitionComponent
   }
 
   public deleteForm(): void {
+    // AB#1793203: a system focus cannot be deleted (legacy `UserFormDefinition.vb:8237-8240`).
+    if (this.systemFocus) {
+      return;
+    }
     if (
       this.theData?.StandardFileNumber === '' ||
       this.theData?.StandardFileNumber === null ||
@@ -4069,6 +4073,7 @@ export class FormDefinitionComponent
       enableEditInfo: this.formDefinitionService?.enableEditInfo,
       screenMode: this.screenMode,
       readOnly: this.isInquiryMode,
+      systemFocus: this.systemFocus,
       rdeRequiredPreloaded: this.rdeRequiredPreloaded,
       rdeFieldIdByLfn: this.rdeFieldIdByLfn,
       showInactiveItems: this.showInactiveItems,

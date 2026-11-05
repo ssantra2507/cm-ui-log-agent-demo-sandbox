@@ -63,8 +63,6 @@ export interface DefinitionDuplicateConfig {
   showType: boolean;
   /** Show the Authentication / Display deactivated items / Disable rules in preview checkboxes. */
   showOptions: boolean;
-  /** The duplicate-name suffix after `<NAME> `. */
-  duplicateNameMessage: string;
   /** The `newFocusType` passed to `UserFormDefnCopy`. Absent: the source row's own `Type`. */
   newFocusType?: string;
   /**
@@ -125,7 +123,6 @@ export const MRS_LIST_CONFIG_BASE: DefinitionListConfig = {
     title: 'Duplicate Medical Records Definition',
     showType: false,
     showOptions: false,
-    duplicateNameMessage: constantMedicalRecordsDefinition.duplicateEntryMsg,
     // Legacy forces the type to Encounter on every save (`FocusDefinition.vb:2390-2391`).
     newFocusType: 'Encounter',
     savedFlags: { draft: false, authentication: false, preview: false },
