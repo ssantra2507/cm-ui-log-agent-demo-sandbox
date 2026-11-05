@@ -32,10 +32,9 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge.service';
-import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 
 import { PdmRecordCardComponent } from '../../components/pdm-record-card.component';
-import { MergeEncounterState } from '../../models/patient-data-management-tab';
+import { MergeEncounterState, resolveMrnIdDisplay } from '../../models/patient-data-management-tab';
 import { findOpenPatientExplorerPill, findOtherOpenPillForPatient } from './explorer-open-gate';
 import {
   CLEAR_CONFIRM_MESSAGE,
@@ -77,6 +76,7 @@ export const emptyMergeEncounterState = (): MergeEncounterState => {
     mergeLockHeld: false,
     pickedPatientDOB: '',
     pickedPatientMRN: '',
+    pickedPatientMrnLabel: 'MRN / ID',
     selectedDuplicateLookup: null,
     selectedKeeperLookup: null,
   };
@@ -191,7 +191,6 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
 
   private readonly router = inject(Router);
   private readonly encMerge = inject(EncMergeDataService);
-  private readonly encMove = inject(EncMoveDataService);
   private readonly patientService = inject(PatientService);
   private readonly openItemsService = inject(OpenitemsService);
   private readonly accessLogService = inject(AccessLogService);
@@ -211,9 +210,9 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   private lookupResultSubscription?: Subscription;
 
   /**
-   * The one live real-MRN fetch, if any (AB#1763182 reopened). Dropped before arming a new one so a
-   * previously-picked patient's late-arriving response can never overwrite a later pick's MRN — the
-   * same reasoning {@link lookupResultSubscription} documents, applied to `getDestinationPatient`.
+   * The one live MRN/ID demographics fetch, if any. Dropped before arming a new one so a
+   * previously-picked patient's late-arriving response can never overwrite a later pick's MRN/ID — the
+   * same reasoning {@link lookupResultSubscription} documents, applied to `getPatDemo`.
    */
   private mrnSubscription?: Subscription;
 
@@ -243,8 +242,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   readonly pickedPatientName = signal('');
   /** DOB from the patient lookup payload — shown in the chip. Not persisted (PHI). */
   readonly pickedPatientDOB = signal('');
-  /** MRN / ID from the patient lookup payload — shown in the chip. Not persisted (PHI). */
+  /** MRN / ID value for the patient chip, from `patientdemographics`. */
   readonly pickedPatientMRN = signal('');
+  /** The patient chip's MRN/ID field *label*, paired with {@link pickedPatientMRN}. */
+  readonly pickedPatientMrnLabel = signal('MRN / ID');
 
   /** `PatMergeEncInfoGet(duplicate)` — the duplicate card's body. Re-fetched on restore, never persisted. */
   readonly duplicateEncounter = signal<PatMergeInfo | null>(null);
@@ -443,9 +444,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.patientOID.set(patientOID);
     this.pickedPatientName.set(details?.Name ?? '');
     this.pickedPatientDOB.set(details?.BirthDate ?? '');
-    // AB#1763182: IDNumber1 is whatever the site configured as its first ID slot (could be SSN).
-    // Blank it here — the real MRN arrives from EncMoveGetPatData via loadMrn().
+    // Label and value both come from `patientdemographics`' `Info`, fetched below — left blank until
+    // that resolves.
     this.pickedPatientMRN.set('');
+    this.pickedPatientMrnLabel.set('MRN / ID');
     this.encounterPatient.set(null);
     this.duplicateEncounterOID.set(0);
     this.duplicateEncounter.set(null);
@@ -460,58 +462,47 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.emitState();
     this.cd?.detectChanges();
 
-    this.refreshPickedPatientMRN(patientOID);
     // AB#1764032: the modal already resolves `SelectedEncounter` whenever the picked row (a Recent
     // entry or a search result) carried a specific encounter — read it here rather than hardcoding 0,
     // so re-picking an already-combo'd Recent entry re-affirms its own patient+encounter recency
     // instead of flattening it back to patient-only. See `move-encounter-tab.component.ts`'s identical
     // fix.
-    this.registerRecentPatientAccess(patientOID, details?.SelectedEncounter?.OID ?? 0);
+    this.refreshPickedPatientMRN(patientOID, details?.SelectedEncounter?.OID ?? 0);
   }
 
   /**
-   * Fetches the patient's real MRN — `EncMoveController.GetDestinationPatient` (`GET
-   * /api/EncMove/patient/{patientOID}`, legacy `EncMoveGetPatData`), the same call `move-encounter-tab`,
-   * `record-delete-tab` and `merge-patient-tab` all use for the identical AB#1763182 fix. `PatMergePatInfoGet`
-   * (`encounterPatient`'s payload) carries no MRN field, so this tab needs the same cross-domain call —
-   * it takes no lock, so browsing here has no side effect on the shared merge lock.
+   * Fetches the patient chip's MRN/ID label + value from `patientdemographics`' `Info` — always the
+   * whole-patient `PatientID1Label`/`PatientID1` pair (see `resolveMrnIdDisplay`): the chip is never
+   * shown for a specific encounter, only for the picked patient, so there is no Encounter-level pair to
+   * switch to here (unlike the encounter-oriented sibling tabs). `PatMergePatInfoGet`
+   * (`encounterPatient`'s payload) carries no MRN/ID field, so this tab needs this separate call.
    *
-   * Re-emits state once the response lands: `applyPatientPick` above already emitted with a blank MRN
-   * before this async call resolves, so a pill saved in that window would otherwise persist the
+   * The same call also doubles as AB#1763182 (reopened)'s "recent patients" cache registration — a
+   * patient picked here never showed up in the patient-lookup modal's own "Recent Patients" list on a
+   * later open, since this shell is `FeatureLevel.System` and deliberately skips
+   * `ModuleComponent.beforeOnInit()`'s own `getPatDemo` call entirely. `encounterOID` is passed through
+   * only so the *registration* reflects whatever encounter the pick actually carried — the display pair
+   * itself still always reads `PatientID1`, regardless.
+   *
+   * Re-emits state once the response lands: `applyPatientPick` above already emitted with a blank
+   * MRN/ID before this async call resolved, so a pill saved in that window would otherwise persist the
    * pre-fetch blank instead of the real value.
    *
    * Any still-armed subscription from a previous pick is dropped first — see {@link mrnSubscription}.
    */
-  private refreshPickedPatientMRN(patientOID: number): void {
+  private refreshPickedPatientMRN(patientOID: number, encounterOID: number = 0): void {
     this.mrnSubscription?.unsubscribe();
-    this.mrnSubscription = this.encMove.getDestinationPatient(patientOID).subscribe({
+    this.mrnSubscription = this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
       next: (payload) => {
-        this.pickedPatientMRN.set(payload?.MRNTo ?? '');
+        const { label, value } = resolveMrnIdDisplay(payload?.Info, false);
+        this.pickedPatientMrnLabel.set(label);
+        this.pickedPatientMRN.set(value);
         this.emitState();
         this.cd?.detectChanges();
       },
       // No `err` in the log: the error body/URL can carry PHI (patient name, MRN, OID). This is a
-      // display-only fetch failure, not a merge failure, so leaving the MRN blank is a safe outcome.
-      error: () => console.error('Unable to load the real MRN for the picked patient'),
-    });
-  }
-
-  /**
-   * AB#1763182 (reopened): a patient picked here never showed up in the patient-lookup modal's own
-   * "Recent Patients" list on a later open — while picks made from patient-context modules did.
-   * `ModuleComponent.beforeOnInit()` calls `patientService.getPatDemo(patientOID, encounterOID)`
-   * (`GET /api/Patient/patientdemographics/{oid}/{oid}`) for every navigating module — this shell is
-   * `FeatureLevel.System` and deliberately skips `beforeOnInit()` entirely (no patient context of its
-   * own), so that call, which the server-side "recent" cache is keyed off, never fires for a patient
-   * picked here. Fired as a side effect only, mirroring `move-encounter-tab.component.ts`'s identical
-   * fix — the response is not needed and a failure must not block the pick itself.
-   */
-  private registerRecentPatientAccess(patientOID: number, encounterOID: number = 0): void {
-    if (!(patientOID > 0)) {
-      return;
-    }
-    this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
-      error: (err) => console.error('Unable to register recent patient access', err),
+      // display-only fetch failure, not a merge failure, so leaving the MRN/ID blank is a safe outcome.
+      error: () => console.error('Unable to load the real MRN/ID for the picked patient'),
     });
   }
 
@@ -758,13 +749,9 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.subSink.sink = this.encMerge.getEncounterPatientInfo(patientOID).subscribe({
       next: (info) => {
         this.encounterPatient.set(info ?? null);
-        // AB#1763182: IDNumber1 from the lookup payload can be SSN on some sites. Extract the
-        // real MRN from PatMergePatInfoGet.Items — the server composes this list and includes
-        // the patient's MRN/ID as one of the displayed rows.
-        const mrnItem = (info?.Items ?? []).find((item) => /mrn|medical.?record/i.test(item?.Prompt ?? ''));
-        if (mrnItem?.Value && mrnItem.Value !== '<Blocked>') {
-          this.pickedPatientMRN.set(mrnItem.Value);
-        }
+        // The chip's MRN/ID (label + value) comes from `patientdemographics` via
+        // `refreshPickedPatientMRN`, not from `PatMergePatInfoGet.Items` — no heuristic `Prompt`
+        // text-match needed.
         this.cd?.detectChanges();
       },
       error: (err) => {
@@ -1206,6 +1193,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.pickedPatientName.set('');
     this.pickedPatientDOB.set('');
     this.pickedPatientMRN.set('');
+    this.pickedPatientMrnLabel.set('MRN / ID');
     this.selectedDuplicateLookup.set(null);
     this.selectedKeeperLookup.set(null);
     this.keeperPickAllowed.set(false);
@@ -1370,6 +1358,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       mergeLockHeld: this.mergeLockHeld(),
       pickedPatientDOB: this.pickedPatientDOB(),
       pickedPatientMRN: this.pickedPatientMRN(),
+      pickedPatientMrnLabel: this.pickedPatientMrnLabel(),
       selectedDuplicateLookup: this.selectedDuplicateLookup(),
       selectedKeeperLookup: this.selectedKeeperLookup(),
     };
@@ -1399,9 +1388,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     // Name is not persisted — taken from `loadPatientChip` on restore. Cleared so a stale name from a
     // previous patient never survives onto a restored chip.
     this.pickedPatientName.set('');
-    // DOB and MRN are not available from PatMergePatInfoGet, so they must be restored from state.
+    // DOB and MRN/ID are not available from PatMergePatInfoGet, so they must be restored from state.
     this.pickedPatientDOB.set(`${state?.pickedPatientDOB ?? ''}`);
     this.pickedPatientMRN.set(`${state?.pickedPatientMRN ?? ''}`);
+    this.pickedPatientMrnLabel.set(`${state?.pickedPatientMrnLabel || 'MRN / ID'}`);
     // Restore lookup payloads so card items (StartDate / Type / Facility / Diagnosis) display immediately
     // on restore without waiting for PatMergeEncInfoGet to settle.
     this.selectedDuplicateLookup.set(
@@ -1449,6 +1439,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * `PatMergeEncInfoGet.Items` carries the server-rendered full name (e.g. `'Emergency'`), so when
    * `info` is provided we look for a "type"-labelled item there first — mirroring Move Encounter's
    * `EncType.Name` fallback (`EncMoveGetEncData`). Facility and Diagnosis are always from the lookup.
+   *
+   * Deliberately no MRN/ID row here: that is the patient chip's own field (see
+   * `pickedPatientMrnLabel`/`pickedPatientMRN`), and both encounters belong to that same patient, so
+   * repeating it on each encounter card is additional, redundant data.
    */
   private lookupItemsOf(enc: PatLUResultsEncounter | null, info?: PatMergeInfo | null): ValueList[] | null {
     if (!enc) {

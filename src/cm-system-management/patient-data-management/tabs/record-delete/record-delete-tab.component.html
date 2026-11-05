@@ -53,13 +53,15 @@
       >
       <span class="patient-info-sep">|</span>
       <!--
-        Mirrors Move Encounter's own AB#1763182 (reopened) fix: an unbroken long MRN/ID has no natural
-        line-break point, so it could grow past the card even with the row's own `flex-wrap` —
-        truncate with an ellipsis and carry the full value in a tooltip (same treatment as Move
-        Encounter's source-patient card).
+        Label and value both come from `patientdemographics`' `Info` — always the whole-patient
+        `PatientID1Label`/`PatientID1` pair, since this screen's browse surface is the whole patient's
+        record tree, never a specific encounter (see `resolveMrnIdDisplay`). An unbroken long MRN/ID has
+        no natural line-break point, so it could grow past the card even with the row's own
+        `flex-wrap` — truncate with an ellipsis and carry the full value in a tooltip (same treatment as
+        Move Encounter's source-patient card).
       -->
       <span class="patient-info-field patient-info-field--mrn"
-        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span
+        ><span class="fw-bold patient-info-key">{{ patientMrnLabel() }}&nbsp;:&nbsp;</span
         ><span
           class="patient-info-mrn-value"
           [tooltip]="patientMRN() || ''"

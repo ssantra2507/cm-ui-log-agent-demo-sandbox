@@ -36,22 +36,26 @@
       >
       <span class="patient-info-sep">|</span>
       <!--
-        MRN/ID sourced via `EncMoveDataService.getDestinationPatient` (`MRNTo`) — the real, unambiguous
-        MRN Move Encounter's own card uses, never the patient-lookup/demographics `PatientID1`, which is
-        whatever a site configured as its first id slot (AB#1763182). Truncated with an ellipsis and
-        carrying the full value in a tooltip, same treatment as Move Encounter's own card — an unbroken
-        long MRN/ID has no natural break point and would otherwise push past the card even with the row's
-        own `flex-wrap`.
+        Label and value both come from `patientdemographics`' `Info` — `PatientID1Label`/`PatientID1`
+        before an encounter is in context, `EncLevelIDLabel`/`EncLevelID` once one is, mirroring
+        `patheader.component.html`'s own Patient-vs-Encounter switch (see `resolveMrnIdDisplay`).
+        Truncated with an ellipsis and carrying the full value in a tooltip, same treatment as Move
+        Encounter's own card — an unbroken long MRN/ID has no natural break point and would otherwise
+        push past the card even with the row's own `flex-wrap`. Also goes through `isBlocked`/
+        `cellText`/`cellTooltip` like every encounter-grid cell on this tab (CF-025): the value can
+        arrive as the `'<Blocked>'` sentinel under the user's privacy profile, same as
+        `patheader.component.html`'s own `isPrivate`/`fieldMarkup` pair.
       -->
       <span class="patient-info-field patient-info-field--mrn"
-        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span
+        ><span class="fw-bold patient-info-key">{{ sourcePatientMrnLabel() }}&nbsp;:&nbsp;</span
         ><span
           class="patient-info-mrn-value"
-          [tooltip]="sourcePatientMRN() || ''"
+          [ngClass]="isBlocked(sourcePatientMRN()) ? 'private' : ''"
+          [tooltip]="cellTooltip(sourcePatientMRN())"
           container="body"
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"
-          >{{ sourcePatientMRN() || '—' }}</span
+          >{{ cellText(sourcePatientMRN()) }}</span
         ></span
       >
       <span class="patient-info-sep">|</span>

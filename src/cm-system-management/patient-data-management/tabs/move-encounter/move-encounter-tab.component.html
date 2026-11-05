@@ -35,12 +35,15 @@
       >
       <span class="patient-info-sep">|</span>
       <!--
-        AB#1763182 (reopened): an unbroken long MRN/ID has no natural line-break point, so it could grow
-        past the card even with the row's own `flex-wrap` — truncate with an ellipsis and carry the
-        full value in a tooltip (same treatment as the destination card's own MRN/ID cell).
+        Label and value both come from `patientdemographics`' `Info` — `PatientID1Label`/`PatientID1`
+        before an encounter is selected below, `EncLevelIDLabel`/`EncLevelID` once one is, mirroring
+        `patheader.component.html`'s own Patient-vs-Encounter switch (see `resolveMrnIdDisplay`). An
+        unbroken long MRN/ID has no natural line-break point, so it could grow past the card even with
+        the row's own `flex-wrap` — truncate with an ellipsis and carry the full value in a tooltip
+        (same treatment as the destination card's own MRN/ID cell).
       -->
       <span class="patient-info-field patient-info-field--mrn"
-        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span
+        ><span class="fw-bold patient-info-key">{{ sourcePatientMrnLabel() }}&nbsp;:&nbsp;</span
         ><span
           class="patient-info-mrn-value"
           [tooltip]="sourcePatientMRN() || ''"

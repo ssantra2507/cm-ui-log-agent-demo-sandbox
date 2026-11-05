@@ -16,7 +16,6 @@ import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncounterService } from 'src/cm-services/encounter/encounter.service';
-import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 
 import { DeleteScope } from './delete-scope';
@@ -92,11 +91,6 @@ const mockOpenItems = {
   getItemList: jasmine.createSpy('getItemList').and.returnValue([] as CMComponent[]),
 };
 
-/** The real-MRN fetch (`EncMoveGetPatData`) — `applyPatient`'s `refreshPatientMRN` call. */
-const mockEncMove = {
-  getDestinationPatient: jasmine.createSpy('getDestinationPatient').and.returnValue(of({ MRNTo: '' })),
-};
-
 /**
  * Only ever handed to `new Navigation(...)` inside {@link RecordDeleteTabComponent.navigateToFunction} —
  * no test here drives that path (it belongs to `PdmRecordTreeComponent`'s spec via `onOpenEpisodeRequested`
@@ -142,8 +136,6 @@ function resetMocks(): void {
 
   mockOpenItems.getItemList.calls.reset();
   mockOpenItems.getItemList.and.returnValue([]);
-  mockEncMove.getDestinationPatient.calls.reset();
-  mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '' }));
   mockPatientService.getPatDemo.calls.reset();
   mockPatientService.getPatDemo.and.returnValue(of({}));
   mockBsModalService.show.calls.reset();
@@ -180,7 +172,6 @@ async function createTab(): Promise<ComponentFixture<RecordDeleteTabComponent>> 
       { provide: ToastrService, useValue: mockToastr },
       { provide: LockingService, useValue: mockLockingService },
       { provide: EncounterService, useValue: mockEncounterService },
-      { provide: EncMoveDataService, useValue: mockEncMove },
     ],
     schemas: [CUSTOM_ELEMENTS_SCHEMA],
   }).compileComponents();
@@ -460,19 +451,19 @@ describe('RecordDeleteTabComponent — Patient Explorer launch gating (NAV)', ()
 });
 
 /**
- * The patient card's MRN — AB#1763182. `IDNumber1` on the patient-lookup payload is whatever a site
- * configured as its FIRST id slot (SSN, not MRN, on the environment that bug was reported from), so it
- * must never reach `patientMRN` directly. The real value comes from `EncMoveGetPatData`'s `MRNTo` —
- * the same call and field Move Encounter's own source-patient card uses for the identical defect.
+ * The patient card's MRN/ID — always the whole-patient `PatientID1Label`/`PatientID1` pair from
+ * `patientdemographics`' `Info` (see `resolveMrnIdDisplay`), never the patient-lookup payload's own
+ * `IDNumber1`: this screen's browse surface is the whole patient's record tree, never a specific
+ * encounter, so there is no Encounter-level pair to switch to here.
  */
-describe('RecordDeleteTabComponent — real MRN fetch (AB#1763182)', () => {
+describe('RecordDeleteTabComponent — MRN/ID fetch via patientdemographics', () => {
   let component: RecordDeleteTabComponent;
 
   const pickedPatient = {
     OID: THIS_PATIENT,
     Name: 'Doe, Jane',
     BirthDate: '01/02/1980',
-    IDNumber1: '999-88-7777', // The site's slot-1 id — SSN here, not MRN. Must never surface as MRN.
+    IDNumber1: '999-88-7777', // The site's slot-1 id on the lookup payload — never read for this card.
   } as PatientLookupDetails;
 
   function pickPatient(details: PatientLookupDetails = pickedPatient): void {
@@ -485,8 +476,8 @@ describe('RecordDeleteTabComponent — real MRN fetch (AB#1763182)', () => {
     component = (await createTab()).componentInstance;
   });
 
-  it('never shows the patient-lookup payload’s IDNumber1 under the MRN label', () => {
-    mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '12345678' }));
+  it('never shows the patient-lookup payload’s IDNumber1 under the MRN/ID label', () => {
+    mockPatientService.getPatDemo.and.returnValue(of({ Info: { PatientID1: '12345678' } }));
 
     pickPatient();
 
@@ -494,46 +485,47 @@ describe('RecordDeleteTabComponent — real MRN fetch (AB#1763182)', () => {
     expect(component.patientMRN()).toBe('12345678');
   });
 
-  it('fetches the real MRN by patient OID, exactly as Move Encounter does', () => {
+  it('fetches the real MRN/ID by patient OID via patientdemographics', () => {
     pickPatient();
 
-    expect(mockEncMove.getDestinationPatient).toHaveBeenCalledWith(THIS_PATIENT);
+    expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(THIS_PATIENT, 0);
   });
 
-  it('leaves the MRN blank rather than wrong while the fetch is in flight', () => {
-    const pending = new Subject<{ MRNTo: string }>();
-    mockEncMove.getDestinationPatient.and.returnValue(pending);
+  it('leaves the MRN/ID blank rather than wrong while the fetch is in flight', () => {
+    const pending = new Subject<{ Info: { PatientID1: string } }>();
+    mockPatientService.getPatDemo.and.returnValue(pending);
 
     pickPatient();
 
     expect(component.patientMRN()).toBe('');
 
-    pending.next({ MRNTo: '12345678' });
+    pending.next({ Info: { PatientID1: '12345678' } });
 
     expect(component.patientMRN()).toBe('12345678');
   });
 
-  it('re-emits state once the MRN fetch resolves, so a pill saved right after does not persist a blank', () => {
-    const pending = new Subject<{ MRNTo: string }>();
-    mockEncMove.getDestinationPatient.and.returnValue(pending);
+  it('re-emits state once the MRN/ID fetch resolves, so a pill saved right after does not persist a blank', () => {
+    const pending = new Subject<{ Info: { PatientID1: string } }>();
+    mockPatientService.getPatDemo.and.returnValue(pending);
     const emissions: string[] = [];
     component.stateChange.subscribe((state) => emissions.push(state.patientMRN));
 
     pickPatient();
-    pending.next({ MRNTo: '12345678' });
+    pending.next({ Info: { PatientID1: '12345678' } });
 
     expect(emissions.length).toBeGreaterThanOrEqual(2);
     expect(emissions[emissions.length - 1]).toBe('12345678');
   });
 
   it('does not fetch when no patient is picked (OID 0)', () => {
+    mockPatientService.getPatDemo.calls.reset();
     pickPatient({ OID: 0, Name: '', BirthDate: '', IDNumber1: '' } as PatientLookupDetails);
 
-    expect(mockEncMove.getDestinationPatient).not.toHaveBeenCalled();
+    expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
   });
 
-  it('logs and leaves the MRN blank on a transport failure, without throwing', () => {
-    mockEncMove.getDestinationPatient.and.returnValue(throwError(() => new Error('network')));
+  it('logs and leaves the MRN/ID blank on a transport failure, without throwing', () => {
+    mockPatientService.getPatDemo.and.returnValue(throwError(() => new Error('network')));
 
     expect(() => pickPatient()).not.toThrow();
     expect(component.patientMRN()).toBe('');
@@ -541,8 +533,12 @@ describe('RecordDeleteTabComponent — real MRN fetch (AB#1763182)', () => {
 
   it('never logs the raw HTTP error object — its body/URL can carry PHI (name, MRN, OID)', () => {
     const errorSpy = spyOn(console, 'error');
-    const phiBearingError = { status: 404, url: '/api/EncMove/patient/100', error: { PatientName: 'Doe, Jane' } };
-    mockEncMove.getDestinationPatient.and.returnValue(throwError(() => phiBearingError));
+    const phiBearingError = {
+      status: 404,
+      url: '/api/Patient/patientdemographics/100/0',
+      error: { PatientName: 'Doe, Jane' },
+    };
+    mockPatientService.getPatDemo.and.returnValue(throwError(() => phiBearingError));
 
     pickPatient();
 
@@ -555,32 +551,33 @@ describe('RecordDeleteTabComponent — real MRN fetch (AB#1763182)', () => {
 
   it('cancels a still-in-flight fetch for the previously picked patient before starting the next one', () => {
     // The user picks patient A, then quickly picks patient B before A's response has landed. A's
-    // response arriving AFTER B's must not overwrite B's MRN on screen or in the emitted state.
-    const patientA = new Subject<{ MRNTo: string }>();
-    const patientB = new Subject<{ MRNTo: string }>();
-    mockEncMove.getDestinationPatient.and.returnValues(patientA, patientB);
+    // response arriving AFTER B's must not overwrite B's MRN/ID on screen or in the emitted state.
+    const patientA = new Subject<{ Info: { PatientID1: string } }>();
+    const patientB = new Subject<{ Info: { PatientID1: string } }>();
+    mockPatientService.getPatDemo.and.returnValues(patientA, patientB);
 
     pickPatient({ ...pickedPatient, OID: 1 } as PatientLookupDetails);
     pickPatient({ ...pickedPatient, OID: 2 } as PatientLookupDetails);
 
     // B resolves first (the realistic case), then A's stale response lands late.
-    patientB.next({ MRNTo: 'B-MRN' });
-    patientA.next({ MRNTo: 'A-MRN' });
+    patientB.next({ Info: { PatientID1: 'B-MRN' } });
+    patientA.next({ Info: { PatientID1: 'A-MRN' } });
 
     expect(component.patientMRN()).toBe('B-MRN');
   });
 
-  it('restores the persisted MRN from the pill state without re-fetching it', () => {
-    component.restoredState = { patientOID: 0, patientMRN: '12345678' } as never;
+  it('restores the persisted MRN/ID from the pill state without re-fetching it', () => {
+    mockPatientService.getPatDemo.calls.reset();
+    component.restoredState = { patientOID: 0, patientMRN: '12345678', patientMrnLabel: 'MRN / ID' } as never;
 
     component.ngOnInit();
 
     expect(component.patientMRN()).toBe('12345678');
-    expect(mockEncMove.getDestinationPatient).not.toHaveBeenCalled();
+    expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
   });
 
   // AB#1763182 (reopened): a patient picked here never showed up in the lookup modal's own "Recent
-  // Patients" list on a later open — see `registerRecentPatientAccess`'s own comment.
+  // Patients" list on a later open — see `refreshPatientMRN`'s own comment.
   it('registers the picked patient for the "recent" cache via getPatDemo', () => {
     pickPatient();
 
@@ -588,6 +585,7 @@ describe('RecordDeleteTabComponent — real MRN fetch (AB#1763182)', () => {
   });
 
   it('does not register a recent access when no patient is picked (OID 0)', () => {
+    mockPatientService.getPatDemo.calls.reset();
     pickPatient({ OID: 0, Name: '', BirthDate: '', IDNumber1: '' } as PatientLookupDetails);
 
     expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();

@@ -12,7 +12,6 @@ import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
-import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { PatMergeDataService } from 'src/cm-services/system-management/pat-merge.service';
 
 import { MergePatientState } from '../../models/patient-data-management-tab';
@@ -72,10 +71,6 @@ describe('MergePatientTabComponent', () => {
   const mockPatMerge = {
     getPatient: jasmine.createSpy('getPatient').and.returnValue(of(sourceInfo)),
     mergePatient: jasmine.createSpy('mergePatient').and.returnValue(of({ Succeeded: true, Message: '' })),
-  };
-
-  const mockEncMove = {
-    getDestinationPatient: jasmine.createSpy('getDestinationPatient').and.returnValue(of({ MRNTo: '' })),
   };
 
   const mockLockingService = {
@@ -188,11 +183,10 @@ describe('MergePatientTabComponent', () => {
     mockPatMerge.getPatient.and.callFake((oid: number) => of(oid === 200 ? destinationInfo : sourceInfo));
     mockPatMerge.mergePatient.and.returnValue(of({ Succeeded: true, Message: '' }));
 
-    mockEncMove.getDestinationPatient.calls.reset();
-    mockEncMove.getDestinationPatient.and.callFake((oid: number) => of({ MRNTo: `MRN-${oid}` }));
-
     mockPatientService.getPatDemo.calls.reset();
-    mockPatientService.getPatDemo.and.returnValue(of({}));
+    // Default: the chip's `loadMrn` fetch (`patientdemographics`) resolves to a per-patient MRN/ID pair
+    // keyed off the requested OID, exactly as `mockEncMove.getDestinationPatient` used to.
+    mockPatientService.getPatDemo.and.callFake((oid: number) => of({ Info: { PatientID1: `MRN-${oid}` } }));
 
     mockLockingService.lockCheck.calls.reset();
     mockLockingService.lockCheck.and.returnValue(of(notLocked));
@@ -224,7 +218,6 @@ describe('MergePatientTabComponent', () => {
       providers: [
         { provide: Router, useValue: mockRouter },
         { provide: PatMergeDataService, useValue: mockPatMerge },
-        { provide: EncMoveDataService, useValue: mockEncMove },
         { provide: LockingService, useValue: mockLockingService },
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: PatientService, useValue: mockPatientService },
@@ -295,6 +288,7 @@ describe('MergePatientTabComponent', () => {
         facilityName: 'Midas Medical Center',
         dob: '1/1/1950',
         mrn: 'MRN-100',
+        mrnLabel: 'MRN / ID',
         items: [{ prompt: 'SSN', value: '123-45-6789' }],
         encounterOID: 0,
       });
@@ -455,6 +449,7 @@ describe('MergePatientTabComponent', () => {
         facilityName: '',
         dob: '1/1/1950',
         mrn: 'MRN-100',
+        mrnLabel: 'MRN / ID',
         items: [],
         encounterOID: 0,
       });
@@ -490,23 +485,32 @@ describe('MergePatientTabComponent', () => {
     });
   });
 
-  describe("MRN — real value fetched via EncMoveDataService (AB#1763182), never the lookup's IDNumber1", () => {
-    it('should fetch the real MRN for the source patient once its card loads', () => {
+  describe("MRN/ID — fetched via patientdemographics, never the lookup's IDNumber1", () => {
+    it('should fetch the real MRN/ID for the source patient once its card loads', () => {
       pickSource(100);
 
-      expect(mockEncMove.getDestinationPatient).toHaveBeenCalledWith(100);
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 0);
       expect(component.sourcePatient()?.mrn).toBe('MRN-100');
     });
 
-    it('should fetch the real MRN for the destination patient once its card loads', () => {
+    it('should fetch the real MRN/ID for the destination patient once its card loads', () => {
       pickSource(100);
       pickDestination(200);
 
-      expect(mockEncMove.getDestinationPatient).toHaveBeenCalledWith(200);
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(200, 0);
       expect(component.destinationPatient()?.mrn).toBe('MRN-200');
     });
 
-    it("should never show the lookup payload's IDNumber1 under the MRN label", () => {
+    it('should populate the label from patientdemographics’ PatientID1Label', () => {
+      mockPatientService.getPatDemo.and.returnValue(of({ Info: { PatientID1: '123-45-6789', PatientID1Label: 'SSN:' } }));
+
+      pickSource(100);
+
+      expect(component.sourcePatient()?.mrnLabel).toBe('SSN');
+      expect(component.sourcePatient()?.mrn).toBe('123-45-6789');
+    });
+
+    it("should never show the lookup payload's IDNumber1 under the MRN/ID label", () => {
       // The lookup result's IDNumber1 ('MRN-1'/'MRN-2', set by pickSource/pickDestination) is whatever a
       // site configured as its FIRST id slot — not guaranteed to be MRN — so it must never reach the card.
       pickSource(100);
@@ -514,29 +518,30 @@ describe('MergePatientTabComponent', () => {
       expect(component.sourcePatient()?.mrn).not.toBe('MRN-1');
     });
 
-    it('should show a blank MRN while the fetch is still in flight, not the lookup payload', () => {
-      const pending = new Subject<{ MRNTo: string }>();
-      mockEncMove.getDestinationPatient.and.returnValue(pending);
+    it('should show a blank MRN/ID while the fetch is still in flight, not the lookup payload', () => {
+      const pending = new Subject<{ Info: { PatientID1: string } }>();
+      mockPatientService.getPatDemo.and.returnValue(pending);
 
       pickSource(100);
 
       expect(component.sourcePatient()?.mrn).toBe('');
 
-      pending.next({ MRNTo: 'MRN-100' });
+      pending.next({ Info: { PatientID1: 'MRN-100' } });
 
       expect(component.sourcePatient()?.mrn).toBe('MRN-100');
     });
 
-    it('should default to blank when the server omits MRNTo', () => {
-      mockEncMove.getDestinationPatient.and.returnValue(of({}));
+    it('should default to blank when the server omits Info', () => {
+      mockPatientService.getPatDemo.and.returnValue(of({}));
 
       pickSource(100);
 
       expect(component.sourcePatient()?.mrn).toBe('');
+      expect(component.sourcePatient()?.mrnLabel).toBe('MRN / ID');
     });
 
-    it('should log and leave the MRN blank, without touching the rest of the card, when the fetch errors', () => {
-      mockEncMove.getDestinationPatient.and.returnValue(throwError(() => new Error('boom')));
+    it('should log and leave the MRN/ID blank, without touching the rest of the card, when the fetch errors', () => {
+      mockPatientService.getPatDemo.and.returnValue(throwError(() => new Error('boom')));
       spyOn(console, 'error');
 
       pickSource(100);
@@ -546,13 +551,13 @@ describe('MergePatientTabComponent', () => {
       expect(console.error).toHaveBeenCalled();
     });
 
-    it('should NOT apply a stale MRN once the user has picked a different patient into the same side', () => {
+    it('should NOT apply a stale MRN/ID once the user has picked a different patient into the same side', () => {
       // Each OID's own fetch is independent (a real GET would be) — the point under test is that the
       // FIRST pick's fetch resolving late, after the SECOND pick already rendered its own card, must not
-      // overwrite that second card's MRN.
-      const pendingFor100 = new Subject<{ MRNTo: string }>();
-      mockEncMove.getDestinationPatient.and.callFake((oid: number) =>
-        oid === 100 ? pendingFor100 : of({ MRNTo: `MRN-${oid}` })
+      // overwrite that second card's MRN/ID.
+      const pendingFor100 = new Subject<{ Info: { PatientID1: string } }>();
+      mockPatientService.getPatDemo.and.callFake((oid: number) =>
+        oid === 100 ? pendingFor100 : of({ Info: { PatientID1: `MRN-${oid}` } })
       );
 
       pickSource(100);
@@ -560,7 +565,7 @@ describe('MergePatientTabComponent', () => {
       pickSource(300, 'Other,Patient');
 
       // The late-arriving fetch for the OLD pick (100) must not overwrite the NEW card (300).
-      pendingFor100.next({ MRNTo: 'MRN-100' });
+      pendingFor100.next({ Info: { PatientID1: 'MRN-100' } });
 
       expect(component.sourcePatient()?.patientOID).toBe(300);
       expect(component.sourcePatient()?.mrn).toBe('MRN-300');

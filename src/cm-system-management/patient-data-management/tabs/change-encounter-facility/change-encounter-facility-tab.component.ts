@@ -37,9 +37,8 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncFacilityChangeDataService } from 'src/cm-services/system-management/enc-facility-change.service';
-import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 
-import { EncFacilityChangeRow, EncFacilityChangeState } from '../../models/patient-data-management-tab';
+import { EncFacilityChangeRow, EncFacilityChangeState, resolveMrnIdDisplay } from '../../models/patient-data-management-tab';
 import {
   BLOCKED_FIELD_TOOLTIP,
   BLOCKED_FIELD_VALUE,
@@ -67,6 +66,7 @@ export const emptyEncFacilityChangeState = (): EncFacilityChangeState => {
     sourcePatientLabel: '',
     sourcePatientDOB: '',
     sourcePatientMRN: '',
+    sourcePatientMrnLabel: 'MRN / ID',
     encounters: [],
     selectedEncounterOID: 0,
     lockId: 0,
@@ -174,15 +174,6 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
 
   private readonly router = inject(Router);
   private readonly encFacilityChange = inject(EncFacilityChangeDataService);
-  /**
-   * Deliberate cross-tab reuse, not an accidental import: CFAC has no MRN-lookup endpoint of its own, and
-   * `getDestinationPatient` (`GET /api/EncMove/patient/{oid}`) is the one call in the codebase that already
-   * returns the real, unambiguous MRN by patient OID (AB#1763182 — see {@link applySourcePatient}). Adding a
-   * CFAC-owned duplicate of that endpoint was explicitly ruled out to keep this task's API surface scoped to
-   * `EncFacilityChangeController` only; the coupling this creates is accepted, not overlooked; if
-   * `EncMoveDataService.getDestinationPatient`'s signature ever changes, this tab's MRN fetch breaks with it.
-   */
-  private readonly encMove = inject(EncMoveDataService);
   private readonly patientService = inject(PatientService);
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
@@ -194,14 +185,14 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
   private lookupResultSubscription?: Subscription;
 
   /**
-   * The one live subscription on the real-MRN fetch, if any.
+   * The one live subscription on the MRN/ID demographics fetch, if any.
    *
    * Not left to `subSink` alone: picking patient A then quickly picking patient B would otherwise leave
-   * both HTTP requests alive, and whichever response lands last wins — A's MRN landing after B's would
-   * overwrite the screen (and, via `emitState()`, the persisted pill state) with the wrong patient's MRN.
+   * both HTTP requests alive, and whichever response lands last wins — A's MRN/ID landing after B's would
+   * overwrite the screen (and, via `emitState()`, the persisted pill state) with the wrong patient's data.
    * Same fix already shipped on Record Delete's own MRN fetch.
    */
-  private mrnSubscription?: Subscription;
+  private demographicsSubscription?: Subscription;
 
   // ---------------------------------------------------------------------------
   // State
@@ -211,6 +202,8 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
   readonly sourcePatientLabel = signal('');
   readonly sourcePatientDOB = signal('');
   readonly sourcePatientMRN = signal('');
+  /** The info card's MRN/ID field *label* — site-configured, from `patientdemographics`. See {@link EncFacilityChangeState.sourcePatientMrnLabel}. */
+  readonly sourcePatientMrnLabel = signal('MRN / ID');
   readonly encounters = signal<EncFacilityChangeRow[]>([]);
   readonly selectedEncounterOID = signal(0);
   readonly lockId = signal(0);
@@ -415,14 +408,14 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
    * Applies a source-patient selection: releases any lock the previous selection held and replaces the
    * encounters table.
    *
-   * The MRN is fetched via `EncMoveDataService.getDestinationPatient` — the same call, and the same
-   * `MRNTo` field, Move Encounter's and Record Delete's own patient cards use for the identical
-   * AB#1763182 defect (the patient-lookup payload's `IDNumber1`, and demographics' `PatientID1`, are both
-   * whatever a site configured as its first id slot — SSN on some environments — never safe to show
-   * under an "MRN" label). Takes no lock, so browsing here has no side effect on the shared record lock.
-   * The same demographics call also registers the pick with the server-side "recent patients" cache,
-   * which this shell otherwise never populates (it is `FeatureLevel.System` and skips
-   * `ModuleComponent.beforeOnInit()`) — kept via `getPatDemo` alongside the MRN fetch below.
+   * The MRN/ID label and value both come from `patientdemographics`' `Info`, mirroring
+   * `patheader.component.html`'s own switch: no specific encounter is in context yet here (a patient was
+   * just picked, no row selected below), so `PatientID1Label`/`PatientID1` is used — the same pair
+   * patheader shows for its own "Patient version" header. Once a row is selected, {@link loadCurrentFacility}
+   * switches the card over to the encounter-level `EncLevelIDLabel`/`EncLevelID` pair instead. Takes no
+   * lock, so browsing here has no side effect on the shared record lock. The same demographics call also
+   * registers the pick with the server-side "recent patients" cache, which this shell otherwise never
+   * populates (it is `FeatureLevel.System` and skips `ModuleComponent.beforeOnInit()`).
    */
   private applySourcePatient(details: PatientLookupDetails): void {
     this.releaseCurrentLock();
@@ -432,6 +425,7 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
     this.sourcePatientLabel.set(details?.Name ?? '');
     this.sourcePatientDOB.set(details?.BirthDate ?? '');
     this.sourcePatientMRN.set('');
+    this.sourcePatientMrnLabel.set('MRN / ID');
     this.encounters.set(
       (details?.Encounters ?? []).map((encounter) => ({
         OID: encounter?.OID ?? 0,
@@ -454,28 +448,28 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
     this.cd?.detectChanges();
 
     if (patientOID > 0) {
-      this.mrnSubscription?.unsubscribe();
-      this.mrnSubscription = this.encMove.getDestinationPatient(patientOID).subscribe({
-        next: (payload) => {
-          this.sourcePatientMRN.set(payload?.MRNTo ?? '');
-          // Re-emit: the snapshot above was taken before this call resolved, so a pill saved immediately
-          // afterwards would otherwise store the pre-fetch (blank) MRN.
-          this.emitState();
-          this.cd?.detectChanges();
-        },
-        // No `err` in the log: `GetDestinationPatient`'s error body/URL can carry PHI (patient name, MRN,
-        // OID) — see the identical fix already shipped on Record Delete's own MRN fetch.
-        error: () => console.error('Unable to load the patient MRN'),
-      });
-      this.subSink.sink = this.mrnSubscription;
-      // Recent-patients registration only — the response is not used for display.
+      this.demographicsSubscription?.unsubscribe();
       // AB#1764032: the modal already resolves `SelectedEncounter` whenever the row the user picked (a
       // Recent entry or a search result) carried a specific encounter (`patientlookup.component.ts:1498-
       // 1501`/`:595`) — read it here rather than hardcoding 0, so re-picking an already-combo'd Recent
-      // entry re-affirms its own patient+encounter recency instead of flattening it back to patient-only.
-      this.subSink.sink = this.patientService.getPatDemo(patientOID, details?.SelectedEncounter?.OID ?? 0).subscribe({
-        error: () => console.error('Unable to register recent-patient access'),
+      // entry re-affirms its own patient+encounter recency instead of flattening it back to patient-only,
+      // and so the MRN/ID card already shows the encounter-level pair when the pick arrived pre-combo'd.
+      const selectedEncounterOID = details?.SelectedEncounter?.OID ?? 0;
+      this.demographicsSubscription = this.patientService.getPatDemo(patientOID, selectedEncounterOID).subscribe({
+        next: (payload) => {
+          const { label, value } = resolveMrnIdDisplay(payload?.Info, selectedEncounterOID > 0);
+          this.sourcePatientMrnLabel.set(label);
+          this.sourcePatientMRN.set(value);
+          // Re-emit: the snapshot above was taken before this call resolved, so a pill saved immediately
+          // afterwards would otherwise store the pre-fetch (blank) MRN/ID.
+          this.emitState();
+          this.cd?.detectChanges();
+        },
+        // No `err` in the log: the demographics response/URL can carry PHI (patient name, MRN, OID) —
+        // see the identical fix already shipped on Record Delete's own MRN fetch.
+        error: () => console.error('Unable to load the patient MRN/ID'),
       });
+      this.subSink.sink = this.demographicsSubscription;
     }
   }
 
@@ -582,6 +576,10 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
    * is only available here — and the OID is what the "must differ from current" guard compares
    * (`EncFacilityChange.vb:332`), so a failure to resolve it must degrade to "guard not applied" rather
    * than to a wrong comparison.
+   *
+   * The same response also carries this encounter's `EncLevelIDLabel`/`EncLevelID`, so the info card's
+   * MRN/ID field is switched over to the encounter-level pair here — a specific encounter is now in
+   * context, matching `patheader.component.html`'s own Patient-vs-Encounter switch.
    */
   private loadCurrentFacility(encounterOID: number): void {
     const patientOID = this.sourcePatientOID();
@@ -595,6 +593,9 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
         this.currentFacilityName.set(
           facility?.Name || this.encounters().find((row) => row.OID === encounterOID)?.FacilityName || ''
         );
+        const { label, value } = resolveMrnIdDisplay(payload?.Info, true);
+        this.sourcePatientMrnLabel.set(label);
+        this.sourcePatientMRN.set(value);
         this.emitState();
         this.cd?.detectChanges();
       },
@@ -911,6 +912,7 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
       sourcePatientLabel: this.sourcePatientLabel(),
       sourcePatientDOB: this.sourcePatientDOB(),
       sourcePatientMRN: this.sourcePatientMRN(),
+      sourcePatientMrnLabel: this.sourcePatientMrnLabel(),
       encounters: this.encounters(),
       selectedEncounterOID: this.selectedEncounterOID(),
       lockId: this.lockId(),
@@ -939,6 +941,7 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
     this.sourcePatientLabel.set(`${state?.sourcePatientLabel ?? ''}`);
     this.sourcePatientDOB.set(`${state?.sourcePatientDOB ?? ''}`);
     this.sourcePatientMRN.set(`${state?.sourcePatientMRN ?? ''}`);
+    this.sourcePatientMrnLabel.set(`${state?.sourcePatientMrnLabel || 'MRN / ID'}`);
     this.encounters.set(Array.isArray(state?.encounters) ? state.encounters : []);
     this.selectedEncounterOID.set(Number(state?.selectedEncounterOID) > 0 ? Number(state.selectedEncounterOID) : 0);
     this.lockId.set(Number(state?.lockId) > 0 ? Number(state.lockId) : 0);

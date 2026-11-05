@@ -58,6 +58,8 @@ export class MoveEncounterSidebarComponent {
   @Input() destinationPatientLabel = '';
   @Input() destinationPatientDOB = '';
   @Input() destinationPatientMRN = '';
+  /** The destination card's MRN/ID field *label*, paired with {@link destinationPatientMRN}. */
+  @Input() destinationPatientMrnLabel = 'MRN / ID';
   @Input() isPanelInquiry = false;
 
   /**

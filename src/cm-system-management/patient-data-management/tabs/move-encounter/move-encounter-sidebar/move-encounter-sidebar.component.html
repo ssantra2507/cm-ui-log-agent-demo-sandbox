@@ -107,15 +107,17 @@
           </div>
           <sympl-separator type="vertical"></sympl-separator>
           <!--
-              AB#1763182 (reopened): this cell's MRN/ID value has no natural upper bound on length (a
-              site's MRN format is whatever it is), and a flex item's default min-width is its content's
-              own width — without `--mrn`'s `min-width: 0` / `max-width` below, a long value pushed this
-              card past the sidebar's own edge (see the ticket's screenshot). Ellipsized here; the
-              tooltip carries the untruncated value.
+              Label and value both come from `patientdemographics`' `Info` — always the whole-patient
+              `PatientID1Label`/`PatientID1` pair (no encounter is ever in context for the destination
+              patient) — see `MoveEncounterTabComponent.applyMrnIdDisplay`. This cell's MRN/ID value has
+              no natural upper bound on length (a site's MRN format is whatever it is), and a flex
+              item's default min-width is its content's own width — without `--mrn`'s `min-width: 0` /
+              `max-width` below, a long value pushed this card past the sidebar's own edge (AB#1763182).
+              Ellipsized here; the tooltip carries the untruncated value.
             -->
           <div class="destination-card-cell destination-card-cell--mrn">
             <div>
-              <div class="destination-card-label">MRN / ID</div>
+              <div class="destination-card-label">{{ destinationPatientMrnLabel }}</div>
               <div
                 class="destination-card-value"
                 [tooltip]="destinationPatientMRN || ''"
