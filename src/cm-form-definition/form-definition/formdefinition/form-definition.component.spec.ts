@@ -946,7 +946,7 @@ describe('FormDefinitionComponent', () => {
     component['validateGrid']();
 
     expect(formDefinitionService.validateGrid).toHaveBeenCalledWith(component.theForm.getRawValue());
-    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false);
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false, true);
     expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.RDE_Change_Msg, false);
   });
 
@@ -1603,7 +1603,7 @@ describe('FormDefinitionComponent', () => {
     spyOn(component as any, 'validateComputed');
     component['validateGrid']();
     expect(formDefinitionService.validateGrid).toHaveBeenCalledWith(component.theForm.getRawValue());
-    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false);
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false, true);
     expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.RDE_Change_Msg, false);
     expect((component as any).validateComputed).not.toHaveBeenCalled();
     expect(component.saveDefinition).not.toHaveBeenCalled();

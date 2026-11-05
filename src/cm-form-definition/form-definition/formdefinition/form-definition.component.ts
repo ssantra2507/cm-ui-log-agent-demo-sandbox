@@ -1140,7 +1140,7 @@ export class FormDefinitionComponent
     if (!this.draft) {
       if (this.formDefinitionService?.validateGrid(this.theForm?.getRawValue())) {
         this.subSink.sink = this.formDefinitionService
-          ?.userResponseModal(this.formDefinitionService?.errorMessage, false)
+          ?.userResponseModal(this.formDefinitionService?.errorMessage, false, true)
           .pipe(
             switchMap(() => this.formDefinitionService?.userResponseModal(validationMessage?.RDE_Change_Msg, false))
           )
