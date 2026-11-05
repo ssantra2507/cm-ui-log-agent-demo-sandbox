@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
 import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
 import { ReportingService, SqlccCollSummary } from 'src/cm-services/reporting/reporting.service';
 import { canDeleteCollection } from '../../services/collection-rules';
 import { canDeleteFormula, resultTypeLabel, sortFormulas } from '../../services/formula-rules';
+import { schemaTableOf } from '../../services/data-source-rules';
 
 /** Which formulas the library lists — legacy `GroupFormulaMode` (Details band → detail, any other band → group). */
 export type FormulaLibraryKind = 'Detail' | 'Group';
@@ -69,6 +71,9 @@ export class FormulaLibraryPanelComponent {
   readonly readOnly = input<boolean>(false);
   /** Column collections for the same sources — legacy lists them in the SAME list as the formulas. */
   readonly collections = input<SqlccCollSummary[]>([]);
+  /** The document/report's loaded data sources — used to resolve a formula's `DataSources` schema.table
+   *  keys (`FormulaLibrary.vb:SetFormulaDetails` "Uses:" block) to human-readable display names. */
+  readonly sources = input<ReporTrackDataSource[]>([]);
   /** Formula OIDs this definition references (cards and criteria). */
   readonly usedOids = input<ReadonlySet<number>>(new Set());
   /** Collection names (upper-cased) already placed in this definition — same "used here" gate as `usedOids`. */
@@ -103,6 +108,17 @@ export class FormulaLibraryPanelComponent {
    */
   readonly expanded = signal<string | null>(null);
   readonly sorted = computed(() => sortFormulas(this.formulas() ?? [], this.ascending()));
+  /** schema.table → display name, derived from the host's loaded data sources.
+   *  Resolves a formula's `DataSources` keys to the names shown in the "Uses" row
+   *  (`FormulaLibrary.vb:SetFormulaDetails` `:1215-1218`, `DisplayNameFromSchemaTable`). */
+  readonly sourceNameMap = computed<ReadonlyMap<string, string>>(() => {
+    const map = new Map<string, string>();
+    for (const ds of this.sources()) {
+      const key = schemaTableOf(ds);
+      if (key) map.set(key, ds.DisplayName || key);
+    }
+    return map;
+  });
 
   /**
    * The ONE list legacy shows: formulas and collections merged, then sorted together
@@ -210,6 +226,18 @@ export class FormulaLibraryPanelComponent {
    */
   isCollection(formula: ReporTrackFormula): boolean {
     return (formula?.DisplayName ?? '').toUpperCase().endsWith('_COL');
+  }
+
+  /**
+   * Data sources the formula accesses — `FormulaLibrary.vb:SetFormulaDetails` "Uses:" block
+   * (`:1215-1218`). Each element of `DataSources` is a `SCHEMA.TABLE` key resolved to a display name
+   * via `sourceNameMap`; falls back to the raw key when the source isn't in the loaded list.
+   */
+  uses(formula: ReporTrackFormula): string[] {
+    const nameMap = this.sourceNameMap();
+    return (formula?.DataSources ?? [])
+      .map((key) => nameMap.get(key) ?? key)
+      .filter((name) => !!name);
   }
 
   /**

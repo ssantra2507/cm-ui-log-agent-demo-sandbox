@@ -4108,6 +4108,54 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     });
   });
 
+  // AB#1793332: chips must show when the body is locked (user cancelled the password prompt)
+  describe('body-lock state header chips (AB#1793332)', () => {
+    beforeEach(() => confirmDoc());
+
+    describe('isEncrypted()', () => {
+      // bodyLock = 'encrypted' is set when the user cancels the password; encryptionType stays null
+      it('returns true when bodyLock is "encrypted" even though encryptionType is null', () => {
+        component['bodyLock'].set('encrypted');
+        expect(component.isEncrypted()).toBeTrue();
+      });
+
+      // bodyLock = 'unsupported' is set when the doc uses an encryption format the editor cannot open
+      it('returns true when bodyLock is "unsupported"', () => {
+        component['bodyLock'].set('unsupported');
+        expect(component.isEncrypted()).toBeTrue();
+      });
+
+      // Plain unencrypted document: both bodyLock and encryptionType are falsy — no regression
+      it('returns false when bodyLock is empty and encryptionType is null (plain document)', () => {
+        component['bodyLock'].set('');
+        expect(component.isEncrypted()).toBeFalse();
+      });
+    });
+
+    describe('isProtectedFromMetadata()', () => {
+      // Locked + IsProtected true from D1 metadata: show the chip via metadata fallback
+      it('returns true when bodyLock is "encrypted" and theData.IsProtected is true', () => {
+        component['bodyLock'].set('encrypted');
+        component['theData'] = { ...component['theData'], IsProtected: true };
+        expect(component.isProtectedFromMetadata()).toBeTrue();
+      });
+
+      // Locked but protection not set: chip must not appear
+      it('returns false when bodyLock is "encrypted" but theData.IsProtected is false', () => {
+        component['bodyLock'].set('encrypted');
+        component['theData'] = { ...component['theData'], IsProtected: false };
+        expect(component.isProtectedFromMetadata()).toBeFalse();
+      });
+
+      // Body opened successfully (bodyLock empty): fallback must not fire even if metadata says protected
+      it('returns false when bodyLock is empty even if theData.IsProtected is true', () => {
+        component['bodyLock'].set('');
+        component['theData'] = { ...component['theData'], IsProtected: true };
+        expect(component.isProtectedFromMetadata()).toBeFalse();
+      });
+    });
+  });
+
   describe('function links', () => {
     const resolved = (extra: object = {}) =>
       of({ Function: fn('Letter'), PrimarySource: patientDs, ChildSource: encounterDs, Message: '', ...extra } as never);
