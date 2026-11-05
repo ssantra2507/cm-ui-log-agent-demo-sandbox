@@ -1722,6 +1722,8 @@ export class FormDefinitionComponent
             this.DuplicateErrorMessage = FormDefinitionService.duplicateNameMessage(this.theForm?.value?.name, response);
           } else {
             this.isDuplicateName = false;
+            // The message is per-response (owner origin, system flag), so a stale one must not outlive its verdict.
+            this.DuplicateErrorMessage = '';
             if (event?.relatedTarget?.innerText) this.updateParentEvent(event?.relatedTarget?.innerText);
           }
         });

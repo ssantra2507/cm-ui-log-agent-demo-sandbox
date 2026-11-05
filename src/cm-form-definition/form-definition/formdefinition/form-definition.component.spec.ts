@@ -481,6 +481,18 @@ describe('FormDefinitionComponent', () => {
     );
   });
 
+  it('ValidateFormName clears a previous duplicate message when the next check is not a duplicate', () => {
+    component.theForm.get('name').setValue('TEST');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.FD;
+    component.isDuplicateName = true;
+    component.DuplicateErrorMessage = 'TEST is an existing system Remote Data Entry name. Use another name.';
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: false }));
+    component.ValidateFormName();
+    expect(component.isDuplicateName).toBe(false);
+    expect(component.DuplicateErrorMessage).toBe('');
+  });
+
   it('ValidateFormName adds "system " for an existing system definition (AB#1794480)', () => {
     component.theForm.get('name').setValue('TEST');
     component.NotDuplicateFormName = 'DIFFERENT';
