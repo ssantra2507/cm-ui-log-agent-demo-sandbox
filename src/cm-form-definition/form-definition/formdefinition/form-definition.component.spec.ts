@@ -6227,9 +6227,12 @@ describe('FormDefinitionComponent', () => {
 
     it('repaints the Rules grid when the Rules tab becomes active', () => {
       const repaintGrid = jasmine.createSpy('repaintGrid');
-      component.rulesTab = { repaintGrid } as never;
+      const refreshFieldDomain = jasmine.createSpy('refreshFieldDomain');
+      component.rulesTab = { repaintGrid, refreshFieldDomain } as never;
       component.tabSelect({ detail: { name: 'Rules' } });
       expect(repaintGrid).toHaveBeenCalled();
+      // AB#1794506: entering Rules re-snapshots the field domain so newly invalid fields drop out.
+      expect(refreshFieldDomain).toHaveBeenCalled();
     });
 
     it('seeds a new definition with an empty name when none is set', () => {
@@ -7193,7 +7196,10 @@ describe('FormDefinitionComponent', () => {
       });
 
       it('rebuilds on entering the Rules tab', () => {
-        component.rulesTab = { repaintGrid: jasmine.createSpy('repaintGrid') } as never;
+        component.rulesTab = {
+          repaintGrid: jasmine.createSpy('repaintGrid'),
+          refreshFieldDomain: jasmine.createSpy('refreshFieldDomain'),
+        } as never;
         component.tabSelect({ detail: { name: 'Rules' } });
         expect(build).toHaveBeenCalled();
       });

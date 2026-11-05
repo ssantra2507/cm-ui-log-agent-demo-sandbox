@@ -509,6 +509,7 @@ export class FormDefinitionComponent
       // tell the tab to remeasure. See `RulesTabComponent.repaintGrid`.
       if (this.activeIndex === 'Rules') {
         this.rulesTab?.repaintGrid();
+        this.rulesTab?.refreshFieldDomain();
         this.stageRulesConditionFields();
         // R-4(b): RDE rebuilds the condition dictionary from the live Fields grid on entering Rules.
         this.rebuildRdeCondDict();
@@ -789,24 +790,30 @@ export class FormDefinitionComponent
   private condDictBody(definition: FocusCriteriaDefn): FocusCriteriaDefn {
     const defined = <T extends object>(value: T): T =>
       Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+    // The condition Field-name lookup reads this staged dictionary, not the local picker list, so a field
+    // the Fields tab still flags as invalid (duplicate name, no Response Type, …) is left out here too —
+    // it appears once fixed. The body doubles as the restage key, so a validity change restages (AB#1794506).
+    const invalidFieldIds = this.rulesTabService.invalidFieldIdsIn(this.theForm?.get('fieldsTab'));
     return defined({
       WorkID: definition?.WorkID,
       Origin: definition?.Origin,
       Type: definition?.Type,
       Name: definition?.Name,
       StandardFileNumber: definition?.StandardFileNumber,
-      Criteria: (definition?.Criteria ?? []).map((crit) =>
-        defined({
-          FieldID: crit?.FieldID,
-          Criteria: crit?.Criteria,
-          ResponseValidation: crit?.ResponseValidation
-            ? defined({ OID: crit.ResponseValidation.OID, Name: crit.ResponseValidation.Name })
-            : undefined,
-          MemberOf: crit?.MemberOf ? defined({ OID: crit.MemberOf.OID }) : undefined,
-          DictionaryNumber: crit?.DictionaryNumber,
-          MidicDictionary: crit?.MidicDictionary ? defined({ OID: crit.MidicDictionary.OID }) : undefined,
-        })
-      ),
+      Criteria: (definition?.Criteria ?? [])
+        .filter((crit) => !invalidFieldIds.has(Number(crit?.FieldID)))
+        .map((crit) =>
+          defined({
+            FieldID: crit?.FieldID,
+            Criteria: crit?.Criteria,
+            ResponseValidation: crit?.ResponseValidation
+              ? defined({ OID: crit.ResponseValidation.OID, Name: crit.ResponseValidation.Name })
+              : undefined,
+            MemberOf: crit?.MemberOf ? defined({ OID: crit.MemberOf.OID }) : undefined,
+            DictionaryNumber: crit?.DictionaryNumber,
+            MidicDictionary: crit?.MidicDictionary ? defined({ OID: crit.MidicDictionary.OID }) : undefined,
+          })
+        ),
     } as FocusCriteriaDefn);
   }
 
