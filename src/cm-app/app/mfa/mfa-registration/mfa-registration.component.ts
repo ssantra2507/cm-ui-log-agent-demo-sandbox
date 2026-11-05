@@ -51,7 +51,7 @@ export class MfaRegistrationComponent implements OnInit {
 
     const ctrl = this.emailForm.get('email');
     if (ctrl?.invalid) {
-      if (ctrl.hasError('required')) return 'Email is required.';
+      if (ctrl.hasError('required')) return 'Required';
       if (ctrl.hasError('email')) return 'Please enter a valid email address.';
     }
     return '';
