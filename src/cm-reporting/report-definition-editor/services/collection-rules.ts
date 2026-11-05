@@ -59,19 +59,8 @@ export const canDeleteCollection = (collection: SqlccCollSummary, usedByCurrentR
   !usedByCurrentReport && !(collection?.CollectionUsedBy ?? '').trim();
 
 /**
- * The characters legacy substitutes in a collection name (`dicCollectionName_BeforeLookup`,
- * `ColumnCollections.vb:580`).
- *
- * Legacy tests `IndexOf(sChar) > 0`, not `>= 0`, so the character at index 0 — the leading `~` — is NOT
- * substituted. That is a legacy defect, and it is NOT reproduced here: a `~` in a SQL identifier is the
- * thing the substitution exists to prevent, so letting it through would be carrying a bug forward for its
- * own sake. Everything else about the transform is faithful.
- */
-const SUBSTITUTED_CHARACTERS = '`@#$%&*()-{};\':"/<>,.=|!?';
-
-/**
- * Legacy's name transform: illegal characters and whitespace become `_`, then the whole thing is
- * upper-cased (`ColumnCollections.vb:574-592`, plus the second pass at `:782-795`).
+ * Legacy's name transform: whitespace becomes `_`, then the whole thing is upper-cased
+ * (`ColumnCollections.vb:574-592`, plus the second pass at `:782-795`).
  *
  * A leading `/` or `?` is exempt in legacy because those are the MIDAS+ lookup/help trigger characters in a
  * WinForms DictLookup. There is no such trigger here, so the exemption is dropped — it would only let an
