@@ -891,10 +891,19 @@ export class FormDefinitionService {
    * @param isCancelRequired show cancel and ok button status
    * @returns modal service observable
    */
-  public userResponseModal(ErrorMessage: String = 'Error!', isCancelRequired: boolean = true): Observable<boolean> {
+  public userResponseModal(
+    ErrorMessage: String = 'Error!',
+    isCancelRequired: boolean = true,
+    scrollable: boolean = false
+  ): Observable<boolean> {
     const message = ErrorMessage;
     const modalOptions = this.modalWindowConfig(message, isCancelRequired);
     modalOptions.ignoreBackdropClick = true;
+    // For unbounded lists (e.g. one line per empty grid): cap the dialog to the viewport and scroll
+    // only the message so the title and buttons stay in view.
+    if (scrollable) {
+      modalOptions.class += ' message-dialog-scroll';
+    }
     this.validateSaveModal = this.modalService?.show(MessageComponent, modalOptions);
     const resultSubject = new Subject<boolean>();
     this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
