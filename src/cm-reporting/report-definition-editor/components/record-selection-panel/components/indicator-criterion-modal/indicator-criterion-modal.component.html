@@ -92,7 +92,7 @@
           filter="FacilitiesForUser"
           filterParameter="R"
           [disabled]="readOnly || prompt() || allFacilities()"
-          [applyInvalidClass]="!!fieldError('facility')"
+          [applyInvalidClass]="facilityRequiredError()"
           [attr.data-testid]="testIds.facility"
         ></cm-dictionarymultr>
       </div>

@@ -138,8 +138,11 @@ export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
     ...this.monthYearConfig,
     minDate: monthDate(this.monthValues()?.startMonth ?? ''),
   }));
-  /** Parent group `cm-dictionarymultr` reads its rows from (`fgName="facilities"`). */
-  readonly facilityForm: FormGroup = this.fb.group({ facilities: this.fb.array([]) });
+  /** Parent group `cm-dictionarymultr` reads its rows from (`fgName="facilities"`). Duplicate
+   *  facility rows flagged the same way as indicator-graph.component.ts:165 / profile-tab. */
+  readonly facilityForm: FormGroup = this.fb.group({
+    facilities: this.fb.array([], [this.cv.noDuplicateValidator('facility')]),
+  });
   readonly facilityTemplate = { facility: [''], facilityName: '' };
   /** Rows handed to `cm-dictionarymultr`; a NEW array rebuilds it (`dictionarymultr.component.ts:198-204`). */
   readonly facilityRows = signal<FacilityRow[]>([]);
@@ -230,6 +233,14 @@ export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Blanket "no facility chosen" highlighting for every row. Duplicates must NOT go through
+   *  this — cm-dictionarymultr already flags only the actual duplicate rows via its own
+   *  per-row duplicateValue[i] tracking (dictionarymultr.component.html:53); forcing
+   *  applyInvalidClass true here as well would redden every row, not just the repeated one. */
+  facilityRequiredError(): boolean {
+    return !this.prompt() && this.submitted() && !this.allFacilities() && !this.selectedFacilities().length;
+  }
+
   /** Per-field required errors (CF-001), shown after a save attempt. */
   fieldError(field: 'indicator' | 'start' | 'end' | 'facility'): string {
     if (field === 'indicator') {
@@ -239,6 +250,10 @@ export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
       return '';
     }
     if (field === 'facility') {
+      // Shown live, not gated on submitted() — indicator-graph.component.html:179-184.
+      if (this.facilitiesArray.hasError('duplicates')) {
+        return 'Duplicate entries found';
+      }
       return this.submitted() && !this.allFacilities() && !this.selectedFacilities().length
         ? 'You must select at least one Facility or All Facilities to continue.'
         : '';
