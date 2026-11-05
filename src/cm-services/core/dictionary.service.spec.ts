@@ -14,7 +14,7 @@ import {
   SortColumnDirection,
 } from 'projects/cm-midas-api';
 import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { FavoritesService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
 import { DictionaryService } from './dictionary.service';
@@ -85,11 +85,13 @@ describe('DictionaryService', () => {
 
     // Static cache persists across tests — clear it
     (DictionaryService as any).dictionaryCache.clear();
+    (DictionaryService as any).lookupCache.clear();
   });
 
   afterEach(() => {
     // Don't leak cached dictionaries into later spec files that share the static cache.
     (DictionaryService as any).dictionaryCache.clear();
+    (DictionaryService as any).lookupCache.clear();
   });
 
   // ─── INITIAL STATE ──────────────────────────────────────────────────────────
@@ -477,6 +479,173 @@ describe('DictionaryService', () => {
       expect((body as any).LookupID).toBe(1);
       expect((body as any).SortID).toBe(2);
       expect((body as any).MaxToReturn).toBe(1000);
+    });
+
+    const params = { Dictionary: 'FocusSubcriteria_144', DictLookupID: '429596', DictSortID: undefined };
+
+    it('should share one in-flight HTTP call between identical requests', () => {
+      const http$ = new Subject<any>();
+      apiCoreMock.dictionaryLookup.and.returnValue(http$ as any);
+      const received: any[] = [];
+
+      service.getDictionaryLookup(params).subscribe((r) => received.push(r));
+      service.getDictionaryLookup({ ...params }).subscribe((r) => received.push(r));
+      http$.next({ Results: { Dict: [] } });
+      http$.complete();
+
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(1);
+      expect(received.length).toBe(2);
+      expect(received[0]).toEqual(received[1]);
+      // Each field gets its own copy so one can't mutate another's options.
+      expect(received[0]).not.toBe(received[1]);
+    });
+
+    it('should replay a completed response without calling the API again', () => {
+      const response = { Results: { Dict: [] } };
+      apiCoreMock.dictionaryLookup.and.returnValue(of(response) as any);
+
+      service.getDictionaryLookup(params).subscribe();
+      let replayed: any;
+      service.getDictionaryLookup(params).subscribe((r) => (replayed = r));
+
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(1);
+      expect(replayed).toEqual(response);
+    });
+
+    it('should call the API separately for a different payload', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      service.getDictionaryLookup(params).subscribe();
+      service.getDictionaryLookup({ ...params, DictLookupID: '429597' }).subscribe();
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(2);
+    });
+
+    it('should call the API again once the cached entry has expired', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      const now = Date.now();
+      const clock = spyOn(Date, 'now').and.returnValue(now);
+      service.getDictionaryLookup(params).subscribe();
+
+      clock.and.returnValue(now + (DictionaryService as any).lookupCacheTtlMs + 1);
+      service.getDictionaryLookup(params).subscribe();
+
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(2);
+    });
+
+    it('should evict a failed request so the next caller retries', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(throwError(() => new Error('boom')) as any);
+      let error: unknown;
+      service.getDictionaryLookup(params).subscribe({ error: (e) => (error = e) });
+      expect(error).toEqual(new Error('boom'));
+
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      service.getDictionaryLookup(params).subscribe();
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(2);
+    });
+
+    it('should make one call per DictNum: fields on the same DictNum share it, a different DictNum gets its own', () => {
+      const dict1 = new Subject<any>();
+      const dict2 = new Subject<any>();
+      apiCoreMock.dictionaryLookup.and.callFake(((body: any) =>
+        body.DictNum === 'FocusSubcriteria_144' ? dict1 : dict2) as any);
+      const dict1Fields: any[] = [];
+      let dict2Field: any;
+
+      // Three fields on dictionary 1, one field on dictionary 2, all rendering at the same time.
+      for (let i = 0; i < 3; i++) {
+        service.getDictionaryLookup({ ...params }).subscribe((r) => dict1Fields.push(r));
+      }
+      service.getDictionaryLookup({ ...params, Dictionary: 'Facility_501' }).subscribe((r) => (dict2Field = r));
+      const response1 = { Results: { Dict: [{ OID: 1 }] } };
+      const response2 = { Results: { Dict: [{ OID: 2 }] } };
+      dict1.next(response1);
+      dict1.complete();
+      dict2.next(response2);
+      dict2.complete();
+
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(2);
+      const sentDictNums = apiCoreMock.dictionaryLookup.calls.allArgs().map(([body]) => (body as any).DictNum);
+      expect(sentDictNums).toEqual(['FocusSubcriteria_144', 'Facility_501']);
+      expect(dict1Fields).toEqual([response1, response1, response1]);
+      expect(dict2Field).toEqual(response2);
+    });
+
+    it('clearLookupCache should make the next identical request call the API again', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      service.getDictionaryLookup(params).subscribe();
+      DictionaryService.clearLookupCache();
+      service.getDictionaryLookup(params).subscribe();
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(2);
+    });
+
+    it('should not leak one subscriber mutating the response to another', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({ Results: { Dict: [{ OID: 1, Name: 'Original' }] } }) as any);
+      let first: any;
+      let second: any;
+      service.getDictionaryLookup(params).subscribe((r) => (first = r));
+      first.Results.Dict[0].Name = 'Mutated';
+      first.Results.Dict.push({ OID: 2 });
+
+      service.getDictionaryLookup(params).subscribe((r) => (second = r));
+
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(1);
+      expect(second.Results.Dict).toEqual([{ OID: 1, Name: 'Original' }]);
+    });
+
+    it('should prune expired entries for other keys when a new entry is stored', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      const now = Date.now();
+      const clock = spyOn(Date, 'now').and.returnValue(now);
+      service.getDictionaryLookup(params).subscribe();
+      expect((DictionaryService as any).lookupCache.size).toBe(1);
+
+      clock.and.returnValue(now + (DictionaryService as any).lookupCacheTtlMs + 1);
+      service.getDictionaryLookup({ ...params, Dictionary: 'AccommodationType_76' }).subscribe();
+
+      const keys = [...(DictionaryService as any).lookupCache.keys()];
+      expect(keys.length).toBe(1);
+      expect(keys[0]).toContain('AccommodationType_76');
+    });
+
+    it('should clear the lookup cache after a successful dictionary write', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      apiCoreMock.saveDictionaryEntry.and.returnValue(of(1) as any);
+      service.getDictionaryLookup(params).subscribe();
+
+      service.saveDictionaryEntry({} as any).subscribe();
+      service.getDictionaryLookup(params).subscribe();
+
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(2);
+    });
+
+    it('should keep the lookup cache when a dictionary write fails', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      apiCoreMock.saveDictionaryEntry.and.returnValue(throwError(() => new Error('save failed')) as any);
+      service.getDictionaryLookup(params).subscribe();
+
+      service.saveDictionaryEntry({} as any).subscribe({ error: () => undefined });
+      service.getDictionaryLookup(params).subscribe();
+
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(1);
+    });
+
+    it('should clear the lookup cache after a structured dictionary-maintenance save', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      const apiDictionary = TestBed.inject(ApiDictionaryService) as any;
+      apiDictionary.dictMaintAgencySet = jasmine.createSpy('dictMaintAgencySet').and.returnValue(of(5));
+      service.getDictionaryLookup(params).subscribe();
+
+      service.saveDictMaintAgency({} as any).subscribe();
+      service.getDictionaryLookup(params).subscribe();
+
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(2);
+    });
+
+    it('should clear the lookup cache on logout', () => {
+      apiCoreMock.dictionaryLookup.and.returnValue(of({}) as any);
+      service.getDictionaryLookup(params).subscribe();
+      authServiceMock.logoutEvent.emit();
+      service.getDictionaryLookup(params).subscribe();
+      expect(apiCoreMock.dictionaryLookup).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -1012,6 +1181,22 @@ describe('DictionaryService', () => {
 
         expect(result.length).toBe(0);
       });
+    });
+  });
+
+  // ─── RDE_DEFINITION_FAVORITE_TEXT ───────────────────────────────────────────
+
+  describe('RDE_DEFINITION_FAVORITE_TEXT', () => {
+    // The tests above compare against the constant itself, so only this one pins the wording.
+    it('puts the legacy names in brackets after the Angular name', () => {
+      expect(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT).toBe(
+        'Remote Data Entry Definition (Risk/Patient Relations/Employee Health)'
+      );
+    });
+
+    it('uses the same "<Angular name> (<legacy names>)" format as Rule & Indicator Processing', () => {
+      expect(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT).toMatch(/^Remote Data Entry Definition \([^)]+\)$/);
+      expect(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT).not.toContain(' - ');
     });
   });
 

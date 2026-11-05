@@ -93,6 +93,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { PreviewLoadFailure } from 'src/cm-form-preview/component/form-preview-form/form-preview-form.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -962,6 +963,8 @@ export class FormDefinitionComponent
       // that follows the save would hydrate the definition with the panel expanded again. Placed after the
       // guards above, all of which abandon the save and so must leave the panel where the user had it.
       this.fieldsTabComponent?.closeOpenConfigPanel?.();
+      // AB#1791231: a saved row's panel reopens on its first sub-tab, not the one last used.
+      this.fieldsTabComponent?.resetSubTabs?.();
       if (this.formDefinitionService?.enableEditInfo) {
         this.applyChange();
       }
@@ -1239,6 +1242,8 @@ export class FormDefinitionComponent
    * the `@ViewChild` is still undefined at the moment the stored data lands.
    */
   private restoreRulesFromStorage(storedData): void {
+    // Every restore path skips `loadData`, the only place `systemFocus` is read from the server (AB#1793203).
+    this.systemFocus = !!storedData?.systemFocus;
     // RDE (S3 / L-F13): every restore path passes through here, so the RDE pill state is re-seated too.
     this.rdeRequiredPreloaded = !!storedData?.rdeRequiredPreloaded;
     this.rdeFieldIdByLfn = storedData?.rdeFieldIdByLfn ?? {};
@@ -1585,6 +1590,9 @@ export class FormDefinitionComponent
    * * Save and continue/Close Logic
    */
   private saveAndContinueMessage(response) {
+    // A successful save re-stages this session's lookup dictionaries on the server (same request body,
+    // new contents), so cached user-field dropdown options from before the save would be stale.
+    DictionaryService.clearLookupCache();
     const listingFileNumber = this.listingStandardFileNumber();
     // `theData.OID` is refreshed first since a first-time save's `theData` still carries the pre-save
     // (0/undefined) OID and accessLogAdd's EncounterOID/GenericID fallbacks (modulecomponent.ts:1220
@@ -2598,7 +2606,8 @@ export class FormDefinitionComponent
    * server call and no toast here (the listing's row action is the immediate-write path).
    */
   public toggleActivation(): void {
-    if (this.isInquiryMode || !this.canToggleActivation) {
+    // AB#1793203: a system focus cannot be deactivated (legacy `UserFormDefinition.vb:8237-8240`).
+    if (this.isInquiryMode || !this.canToggleActivation || this.systemFocus) {
       return;
     }
     this.nameFieldValue(this.isDeactivated ? 'Activate form' : 'Deactivate form');
@@ -2679,7 +2688,29 @@ export class FormDefinitionComponent
   protected getDefaultFormDefinition(): FormGroup {
     return this.fb.group({
       name: new FormControl('', {
-        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.required],
+        /**
+         * **No `noInvalidFormNameCharacters()` here, deliberately.** The rule lives on the two surfaces
+         * where a name is typed — `study-details-modal` and `duplicate-focus-study-modal` — which refuse
+         * `\ / : * ? < > | "` before they ever patch back.
+         *
+         * As a form-level backstop it only ever fired on names that were *already stored*: stored names
+         * are not migrated, and `loadData` patches the server's `Name` straight into this control. A
+         * legacy definition whose name holds one of those characters then made `theForm` invalid on load,
+         * and `saveForm`'s `theForm.valid` gate turned every Save and Save & close into a silent no-op —
+         * the name is no longer an inline field on this page, so its invalid branch has nothing to focus
+         * and shows no message. The definition became un-editable with no stated reason.
+         *
+         * It caught nothing in exchange: every path that writes `name` directly is an internal
+         * restore or revert (pill restore from session storage, the revert to `formNameRef` when a save
+         * is declined, the `@` activation re-marking) and can only put back a name that was already
+         * stored. User entry goes through the modals.
+         *
+         * Opening the details modal on a legacy definition still surfaces the bad name and requires a
+         * rename before Apply, and Export refuses it outright
+         * (`EXPORT_BLOCKED_NAME_CHARACTERS` in `focus-study-definition-list.component.ts`) — so the
+         * characters are still driven out, at points the user can see and act on.
+         */
+        validators: [Validators.required],
       }),
       focusDefnType: new FormControl('', {
         validators: [Validators.required],
@@ -3451,6 +3482,7 @@ export class FormDefinitionComponent
       newFormStatus:
         this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
       readOnly: this.isInquiryMode,
+      systemFocus: this.systemFocus,
       rdeRequiredPreloaded: this.rdeRequiredPreloaded,
       rdeFieldIdByLfn: this.rdeFieldIdByLfn,
       showInactiveItems: this.showInactiveItems,
@@ -3698,6 +3730,10 @@ export class FormDefinitionComponent
   }
 
   public deleteForm(): void {
+    // AB#1793203: a system focus cannot be deleted (legacy `UserFormDefinition.vb:8237-8240`).
+    if (this.systemFocus) {
+      return;
+    }
     if (
       this.theData?.StandardFileNumber === '' ||
       this.theData?.StandardFileNumber === null ||
@@ -4041,6 +4077,7 @@ export class FormDefinitionComponent
       enableEditInfo: this.formDefinitionService?.enableEditInfo,
       screenMode: this.screenMode,
       readOnly: this.isInquiryMode,
+      systemFocus: this.systemFocus,
       rdeRequiredPreloaded: this.rdeRequiredPreloaded,
       rdeFieldIdByLfn: this.rdeFieldIdByLfn,
       showInactiveItems: this.showInactiveItems,

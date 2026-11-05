@@ -38,8 +38,11 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [disabled]="to.disabled"
             [currency]="this.fieldData && this.fieldData.isCurrency ? true : false"
           ></cm-text>
+          <!-- AB#1737699: no save-click gate here — clikedsaveForm and validationDisplayStatus$.value are
+               set true together by every Save handler, so gating on both suppressed every error type
+               (not just required) right after Save, the exact bug this exclusion was meant to fix. -->
           @if ( formControl?.invalid && !this.fieldData?.inGrid && formControl?.touched &&
-          !formControl?.errors?.required && !(clikedsaveForm && rulesService.validationDisplayStatus$.value) ) {
+          !formControl?.errors?.required ) {
           <span class="text-invalid">
             {{ validationError(formControl, '', false) }}
           </span>

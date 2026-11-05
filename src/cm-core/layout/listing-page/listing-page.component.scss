@@ -414,7 +414,13 @@
     }
   }
 
+  /*
+   * AB#1792306: Alloy pads the input 0.5rem on both sides while its clear (X) action button is
+   * absolutely positioned at `right: 0.3125rem` over it, so long text ran under the icon. Reserve
+   * the button's width (~24px + 5px inset) on the right so text clips before the X.
+   */
   .sympl-search-box {
     -webkit-appearance: none;
+    padding-right: 2rem;
   }
 }

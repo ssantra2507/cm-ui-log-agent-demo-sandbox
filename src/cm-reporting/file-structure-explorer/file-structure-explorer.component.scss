@@ -203,6 +203,12 @@
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
+/* Half of `.padding-content`: the right inset keeps the actions on the card's right edge, while the
+   left stays flush so the copyright line matches the other CPT footers. */
+.fse-footer-inset {
+  padding-right: 3.5rem;
+}
+
 /* D-16 — the legacy Print button is not carried forward, but Ctrl+P must still produce a usable
    listing: drop the page chrome and print the title + rows only. */
 @media print {
