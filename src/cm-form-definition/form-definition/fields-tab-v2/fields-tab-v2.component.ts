@@ -2810,6 +2810,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Read once: `nextFieldId` scans every row's raw value, so calling it per row was quadratic on its own.
     // The copied rows are not in `fieldsTab` until the end, so their ids are counted up from here.
     let fieldId = (Number(this.nextFieldId()) || 1) - 1;
+    // Into an empty definition, keep the source's FieldIDs as legacy's `Copy^mmUserFormDefn` does: nothing here
+    // can clash with them, and a source whose containers share a FieldID keeps its members attached to all of
+    // them, so the non-draft grid check (`validateGrid`, legacy `GridHasMembers`) answers as it does in .Net.
+    // Source rows without a FieldID are numbered past the highest source id.
+    const keepSourceIds = !this.fieldsTab?.length;
+    if (keepSourceIds) {
+      fieldId = Math.max(fieldId, ...fields.map((data) => Number(data?.FieldID) || 0));
+    }
 
     this.suppressRowEvents++;
     try {
@@ -2822,8 +2830,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         // Same heal as `applyStoredValues`: the definition being copied from can be as old as any other.
         this.fieldTabService?.applyDefaultDictionary(row);
         this.fieldTabService?.normalizeCommentLineEndings(row);
-        fieldId++;
-        row.get('FieldID')?.setValue(fieldId);
+        const sourceId = Number(data?.FieldID) || 0;
+        const rowFieldId = keepSourceIds && sourceId > 0 ? sourceId : ++fieldId;
+        row.get('FieldID')?.setValue(rowFieldId);
         this.clearSavedIdentity(row);
         row.get('isCustomize')?.setValue(false);
         if (this.isMrsForm) {
@@ -2834,14 +2843,15 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         // Copied with their response type, so with that type's Required lock.
         this.applyMandatoryEnablement(row);
         row.markAsDirty();
-        newIdBySourceId.set(Number(data?.FieldID), fieldId);
+        newIdBySourceId.set(Number(data?.FieldID), rowFieldId);
         copied.push(row);
       });
 
       // Still detached, so re-pointing a member at its copied container emits nothing either.
       copied.forEach((row) => {
         const memberOfOID = row.get('MemberOf')?.get('OID');
-        const remapped = newIdBySourceId.get(Number(memberOfOID?.value));
+        const sourceContainerId = Number(memberOfOID?.value) || 0;
+        const remapped = sourceContainerId > 0 ? newIdBySourceId.get(sourceContainerId) : undefined;
         if (remapped) {
           memberOfOID.setValue(remapped);
         }
