@@ -10,13 +10,14 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
+import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/model/SymplDropdownOption.model';
 import { DictTerm } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
@@ -32,7 +33,9 @@ import {
 } from 'src/cm-services/reporting/reporting.service';
 import {
   buildCollectionPayload,
+  collectionNameStartsWithLetter,
   collectionRebuildMessage,
+  COLLECTION_NAME_INVALID_MESSAGE,
   COLLECTION_NAME_MAX_LENGTH,
   collectionSaveFailedMessage,
   duplicateColumnMessage,
@@ -88,6 +91,7 @@ interface ChosenColumn {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [CMValidators],
   templateUrl: './collection-modal.component.html',
   styleUrl: './collection-modal.component.scss',
 })
@@ -97,6 +101,7 @@ export class CollectionModalComponent implements OnInit {
   private readonly reportingService = inject(ReportingService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(UntypedFormBuilder);
+  private readonly cv = inject(CMValidators);
 
   /** The collection being edited, already locked by the host; null for a new one. */
   collection: SqlccCollection | null = null;
@@ -112,6 +117,21 @@ export class CollectionModalComponent implements OnInit {
   readonly nameMaxLength = COLLECTION_NAME_MAX_LENGTH;
 
   readonly name = signal('');
+  /** `^ ~ \` are invalid in Cache (`CMValidators.noInvalidCacheCharacters`) — `normalizeCollectionName`
+   *  already substitutes them to `_` as legacy's own `KeyPress` does, so this is checked against the RAW
+   *  keystroke in `onName` (before that substitution erases the evidence), purely to surface the same
+   *  warning every other cache-bound text field in the app shows (`common-validator-pattern.md` §0 —
+   *  codebase standard); it does not change the substitution/storage behavior. */
+  private readonly rawNameInvalidMessage = signal('');
+  /** Live, not save-gated only: `validateCollection` (`:115-135`) already blocks Save on the
+   *  starts-with-a-letter check (`ColumnCollections.vb:961`, `dicCollectionName_Validating`); this
+   *  surfaces both checks inline as the user types instead of waiting for the dialog-level error on Save. */
+  readonly nameError = computed(() => {
+    if (this.rawNameInvalidMessage()) {
+      return this.rawNameInvalidMessage();
+    }
+    return this.name().trim() && !collectionNameStartsWithLetter(this.name()) ? COLLECTION_NAME_INVALID_MESSAGE : '';
+  });
   readonly parent = signal<SqlccLookupTerm | null>(null);
   readonly child = signal<SqlccLookupTerm | null>(null);
   readonly chosen = signal<ChosenColumn[]>([]);
@@ -395,8 +415,14 @@ export class CollectionModalComponent implements OnInit {
    */
   onName(event: Event): void {
     const raw = CollectionModalComponent.valueOf(event);
+    this.rawNameInvalidMessage.set(this.invalidCharsMessage(raw) ?? '');
     this.name.set(normalizeCollectionName(raw).slice(0, COLLECTION_NAME_MAX_LENGTH));
     this.errorMessage.set('');
+  }
+
+  private invalidCharsMessage(text: string): string | null {
+    const result = this.cv.noInvalidCacheCharacters()({ value: text } as AbstractControl);
+    return result ? CMValidators.noInvalidCacheCharactersErrMsg(result.invalidCacheCharacters) : null;
   }
 
   // -------------------------------------------------------------------------------------------------

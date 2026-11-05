@@ -33,7 +33,7 @@ export const normalizeReportDocumentName = (
   for (const char of value ?? '') {
     if (/[a-zA-Z0-9]/.test(char)) {
       result += char.toUpperCase();
-    } else if (char === '_' || /\s/.test(char) || SUBSTITUTED_CHARS.has(char)) {
+    } else if (char === '_' || /\s/.test(char)) {
       result += '_';
     }
     // Anything else (e.g. control characters) is dropped, matching `KeyPress`'s `e.Handled = True`.

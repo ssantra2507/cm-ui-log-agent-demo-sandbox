@@ -150,6 +150,44 @@ modal-container .document-details {
 }
 
 /*
+ * AB#1794539: same problem as `.duplicate-focus-study-modal` above — the shared `.modal-content`
+ * reserves a 490px min-height and stays user-resizable, but the Duplicate/Import dialogs' content
+ * (title + one Name field + hint/error) is far shorter, leaving a block of empty space below the
+ * Cancel/Duplicate (or Cancel/Import) footer instead of the buttons sitting flush at the bottom.
+ */
+.duplicate-report-document-dialog .modal-content,
+.import-report-document-dialog .modal-content {
+  min-height: auto;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
+/*
+ * Document Episodes ("ReporTrack Document - <name>" / "Selection criteria") — same shared
+ * `.modal-content` 490px min-height problem, scoped down to 20vh for this dialog only since its
+ * single criteria field + checkbox is shorter still than the Duplicate/Import dialogs above.
+ */
+.dde-document-episodes-dialog .modal-content {
+  min-height: 20vh;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
+/*
+ * New/Edit Collection (Formula Library) — same shared `.modal-content` 490px min-height problem,
+ * scoped down to 50vh for this dialog only: Name/Description/Parent/Child plus the collection-fields
+ * list is taller than the Document Episodes dialog above but still shorter than the 490px floor.
+ */
+.rde-collection-dialog .modal-content {
+  min-height: 50vh;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
+/*
  * Same problem as `.duplicate-focus-study-modal` above: the shared `.modal-content` reserves a
  * 500px min-width / 490px min-height and stays user-resizable, which is sized for larger dialogs.
  * Figma `18440:23760` (Modal) is a fixed 754x258 frame, not this app's 500px Bootstrap default —
