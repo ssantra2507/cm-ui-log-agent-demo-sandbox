@@ -1978,6 +1978,9 @@ export class IndicatorProfileEditorComponent
       return;
     }
     if (result.name !== this.theForm.get('Name')?.value) {
+      // The modal ran its own duplicate-name check for the changed name (and the user accepted any
+      // warning there), so the inline header must not re-ask on the next Confirm click.
+      this.acceptedDuplicateName = `${result.name ?? ''}`.trim();
       this.theForm.get('Name')?.setValue(result.name);
       this.theForm.get('Name')?.markAsDirty();
     }
