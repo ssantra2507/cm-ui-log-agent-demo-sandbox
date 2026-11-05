@@ -2816,7 +2816,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Source rows without a FieldID are numbered past the highest source id.
     const keepSourceIds = !this.fieldsTab?.length;
     if (keepSourceIds) {
-      fieldId = Math.max(fieldId, ...fields.map((data) => Number(data?.FieldID) || 0));
+      // reduce, not a spread into Math.max: a spread hits the engine's argument limit on very large definitions.
+      fieldId = fields.reduce((max, data) => Math.max(max, Number(data?.FieldID) || 0), fieldId);
     }
 
     this.suppressRowEvents++;
