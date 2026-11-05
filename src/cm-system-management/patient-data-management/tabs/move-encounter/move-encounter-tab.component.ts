@@ -488,7 +488,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     }
     return this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
       next: (payload) => {
-        const { label, value } = resolveMrnIdDisplay(payload?.Info, encounterOID > 0);
+        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo, encounterOID > 0);
         labelSignal.set(label);
         valueSignal.set(value);
         this.emitState();

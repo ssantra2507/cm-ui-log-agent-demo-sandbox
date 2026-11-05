@@ -298,7 +298,7 @@ describe('MergeEncounterTabComponent', () => {
 
       it('should fetch and display the real MRN/ID via patientdemographics when a patient is picked', () => {
         mockPatientService.getPatDemo.and.returnValue(
-          of({ Info: { PatientID1: '123-45-6789', PatientID1Label: 'SSN:' } })
+          of({ PrivacyProfileInfo: { PatientID1: '123-45-6789', PatientID1Label: 'SSN:' } })
         );
 
         pickPatient();
@@ -314,7 +314,7 @@ describe('MergeEncounterTabComponent', () => {
           Items: [{ Prompt: 'MRN', Value: 'MRN-12345' }, { Prompt: 'Facility', Value: 'MMC' }],
         };
         mockEncMerge.getEncounterPatientInfo.and.returnValue(of(infoWithMRN));
-        mockPatientService.getPatDemo.and.returnValue(of({ Info: { PatientID1: '999-99-9999' } }));
+        mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: { PatientID1: '999-99-9999' } }));
 
         pickPatient();
         component.openDuplicateLookup();
@@ -324,28 +324,28 @@ describe('MergeEncounterTabComponent', () => {
       });
 
       it('should re-emit state once the MRN/ID fetch resolves, so a pill saved right after does not persist a blank', () => {
-        const pending = new Subject<{ Info: { PatientID1: string } }>();
+        const pending = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
         mockPatientService.getPatDemo.and.returnValue(pending);
         const emissions: string[] = [];
         component.stateChange.subscribe((state) => emissions.push(state.pickedPatientMRN));
 
         pickPatient();
-        pending.next({ Info: { PatientID1: '123-45-6789' } });
+        pending.next({ PrivacyProfileInfo: { PatientID1: '123-45-6789' } });
 
         expect(emissions.length).toBeGreaterThanOrEqual(2);
         expect(emissions[emissions.length - 1]).toBe('123-45-6789');
       });
 
       it('should cancel a still-in-flight MRN/ID fetch for the previous patient before starting the next one', () => {
-        const patientA = new Subject<{ Info: { PatientID1: string } }>();
-        const patientB = new Subject<{ Info: { PatientID1: string } }>();
+        const patientA = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
+        const patientB = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
         mockPatientService.getPatDemo.and.returnValues(patientA, patientB);
 
         pickPatient(1, 'Patient A');
         pickPatient(2, 'Patient B');
 
-        patientB.next({ Info: { PatientID1: 'B-MRN' } });
-        patientA.next({ Info: { PatientID1: 'A-MRN' } });
+        patientB.next({ PrivacyProfileInfo: { PatientID1: 'B-MRN' } });
+        patientA.next({ PrivacyProfileInfo: { PatientID1: 'A-MRN' } });
 
         expect(component.pickedPatientMRN()).toBe('B-MRN');
       });
@@ -1339,7 +1339,7 @@ describe('MergeEncounterTabComponent', () => {
     // Deliberately no MRN/ID row on either encounter card — that is the patient chip's own field, and
     // repeating it per encounter card would be additional, redundant data.
     it('does NOT include an MRN/ID row on the duplicate card', () => {
-      mockPatientService.getPatDemo.and.returnValue(of({ Info: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } }));
+      mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } }));
       pickPatient();
       component.openDuplicateLookup();
       emitLookupResult({ OID: 100, SelectedEncounter: encWithType, Encounters: twoEncounters });
@@ -1349,7 +1349,7 @@ describe('MergeEncounterTabComponent', () => {
     });
 
     it('does NOT include an MRN/ID row on the keeper card', () => {
-      mockPatientService.getPatDemo.and.returnValue(of({ Info: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } }));
+      mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } }));
       pickPatient();
       component.openDuplicateLookup();
       emitLookupResult({ OID: 100, SelectedEncounter: encWithType, Encounters: twoEncounters });

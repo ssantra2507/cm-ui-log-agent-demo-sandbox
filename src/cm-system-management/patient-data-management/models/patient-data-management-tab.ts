@@ -12,29 +12,42 @@ import { DeleteScope, DeleteScopeSource } from '../tabs/record-delete/delete-sco
 
 /**
  * Resolves the Patient Data Management tabs' dynamic "MRN / ID" label + value pair from a
- * `patientdemographics` response's `Info`, mirroring `patheader.component.html`'s own Patient-vs-Encounter
- * switch (`PatientService.getPatientType`): with no specific encounter in context (just a patient picked),
- * the whole-patient `PatientID1Label`/`PatientID1` pair is shown — the same pair patheader's own "Patient
- * version" header uses. Once a specific encounter is in context, `EncLevelIDLabel`/`EncLevelID` — the
- * per-encounter identifier slot patheader's "Encounter version" header uses — is shown instead.
+ * `patientdemographics` response's `PrivacyProfileInfo`, mirroring `patheader.component.html`'s own
+ * `isPrivate`/`fieldMarkup` pair: `patheader` reads every displayed demographic — including
+ * `PatientID1`/`EncLevelID` — off `patientService.getPatient()?.PrivacyProfileInfo`, never off `.Info`,
+ * because `.Info` is not privacy-filtered and `.PrivacyProfileInfo` is the one view that substitutes the
+ * `'<Blocked>'` sentinel for a field the current user's privacy profile hides (CF-025). Callers must pass
+ * `payload?.PrivacyProfileInfo`, not `payload?.Info` — passing the latter would risk showing a blocked
+ * patient's real MRN/ID.
+ *
+ * Also mirrors patheader's own Patient-vs-Encounter switch (`PatientService.getPatientType`): with no
+ * specific encounter in context (just a patient picked), the whole-patient `PatientID1Label`/`PatientID1`
+ * pair is shown — the same pair patheader's own "Patient version" header uses. Once a specific encounter
+ * is in context, `EncLevelIDLabel`/`EncLevelID` — the per-encounter identifier slot patheader's
+ * "Encounter version" header uses — is shown instead.
  *
  * Supersedes the tabs' previous `EncMoveDataService.getDestinationPatient`/`MRNTo`-sourced value (the
  * AB#1763182 fix): that approach showed a fixed "MRN / ID" caption next to a value that was always
  * genuinely an MRN, but never surfaced what a site had actually configured that identifier slot to be.
  * Reading both the label and the value from the same `patientdemographics` field keeps the caption and
  * the data it names in sync, at the cost of showing whatever a site configured for that slot (which may
- * not literally be an MRN) — the same trade-off patheader's own header has always made.
+ * not literally be an MRN) — the same trade-off patheader's own header has always made. The caller's own
+ * `isBlocked`/`cellText`/`cellTooltip` (or the sidebar's local `isBlocked`) then keep the `'<Blocked>'`
+ * sentinel this may carry off the screen, the same way they already do for every other field.
  *
- * @param info the `Info` object from a `patientdemographics` response, or `undefined`/`null` before one
- *             has landed
+ * @param privacyProfileInfo the `PrivacyProfileInfo` object from a `patientdemographics` response
+ *                           (`payload?.PrivacyProfileInfo`, never `payload?.Info`), or `undefined`/`null`
+ *                           before one has landed
  * @param hasEncounterContext whether a specific encounter (not just the patient) is currently selected
  */
 export const resolveMrnIdDisplay = (
-  info: PatDemographicInfo | null | undefined,
+  privacyProfileInfo: PatDemographicInfo | null | undefined,
   hasEncounterContext: boolean
 ): { label: string; value: string } => {
-  const label = removeMarkup(hasEncounterContext ? info?.EncLevelIDLabel : info?.PatientID1Label);
-  const value = (hasEncounterContext ? info?.EncLevelID : info?.PatientID1) ?? '';
+  const label = removeMarkup(
+    hasEncounterContext ? privacyProfileInfo?.EncLevelIDLabel : privacyProfileInfo?.PatientID1Label
+  );
+  const value = (hasEncounterContext ? privacyProfileInfo?.EncLevelID : privacyProfileInfo?.PatientID1) ?? '';
   return { label: label || 'MRN / ID', value };
 };
 

@@ -457,7 +457,7 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
       const selectedEncounterOID = details?.SelectedEncounter?.OID ?? 0;
       this.demographicsSubscription = this.patientService.getPatDemo(patientOID, selectedEncounterOID).subscribe({
         next: (payload) => {
-          const { label, value } = resolveMrnIdDisplay(payload?.Info, selectedEncounterOID > 0);
+          const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo, selectedEncounterOID > 0);
           this.sourcePatientMrnLabel.set(label);
           this.sourcePatientMRN.set(value);
           // Re-emit: the snapshot above was taken before this call resolved, so a pill saved immediately
@@ -593,7 +593,7 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
         this.currentFacilityName.set(
           facility?.Name || this.encounters().find((row) => row.OID === encounterOID)?.FacilityName || ''
         );
-        const { label, value } = resolveMrnIdDisplay(payload?.Info, true);
+        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo, true);
         this.sourcePatientMrnLabel.set(label);
         this.sourcePatientMRN.set(value);
         this.emitState();

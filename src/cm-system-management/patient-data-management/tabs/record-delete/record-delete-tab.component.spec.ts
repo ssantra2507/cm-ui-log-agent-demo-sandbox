@@ -477,7 +477,7 @@ describe('RecordDeleteTabComponent — MRN/ID fetch via patientdemographics', ()
   });
 
   it('never shows the patient-lookup payload’s IDNumber1 under the MRN/ID label', () => {
-    mockPatientService.getPatDemo.and.returnValue(of({ Info: { PatientID1: '12345678' } }));
+    mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: { PatientID1: '12345678' } }));
 
     pickPatient();
 
@@ -492,26 +492,26 @@ describe('RecordDeleteTabComponent — MRN/ID fetch via patientdemographics', ()
   });
 
   it('leaves the MRN/ID blank rather than wrong while the fetch is in flight', () => {
-    const pending = new Subject<{ Info: { PatientID1: string } }>();
+    const pending = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
     mockPatientService.getPatDemo.and.returnValue(pending);
 
     pickPatient();
 
     expect(component.patientMRN()).toBe('');
 
-    pending.next({ Info: { PatientID1: '12345678' } });
+    pending.next({ PrivacyProfileInfo: { PatientID1: '12345678' } });
 
     expect(component.patientMRN()).toBe('12345678');
   });
 
   it('re-emits state once the MRN/ID fetch resolves, so a pill saved right after does not persist a blank', () => {
-    const pending = new Subject<{ Info: { PatientID1: string } }>();
+    const pending = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
     mockPatientService.getPatDemo.and.returnValue(pending);
     const emissions: string[] = [];
     component.stateChange.subscribe((state) => emissions.push(state.patientMRN));
 
     pickPatient();
-    pending.next({ Info: { PatientID1: '12345678' } });
+    pending.next({ PrivacyProfileInfo: { PatientID1: '12345678' } });
 
     expect(emissions.length).toBeGreaterThanOrEqual(2);
     expect(emissions[emissions.length - 1]).toBe('12345678');
@@ -552,16 +552,16 @@ describe('RecordDeleteTabComponent — MRN/ID fetch via patientdemographics', ()
   it('cancels a still-in-flight fetch for the previously picked patient before starting the next one', () => {
     // The user picks patient A, then quickly picks patient B before A's response has landed. A's
     // response arriving AFTER B's must not overwrite B's MRN/ID on screen or in the emitted state.
-    const patientA = new Subject<{ Info: { PatientID1: string } }>();
-    const patientB = new Subject<{ Info: { PatientID1: string } }>();
+    const patientA = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
+    const patientB = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
     mockPatientService.getPatDemo.and.returnValues(patientA, patientB);
 
     pickPatient({ ...pickedPatient, OID: 1 } as PatientLookupDetails);
     pickPatient({ ...pickedPatient, OID: 2 } as PatientLookupDetails);
 
     // B resolves first (the realistic case), then A's stale response lands late.
-    patientB.next({ Info: { PatientID1: 'B-MRN' } });
-    patientA.next({ Info: { PatientID1: 'A-MRN' } });
+    patientB.next({ PrivacyProfileInfo: { PatientID1: 'B-MRN' } });
+    patientA.next({ PrivacyProfileInfo: { PatientID1: 'A-MRN' } });
 
     expect(component.patientMRN()).toBe('B-MRN');
   });

@@ -464,7 +464,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
     // the caption no longer being a fixed "MRN / ID" — see `resolveMrnIdDisplay`.
     it('should populate sourcePatientMRN/sourcePatientMrnLabel from patientdemographics’ PatientID1 pair when no encounter is combo’d', () => {
       mockPatientService.getPatDemo.and.returnValue(
-        of({ Info: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } })
+        of({ PrivacyProfileInfo: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } })
       );
 
       component.openSourcePatientLookup();
@@ -476,7 +476,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
 
     it('should populate sourcePatientMRN/sourcePatientMrnLabel from the EncLevelID pair when the pick already carries a combo’d encounter', () => {
       mockPatientService.getPatDemo.and.returnValue(
-        of({ Info: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
+        of({ PrivacyProfileInfo: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
       );
 
       component.openSourcePatientLookup();
@@ -488,7 +488,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
     });
 
     it('should fall back to the default "MRN / ID" label when patientdemographics has no label for the slot', () => {
-      mockPatientService.getPatDemo.and.returnValue(of({ Info: {} }));
+      mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: {} }));
 
       component.openSourcePatientLookup();
       patientLookupDetails.next(selectSourcePatientDetails());
@@ -558,7 +558,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
     });
 
     it('should re-emit stateChange with the resolved MRN/ID once patientdemographics completes', () => {
-      mockPatientService.getPatDemo.and.returnValue(of({ Info: { PatientID1: '123-45-6789' } }));
+      mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: { PatientID1: '123-45-6789' } }));
       const emissions: EncFacilityChangeState[] = [];
       component.stateChange.subscribe((state) => emissions.push(state));
 
@@ -789,7 +789,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
         component.sourcePatientMrnLabel.set('SSN');
         component.sourcePatientMRN.set('557-11-8580');
         mockPatientService.getPatDemo.and.returnValue(
-          of({ Info: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
+          of({ PrivacyProfileInfo: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
         );
 
         component.selectEncounter(sourceRow.OID);

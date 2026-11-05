@@ -539,7 +539,7 @@ describe('MoveEncounterTabComponent', () => {
     // `patientdemographics`' `Info` instead (see `resolveMrnIdDisplay`), via `getPatDemo` below.
     it('should populate sourcePatientMRN/sourcePatientMrnLabel from patientdemographics’ PatientID1 pair when no encounter is combo’d', () => {
       mockPatientService.getPatDemo.and.returnValue(
-        of({ Info: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } })
+        of({ PrivacyProfileInfo: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } })
       );
       component.openSourcePatientLookup();
 
@@ -552,7 +552,7 @@ describe('MoveEncounterTabComponent', () => {
 
     it('should populate sourcePatientMRN/sourcePatientMrnLabel from the EncLevelID pair when the pick already carries a combo’d encounter', () => {
       mockPatientService.getPatDemo.and.returnValue(
-        of({ Info: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
+        of({ PrivacyProfileInfo: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
       );
 
       component.openSourcePatientLookup();
@@ -629,7 +629,7 @@ describe('MoveEncounterTabComponent', () => {
     // BEFORE the fetch completed and always carried a blank MRN — so a pill switch away and back
     // showed no MRN even though the card itself displayed the right value a moment earlier.
     it('should re-emit stateChange with the resolved MRN/ID once patientdemographics completes', () => {
-      mockPatientService.getPatDemo.and.returnValue(of({ Info: { PatientID1: '123-45-6789' } }));
+      mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: { PatientID1: '123-45-6789' } }));
       const emissions: MoveEncounterState[] = [];
       component.stateChange.subscribe((state) => emissions.push(state));
 
@@ -752,7 +752,7 @@ describe('MoveEncounterTabComponent', () => {
     // whole-patient `PatientID1Label`/`PatientID1` pair (see `resolveMrnIdDisplay`).
     it('should populate destinationPatientMRN/destinationPatientMrnLabel from patientdemographics’ PatientID1 pair', () => {
       mockPatientService.getPatDemo.and.returnValue(
-        of({ Info: { PatientID1: '365-44-8699', PatientID1Label: 'SSN:' } })
+        of({ PrivacyProfileInfo: { PatientID1: '365-44-8699', PatientID1Label: 'SSN:' } })
       );
 
       component.openDestinationPatientLookup();
@@ -873,7 +873,7 @@ describe('MoveEncounterTabComponent', () => {
     // `patientdemographics` instead, and switches to the encounter-level `EncLevelID` pair once a
     // specific encounter is selected (see `resolveMrnIdDisplay`).
     it('should switch sourcePatientMRN/sourcePatientMrnLabel to the encounter-level EncLevelID pair when an encounter is selected', () => {
-      mockPatientService.getPatDemo.and.returnValue(of({ Info: { PatientID1: '999-99-9999' } }));
+      mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: { PatientID1: '999-99-9999' } }));
       component.openSourcePatientLookup();
       patientLookupDetails.next(selectSourcePatientDetails());
       expect(component.sourcePatientMRN()).toBe('999-99-9999');
@@ -882,7 +882,7 @@ describe('MoveEncounterTabComponent', () => {
         of({ LockID: 5, LockMessage: '', MRNFrom: 'should-be-ignored' } as EncMove)
       );
       mockPatientService.getPatDemo.and.returnValue(
-        of({ Info: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
+        of({ PrivacyProfileInfo: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
       );
       component.selectEncounter(10);
 

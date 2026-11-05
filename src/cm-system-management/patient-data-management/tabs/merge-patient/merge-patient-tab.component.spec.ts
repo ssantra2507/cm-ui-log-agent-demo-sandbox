@@ -186,7 +186,7 @@ describe('MergePatientTabComponent', () => {
     mockPatientService.getPatDemo.calls.reset();
     // Default: the chip's `loadMrn` fetch (`patientdemographics`) resolves to a per-patient MRN/ID pair
     // keyed off the requested OID, exactly as `mockEncMove.getDestinationPatient` used to.
-    mockPatientService.getPatDemo.and.callFake((oid: number) => of({ Info: { PatientID1: `MRN-${oid}` } }));
+    mockPatientService.getPatDemo.and.callFake((oid: number) => of({ PrivacyProfileInfo: { PatientID1: `MRN-${oid}` } }));
 
     mockLockingService.lockCheck.calls.reset();
     mockLockingService.lockCheck.and.returnValue(of(notLocked));
@@ -502,7 +502,7 @@ describe('MergePatientTabComponent', () => {
     });
 
     it('should populate the label from patientdemographics’ PatientID1Label', () => {
-      mockPatientService.getPatDemo.and.returnValue(of({ Info: { PatientID1: '123-45-6789', PatientID1Label: 'SSN:' } }));
+      mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: { PatientID1: '123-45-6789', PatientID1Label: 'SSN:' } }));
 
       pickSource(100);
 
@@ -519,14 +519,14 @@ describe('MergePatientTabComponent', () => {
     });
 
     it('should show a blank MRN/ID while the fetch is still in flight, not the lookup payload', () => {
-      const pending = new Subject<{ Info: { PatientID1: string } }>();
+      const pending = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
       mockPatientService.getPatDemo.and.returnValue(pending);
 
       pickSource(100);
 
       expect(component.sourcePatient()?.mrn).toBe('');
 
-      pending.next({ Info: { PatientID1: 'MRN-100' } });
+      pending.next({ PrivacyProfileInfo: { PatientID1: 'MRN-100' } });
 
       expect(component.sourcePatient()?.mrn).toBe('MRN-100');
     });
@@ -555,9 +555,9 @@ describe('MergePatientTabComponent', () => {
       // Each OID's own fetch is independent (a real GET would be) — the point under test is that the
       // FIRST pick's fetch resolving late, after the SECOND pick already rendered its own card, must not
       // overwrite that second card's MRN/ID.
-      const pendingFor100 = new Subject<{ Info: { PatientID1: string } }>();
+      const pendingFor100 = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
       mockPatientService.getPatDemo.and.callFake((oid: number) =>
-        oid === 100 ? pendingFor100 : of({ Info: { PatientID1: `MRN-${oid}` } })
+        oid === 100 ? pendingFor100 : of({ PrivacyProfileInfo: { PatientID1: `MRN-${oid}` } })
       );
 
       pickSource(100);
@@ -565,7 +565,7 @@ describe('MergePatientTabComponent', () => {
       pickSource(300, 'Other,Patient');
 
       // The late-arriving fetch for the OLD pick (100) must not overwrite the NEW card (300).
-      pendingFor100.next({ Info: { PatientID1: 'MRN-100' } });
+      pendingFor100.next({ PrivacyProfileInfo: { PatientID1: 'MRN-100' } });
 
       expect(component.sourcePatient()?.patientOID).toBe(300);
       expect(component.sourcePatient()?.mrn).toBe('MRN-300');

@@ -668,7 +668,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.mrnSubscription?.unsubscribe();
     this.mrnSubscription = this.patientService.getPatDemo(patientOID, 0).subscribe({
       next: (payload) => {
-        const { label, value } = resolveMrnIdDisplay(payload?.Info, false);
+        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo, false);
         this.patientMrnLabel.set(label);
         this.patientMRN.set(value);
         this.emitState();
