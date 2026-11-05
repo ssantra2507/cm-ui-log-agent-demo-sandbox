@@ -527,6 +527,24 @@ describe('DictLookupComponent', () => {
       expect(component.loadDictionaryData).toHaveBeenCalled();
     }));
 
+    it('defaults FocusCriteriaDefn to the TypeName columns', fakeAsync(() => {
+      spyOn(component, 'loadDictionaryData');
+      component.dictionary = DictionaryEnum.FocusCriteriaDefn;
+      component.searchDictionary();
+      tick();
+      expect(component.loadDictionaryData).toHaveBeenCalledWith(jasmine.objectContaining({ DisplayFields: 'TypeName' }));
+    }));
+
+    it('keeps a caller-supplied DisplayFields for FocusCriteriaDefn', fakeAsync(() => {
+      // The Fields tab's "Copy fields from" asks for the name alone, as legacy's `dicCopyFrom` does.
+      spyOn(component, 'loadDictionaryData');
+      component.dictionary = DictionaryEnum.FocusCriteriaDefn;
+      component.addlParams = { DisplayFields: 'Name' };
+      component.searchDictionary();
+      tick();
+      expect(component.loadDictionaryData).toHaveBeenCalledWith(jasmine.objectContaining({ DisplayFields: 'Name' }));
+    }));
+
     it('should handle dictContains starting with [', fakeAsync(() => {
       spyOn(component, 'loadDictionaryData');
       component.dictContains = '[test';

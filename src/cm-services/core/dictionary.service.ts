@@ -627,9 +627,12 @@ export class DictionaryService {
     });
   }
 
-  /** Favorites caption for the per-type RDE Definition functions, which Angular merges into one (AB#1773998). */
+  /**
+   * Favorites caption for the per-type RDE Definition functions, which Angular merges into one (AB#1773998).
+   * The legacy names go in brackets after the Angular name, same format as Rule & Indicator Processing above.
+   */
   public static readonly RDE_DEFINITION_FAVORITE_TEXT =
-    'Remote Data Entry Definition - Risk/Patient Relations/Employee Health';
+    'Remote Data Entry Definition (Risk/Patient Relations/Employee Health)';
 
   /** True for the combined RDE Definition (`RDED`) and its per-type functions (Risk, Pat Rel, Employee Health). */
   public isRdeDefinitionFunction(functionCode: string): boolean {

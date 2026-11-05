@@ -1242,6 +1242,8 @@ export class FormDefinitionComponent
    * the `@ViewChild` is still undefined at the moment the stored data lands.
    */
   private restoreRulesFromStorage(storedData): void {
+    // Every restore path skips `loadData`, the only place `systemFocus` is read from the server (AB#1793203).
+    this.systemFocus = !!storedData?.systemFocus;
     // RDE (S3 / L-F13): every restore path passes through here, so the RDE pill state is re-seated too.
     this.rdeRequiredPreloaded = !!storedData?.rdeRequiredPreloaded;
     this.rdeFieldIdByLfn = storedData?.rdeFieldIdByLfn ?? {};
@@ -2604,7 +2606,8 @@ export class FormDefinitionComponent
    * server call and no toast here (the listing's row action is the immediate-write path).
    */
   public toggleActivation(): void {
-    if (this.isInquiryMode || !this.canToggleActivation) {
+    // AB#1793203: a system focus cannot be deactivated (legacy `UserFormDefinition.vb:8237-8240`).
+    if (this.isInquiryMode || !this.canToggleActivation || this.systemFocus) {
       return;
     }
     this.nameFieldValue(this.isDeactivated ? 'Activate form' : 'Deactivate form');
@@ -3479,6 +3482,7 @@ export class FormDefinitionComponent
       newFormStatus:
         this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
       readOnly: this.isInquiryMode,
+      systemFocus: this.systemFocus,
       rdeRequiredPreloaded: this.rdeRequiredPreloaded,
       rdeFieldIdByLfn: this.rdeFieldIdByLfn,
       showInactiveItems: this.showInactiveItems,
@@ -3726,6 +3730,10 @@ export class FormDefinitionComponent
   }
 
   public deleteForm(): void {
+    // AB#1793203: a system focus cannot be deleted (legacy `UserFormDefinition.vb:8237-8240`).
+    if (this.systemFocus) {
+      return;
+    }
     if (
       this.theData?.StandardFileNumber === '' ||
       this.theData?.StandardFileNumber === null ||
@@ -4069,6 +4077,7 @@ export class FormDefinitionComponent
       enableEditInfo: this.formDefinitionService?.enableEditInfo,
       screenMode: this.screenMode,
       readOnly: this.isInquiryMode,
+      systemFocus: this.systemFocus,
       rdeRequiredPreloaded: this.rdeRequiredPreloaded,
       rdeFieldIdByLfn: this.rdeFieldIdByLfn,
       showInactiveItems: this.showInactiveItems,

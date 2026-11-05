@@ -266,7 +266,7 @@
                           id="studyactivationlnk"
                           class="settings-action"
                           [attr.aria-label]="activationLabel"
-                          [disabled]="isInquiryMode"
+                          [disabled]="isInquiryMode || systemFocus"
                           (click)="onActivationFromSettings()"
                           [attr.data-testid]="testIds.studyactivationlnkBtn"
                         >
@@ -280,7 +280,7 @@
                           id="studydeletelnk"
                           class="settings-action"
                           aria-label="Delete form"
-                          [disabled]="isInquiryMode"
+                          [disabled]="isInquiryMode || systemFocus"
                           (click)="onDeleteFromSettings()"
                           [attr.data-testid]="testIds.deleteFormBtn"
                         >
