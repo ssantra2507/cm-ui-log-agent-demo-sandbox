@@ -1626,7 +1626,7 @@ export class FormDefinitionComponent
       // not `this.name`. Activate/Deactivate (`toggleActivation`) flips the `@` on the control only and
       // `this.name` is not refreshed until `loadData` below, so seeding from it left `formNameRef` on the
       // pre-save name and the next Save & close raised the Form Rename Caution a second time.
-      const savedName = this.theForm?.getRawValue()?.name;
+      const savedName = this.theForm?.getRawValue()?.name ?? this.name;
       this.formDefinitionService.formNameRef = savedName;
       this.NotDuplicateFormName = savedName;
       this.theForm.markAsUntouched();
