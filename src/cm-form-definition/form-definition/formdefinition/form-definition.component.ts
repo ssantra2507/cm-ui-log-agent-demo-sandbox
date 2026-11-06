@@ -1622,8 +1622,13 @@ export class FormDefinitionComponent
       // reached Cache as an `^MPLOG` subscript and rewrote piece 15 of an unrelated audit row
       // (`src/mac/mmAccessLog.MAC:139-140`).
       this.logSaveAccess();
-      this.formDefinitionService.formNameRef = this.name;
-      this.NotDuplicateFormName = this.name;
+      // AB#1795551: re-baseline the rename check on the name that was just saved — the form control,
+      // not `this.name`. Activate/Deactivate (`toggleActivation`) flips the `@` on the control only and
+      // `this.name` is not refreshed until `loadData` below, so seeding from it left `formNameRef` on the
+      // pre-save name and the next Save & close raised the Form Rename Caution a second time.
+      const savedName = this.theForm?.getRawValue()?.name ?? this.name;
+      this.formDefinitionService.formNameRef = savedName;
+      this.NotDuplicateFormName = savedName;
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);

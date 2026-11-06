@@ -344,7 +344,9 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       });
       expect(component.restoredStartState).toEqual({ jobType: 'D', monthsBack: '', monthsBackSubmitted: false });
       expect(component.restoredDeleteState.selectedOption).toBe('Worklists');
-      expect(component.restoredDeleteState.rowsByOption.Focus).toEqual([]);
+      // An unresolvable term no longer drops the whole row (AB — it used to silently discard rows whose
+      // dictionary term was blanked, dates and all): it coerces to a safe blank-term placeholder instead.
+      expect(component.restoredDeleteState.rowsByOption.Focus).toEqual([{ OID: 0, Code: '', Name: '' }]);
     });
   });
 

@@ -823,6 +823,29 @@ export class PatientDataManagementComponent
   }
 
   /**
+   * The footer "X" on an *inactive* pill (this screen navigated away from, not currently mounted)
+   * doesn't go through `closeShell` — there is no mounted component for `pillCloseEvent` to reach.
+   * Instead the footer remounts this screen (restoring from pill storage) and leaves
+   * `pendingCancelPillIndex` set; the base's `ngAfterViewInit` -> `checkPendingCancel()`
+   * (`modulecomponent.ts`) then calls `cancelForm` directly, bypassing `closeShell` entirely — so left
+   * un-overridden this third path skips not just the single-tab tab-naming the other two paths already
+   * get, but the multi-tab warning too. Routed through `closeShell` instead, the same gate `onCancel`
+   * and the pill "X" already share, rather than duplicating its branching here.
+   */
+  protected override checkPendingCancel(): void {
+    const isTargeted = this.openItemsService.pendingCancelPillIndex === this.footerItemIndex;
+    if (isTargeted || this.authenticationService.loggingOut) {
+      if (this.authenticationService.loggingOut) {
+        this.functionCode = null;
+      }
+      if (isTargeted) {
+        this.openItemsService.pendingCancelPillIndex = null;
+      }
+      this.closeShell(false);
+    }
+  }
+
+  /**
    * The cross-tab Unsaved-Changes warning `closeShell` raises when more than one tab has activity.
    *
    * Button labels/roles mirror the base class's own single-tab Unsaved-Changes modal exactly (`Cancel` —
