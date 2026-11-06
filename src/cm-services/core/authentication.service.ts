@@ -1054,7 +1054,9 @@ export class AuthenticationService {
           // any one of the three — not just SD itself.
           if (
             fc === 'SD' &&
-            ['SD', 'SCM', 'CS'].some((systemSecuritySubMenu) => this.midasUser.AuthFunctionsObj[systemSecuritySubMenu] >= 0)
+            ['SD', 'SCM', 'CS'].some(
+              (systemSecuritySubMenu) => this.midasUser.AuthFunctionsObj[systemSecuritySubMenu] >= 0
+            )
           ) {
             hasAccess = true;
           }
@@ -1236,7 +1238,7 @@ export class AuthenticationService {
    * a failed check, only once SSO is positively confirmed.
    */
   public isSiteSSO(): boolean {
-    return this.siteAuthType === MidasAuthType.SSO;
+    return this.siteAuthType === MidasAuthType.SSO || this.siteAuthType === MidasAuthType.EUM;
   }
 
   /** Verifies the midas user credentials
@@ -1306,7 +1308,12 @@ export class AuthenticationService {
    * @return true if guest user
    */
   public isGuestUser(): boolean {
-    return this.midasUser?.Code === 'RRDE' || this.midasUser?.Code === 'FOCUSRDE' || this.midasUser?.Code === 'PRDE' || this.midasUser?.Code === 'RDEEHE';
+    return (
+      this.midasUser?.Code === 'RRDE' ||
+      this.midasUser?.Code === 'FOCUSRDE' ||
+      this.midasUser?.Code === 'PRDE' ||
+      this.midasUser?.Code === 'RDEEHE'
+    );
   }
 
   /** loginCurrentWindowsUser attempts to log the user in using the current windows user credentials */
@@ -1356,8 +1363,8 @@ export class AuthenticationService {
       this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
     }
     if (dirtyItemsCount > 0) {
-       this.idleReset();
-     }
+      this.idleReset();
+    }
     if (dirtyItemsCount > 1) {
       return;
     } else if (dirtyItemsCount === 1) {
