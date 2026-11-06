@@ -378,7 +378,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     const filteredData = this.filterData(this.data.Results?.Dict ? this.parseDictionary(this.data) : this.data.Results);
 
     if (this.localPageSize > 0) {
-      this.localFilteredRows = filteredData ?? [];
+      // Keyed by OID, not index: the selection spans pages and filters, so the key must stay stable.
+      // Unkeyed rows all share `RowKey` undefined, and clicking one selects every row.
+      this.localFilteredRows = (filteredData ?? []).map((row): LookupRow => ({ ...row, RowKey: Number(row.OID) }));
       const totalBatches = Math.ceil(this.localFilteredRows.length / this.localPageSize);
       this.paging = {
         TotalBatches: totalBatches,
