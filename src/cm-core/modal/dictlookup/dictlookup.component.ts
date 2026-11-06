@@ -144,10 +144,19 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
 
   public preferDisplayValue: boolean = false;
 
+  /** Suppresses the `SmarTrackRules` Actions (Details) column — set by `cm-dictionary`'s `hideLookupActions`. */
+  public hideActions: boolean = false;
+
   /** Hides the grid's Actions/Details column for this lookup instance even when `dictionary` matches
    * `dictName` (set by callers, e.g. Rule & Indicator Processing, that already surface their own
    * details affordance outside this modal). */
   public hideActionsColumn: boolean = false;
+
+  /** The Actions (Details) column is only for `SmarTrackRules` lookups, and only when the caller has not opted out
+   *  (via `showIndicatorDetails`, `hideActions` or `hideActionsColumn`). */
+  public get showActionsColumn(): boolean {
+    return this.dictionary === this.dictName && this.showIndicatorDetails && !this.hideActions && !this.hideActionsColumn;
+  }
 
   /** lookup Grid view child used for the grid control */
   @ViewChild('lookupGrid') lookupGrid: Table;

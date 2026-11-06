@@ -56,6 +56,18 @@
   margin-bottom: 16px;
 }
 
+.listing-row-icons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+.listing-result-count {
+  margin-bottom: 16px;
+  color: var(--sympl-color-text-secondary, #5b6b7f);
+}
+
 .listing-search {
   width: 313px;
 }
@@ -89,6 +101,15 @@
   line-height: 1.125rem;
 }
 
+.listing-link,
+.listing-cell-text {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /*
  * `border-radius` on a `<td>` has no visual effect while the table stays in `border-collapse:
  * collapse` (needed above so adjacent rows' borders merge into a single 1px divider), so the
@@ -104,6 +125,10 @@
   /* Reference prototype's outer frame: `border border-[var(--alloy-comp-color-table-border-default)]`. */
   border: 1px solid var(--alloy-comp-color-table-border-default);
   overflow: hidden;
+  /* `.actions-column`'s `z-index: 1` (below) otherwise competes in the page's root stacking context
+     and paints over the app's fixed `.bottom-bar` footer (no z-index of its own), hiding its top
+     border across the actions column only. Isolating keeps that z-index scoped to the grid. */
+  isolation: isolate;
 
   &:has(.sympl-quick-menu--open) {
     overflow: visible;
@@ -352,6 +377,12 @@
          generic 8px `.dx-data-row > td` gives every other column — and it's this 16px that the
          quick-menu's own `right: 16px` below is measured against. */
       padding-right: 16px !important;
+    }
+
+    /* Icon-only row actions (`rowActionMode="icons"`) sit edge to edge: no cell padding either side. */
+    .dx-data-row .actions-column:has(.listing-row-icons) {
+      padding-left: 0 !important;
+      padding-right: 0 !important;
     }
 
     /*

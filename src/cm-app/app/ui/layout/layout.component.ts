@@ -58,6 +58,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
   public displayJobsSessionPanelEnabled: boolean = false;
   public interQualEnabled: boolean = false;
 
+  private smartrackDefinitionEnabled: boolean = false;
   public commentTemplateEnabled: boolean = false;
 
   private pendingFavouritesOpen: boolean = false;
@@ -283,6 +284,28 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
             } else if (!this.sidebarPrevEnabled) {
               this.authenticationService.setSideBarState(false, false);
             }
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
+    // Indicator Definition's Settings/Summary panel renders in the same shared `.side-bar` column
+    // as Comments/Document, so it uses their exact open/close shape (see getDocumentSidebarStatus()
+    // above) rather than the crossTab/schedule `pendingFavouritesOpen` handoff: the favourites
+    // toggler opens the bar up front, so `!status && !sidebarPrevEnabled` is already false by the
+    // time the panel reports closed and the bar stays open with Favorites in it.
+    this.subSink.sink = this.sidebarCommentService
+      ?.getSmarTrackDefinitionSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.smartrackDefinitionEnabled = status;
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
           } else {
             this.authenticationService.setSideBarState(true, false);
             this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
@@ -571,6 +594,18 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.authenticationService.setSideBarState(true, false);
       }
       this.sidebarCommentService.setCommentTemplateSidebarStatus(false);
+    } else if (this.smartrackDefinitionEnabled) {
+      // Same shape as the Comments/Document branches above: open the bar first, then close the
+      // panel, so Favorites is showing on the very first click. Routed through the editor's own
+      // 'close' action (the same one the sidebar X button raises) because the editor owns
+      // settingsOpen/sidebarShown - flipping the service flag from here would hide the panel while
+      // the editor still believed it was open, so its valueChanges -> refreshSidebar() would keep
+      // pushing details back into the sidebar.
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.requestSmarTrackDefinitionAction({ type: 'close' });
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;

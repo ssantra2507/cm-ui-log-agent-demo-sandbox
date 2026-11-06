@@ -1,0 +1,22 @@
+/** Test ids for cm-app-worklist-rule-definition-landing. Imported by the component and by its e2e page object. */
+export const WorklistRuleDefinitionLandingTestIds = {
+  landing: 'worklist-rule-definition-landing',
+  listError: 'worklist-rule-definition-list-error',
+  helpBtn: 'worklist-rule-definition-help',
+  activeFilters: 'worklist-rule-definition-active-filters',
+  activeFiltersClearAll: 'worklist-rule-definition-active-filters-clear-all',
+  activeFilterChip: 'worklist-rule-definition-active-filter',
+  assigneeSearch: 'worklist-rule-definition-assignee-search',
+  assigneePopover: 'worklist-rule-definition-assignee-popover',
+  assigneeOption: 'worklist-rule-definition-assignee-option',
+  assigneeList: 'worklist-rule-definition-assignee-list',
+  assigneeEmpty: 'worklist-rule-definition-assignee-empty',
+  filtersBtn: 'worklist-rule-definition-filters',
+  filtersPopover: 'worklist-rule-definition-filters-popover',
+  filterType: 'worklist-rule-definition-filter-type',
+  filterStatus: 'worklist-rule-definition-filter-status',
+  filtersClearBtn: 'worklist-rule-definition-filters-clear',
+  filtersDoneBtn: 'worklist-rule-definition-filters-done',
+  createBtn: 'worklist-rule-definition-create',
+  createMenu: 'worklist-rule-definition-create-menu',
+} as const;

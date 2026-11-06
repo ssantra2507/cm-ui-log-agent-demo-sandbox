@@ -103,7 +103,6 @@ describe('MenuService', () => {
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: AuthService,           useValue: {}                },
         { provide: SessionStorageService, useValue: {}                },
-        { provide: SmartReportService,    useValue: {}                },
         { provide: ModuleConflictService, useValue: mockModuleConflictService },
         { provide: SmartReportService,    useValue: jasmine.createSpyObj('SmartReportService', ['launchSmartReport']) },
         { provide: CoreService,           useValue: mockCoreService   },

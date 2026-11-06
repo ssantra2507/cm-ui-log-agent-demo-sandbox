@@ -27,6 +27,7 @@ describe('LayoutComponent', () => {
   const assignmentRulesSidebar$ = new BehaviorSubject<boolean>(false);
   const reassignedReviewsSidebar$ = new BehaviorSubject<boolean>(false);
   const workAssignmentSidebar$ = new BehaviorSubject<boolean>(false);
+  const indicatorDefinitionSidebar$ = new BehaviorSubject<boolean>(false);
   const commentTemplateSidebar$ = new BehaviorSubject<boolean>(false);
 
   const authServiceMock: any = {
@@ -95,6 +96,10 @@ describe('LayoutComponent', () => {
       .createSpy('getWorkAssignmentSidebarStatus')
       .and.returnValue(workAssignmentSidebar$.asObservable()),
     setWorkAssignmentSidebarStatus: jasmine.createSpy('setWorkAssignmentSidebarStatus'),
+    getSmarTrackDefinitionSidebarStatus: jasmine
+      .createSpy('getSmarTrackDefinitionSidebarStatus')
+      .and.returnValue(indicatorDefinitionSidebar$.asObservable()),
+    requestSmarTrackDefinitionAction: jasmine.createSpy('requestSmarTrackDefinitionAction'),
     getCommentTemplateSidebarStatus: jasmine
       .createSpy('getCommentTemplateSidebarStatus')
       .and.returnValue(commentTemplateSidebar$.asObservable()),
@@ -141,6 +146,8 @@ describe('LayoutComponent', () => {
     sidebarCommentServiceMock.setAssignmentRulesSidebarStatus.calls.reset();
     sidebarCommentServiceMock.setReassignedReviewsSidebarStatus.calls.reset();
     sidebarCommentServiceMock.setWorkAssignmentSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.requestSmarTrackDefinitionAction.calls.reset();
+    sidebarCommentServiceMock.requestSmarTrackDefinitionAction.and.stub();
     sidebarCommentServiceMock.setCommentTemplateSidebarStatus.calls.reset();
     routerMock.url = '/home';
 
@@ -153,9 +160,11 @@ describe('LayoutComponent', () => {
     encFacilityChangeSidebar$.next(false);
     displayJobsSessionSidebar$.next(false);
     messageBoardSidebar$.next(false);
+    interQualSidebar$.next(false);
     assignmentRulesSidebar$.next(false);
     reassignedReviewsSidebar$.next(false);
     workAssignmentSidebar$.next(false);
+    indicatorDefinitionSidebar$.next(false);
     commentTemplateSidebar$.next(false);
 
     await TestBed.configureTestingModule({
@@ -904,6 +913,63 @@ describe('LayoutComponent', () => {
       });
     });
 
+    describe('indicator definition sidebar subscription', () => {
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should track the panel and open the sidebar when status is true', () => {
+        indicatorDefinitionSidebar$.next(true);
+        expect(component['smartrackDefinitionEnabled']).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should keep sidebarPrevEnabled when the panel opens over an open sidebar', () => {
+        component['sidebarPrevEnabled'] = true;
+        indicatorDefinitionSidebar$.next(true);
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+
+      it('should close the sidebar when the panel closes and the sidebar was not open before', () => {
+        indicatorDefinitionSidebar$.next(true);
+        component['sidebarPrevEnabled'] = false;
+        authServiceMock.setSideBarState.calls.reset();
+        indicatorDefinitionSidebar$.next(false);
+        expect(component['smartrackDefinitionEnabled']).toBeFalse();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        expect(component['sidebarPrevEnabled']).toBeFalse();
+      });
+
+      it('should leave the sidebar open (Favorites) when the panel closes and the sidebar was open before', () => {
+        indicatorDefinitionSidebar$.next(true);
+        component['sidebarPrevEnabled'] = true;
+        authServiceMock.setSideBarState.calls.reset();
+        indicatorDefinitionSidebar$.next(false);
+        expect(component['smartrackDefinitionEnabled']).toBeFalse();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalledWith(false, false);
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+
+      it('should show Favorites on the first toggler click while the panel is open', () => {
+        indicatorDefinitionSidebar$.next(true);
+        component['sidebarPrevEnabled'] = false;
+        sidebarCommentServiceMock.requestSmarTrackDefinitionAction.and.callFake(() => indicatorDefinitionSidebar$.next(false));
+        authServiceMock.setSideBarState.calls.reset();
+
+        component.onSidebarTogglerClicked();
+
+        expect(sidebarCommentServiceMock.requestSmarTrackDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
+        expect(component['smartrackDefinitionEnabled']).toBeFalse();
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalledWith(false, false);
+        expect(authServiceMock.setSideBarState.calls.mostRecent().args).toEqual([true, false]);
+      });
+    });
+
     describe('updateRouteFlags on init and navigation', () => {
       it('should set isQualityManagementRoute when URL includes qualitymanagement', fakeAsync(() => {
         routerMock.url = '/qualitymanagement/review';
@@ -1200,6 +1266,41 @@ describe('LayoutComponent', () => {
       component.onSidebarTogglerClicked();
       expect(component['pendingFavouritesOpen']).toBeTrue();
       expect(sidebarCommentServiceMock.requestCloseEncFacilityChangeSidebar).toHaveBeenCalled();
+    });
+
+    it('should open the sidebar and request an indicator definition close when the panel is open and prev was false', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = false;
+      component['smartrackDefinitionEnabled'] = true;
+      component['sidebarPrevEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      expect(sidebarCommentServiceMock.requestSmarTrackDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
+      expect(component['pendingFavouritesOpen']).toBeFalse();
+    });
+
+    it('should only request an indicator definition close when the panel is open and prev was true', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = false;
+      component['smartrackDefinitionEnabled'] = true;
+      component['sidebarPrevEnabled'] = true;
+      authServiceMock.setSideBarState.calls.reset();
+      component.onSidebarTogglerClicked();
+      expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      expect(sidebarCommentServiceMock.requestSmarTrackDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
+      expect(component['sidebarPrevEnabled']).toBeTrue();
+    });
+
+    it('should not touch the indicator definition panel when it is closed', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = false;
+      component['smartrackDefinitionEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(sidebarCommentServiceMock.requestSmarTrackDefinitionAction).not.toHaveBeenCalled();
     });
 
     it('should call toggleSideNav and flip sidebarPrevEnabled when no sidebars are enabled', () => {

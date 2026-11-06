@@ -1560,6 +1560,37 @@ export const updateFormValidity = (parentControl) => {
   }
 };
 
+/**
+ * The dotted paths (`Group.Array.0.Control`) of every leaf control that is touched or dirty — the state a field's
+ * inline error is gated on — so a pill can store it and {@link markControlPathsTouched} can bring it back.
+ * @param skip - leaves (and their subtrees) to leave out, e.g. transient rows not rebuilt on restore.
+ */
+export const touchedControlPaths = (root: AbstractControl | null, skip?: (control: AbstractControl) => boolean): string[] => {
+  const paths: string[] = [];
+  const walk = (control: AbstractControl, path: string): void => {
+    if (skip?.(control)) {
+      return;
+    }
+    const children = (control as UntypedFormGroup).controls as Record<string, AbstractControl> | AbstractControl[] | undefined;
+    if (children && typeof children === 'object') {
+      Object.entries(children).forEach(([key, child]) => walk(child, path ? `${path}.${key}` : key));
+      return;
+    }
+    if (path && (control.touched || control.dirty)) {
+      paths.push(path);
+    }
+  };
+  if (root) {
+    walk(root, '');
+  }
+  return paths;
+};
+
+/** Marks the controls at `paths` (from {@link touchedControlPaths}) as touched; paths that no longer exist are ignored. */
+export const markControlPathsTouched = (root: AbstractControl | null, paths: string[] | null | undefined): void => {
+  (paths ?? []).forEach((path) => root?.get(path)?.markAsTouched());
+};
+
 /** disables an individual control */
 export const disableControl = (control: UntypedFormControl, active: boolean) => {
   if (active) {

@@ -1,0 +1,37 @@
+<div class="restriction-multiselect">
+  <label class="field-label" [class.required]="required()">{{ label() }}</label>
+
+  <!-- Browse input field with search icon -->
+  <input
+    type="text"
+    class="form-control form-icon-field"
+    [class.form-icon-field-invalid]="invalid() && selectedRestrictions().length === 0"
+    readonly
+    (click)="!readonly() && openRestrictionSelector()"
+    [attr.aria-label]="label()"
+    [disabled]="readonly()"
+  />
+  <button
+    type="button"
+    class="fa fa-search form-icon mt-n4"
+    [disabled]="readonly()"
+    (click)="!readonly() && openRestrictionSelector()"
+    [attr.aria-label]="'Search ' + label()"
+    tabindex="-1"
+  ></button>
+
+  <!-- Display selected restrictions below -->
+  @if (selectedRestrictions().length > 0) {
+  <div class="count-text">{{ selectedRestrictions().length }} selected</div>
+  <div class="restrictions-list">
+    @for (restriction of selectedRestrictions(); track restriction.oid) {
+    <div class="restriction-card">
+      <span class="restriction-name">{{ restriction.name }}</span>
+      @if (!readonly()) {
+      <i class="si si-x remove-icon" (click)="onRemoveRestriction(restriction.oid)"></i>
+      }
+    </div>
+    }
+  </div>
+  }
+</div>
