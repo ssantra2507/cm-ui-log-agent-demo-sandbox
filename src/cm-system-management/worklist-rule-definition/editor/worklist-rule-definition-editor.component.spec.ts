@@ -992,6 +992,18 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(lastSettings().revealTick).toBeGreaterThan(tickBefore);
     });
 
+    ['Encounter', 'Registrant'].forEach((monitor) => {
+      it(`clears the blocked-save mark in the open Settings panel when the monitor changes to ${monitor}`, async () => {
+        await blockedSave();
+        expect(lastSettings().dupsInvalid).toBeTrue();
+        answers.push('yes');
+        await c().onMonitorSelected(monitor);
+        expect(c().settingsOpen()).toBeTrue();
+        expect(lastSettings().dupsDisabled).toBeTrue();
+        expect(lastSettings().dupsInvalid).toBeFalse();
+      });
+    });
+
     it('clears the invalid mark once the box is ticked', async () => {
       await blockedSave();
       s('AppearMoreThanOnce').setValue(true);
