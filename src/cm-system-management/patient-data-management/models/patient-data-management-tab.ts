@@ -14,17 +14,17 @@ import { DeleteScope, DeleteScopeSource } from '../tabs/record-delete/delete-sco
  * Resolves the Patient Data Management tabs' dynamic "MRN / ID" label + value pair from a
  * `patientdemographics` response's `PrivacyProfileInfo`, mirroring `patheader.component.html`'s own
  * `isPrivate`/`fieldMarkup` pair: `patheader` reads every displayed demographic — including
- * `PatientID1`/`EncLevelID` — off `patientService.getPatient()?.PrivacyProfileInfo`, never off `.Info`,
- * because `.Info` is not privacy-filtered and `.PrivacyProfileInfo` is the one view that substitutes the
+ * `PatientID1` — off `patientService.getPatient()?.PrivacyProfileInfo`, never off `.Info`, because
+ * `.Info` is not privacy-filtered and `.PrivacyProfileInfo` is the one view that substitutes the
  * `'<Blocked>'` sentinel for a field the current user's privacy profile hides (CF-025). Callers must pass
  * `payload?.PrivacyProfileInfo`, not `payload?.Info` — passing the latter would risk showing a blocked
  * patient's real MRN/ID.
  *
- * Also mirrors patheader's own Patient-vs-Encounter switch (`PatientService.getPatientType`): with no
- * specific encounter in context (just a patient picked), the whole-patient `PatientID1Label`/`PatientID1`
- * pair is shown — the same pair patheader's own "Patient version" header uses. Once a specific encounter
- * is in context, `EncLevelIDLabel`/`EncLevelID` — the per-encounter identifier slot patheader's
- * "Encounter version" header uses — is shown instead.
+ * Always the whole-patient `PatientID1Label`/`PatientID1` pair — the same pair patheader's own "Patient
+ * version" header uses — never `EncLevelIDLabel`/`EncLevelID`. Every place this screen shows an MRN/ID is
+ * showing *patient* information, not a per-encounter one, even on a tab whose pick flow ends on a
+ * specific encounter (Change Encounter Facility, Move Encounter): the identifier being displayed is
+ * still the patient's.
  *
  * Supersedes the tabs' previous `EncMoveDataService.getDestinationPatient`/`MRNTo`-sourced value (the
  * AB#1763182 fix): that approach showed a fixed "MRN / ID" caption next to a value that was always
@@ -38,16 +38,12 @@ import { DeleteScope, DeleteScopeSource } from '../tabs/record-delete/delete-sco
  * @param privacyProfileInfo the `PrivacyProfileInfo` object from a `patientdemographics` response
  *                           (`payload?.PrivacyProfileInfo`, never `payload?.Info`), or `undefined`/`null`
  *                           before one has landed
- * @param hasEncounterContext whether a specific encounter (not just the patient) is currently selected
  */
 export const resolveMrnIdDisplay = (
-  privacyProfileInfo: PatDemographicInfo | null | undefined,
-  hasEncounterContext: boolean
+  privacyProfileInfo: PatDemographicInfo | null | undefined
 ): { label: string; value: string } => {
-  const label = removeMarkup(
-    hasEncounterContext ? privacyProfileInfo?.EncLevelIDLabel : privacyProfileInfo?.PatientID1Label
-  );
-  const value = (hasEncounterContext ? privacyProfileInfo?.EncLevelID : privacyProfileInfo?.PatientID1) ?? '';
+  const label = removeMarkup(privacyProfileInfo?.PatientID1Label);
+  const value = privacyProfileInfo?.PatientID1 ?? '';
   return { label: label || 'MRN / ID', value };
 };
 

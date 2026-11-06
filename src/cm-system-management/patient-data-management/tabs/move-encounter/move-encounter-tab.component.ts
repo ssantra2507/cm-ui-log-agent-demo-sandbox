@@ -460,10 +460,9 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
 
   /**
    * Fetches `patientdemographics` for `patientOID`(/`encounterOID`) and writes the resolved MRN/ID
-   * label + value onto the given signals (see `resolveMrnIdDisplay`) — the whole-patient
-   * `PatientID1Label`/`PatientID1` pair when `encounterOID` is 0, the per-encounter
-   * `EncLevelIDLabel`/`EncLevelID` pair once one is known, mirroring `patheader.component.html`'s own
-   * Patient-vs-Encounter switch.
+   * label + value onto the given signals (see `resolveMrnIdDisplay`) — always the whole-patient
+   * `PatientID1Label`/`PatientID1` pair: this tab shows patient information, never a per-encounter one,
+   * even once a specific encounter is selected.
    *
    * The same call also doubles as AB#1763182 (reopened)'s fix: a patient picked here never showed up
    * in the patient-lookup modal's own "Recent Patients" list on a later open, while picks made from
@@ -488,7 +487,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     }
     return this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
       next: (payload) => {
-        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo, encounterOID > 0);
+        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo);
         labelSignal.set(label);
         valueSignal.set(value);
         this.emitState();
@@ -544,8 +543,8 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     // AB#1764032: the modal already resolves `SelectedEncounter` whenever the row the user picked (a
     // Recent entry or a search result) carried a specific encounter (`patientlookup.component.ts:1498-
     // 1501`/`:595`) — read it here rather than hardcoding 0, so re-picking an already-combo'd Recent
-    // entry re-affirms its own patient+encounter recency instead of flattening it back to patient-only,
-    // and so the card already shows the encounter-level pair when the pick arrived pre-combo'd.
+    // entry re-affirms its own patient+encounter recency instead of flattening it back to patient-only.
+    // The card's MRN/ID itself doesn't depend on this value — it always shows the whole-patient pair.
     const selectedEncounterOID = details?.SelectedEncounter?.OID ?? 0;
     this.sourceDemographicsSubscription?.unsubscribe();
     this.sourceDemographicsSubscription = this.applyMrnIdDisplay(
@@ -626,12 +625,12 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
         next: (payload) => {
           this.loadingEncounter.set(false);
           this.selectedEncounterOID.set(encounterOID);
-          // This is the one place in this tab a real, non-zero encounter OID is actually known, so the
-          // source card's MRN/ID switches over to the encounter-level `EncLevelIDLabel`/`EncLevelID`
-          // pair here — matching `patheader.component.html`'s own Patient-vs-Encounter switch. The same
-          // call also registers the patient+encounter combo with the server-side "recent patients"
-          // cache (AB#1764032 reopened), mirroring `ModuleComponent.beforeOnInit()`'s own
-          // `getPatDemo(patientOID, encounterOID)` call for every ordinary patient-context module.
+          // Re-confirms the source card's MRN/ID — always the whole-patient `PatientID1Label`/
+          // `PatientID1` pair (see `resolveMrnIdDisplay`); selecting an encounter never switches it to
+          // anything encounter-level. The same call also registers the patient+encounter combo with the
+          // server-side "recent patients" cache (AB#1764032 reopened), mirroring
+          // `ModuleComponent.beforeOnInit()`'s own `getPatDemo(patientOID, encounterOID)` call for every
+          // ordinary patient-context module.
           this.sourceDemographicsSubscription?.unsubscribe();
           this.sourceDemographicsSubscription = this.applyMrnIdDisplay(
             this.sourcePatientOID(),

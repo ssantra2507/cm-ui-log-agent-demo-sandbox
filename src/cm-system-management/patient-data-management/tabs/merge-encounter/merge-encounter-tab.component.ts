@@ -496,7 +496,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.mrnSubscription?.unsubscribe();
     this.mrnSubscription = this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
       next: (payload) => {
-        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo, false);
+        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo);
         this.pickedPatientMrnLabel.set(label);
         this.pickedPatientMRN.set(value);
         this.emitState();

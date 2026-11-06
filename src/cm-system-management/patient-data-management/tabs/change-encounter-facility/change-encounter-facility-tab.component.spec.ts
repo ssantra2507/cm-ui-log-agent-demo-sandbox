@@ -474,17 +474,26 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       expect(component.sourcePatientMrnLabel()).toBe('SSN');
     });
 
-    it('should populate sourcePatientMRN/sourcePatientMrnLabel from the EncLevelID pair when the pick already carries a combo’d encounter', () => {
+    // This card always shows *patient* information, never a per-encounter one — even when the pick
+    // already carries a combo'd encounter, and even if the response also carries an EncLevelID pair.
+    it('should still use the PatientID1 pair, never EncLevelID, when the pick already carries a combo’d encounter', () => {
       mockPatientService.getPatDemo.and.returnValue(
-        of({ PrivacyProfileInfo: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
+        of({
+          PrivacyProfileInfo: {
+            PatientID1: '557-11-8580',
+            PatientID1Label: 'SSN:',
+            EncLevelID: 'ACC-9001',
+            EncLevelIDLabel: 'Account Number:',
+          },
+        })
       );
 
       component.openSourcePatientLookup();
       patientLookupDetails.next(selectSourcePatientDetails({ SelectedEncounter: { OID: 10 } as any }));
 
       expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 10);
-      expect(component.sourcePatientMRN()).toBe('ACC-9001');
-      expect(component.sourcePatientMrnLabel()).toBe('Account Number');
+      expect(component.sourcePatientMRN()).toBe('557-11-8580');
+      expect(component.sourcePatientMrnLabel()).toBe('SSN');
     });
 
     it('should fall back to the default "MRN / ID" label when patientdemographics has no label for the slot', () => {
@@ -804,29 +813,37 @@ describe('ChangeEncounterFacilityTabComponent', () => {
         expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
       });
 
-      it('should switch the MRN/ID card over to the encounter-level EncLevelID pair once an encounter is selected', () => {
+      // Re-confirms the same whole-patient pair `applySourcePatient` already set — never switches to
+      // EncLevelID, even though a specific encounter is now in context.
+      it('should re-confirm the PatientID1 pair, never EncLevelID, once an encounter is selected', () => {
         component.sourcePatientMrnLabel.set('SSN');
         component.sourcePatientMRN.set('557-11-8580');
         mockPatientService.getPatDemo.and.returnValue(
-          of({ PrivacyProfileInfo: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
+          of({
+            PrivacyProfileInfo: {
+              PatientID1: '557-11-8580',
+              PatientID1Label: 'SSN:',
+              EncLevelID: 'ACC-9001',
+              EncLevelIDLabel: 'Account Number:',
+            },
+          })
         );
 
         component.selectEncounter(sourceRow.OID);
 
-        expect(component.sourcePatientMrnLabel()).toBe('Account Number');
-        expect(component.sourcePatientMRN()).toBe('ACC-9001');
+        expect(component.sourcePatientMrnLabel()).toBe('SSN');
+        expect(component.sourcePatientMRN()).toBe('557-11-8580');
       });
 
-      // Bug fix: `applySourcePatient`'s patient-level fetch and `loadCurrentFacility`'s encounter-level
-      // one both write sourcePatientMrnLabel/sourcePatientMRN. Without a shared cancel-token, picking a
-      // patient and then quickly selecting one of its encounters leaves both HTTP requests alive, and a
-      // stale patient-level response landing after the encounter-level one would overwrite the card
-      // with the wrong level's data.
-      it('should cancel a still-in-flight patient-level fetch when an encounter is selected right after, so a stale response cannot overwrite the encounter-level MRN/ID', () => {
-        const pendingPatientLevel = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
+      // Bug fix: `applySourcePatient`'s fetch and `loadCurrentFacility`'s own fetch both write
+      // sourcePatientMrnLabel/sourcePatientMRN. Without a shared cancel-token, picking a patient and
+      // then quickly selecting one of its encounters leaves both HTTP requests alive, and a stale
+      // response landing after a fresher one would overwrite the card with outdated data.
+      it('should cancel a still-in-flight fetch from applySourcePatient when an encounter is selected right after, so a stale response cannot overwrite the fresher one', () => {
+        const pendingFromPatientPick = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
         mockPatientService.getPatDemo.and.returnValues(
-          pendingPatientLevel,
-          of({ PrivacyProfileInfo: { EncLevelID: 'ACC-9001', EncLevelIDLabel: 'Account Number:' } })
+          pendingFromPatientPick,
+          of({ PrivacyProfileInfo: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } })
         );
 
         component.openSourcePatientLookup();
@@ -834,15 +851,15 @@ describe('ChangeEncounterFacilityTabComponent', () => {
 
         component.selectEncounter(sourceRow.OID);
 
-        expect(component.sourcePatientMrnLabel()).toBe('Account Number');
-        expect(component.sourcePatientMRN()).toBe('ACC-9001');
+        expect(component.sourcePatientMrnLabel()).toBe('SSN');
+        expect(component.sourcePatientMRN()).toBe('557-11-8580');
 
-        // The stale patient-level response arrives late — it must be ignored because selectEncounter's
-        // own fetch already unsubscribed it.
-        pendingPatientLevel.next({ PrivacyProfileInfo: { PatientID1: '557-11-8580' } });
+        // The stale response from the patient pick arrives late — it must be ignored because
+        // selectEncounter's own fetch already unsubscribed it.
+        pendingFromPatientPick.next({ PrivacyProfileInfo: { PatientID1: '999-99-9999' } });
 
-        expect(component.sourcePatientMrnLabel()).toBe('Account Number');
-        expect(component.sourcePatientMRN()).toBe('ACC-9001');
+        expect(component.sourcePatientMrnLabel()).toBe('SSN');
+        expect(component.sourcePatientMRN()).toBe('557-11-8580');
       });
     });
   });

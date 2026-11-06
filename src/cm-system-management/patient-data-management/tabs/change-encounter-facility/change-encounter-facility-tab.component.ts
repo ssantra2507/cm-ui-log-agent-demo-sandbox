@@ -186,15 +186,15 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
 
   /**
    * The one live subscription on the MRN/ID demographics fetch, if any — shared between
-   * {@link applySourcePatient}'s patient-level fetch and {@link loadCurrentFacility}'s encounter-level
-   * one, since both write `sourcePatientMrnLabel`/`sourcePatientMRN`.
+   * {@link applySourcePatient}'s own fetch and {@link loadCurrentFacility}'s re-confirming one, since
+   * both write `sourcePatientMrnLabel`/`sourcePatientMRN`.
    *
    * Not left to `subSink` alone: picking patient A then quickly picking patient B (or selecting encounter
    * A then quickly encounter B, or picking a patient and quickly selecting one of its encounters) would
    * otherwise leave more than one of these HTTP requests alive at once, and whichever response lands last
    * wins — a stale one landing after a fresher one would overwrite the screen (and, via `emitState()`, the
-   * persisted pill state) with the wrong patient's or the wrong level's data. Starting either fetch cancels
-   * whichever of the two was still outstanding. Same fix already shipped on Record Delete's own MRN fetch.
+   * persisted pill state) with the wrong patient's data. Starting either fetch cancels whichever of the
+   * two was still outstanding. Same fix already shipped on Record Delete's own MRN fetch.
    */
   private demographicsSubscription?: Subscription;
 
@@ -412,14 +412,14 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
    * Applies a source-patient selection: releases any lock the previous selection held and replaces the
    * encounters table.
    *
-   * The MRN/ID label and value both come from `patientdemographics`' `PrivacyProfileInfo`, mirroring
-   * `patheader.component.html`'s own switch: no specific encounter is in context yet here (a patient was
-   * just picked, no row selected below), so `PatientID1Label`/`PatientID1` is used — the same pair
-   * patheader shows for its own "Patient version" header. Once a row is selected, {@link loadCurrentFacility}
-   * switches the card over to the encounter-level `EncLevelIDLabel`/`EncLevelID` pair instead. Takes no
-   * lock, so browsing here has no side effect on the shared record lock. The same demographics call also
-   * registers the pick with the server-side "recent patients" cache, which this shell otherwise never
-   * populates (it is `FeatureLevel.System` and skips `ModuleComponent.beforeOnInit()`).
+   * The MRN/ID label and value both come from `patientdemographics`' `PrivacyProfileInfo` — always the
+   * whole-patient `PatientID1Label`/`PatientID1` pair (see `resolveMrnIdDisplay`): this card shows
+   * *patient* information, never a per-encounter one, even though the tab's own pick flow ends on a
+   * specific encounter. {@link loadCurrentFacility} re-confirms the same pair once a row is selected,
+   * rather than switching to anything encounter-level. Takes no lock, so browsing here has no side
+   * effect on the shared record lock. The same demographics call also registers the pick with the
+   * server-side "recent patients" cache, which this shell otherwise never populates (it is
+   * `FeatureLevel.System` and skips `ModuleComponent.beforeOnInit()`).
    */
   private applySourcePatient(details: PatientLookupDetails): void {
     this.releaseCurrentLock();
@@ -456,12 +456,12 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
       // AB#1764032: the modal already resolves `SelectedEncounter` whenever the row the user picked (a
       // Recent entry or a search result) carried a specific encounter (`patientlookup.component.ts:1498-
       // 1501`/`:595`) — read it here rather than hardcoding 0, so re-picking an already-combo'd Recent
-      // entry re-affirms its own patient+encounter recency instead of flattening it back to patient-only,
-      // and so the MRN/ID card already shows the encounter-level pair when the pick arrived pre-combo'd.
+      // entry re-affirms its own patient+encounter recency instead of flattening it back to patient-only.
+      // The MRN/ID card itself doesn't depend on this value — it always shows the whole-patient pair.
       const selectedEncounterOID = details?.SelectedEncounter?.OID ?? 0;
       this.demographicsSubscription = this.patientService.getPatDemo(patientOID, selectedEncounterOID).subscribe({
         next: (payload) => {
-          const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo, selectedEncounterOID > 0);
+          const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo);
           this.sourcePatientMrnLabel.set(label);
           this.sourcePatientMRN.set(value);
           // Re-emit: the snapshot above was taken before this call resolved, so a pill saved immediately
@@ -581,17 +581,16 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
    * (`EncFacilityChange.vb:332`), so a failure to resolve it must degrade to "guard not applied" rather
    * than to a wrong comparison.
    *
-   * The same response also carries this encounter's `EncLevelIDLabel`/`EncLevelID`, so the info card's
-   * MRN/ID field is switched over to the encounter-level pair here — a specific encounter is now in
-   * context, matching `patheader.component.html`'s own Patient-vs-Encounter switch.
+   * The same response also re-confirms the info card's MRN/ID field — always the whole-patient
+   * `PatientID1Label`/`PatientID1` pair (see `resolveMrnIdDisplay`), same as `applySourcePatient`'s own
+   * fetch; selecting an encounter never switches this card to anything encounter-level.
    *
    * Routed through {@link demographicsSubscription}, the same cancel-token `applySourcePatient` uses —
    * not just `subSink` — because this is the *other* writer of `sourcePatientMrnLabel`/`sourcePatientMRN`
-   * in this tab. Without a shared token, picking a patient (patient-level fetch) and then quickly
-   * selecting one of its encounters (this encounter-level fetch) — or selecting encounter A then
-   * quickly encounter B — leaves more than one of these requests in flight at once; whichever response
-   * lands last would overwrite the card with the wrong level's or the wrong encounter's MRN/ID. Starting
-   * either fetch now cancels whichever of the two was still outstanding.
+   * in this tab. Without a shared token, picking a patient and then quickly selecting one of its
+   * encounters — or selecting encounter A then quickly encounter B — leaves more than one of these
+   * requests in flight at once; whichever response lands last would overwrite the card with a stale
+   * patient's MRN/ID. Starting either fetch now cancels whichever of the two was still outstanding.
    */
   private loadCurrentFacility(encounterOID: number): void {
     const patientOID = this.sourcePatientOID();
@@ -606,7 +605,7 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
         this.currentFacilityName.set(
           facility?.Name || this.encounters().find((row) => row.OID === encounterOID)?.FacilityName || ''
         );
-        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo, true);
+        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo);
         this.sourcePatientMrnLabel.set(label);
         this.sourcePatientMRN.set(value);
         this.emitState();
