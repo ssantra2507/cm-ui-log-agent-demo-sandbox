@@ -1414,6 +1414,15 @@ describe('DictLookupComponent', () => {
       expect(mockDictionaryService.getBatch).not.toHaveBeenCalled();
     }));
 
+    it('should give every paged local row its own stable RowKey (the OID) so one click selects one row', fakeAsync(() => {
+      component.localPageSize = 10;
+      component.loadDictionaryData();
+      const keys = component.rowData.map((r: any) => r.RowKey);
+      expect(keys).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      component.loadBatch('page', 3);
+      expect(component.rowData.map((r: any) => r.RowKey)).toEqual([21, 22, 23, 24, 25]);
+    }));
+
     it('should filter local rows by Module when Search By is Module', fakeAsync(() => {
       component.localPageSize = 10;
       component.dictSearchBy = 'Module';
