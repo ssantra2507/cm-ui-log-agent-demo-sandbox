@@ -175,24 +175,13 @@ export class UserDefinitionService {
    * Is this EUM Email/UPN already used by another user? Returns the other user's name, or `''` when the
    * address is free. Caché: `$$ValEUMEmail^mmEUMUtil`.
    *
-   * Raw `HttpClient` like {@link checkUserIdExists} — the endpoint postdates the last `cm-midas-api`
-   * regeneration.
+   * Routed through the generated client (`checkEUMEmailDuplicate`).
    *
    * @param eumEmail The address to check (case-insensitive).
    * @param excludeOID OID of the record being edited, so it does not match itself. 0 for a new user.
    */
   checkEUMEmailDuplicate(eumEmail: string, excludeOID: number = 0): Observable<string> {
-    const basePath = this.config.basePath || '';
-    return this.http
-      .get<{ duplicateUserName: string }>(
-        `${basePath}/api/UserDefinition/check-eum-email`,
-        {
-          params: {
-            eumEmail: eumEmail ?? '',
-            excludeOID: excludeOID.toString()
-          }
-        }
-      )
+    return (this.api.checkEUMEmailDuplicate(eumEmail ?? '', excludeOID) as Observable<{ duplicateUserName: string }>)
       .pipe(
         map(response => `${response?.duplicateUserName ?? ''}`.trim()),
         map(answer =>
