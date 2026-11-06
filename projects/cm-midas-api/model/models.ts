@@ -353,6 +353,7 @@ export * from './indicatorProfilesCrosstabVariablesTextValues';
 export * from './indicatorProfilesIndicator';
 export * from './indicatorProfilesIndicatorRestrictions';
 export * from './indicatorValue';
+export * from './indProfSeclistGet';
 export * from './infectionControl';
 export * from './infectionControlAgency';
 export * from './infectionControlAntimicrobials';

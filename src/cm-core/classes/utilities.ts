@@ -23,6 +23,7 @@ export interface ModalResponseButton {
   value?: string;
   buttonType?: MessageButtonType;
   action?: MessageAction;
+  icon?: string;
 }
 
 type Nullable<T> = { [P in keyof T]?: T[P] };

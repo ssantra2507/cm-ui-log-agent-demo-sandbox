@@ -363,6 +363,7 @@ export class ProfileDetailsComponent
           this.saveDataToSessionStorage();
           this.dataLoaded.set(true);
           this.spinner.hide();
+          this.checkIndicatorSecurityRestrictions();
         }
       },
       error: () => {
@@ -434,6 +435,7 @@ export class ProfileDetailsComponent
         this.saveDataToSessionStorage();
         this.dataLoaded.set(true);
         this.spinner.hide();
+        this.checkIndicatorSecurityRestrictions();
       },
       error: (error) => {
         console.error('Error loading additional batches:', error);
@@ -448,8 +450,108 @@ export class ProfileDetailsComponent
         this.saveDataToSessionStorage();
         this.dataLoaded.set(true);
         this.spinner.hide();
+        this.checkIndicatorSecurityRestrictions();
       },
     });
+  }
+
+  /**
+   * Legacy RINDView.vb:4236-4273 (FormDataLoad) — after the profile grid finishes loading, check whether
+   * the signed-in user's security hid any indicators from this profile and, if so, offer to show which ones.
+   */
+  private checkIndicatorSecurityRestrictions(): void {
+    const userCode = this.authenticationService.getUser()?.Code;
+    const profileOID = this.payload?.Profile?.OID;
+    if (!userCode || !profileOID) return;
+
+    this.subSink.sink = this.indicatorService.userIndRestrictions(JSON.stringify(userCode)).subscribe({
+      next: (restriction) => {
+        if (restriction !== 'Y') return;
+
+        this.subSink.sink = this.indicatorService
+          .indProfSeclistGet({ UserOID: userCode, ProfileOID: Number(profileOID) })
+          .subscribe({
+            next: (indicatorList) => {
+              const restrictedIndicators = (indicatorList || '').replace(/^,/, '');
+              if (!restrictedIndicators) return;
+              this.showRestrictedIndicatorsWarning(restrictedIndicators, userCode);
+            },
+          });
+      },
+    });
+  }
+
+  private showRestrictedIndicatorsWarning(restrictedIndicators: string, userCode: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Midas',
+        message:
+          'Your security is preventing one or more Indicators from displaying.\n\n' +
+          'View list of restricted Indicators now?',
+        iconDisplay: false,
+        responseButtons: [
+          { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+
+    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
+      if (modalRef.content.formsaved && modalRef.content.value === 'yes') {
+        this.showRestrictedIndicatorsList(restrictedIndicators, userCode);
+      }
+    });
+  }
+
+  private showRestrictedIndicatorsList(restrictedIndicators: string, userCode: string): void {
+    const indicatorNames = restrictedIndicators.split(',');
+    const introLines = [
+      `Profile: ${this.payload?.Profile?.Name || ''}`,
+      `User: ${userCode}`,
+      '',
+      'The following Indicators have been hidden from the selected Profile due to user and role securities:',
+      '',
+    ];
+    const plainText = [...introLines, ...indicatorNames].join('\n');
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Midas',
+        message: [...introLines, ...indicatorNames].join('<br>'),
+        iconDisplay: false,
+        responseButtons: [
+          {
+            text: 'Copy as text',
+            value: 'copy',
+            buttonType: MessageButtonType.tertiary,
+            action: MessageAction.action,
+            icon: 'si-text',
+          },
+          { text: 'Close', value: 'close', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+
+    this.subSink.sink = modalRef.content.actionClicked.subscribe((value) => {
+      if (value === 'copy') {
+        this.copyRestrictedIndicatorsAsText(plainText);
+      }
+    });
+  }
+
+  private copyRestrictedIndicatorsAsText(text: string): void {
+    navigator.clipboard.writeText(text).then(
+      () => {
+        this.toastService.genericToast('Data copied as text', 'You can now paste it anywhere you need.', 'success');
+      },
+      (err) => {
+        console.error('Failed to copy data:', err);
+        this.toastService.genericToast('Failed to copy data as text', 'Please try again.', 'error');
+      }
+    );
   }
 
   onCommentChange(event: Event): void {

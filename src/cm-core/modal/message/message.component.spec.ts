@@ -165,6 +165,34 @@ describe('MessageComponent', () => {
       component.clickAction(0, MessageAction.close);
       expect(component.close).toHaveBeenCalled();
     });
+
+    it('should emit actionClicked with the button value when action is action, without hiding the modal', () => {
+      component.responseButtons = [
+        { text: 'Copy as text', value: 'copy', buttonType: MessageButtonType.tertiary, action: MessageAction.action },
+      ];
+      const emitSpy = spyOn(component.actionClicked, 'emit');
+      spyOn(component, 'save');
+      spyOn(component, 'close');
+
+      component.clickAction(0, MessageAction.action);
+
+      expect(emitSpy).toHaveBeenCalledWith('copy');
+      expect(component.save).not.toHaveBeenCalled();
+      expect(component.close).not.toHaveBeenCalled();
+      expect(mockModalRef.hide).not.toHaveBeenCalled();
+    });
+
+    it('should emit the correct value for an action button at a non-zero index', () => {
+      component.responseButtons = [
+        { text: 'Close', value: 'close', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Copy as text', value: 'copy', buttonType: MessageButtonType.tertiary, action: MessageAction.action },
+      ];
+      const emitSpy = spyOn(component.actionClicked, 'emit');
+
+      component.clickAction(1, MessageAction.action);
+
+      expect(emitSpy).toHaveBeenCalledWith('copy');
+    });
   });
 
   describe('save', () => {
@@ -276,6 +304,18 @@ describe('MessageComponent', () => {
     it('should have correct values', () => {
       expect(MessageAction.save).toBe('save');
       expect(MessageAction.close).toBe('close');
+      expect(MessageAction.action).toBe('action');
+    });
+  });
+
+  describe('actionClicked output', () => {
+    it('should be an EventEmitter that subscribers can observe', () => {
+      let emittedValue: string | undefined;
+      component.actionClicked.subscribe((value) => (emittedValue = value));
+
+      component.actionClicked.emit('copy');
+
+      expect(emittedValue).toBe('copy');
     });
   });
 });
