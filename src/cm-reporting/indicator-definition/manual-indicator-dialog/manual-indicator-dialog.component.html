@@ -1,0 +1,226 @@
+<div
+  class="manual-indicator-backdrop"
+  [attr.data-testid]="testIds.manualBackdrop"
+  (mousedown)="onBackdropMouseDown($event)"
+  (click)="onBackdropClick($event)"
+>
+  <div
+    class="manual-indicator-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="manualIndicatorTitle"
+    [attr.data-testid]="testIds.manualDialog"
+    [formGroup]="form()"
+    [(appSelectFirstInvalid)]="focusInvalid"
+  >
+    <div class="manual-indicator-header d-flex align-items-center justify-content-between px-4 py-3">
+      <span id="manualIndicatorTitle" class="heading-xsmall" [attr.data-testid]="testIds.manualTitle">{{ title() }}</span>
+      <sympl-icon
+        name="si-x"
+        size="md"
+        aria-label="Close"
+        [attr.data-testid]="testIds.manualClose"
+        (click)="cancelled.emit()"
+      ></sympl-icon>
+    </div>
+
+    <!-- Help | Delete, as the other indicator types show them -->
+    <div class="manual-indicator-tools d-flex align-items-center justify-content-end px-4 pt-2">
+      <sympl-tertiary-button
+        type="button"
+        text="Help"
+        icon="si-help-circle"
+        [attr.data-testid]="testIds.manualHelp"
+        (click)="help.emit()"
+      ></sympl-tertiary-button>
+      <span class="manual-indicator-tool-divider"></span>
+      <sympl-tertiary-button
+        type="button"
+        text="Delete"
+        icon="si-trash"
+        class="manual-indicator-tool--critical"
+        [attr.disabled]="canDelete() && !readOnly() ? null : true"
+        [attr.data-testid]="testIds.manualDelete"
+        (click)="onDelete()"
+      ></sympl-tertiary-button>
+    </div>
+
+    <div class="manual-indicator-body flex-grow-1 px-4 py-3 d-flex flex-column gap-3">
+      <!-- Indicator name + Type, then Code + Indicator title -->
+      <div class="row g-3" formGroupName="Header">
+        <div class="col-8">
+          <label class="pb-1 d-block required">Indicator name</label>
+          <cm-text
+            formControlName="Name"
+            id="indicatorName"
+            [maxlength]="65"
+            [readonly]="readOnly()"
+            placeholder="Enter indicator name…"
+            [cmclass]="errors().name ? 'form-icon-field-invalid' : ''"
+            [attr.data-testid]="testIds.name"
+            (onblur)="nameBlur.emit()"
+          ></cm-text>
+          @if (errors().name; as err) {
+            <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.nameError">{{ err }}</div>
+          }
+        </div>
+        <div class="col-4">
+          <label class="pb-1 d-block">Type</label>
+          <cm-text [formControl]="typeDisplay" [readonly]="true" [attr.data-testid]="testIds.type"></cm-text>
+        </div>
+        <div class="col-4">
+          <label class="pb-1 d-block required">Code</label>
+          <cm-text
+            formControlName="Code"
+            id="indicatorCode"
+            [maxlength]="15"
+            [readonly]="readOnly()"
+            placeholder="e.g. IND-013"
+            [cmclass]="errors().code ? 'form-icon-field-invalid' : ''"
+            [attr.data-testid]="testIds.code"
+            (onblur)="codeBlur.emit()"
+          ></cm-text>
+          @if (errors().code; as err) {
+            <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.codeError">{{ err }}</div>
+          }
+        </div>
+        <div class="col-8">
+          <label class="pb-1 d-block">Indicator title</label>
+          <cm-text
+            formControlName="Title"
+            id="indicatorTitle"
+            [maxlength]="60"
+            [readonly]="readOnly()"
+            placeholder="Enter indicator title…"
+            [cmclass]="errors().title ? 'form-icon-field-invalid' : ''"
+            [attr.data-testid]="testIds.title"
+            (onblur)="titleBlur.emit()"
+          ></cm-text>
+          @if (errors().title; as err) {
+            <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.titleError">{{ err }}</div>
+          }
+        </div>
+      </div>
+
+      <ng-container formGroupName="Body">
+        <!-- Display symbol -->
+        <div class="manual-indicator-section pb-3">
+          <span class="heading-xsmall d-block mb-2">Display symbol</span>
+          <div class="row g-3">
+            <div class="col-4">
+              <label class="pb-1 d-block">Symbol</label>
+              <cm-text
+                formControlName="DisplaySymbol"
+                [maxlength]="5"
+                [readonly]="readOnly()"
+                placeholder="e.g. days"
+                [cmclass]="errors().displaySymbol ? 'form-icon-field-invalid' : ''"
+                [attr.data-testid]="testIds.displaySymbol"
+              ></cm-text>
+              @if (errors().displaySymbol; as err) {
+                <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.displaySymbolError">{{ err }}</div>
+              }
+            </div>
+            <div class="col-12">
+              <label class="pb-1 d-block">Display order</label>
+              <sympl-radio-group
+                inline="true"
+                [options]="displayWhereOptions"
+                [value]="displayWhere()"
+                [attr.disabled]="readOnly() ? true : null"
+                [attr.data-testid]="testIds.displayWhere"
+                (symplvalue)="onDisplayWhereChange($event)"
+              ></sympl-radio-group>
+            </div>
+          </div>
+        </div>
+
+        <!-- Restriction: typeahead picks one; the search icon opens the multi-select lookup. Each pick becomes a card -->
+        <div class="manual-indicator-section pb-3">
+          <span class="heading-xsmall d-block mb-2">Restriction</span>
+          <label class="pb-1 d-block">Restriction</label>
+          <div class="form-icon-wrapper">
+            <cm-dictionary
+              #restrictionDict
+              [formControl]="restrictionPicker"
+              dictionary="IndicatorRestriction"
+              [functionCode]="functionCode()"
+              [readonly]="readOnly() || !canEditRestrictions()"
+              placeholder="Browse to add…"
+              fieldLabelText="Restriction"
+              lookuptitle="Restriction"
+              cmclass="form-icon-field"
+              [attr.data-testid]="testIds.restrictionPicker"
+              (changed)="onRestrictionPicked($event)"
+            ></cm-dictionary>
+          </div>
+          <!-- Selected restrictions: same count + card list as the side panel's restriction-multiselect -->
+          @if (restrictions().length) {
+            <div class="manual-indicator-restriction-count" [attr.data-testid]="testIds.restrictionCount">
+              {{ restrictions().length }} selected
+            </div>
+            <div class="manual-indicator-restriction-list" [attr.data-testid]="testIds.restrictionChips">
+              @for (row of restrictions(); track row.IndicatorRestrictions?.OID; let i = $index) {
+                <div class="manual-indicator-restriction-card" [attr.data-testid]="testIds.restrictionChip + '-' + i">
+                  <span
+                    class="manual-indicator-restriction-name"
+                    [attr.data-testid]="testIds.restrictionName + '-' + i"
+                    [title]="row.IndicatorRestrictions?.Name ?? ''">
+                    {{ row.IndicatorRestrictions?.Name }}
+                  </span>
+                  @if (!readOnly()) {
+                    <i
+                      class="si si-x manual-indicator-restriction-remove"
+                      role="button"
+                      tabindex="0"
+                      [attr.aria-label]="'Remove ' + (row.IndicatorRestrictions?.Name ?? 'restriction')"
+                      [attr.data-testid]="testIds.restrictionRemove + '-' + i"
+                      (click)="(row.IndicatorRestrictions?.OID ?? null) !== null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
+                      (keydown.enter)="(row.IndicatorRestrictions?.OID ?? null) !== null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
+                      (keydown.space)="(row.IndicatorRestrictions?.OID ?? null) !== null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
+                    ></i>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Notes: same cm-comment as the side panel's Notes, which brings its own counter and invalid-character error -->
+        <div>
+          <label class="heading-xsmall d-block mb-2 pb-0 pt-0" for="manualIndicatorNotes">Notes</label>
+          <cm-comment
+            id="manualIndicatorNotes"
+            formControlName="Notes"
+            [secure]="false"
+            [override]="false"
+            commentsCSS="form-control"
+            [viewonly]="readOnly()"
+            [inquire]="readOnly()"
+            [commentRows]="4"
+            [maxlength]="notesMax"
+            [attr.data-testid]="testIds.notes"
+          ></cm-comment>
+        </div>
+      </ng-container>
+    </div>
+
+    <div class="manual-indicator-footer d-flex justify-content-end gap-2 px-4 py-3">
+      <sympl-secondary-button
+        type="button"
+        text="Cancel"
+        [attr.data-testid]="testIds.manualCancel"
+        (click)="cancelled.emit()"
+      ></sympl-secondary-button>
+      @if (!readOnly()) {
+        <sympl-primary-button
+          type="button"
+          text="Save"
+          [attr.disabled]="saving() ? true : null"
+          [attr.data-testid]="testIds.manualSave"
+          (click)="saved.emit()"
+        ></sympl-primary-button>
+      }
+    </div>
+  </div>
+</div>

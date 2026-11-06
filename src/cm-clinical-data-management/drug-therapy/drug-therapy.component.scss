@@ -74,6 +74,10 @@
 :host ::ng-deep .userfields-tab-overflow.form-section-nonmodal,
 :host ::ng-deep .userfields-tab-overflow.form-section-nonmodal-expanded {
   overflow-x: auto !important;
+  // restores the gutter the zeroed .container-fluid padding above removed, so the inner formly .row's
+  // negative Bootstrap margins don't bleed past this wrapper and force it to show its own scrollbar
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
 }
 
 :host ::ng-deep .userfields-tab-overflow .container {

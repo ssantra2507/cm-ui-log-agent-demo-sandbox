@@ -506,6 +506,59 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['indicators'].length).toBe(1);
     });
 
+    // Duplicate keeps the full "Copy of <source>" (it used to be cut to 50); the existing 50 limit then flags it.
+    describe('Duplicate of a long-named profile', () => {
+      const sourceName = 'DV AHRQ Inpatient Quality Indicators (v2020):AHRQ Inpatient Quality Indicators (v2020) - ACA';
+      const fullName = `Copy of ${sourceName}`;
+
+      beforeEach(() => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-1' : null));
+        profileServiceMock.get.and.returnValue(of(null));
+        profileServiceMock.takeDuplicateSourceName.and.returnValue(sourceName);
+        profileServiceMock.copy.and.returnValue(of({ OID: 0, Name: '', Code: '' }));
+        component.ngOnInit();
+      });
+
+      it('should fill in the full "Copy of <source>" name, not just the first 50 characters', () => {
+        expect(component['theForm'].get('Name')?.value).toBe(fullName);
+        expect(fullName.length).toBeGreaterThan(50);
+      });
+
+      // The header's counter row shows "Cannot exceed 50 characters." when the Name has a maxlength error.
+      it('should flag the over-long name with the 50-character limit', () => {
+        expect(component['descriptionMaxLength']()).toBe(50);
+        expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeTrue();
+      });
+
+      it('should block Confirm until the name is 50 characters or less', () => {
+        toastServiceMock.genericToast.calls.reset();
+        component['confirmHeader']();
+        expect(component['headerConfirmed']()).toBeFalse();
+        expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+
+        component['theForm'].get('Name')?.setValue(fullName.slice(0, 50));
+        component['confirmHeader']();
+        expect(component['headerConfirmed']()).toBeTrue();
+      });
+
+      it('should block Save while the name is over 50 characters', () => {
+        component['headerConfirmed'].set(true);
+        toastServiceMock.genericToast.calls.reset();
+        component.saveForm();
+        expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+        expect(profileServiceMock.set).not.toHaveBeenCalled();
+      });
+
+      it('should hand the full name and the 50 limit to the profile detail popup', () => {
+        component['openProfileDetail']();
+        const options = modalServiceMock.show.calls.mostRecent().args[1] as {
+          initialState: { name: string; nameMaxLength: number };
+        };
+        expect(options.initialState.name).toBe(fullName);
+        expect(options.initialState.nameMaxLength).toBe(50);
+      });
+    });
+
     // Defensive fallback: if the landing's stashed name is somehow empty (e.g. a direct dup-route visit with
     // no Duplicate click in between) but the copy response itself still carries a Name, that is used instead
     // of leaving "Copy of " with nothing after it.
@@ -776,6 +829,143 @@ describe('IndicatorProfileEditorComponent', () => {
     });
 
   });
+  // ---------------------------------------------------------------------------
+  // Description 50-char limit — on Open/Edit only MIDAS profiles keep it; Create/Duplicate always do.
+  // ---------------------------------------------------------------------------
+  describe('Description max length by Product', () => {
+    const longName = 'DV AHRQ Inpatient Quality Indicators (v2020):AHRQ Inpatient Quality Indicators (v2020) - ACA';
+    const openWith = (product: string | undefined): void => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '1305' : null));
+      profileServiceMock.get.and.returnValue(
+        of({ OID: 1305, LockID: 1, LockMessage: '', Name: longName, Code: 'DV-12-3-1', Product: product })
+      );
+      component.ngOnInit();
+    };
+
+    it('should cap Description at the loaded name length for an opened non-MIDAS profile (Product empty)', () => {
+      openWith('');
+      const name = component['theForm'].get('Name');
+      expect(name?.value).toBe(longName);
+      expect(name?.hasError('maxlength')).toBeFalse();
+      expect(component['descriptionMaxLength']()).toBe(longName.length);
+    });
+
+    it('should cap Description at the loaded name length for any other Product', () => {
+      openWith('DataVision');
+      expect(component['descriptionMaxLength']()).toBe(longName.length);
+      expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeFalse();
+    });
+
+    for (const size of [55, 65]) {
+      it(`should allow exactly ${size} characters for a non-MIDAS profile loaded with a ${size}-character name`, () => {
+        const loaded = 'n'.repeat(size);
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '1305' : null));
+        profileServiceMock.get.and.returnValue(of({ OID: 1305, LockID: 1, LockMessage: '', Name: loaded, Code: 'DV-1', Product: '' }));
+        component.ngOnInit();
+        const name = component['theForm'].get('Name');
+        expect(component['descriptionMaxLength']()).toBe(size);
+        expect(name?.hasError('maxlength')).toBeFalse();
+        name?.setValue('n'.repeat(size + 1));
+        expect(name?.hasError('maxlength')).toBeTrue();
+      });
+    }
+
+    // A stored name can carry trailing spaces the user never sees — they must not raise the limit
+    // (55 shown + 8 hidden spaces used to allow 63).
+    it('should cap at the TRIMMED loaded name length, ignoring trailing spaces', () => {
+      const shown = 'n'.repeat(55);
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '1305' : null));
+      profileServiceMock.get.and.returnValue(
+        of({ OID: 1305, LockID: 1, LockMessage: '', Name: `${shown}        `, Code: 'DV-1', Product: '' })
+      );
+      component.ngOnInit();
+      expect(component['descriptionMaxLength']()).toBe(55);
+      const name = component['theForm'].get('Name');
+      name?.setValue(shown);
+      expect(name?.hasError('maxlength')).toBeFalse();
+      name?.setValue(`${shown}x`);
+      expect(name?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should never go below 50 for a non-MIDAS profile with a short name', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '1305' : null));
+      profileServiceMock.get.and.returnValue(of({ OID: 1305, LockID: 1, LockMessage: '', Name: 'Short', Code: 'DV-1', Product: '' }));
+      component.ngOnInit();
+      expect(component['descriptionMaxLength']()).toBe(50);
+    });
+
+    it('should keep the limit at the LOADED name length while the user edits the name', () => {
+      openWith('');
+      component['theForm'].get('Name')?.setValue('Shorter now');
+      component['applyDescriptionMaxLength']();
+      expect(component['descriptionMaxLength']()).toBe(longName.length);
+    });
+
+    it('should keep the 50-character limit for an opened MIDAS profile', () => {
+      openWith('MIDAS');
+      expect(component['descriptionMaxLength']()).toBe(50);
+      expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should treat Product case- and space-insensitively (" midas ")', () => {
+      openWith(' midas ');
+      expect(component['descriptionMaxLength']()).toBe(50);
+    });
+
+    it('should still require Description and reject illegal characters on a non-MIDAS profile', () => {
+      openWith('');
+      const name = component['theForm'].get('Name');
+      name?.setValue('');
+      expect(name?.hasError('required')).toBeTrue();
+      name?.setValue('a~b');
+      expect(name?.hasError('invalidCacheCharacters')).toBeTrue();
+    });
+
+    for (const route of ['new-1', 'dup-42-1']) {
+      it(`should keep the 50-character limit on ${route.startsWith('new') ? 'Create' : 'Duplicate'}`, () => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? route : null));
+        component.ngOnInit();
+        expect(component['descriptionMaxLength']()).toBe(50);
+        component['theForm'].get('Name')?.setValue('x'.repeat(51));
+        expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeTrue();
+      });
+    }
+
+    // The hidden case: on Edit there's no Description field, but Save still validates the form's Name.
+    it('should let Save through on Edit for a non-MIDAS profile whose name is over 50 characters', () => {
+      openWith('');
+      component['addIndicatorRow']();
+      component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(toastServiceMock.genericToast).not.toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+    });
+
+    it('should block Save on Edit for a MIDAS profile whose name is over 50 characters', () => {
+      openWith('MIDAS');
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+    });
+
+    // Going Home and back restores the pill through patchForm — the non-MIDAS exemption must survive it.
+    it('should keep the non-MIDAS exemption after a pill round trip', () => {
+      openWith('');
+      const stored = component['getDataToStore']();
+      component['descriptionMaxLength'].set(50);
+      component['assignDataFromStorage'](stored);
+      expect(component['descriptionMaxLength']()).toBe(longName.length);
+      expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeFalse();
+    });
+
+    it('should pass the limit to the Indicator profile detail popup', () => {
+      openWith('');
+      component['openProfileDetail']();
+      const options = modalServiceMock.show.calls.mostRecent().args[1] as { initialState: { nameMaxLength: unknown } };
+      expect(options.initialState.nameMaxLength).toBe(longName.length);
+    });
+  });
+
 
   // Duplicate name popup — on Confirm, not on Description tab-out (warn only, never block)
   // ---------------------------------------------------------------------------

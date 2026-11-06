@@ -298,6 +298,18 @@ export class Utilities {
       return 'Please enter valid data';
     }
 
+    // AB#1787288: checked ahead of the generic `dateSyntax` fallback below, since `yearTooLow` is set
+    // alongside `dateSyntax` (never instead of it) — existing callers that only check `dateSyntax` are
+    // unaffected; this gives the specific legacy message precedence where it's checked.
+    // Kept through the Feature_Integration merge: the SmarTrack condition builder relies on it, and
+    // AB#1795674's duplicate is already fixed by removing the extra "Invalid date" span in
+    // report-selection-criteria, so the schedule panel still shows a single message.
+    if (field?.errors?.yearTooLow) {
+      return field.errors?.fieldDisplayName
+        ? `${field.errors?.fieldDisplayName} cannot be before 1/1/1800`
+        : 'Date cannot be before 1/1/1800.';
+    }
+
     if (field.errors?.dateSyntax) {
       return 'Invalid date';
     }
@@ -1514,6 +1526,21 @@ export const fieldMarkupText = (value: string, padEmpty = true) => {
 };
 
 /**
+ * removeMarkup strips any trailing non-alphabetic character(s) (e.g. a trailing colon) off a label
+ * string returned by the API — the same helper `patheader.component.ts` keeps locally for its own
+ * `*Label` fields (`EncLevelIDLabel`, `PatientID1Label`, etc.).
+ *
+ * @param input the label text to clean up
+ * @return the cleaned-up string, or '' when input is falsy
+ */
+export const removeMarkup = (input: string): string => {
+  if (input) {
+    return input.replace(/([^a-zA-Z])+$/, '');
+  }
+  return '';
+};
+
+/**
  * updateFormValidity - Angular cannot support full descendant validation, so we must recurse through the form to validate the whole thing on save.
  *
  * @param parentControl - Initially, this is the riskEventForm. However, this is a recursive function,
@@ -1534,6 +1561,37 @@ export const updateFormValidity = (parentControl) => {
       }
     }
   }
+};
+
+/**
+ * The dotted paths (`Group.Array.0.Control`) of every leaf control that is touched or dirty — the state a field's
+ * inline error is gated on — so a pill can store it and {@link markControlPathsTouched} can bring it back.
+ * @param skip - leaves (and their subtrees) to leave out, e.g. transient rows not rebuilt on restore.
+ */
+export const touchedControlPaths = (root: AbstractControl | null, skip?: (control: AbstractControl) => boolean): string[] => {
+  const paths: string[] = [];
+  const walk = (control: AbstractControl, path: string): void => {
+    if (skip?.(control)) {
+      return;
+    }
+    const children = (control as UntypedFormGroup).controls as Record<string, AbstractControl> | AbstractControl[] | undefined;
+    if (children && typeof children === 'object') {
+      Object.entries(children).forEach(([key, child]) => walk(child, path ? `${path}.${key}` : key));
+      return;
+    }
+    if (path && (control.touched || control.dirty)) {
+      paths.push(path);
+    }
+  };
+  if (root) {
+    walk(root, '');
+  }
+  return paths;
+};
+
+/** Marks the controls at `paths` (from {@link touchedControlPaths}) as touched; paths that no longer exist are ignored. */
+export const markControlPathsTouched = (root: AbstractControl | null, paths: string[] | null | undefined): void => {
+  (paths ?? []).forEach((path) => root?.get(path)?.markAsTouched());
 };
 
 /** disables an individual control */

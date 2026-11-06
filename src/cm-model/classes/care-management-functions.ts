@@ -1358,6 +1358,44 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  /** SmarTrack Indicator Definition (legacy `IndicatorRuleDefn.vb`). Landing + per-record editor pills. */
+  public static IndicatorDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.STDF,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/indicator-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STDF],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  /**
+   * Worklist / Rule Definition (14.4, `STDW`) — legacy `SmarTrackWorklists/WorklistRuleDefn.vb`
+   * (`GetFormInstance.vb:556-559`). Landing + per-rule editor pills, modelled on `IndicatorDefinition` above.
+   * Placed under System Management → System Management Utilities (D-29).
+   *
+   * No `IDView` (no inquiry code): read-only comes only from lock contention. The `^MIDIC(136)` rule lock is taken
+   * server-side by `SmarTrackDefnGet` (landing Open / editor load), never by the pre-navigation `lockCheck`, which
+   * has no rule OID at launch: `GlobalReference: [STDW]` names no real global and `FeatureLevel.System` pins
+   * `lockCheckID` to 1, so that check is a no-op by construction (the Indicator Definition arrangement).
+   */
+  public static WorklistRuleDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.STDW,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'worklist-rule-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STDW],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static StandardReports: CMModuleFunction = {
     IDEdit: MidasFunctions.SR,
     FeatureLevel: FeatureLevel.System,
@@ -3125,6 +3163,18 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      DisplayName: 'Indicator Definition',
+      FunctionCode: MidasFunctions.STDF,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Worklist / Rule Definition (14.4, STDW): required so `isFunctionSupported(STDW)` passes, the mega-menu leaf
+    // resolves its DisplayName, and the Favorites rail dispatches `openDefaultRouteFunction` (CF-023).
+    {
+      DisplayName: 'Worklist / Rule Definition',
+      FunctionCode: MidasFunctions.STDW,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       DisplayName: 'Navigator',
       FunctionCode: MidasFunctions.DVN,
       ClickAction: 'openDefaultRouteFunction',
@@ -3951,7 +4001,18 @@ export class CareManagementFunctions {
         FunctionCode: MidasFunctions.DBM,
         DisplayName: 'Reporting',
         icon: 'si-file-spreadsheet',
+        // STDF so a user with Indicator Definition but no DBM still sees the group.
+        AlternateFunctionCodes: [MidasFunctions.STDF],
         SubMenus: [
+          {
+            FunctionCode: MidasFunctions.STDF,
+          },
+          {
+            // Legacy path: Function > SmarTrack > Indicator Profile Definition
+            // (module-menu-form-map.csv). No SmarTrack group exists here; nearest fit is this Reporting group.
+            // Directly after Indicator Definition, per the approved Reporting menu order.
+            FunctionCode: MidasFunctions.DINP,
+          },
           {
             FunctionCode: MidasFunctions.DBM,
           },
@@ -3969,28 +4030,6 @@ export class CareManagementFunctions {
             // menu (`getMegaMenuSMNavigationMenu`), not `getMegaMenuNavigationMenu`, matching where the
             // already-migrated RPD / RTGD Reporting screens sit.
             FunctionCode: MidasFunctions.RPTRK,
-          },
-          {
-            // Legacy path: Function > SmarTrack > Indicator Profile Definition
-            // (module-menu-form-map.csv). No SmarTrack group exists here; nearest fit is this Reporting group.
-            FunctionCode: MidasFunctions.DINP,
-          },
-        ],
-      },
-      {
-        FunctionCode: MidasFunctions.URCES,
-        DisplayName: 'HCM Maintenance',
-        icon: 'si-settings',
-        AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [
-              MidasFunctions.URET,
-              MidasFunctions.URMDS,
-              MidasFunctions.CSA,
-              MidasFunctions.SRF,
-            ],
           },
         ],
       },
@@ -4161,6 +4200,10 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.STPW,
             AlternateFunctionCodes: [MidasFunctions.STP],
+          },
+          // Worklist / Rule Definition (14.4), after Rule & Indicator Processing (AB#1707073 placement, D-29).
+          {
+            FunctionCode: MidasFunctions.STDW,
           },
           // Modify Patient Tracking List, relocated from the 'Function' mega menu's Worklist group
           // (which had STTL as its only child and is removed with this move).
@@ -4660,7 +4703,6 @@ SRU: 0
 SSIFIL: 0
 STDF: 0
 STDR: 0
-STDW: 0
 STP: 0
 STPW: 0
 STTL: 0

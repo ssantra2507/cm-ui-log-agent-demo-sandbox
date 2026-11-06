@@ -1176,6 +1176,48 @@ export class WorklistColumns {
       [SmarTrackWorklistColumnType.QmInfSrc]: 'QmInfSrc',
     },
     {
+      ColumnType: SmarTrackWorklistColumnType.QmIQCritStatus,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmIQCritStatus]: 'QmIQCritStatus',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmIQCritSubset,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmIQCritSubset]: 'QmIQCritSubset',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmIQRevStatus,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmIQRevStatus]: 'QmIQRevStatus',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmPhysician,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmPhysician]: 'QmPhysician',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmPhysType,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmPhysType]: 'QmPhysType',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmService,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmService]: 'QmService',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmDisposition,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmDisposition]: 'QmDisposition',
+    },
+    {
       ColumnType: SmarTrackWorklistColumnType.QmNo,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],

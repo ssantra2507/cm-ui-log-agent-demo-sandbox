@@ -23,7 +23,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             "
             (onblur)="onChange()"
           ></cm-time>
-          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm) {
+          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid) {
           <span
             class="text-invalid"
             [ngClass]="this.field?.formControl?.errors?.required ? 'required' : 'not-required'"
