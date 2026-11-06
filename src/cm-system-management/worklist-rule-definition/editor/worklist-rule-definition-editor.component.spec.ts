@@ -926,6 +926,31 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(s('AppearMoreThanOnce').value).toBeFalse();
     });
 
+    ['Encounter', 'Registrant'].forEach((monitor) => {
+      const fixedTargetWorklist = (): void => {
+        validWorklist();
+        c().patching = false;
+        g('Monitor').setValue(monitor);
+        c().syncSignals();
+      };
+
+      it(`Monitor = ${monitor}: picking the PSO target leaves the disabled box unticked`, () => {
+        fixedTargetWorklist();
+        c().onVirtualWorklistChanged(pso);
+        expect(s('AppearMoreThanOnce').value).toBeFalse();
+        expect(s('AppearMoreThanOnce').dirty).toBeFalse();
+      });
+
+      it(`Monitor = ${monitor}: the PSO target does not block the save`, async () => {
+        fixedTargetWorklist();
+        a('VirtualWorklist').setValue(pso);
+        c().syncSignals();
+        await c().runSave(false);
+        expect(shown.some((m) => m.message.startsWith('Check "Create one entry per qualifying occurrence"'))).toBeFalse();
+        expect(api.save).toHaveBeenCalled();
+      });
+    });
+
     const lastSettings = () =>
       sidebarService.setSmarTrackDefinitionDetails.calls.mostRecent().args[0].settings;
 
@@ -965,6 +990,18 @@ describe('WorklistRuleDefinitionEditorComponent', () => {
       expect(c().settingsOpen()).toBeTrue();
       expect(lastSettings().dupsInvalid).toBeTrue();
       expect(lastSettings().revealTick).toBeGreaterThan(tickBefore);
+    });
+
+    ['Encounter', 'Registrant'].forEach((monitor) => {
+      it(`clears the blocked-save mark in the open Settings panel when the monitor changes to ${monitor}`, async () => {
+        await blockedSave();
+        expect(lastSettings().dupsInvalid).toBeTrue();
+        answers.push('yes');
+        await c().onMonitorSelected(monitor);
+        expect(c().settingsOpen()).toBeTrue();
+        expect(lastSettings().dupsDisabled).toBeTrue();
+        expect(lastSettings().dupsInvalid).toBeFalse();
+      });
     });
 
     it('clears the invalid mark once the box is ticked', async () => {
