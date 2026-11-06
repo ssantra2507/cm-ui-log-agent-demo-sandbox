@@ -44,15 +44,27 @@
 
   .report-name {
     @include typography-content('headingxs', --alloy-alias-color-text-strong);
+    max-width: 24rem;
   }
 
+  // AB#1795507: unbounded, a lengthy Report name/Title/Tracer grew this row wide enough to push the
+  // header's File Structure Explorer/Help tools onto a second line (`cm-form-header`'s
+  // `.main-title-container` wraps once `.title-container` outgrows the row). Same fix as the sibling
+  // `document-definition-editor.component.scss`.
   .identity-chip {
     @include typography-content('bodysm', --alloy-alias-color-text-default);
     padding: 0.125rem 0.5rem;
     border: 1px solid var(--alloy-alias-color-border-subtle);
     border-radius: 1rem;
     background: var(--alloy-alias-color-background-default);
+    max-width: 16rem;
   }
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .editor-workspace {
