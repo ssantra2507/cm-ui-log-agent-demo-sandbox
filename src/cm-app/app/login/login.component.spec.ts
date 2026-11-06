@@ -841,6 +841,35 @@ describe('LoginComponent', () => {
 
       expect(mockApiAuthService.validateSSOUser).not.toHaveBeenCalled();
     });
+
+    it('should clear a stale password error when a new SSO attempt fails', () => {
+      component.guestUser = false;
+      component.authType = 'SSO' as any;
+      component.loginError = true;
+      mockApiAuthService.validateSSOUser.and.returnValue(throwError(() => ({ status: 400 })));
+
+      component.login();
+
+      expect(component.loginError).toBeFalse();
+      expect(component.ssoSignInError).toBeTrue();
+    });
+
+    it('should clear stale SSO errors when a password login starts', async () => {
+      component.guestUser = false;
+      component.authType = 'Midas' as any;
+      component.ssoSignInError = true;
+      component.loginErrorSSO = true;
+      component.orgErrorMessage = 'previous error';
+      spyOn<any>(component, 'processLogin');
+
+      component.login();
+      await fixture.whenStable();
+
+      expect(component.ssoSignInError).toBeFalse();
+      expect(component.loginErrorSSO).toBeFalse();
+      expect(component.orgErrorMessage).toBeNull();
+      expect(component.ssoErrorMessage()).toBeNull();
+    });
   });
 
   describe('loginAsGuest', () => {

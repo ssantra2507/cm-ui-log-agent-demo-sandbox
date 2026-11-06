@@ -82,7 +82,7 @@
           <div class="error-message">
             <span>{{ ssoError }}</span>
           </div>
-          } @if (this.loginError) {
+          } @else if (this.loginError) {
           <div class="error-message">
             @switch (this.loginStatus) { @case ('Failed') {
             <span>Your username or password is incorrect. Try again or contact your System Administrator.</span>
