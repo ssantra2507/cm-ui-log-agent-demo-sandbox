@@ -30,12 +30,17 @@
                   id="ipdInlineName"
                   formControlName="Name"
                   [maxlength]="50"
+                  [showMaxLengthError]="false"
                   placeholder="Profile name"
                   [cmclass]="showHeaderError('Name') ? 'form-icon-field-invalid' : 'form-icon-field'"
                   (onblur)="onDescriptionBlur()"
                 ></cm-text>
+                <!-- cm-text's own "Cannot exceed 50 characters." is moved onto this row (same text) so it lines up
+                     with the count instead of sitting on its own line above it. -->
                 <div class="d-flex justify-content-between align-items-baseline ipd-inline-header__counter-row">
-                  @if (showHeaderError('Name')) {
+                  @if (theForm.get('Name')?.hasError('maxlength')) {
+                  <span class="text-invalid ipd-inline-header__error">Cannot exceed 50 characters.</span>
+                  } @else if (showHeaderError('Name')) {
                   <span class="text-invalid ipd-inline-header__error">{{ headerFieldError('Name') }}</span>
                   } @else {
                   <span></span>

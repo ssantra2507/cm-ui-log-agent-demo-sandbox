@@ -6,10 +6,12 @@
   which is removed) on the right with a `Will be deleted` badge. The card shell — header band, title and
   badge — always renders, even before a patient is picked; only the body swaps between the "Select
   patient" affordance and the populated details, per the empty-state screenshot. Per the same screenshots,
-  the populated body shows the patient's name, DOB, and MRN / ID — the DOB/MRN pair comes from the
-  **patient-lookup pick** (`PatientLookupDetails.BirthDate` / `.IDNumber1`), not from
-  `PatMergePatInfoGet`'s `Items` list, which does not compose those two fields (confirmed against the
-  Merge Encounter sibling's identical chip, which sources them the same way).
+  the populated body shows the patient's name, DOB, and MRN / ID. DOB comes from the **patient-lookup
+  pick** (`PatientLookupDetails.BirthDate`) — `PatMergePatInfoGet`'s `Items` list does not compose it
+  (confirmed against the Merge Encounter sibling's identical chip, which sources it the same way). The
+  MRN/ID label and value both come from `patientdemographics`' `PrivacyProfileInfo` instead — always the whole-patient
+  `PatientID1Label`/`PatientID1` pair, since neither side of a patient merge is ever a specific encounter
+  (see `MergePatientTabComponent.loadMrn` / `resolveMrnIdDisplay`).
 
   The Merge action lives in the page footer (the "Merge patient" button in the saveClose slot), not
   in this tab's content area. The button is always enabled in edit mode (disabled only by inquiry mode
@@ -51,8 +53,18 @@
               <span class="patient-card-line-value">{{ destinationPatient()?.dob || '—' }}</span>
             </div>
             <div class="patient-card-line" [attr.data-testid]="testIds.cardMrn + '-destination'">
-              <span class="patient-card-line-prompt fw-bold">MRN&nbsp;/&nbsp;ID:</span>
-              <span class="patient-card-line-value">{{ destinationPatient()?.mrn || '—' }}</span>
+              <span class="patient-card-line-prompt fw-bold">{{ destinationPatient()?.mrnLabel || 'MRN / ID' }}:</span>
+              <!-- CF-025: the value can arrive as the `'<Blocked>'` sentinel under the user's privacy
+                   profile, same `isPrivate`/`fieldMarkup` treatment as `patheader.component.html`. -->
+              <span
+                class="patient-card-line-value"
+                [ngClass]="isBlocked(destinationPatient()?.mrn) ? 'private' : ''"
+                [tooltip]="cellTooltip(destinationPatient()?.mrn)"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+                >{{ cellText(destinationPatient()?.mrn) }}</span
+              >
             </div>
 
             <sympl-separator class="mt-2" type="horizontal"></sympl-separator>
@@ -109,8 +121,18 @@
               <span class="patient-card-line-value">{{ sourcePatient()?.dob || '—' }}</span>
             </div>
             <div class="patient-card-line" [attr.data-testid]="testIds.cardMrn + '-source'">
-              <span class="patient-card-line-prompt fw-bold">MRN&nbsp;/&nbsp;ID:</span>
-              <span class="patient-card-line-value">{{ sourcePatient()?.mrn || '—' }}</span>
+              <span class="patient-card-line-prompt fw-bold">{{ sourcePatient()?.mrnLabel || 'MRN / ID' }}:</span>
+              <!-- CF-025: the value can arrive as the `'<Blocked>'` sentinel under the user's privacy
+                   profile, same `isPrivate`/`fieldMarkup` treatment as `patheader.component.html`. -->
+              <span
+                class="patient-card-line-value"
+                [ngClass]="isBlocked(sourcePatient()?.mrn) ? 'private' : ''"
+                [tooltip]="cellTooltip(sourcePatient()?.mrn)"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+                >{{ cellText(sourcePatient()?.mrn) }}</span
+              >
             </div>
 
             <sympl-separator type="horizontal" class="mt-2"></sympl-separator>

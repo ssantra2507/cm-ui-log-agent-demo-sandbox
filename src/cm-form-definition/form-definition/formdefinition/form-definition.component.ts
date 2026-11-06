@@ -509,6 +509,7 @@ export class FormDefinitionComponent
       // tell the tab to remeasure. See `RulesTabComponent.repaintGrid`.
       if (this.activeIndex === 'Rules') {
         this.rulesTab?.repaintGrid();
+        this.rulesTab?.refreshFieldDomain();
         this.stageRulesConditionFields();
         // R-4(b): RDE rebuilds the condition dictionary from the live Fields grid on entering Rules.
         this.rebuildRdeCondDict();
@@ -789,24 +790,30 @@ export class FormDefinitionComponent
   private condDictBody(definition: FocusCriteriaDefn): FocusCriteriaDefn {
     const defined = <T extends object>(value: T): T =>
       Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+    // The condition Field-name lookup reads this staged dictionary, not the local picker list, so a field
+    // the Fields tab still flags as invalid (duplicate name, no Response Type, …) is left out here too —
+    // it appears once fixed. The body doubles as the restage key, so a validity change restages (AB#1794506).
+    const invalidFieldIds = this.rulesTabService.invalidFieldIdsIn(this.theForm?.get('fieldsTab'));
     return defined({
       WorkID: definition?.WorkID,
       Origin: definition?.Origin,
       Type: definition?.Type,
       Name: definition?.Name,
       StandardFileNumber: definition?.StandardFileNumber,
-      Criteria: (definition?.Criteria ?? []).map((crit) =>
-        defined({
-          FieldID: crit?.FieldID,
-          Criteria: crit?.Criteria,
-          ResponseValidation: crit?.ResponseValidation
-            ? defined({ OID: crit.ResponseValidation.OID, Name: crit.ResponseValidation.Name })
-            : undefined,
-          MemberOf: crit?.MemberOf ? defined({ OID: crit.MemberOf.OID }) : undefined,
-          DictionaryNumber: crit?.DictionaryNumber,
-          MidicDictionary: crit?.MidicDictionary ? defined({ OID: crit.MidicDictionary.OID }) : undefined,
-        })
-      ),
+      Criteria: (definition?.Criteria ?? [])
+        .filter((crit) => !invalidFieldIds.has(Number(crit?.FieldID)))
+        .map((crit) =>
+          defined({
+            FieldID: crit?.FieldID,
+            Criteria: crit?.Criteria,
+            ResponseValidation: crit?.ResponseValidation
+              ? defined({ OID: crit.ResponseValidation.OID, Name: crit.ResponseValidation.Name })
+              : undefined,
+            MemberOf: crit?.MemberOf ? defined({ OID: crit.MemberOf.OID }) : undefined,
+            DictionaryNumber: crit?.DictionaryNumber,
+            MidicDictionary: crit?.MidicDictionary ? defined({ OID: crit.MidicDictionary.OID }) : undefined,
+          })
+        ),
     } as FocusCriteriaDefn);
   }
 
@@ -1133,7 +1140,7 @@ export class FormDefinitionComponent
     if (!this.draft) {
       if (this.formDefinitionService?.validateGrid(this.theForm?.getRawValue())) {
         this.subSink.sink = this.formDefinitionService
-          ?.userResponseModal(this.formDefinitionService?.errorMessage, false)
+          ?.userResponseModal(this.formDefinitionService?.errorMessage, false, true)
           .pipe(
             switchMap(() => this.formDefinitionService?.userResponseModal(validationMessage?.RDE_Change_Msg, false))
           )
@@ -1719,14 +1726,11 @@ export class FormDefinitionComponent
             this.enableEditBInfo();
             const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
             if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
-            this.DuplicateErrorMessage =
-              this.functionCode === MidasFunctions.FD
-                ? this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
-                : this.isMrs
-                ? this.theForm?.value?.name + ' ' + constantMedicalRecordsDefinition.duplicateEntryMsg
-                : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
+            this.DuplicateErrorMessage = FormDefinitionService.duplicateNameMessage(this.theForm?.value?.name, response);
           } else {
             this.isDuplicateName = false;
+            // The message is per-response (owner origin, system flag), so a stale one must not outlive its verdict.
+            this.DuplicateErrorMessage = '';
             if (event?.relatedTarget?.innerText) this.updateParentEvent(event?.relatedTarget?.innerText);
           }
         });
@@ -2009,12 +2013,11 @@ export class FormDefinitionComponent
             : ((this.fdList ?? []) as unknown as Array<{ type: string }>),
         nameMaxLength: this.isEsd ? 41 : 35,
         // Medical Records Definition (D-14): name only — every MRS definition is Encounter — with its own
-        // duplicate-name wording (D-17) and title (AB#1788195). Absent for every other code, which keeps the
-        // modal as before.
+        // title (AB#1788195). The duplicate-name wording follows the existing definition's origin like every
+        // other code (AB#1794480). Absent for every other code, which keeps the modal as before.
         ...(this.isMrs
           ? {
               showType: false,
-              duplicateNameMessage: constantMedicalRecordsDefinition.duplicateEntryMsg,
               headerTitle: 'Medical Record Definition details',
             }
           : {}),

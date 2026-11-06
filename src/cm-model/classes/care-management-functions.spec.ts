@@ -174,19 +174,6 @@ describe('CareManagementFunctions', () => {
       expect(fdEntry.DisplayName).toBe('Focus Definition');
     });
 
-    it('keeps the tree leaf AlternateFunctionCodes when the master function-list template has none', () => {
-      // The master functionList entry for URCES no longer declares AlternateFunctionCodes, so
-      // applyFunctionProperty's Object.assign(cmFunction, template) leaves the tree leaf's own list intact.
-      const menu = cmFunctions.getMegaMenuSMNavigationMenu();
-      const hcm = menu.find((item) => item.FunctionCode === MidasFunctions.URCES);
-      const leaf = hcm.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.URCES);
-      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.URET);
-      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.URMDS);
-      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.CSA);
-      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.SRF);
-      expect(leaf.AlternateFunctionCodes).not.toContain(MidasFunctions.URSD);
-    });
-
     it('lists one combined RDE Definition entry under Form Designer instead of the three per-type entries', () => {
       const menu = cmFunctions.getMegaMenuSMNavigationMenu();
       const formDesigner = menu.find((item) => item.FunctionCode === MidasFunctions.FD);
@@ -1432,32 +1419,8 @@ describe('CareManagementFunctions', () => {
       });
     });
 
-    it('HCM Maintenance top-level should keep its inline AlternateFunctionCodes', () => {
-      const maint = smMenu.find((m) => m.DisplayName === 'HCM Maintenance');
-      expect(maint.FunctionCode).toBe(MidasFunctions.URCES);
-      expect(maint.AlternateFunctionCodes).toEqual([
-        MidasFunctions.URET,
-        MidasFunctions.URMDS,
-        MidasFunctions.CSA,
-        MidasFunctions.SRF,
-      ]);
-    });
-
-    it('HCM Maintenance sub-item AlternateFunctionCodes are the leaf\'s inline list (the functionList override is commented out)', () => {
-      const maint = smMenu.find((m) => m.DisplayName === 'HCM Maintenance');
-      const urces = maint.SubMenus.find((s) => s.FunctionCode === MidasFunctions.URCES);
-      expect(urces.AlternateFunctionCodes).toEqual([
-        MidasFunctions.URET,
-        MidasFunctions.URMDS,
-        MidasFunctions.CSA,
-        MidasFunctions.SRF,
-      ]);
-    });
-
-    it('HCM Maintenance sub-item AlternateFunctionCodes should contain no duplicates', () => {
-      const maint = smMenu.find((m) => m.DisplayName === 'HCM Maintenance');
-      const urces = maint.SubMenus.find((s) => s.FunctionCode === MidasFunctions.URCES);
-      expect(urces.AlternateFunctionCodes.length).toBe(new Set(urces.AlternateFunctionCodes).size);
+    it('should not expose an HCM Maintenance top-level group', () => {
+      expect(smMenu.find((m) => m.DisplayName === 'HCM Maintenance')).toBeUndefined();
     });
   });
 
@@ -2067,24 +2030,8 @@ describe('CareManagementFunctions', () => {
       });
     });
 
-    it('HCM Maintenance top-level should keep its inline AlternateFunctionCodes', () => {
-      const maint = smMenu.find((m) => m.DisplayName === 'HCM Maintenance');
-      expect(maint.FunctionCode).toBe(MidasFunctions.URCES);
-      expect(maint.AlternateFunctionCodes).toEqual([
-        MidasFunctions.URET,
-        MidasFunctions.URMDS,
-        MidasFunctions.CSA,
-        MidasFunctions.SRF,
-      ]);
-    });
-
-    it('HCM Maintenance sub-item keeps the tree leaf AlternateFunctionCodes (the template declares none)', () => {
-      const maint = smMenu.find((m) => m.DisplayName === 'HCM Maintenance');
-      const urces = maint.SubMenus.find((s) => s.FunctionCode === MidasFunctions.URCES);
-      expect(urces.AlternateFunctionCodes).toContain(MidasFunctions.URET);
-      expect(urces.AlternateFunctionCodes).toContain(MidasFunctions.URMDS);
-      expect(urces.AlternateFunctionCodes).toContain(MidasFunctions.CSA);
-      expect(urces.AlternateFunctionCodes).toContain(MidasFunctions.SRF);
+    it('should not expose an HCM Maintenance top-level group', () => {
+      expect(smMenu.find((m) => m.DisplayName === 'HCM Maintenance')).toBeUndefined();
     });
   });
 

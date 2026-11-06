@@ -3,7 +3,8 @@ import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject, of, throwError } from 'rxjs';
-import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
+import { FocusCriteriaDefnCheckName, FocusDefnCriteriaOrigin } from 'projects/cm-midas-api';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { StaticdropdownComponent } from 'src/cm-core/controls/staticdropdown/staticdropdown.component';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -14,10 +15,10 @@ describe('StudyDetailsModalComponent', () => {
   let fixture: ComponentFixture<StudyDetailsModalComponent>;
   let formDefinitionService: jasmine.SpyObj<FormDefinitionService>;
   let modalRef: jasmine.SpyObj<BsModalRef>;
-  let duplicate$: Subject<{ IsDuplicate: boolean }>;
+  let duplicate$: Subject<FocusCriteriaDefnCheckName>;
 
   beforeEach(async () => {
-    duplicate$ = new Subject<{ IsDuplicate: boolean }>();
+    duplicate$ = new Subject<FocusCriteriaDefnCheckName>();
     formDefinitionService = jasmine.createSpyObj<FormDefinitionService>('FormDefinitionService', ['isRdeFormExist']);
     formDefinitionService.isRdeFormExist.and.returnValue(duplicate$.asObservable() as never);
     modalRef = jasmine.createSpyObj<BsModalRef>('BsModalRef', ['hide']);
@@ -670,41 +671,36 @@ describe('StudyDetailsModalComponent', () => {
       expect(formDefinitionService.isRdeFormExist).not.toHaveBeenCalled();
     });
 
-    it('flags a duplicate with the Focus wording for a Focus definition', () => {
-      component.isFocusDefinition = true;
-      component.nameControl.setValue('BETA');
-      component.onNameBlur();
-      settle(true);
-      expect(component.isDuplicateName).toBeTrue();
-      expect(component.duplicateMessage).toBe(`BETA ${constantFocusDefinition.duplicateFocusDefinitionEntryMsg}`);
-    });
+    // AB#1794480: the noun names the definition that already owns the name, not this screen.
+    describe('duplicate wording follows the existing definition (AB#1794480)', () => {
+      const blurAndSettle = (check: FocusCriteriaDefnCheckName): void => {
+        component.nameControl.setValue('BETA');
+        component.onNameBlur();
+        duplicate$.next({ IsDuplicate: true, ...check });
+      };
 
-    it('flags a duplicate with the RDE wording otherwise', () => {
-      component.isFocusDefinition = false;
-      component.nameControl.setValue('BETA');
-      component.onNameBlur();
-      settle(true);
-      expect(component.duplicateMessage).toBe(`BETA ${constantRDE.DuplicateMessage}`);
-    });
+      it('says "Remote Data Entry" on a Focus screen when an RDE definition owns the name (the reported case)', () => {
+        component.isFocusDefinition = true;
+        blurAndSettle({ FocusOrigin: FocusDefnCriteriaOrigin.RiskManagement });
+        expect(component.isDuplicateName).toBeTrue();
+        expect(component.duplicateMessage).toBe('BETA is an existing Remote Data Entry name. Use another name.');
+      });
 
-    // Medical Records Definition (MRS, task 11.12): custom duplicate-name wording.
-    it('uses duplicateNameMessage when supplied, overriding Focus wording', () => {
-      component.isFocusDefinition = true;
-      component.duplicateNameMessage = 'already exists. Please enter a different name.';
-      component.nameControl.setValue('BETA');
-      component.onNameBlur();
-      settle(true);
-      expect(component.isDuplicateName).toBeTrue();
-      expect(component.duplicateMessage).toBe('BETA already exists. Please enter a different name.');
-    });
+      it('says "Focus" on an RDE screen when a Focus definition owns the name', () => {
+        component.isFocusDefinition = false;
+        blurAndSettle({ FocusOrigin: FocusDefnCriteriaOrigin.Focus });
+        expect(component.duplicateMessage).toBe('BETA is an existing Focus name. Use another name.');
+      });
 
-    it('uses duplicateNameMessage when supplied, overriding RDE wording', () => {
-      component.isFocusDefinition = false;
-      component.duplicateNameMessage = 'already exists. Please enter a different name.';
-      component.nameControl.setValue('BETA');
-      component.onNameBlur();
-      settle(true);
-      expect(component.duplicateMessage).toBe('BETA already exists. Please enter a different name.');
+      it('says "Medical Records QM" when a Medical Records definition owns the name', () => {
+        blurAndSettle({ FocusOrigin: FocusDefnCriteriaOrigin.MedicalRecordsQM });
+        expect(component.duplicateMessage).toBe('BETA is an existing Medical Records QM name. Use another name.');
+      });
+
+      it('adds "system " for a system definition', () => {
+        blurAndSettle({ FocusOrigin: FocusDefnCriteriaOrigin.Focus, IsSystem: true });
+        expect(component.duplicateMessage).toBe('BETA is an existing system Focus name. Use another name.');
+      });
     });
 
     it('clears the duplicate flag when the response says not-a-duplicate', () => {
