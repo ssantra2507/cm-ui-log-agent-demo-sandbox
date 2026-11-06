@@ -144,10 +144,19 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
 
   public preferDisplayValue: boolean = false;
 
+  /** Suppresses the `SmarTrackRules` Actions (Details) column — set by `cm-dictionary`'s `hideLookupActions`. */
+  public hideActions: boolean = false;
+
   /** Hides the grid's Actions/Details column for this lookup instance even when `dictionary` matches
    * `dictName` (set by callers, e.g. Rule & Indicator Processing, that already surface their own
    * details affordance outside this modal). */
   public hideActionsColumn: boolean = false;
+
+  /** The Actions (Details) column is only for `SmarTrackRules` lookups, and only when the caller has not opted out
+   *  (via `showIndicatorDetails`, `hideActions` or `hideActionsColumn`). */
+  public get showActionsColumn(): boolean {
+    return this.dictionary === this.dictName && this.showIndicatorDetails && !this.hideActions && !this.hideActionsColumn;
+  }
 
   /** lookup Grid view child used for the grid control */
   @ViewChild('lookupGrid') lookupGrid: Table;
@@ -382,7 +391,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     const filteredData = this.filterData(this.data.Results?.Dict ? this.parseDictionary(this.data) : this.data.Results);
 
     if (this.localPageSize > 0) {
-      this.localFilteredRows = filteredData ?? [];
+      // Keyed by OID, not index: the selection spans pages and filters, so the key must stay stable.
+      // Unkeyed rows all share `RowKey` undefined, and clicking one selects every row.
+      this.localFilteredRows = (filteredData ?? []).map((row): LookupRow => ({ ...row, RowKey: Number(row.OID) }));
       const totalBatches = Math.ceil(this.localFilteredRows.length / this.localPageSize);
       this.paging = {
         TotalBatches: totalBatches,
@@ -603,8 +614,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     // is Not applicable. So "Code" column should not be displayed in the Dictionary results. Passing this additional parameter
     // DisplayFields as "Name"(instead of DefaultValue) to the DictLookupExecute will return only "Description" Column
     // Refer to the Bug 368865: UI / UX Angular: In Focus Entry and Inquiry Search by Code Option does not work
+    // `TypeName` is only the default: a caller that passes its own `DisplayFields` in `addlParams` keeps it
+    // (the Fields tab's "Copy fields from" asks for `Name`, as legacy's `dicCopyFrom` does).
     if (this.dictionary === DictionaryEnum.FocusCriteriaDefn) {
-      additionalParameters.DisplayFields = DictDisplayFields.TypeName;
+      additionalParameters.DisplayFields ??= DictDisplayFields.TypeName;
     }
     if (searchQuery) {
       additionalParameters.Input = searchQuery;

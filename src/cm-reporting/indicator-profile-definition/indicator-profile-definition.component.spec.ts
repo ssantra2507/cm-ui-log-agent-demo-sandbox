@@ -635,6 +635,58 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(component['rows']().map((r) => r.Name)).toEqual(['Gamma Alpha', 'Beta', 'Alpha']);
     });
 
+    // Codes carry numbers ("DV-2-1-2", "DV-11-1-2") — a plain text compare put "DV-11…" before "DV-2…".
+    it('rows should sort Code in natural (numeric-aware) order, both directions', () => {
+      const code = (oid: number, c: string): IndicatorProfileRow => ({ OID: oid, Code: c, Name: c, Title: '', LastModified: '' });
+      component['profiles'].set([
+        code(1, 'DV-11-1-2'),
+        code(2, 'DV-2-1-2'),
+        code(3, 'DV-18-1-1X'),
+        code(4, 'DV-18-1-2'),
+        code(5, 'DV-10-1-2'),
+        code(6, 'dv-3-1-2'),
+      ]);
+      component['sortField'].set('Code');
+      component['sortOrder'].set(1);
+      const ascending = ['DV-2-1-2', 'dv-3-1-2', 'DV-10-1-2', 'DV-11-1-2', 'DV-18-1-1X', 'DV-18-1-2'];
+      expect(component['rows']().map((r) => r.Code)).toEqual(ascending);
+      component['sortOrder'].set(-1);
+      expect(component['rows']().map((r) => r.Code)).toEqual([...ascending].reverse());
+    });
+
+    // Real codes are mixed: pure numbers, pure text, text+number and DV-style codes in one list.
+    it('rows should sort a mixed Code list (numbers, text, text+number, DV codes) in natural order', () => {
+      const codes = ['test123', '23', 'abc', 'DV-11-1-2', '24', 'test', 'DV-2-1-2', 'test12', '100', '9', 'test2', 'zeta', '1abc'];
+      component['profiles'].set(
+        codes.map((c, i): IndicatorProfileRow => ({ OID: i + 1, Code: c, Name: c, Title: '', LastModified: '' }))
+      );
+      component['sortField'].set('Code');
+      component['sortOrder'].set(1);
+      expect(component['rows']().map((r) => r.Code)).toEqual([
+        '1abc', '9', '23', '24', '100', // numbers by value, before letters
+        'abc', // plain text alphabetical
+        'DV-2-1-2', 'DV-11-1-2', // numbers inside codes by value
+        'test', 'test2', 'test12', 'test123', // text first, then its numbers by value
+        'zeta',
+      ]);
+    });
+
+    it('rows should sort Name with numbers in natural order too', () => {
+      const named = (oid: number, n: string): IndicatorProfileRow => ({ OID: oid, Code: `C${oid}`, Name: n, Title: '', LastModified: '' });
+      component['profiles'].set([named(1, '10 Burns'), named(2, '2 Falls'), named(3, '1 Sepsis')]);
+      component['sortField'].set('Name');
+      component['sortOrder'].set(1);
+      expect(component['rows']().map((r) => r.Name)).toEqual(['1 Sepsis', '2 Falls', '10 Burns']);
+    });
+
+    it('onSort should sort Code ascending first, then flip to descending on a second click', () => {
+      component['onSort']('Code');
+      expect(component['sortField']()).toBe('Code');
+      expect(component['sortOrder']()).toBe(1);
+      component['onSort']('Code');
+      expect(component['sortOrder']()).toBe(-1);
+    });
+
     // LastModified is a formatted date string ("MM/DD/YYYY") — sorted chronologically (Date.parse), not
     // lexicographically, so "1/2/2026" doesn't sort ahead of "10/3/2025" the way a plain string compare would.
     it('rows should sort LastModified chronologically, not lexicographically', () => {

@@ -21,9 +21,11 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [disabled]="to.disabled || this.fieldData.isInquiry"
             [dpConfig]="props.dpConfig || to.dpConfig || {}"
           ></cm-date>
-          <!-- With deferInitialValidation a bare 'required' is left to the wrapper, which shows it on Save. -->
-          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm &&
-          !(model?.deferInitialValidation && formControl.errors?.required)) {
+          <!-- required is left to the wrapper (shown on Save); format errors show as soon as invalid.
+               AB#1737699: no save-click gate here — clikedsaveForm and validationDisplayStatus$.value
+               are set true together by every Save handler, so gating on both suppressed every error
+               type (not just required) right after Save, the exact bug this exclusion was meant to fix. -->
+          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid && !formControl.errors?.required) {
           <span class="text-invalid">
             {{ validationError(formControl, '', false) }}
           </span>

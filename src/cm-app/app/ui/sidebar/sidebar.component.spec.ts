@@ -1,12 +1,12 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { SidebarComponent } from './sidebar.component';
-import { NO_ERRORS_SCHEMA, ElementRef, EventEmitter } from '@angular/core';
+import { NO_ERRORS_SCHEMA, ElementRef, Directive, EventEmitter, forwardRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { CoreService } from 'src/cm-services/core/core.service';
-import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ControlValueAccessor, FormBuilder, FormsModule, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { BehaviorSubject, of, Subject, EMPTY, Observable } from 'rxjs';
+import { BehaviorSubject, of, Subject, EMPTY, Observable, throwError } from 'rxjs';
 import { AuthenticationService, DictionaryService, FavoritesService, OpenitemsService, HomeService } from 'src/cm-services/public-api';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -23,6 +23,20 @@ import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { Utilities, MAX_WINDOW_WIDTH_IPAD } from 'src/cm-core/classes/utilities';
 
 type UICMFunction = FunctionListItem & CMFunction;
+
+/** The sidebar binds forms to cm-* controls that NO_ERRORS_SCHEMA leaves undeclared. Without a value
+ * accessor any render of those drawers throws NG01203, which can surface as an uncaught error in
+ * whichever (async) spec happens to be running. This stub gives them one. */
+@Directive({
+  selector: 'cm-comment, cm-date, cm-dictionary',
+  standalone: true,
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubValueAccessorDirective), multi: true }],
+})
+class StubValueAccessorDirective implements ControlValueAccessor {
+  writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+}
 
 describe('SidebarComponent', () => {
   let component: SidebarComponent;
@@ -71,11 +85,11 @@ describe('SidebarComponent', () => {
     getFavoriteText: jasmine.createSpy('getFavoriteText').and.callFake((text, code, focus) => text),
   };
 
-  const modalOnHideSubject = new Subject<void>();
+  let modalOnHideSubject = new Subject<void>();
   const modalServiceMock = {
     show: jasmine.createSpy('show').and.returnValue({ hide: jasmine.createSpy('hide') } as any),
     onHidden: of(null),
-    onHide: modalOnHideSubject.asObservable(),
+    onHide: modalOnHideSubject,
   };
 
   const routerMock = {
@@ -101,8 +115,8 @@ describe('SidebarComponent', () => {
 
   const openitemsServiceMock = {};
 
-  const commentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
-  const commentDetailsSubject = new Subject<any>();
+  let commentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  let commentDetailsSubject = new Subject<any>();
   const documentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const documentDetailsSubject = new Subject<any>();
   const doclistCommentsSubject = new BehaviorSubject<boolean>(null);
@@ -125,8 +139,9 @@ describe('SidebarComponent', () => {
   const commentTemplateCodeAssignedSubject = new Subject<string>();
   const facilityAssignmentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const facilityAssignmentValidateSubject = new Subject<void>();
+  const indicatorDefinitionSidebarStatusSubject = new BehaviorSubject<boolean>(false);
 
-  const sidebarCommentsServiceMock = {
+  const createSidebarCommentsServiceMock = () => ({
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
     setCommentSidebarStatus: jasmine.createSpy('setCommentSidebarStatus'),
     getCommentDetails: jasmine.createSpy('getCommentDetails').and.returnValue(commentDetailsSubject.asObservable()),
@@ -183,6 +198,8 @@ describe('SidebarComponent', () => {
     requestFacilityAssignmentUpdate: jasmine.createSpy('requestFacilityAssignmentUpdate'),
     setFacilityAssignmentDraft: jasmine.createSpy('setFacilityAssignmentDraft'),
     facilityAssignmentValidate$: facilityAssignmentValidateSubject.asObservable(),
+    getSmarTrackDefinitionSidebarStatus: jasmine.createSpy('getSmarTrackDefinitionSidebarStatus').and.returnValue(indicatorDefinitionSidebarStatusSubject.asObservable()),
+    requestSmarTrackDefinitionAction: jasmine.createSpy('requestSmarTrackDefinitionAction'),
     doclistComments: doclistCommentsSubject,
     getMessageBoardSidebarStatus: jasmine
       .createSpy('getMessageBoardSidebarStatus')
@@ -197,7 +214,8 @@ describe('SidebarComponent', () => {
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
     }),
-  };
+  });
+  let sidebarCommentsServiceMock: ReturnType<typeof createSidebarCommentsServiceMock>;
 
   const customValidatorsMock = {
     noInvalidCacheCharacters: jasmine.createSpy('noInvalidCacheCharacters').and.returnValue(() => null),
@@ -291,10 +309,17 @@ describe('SidebarComponent', () => {
     // A test that overrides show()'s return value (e.g. to stub modal `content`) must not leak that
     // stub into the next test, which may rely on the plain { hide } default.
     modalServiceMock.show.and.returnValue({ hide: jasmine.createSpy('hide') } as any);
+    // Fresh onHide per test so a previous test's modal subscribers never see the next test's emissions.
+    modalOnHideSubject = new Subject<void>();
+    modalServiceMock.onHide = modalOnHideSubject;
     Object.values(routerMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
     Object.values(menuServiceMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
     Object.values(toastNotificationServiceMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
     // rendererSpies will be set up after fixture creation
+
+    commentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+    commentDetailsSubject = new Subject<any>();
+    sidebarCommentsServiceMock = createSidebarCommentsServiceMock();
 
     authServiceMock.getUser.and.returnValue(mockMidasUser);
     authServiceMock.isAppModeCM.and.returnValue(true);
@@ -304,7 +329,7 @@ describe('SidebarComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [SidebarComponent],
-      imports: [FormsModule, ReactiveFormsModule],
+      imports: [FormsModule, ReactiveFormsModule, StubValueAccessorDirective],
       providers: [
         { provide: AuthenticationService, useValue: authServiceMock },
         { provide: FavoritesService, useValue: favoriteServiceMock },
@@ -354,6 +379,13 @@ describe('SidebarComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('renders the Comments drawer heading before its payload arrives', () => {
+    commentSidebarStatusSubject.next(true);
+    fixture.detectChanges();
+    expect(component.commentsDetails).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('.review-comments')?.textContent).toContain('Review Comments');
   });
 
   // ════════════════════════════════════════════
@@ -1867,6 +1899,1445 @@ describe('SidebarComponent', () => {
 
       expect(component.facilitySecondAssignmentTouched).toBeFalse();
       expect(component.facilitySecondAssignmentError).toBe('');
+    });
+  });
+
+  describe('SIDEBAR DRAWERS', () => {
+    let cdSpy: jasmine.Spy;
+
+    const resetSpies = (mock: object): void =>
+      Object.values(mock).forEach((value) => (value as any)?.calls?.reset?.());
+
+    const expectsPopoutCollapse = (close: () => void, statusSpy: jasmine.Spy): void => {
+      close();
+      expect(statusSpy).toHaveBeenCalledWith(false);
+      statusSpy.calls.reset();
+
+      mockDocBody.querySelector.and.returnValue({} as any);
+      component.sidebarState = true;
+      close();
+
+      expect(rendererSpies.removeClass).toHaveBeenCalledWith({}, 'side-bar-popout');
+      expect(component.sidebarState).toBeFalse();
+      tick(100);
+      expect(sidebarCommentsServiceMock.adjustCommentSectionHeight).toHaveBeenCalled();
+      expect(statusSpy).not.toHaveBeenCalled();
+    };
+
+    beforeEach(() => {
+      [sidebarCommentsServiceMock, hcmServiceMock, toastrServiceMock, coreServiceMock].forEach(resetSpies);
+      modalServiceMock.onHide = new Subject<void>();
+      cdSpy = spyOn(component['sysRuleCdRef'], 'detectChanges');
+    });
+
+    afterEach(() => {
+      [
+        commentSidebarStatusSubject,
+        interQualSidebarStatusSubject,
+        assignmentRulesSidebarStatusSubject,
+        sysRuleFunctionsSidebarStatusSubject,
+        rescheduleDetailsSidebarStatusSubject,
+        rescheduleReviewSidebarStatusSubject,
+        workAssignmentSidebarStatusSubject,
+        commentTemplateSidebarStatusSubject,
+        facilityAssignmentSidebarStatusSubject,
+        indicatorDefinitionSidebarStatusSubject,
+      ].forEach((status) => status.next(false));
+      sidebarCommentsServiceMock.getSysRuleFunctionsDetails.and.returnValue(EMPTY);
+      sidebarCommentsServiceMock.getRescheduleDetails.and.returnValue(EMPTY);
+      sidebarCommentsServiceMock.getRescheduleReviewDetails.and.returnValue(EMPTY);
+      sidebarCommentsServiceMock.getAssignmentRulesDetails.and.returnValue(EMPTY);
+      sidebarCommentsServiceMock.getFacilityAssignmentDetails.and.returnValue(EMPTY);
+      sidebarCommentsServiceMock.getWorkAssignmentDetails.and.returnValue(EMPTY);
+      modalServiceMock.show.and.returnValue({ hide: jasmine.createSpy('hide') } as any);
+      hcmServiceMock.hCMAssignMethByRulesGetRuleInfo.and.returnValue(EMPTY);
+      hcmServiceMock.reportListGet.and.returnValue(of({ Reports: [] }));
+      hcmServiceMock.hCMAssignWorkByRulesValidate.and.returnValue(of(''));
+      hcmServiceMock.hCMStaffAssignValid.and.returnValue(of(''));
+      coreServiceMock.getSiteParameter.and.returnValue(of(''));
+    });
+
+    describe('shared getters and comments', () => {
+      it('counts the reschedule comment characters', () => {
+        expect(component.rescheduleCommentsCounter).toBe('0/32500 characters');
+
+        component.registerSidebarRescheduleReview();
+        expect(component.rescheduleCommentsCounter).toBe('0/32500 characters');
+
+        component.rescheduleReviewForm.get('Comments').setValue('abc');
+        expect(component.rescheduleCommentsCounter).toBe('3/32500 characters');
+      });
+
+      it('pages the sys rule functions', () => {
+        expect(component.sysRuleFunctionsPagedRows).toEqual([]);
+
+        const functions = [{ Function: 'A', FunctionDictTerm: {} as any, FocusOrReportName: '' }];
+        component.sysRuleFunctionsDetails = { title: 'T', functions };
+        expect(component.sysRuleFunctionsPagedRows).toBe(functions);
+      });
+
+      it('only reports a missing comment on an editable mandatory sheet', () => {
+        expect(component.commentIsMissing).toBeFalse();
+
+        component.commentsDetails = { isMandatory: true, isInquiryMode: true } as any;
+        expect(component.commentIsMissing).toBeFalse();
+
+        component.commentsDetails = { isMandatory: true, disableFields: true } as any;
+        expect(component.commentIsMissing).toBeFalse();
+
+        component.commentsDetails = { isMandatory: true } as any;
+        component.commentsForm.setValue('  ');
+        expect(component.commentIsMissing).toBeTrue();
+
+        component.commentsForm.setValue('x');
+        expect(component.commentIsMissing).toBeFalse();
+
+        component.commentsForm.setValue(null);
+        expect(component.commentIsMissing).toBeTrue();
+      });
+
+      it('re-measures the comment section on window resize', () => {
+        component.ngOnInit();
+        sidebarCommentsServiceMock.adjustCommentSectionHeight.calls.reset();
+
+        rendererSpies.listen.calls.mostRecent().args[2]();
+
+        expect(sidebarCommentsServiceMock.adjustCommentSectionHeight).toHaveBeenCalled();
+      });
+
+      it('closes the sys rule functions and indicator drawers from the sidebar close', () => {
+        component.showSysRuleFunctions = true;
+        component.showSmarTrackDefinition = true;
+
+        component.closeSideBar();
+
+        expect(sidebarCommentsServiceMock.setSysRuleFunctionsSidebarStatus).toHaveBeenCalledWith(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        expect(sidebarCommentsServiceMock.requestSmarTrackDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
+      });
+
+      it('clears the comment box when the details carry no comment', () => {
+        sidebarCommentsServiceMock.getCommentSidebarStatus.and.returnValue(commentSidebarStatusSubject.asObservable());
+        sidebarCommentsServiceMock.getCommentDetails.and.returnValue(commentDetailsSubject.asObservable());
+        component.registerSidebarComments();
+        component.commentsForm.setValue('old');
+        commentSidebarStatusSubject.next(true);
+
+        commentDetailsSubject.next({ id: 'sidebarComment' });
+
+        expect(component.commentsForm.value).toBe('');
+        expect(component.commentsDetails).toEqual({ id: 'sidebarComment' } as any);
+      });
+    });
+
+    describe('InterQual', () => {
+      it('plays the open and close transition', fakeAsync(() => {
+        spyOn(window, 'requestAnimationFrame').and.callFake((callback: FrameRequestCallback) => {
+          callback(0);
+          return 0;
+        });
+        component.registerSidebarInterQual();
+
+        interQualSidebarStatusSubject.next(true);
+        expect(component.showInterQual).toBeTrue();
+        expect(component.interQualRendered).toBeTrue();
+        expect(component.interQualVisible).toBeTrue();
+
+        interQualSidebarStatusSubject.next(false);
+        expect(component.interQualVisible).toBeFalse();
+        expect(component.interQualRendered).toBeTrue();
+
+        tick(220);
+        expect(component.interQualRendered).toBeFalse();
+      }));
+
+      it('loads the panel for the first physician-group payload only', () => {
+        const load = spyOn<any>(component, 'loadInterQualPanel').and.returnValue(Promise.resolve());
+        component.registerSidebarInterQual();
+
+        interQualDetailsSubject.next('reset');
+        interQualDetailsSubject.next(null);
+        interQualDetailsSubject.next({});
+        interQualDetailsSubject.next({ physicianGroup: {} });
+        expect(load).toHaveBeenCalledTimes(1);
+
+        component['interQualPanelRef'] = { destroy: jasmine.createSpy('destroy') } as any;
+        interQualDetailsSubject.next({ physicianGroup: {} });
+        expect(load).toHaveBeenCalledTimes(1);
+      });
+
+      it('creates the panel once and re-delivers the payload to it', async () => {
+        const details = { physicianGroup: {} } as any;
+        const panelRef = { destroy: jasmine.createSpy('destroy') };
+        const host = { createComponent: jasmine.createSpy('createComponent').and.returnValue(panelRef) };
+
+        Object.defineProperty(component, 'interQualHost', { get: () => undefined, set: () => undefined, configurable: true });
+        await component['loadInterQualPanel'](details);
+        expect(sidebarCommentsServiceMock.setInterQualDetails).not.toHaveBeenCalled();
+
+        Object.defineProperty(component, 'interQualHost', { get: () => host, set: () => undefined, configurable: true });
+        component['interQualPanelLoading'] = true;
+        await component['loadInterQualPanel'](details);
+        expect(host.createComponent).not.toHaveBeenCalled();
+
+        component['interQualPanelLoading'] = false;
+        await component['loadInterQualPanel'](details);
+        expect(host.createComponent).toHaveBeenCalledTimes(1);
+        expect(component['interQualPanelRef']).toBe(panelRef as any);
+        expect(component['interQualPanelLoading']).toBeFalse();
+        expect(sidebarCommentsServiceMock.setInterQualDetails).toHaveBeenCalledWith(details);
+
+        await component['loadInterQualPanel'](details);
+        expect(host.createComponent).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('Sys rule functions', () => {
+      const sysRuleDetailsSubject = new Subject<any>();
+      const row = (Function: string, term: any = {}, extra: any = {}): any => ({
+        Function,
+        FunctionDictTerm: term,
+        FocusOrReportName: '',
+        ...extra,
+      });
+
+      it('marks the body and flags the rows that need a report lookup', () => {
+        sidebarCommentsServiceMock.getSysRuleFunctionsDetails.and.returnValue(sysRuleDetailsSubject.asObservable());
+        component.registerSidebarSysRuleFunctions();
+        expect(mockDocBody.classList.remove).toHaveBeenCalledWith('srf-sidebar-open');
+
+        sysRuleFunctionsSidebarStatusSubject.next(true);
+        expect(component.showSysRuleFunctions).toBeTrue();
+        expect(mockDocBody.classList.add).toHaveBeenCalledWith('srf-sidebar-open');
+
+        const rows = [
+          row('Standard Reports'),
+          row('', { Code: 'urp' }),
+          row('', { Code: 'X', Name: 'User Report Processing' }),
+          row('Other', { Code: 'X', Name: 'Other' }),
+        ];
+        sysRuleDetailsSubject.next({ title: 'T', functions: rows });
+        expect(rows.map((r) => r.showReportLookup)).toEqual([true, true, true, false]);
+
+        sysRuleDetailsSubject.next(null);
+        expect(component.sysRuleFunctionsDetails).toBeNull();
+      });
+
+      it('recognises a standard report row', () => {
+        expect(component.isStandardReport(row('', { Code: 'sr' }))).toBeTrue();
+        expect(component.isStandardReport(row('', { Code: 'StandardReports' }))).toBeTrue();
+        expect(component.isStandardReport(null)).toBeFalse();
+      });
+
+      it('keeps the report only while the function still takes one', () => {
+        const target: any = { ReportDictTerm: { OID: 1 } };
+
+        component.onFunctionChanged({ Code: 'SR' } as any, target);
+        expect(target.showReportLookup).toBeTrue();
+        expect(target.ReportDictTerm).toEqual({ OID: 1 });
+
+        component.onFunctionChanged({ Code: 'ABC', Name: 'abc' } as any, target);
+        expect(target.showReportLookup).toBeFalse();
+        expect(target.ReportDictTerm).toBeNull();
+        expect(cdSpy).toHaveBeenCalledTimes(2);
+      });
+
+      it('clears the chosen report of an existing row', () => {
+        component.clearReportSelection(0);
+        expect(cdSpy).not.toHaveBeenCalled();
+
+        const target = row('SR', { Code: 'SR' }, { ReportDictTerm: { OID: 1 } });
+        component.sysRuleFunctionsDetails = { title: 'T', functions: [target] };
+        component.clearReportSelection(0);
+
+        expect(target.ReportDictTerm).toBeNull();
+        expect(cdSpy).toHaveBeenCalled();
+      });
+
+      describe('openReportLookup', () => {
+        const reporTrack = (): jasmine.Spy => component['reporTrackService'].getUserProccessingReports as jasmine.Spy;
+        const lastLookupState = (): any => modalServiceMock.show.calls.mostRecent().args[1].initialState;
+
+        it('does nothing without a row', () => {
+          component.openReportLookup(0);
+
+          expect(hcmServiceMock.reportListGet).not.toHaveBeenCalled();
+          expect(reporTrack()).not.toHaveBeenCalled();
+        });
+
+        it('lists user processing reports and keeps the picked one', () => {
+          reporTrack().and.returnValue(of({ Reports: [{ Report: { OID: 5, Name: 'R' } }, {}] }));
+          modalServiceMock.show.and.returnValue({ content: { selectedData: [{ OID: '5', Name: 'R', Code: 'X' }] } } as any);
+          const target = row('', { Code: 'URP' });
+          component.sysRuleFunctionsDetails = { title: 'T', functions: [target] };
+
+          component.openReportLookup(0);
+
+          expect(lastLookupState().title).toBe('User Report Processing');
+          expect(lastLookupState().seedValue).toBe('');
+          expect(lastLookupState().data.Results.Dict).toEqual([
+            { OID: '5', Description: 'R' },
+            { OID: '0', Description: '' },
+          ]);
+
+          modalServiceMock.onHide.next();
+          expect(target.ReportDictTerm).toEqual({ OID: 5, Name: 'R', Code: 'X' });
+          expect(cdSpy).toHaveBeenCalled();
+        });
+
+        it('reads a user processing row from its function name, with no reports', () => {
+          reporTrack().and.returnValue(of(null));
+          modalServiceMock.show.and.returnValue({ content: { selectedData: [{ OID: '8', Name: 'Eight' }] } } as any);
+          const target = row('User Report Processing');
+          component.sysRuleFunctionsDetails = { title: 'T', functions: [target] };
+
+          component.openReportLookup(0);
+          expect(lastLookupState().data.NumResults).toBe(0);
+
+          modalServiceMock.onHide.next();
+          expect(target.ReportDictTerm).toEqual({ OID: 8, Name: 'Eight', Code: '' });
+        });
+
+        it('lists standard reports seeded with the current one', () => {
+          hcmServiceMock.reportListGet.and.returnValue(of({ Reports: [{ OID: 7, Name: 'Seven' }, {}] }));
+          modalServiceMock.show.and.returnValue({ content: { selectedData: [] } } as any);
+          const target = row('Standard Reports', { Code: 'SR' }, { ReportDictTerm: { OID: 1, Name: 'Old' } });
+          component.sysRuleFunctionsDetails = { title: 'T', functions: [target] };
+
+          component.openReportLookup(0);
+
+          expect(hcmServiceMock.reportListGet).toHaveBeenCalledWith('SRF');
+          expect(lastLookupState().title).toBe('Standard Reports');
+          expect(lastLookupState().seedValue).toBe('Old');
+          expect(lastLookupState().data.Results.Dict).toEqual([
+            { OID: '7', Description: 'Seven' },
+            { OID: '0', Description: '' },
+          ]);
+
+          modalServiceMock.onHide.next();
+          expect(target.ReportDictTerm).toEqual({ OID: 1, Name: 'Old' });
+        });
+
+        it('copes with an empty standard report response', () => {
+          hcmServiceMock.reportListGet.and.returnValue(of(null));
+          component.sysRuleFunctionsDetails = { title: 'T', functions: [row('Standard Reports', { Code: 'SR' })] };
+
+          component.openReportLookup(0);
+
+          expect(lastLookupState().data.Results.Dict).toEqual([]);
+        });
+
+        it('reports a failed report list', () => {
+          hcmServiceMock.reportListGet.and.returnValue(throwError(() => new Error('down')));
+          component.sysRuleFunctionsDetails = { title: 'T', functions: [row('Standard Reports', { Code: 'SR' })] };
+
+          component.openReportLookup(0);
+
+          expect(toastrServiceMock.error).toHaveBeenCalledWith('Failed to load report list. Please try again.');
+          expect(modalServiceMock.show).not.toHaveBeenCalled();
+        });
+      });
+
+      it('toggles the row menu under its button', () => {
+        const event = { currentTarget: { getBoundingClientRect: () => ({ bottom: 10, right: 200 }) } } as any;
+
+        component.toggleSysRuleMenu(2, event);
+        expect(component.activeSysRuleMenuIndex).toBe(2);
+        expect(component.sysRuleMenuPosition).toEqual({ top: 10, left: 80 });
+
+        component.toggleSysRuleMenu(2, event);
+        expect(component.activeSysRuleMenuIndex).toBe(-1);
+        expect(component.sysRuleMenuPosition).toBeNull();
+      });
+
+      it('closes the row menu and rule info on an outside click only', () => {
+        const outside = { target: document.createElement('div') } as any;
+        component.onDocumentClickForSysRuleMenu(outside);
+        expect(cdSpy).not.toHaveBeenCalled();
+
+        const actions = document.createElement('div');
+        actions.className = 'srf-actions-col';
+        const actionButton = document.createElement('span');
+        actions.appendChild(actionButton);
+        const tooltip = document.createElement('sympl-tooltip');
+        const tooltipText = document.createElement('span');
+        tooltip.appendChild(tooltipText);
+        const remove = document.createElement('div');
+        remove.className = 'rule-card__remove';
+
+        component.activeSysRuleMenuIndex = 1;
+        component.activeRuleInfoIndex = 0;
+        component.onDocumentClickForSysRuleMenu({ target: actionButton } as any);
+        expect(component.activeSysRuleMenuIndex).toBe(1);
+        expect(component.activeRuleInfoIndex).toBeNull();
+
+        component.activeRuleInfoIndex = 0;
+        component.onDocumentClickForSysRuleMenu({ target: tooltipText } as any);
+        expect(component.activeRuleInfoIndex).toBe(0);
+        expect(component.activeSysRuleMenuIndex).toBe(-1);
+
+        component.onDocumentClickForSysRuleMenu({ target: remove } as any);
+        expect(component.activeRuleInfoIndex).toBe(0);
+
+        component.onDocumentClickForSysRuleMenu(outside);
+        expect(component.activeRuleInfoIndex).toBeNull();
+      });
+
+      it('reports row value, clipboard and delete availability', () => {
+        expect(component.hasSysRuleFunctionValue(row('A', { OID: 3 }))).toBeTrue();
+        expect(component.hasSysRuleFunctionValue(null)).toBeFalse();
+        expect(component.isSysRuleFunctionClipboardEmpty()).toBeTrue();
+        expect(component.canDeleteSysRuleFunction()).toBeFalse();
+
+        component.sysRuleFunctionsDetails = { title: 'T', functions: [row('A'), row('B')] };
+        expect(component.canDeleteSysRuleFunction()).toBeTrue();
+      });
+
+      it('inserts, copies, pastes, cuts and deletes rows', () => {
+        component.pasteSysRuleFunction();
+        expect(cdSpy).not.toHaveBeenCalled();
+
+        const filled = row('A', { OID: 1, Code: 'A' });
+        component.sysRuleFunctionsDetails = { title: 'T', functions: [filled, row('')] };
+        const functions = component.sysRuleFunctionsDetails.functions;
+
+        component.activeSysRuleMenuIndex = 0;
+        component.insertSysRuleFunction(0);
+        expect(functions.length).toBe(3);
+        expect(functions[1]).toEqual({ Function: '', FunctionDictTerm: {} as any, FocusOrReportName: '', showReportLookup: false });
+        expect(component.activeSysRuleMenuIndex).toBe(-1);
+
+        component.copySysRuleFunction(2);
+        expect(component.isSysRuleFunctionClipboardEmpty()).toBeTrue();
+
+        component.copySysRuleFunction(0);
+        expect(component.isSysRuleFunctionClipboardEmpty()).toBeFalse();
+
+        component.pasteSysRuleFunction();
+        expect(functions.length).toBe(4);
+        expect(functions[3]).toEqual(filled);
+        expect(functions[3]).not.toBe(filled);
+
+        component.cutSysRuleFunction(1);
+        expect(functions.length).toBe(4);
+
+        component.cutSysRuleFunction(0);
+        expect(functions.length).toBe(3);
+        expect(functions[0].Function).toBe('');
+
+        component.deleteSysRuleFunction(0);
+        expect(functions.length).toBe(2);
+      });
+
+      it('adds a row, creating the details when there are none', () => {
+        component.addSysRuleFunctionRow();
+        expect(component.sysRuleFunctionsDetails.title).toBe('Rule Functions');
+        expect(component.sysRuleFunctionsDetails.functions.length).toBe(1);
+
+        component.addSysRuleFunctionRow();
+        expect(component.sysRuleFunctionsDetails.functions.length).toBe(2);
+        expect(cdSpy).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    describe('Reschedule details', () => {
+      const rescheduleDetailsSubject = new Subject<any>();
+
+      beforeEach(() => {
+        sidebarCommentsServiceMock.getRescheduleDetails.and.returnValue(rescheduleDetailsSubject.asObservable());
+        component.registerSidebarRescheduleDetails();
+      });
+
+      it('fills the form from the row and reports edits back', () => {
+        component.onRescheduleFieldChange();
+        expect(sidebarCommentsServiceMock.requestRescheduleDetailUpdate).not.toHaveBeenCalled();
+
+        rescheduleDetailsSidebarStatusSubject.next(true);
+        expect(component.showRescheduleDetails).toBeTrue();
+
+        rescheduleDetailsSubject.next({
+          index: 3,
+          reviewDate: '01/01/2026',
+          rescheduleDate: '02/01/2026',
+          reschReason: { OID: 1 },
+          comments: 'c',
+        });
+        expect(component.rescheduleForm.getRawValue()).toEqual({
+          ReviewDate: '01/01/2026',
+          RescheduleDate: '02/01/2026',
+          ReschReason: { OID: 1 },
+          Comments: 'c',
+        });
+        expect(sidebarCommentsServiceMock.requestRescheduleDetailUpdate).not.toHaveBeenCalled();
+
+        component.rescheduleForm.patchValue({ RescheduleDate: null, ReschReason: null, Comments: null });
+        expect(sidebarCommentsServiceMock.requestRescheduleDetailUpdate).toHaveBeenCalledWith({
+          index: 3,
+          rescheduleDate: '',
+          reschReason: null,
+          comments: '',
+        });
+
+        rescheduleDetailsSubject.next(null);
+        expect(component.rescheduleDetails).toBeNull();
+        expect(component.rescheduleForm.getRawValue()).toEqual({
+          ReviewDate: '',
+          RescheduleDate: '',
+          ReschReason: null,
+          Comments: '',
+        });
+      });
+
+      it('closes the drawer', () => {
+        component.closeRescheduleDetails();
+
+        expect(sidebarCommentsServiceMock.setRescheduleDetailsSidebarStatus).toHaveBeenCalledWith(false);
+      });
+    });
+
+    describe('Reschedule review', () => {
+      const rescheduleReviewDetailsSubject = new Subject<any>();
+
+      beforeEach(() => {
+        sidebarCommentsServiceMock.getRescheduleReviewDetails.and.returnValue(rescheduleReviewDetailsSubject.asObservable());
+        component.registerSidebarRescheduleReview();
+      });
+
+      it('opens on a fresh form showing the row values, and collapses the sidebar on close', () => {
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+        component.rescheduleReviewSubmittedInvalid = true;
+        component.rescheduleReviewForm.get('Comments').setValue('stale');
+
+        rescheduleReviewSidebarStatusSubject.next(true);
+        expect(component.showRescheduleReview).toBeTrue();
+        expect(component.rescheduleReviewSubmittedInvalid).toBeFalse();
+        expect(component.rescheduleReviewForm.get('Comments').value).toBeNull();
+
+        rescheduleReviewDetailsSubject.next({
+          PreviousReviewDate: '01/02/2026',
+          ReviewDate: '01/01/2026',
+          RescheduleDate: '03/01/2026',
+          ReschReason: { OID: 2 },
+          Comments: 'note',
+        });
+        expect(component.rescheduleReviewForm.getRawValue()).toEqual({
+          ReviewDate: '01/02/2026',
+          RescheduledDate: '03/01/2026',
+          RescheduledReason: { OID: 2 },
+          Comments: 'note',
+        });
+
+        rescheduleReviewDetailsSubject.next({ ReviewDate: '01/01/2026' });
+        expect(component.rescheduleReviewForm.getRawValue()).toEqual({
+          ReviewDate: '01/01/2026',
+          RescheduledDate: null,
+          RescheduledReason: null,
+          Comments: null,
+        });
+
+        rescheduleReviewDetailsSubject.next(null);
+        expect(component.rescheduleReviewForm.get('ReviewDate').value).toBeNull();
+
+        rescheduleReviewSidebarStatusSubject.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      });
+
+      it('hands user edits to the tab as a draft', () => {
+        const form = component.rescheduleReviewForm;
+        form.get('Comments').setValue('closed');
+
+        rescheduleReviewSidebarStatusSubject.next(true);
+        form.get('Comments').setValue('no details yet');
+
+        rescheduleReviewDetailsSubject.next({ index: 2 });
+        form.get('Comments').setValue('pristine');
+        expect(sidebarCommentsServiceMock.updateRescheduleReviewDraft).not.toHaveBeenCalled();
+
+        form.markAsDirty();
+        form.get('Comments').setValue('typed');
+        expect(sidebarCommentsServiceMock.updateRescheduleReviewDraft).toHaveBeenCalledWith({
+          index: 2,
+          rescheduleDate: '',
+          reschReason: null,
+          comments: 'typed',
+        });
+
+        rescheduleReviewDetailsSubject.next({});
+        form.get('RescheduledDate').setValue('04/01/2027');
+        expect(sidebarCommentsServiceMock.updateRescheduleReviewDraft).toHaveBeenCalledWith({
+          index: 0,
+          rescheduleDate: '04/01/2027',
+          reschReason: null,
+          comments: '',
+        });
+      });
+
+      it('knows when there is nothing to reschedule', () => {
+        const form = component.rescheduleReviewForm;
+        expect(component.rescheduleReviewEmpty).toBeTrue();
+
+        form.get('RescheduledReason').setValue({ OID: 0 });
+        expect(component.rescheduleReviewEmpty).toBeTrue();
+
+        form.get('RescheduledReason').setValue({ OID: 5 });
+        expect(component.rescheduleReviewEmpty).toBeFalse();
+
+        form.get('RescheduledReason').setValue(null);
+        form.get('Comments').setValue('   ');
+        expect(component.rescheduleReviewEmpty).toBeTrue();
+
+        form.get('Comments').setValue('x');
+        expect(component.rescheduleReviewEmpty).toBeFalse();
+
+        form.get('Comments').setValue(null);
+        form.get('RescheduledDate').setValue('01/01/2027');
+        expect(component.rescheduleReviewEmpty).toBeFalse();
+
+        component.rescheduleReviewForm = undefined;
+        expect(component.rescheduleReviewEmpty).toBeTrue();
+      });
+
+      it('reads field errors through the shared helpers', () => {
+        const field = component.rescheduleReviewForm.get('RescheduledDate');
+        const hasError = spyOn(Utilities, 'hasError').and.returnValue(true);
+        const validationError = spyOn(Utilities, 'validationError').and.returnValue('msg');
+        component.rescheduleReviewSubmittedInvalid = true;
+
+        expect(component.hasRescheduleReviewError(field)).toBeTrue();
+        expect(hasError).toHaveBeenCalledWith(field, true);
+
+        expect(component.rescheduleReviewValidationError(field, 'Rescheduled date')).toBe('msg');
+        expect(validationError).toHaveBeenCalledWith(field, 'Rescheduled date', true);
+
+        component.rescheduleReviewValidationError(field);
+        expect(validationError).toHaveBeenCalledWith(field, '', true);
+      });
+
+      it('sends an empty date when the date is not enforced', () => {
+        const date = component.rescheduleReviewForm.get('RescheduledDate');
+        date.clearValidators();
+        date.setValue(null);
+
+        component.saveRescheduleReview();
+
+        expect(sidebarCommentsServiceMock.requestRescheduleReviewSave).toHaveBeenCalledWith(
+          jasmine.objectContaining({ rescheduleDate: '' })
+        );
+      });
+
+      it('holds back an incomplete reschedule', () => {
+        component.saveRescheduleReview();
+
+        expect(component.rescheduleReviewSubmittedInvalid).toBeTrue();
+        expect(sidebarCommentsServiceMock.requestRescheduleReviewSave).not.toHaveBeenCalled();
+      });
+
+      it('hands a complete reschedule to the tab and closes', () => {
+        component.rescheduleReviewForm.get('RescheduledDate').setValue('05/01/2027');
+
+        component.saveRescheduleReview();
+        expect(sidebarCommentsServiceMock.requestRescheduleReviewSave).toHaveBeenCalledWith({
+          index: 0,
+          rescheduleDate: '05/01/2027',
+          reschReason: null,
+          comments: '',
+        });
+        expect(sidebarCommentsServiceMock.setRescheduleReviewSidebarStatus).toHaveBeenCalledWith(false);
+
+        component.rescheduleReviewDetails = { index: 6 } as any;
+        component.rescheduleReviewForm.get('Comments').setValue('done');
+        component.rescheduleReviewForm.get('RescheduledReason').setValue({ OID: 3 });
+        component.saveRescheduleReview();
+        expect(sidebarCommentsServiceMock.requestRescheduleReviewSave).toHaveBeenCalledWith({
+          index: 6,
+          rescheduleDate: '05/01/2027',
+          reschReason: { OID: 3 } as any,
+          comments: 'done',
+        });
+      });
+    });
+
+    describe('Assignment rules', () => {
+      const assignmentRulesDetailsSubject = new Subject<any>();
+      const rules = (): any[] => [
+        { AssignOID: 10, Rule: { OID: 1, Name: 'One' }, Priority: '1', Active: true },
+        { AssignOID: 0, Rule: { OID: 2, Name: 'Two' }, Priority: '2', Active: false },
+        { AssignOID: 0, Rule: { OID: 3, Name: 'Three' }, Priority: '3', Active: true },
+        {},
+      ];
+      const dragEvent = (): any => ({ preventDefault: jasmine.createSpy('preventDefault') });
+      const clickEvent = (): any => ({ stopPropagation: jasmine.createSpy('stopPropagation') });
+      const pushReadOnly = (): void => assignmentRulesDetailsSubject.next({ facilityName: 'F', rules: rules(), isReadOnly: true });
+
+      beforeEach(() => {
+        sidebarCommentsServiceMock.getAssignmentRulesDetails.and.returnValue(assignmentRulesDetailsSubject.asObservable());
+        component.registerSidebarAssignmentRules();
+        assignmentRulesSidebarStatusSubject.next(true);
+        assignmentRulesDetailsSubject.next({ facilityName: 'F', rules: rules() });
+      });
+
+      it('builds a row per rule, locking saved ones', () => {
+        const controls = component.getRulesControls();
+
+        expect(controls.length).toBe(4);
+        expect(controls[0].get('Rule').disabled).toBeTrue();
+        expect(controls[1].get('Rule').disabled).toBeFalse();
+        expect(controls[0].errors).toBeNull();
+        expect(controls[3].errors).toEqual({ ruleRowIncomplete: true });
+        expect(controls[3].getRawValue()).toEqual({ AssignOID: 0, Rule: null, Priority: '', Active: false });
+        expect(component.ruleSaveAttempted).toBeFalse();
+      });
+
+      it('validates a rule row', () => {
+        const fb = new FormBuilder();
+        const validate = (group: any): any => component['ruleRowValidator'](group);
+
+        expect(validate(fb.group({ AssignOID: [5], Rule: [{ OID: 0 }] }))).toEqual({ savedRowEmpty: true });
+        expect(validate(fb.group({ AssignOID: [0], Rule: [null] }))).toEqual({ ruleRowIncomplete: true });
+        expect(validate(fb.group({ Rule: [{ OID: 4 }] }))).toBeNull();
+      });
+
+      it('empties the list for missing details and collapses the sidebar on close', () => {
+        assignmentRulesDetailsSubject.next(null);
+        expect(component.getRulesControls().length).toBe(0);
+
+        assignmentRulesSidebarStatusSubject.next(false);
+        expect(component.showAssignmentRules).toBeFalse();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+
+        component.rulesForm = undefined;
+        expect(component.getRulesControls()).toEqual([]);
+      });
+
+      it('drops unfinished rows and pushes the rest when the tab flushes', () => {
+        component.getRulesControls()[3].get('AssignOID').setValue(null);
+        assignmentRuleFlushSubject.next();
+
+        expect(component.ruleSaveAttempted).toBeTrue();
+        expect(sidebarCommentsServiceMock.requestAssignmentRuleDeleteSilent).toHaveBeenCalledOnceWith(3);
+        expect(sidebarCommentsServiceMock.requestAssignmentRuleUpdate.calls.allArgs()).toEqual([
+          [0, { AssignOID: 10, Rule: { OID: 1, Name: 'One' }, Priority: '1', Active: true }],
+          [1, { AssignOID: 0, Rule: { OID: 2, Name: 'Two' }, Priority: '2', Active: false }],
+          [2, { AssignOID: 0, Rule: { OID: 3, Name: 'Three' }, Priority: '3', Active: true }],
+        ] as any);
+
+        component.rulesForm = undefined;
+        component.flushAllRuleChanges();
+        expect(sidebarCommentsServiceMock.requestAssignmentRuleUpdate).toHaveBeenCalledTimes(3);
+      });
+
+      it('adds the rules picked in the lookup, leaving out those already listed', fakeAsync(() => {
+        modalServiceMock.show.and.returnValue({ content: { selectedData: [{ OID: 9 }] }, hide: jasmine.createSpy('hide') } as any);
+
+        component.addAssignmentRule();
+        const state = modalServiceMock.show.calls.mostRecent().args[1].initialState;
+        expect(state.ignoreList).toEqual([1, 2, 3]);
+        expect(state.selectionMode).toBe('multiple');
+
+        modalServiceMock.onHide.next();
+        tick();
+        expect(sidebarCommentsServiceMock.requestAssignmentRuleAddFromLookup).toHaveBeenCalledWith([{ OID: 9 }] as any);
+      }));
+
+      it('adds nothing when the lookup closes empty', fakeAsync(() => {
+        component.addAssignmentRule();
+
+        modalServiceMock.onHide.next();
+        tick();
+        expect(sidebarCommentsServiceMock.requestAssignmentRuleAddFromLookup).not.toHaveBeenCalled();
+      }));
+
+      it('deletes a rule and closes its menu', () => {
+        component.activeRuleMenuIndex = 2;
+
+        component.deleteAssignmentRule(2);
+
+        expect(component.activeRuleMenuIndex).toBeNull();
+        expect(sidebarCommentsServiceMock.requestAssignmentRuleDelete).toHaveBeenCalledWith(2);
+      });
+
+      it('changes nothing while read-only', () => {
+        pushReadOnly();
+        const event = dragEvent();
+
+        component.addAssignmentRule();
+        component.deleteAssignmentRule(1);
+        component.onRuleDragStart(0);
+        component.onRuleDragOver(event, 1);
+        component.onRuleDrop(event, 1);
+        component.onRuleActiveChanged(1, true);
+
+        expect(modalServiceMock.show).not.toHaveBeenCalled();
+        expect(sidebarCommentsServiceMock.requestAssignmentRuleDelete).not.toHaveBeenCalled();
+        expect(component.dragRuleIndex).toBeNull();
+        expect(event.preventDefault).not.toHaveBeenCalled();
+        expect(sidebarCommentsServiceMock.requestAssignmentRuleUpdate).not.toHaveBeenCalled();
+      });
+
+      it('opens the rule menu under its button and toggles it closed', () => {
+        const event = {
+          ...clickEvent(),
+          currentTarget: { getBoundingClientRect: () => ({ bottom: 20, right: 100 }) },
+        };
+
+        component.toggleRuleMenu(1, event);
+        expect(event.stopPropagation).toHaveBeenCalled();
+        expect(component.activeRuleMenuIndex).toBe(1);
+        expect(component.ruleMenuPosition).toEqual({ top: 20, right: window.innerWidth - 100 });
+
+        component.toggleRuleMenu(1, event);
+        expect(component.activeRuleMenuIndex).toBeNull();
+
+        component.activeRuleMenuIndex = 3;
+        component.closeRuleMenu();
+        expect(component.activeRuleMenuIndex).toBeNull();
+      });
+
+      it('reorders rules by drag and drop and renumbers them', () => {
+        const event = dragEvent();
+
+        component.onRuleDrop(event, 1);
+        component.onRuleDragStart(0);
+        component.onRuleDrop(event, 0);
+        expect(sidebarCommentsServiceMock.requestAssignmentRuleUpdate).not.toHaveBeenCalled();
+
+        component.onRuleDragStart(0);
+        expect(component.dragRuleIndex).toBe(0);
+        component.onRuleDragOver(event, 2);
+        expect(component.dragOverRuleIndex).toBe(2);
+        component.onRuleDrop(event, 2);
+
+        expect(event.preventDefault).toHaveBeenCalled();
+        expect(component.dragRuleIndex).toBeNull();
+        expect(component.dragOverRuleIndex).toBeNull();
+        expect(
+          sidebarCommentsServiceMock.requestAssignmentRuleUpdate.calls
+            .allArgs()
+            .map(([index, rule]: any[]) => [index, rule.Rule?.OID ?? null, rule.Priority])
+        ).toEqual([
+          [0, 2, '1'],
+          [1, 3, '2'],
+          [2, 1, '3'],
+          [3, null, '4'],
+        ]);
+
+        component.dragRuleIndex = 1;
+        component.dragOverRuleIndex = 1;
+        component.onRuleDragEnd();
+        expect(component.dragRuleIndex).toBeNull();
+        expect(component.dragOverRuleIndex).toBeNull();
+      });
+
+      it('numbers only the active rules', () => {
+        expect(component.getRulePriority(0)).toBe('1');
+        expect(component.getRulePriority(1)).toBe('—');
+        expect(component.getRulePriority(2)).toBe('2');
+      });
+
+      it('fetches, caches and toggles the rule info popover', () => {
+        hcmServiceMock.hCMAssignMethByRulesGetRuleInfo.and.callFake((oid: number): any => {
+          if (oid === 1) return of({ Field: [{ Prompt: 'P', Value: 'V' }, { Value: null }, null] });
+          if (oid === 2) return of(null);
+          return throwError(() => new Error('down'));
+        });
+        const event = clickEvent();
+        component.activeRuleMenuIndex = 0;
+
+        component.showRuleInfo(0, event);
+        expect(event.stopPropagation).toHaveBeenCalled();
+        expect(component.activeRuleMenuIndex).toBeNull();
+        expect(component.isRuleInfoVisible(0)).toBeTrue();
+        expect(component.getRuleInfo(0)).toEqual({
+          fields: [
+            { label: 'P', value: 'V' },
+            { label: 'Field 2', value: '' },
+            { label: 'Field 3', value: '' },
+          ],
+          message: '',
+        });
+
+        component.showRuleInfo(0);
+        expect(component.isRuleInfoVisible(0)).toBeFalse();
+
+        component.showRuleInfo(0);
+        expect(hcmServiceMock.hCMAssignMethByRulesGetRuleInfo).toHaveBeenCalledTimes(1);
+
+        component.showRuleInfo(1);
+        expect(component.getRuleInfo(1)).toEqual({ fields: [], message: 'No information available.' });
+
+        component.showRuleInfo(2);
+        expect(component.getRuleInfo(2)).toEqual({ fields: [], message: 'Failed to retrieve rule info.' });
+
+        component.showRuleInfo(3);
+        expect(component.isRuleInfoVisible(3)).toBeTrue();
+        expect(hcmServiceMock.hCMAssignMethByRulesGetRuleInfo).toHaveBeenCalledTimes(3);
+        expect(component.getRuleInfo(3)).toEqual({ fields: [], message: 'Loading...' });
+        expect(cdSpy).toHaveBeenCalledTimes(3);
+      });
+
+      it('reports only real Active toggles', () => {
+        const update = sidebarCommentsServiceMock.requestAssignmentRuleUpdate;
+
+        component.onRuleActiveChanged(0, true);
+        component.onRuleActiveChanged(2, {});
+        expect(update).not.toHaveBeenCalled();
+
+        component.onRuleActiveChanged(0, { detail: false });
+        expect(update).toHaveBeenCalledWith(0, {
+          AssignOID: 10,
+          Rule: { OID: 1, Name: 'One' },
+          Priority: '—',
+          Active: false,
+        } as any);
+
+        component.onRuleActiveChanged(1, 1);
+        expect(component.getRulesControls()[1].get('Active').value).toBeTrue();
+
+        component.onRuleActiveChanged(1, null);
+        expect(component.getRulesControls()[1].get('Active').value).toBeFalse();
+        expect(update).toHaveBeenCalledTimes(3);
+      });
+    });
+
+    describe('Facility assignment', () => {
+      const facilityAssignmentDetailsSubject = new Subject<any>();
+      const facility = (overrides: any = {}): any => ({
+        index: 2,
+        facilityOID: 10,
+        facilityName: 'F',
+        numberOfAssignVars: 2,
+        firstAssignment: 1,
+        secondAssignment: 2,
+        assignmentOptions: [
+          { key: 1, text: 'Location' },
+          { key: 2, text: 'Attending' },
+          { key: 3, text: 'Service' },
+        ],
+        ...overrides,
+      });
+
+      beforeEach(() => {
+        sidebarCommentsServiceMock.getFacilityAssignmentDetails.and.returnValue(facilityAssignmentDetailsSubject.asObservable());
+        component.registerSidebarFacilityAssignment();
+        facilityAssignmentSidebarStatusSubject.next(true);
+      });
+
+      it('shows the pushed facility and leaves a draft for Save', () => {
+        facilityAssignmentDetailsSubject.next(facility());
+
+        expect(component.facilityAssignBy).toBe(2);
+        expect(component.facilityFirstAssignment).toBe(1);
+        expect(component.facilitySecondAssignment).toBe(2);
+        expect(sidebarCommentsServiceMock.setFacilityAssignmentDraft).toHaveBeenCalledWith({
+          index: 2,
+          numberOfAssignVars: 2,
+          firstAssignment: 1,
+          secondAssignment: 2,
+        });
+        expect(component.facilityAssignmentOptions.length).toBe(3);
+        expect(component.facilitySecondAssignmentOptions.map((option) => option.key)).toEqual([2, 3]);
+        expect(component.facilityAssignmentKey).toEqual(['10']);
+        expect(component.facilitySecondAssignmentOptionsKey).toEqual(['1']);
+        expect(component.facilityAssignmentDuplicate).toBeFalse();
+
+        facilityAssignmentDetailsSubject.next(facility({ numberOfAssignVars: 1 }));
+        expect(component.facilityAssignBy).toBe(1);
+        expect(sidebarCommentsServiceMock.setFacilityAssignmentDraft).toHaveBeenCalledWith({
+          index: 2,
+          numberOfAssignVars: 1,
+          firstAssignment: 1,
+          secondAssignment: null,
+        });
+      });
+
+      it('falls back to empty values without details', () => {
+        facilityAssignmentDetailsSubject.next(null);
+
+        expect(component.facilityAssignBy).toBe(1);
+        expect(component.facilityFirstAssignment).toBeNull();
+        expect(component.facilitySecondAssignment).toBeNull();
+        expect(sidebarCommentsServiceMock.setFacilityAssignmentDraft).toHaveBeenCalledWith(null);
+        expect(component.facilityAssignmentOptions).toEqual([]);
+        expect(component.facilitySecondAssignmentOptions).toEqual([]);
+        expect(component.facilityAssignmentKey).toEqual(['']);
+        expect(component.facilitySecondAssignmentOptionsKey).toEqual(['']);
+      });
+
+      it('flags both fields once Save is clicked', () => {
+        facilityAssignmentDetailsSubject.next(facility({ firstAssignment: null }));
+        expect(component.facilityFirstAssignmentError).toBe('');
+
+        facilityAssignmentValidateSubject.next();
+
+        expect(component.facilityFirstAssignmentTouched).toBeTrue();
+        expect(component.facilitySecondAssignmentTouched).toBeTrue();
+        expect(component.facilityFirstAssignmentError).toBe('Required');
+      });
+
+      it('reports an empty first field once it has been left', () => {
+        facilityAssignmentDetailsSubject.next(facility({ firstAssignment: null }));
+
+        component.onFacilityFirstAssignmentBlur();
+        expect(component.facilityFirstAssignmentError).toBe('Required');
+
+        component.facilityFirstAssignment = 1;
+        expect(component.facilityFirstAssignmentError).toBe('');
+      });
+
+      it('spots the same field pushed in twice', () => {
+        facilityAssignmentDetailsSubject.next(facility({ firstAssignment: 2, secondAssignment: 2 }));
+        expect(component.facilityAssignmentDuplicate).toBeTrue();
+
+        component.facilityAssignBy = 1;
+        expect(component.facilityAssignmentDuplicate).toBeFalse();
+
+        component.facilityAssignBy = 2;
+        component.facilityFirstAssignment = null;
+        expect(component.facilityAssignmentDuplicate).toBeFalse();
+      });
+
+      it('resets the drawer and collapses the sidebar on close', () => {
+        facilityAssignmentDetailsSubject.next(facility());
+        component.facilityFirstAssignmentTouched = true;
+
+        facilityAssignmentSidebarStatusSubject.next(false);
+
+        expect(component.showFacilityAssignment).toBeFalse();
+        expect(component.facilityAssignmentDetails).toBeNull();
+        expect(component.facilityAssignBy).toBe(1);
+        expect(component.facilityFirstAssignment).toBeNull();
+        expect(component.facilityFirstAssignmentTouched).toBeFalse();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      });
+
+      it('reports picks, ignoring echoes and dropping a second that matches the first', () => {
+        facilityAssignmentDetailsSubject.next(facility());
+        const update = sidebarCommentsServiceMock.requestFacilityAssignmentUpdate;
+
+        component.onFacilityAssignmentFieldChange(1, '1');
+        expect(update).not.toHaveBeenCalled();
+
+        component.onFacilityAssignmentFieldChange(1, 2);
+        expect(component.facilitySecondAssignment).toBeNull();
+        expect(update).toHaveBeenCalledWith({ index: 2, numberOfAssignVars: 2, firstAssignment: 2, secondAssignment: null });
+
+        component.onFacilityAssignmentFieldChange(2, 3);
+        expect(component.facilitySecondAssignment).toBe(3);
+
+        component.onFacilityAssignmentFieldChange(2, 3);
+        component.onFacilityAssignmentFieldChange(1, 1);
+        expect(component.facilitySecondAssignment).toBe(3);
+
+        component.onFacilityAssignmentFieldChange(1, null);
+        expect(component.facilityFirstAssignment).toBeNull();
+        expect(update).toHaveBeenCalledTimes(4);
+      });
+
+      it('publishes nothing without a facility', () => {
+        component.facilityAssignmentDetails = null;
+
+        component.onFacilityAssignByChange(2);
+
+        expect(sidebarCommentsServiceMock.requestFacilityAssignmentUpdate).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('Work assignment', () => {
+      const workAssignmentDetailsSubject = new Subject<any>();
+      const fields = (): any[] => [
+        { level: 1, prompt: 'Location', dictNumber: 5, isDict: true, dictionary: 'Locations_5' },
+        { level: 2, prompt: 'Payer', dictNumber: 131, isDict: true, dictionary: 'Payer_31' },
+      ];
+      const ruleRow = (overrides: any = {}): any => ({
+        index: 0,
+        ruleOID: 1,
+        ruleName: 'R',
+        active: true,
+        priority: '1',
+        assignOID: 44,
+        configured: true,
+        savedAssignment: true,
+        ...overrides,
+      });
+      const details = (overrides: any = {}): any => ({
+        employeeOID: 1,
+        employeeName: 'Reviewer, One',
+        employeeNo: 'E1',
+        jobTitle: '',
+        department: '',
+        view: 'rule',
+        facilityOID: 10,
+        ruleIndex: 0,
+        facilities: [{ facilityOID: 10, name: 'F', rules: [ruleRow()] }],
+        fields: fields(),
+        nodes: [
+          { term: { OID: 5, Name: 'Main', Code: 'M' }, children: [{ term: { OID: 4, Name: 'Four' }, children: [] }] },
+          { term: {} },
+        ],
+        ...overrides,
+      });
+      const lastModalState = (): any => modalServiceMock.show.calls.mostRecent().args[1].initialState;
+      const chainModal = (chain: any[]): void => {
+        modalServiceMock.show.and.returnValue({ content: { selectedChain: chain }, hide: jasmine.createSpy('hide') } as any);
+      };
+
+      it('collapses the sidebar on close and drops the callout off the facility list', () => {
+        sidebarCommentsServiceMock.getWorkAssignmentDetails.and.returnValue(workAssignmentDetailsSubject.asObservable());
+        component.registerSidebarWorkAssignment();
+        workAssignmentSidebarStatusSubject.next(true);
+        component.showWorkAssignmentAssignCallout = true;
+
+        workAssignmentDetailsSubject.next(null);
+        expect(component.showWorkAssignmentAssignCallout).toBeFalse();
+        expect(component.workAssignmentDetails).toBeNull();
+
+        workAssignmentSidebarStatusSubject.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      });
+
+      it('resolves the open facility and rule', () => {
+        expect(component.workAssignmentFacility).toBeNull();
+        expect(component.workAssignmentRule).toBeNull();
+        expect(component.workAssignmentRootPrompt).toBeNull();
+
+        expect(component.workAssignmentAssignableRows).toEqual([]);
+
+        component.workAssignmentDetails = details({ assignableFacilities: [{ facilityOID: 20 }] });
+        expect(component.workAssignmentAssignableRows).toEqual([{ facilityOID: 20 }] as any);
+
+        component.workAssignmentDetails = details();
+        expect(component.workAssignmentFacility.facilityOID).toBe(10);
+        expect(component.workAssignmentRule.assignOID).toBe(44);
+        expect(component.workAssignmentRootPrompt).toBe('Location');
+
+        component.workAssignmentDetails = details({ ruleIndex: 5 });
+        expect(component.workAssignmentRule).toBeNull();
+
+        component.workAssignmentDetails = details({ ruleIndex: null });
+        expect(component.workAssignmentRule).toBeNull();
+
+        component.workAssignmentDetails = details({ facilityOID: 99 });
+        expect(component.workAssignmentFacility).toBeNull();
+        expect(component.workAssignmentRule).toBeNull();
+
+        component.workAssignmentDetails = details({ facilities: undefined });
+        expect(component.workAssignmentFacility).toBeNull();
+
+        component.workAssignmentDetails = details({ facilityOID: undefined });
+        expect(component.workAssignmentFacility).toBeNull();
+      });
+
+      it('flattens the value tree into one group per top-level value', () => {
+        expect(component.workAssignmentTreeGroups).toEqual([]);
+
+        component.workAssignmentDetails = details({
+          nodes: [
+            {
+              term: { OID: 5, Name: ' Main ', Code: 'M' },
+              children: [
+                { term: { OID: 6, Name: '', Code: ' C6 ' }, children: [] },
+                { term: { OID: 7 } },
+              ],
+            },
+            { term: { OID: 8, Name: 'Solo' }, children: [{ term: { OID: 9, Name: 'Only' }, children: [] }] },
+          ],
+        });
+
+        expect(component.workAssignmentTreeGroups).toEqual([
+          {
+            path: '0',
+            rows: [
+              { path: '0', level: 1, name: 'Main', childPrompt: 'Payer', removable: true },
+              { path: '0.0', level: 2, name: 'C6', childPrompt: null, removable: true },
+              { path: '0.1', level: 2, name: '', childPrompt: null, removable: true },
+            ],
+          },
+          {
+            path: '1',
+            rows: [
+              { path: '1', level: 1, name: 'Solo', childPrompt: 'Payer', removable: true },
+              { path: '1.0', level: 2, name: 'Only', childPrompt: null, removable: false },
+            ],
+          },
+        ]);
+      });
+
+      it('navigates between the drawer steps', () => {
+        const navigate = sidebarCommentsServiceMock.requestWorkAssignmentNavigate;
+        component.workAssignmentDetails = details();
+
+        component.openWorkAssignmentFacility(10);
+        component.openWorkAssignmentRule(null);
+        component.openWorkAssignmentRule(ruleRow({ active: false }));
+        component.openWorkAssignmentRule(ruleRow({ index: 2 }));
+        component.backToWorkAssignmentFacilities();
+        component.backToWorkAssignmentRules();
+
+        expect(navigate.calls.allArgs()).toEqual([
+          [{ view: 'rules', facilityOID: 10 }],
+          [{ view: 'rule', facilityOID: 10, ruleIndex: 2 }],
+          [{ view: 'facilities' }],
+          [{ view: 'rules', facilityOID: 10 }],
+        ]);
+      });
+
+      it('ticks and unticks facilities in the callout', () => {
+        component.confirmWorkAssignmentAssign();
+        expect(sidebarCommentsServiceMock.requestWorkAssignmentFacilityChange).not.toHaveBeenCalled();
+
+        component.toggleWorkAssignmentAssignSelection(10);
+        expect(component.isWorkAssignmentFacilitySelected(10)).toBeTrue();
+
+        component.toggleWorkAssignmentAssignSelection(10);
+        expect(component.isWorkAssignmentFacilitySelected(10)).toBeFalse();
+      });
+
+      describe('addWorkAssignmentValues', () => {
+        it('does nothing while read-only, past the last level or under a missing row', () => {
+          component.workAssignmentDetails = details({ isReadOnly: true });
+          component.addWorkAssignmentValues(null);
+
+          component.workAssignmentDetails = details({ fields: undefined });
+          component.addWorkAssignmentValues(null);
+
+          component.workAssignmentDetails = details();
+          component.addWorkAssignmentValues('0.0');
+          component.addWorkAssignmentValues('7');
+
+          expect(modalServiceMock.show).not.toHaveBeenCalled();
+          expect(toastrServiceMock.error).not.toHaveBeenCalled();
+        });
+
+        it('explains why a level cannot be looked up', () => {
+          component.workAssignmentDetails = details({
+            fields: [{ level: 1, prompt: 'Zzz Free Text', dictNumber: 0, isDict: false, dictionary: null }],
+          });
+          component.addWorkAssignmentValues(null);
+          expect(toastrServiceMock.error).toHaveBeenCalledWith(
+            'Zzz Free Text is not picked from a dictionary, so its values cannot be looked up.',
+            'Unable to add values'
+          );
+
+          component.workAssignmentDetails = details({ fields: [{ level: 1, dictNumber: 0, isDict: true }] });
+          component.addWorkAssignmentValues(null);
+          expect(toastrServiceMock.error).toHaveBeenCalledWith(
+            'The dictionary behind undefined could not be identified, so its values cannot be listed.',
+            'Unable to add values'
+          );
+          expect(modalServiceMock.show).not.toHaveBeenCalled();
+        });
+
+        it('falls back to the dictionary named by the prompt', () => {
+          component.workAssignmentDetails = details({
+            fields: [{ level: 1, prompt: 'Location', dictNumber: 5, isDict: true, dictionary: null }],
+          });
+
+          component.addWorkAssignmentValues(null);
+
+          expect(lastModalState().levels).toEqual([{ level: 1, prompt: 'Location', dictionary: 'Locations_5' }]);
+        });
+
+        it('validates a top-level chain and grafts it onto the existing value', () => {
+          coreServiceMock.getSiteParameter.and.returnValue(of('y '));
+          chainModal([
+            { OID: 5, Name: 'Main', Code: 'M' },
+            { OID: 6, Name: 'Six', Code: 'S' },
+          ]);
+          component.workAssignmentDetails = details();
+
+          component.addWorkAssignmentValues(null);
+          expect(lastModalState().levels).toEqual([
+            { level: 1, prompt: 'Location', dictionary: 'Locations_5' },
+            { level: 2, prompt: 'Payer', dictionary: 'Payer_31' },
+          ]);
+          expect(lastModalState().excludeOIDs).toEqual([5]);
+
+          modalServiceMock.onHide.next();
+
+          expect(hcmServiceMock.hCMAssignWorkByRulesValidate).toHaveBeenCalledWith({
+            FacilityOID: 10,
+            EmployeeOID: 1,
+            AssignOID: 44,
+            AssignVar1: '5',
+            AssignVar2: '',
+            AssignVar3: '',
+            AssignVar4: '',
+          });
+          expect(sidebarCommentsServiceMock.requestWorkAssignmentNodesChange).toHaveBeenCalledWith([
+            {
+              term: { OID: 5, Name: 'Main', Code: 'M' },
+              children: [
+                { term: { OID: 4, Name: 'Four' }, children: [] },
+                { term: { OID: 6, Name: 'Six', Code: 'S' }, children: [] },
+              ],
+            },
+            { term: {}, children: [] },
+          ] as any);
+          expect(component.workAssignmentDetails.nodes[0].children.length).toBe(1);
+        });
+
+        it('adds nested values without the cross-employee check', () => {
+          chainModal([{ OID: 6, Name: 'Six', Code: 'S' }]);
+          component.workAssignmentDetails = details();
+
+          component.addWorkAssignmentValues('0');
+          expect(lastModalState().levels).toEqual([{ level: 2, prompt: 'Payer', dictionary: 'Payer_31' }]);
+          expect(lastModalState().excludeOIDs).toEqual([4]);
+
+          modalServiceMock.onHide.next();
+
+          expect(coreServiceMock.getSiteParameter).not.toHaveBeenCalled();
+          const nodes = sidebarCommentsServiceMock.requestWorkAssignmentNodesChange.calls.mostRecent().args[0];
+          expect(nodes[0].children.map((child: any) => child.term.OID)).toEqual([4, 6]);
+        });
+
+        it('starts a fresh tree when the rule has no values yet', () => {
+          chainModal([{ OID: 6, Name: 'Six', Code: 'S' }]);
+          component.workAssignmentDetails = details({ nodes: undefined });
+
+          component.addWorkAssignmentValues(null);
+          expect(lastModalState().excludeOIDs).toEqual([]);
+
+          modalServiceMock.onHide.next();
+          expect(sidebarCommentsServiceMock.requestWorkAssignmentNodesChange).toHaveBeenCalledWith([
+            { term: { OID: 6, Name: 'Six', Code: 'S' }, children: [] },
+          ] as any);
+        });
+
+        it('changes nothing when the picker closes without a chain', () => {
+          component.workAssignmentDetails = details();
+
+          component.addWorkAssignmentValues(null);
+          modalServiceMock.onHide.next();
+
+          chainModal([]);
+          component.addWorkAssignmentValues(null);
+          modalServiceMock.onHide.next();
+
+          expect(coreServiceMock.getSiteParameter).not.toHaveBeenCalled();
+          expect(sidebarCommentsServiceMock.requestWorkAssignmentNodesChange).not.toHaveBeenCalled();
+        });
+      });
+
+      describe('validateWorkAssignmentPrimaryValue', () => {
+        let onValid: jasmine.Spy;
+        const validate = (chain: any[]): void => component['validateWorkAssignmentPrimaryValue'](chain, onValid);
+
+        beforeEach(() => {
+          onValid = jasmine.createSpy('onValid');
+        });
+
+        it('lets the value through when there is nothing to check against', () => {
+          validate([{ OID: 5 }]);
+
+          component.workAssignmentDetails = details();
+          validate([]);
+
+          expect(onValid).toHaveBeenCalledTimes(2);
+          expect(coreServiceMock.getSiteParameter).not.toHaveBeenCalled();
+        });
+
+        it('checks against the encounter-field assignment outside rule mode', () => {
+          coreServiceMock.getSiteParameter.and.returnValue(of('Y'));
+          component.workAssignmentDetails = details({ ruleIndex: undefined });
+
+          validate([{ OID: 5, Name: 'Main' }]);
+          expect(hcmServiceMock.hCMStaffAssignValid).toHaveBeenCalledWith({
+            EmployeeOID: 1,
+            FacilityOID: 10,
+            PrimaryOID: 5,
+            PrimaryName: 'Main',
+            SecondaryOID: 0,
+            SecondaryName: '',
+            TagFlag: 0,
+          });
+
+          coreServiceMock.getSiteParameter.and.returnValue(of(null));
+          component.workAssignmentDetails = details();
+          validate([{ OID: 5, Name: 'Main' }, { OID: 6, Name: 'Six' }]);
+          expect(hcmServiceMock.hCMStaffAssignValid).toHaveBeenCalledWith(
+            jasmine.objectContaining({ SecondaryOID: 6, SecondaryName: 'Six' })
+          );
+          expect(hcmServiceMock.hCMAssignWorkByRulesValidate).not.toHaveBeenCalled();
+          expect(onValid).toHaveBeenCalledTimes(2);
+        });
+
+        it('keeps the value out when the check fails or finds a conflict', () => {
+          component.workAssignmentDetails = details();
+
+          hcmServiceMock.hCMStaffAssignValid.and.returnValue(throwError(() => new Error('down')));
+          validate([{ OID: 5, Name: 'Main' }]);
+          expect(toastNotificationServiceMock.ErrorToast).toHaveBeenCalledWith(
+            'Unable to add value',
+            'Could not verify whether this value is already assigned to another employee. Please try again.'
+          );
+
+          hcmServiceMock.hCMStaffAssignValid.and.returnValue(of(' Main already assigned to Two '));
+          validate([{ OID: 5, Name: 'Main' }]);
+          expect(toastNotificationServiceMock.ErrorToast).toHaveBeenCalledWith(
+            'Unable to add value',
+            'Main already assigned to Two'
+          );
+          expect(onValid).not.toHaveBeenCalled();
+
+          hcmServiceMock.hCMStaffAssignValid.and.returnValue(of(null));
+          validate([{ OID: 5, Name: 'Main' }]);
+          expect(onValid).toHaveBeenCalledTimes(1);
+        });
+      });
+
+      it('removes a value with everything beneath it', () => {
+        const nodesChange = sidebarCommentsServiceMock.requestWorkAssignmentNodesChange;
+
+        component.workAssignmentDetails = details({ isReadOnly: true });
+        component.removeWorkAssignmentNode('0');
+
+        component.workAssignmentDetails = details({ nodes: undefined });
+        component.removeWorkAssignmentNode('0');
+
+        component.workAssignmentDetails = details();
+        component.removeWorkAssignmentNode('4.0');
+        expect(nodesChange).not.toHaveBeenCalled();
+
+        component.removeWorkAssignmentNode('0.0');
+        expect(nodesChange).toHaveBeenCalledWith([
+          { term: { OID: 5, Name: 'Main', Code: 'M' }, children: [] },
+          { term: {}, children: [] },
+        ] as any);
+      });
+    });
+
+    describe('Indicator definition', () => {
+      it('toggles the drawer and leaves the sidebar open/close decision to the layout', () => {
+        const toggleVisibility = spyOn(component as any, 'toggleSidebarVisibility');
+        component.registerSidebarSmarTrackDefinition();
+
+        indicatorDefinitionSidebarStatusSubject.next(true);
+        expect(component.showSmarTrackDefinition).toBeTrue();
+        expect(toggleVisibility).toHaveBeenCalledWith(true);
+
+        indicatorDefinitionSidebarStatusSubject.next(false);
+        expect(component.showSmarTrackDefinition).toBeFalse();
+        expect(toggleVisibility).toHaveBeenCalledWith(false);
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('closing a popped-out drawer', () => {
+      it('closes the reschedule review drawer', fakeAsync(() =>
+        expectsPopoutCollapse(() => component.closeRescheduleReview(), sidebarCommentsServiceMock.setRescheduleReviewSidebarStatus)));
+
+      it('closes the assignment rules drawer', fakeAsync(() =>
+        expectsPopoutCollapse(() => component.closeAssignmentRules(), sidebarCommentsServiceMock.setAssignmentRulesSidebarStatus)));
+
+      it('closes the facility assignment drawer', fakeAsync(() =>
+        expectsPopoutCollapse(() => component.closeFacilityAssignment(), sidebarCommentsServiceMock.setFacilityAssignmentSidebarStatus)));
+
+      it('closes the work assignment drawer', fakeAsync(() =>
+        expectsPopoutCollapse(() => component.closeWorkAssignment(), sidebarCommentsServiceMock.setWorkAssignmentSidebarStatus)));
+
+      it('closes the comments template drawer', fakeAsync(() =>
+        expectsPopoutCollapse(() => component.closeCommentTemplate(), sidebarCommentsServiceMock.setCommentTemplateSidebarStatus)));
     });
   });
 

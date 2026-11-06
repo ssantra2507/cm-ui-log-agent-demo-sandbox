@@ -1335,9 +1335,20 @@ export class ProfileDetailsComponent
       headerRow[col.Label] = col.Label;
     });
 
-    const exportableRows = rows.filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow);
+    // Legacy's Report-Format export keeps every on-screen row, including Label rows (the red
+    // "Display Properties" title line) and the blank spacer rows produced by a profile's "No. of
+    // lines to Skip" setting (AB#1795143) — only sub-heading rows are a presentation-only artifact
+    // with no legacy export equivalent, so only those stay excluded.
+    const exportableRows = rows.filter((r) => !r.isSubHeading);
     const dataRows = exportableRows.map((row) => {
-      const obj: Record<string, string> = { Indicator: row.indicator };
+      // Crosstab variable rows are indented on screen via the `.indicator-child` CSS class
+      // (profile-details.component.html:124) — Excel has no equivalent, and a literal tab
+      // character renders inconsistently (often collapsed/invisible) depending on the viewer,
+      // so 4 literal spaces reproduce the same visual indent in the exported cell instead
+      // (AB#1795143 follow-up).
+      const obj: Record<string, string> = {
+        Indicator: row.isCrossTabChild ? `    ${row.indicator}` : row.indicator,
+      };
       if (this.showFacilityColumn()) {
         obj.Facility = row.facility || '';
       }
@@ -1350,9 +1361,80 @@ export class ProfileDetailsComponent
       return obj;
     });
 
-    Utilities.exportToExcelFile([headerRow, ...dataRows], this.profileTitle() || 'Profile', [], (worksheet) =>
-      this.applyExcelRowFormatting(worksheet as Worksheet, exportableRows)
+    const preRows = this.buildExcelHeaderLines();
+    const postRows = this.buildExcelFooterLines();
+    const rowOffset = preRows.length + 2; // preRows, then headerRow (row preRows.length + 1), then data rows
+
+    // Worksheet tab name matches legacy's `ExcelApp.WorksheetName = "Profile Export Data"`
+    // (RINDView.vb:1777) — the sheet title is otherwise the Profile Title, not the tab label (AB#1795143).
+    Utilities.exportToExcelFile(
+      [...preRows, headerRow, ...dataRows, ...postRows],
+      this.profileTitle() || 'Profile',
+      [],
+      (worksheet) => this.applyExcelRowFormatting(worksheet as Worksheet, exportableRows, rowOffset),
+      false,
+      'Profile Export Data'
     );
+  }
+
+  /**
+   * Profile Title + Facility summary lines written ahead of the grid, mirroring legacy's
+   * `ExcelHeaderDataSet`/Report-Format header (`RINDView.vb:1783-1804`). The Facility line is
+   * omitted when multiple specific facilities are selected — the grid's own Facility column
+   * already carries that breakdown, same as legacy's `sCol = "C"` branch (AB#1795143).
+   */
+  private buildExcelHeaderLines(): Record<string, string>[] {
+    const lines: Record<string, string>[] = [{ Indicator: `Profile Title: ${this.profileTitle()}` }];
+
+    if (!this.showFacilityColumn()) {
+      const facilities = this.payload?.Facilities;
+      const facilityLine =
+        facilities?.AllFacilities && !facilities?.Facilities?.length
+          ? 'Facility: All Facilities'
+          : `Facility: ${facilities?.Facilities?.[0]?.Name || ''}`;
+      lines.push({ Indicator: facilityLine });
+    }
+
+    lines.push({}); // blank separator row before the grid, matching legacy's nRow += 1
+    return lines;
+  }
+
+  /**
+   * Comments (Notes) and Confidentiality Statement, appended after the grid when visible on
+   * screen — mirrors legacy's visibility-gated append (`RINDView.vb:2283-2298`). Each multi-line
+   * value becomes one row per line, same as legacy's `GetComments` line split.
+   */
+  private buildExcelFooterLines(): Record<string, string>[] {
+    const lines: Record<string, string>[] = [];
+
+    if (this.showNotes() && this.profileComment()) {
+      lines.push({});
+      this.splitTextLines(this.profileComment()).forEach((line) => lines.push({ Indicator: line }));
+    }
+
+    if (this.showConfidentialityStatement()) {
+      lines.push({});
+      this.splitTextLines(this.confidentialityStatement()).forEach((line) => lines.push({ Indicator: line }));
+    }
+
+    return lines;
+  }
+
+  /**
+   * Splits a multi-line field into rows, dropping leading/trailing blank lines so a field whose
+   * stored text starts/ends with a stray newline doesn't add an extra blank row on top of the
+   * separator `buildExcelFooterLines` already inserts between sections (AB#1795143 follow-up).
+   * An intentional blank line *inside* the text (e.g. a paragraph break the user typed) is kept.
+   */
+  private splitTextLines(text: string): string[] {
+    const lines = text.split('\n');
+    while (lines.length && lines[0] === '') {
+      lines.shift();
+    }
+    while (lines.length && lines[lines.length - 1] === '') {
+      lines.pop();
+    }
+    return lines;
   }
 
   /**
@@ -1360,18 +1442,19 @@ export class ProfileDetailsComponent
    * columns) onto the exported workbook — legacy's Export to Excel carries the indicator's Display
    * Properties through, so a row customized there keeps its look in the spreadsheet (AB#1785968 follow-up).
    * ExcelJS font size is already in points, so unlike the on-screen CSS px conversion, `parseFontSize` is
-   * used directly. Row 1 is the header; data rows start at ExcelJS's 1-based row 2.
+   * used directly. `rowOffset` is the ExcelJS 1-based row of the first data row — the Profile Title/Facility
+   * header lines `exportToExcel` now prepends (AB#1795143) push the grid down from the old fixed row 2.
    *
    * `eachCell` is called with `{ includeEmpty: true }` — without it, ExcelJS's default `eachCell` skips
    * any cell whose value is `null`/`undefined` (`row.js: eachCell()`), so a blank value cell (e.g. a column
    * with no value for this indicator) would be left with no font at all, visibly breaking the uniform
    * row-level look `getRowStyle` guarantees on screen.
    */
-  private applyExcelRowFormatting(worksheet: Worksheet, exportableRows: ProfileTableRow[]): void {
+  private applyExcelRowFormatting(worksheet: Worksheet, exportableRows: ProfileTableRow[], rowOffset: number): void {
     exportableRows.forEach((row, index) => {
       const flags = parseFontStyle(row.fontStyle);
       const argb = `FF${decodeLegacyColor(row.color).replace('#', '').toUpperCase()}`;
-      worksheet.getRow(index + 2).eachCell({ includeEmpty: true }, (cell) => {
+      worksheet.getRow(index + rowOffset).eachCell({ includeEmpty: true }, (cell) => {
         cell.font = {
           name: row.fontName || DEFAULT_FONT_NAME,
           size: parseFontSize(row.fontSize),

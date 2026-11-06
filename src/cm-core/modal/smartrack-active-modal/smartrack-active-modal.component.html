@@ -1,0 +1,40 @@
+<div class="smartrack-active-modal d-flex flex-column" [attr.data-testid]="testIds.modal">
+  <div class="row my-2">
+    <div class="col-11 flex-grow-1 py-2 pe-2 ps-0 modal-header">
+      <div class="modal-title" [attr.data-testid]="testIds.title">{{ copy.title }}</div>
+    </div>
+    <div class="col-1 text-end pe-0 align-self-center">
+      <button
+        type="button"
+        class="border-0 pe-0 bg-transparent"
+        aria-label="Close"
+        [attr.data-testid]="testIds.close"
+        (click)="close()"
+      >
+        <i class="si si-x si-sm"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-12 iam-message" [attr.data-testid]="testIds.message">{{ copy.message }}</div>
+  </div>
+
+  <div class="row mt-3 border-bottom border-1"></div>
+  <div class="row justify-content-end my-3">
+    <div class="col-auto d-flex justify-content-end gap-2 py-0">
+      <sympl-secondary-button
+        type="button"
+        text="Cancel"
+        [attr.data-testid]="testIds.cancel"
+        (click)="close()"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        type="button"
+        [text]="copy.button"
+        [attr.data-testid]="testIds.confirm"
+        (click)="onConfirm()"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</div>

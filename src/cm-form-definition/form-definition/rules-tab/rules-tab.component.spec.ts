@@ -88,6 +88,8 @@ describe('RulesTabComponent', () => {
       'setTabValid',
       'setCriteria',
       'resetState',
+      'invalidFieldIdsIn',
+      'hasSameInvalidFieldIds',
     ]);
 
     // Wire signal-backed state so the component's getters/setters work.
@@ -101,6 +103,9 @@ describe('RulesTabComponent', () => {
     svc.setBuilderMode.and.callFake((m: RuleBuilderMode) => _builderMode.set(m));
     svc.setTabValid.and.callFake((v: boolean) => _tabValid.set(v));
     svc.setCriteria.and.callFake((c: any[]) => _criteria.set(c));
+    // AB#1794506: delegate to the real implementation so invalid-row detection is exercised, not stubbed.
+    svc.invalidFieldIdsIn.and.callFake((fieldsTab) => RulesTabService.prototype.invalidFieldIdsIn.call(svc, fieldsTab));
+    svc.hasSameInvalidFieldIds.and.returnValue(false);
 
     svc.buildResponseTypeMap.and.returnValue(new Map());
     svc.getRowChangeBlockMessage.and.returnValue(null);

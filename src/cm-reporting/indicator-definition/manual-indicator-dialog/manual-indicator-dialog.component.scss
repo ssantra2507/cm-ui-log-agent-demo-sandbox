@@ -1,0 +1,133 @@
+// Scoped by the root class (ViewEncapsulation.None). The backdrop stops short of the 38px pill bar so other
+// pills stay reachable, and sits below the ngx-bootstrap modals (lookups, messages) that open over it.
+.manual-indicator-backdrop {
+  position: fixed;
+  inset: 0 0 38px 0;
+  z-index: 1035;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.4);
+
+  .manual-indicator-dialog {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 42rem;
+    max-height: 90%;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+
+    // The radio group renders in light DOM, so the global `label { padding-top: 0.5rem }`
+    // (cm-core/styles/controls.scss) drops each option's text below its circle.
+    .sympl-radio {
+      align-items: center;
+    }
+
+    .sympl-radio__label {
+      padding-top: 0;
+    }
+
+    .required {
+      padding-left: 0.625rem;
+    }
+  }
+
+  // Notes: same fixed-height box as the side panel's Notes (`.idsb-notes`).
+  #manualIndicatorNotes textarea {
+    height: 8.5rem;
+    min-height: 8.5rem;
+    max-height: 8.5rem;
+    overflow-y: auto;
+    resize: none;
+  }
+
+  .manual-indicator-header {
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+
+    sympl-icon {
+      cursor: pointer;
+    }
+  }
+
+  // Help | Delete — same divider and critical colour as the editor's header tools (`.idd-tool-divider`).
+  .manual-indicator-tools {
+    gap: 0.25rem;
+  }
+
+  .manual-indicator-tool-divider {
+    width: 0.063rem;
+    height: 1.25rem;
+    background-color: var(--alloy-alias-color-border-subtle);
+  }
+
+  .manual-indicator-tool--critical:not([disabled]) {
+    color: var(--alloy-alias-color-status-critical-default);
+  }
+
+  // Selected restrictions — mirrors the side panel's `restriction-multiselect` count + card list.
+  .manual-indicator-restriction-count {
+    padding: 10px 8px 10px 0;
+    margin-top: 0.25rem;
+    font-size: var(--alloy-alias-type-bodysm-size, 12px);
+    line-height: var(--alloy-alias-type-bodysm-height, 16px);
+    color: var(--alloy-alias-color-text-midtone, #464749);
+    text-align: right;
+  }
+
+  .manual-indicator-restriction-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    max-height: 13rem;
+    overflow-y: auto;
+  }
+
+  .manual-indicator-restriction-card {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+    border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+    border-radius: 0.375rem;
+  }
+
+  .manual-indicator-restriction-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--alloy-alias-type-bodymd-size, 14px);
+    line-height: var(--alloy-alias-type-bodymd-height, 20px);
+    color: var(--alloy-alias-color-text-strong, #2d4460);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .manual-indicator-restriction-remove {
+    flex-shrink: 0;
+    font-size: 1rem;
+    color: var(--alloy-alias-color-text-midtone, #6c757d);
+    cursor: pointer;
+    transition: color 0.15s ease;
+
+    &:hover {
+      color: var(--alloy-alias-color-text-danger, #dc3545);
+    }
+  }
+
+  .manual-indicator-body {
+    overflow-y: auto;
+  }
+
+  .manual-indicator-section {
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  .manual-indicator-footer {
+    border-top: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+}

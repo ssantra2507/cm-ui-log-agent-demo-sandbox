@@ -59,6 +59,11 @@ export interface FormDefinitionStorageEntity extends PillEntity {
    * `navParams.readOnly` and every later restore reads it from here.
    */
   readOnly?: boolean;
+  /**
+   * `SystemFocus` off the definition. Only `loadData` reads it from the server, and a pill restore skips
+   * `loadData`, so it is carried here for the Settings Deactivate/Delete gate and the Rules-tab lock (AB#1793203).
+   */
+  systemFocus?: boolean;
   /** RDE (Task 11.11, S3): the required DB rows were pre-loaded, so a restore never re-adds them. */
   rdeRequiredPreloaded?: boolean;
   /** RDE (L-F13): `DDFieldLFN` -> FieldID of DB rows added/removed this session (legacy `mhtRDEDDLFNs`). */

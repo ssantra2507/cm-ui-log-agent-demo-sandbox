@@ -775,6 +775,12 @@ export enum DictionaryEnum {
   /** Encounter (ICD-9/ICD-10) procedures lookup used by the Infection Control encounter-procedure grid.
    *  Server-side qualification happens in `SurgBuildProcedureDictLU`, so the lookup name is a literal. */
   EncounterProcedures = 'EncounterProcedures',
+  /** Worklist / Rule Definition (14.4) session lookups, prepared per session by `WorklistRuleDefinition/sessionprep`
+   *  (`IndicatorToMonitor` / `ElapsedTimeModToMonitor`). Promoted from the list below so `cm-dictionary` can bind them;
+   *  `MonitorElapsedTimeVars` is qualified by `LookupID = SessionID..moduleOID` (legacy `WorklistRuleDefn.vb` L2391). */
+  IndicatorToMonitor = 'IndicatorToMonitor',
+  MonitorElapsedTimeMods = 'MonitorElapsedTimeMods',
+  MonitorElapsedTimeVars = 'MonitorElapsedTimeVars',
   /** Indicator Profile Definition (DINP) "Crosstab Variable" lookup — a session-scoped pseudo-dictionary
    *  (`^TPO("SESSION")`) the server rebuilds through `IndicatorProfileDefnCTVModify` every time the profile's
    *  indicator list changes (legacy IndicatorProfileDefn.vb:1004, :1364, :1421). Promoted out of the commented

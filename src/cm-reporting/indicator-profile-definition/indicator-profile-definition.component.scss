@@ -118,6 +118,13 @@ button.search-trigger {
   // No border of its own now — it's nested inside `.ipd-list__card`, which already carries the border.
   &__grid {
     border-top: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+
+    // Paired with the Code/Title/Last Modified `<td>`'s `text-truncate`: scoped under `&__grid` (not the
+    // bare, nonexistent `.ipd-list` ancestor this used to sit under, which meant it never matched anything)
+    // so it reaches the table's actual `<td>` elements. Without a width to truncate against it never ellipsises.
+    .text-truncate {
+      max-width: 0;
+    }
   }
 
   // Inside the grid's own bordered box (not a sibling floating below it, outside the border) — a divider
@@ -145,7 +152,7 @@ button.search-trigger {
   }
 
   &__code-col {
-    width: 12%;
+    width: 14%;
   }
 
   &__title-col {
@@ -153,30 +160,29 @@ button.search-trigger {
   }
 
   &__modified-col {
-    width: 14%;
+    width: 20%;
   }
 
   // Same as RPTRK's `.actions-col`/`th.actions-col` (`report-document-list.component.scss`): the column
   // right-aligns the buttons, but the header caption opts out and sits at the cell's left edge.
   &__actions-col {
-    width: 9rem;
+    width: 10rem;
     text-align: right;
     white-space: nowrap;
-  }
-
-  .text-truncate {
-    max-width: 0;
   }
 
   &__link {
     color: var(--alloy-alias-color-text-primary-default);
   }
 
-  // Long names stop at ~60 characters with an ellipsis (full name in the cell's tooltip). `text-truncate` on
-  // the td alone can't do it — the auto-layout table just widens the column to fit the text.
+  // Long names get an ellipsis (full name in the cell's tooltip), capped to the Name column's own
+  // rendered width (`max-width: 100%` of the `<td>`) now that `table-layout: fixed` (`::ng-deep
+  // .ipd-list-grid` below) makes that width deterministic. A fixed `ch` cap here previously could be
+  // wider than the column actually renders at, so the `<td>`'s own `overflow: hidden` (from
+  // `.text-truncate`, `&__grid` above) clipped the text before this span's ellipsis ever showed.
   &__truncate {
     display: inline-block;
-    max-width: 60ch;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -191,6 +197,22 @@ th.ipd-list__actions-col {
 // Real pagination now (RPTRK's own grid, not virtual scroll) — `pagedRows()` is already at most `PAGE_SIZE`
 // rows, so there is nothing left for a measurement-free virtual scroll to buy.
 ::ng-deep .ipd-list-grid {
+  // PrimeNG's default `table-layout: auto` sizes columns off cell content, not the declared `&__code-col`/
+  // `&__title-col`/`&__modified-col` widths above — so those widths (and the `.text-truncate` cells paired
+  // with them) are only advisory and the column just grows to fit the text, same fix as role-definition-list
+  // and user-definition-list use for their grids.
+  //
+  // `min-width` keeps BOTH behaviors instead of trading one for the other: PrimeNG's own
+  // `.p-datatable-table { width: 100% }` means a plain `table-layout: fixed` can never exceed the card's
+  // width, so it never overflows and `.p-datatable-wrapper`'s `overflow: auto` (PrimeNG default) never has
+  // anything to scroll. Below this floor the table stops shrinking the columns further and the wrapper
+  // scrolls horizontally instead; at or above it, the `%` column widths fill the available space and each
+  // cell's own `.text-truncate`/`&__truncate` ellipsizes exactly as before.
+  .p-datatable-table {
+    table-layout: fixed !important;
+    min-width: 55rem;
+  }
+
   .p-datatable-tbody > tr > td {
     height: 40px;
     padding-top: 0 !important;

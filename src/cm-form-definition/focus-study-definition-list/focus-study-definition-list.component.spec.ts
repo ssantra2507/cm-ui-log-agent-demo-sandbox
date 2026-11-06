@@ -787,6 +787,27 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(toggle.disabled(activeRow())).toBe(false);
     });
 
+    // AB#1793203: Duplicate carries the same `SystemFocus` data rule as Deactivate.
+    it('disables Duplicate for a system focus, which is a data rule not a permission', () => {
+      init();
+      const duplicate = component.rowMenu().find((i) => i.id === 'duplicate');
+      expect(duplicate.disabled(activeRow({ SystemFocus: true }))).toBe(true);
+      expect(duplicate.disabled(activeRow())).toBe(false);
+    });
+
+    it('still shows Duplicate on a system focus row for a user with FD (disabled, not hidden)', () => {
+      init();
+      const duplicate = component.rowMenu().find((i) => i.id === 'duplicate');
+      expect(duplicate.hidden(activeRow({ SystemFocus: true }))).toBe(false);
+    });
+
+    it('treats a row with no SystemFocus flag as duplicable', () => {
+      init();
+      const duplicate = component.rowMenu().find((i) => i.id === 'duplicate');
+      expect(duplicate.disabled(activeRow({ SystemFocus: undefined }))).toBe(false);
+      expect(duplicate.disabled(undefined)).toBe(false);
+    });
+
     it('labels the toggle from the active flag, not from the displayed status', () => {
       init();
       const toggle = component.rowMenu().find((i) => i.id === 'toggle-active');
@@ -1047,6 +1068,20 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(initial['preview']).toBe(false);
       // the computed/elapsed-fields flag is deliberately read nowhere
       expect(Object.keys(initial)).not.toContain('hasComputedOrElapsedFields');
+    });
+
+    // AB#1793203: `onRowMenuSelect` does not re-check `disabled`, so `duplicate()` guards on its own.
+    it('opens no modal and requests nothing for a system focus', () => {
+      openDuplicate(activeRow({ SystemFocus: true }));
+      expect(shownModals.length).toBe(0);
+      expect(focusService.userFormDefnCopy).not.toHaveBeenCalled();
+      expect(focusService.setUserFormDefinition).not.toHaveBeenCalled();
+    });
+
+    it('still opens the modal for a non-system focus', () => {
+      openDuplicate(activeRow({ SystemFocus: false }));
+      expect(shownModals.length).toBe(1);
+      expect(shownModals[0].component).toBe(DuplicateFocusStudyModalComponent);
     });
 
     it('is in Focus mode for the FD listing', () => {

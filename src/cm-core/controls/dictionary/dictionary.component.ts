@@ -57,15 +57,23 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    * Used in case, to avoid tooltip conflicts with global styling
    */
   @Input() detachFromBody: boolean = false;
+  /** when true, both the typeahead dropdown and the search modal show Description only (no Code column) */
   @Input() removeCode: boolean = false;
   /** placeholder text shown in the search input while no dictionary value is selected */
   @Input() placeholder: string = '';
   @Input() IsDisabledTooltip: boolean = false;
   @Input() IsDocUtilityScreen: boolean = false;
+  /** when true, the search modal omits its `SmarTrackRules` Actions (Details) column — opt-in, off by default */
+  @Input() hideLookupActions: boolean = false;
   /** Hides the dictionary search popup's Actions/Details column (user feedback — Rule & Indicator
    * Processing's term grid already has its own "View details" button next to this control, so the
    * popup's duplicate Details action is unwanted there; other callers keep the default). */
   @Input() hideActionsColumn: boolean = false;
+  /** Options for the search popup's "Search By" dropdown. Defaults to ['Code', 'Description'] (the
+   * long-standing behaviour); a caller whose dictionary has no meaningful Code (e.g. the Rules-tab
+   * `Field name` picker over the on-the-fly `FocusDefnConditions` dictionary) passes ['Description'].
+   * Mirrors `cm-dictionarylocal`'s same-named input. */
+  @Input() searchSelectors: string[] = ['Code', 'Description'];
 
   private elementTODisaplay;
   /** autofocus attribute declaration */
@@ -363,8 +371,12 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     }
 
     const CODE_FIRST_INDICES = new Set(['Code', 'CodeName']);
+    const searchSelectorsList = this.searchSelectors?.length ? [...this.searchSelectors] : ['Code', 'Description'];
     let initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
-    const searchSelectorsList = ['Code', 'Description'];
+    // Never preselect a Search By option the dropdown doesn't offer.
+    if (!searchSelectorsList.includes(initialSearchBy)) {
+      initialSearchBy = searchSelectorsList[0];
+    }
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],
@@ -392,6 +404,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         // merges these (`CommonDictionaryComponent.mergeExtraLocalTerms`); forwarding them here gives the
         // search-modal path the same live-added terms.
         extraLocalTerms: this.extraLocalTerms,
+        hideActions: this.hideLookupActions,
         // Pinned Begin/End terms (see `CommonDictionaryComponent.leadingTerms`), so the search modal orders
         // the list the same way the typeahead does.
         leadingTerms: this.leadingTerms,

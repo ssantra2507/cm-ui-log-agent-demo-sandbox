@@ -1,0 +1,315 @@
+<div class="st-cb" [formGroup]="node">
+  <div class="st-cb-head">
+    <!-- Module:Field -->
+    <div class="st-cb-field">
+      <label class="st-cb-label req_field">Field name</label>
+      <div class="form-icon-wrapper">
+        <cm-dictionary
+          formControlName="Field"
+          dictionary="SmarTrackQualVars"
+          filter="SmarTrackDefnIndicatorDictionaries"
+          filterParameter="2044"
+          [functionCode]="functionCode"
+          [readonly]="fieldLocked"
+          [attr.data-testid]="testIds.field + path"
+          fieldLabelText="Field name"
+          [removeCode]="true"
+          lookuptitle="Qualifying Variables"
+          placeholder="Search fields"
+          [cmclass]="fieldError ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-dictionary>
+      </div>
+      @if (fieldError) {
+        <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path">{{ fieldError }}</span>
+      }
+      @if (loading) {
+        <span class="st-cb-hint">Loading field...</span>
+      }
+    </div>
+
+    <!-- Value mode (legacy rdoValueMode) -->
+    <div class="st-cb-condition">
+      <label class="st-cb-label req_field">Condition</label>
+      <cm-staticdropdown
+        [optionList]="$any(modeOptions)"
+        [value]="row ? mode : null"
+        [Isdisabled]="readOnly || !row ? true : null"
+        [showClear]="false"
+        placeholder="Select condition"
+        [attr.data-testid]="testIds.valueMode + path"
+        (dropdownValueChanged)="onConditionChange($event)"
+      ></cm-staticdropdown>
+    </div>
+
+    @if (usesPicker) {
+      <!-- Dictionary / set-of-codes values: a lookup that multi-selects, the chosen values listed below the row -->
+      <div class="st-cb-values">
+        <label class="st-cb-label" [class.req_field]="valueRequired">Value</label>
+        <div class="form-icon-wrapper st-cb-picker">
+          <cm-text
+            type="text"
+            placeholder="Select values"
+            [value]="selectedSummary"
+            [readonly]="readOnly"
+            [attr.data-testid]="testIds.valuePicker + path"
+            cmclass="form-icon-field"
+            (click)="openValuePicker()"
+            (keydown)="onPickerKeydown($event)"
+            (paste)="$event.preventDefault()"
+          ></cm-text>
+          <button
+            type="button"
+            class="fa fa-search form-icon mt-n4"
+            aria-label="Select values"
+            [disabled]="readOnly"
+            [attr.data-testid]="testIds.valuePickerBtn + path"
+            (click)="openValuePicker()"
+          ></button>
+        </div>
+      </div>
+    } @else if (usesDateList) {
+      <!-- Dates: pick one at a time; each joins the table below, as the multi-select lookup's values do -->
+      <div class="st-cb-values">
+        <label class="st-cb-label" [class.req_field]="valueRequired">Value</label>
+        <div class="st-cb-date" (focusin)="dateFocused = true" (focusout)="dateFocused = false">
+          <cm-date
+            [formControl]="dateDraft"
+            [readonly]="readOnly"
+            [cmclass]="dateDraftError ? 'form-icon-field-invalid' : ''"
+            [attr.data-testid]="testIds.valueText + path"
+          ></cm-date>
+          @if (selectedSummary && !dateFocused && !dateDraft.value) {
+            <span class="st-cb-date-summary" [attr.data-testid]="testIds.valueText + path + '-summary'">{{ selectedSummary }}</span>
+          }
+        </div>
+        @if (dateDraftError) {
+          <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path + '-date'">{{ dateDraftError }}</span>
+        }
+      </div>
+    } @else if (row && showValues) {
+      <div class="st-cb-values" [class.st-cb-values-elapsed]="isElapsed" formArrayName="Values">
+        @if (isElapsed) {
+          <div class="st-cb-elapsed-head" [attr.data-testid]="testIds.valueCaption + path + '-header'">
+            <label class="st-cb-label">Operator</label><label class="st-cb-label">Days</label><label class="st-cb-label">Hours</label>
+          </div>
+        } @else {
+          <label class="st-cb-label" [class.req_field]="valueRequired">Value</label>
+        }
+        @for (entry of values.controls; track entry; let i = $index) {
+          <!-- Elapsed: only the trailing draft row is edited; completed rows move to the table below -->
+          <div class="st-cb-value-row" [formGroupName]="i" [hidden]="isElapsed && !isDraftEntry(entry)">
+
+            @if (isElapsed) {
+              <div class="st-cb-elapsed">
+                <div>
+                  <cm-text
+                    type="text"
+                    formControlName="attr"
+                    maxlength="1"
+                    [readonly]="readOnly"
+                    placeholder="< > ="
+                    [attr.data-testid]="testIds.elapsedAttr + path + '-' + i"
+                    [cmclass]="error(entry.get('attr')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  ></cm-text>
+                  @if (error(entry.get('attr'))) {
+                    <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path + '-attr-' + i">{{ error(entry.get('attr')) }}</span>
+                  }
+                </div>
+                <div>
+                  <cm-text
+                    type="text"
+                    formControlName="days"
+                    maxlength="10"
+                    [readonly]="readOnly"
+                    placeholder="Days"
+                    [attr.data-testid]="testIds.elapsedDays + path + '-' + i"
+                    [cmclass]="error(entry.get('days')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (focusout)="revalidateRow(i)"
+                  ></cm-text>
+                  @if (error(entry.get('days'))) {
+                    <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path + '-days-' + i">{{ error(entry.get('days')) }}</span>
+                  }
+                </div>
+                <div>
+                  <cm-text
+                    type="text"
+                    formControlName="hours"
+                    maxlength="10"
+                    [readonly]="readOnly"
+                    placeholder="Hours"
+                    [attr.data-testid]="testIds.elapsedHours + path + '-' + i"
+                    [cmclass]="error(entry.get('hours')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (focusout)="revalidateRow(i)"
+                  ></cm-text>
+                  @if (error(entry.get('hours'))) {
+                    <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path + '-hours-' + i">{{ error(entry.get('hours')) }}</span>
+                  }
+                </div>
+              </div>
+            } @else if (isDictionary && !valueDictionaryKey()) {
+              <div class="st-cb-value-cell">
+                @if (dictionaryState() === 'error') {
+                  <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path + '-dictionary'">{{ messages.dictionaryUnavailable }}</span>
+                } @else {
+                  <span class="st-cb-hint">Loading values...</span>
+                }
+              </div>
+            } @else if (isDictionary) {
+              <div class="form-icon-wrapper st-cb-value-cell">
+                <cm-dictionary
+                  formControlName="term"
+                  [dictionary]="valueDictionaryKey()"
+                  [dictLookupID]="row?.DictLookupID"
+                  [filter]="valueDictionaryFilter"
+                  [filterParameter]="valueDictionaryFilterParameter"
+                  [showDeactivate]="!row?.IsTrackingListCondition"
+                  [functionCode]="functionCode"
+                  [readonly]="readOnly"
+                  fieldLabelText="Value"
+                  lookuptitle="Value"
+                  [attr.data-testid]="testIds.valueTerm + path + '-' + i"
+                  cmclass="form-icon-field"
+                ></cm-dictionary>
+              </div>
+            } @else if (isSet) {
+              <div class="st-cb-value-cell">
+                <cm-staticdropdown
+                  [optionList]="$any(setOptions)"
+                  [value]="entry.get('text')?.value"
+                  [readonly]="readOnly"
+                  [attr.data-testid]="testIds.valueSet + path + '-' + i"
+                  (dropdownValueChanged)="onSetValue(i, $event)"
+                ></cm-staticdropdown>
+              </div>
+            } @else {
+              <div class="st-cb-value-cell">
+                <cm-text
+                  type="text"
+                  formControlName="text"
+                  maxlength="32500"
+                  [readonly]="readOnly"
+                  [attr.data-testid]="testIds.valueText + path + '-' + i"
+                  [cmclass]="error(entry.get('text')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-text>
+              </div>
+            }
+
+            @if (!readOnly && !isSingleValue && !isElapsed) {
+              <button
+                type="button"
+                class="st-cb-icon-btn"
+                aria-label="Remove value"
+                [attr.data-testid]="testIds.removeValueBtn + path + '-' + i"
+                (click)="removeValue(i)"
+              >
+                <i class="si-x si-sm"></i>
+              </button>
+            }
+
+            @if (error(entry.get('text'))) {
+              <span class="d-block hasTexError text-invalid st-cb-row-error">{{ error(entry.get('text')) }}</span>
+            }
+          </div>
+        }
+
+        @if (!readOnly && isElapsed) {
+          <div>
+            <sympl-secondary-button
+              size="sm"
+              type="button"
+              text="Add value"
+              icon="si-plus-circle"
+              [attr.disabled]="canAddElapsed ? null : true"
+              [attr.data-testid]="testIds.addValueBtn + path"
+              (click)="addElapsed()"
+            ></sympl-secondary-button>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="st-cb-values">
+        <label class="st-cb-label">Value</label>
+        <cm-text
+          type="text"
+          placeholder="Enter value"
+          [disabled]="true"
+          cmclass="form-icon-field"
+          [attr.data-testid]="testIds.valuePlaceholder + path"
+        ></cm-text>
+      </div>
+    }
+  </div>
+
+  @if (row && usesValueTable && selectedValues.length) {
+    <div class="st-cb-selected">
+      <p-table [value]="selectedValues" dataKey="index" [attr.data-testid]="testIds.valuesTable + path">
+        <ng-template pTemplate="header">
+          <tr>
+            <th class="st-cb-selected-op"></th>
+            <!-- Sorted by the component, not p-table, so the order lands in Values and is retained -->
+            @if (showValueCode) {
+              <th
+                class="p-sortable-column st-cb-selected-code"
+                tabindex="0"
+                [attr.aria-sort]="valuesAriaSort('code')"
+                [attr.data-testid]="testIds.valuesTable + path + '-sort-code'"
+                (click)="sortValues('code')"
+                (keydown.enter)="sortValues('code')"
+              >
+                Code
+                <i class="si-sm float-end" [ngClass]="valuesSortIcon('code')"></i>
+              </th>
+            }
+            <th
+              class="p-sortable-column"
+              tabindex="0"
+              [attr.aria-sort]="valuesAriaSort('value')"
+              [attr.data-testid]="testIds.valuesTable + path + '-sort-value'"
+              (click)="sortValues('value')"
+              (keydown.enter)="sortValues('value')"
+            >
+              Value
+              <i class="si-sm float-end" [ngClass]="valuesSortIcon('value')"></i>
+            </th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-v let-rowIndex="rowIndex">
+          <tr [attr.data-testid]="testIds.selectedValue + path + '-' + v.index">
+            <!-- Legacy listed the values as "Of ... Or ...": any one matches under Has value, none may match under Does not have value. -->
+            <td class="st-cb-selected-op" [class.st-cb-selected-op-first]="rowIndex === 0" [attr.data-testid]="testIds.selectedOperator + path + '-' + v.index">
+              {{ rowIndex === 0 ? 'Of' : valueConnective }}
+            </td>
+            @if (showValueCode) {
+              <td
+                class="st-cb-selected-code st-cb-selected-code-value"
+                [attr.title]="v.term?.Code || null"
+                [attr.data-testid]="testIds.selectedValue + path + '-' + v.index + '-code'"
+              >{{ v.term?.Code || '—' }}</td>
+            }
+            <td class="st-cb-selected-value" [class.st-cb-selected-value-named]="showValueCode">{{ v.text }}</td>
+            <td class="st-cb-selected-action">
+              @if (!readOnly) {
+                <button
+                  type="button"
+                  class="st-cb-icon-btn"
+                  aria-label="Remove value"
+                  [attr.data-testid]="testIds.removeSelectedBtn + path + '-' + v.index"
+                  (click)="removeSelected(v.index)"
+                >
+                  <i class="si-x si-sm"></i>
+                </button>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  }
+
+  @if (row) {
+    @if (leafError) {
+      <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path">{{ leafError }}</span>
+    }
+  }
+</div>
