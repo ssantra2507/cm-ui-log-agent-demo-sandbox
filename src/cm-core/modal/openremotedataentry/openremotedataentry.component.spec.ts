@@ -18,8 +18,11 @@ import {
   CoreService,
   DictFilter,
   EncounterService,
+  FocusDefnCriteriaOrigin,
   FocusService,
   MidasFunctions,
+  NeonatalService,
+  QMService,
   RDEService,
 } from 'projects/cm-midas-api';
 import {
@@ -94,6 +97,10 @@ describe('RemoteDataentryLookupComponent', () => {
         ApiFocusService,
         ApiHomeService,
         AccessLogService,
+        // `LockingService` (via AuthenticationService -> OpenitemsService) injects these; without them every
+        // test in this file failed at TestBed with NG0201.
+        QMService,
+        NeonatalService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
       teardown: { destroyAfterEach: false },
@@ -220,6 +227,15 @@ describe('RemoteDataentryLookupComponent', () => {
       expect(dupSpy).toHaveBeenCalled();
     });
 
+    it('hands the check response to duplicatevaluemodel so the message can name its origin (AB#1794480)', () => {
+      component.theForm.get('rdeName').setValue('Test');
+      const check = { IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.Focus };
+      spyOn(rdeDefinitionService, 'isRdeFormExist').and.returnValue(of(check));
+      const dupSpy = spyOn(component, 'duplicatevaluemodel').and.callFake(() => {});
+      component.saveRemoteDataEntry();
+      expect(dupSpy).toHaveBeenCalledWith('Test', check);
+    });
+
     it('should hide modal and navigate when IsDuplicate is false', () => {
       component.theForm.value.rdeName = 'Test';
       spyOn(rdeDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: false }));
@@ -284,6 +300,34 @@ describe('RemoteDataentryLookupComponent', () => {
       const showSpy = spyOn(modalService, 'show').and.callThrough();
       component.duplicatevaluemodel('TestName');
       expect(showSpy).toHaveBeenCalled();
+    });
+
+    // AB#1794480: the message names the existing definition's origin, whatever screen this is.
+    describe('message wording (AB#1794480)', () => {
+      const shownMessage = (showSpy: jasmine.Spy): string => showSpy.calls.mostRecent().args[1].initialState.message;
+
+      it('says "Focus" on an RDE screen when a Focus definition owns the name', () => {
+        component.cmFunction.FunctionCode = 'RDEDR';
+        const showSpy = spyOn(modalService, 'show').and.returnValue({ hide: () => {} } as any);
+        component.duplicatevaluemodel('TestName', { IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.Focus });
+        expect(shownMessage(showSpy)).toBe('TestName is an existing Focus name. Use another name.');
+      });
+
+      it('says "Remote Data Entry" on the FD screen when an RDE definition owns the name', () => {
+        component.cmFunction.FunctionCode = 'FD';
+        const showSpy = spyOn(modalService, 'show').and.returnValue({ hide: () => {} } as any);
+        component.duplicatevaluemodel('TestName', {
+          IsDuplicate: true,
+          FocusOrigin: FocusDefnCriteriaOrigin.RiskRdeEmphealth,
+        });
+        expect(shownMessage(showSpy)).toBe('TestName is an existing Remote Data Entry name. Use another name.');
+      });
+
+      it('falls back to "Focus" when no check response is passed', () => {
+        const showSpy = spyOn(modalService, 'show').and.returnValue({ hide: () => {} } as any);
+        component.duplicatevaluemodel('TestName');
+        expect(shownMessage(showSpy)).toBe('TestName is an existing Focus name. Use another name.');
+      });
     });
   });
 

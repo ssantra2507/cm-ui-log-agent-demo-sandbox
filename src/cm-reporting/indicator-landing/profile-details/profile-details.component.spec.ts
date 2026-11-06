@@ -1929,41 +1929,51 @@ describe('ProfileDetailsComponent', () => {
   describe('exportToExcel', () => {
     beforeEach(() => {
       spyOn(Utilities, 'exportToExcelFile');
+      // Safe defaults so buildExcelFooterLines() doesn't add Notes/Confidentiality rows unless a test opts in.
+      component.showNotes.set(false);
+      component.viewContext.set({ IndicatorProfiles: { ShowConfidentialityStatement: false }, confidentialityStatement: '' } as any);
     });
 
-    it('should call Utilities.exportToExcelFile with header row followed by formatted data', () => {
+    it('prepends a Profile Title line and a blank separator ahead of the header row, then the formatted data (AB#1795143)', () => {
       component.profileTitle.set('Export Test');
       component.columns.set([{ Label: 'Jan 2024' }, { Label: 'Feb 2024' }] as any[]);
       component.rows.set([
         { indicator: 'Ind1', facility: 'Fac1', benchMark: '90%', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { 'Jan 2024': '10', 'Feb 2024': '20' } } as any,
       ]);
+      // Multiple facilities selected → showFacilityColumn() is true → no extra "Facility: ..." header line.
       component['payload'] = { Facilities: { AllFacilities: false, Facilities: [{ OID: 1 }, { OID: 2 }] } } as any;
       component.showBenchMark.set(true);
       component.exportToExcel();
       const exportedData = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[0];
-      expect(exportedData[0]).toEqual(jasmine.objectContaining({
+      expect(exportedData[0]).toEqual({ Indicator: 'Profile Title: Export Test' });
+      expect(exportedData[1]).toEqual({});
+      expect(exportedData[2]).toEqual(jasmine.objectContaining({
         Indicator: 'Indicator',
         Facility: 'Facility',
         'Bench Mark': 'Bench Mark',
         'Jan 2024': 'Jan 2024',
         'Feb 2024': 'Feb 2024',
       }));
-      expect(exportedData[1]).toEqual(jasmine.objectContaining({ Indicator: 'Ind1', Facility: 'Fac1', 'Bench Mark': '90%' }));
+      expect(exportedData[3]).toEqual(jasmine.objectContaining({ Indicator: 'Ind1', Facility: 'Fac1', 'Bench Mark': '90%' }));
       expect((Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[1]).toBe('Export Test');
     });
 
-    it('should not include Facility column when showFacilityColumn is false', () => {
+    it('should not include Facility column when showFacilityColumn is false, and prepends a "Facility: All Facilities" header line instead', () => {
+      component.profileTitle.set('Title');
       component.columns.set([{ Label: 'Jan' }] as any[]);
       component.rows.set([{ indicator: 'Ind', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '5' } } as any]);
       component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
       component.showBenchMark.set(false);
       component.exportToExcel();
       const exportedData = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[0];
-      expect(exportedData[0].Facility).toBeUndefined();
-      expect(exportedData[1].Facility).toBeUndefined();
+      // preRows: [Profile Title, "Facility: All Facilities", blank] → header at index 3, data at index 4
+      expect(exportedData[1]).toEqual({ Indicator: 'Facility: All Facilities' });
+      expect(exportedData[3].Facility).toBeUndefined();
+      expect(exportedData[4].Facility).toBeUndefined();
     });
 
-    it('should skip subheading, spacer, and labelText rows', () => {
+    it('should skip only subheading rows — spacer and labelText rows are now kept for legacy Report-Format parity (AB#1795143)', () => {
+      component.profileTitle.set('Title');
       component.columns.set([{ Label: 'Jan' }] as any[]);
       component.rows.set([
         { indicator: 'Section', isSubHeading: true, isSpacer: false, isLabelTextRow: false, values: {} } as any,
@@ -1974,9 +1984,60 @@ describe('ProfileDetailsComponent', () => {
       component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
       component.exportToExcel();
       const data = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[0];
-      expect(data.length).toBe(2);
-      expect(data[0].Indicator).toBe('Indicator');
-      expect(data[1].Indicator).toBe('Real');
+      // preRows (Title + "Facility: All Facilities" + blank) = 3, header = 1, then spacer/labelText/real rows kept = 3
+      expect(data.length).toBe(3 + 1 + 3);
+      expect(data[3].Indicator).toBe('Indicator');
+      expect(data[4].Indicator).toBe('');
+      expect(data[5].Indicator).toBe('LT');
+      expect(data[6].Indicator).toBe('Real');
+    });
+
+    it('appends Comments then Confidentiality Statement rows after the data rows, each behind its own blank separator, when both are visible (AB#1795143)', () => {
+      component.profileTitle.set('Title');
+      component.columns.set([{ Label: 'Jan' }] as any[]);
+      component.rows.set([{ indicator: 'Ind', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '1' } } as any]);
+      component['payload'] = { Facilities: { AllFacilities: false, Facilities: [{ OID: 1 }, { OID: 2 }] } } as any;
+      component.showNotes.set(true);
+      component.profileComment.set('Comments has been entered for this.');
+      component.viewContext.set({
+        IndicatorProfiles: { ShowConfidentialityStatement: true },
+        confidentialityStatement: 'Confidentiality Entered',
+      } as any);
+      component.exportToExcel();
+      const data = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[0];
+      // preRows (Title + blank, facility column shown) = 2, header = 1, data = 1 → footer starts at index 4
+      expect(data[4]).toEqual({});
+      expect(data[5]).toEqual({ Indicator: 'Comments has been entered for this.' });
+      expect(data[6]).toEqual({});
+      expect(data[7]).toEqual({ Indicator: 'Confidentiality Entered' });
+    });
+
+    it('prefixes a crosstab child row\'s Indicator with 4 spaces, matching the on-screen indent (AB#1795143 follow-up — a literal tab character rendered inconsistently across viewers, so 4 spaces replaced it)', () => {
+      component.profileTitle.set('Title');
+      component.columns.set([{ Label: 'Jan' }] as any[]);
+      component.rows.set([
+        { indicator: 'Test Count DIV', isSubHeading: false, isSpacer: false, isLabelTextRow: false, isCrossTabChild: false, values: { Jan: '64' } } as any,
+        { indicator: 'CORRECT ENC STATUS', isSubHeading: false, isSpacer: false, isLabelTextRow: false, isCrossTabChild: true, values: { Jan: '1' } } as any,
+      ]);
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.exportToExcel();
+      const data = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[0];
+      // preRows (Title + "Facility: All Facilities" + blank) = 3, header = 1 → parent row at 4, child row at 5
+      expect(data[4].Indicator).toBe('Test Count DIV');
+      expect(data[5].Indicator).toBe('    CORRECT ENC STATUS');
+      expect(data[5].Indicator.length).toBe('CORRECT ENC STATUS'.length + 4);
+    });
+
+    it('does not indent a non-crosstab-child row even when its Indicator text happens to start with spaces', () => {
+      component.profileTitle.set('Title');
+      component.columns.set([{ Label: 'Jan' }] as any[]);
+      component.rows.set([
+        { indicator: 'Parent', isSubHeading: false, isSpacer: false, isLabelTextRow: false, isCrossTabChild: false, values: { Jan: '1' } } as any,
+      ]);
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.exportToExcel();
+      const data = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[0];
+      expect(data[4].Indicator).toBe('Parent');
     });
 
     it('should not export when no rows', () => {
@@ -2010,8 +2071,9 @@ describe('ProfileDetailsComponent', () => {
       expect((Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[2]).toEqual([]);
     });
 
-    it('should pass a customizeFn that applies per-row formatting using the same exportable rows (skipping subheading/spacer/labelText)', () => {
+    it('should pass a customizeFn that applies per-row formatting using the same exportable rows (skipping only subheading) with the correct rowOffset (AB#1795143)', () => {
       spyOn(component as any, 'applyExcelRowFormatting');
+      component.profileTitle.set('Title');
       component.columns.set([{ Label: 'Jan' }] as any[]);
       const realRow = { indicator: 'Real', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '1' } };
       component.rows.set([
@@ -2024,7 +2086,20 @@ describe('ProfileDetailsComponent', () => {
       const customizeFn = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent().args[3];
       const fakeWorksheet = {} as any;
       customizeFn(fakeWorksheet);
-      expect(component['applyExcelRowFormatting']).toHaveBeenCalledWith(fakeWorksheet, [realRow as any]);
+      // preRows (Title + "Facility: All Facilities" + blank) = 3 → header is row 4 → rowOffset = 3 + 2 = 5
+      expect(component['applyExcelRowFormatting']).toHaveBeenCalledWith(fakeWorksheet, [realRow as any], 5);
+    });
+
+    it('names the worksheet tab "Profile Export Data", matching legacy, independent of the Profile Title (AB#1795143 follow-up)', () => {
+      component.profileTitle.set('Verifying in Profile Summary');
+      component.columns.set([{ Label: 'Jan' }] as any[]);
+      component.rows.set([{ indicator: 'Ind', isSubHeading: false, isSpacer: false, isLabelTextRow: false, values: { Jan: '1' } } as any]);
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.exportToExcel();
+      const call = (Utilities.exportToExcelFile as jasmine.Spy).calls.mostRecent();
+      expect(call.args[1]).toBe('Verifying in Profile Summary');
+      expect(call.args[4]).toBe(false);
+      expect(call.args[5]).toBe('Profile Export Data');
     });
   });
 
@@ -2047,7 +2122,7 @@ describe('ProfileDetailsComponent', () => {
         }),
       };
 
-      component['applyExcelRowFormatting'](worksheet, [{ indicator: 'Ind', values: {} } as any]);
+      component['applyExcelRowFormatting'](worksheet, [{ indicator: 'Ind', values: {} } as any], 2);
 
       expect(capturedOpt).toEqual({ includeEmpty: true });
       expect(cell.font).toBeDefined();
@@ -2057,7 +2132,7 @@ describe('ProfileDetailsComponent', () => {
       const cell: { font?: unknown } = {};
       const worksheet = makeWorksheet({ 2: cell });
 
-      component['applyExcelRowFormatting'](worksheet, [{ indicator: 'Ind', values: {} } as any]);
+      component['applyExcelRowFormatting'](worksheet, [{ indicator: 'Ind', values: {} } as any], 2);
 
       expect(cell.font).toEqual({
         name: 'Tahoma',
@@ -2083,7 +2158,7 @@ describe('ProfileDetailsComponent', () => {
           fontStyle: 'Bold, Italic, Underline, Strikeout',
           fontSize: '15',
         } as any,
-      ]);
+      ], 2);
 
       expect(cell.font).toEqual({
         name: 'Arial',
@@ -2096,7 +2171,7 @@ describe('ProfileDetailsComponent', () => {
       });
     });
 
-    it('offsets data rows past the header row (ExcelJS row 1 is the header, data starts at row 2)', () => {
+    it('offsets data rows past the header row using the given rowOffset (ExcelJS row 1 is the header, data starts at row 2 with the default offset)', () => {
       const cell1: { font?: unknown } = {};
       const cell2: { font?: unknown } = {};
       const worksheet = makeWorksheet({ 2: cell1, 3: cell2 });
@@ -2104,10 +2179,189 @@ describe('ProfileDetailsComponent', () => {
       component['applyExcelRowFormatting'](worksheet, [
         { indicator: 'First', values: {} } as any,
         { indicator: 'Second', values: {}, fontStyle: 'Bold' } as any,
-      ]);
+      ], 2);
 
       expect((cell1.font as any).bold).toBe(false);
       expect((cell2.font as any).bold).toBe(true);
+    });
+
+    it('shifts formatting further down when rowOffset is larger — e.g. when the Profile Title/Facility header lines push the grid down (AB#1795143)', () => {
+      const cell1: { font?: unknown } = {};
+      const cell2: { font?: unknown } = {};
+      const worksheet = makeWorksheet({ 5: cell1, 6: cell2 });
+
+      component['applyExcelRowFormatting'](worksheet, [
+        { indicator: 'First', values: {} } as any,
+        { indicator: 'Second', values: {}, fontStyle: 'Bold' } as any,
+      ], 5);
+
+      expect((cell1.font as any).bold).toBe(false);
+      expect((cell2.font as any).bold).toBe(true);
+    });
+  });
+
+  describe('buildExcelHeaderLines (AB#1795143 — Profile Title / Facility header lines ahead of the grid)', () => {
+    it('always starts with a "Profile Title: <title>" line', () => {
+      component.profileTitle.set('Verifying in Profile Summary');
+      component['payload'] = { Facilities: { AllFacilities: false, Facilities: [{ OID: 1 }, { OID: 2 }] } } as any;
+      component.rows.set([]);
+      const lines = component['buildExcelHeaderLines']();
+      expect(lines[0]).toEqual({ Indicator: 'Profile Title: Verifying in Profile Summary' });
+    });
+
+    it('adds "Facility: All Facilities" when AllFacilities is set with no explicit list', () => {
+      component.profileTitle.set('Title');
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.rows.set([]);
+      const lines = component['buildExcelHeaderLines']();
+      expect(lines[1]).toEqual({ Indicator: 'Facility: All Facilities' });
+    });
+
+    it('adds "Facility: <name>" when exactly one facility is selected and not AllFacilities', () => {
+      component.profileTitle.set('Title');
+      component['payload'] = {
+        Facilities: { AllFacilities: false, Facilities: [{ OID: 1, Name: 'Midas General Hospital' }] },
+      } as any;
+      component.rows.set([]);
+      const lines = component['buildExcelHeaderLines']();
+      expect(lines[1]).toEqual({ Indicator: 'Facility: Midas General Hospital' });
+    });
+
+    it('falls back to an empty facility name when the single selected facility has no Name', () => {
+      component.profileTitle.set('Title');
+      component['payload'] = { Facilities: { AllFacilities: false, Facilities: [{ OID: 1 }] } } as any;
+      component.rows.set([]);
+      const lines = component['buildExcelHeaderLines']();
+      expect(lines[1]).toEqual({ Indicator: 'Facility: ' });
+    });
+
+    it('omits the Facility line when multiple facilities are selected — the grid Facility column already carries it', () => {
+      component.profileTitle.set('Title');
+      component['payload'] = {
+        Facilities: { AllFacilities: false, Facilities: [{ OID: 1, Name: 'A' }, { OID: 2, Name: 'B' }] },
+      } as any;
+      component.rows.set([]);
+      const lines = component['buildExcelHeaderLines']();
+      expect(lines).toEqual([{ Indicator: 'Profile Title: Title' }, {}]);
+    });
+
+    it('always ends with a blank separator row before the grid', () => {
+      component.profileTitle.set('Title');
+      component['payload'] = { Facilities: { AllFacilities: true, Facilities: [] } } as any;
+      component.rows.set([]);
+      const lines = component['buildExcelHeaderLines']();
+      expect(lines[lines.length - 1]).toEqual({});
+    });
+  });
+
+  describe('buildExcelFooterLines (AB#1795143 — Comments/Confidentiality Statement appended after the grid)', () => {
+    it('returns no rows when neither Notes nor Confidentiality Statement are visible', () => {
+      component.showNotes.set(false);
+      component.profileComment.set('');
+      component.viewContext.set({ IndicatorProfiles: { ShowConfidentialityStatement: false }, confidentialityStatement: '' } as any);
+      expect(component['buildExcelFooterLines']()).toEqual([]);
+    });
+
+    it('appends a blank separator then one row per Notes line when showNotes is true and the comment is non-empty', () => {
+      component.showNotes.set(true);
+      component.profileComment.set('Comments has been entered for this.\nSecond line.');
+      component.viewContext.set({ IndicatorProfiles: { ShowConfidentialityStatement: false }, confidentialityStatement: '' } as any);
+      const lines = component['buildExcelFooterLines']();
+      expect(lines).toEqual([
+        {},
+        { Indicator: 'Comments has been entered for this.' },
+        { Indicator: 'Second line.' },
+      ]);
+    });
+
+    it('adds no Notes rows when showNotes is true but the comment is empty', () => {
+      component.showNotes.set(true);
+      component.profileComment.set('');
+      component.viewContext.set({ IndicatorProfiles: { ShowConfidentialityStatement: false }, confidentialityStatement: '' } as any);
+      expect(component['buildExcelFooterLines']()).toEqual([]);
+    });
+
+    it('adds no Notes rows when the comment is non-empty but showNotes is false', () => {
+      component.showNotes.set(false);
+      component.profileComment.set('Comments has been entered for this.');
+      component.viewContext.set({ IndicatorProfiles: { ShowConfidentialityStatement: false }, confidentialityStatement: '' } as any);
+      expect(component['buildExcelFooterLines']()).toEqual([]);
+    });
+
+    it('appends a blank separator then one row per Confidentiality Statement line when showConfidentialityStatement is true', () => {
+      component.showNotes.set(false);
+      component.profileComment.set('');
+      component.viewContext.set({
+        IndicatorProfiles: { ShowConfidentialityStatement: true },
+        confidentialityStatement: 'Confidentiality Entered',
+      } as any);
+      expect(component['buildExcelFooterLines']()).toEqual([{}, { Indicator: 'Confidentiality Entered' }]);
+    });
+
+    it('adds no Confidentiality rows when the flag is true but the statement text is empty', () => {
+      component.showNotes.set(false);
+      component.profileComment.set('');
+      component.viewContext.set({
+        IndicatorProfiles: { ShowConfidentialityStatement: true },
+        confidentialityStatement: '',
+      } as any);
+      expect(component['buildExcelFooterLines']()).toEqual([]);
+    });
+
+    it('appends Notes rows followed by Confidentiality Statement rows, each with its own separator, when both are visible', () => {
+      component.showNotes.set(true);
+      component.profileComment.set('Comments has been entered for this.');
+      component.viewContext.set({
+        IndicatorProfiles: { ShowConfidentialityStatement: true },
+        confidentialityStatement: 'Confidentiality Entered',
+      } as any);
+      expect(component['buildExcelFooterLines']()).toEqual([
+        {},
+        { Indicator: 'Comments has been entered for this.' },
+        {},
+        { Indicator: 'Confidentiality Entered' },
+      ]);
+    });
+
+    it('does not double up the blank separator when the Confidentiality Statement text itself starts with a stray leading newline (AB#1795143 follow-up)', () => {
+      component.showNotes.set(true);
+      component.profileComment.set('Comments has been entered for this.');
+      component.viewContext.set({
+        IndicatorProfiles: { ShowConfidentialityStatement: true },
+        confidentialityStatement: '\nConfidentiality Entered',
+      } as any);
+      expect(component['buildExcelFooterLines']()).toEqual([
+        {},
+        { Indicator: 'Comments has been entered for this.' },
+        {},
+        { Indicator: 'Confidentiality Entered' },
+      ]);
+    });
+  });
+
+  describe('splitTextLines (AB#1795143 follow-up — trims stray leading/trailing blank lines from a multi-line field)', () => {
+    it('returns the lines unchanged when there is no leading/trailing blank line', () => {
+      expect(component['splitTextLines']('Line one\nLine two')).toEqual(['Line one', 'Line two']);
+    });
+
+    it('drops a leading blank line', () => {
+      expect(component['splitTextLines']('\nLine one')).toEqual(['Line one']);
+    });
+
+    it('drops a trailing blank line', () => {
+      expect(component['splitTextLines']('Line one\n')).toEqual(['Line one']);
+    });
+
+    it('drops multiple leading and trailing blank lines', () => {
+      expect(component['splitTextLines']('\n\nLine one\n\n')).toEqual(['Line one']);
+    });
+
+    it('keeps an intentional blank line in the middle of the text (a paragraph break the user typed)', () => {
+      expect(component['splitTextLines']('Comments has been entered for this.\n\nConfidentiality Statement is also added.')).toEqual([
+        'Comments has been entered for this.',
+        '',
+        'Confidentiality Statement is also added.',
+      ]);
     });
   });
 

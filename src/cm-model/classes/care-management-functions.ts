@@ -3930,23 +3930,6 @@ export class CareManagementFunctions {
         ],
       },
       {
-        FunctionCode: MidasFunctions.URCES,
-        DisplayName: 'HCM Maintenance',
-        icon: 'si-settings',
-        AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [
-              MidasFunctions.URET,
-              MidasFunctions.URMDS,
-              MidasFunctions.CSA,
-              MidasFunctions.SRF,
-            ],
-          },
-        ],
-      },
-      {
         FunctionCode: MidasFunctions.DE,
         DisplayName: 'Dictionaries',
         icon: 'si-book',

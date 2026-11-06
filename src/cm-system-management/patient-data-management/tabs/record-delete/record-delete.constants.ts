@@ -50,6 +50,15 @@ export const CLEAR_CONFIRM_MESSAGE =
  */
 export const RECORD_DELETE_WARNING = 'Deletions on this screen are permanent and cannot be undone.';
 
+/**
+ * The sentinel the server substitutes for a demographic this user may not see under their privacy
+ * profile (CF-025), and its tooltip — matching the identical pair the sibling tabs each keep locally
+ * (`change-encounter-facility.constants.ts`, `move-encounter.constants.ts`,
+ * `merge-encounter.constants.ts`, `merge-patient.constants.ts`).
+ */
+export const BLOCKED_FIELD_VALUE = '<Blocked>';
+export const BLOCKED_FIELD_TOOLTIP = 'Private';
+
 // ---------------------------------------------------------------------------
 // Refusals — verbatim from PatDelete.vb
 // ---------------------------------------------------------------------------

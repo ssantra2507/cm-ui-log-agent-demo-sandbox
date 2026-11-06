@@ -81,6 +81,7 @@ describe('PatientDataManagementComponent', () => {
     sourcePatientLabel: '',
     sourcePatientDOB: '',
     sourcePatientMRN: '',
+    sourcePatientMrnLabel: 'MRN / ID',
     encounters: [],
     selectedEncounterOID: 0,
     encounter: null,
@@ -90,6 +91,7 @@ describe('PatientDataManagementComponent', () => {
     destinationPatientLabel: '',
     destinationPatientDOB: '',
     destinationPatientMRN: '',
+    destinationPatientMrnLabel: 'MRN / ID',
     panelOpen: false,
   });
 
@@ -98,6 +100,7 @@ describe('PatientDataManagementComponent', () => {
     sourcePatientLabel: '',
     sourcePatientDOB: '',
     sourcePatientMRN: '',
+    sourcePatientMrnLabel: 'MRN / ID',
     encounters: [],
     selectedEncounterOID: 0,
     lockId: 0,
@@ -120,6 +123,7 @@ describe('PatientDataManagementComponent', () => {
     mergeLockHeld: false,
     pickedPatientDOB: '',
     pickedPatientMRN: '',
+    pickedPatientMrnLabel: 'MRN / ID',
     selectedDuplicateLookup: null,
     selectedKeeperLookup: null,
   });
@@ -138,6 +142,7 @@ describe('PatientDataManagementComponent', () => {
     patientLabel: '',
     patientDOB: '',
     patientMRN: '',
+    patientMrnLabel: 'MRN / ID',
     selectedNodeKey: '',
     expandedNodeKeys: [],
     tree: null,

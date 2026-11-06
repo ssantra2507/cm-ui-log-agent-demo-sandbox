@@ -146,8 +146,11 @@ const INTERFACE_MAPPING_MESSAGES = {
 /**
  * True when a Midas Code term is an actual pick, not the untouched {@link EMPTY_DICT_TERM} default.
  * Shared by both row validators below so "filled" means the same thing on either side of the row.
+ * AB#1795789: Check BOTH OID and Code string - data loaded from server can have OID != 0 but
+ * Code = "" (empty string), which should be treated as incomplete/invalid.
  */
-const isMidasTermFilled = (term: DictTermItem | null | undefined): boolean => !!term && +term.OID !== 0;
+const isMidasTermFilled = (term: DictTermItem | null | undefined): boolean =>
+  !!term && +term.OID !== 0 && (term.Code ?? '').trim() !== '';
 
 /**
  * HIS Code is mandatory only once the row has been **started** — i.e. the Midas Code side already has
@@ -1264,7 +1267,19 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     // Refreshed again: un-gates every row's inline message instead of a modal with nothing to point at.
     updateFormValidity(this.theForm);
 
-    if (this.theForm.invalid) {
+    // AB#1795789: Force re-run of conditional validators on every row before checking validity.
+    // updateFormValidity() alone doesn't re-trigger cross-field validators when control values
+    // haven't changed, only the dependency (sibling HISCode <-> MidasTerm) needs re-evaluation.
+    this.mappings.controls.forEach((row) => {
+      row.get('HISCode')?.updateValueAndValidity({ emitEvent: false });
+      row.get('MidasTerm')?.updateValueAndValidity({ emitEvent: false });
+    });
+
+    // AB#1795789: Explicitly check Mappings array validity in addition to theForm.invalid,
+    // since FormArray invalid state doesn't always bubble up correctly.
+    const hasInvalidRows = this.mappings.controls.some((row) => row.invalid);
+
+    if (this.theForm.invalid || hasInvalidRows) {
       this.submittedInvalid = true;
       this.focusInvalidField = true;
       this.saveFailed.emit();
@@ -1339,7 +1354,19 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     // Refreshed again: un-gates every row's inline message instead of a modal with nothing to point at.
     updateFormValidity(this.theForm);
 
-    if (this.theForm.invalid) {
+    // AB#1795789: Force re-run of conditional validators on every row before checking validity.
+    // updateFormValidity() alone doesn't re-trigger cross-field validators when control values
+    // haven't changed, only the dependency (sibling HISCode <-> MidasTerm) needs re-evaluation.
+    this.mappings.controls.forEach((row) => {
+      row.get('HISCode')?.updateValueAndValidity({ emitEvent: false });
+      row.get('MidasTerm')?.updateValueAndValidity({ emitEvent: false });
+    });
+
+    // AB#1795789: Explicitly check Mappings array validity in addition to theForm.invalid,
+    // since FormArray invalid state doesn't always bubble up correctly.
+    const hasInvalidRows = this.mappings.controls.some((row) => row.invalid);
+
+    if (this.theForm.invalid || hasInvalidRows) {
       this.submittedInvalid = true;
       this.focusInvalidField = true;
       return;
