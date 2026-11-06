@@ -1420,13 +1420,11 @@ export class ReportSelectionCriteriaComponent {
   }
 
   /**
-   * `dateSyntax` (year < 1800 / unparseable) specifically — NOT `yearTooHigh`, which already
-   * renders correctly through Formly's own `<formly-validation-message>` (cm-core.module.ts:197-198).
-   * `dateSyntaxValidator`'s low-year branch returns 3 keys (`dateSyntax`, `yearTooLow`,
-   * `fieldDisplayName`); Formly's validation-message getter shows a message only for whichever
-   * error key happens to be first and stops there (ngx-formly's formly.validation-message.mjs),
-   * so that branch silently shows nothing. The high-year branch returns just `{ yearTooHigh }`,
-   * which is why only that one works natively. This fills the gap for the low-year case only.
+   * Returns true when any cm-formly-date sub-field has a `dateSyntax` error — used for the
+   * red `date-error` border on the wrapper div. The error message itself is rendered by Formly's
+   * registered `dateSyntax` validation message (cm-core.module.ts:197). AB#1795674: the previous
+   * implementation also rendered a manual "Invalid date" span alongside Formly's own message,
+   * producing a duplicate; that span was removed — only this border-state check remains.
    */
   public hasDateSyntaxError(field: FormlyFieldConfig): boolean {
     const subFields = field.type === 'cm-formly-date' ? [field] : (field.fieldGroup ?? []).filter((f) => f.type === 'cm-formly-date');
