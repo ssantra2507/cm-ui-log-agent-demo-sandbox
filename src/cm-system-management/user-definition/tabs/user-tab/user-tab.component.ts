@@ -59,6 +59,13 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
   /** Every user, from `GET api/RoleDefinition/lookup/Users`. Role context only. */
   @Input() users: UserDefinitionLookupItem[] = [];
 
+  /**
+   * True only in Role context, for the one distributed Role flagged `RoleDefinesEmergencyAccess`
+   * (`UserDefinition.vb:3321-3323`: `MakeControlReadOnly(grdRoleUsers, True)`). Legacy locks the Users grid
+   * on that record so its membership can't be changed from this screen.
+   */
+  @Input() isDistributedEARole = false;
+
   /** Selected role OIDs - reactive signal from parent for OnPush change detection. User context only. */
   @Input() selectedRoleOIDs: number[] = [];
 
@@ -82,6 +89,11 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
   }
 
   protected onUsersChange(oids: number[]): void {
+    // Defensive, matching the [disabled] binding above: the distributed EA Role's membership can't be
+    // edited from this screen (UserDefinition.vb:3321-3323).
+    if (this.isDistributedEARole) {
+      return;
+    }
     this.setValue('UserOIDs', oids);
   }
 

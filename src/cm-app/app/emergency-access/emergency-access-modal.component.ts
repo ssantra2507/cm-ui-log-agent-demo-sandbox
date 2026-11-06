@@ -8,6 +8,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService, AuthenticationService } from 'src/cm-services/public-api';
+import { MenuService } from 'src/cm-services/core/menu.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 export type EmergencyAccessModalMode = 'activate' | 'end';
@@ -44,6 +45,7 @@ export class EmergencyAccessModalComponent implements OnInit {
   private readonly accessLogService = inject(AccessLogService);
   private readonly helpService = inject(HelpService);
   private readonly toastService = inject(ToastNotificationService);
+  private readonly menuService = inject(MenuService);
 
   readonly form = new FormGroup({
     Reason: new FormControl<string>('', { nonNullable: true }),
@@ -79,6 +81,16 @@ export class EmergencyAccessModalComponent implements OnInit {
       call.subscribe({
         next: (authResult) => {
           this.authenticationService.applyEmergencyAccessResult(authResult, this.isActivate);
+
+          // Refresh menus to reflect new security permissions without full page reload.
+          // The new AuthResult.User contains updated AuthFunctions from the re-login with
+          // emerAccessActivate=true/false. securityFilterMenus() rebuilds the filtered menu arrays
+          // based on those updated functions, then menuUpdated$.next() notifies HeaderComponent to
+          // refresh its displayed mega-menus — mirroring legacy's ReInitUser() → UserInitAfterLogin()
+          // that rebuilds menus after activation/end, but without closing open pills or losing state.
+          this.menuService.securityFilterMenus();
+          this.menuService.menuUpdated$.next();
+
           this.toastService.genericToast(
             this.isActivate ? 'Emergency Access activated' : 'Emergency Access ended',
             '',

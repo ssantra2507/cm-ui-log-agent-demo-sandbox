@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { MenuService } from 'src/cm-services/core/menu.service';
 import { AccessLogService, AuthenticationService } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EmergencyAccessModalComponent } from './emergency-access-modal.component';
@@ -26,6 +27,12 @@ describe('EmergencyAccessModalComponent', () => {
   const toastServiceMock = {
     genericToast: jasmine.createSpy('genericToast'),
   };
+  // menu refresh after Activate/End ("refresh menu and sidebar after EA = TRUE") — menuUpdated$ must be a
+  // real Subject, not a spy, since the component calls .next() on it directly.
+  const menuServiceMock = {
+    securityFilterMenus: jasmine.createSpy('securityFilterMenus'),
+    menuUpdated$: new Subject<void>(),
+  };
 
   beforeEach(async () => {
     modalRefMock.hide.calls.reset();
@@ -36,6 +43,7 @@ describe('EmergencyAccessModalComponent', () => {
     accessLogServiceMock.addAuditLog.and.returnValue(of(1));
     helpServiceMock.loadHelpDocument.calls.reset();
     toastServiceMock.genericToast.calls.reset();
+    menuServiceMock.securityFilterMenus.calls.reset();
 
     await TestBed.configureTestingModule({
       imports: [EmergencyAccessModalComponent],
@@ -45,6 +53,7 @@ describe('EmergencyAccessModalComponent', () => {
         { provide: AccessLogService, useValue: accessLogServiceMock },
         { provide: HelpService, useValue: helpServiceMock },
         { provide: ToastNotificationService, useValue: toastServiceMock },
+        { provide: MenuService, useValue: menuServiceMock },
       ],
     }).compileComponents();
 
@@ -124,6 +133,21 @@ describe('EmergencyAccessModalComponent', () => {
       expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Emergency Access activated', '', 'success');
       expect(component.saved).toBeTrue();
       expect(modalRefMock.hide).toHaveBeenCalled();
+      // menus must refresh to reflect the newly-expanded security set, without a full page reload
+      expect(menuServiceMock.securityFilterMenus).toHaveBeenCalled();
+    });
+
+    // the menu refresh fires on a successful call regardless of mode, so HeaderComponent re-renders the
+    // mega-menu on both halves of the EA lifecycle, not just Activate
+    it('should notify menuUpdated$ on a successful activate', () => {
+      component.mode = 'activate';
+      component.ngOnInit();
+      component.form.controls.Reason.setValue('Server outage');
+      authenticationServiceMock.activateEmergencyAccess.and.returnValue(of({ SessionID: 'abc' }));
+      let notified = false;
+      menuServiceMock.menuUpdated$.subscribe(() => (notified = true));
+      component.onOk();
+      expect(notified).toBeTrue();
     });
 
     it('should log ending with no reason, then end, apply the result, and toast success', () => {
@@ -142,6 +166,8 @@ describe('EmergencyAccessModalComponent', () => {
       expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Emergency Access ended', '', 'success');
       expect(component.saved).toBeTrue();
       expect(modalRefMock.hide).toHaveBeenCalled();
+      // menus must refresh back down on End too — not an Activate-only side effect
+      expect(menuServiceMock.securityFilterMenus).toHaveBeenCalled();
     });
 
     it('should default reason to empty string when the Reason control value is nullish', () => {
@@ -165,6 +191,8 @@ describe('EmergencyAccessModalComponent', () => {
       expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Already active', '', 'error');
       expect(component.saved).toBeFalse();
       expect(modalRefMock.hide).not.toHaveBeenCalled();
+      // a failed activation must not refresh menus — there is no new security set to reflect
+      expect(menuServiceMock.securityFilterMenus).not.toHaveBeenCalled();
     });
 
     it('should fall back to a generic activating-failure message when the server has none', () => {

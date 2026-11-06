@@ -194,6 +194,19 @@ export class UserDefinitionComponent
   protected readonly referenceDataLoaded = signal(false);
   protected readonly userDataLoaded = signal(false);
 
+  /** `UserDefn.RoleDefinesEmergencyAccess` from the loaded record — set in {@link patchForm}. */
+  private readonly roleDefinesEmergencyAccess = signal(false);
+
+  /**
+   * True only in Role context, for the one distributed Role flagged `RoleDefinesEmergencyAccess`
+   * (`UserDefinition.vb:3321-3327`). Legacy locks the Allow Emergency Access checkbox, the Users grid, the
+   * Deactivate button, Code and Description on that record — this covers the first three (Code/Description
+   * are not yet editable fields on this screen).
+   */
+  protected readonly isDistributedEARole = computed(
+    () => this.context() === 'R' && this.roleDefinesEmergencyAccess()
+  );
+
   // Per-tab data loading state for lazy loading optimization
   private readonly criticalDataLoaded = signal(false); // User tab + user record
   private readonly systemTabDataLoaded = signal(false);
@@ -1233,6 +1246,7 @@ export class UserDefinitionComponent
     );
 
     const isRole = this.context() === 'R';
+    this.roleDefinesEmergencyAccess.set(user.RoleDefinesEmergencyAccess === true);
 
     this.theForm.patchValue(
       {
@@ -2326,7 +2340,9 @@ export class UserDefinitionComponent
     // showDeactivate() is now purely a visibility check (the button also renders, disabled, on an
     // already-deactivated record — see its own doc comment); isDeactivated() is the click-safety guard,
     // same role the template's [disabled] binding plays, in case this is ever invoked another way.
-    if (!this.showDeactivate() || this.isDeactivated()) {
+    // isDistributedEARole() guards the same way for the one distributed EA Role (UserDefinition.vb:3326
+    // `MakeButtonReadOnly(btnAddActDeact, True)`).
+    if (!this.showDeactivate() || this.isDeactivated() || this.isDistributedEARole()) {
       return;
     }
 
