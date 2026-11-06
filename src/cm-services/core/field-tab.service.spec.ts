@@ -1200,38 +1200,6 @@ describe('FieldTabService', () => {
     });
   });
 
-  // ─── eventDateNameLockForRDE ──────────────────────────────────────────────
-
-  describe('eventDateNameLockForRDE', () => {
-    function makeEventRow(criteria: string, location: string, lfn = ''): FormGroup {
-      return new FormGroup({
-        Criteria: new FormControl(criteria),
-        LocationToStore: new FormControl(location),
-        DDFieldLFN: new FormControl(lfn),
-      });
-    }
-
-    it('should lock the name of an "Event Date" DB row', () => {
-      expect(service.eventDateNameLockForRDE(makeEventRow('Event Date', 'loc'), MidasFunctions.RDEDR)).toBeTrue();
-    });
-
-    it('should lock the name of an "Event Date" user-field DB row', () => {
-      expect(service.eventDateNameLockForRDE(makeEventRow('Event Date', '', '19001'), MidasFunctions.RDEDR)).toBeTrue();
-    });
-
-    it('should NOT lock an "Event Date" formatting row (no DB binding)', () => {
-      expect(service.eventDateNameLockForRDE(makeEventRow('Event Date', ''), MidasFunctions.RDEDR)).toBeFalse();
-    });
-
-    it('should NOT lock a DB row with a different name', () => {
-      expect(service.eventDateNameLockForRDE(makeEventRow('Event Time', 'loc'), MidasFunctions.RDEDR)).toBeFalse();
-    });
-
-    it('should return false for a null row', () => {
-      expect(service.eventDateNameLockForRDE(null, MidasFunctions.RDEDR)).toBeFalse();
-    });
-  });
-
   // ─── setCategoricalMenuItems ──────────────────────────────────────────────
 
   describe('setCategoricalMenuItems', () => {

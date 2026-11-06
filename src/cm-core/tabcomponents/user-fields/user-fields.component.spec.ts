@@ -1870,43 +1870,12 @@ describe('UserFieldsComponent', () => {
       expect(result).toBeTruthy();
     });
 
-    // Legacy parity for form 3012: Event Date and Event No. stay editable on the RDE entry screen
-    // despite `Readonly: true`; Facility carries the same flag and legacy does lock it.
-    ['Event Date', 'Event No.'].forEach((fieldName) => {
-      it(`should return false for ${fieldName} when unlockRdeDbFields is set`, () => {
-        component.unlockRdeDbFields = true;
-        component.theModel.isDisabled.set('F1', true);
-        component.theModel.isReadOnly.set('F1', true);
-        const field = { data: { fieldID: 'F1', fieldName }, key: 'F1' } as any;
-        const result = (component as any).isFormlyFieldDisabled({}, {}, field);
-        expect(result).toBeFalse();
-      });
-
-      it(`should still honour the read-only flag on ${fieldName} when unlockRdeDbFields is not set`, () => {
-        component.theModel.isDisabled.set('F1', false);
-        component.theModel.isReadOnly.set('F1', true);
-        const field = { data: { fieldID: 'F1', fieldName }, key: 'F1' } as any;
-        const result = (component as any).isFormlyFieldDisabled({}, {}, field);
-        expect(result).toBeTruthy();
-      });
-    });
-
-    it('should keep Facility locked even when unlockRdeDbFields is set', () => {
-      component.unlockRdeDbFields = true;
-      component.theModel.isDisabled.set('F1', false);
-      component.theModel.isReadOnly.set('F1', true);
-      const field = { data: { fieldID: 'F1', fieldName: 'Facility' }, key: 'F1' } as any;
+    it('should return false for EMR Event Date field', () => {
+      (component as any).rdeService = { originalSource: 'EMR' };
+      component.theModel.isDisabled.set('F1', true);
+      const field = { data: { fieldID: 'F1', fieldName: 'Event Date' }, key: 'F1' } as any;
       const result = (component as any).isFormlyFieldDisabled({}, {}, field);
-      expect(result).toBeTruthy();
-    });
-
-    it('should keep unrelated fields locked when unlockRdeDbFields is set', () => {
-      component.unlockRdeDbFields = true;
-      component.theModel.isDisabled.set('F1', false);
-      component.theModel.isReadOnly.set('F1', true);
-      const field = { data: { fieldID: 'F1', fieldName: 'Event Type' }, key: 'F1' } as any;
-      const result = (component as any).isFormlyFieldDisabled({}, {}, field);
-      expect(result).toBeTruthy();
+      expect(result).toBeFalse();
     });
   });
 
@@ -6298,6 +6267,55 @@ describe('UserFieldsComponent', () => {
       const field = { FieldID: 'F1', Type: BaseFieldTypes.SelectSingleFromList } as any;
       const result = (component as any).getCustomValidators(field, true);
       expect(result.length).toBeGreaterThan(0);
+    });
+  });
+
+  // AB#1737699 follow-up (CF-related grid scrollbar fix): wrapConsecutiveGridFields groups adjacent
+  // cm-formly-datatable fields into one grid-scroll-group so they share a single horizontal scrollbar.
+  describe('wrapConsecutiveGridFields', () => {
+    const gridField = (name: string) => ({ type: 'cm-formly-datatable', key: name });
+    const otherField = (name: string) => ({ type: 'input', key: name });
+
+    it('should wrap a single consecutive run of grid fields in one grid-scroll-group', () => {
+      const fieldGroup = [otherField('a'), gridField('g1'), gridField('g2'), otherField('b')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual([
+        otherField('a'),
+        { fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g1'), gridField('g2')] },
+        otherField('b'),
+      ]);
+    });
+
+    it('should wrap two separate (non-adjacent) grid runs independently', () => {
+      const fieldGroup = [gridField('g1'), otherField('a'), gridField('g2'), gridField('g3')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual([
+        { fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g1')] },
+        otherField('a'),
+        { fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g2'), gridField('g3')] },
+      ]);
+    });
+
+    it('should leave non-grid fields unchanged and unwrapped', () => {
+      const fieldGroup = [otherField('a'), otherField('b')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual(fieldGroup);
+    });
+
+    it('should return a single grid field still wrapped in its own grid-scroll-group', () => {
+      const fieldGroup = [gridField('g1')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual([{ fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g1')] }]);
+    });
+
+    it('should return an empty array unchanged when given an empty fieldGroup', () => {
+      const result = (component as any).wrapConsecutiveGridFields([]);
+      expect(result).toEqual([]);
+    });
+
+    it('should return an empty array when given undefined (the `fieldGroup || []` guard)', () => {
+      const result = (component as any).wrapConsecutiveGridFields(undefined);
+      expect(result).toEqual([]);
     });
   });
 });

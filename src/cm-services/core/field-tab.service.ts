@@ -21,8 +21,6 @@ import {
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from './form-definition.service';
 
-/** Legacy `UserFormDefinition` locks this RDE DB field's name (L-F7). */
-const RDE_EVENT_DATE_FIELD = 'Event Date';
 /** Row fields edited through `cm-comment` (Prompt / Instructions / HTML tabs). */
 const COMMENT_TEXT_FIELDS = ['DataEntryPrompt', 'CriteriaInstructions', 'HTMLCode'];
 @Injectable({
@@ -620,14 +618,6 @@ export class FieldTabService {
       return location;
     }
     return lfn && Number(lfn) > 19000 ? lfn : '';
-  }
-
-  /** L-F7: an RDE DB row named `Event Date` keeps its name (its type is already locked as a DB row). */
-  public eventDateNameLockForRDE(fieldRowData, functionCode: string): boolean {
-    return (
-      fieldRowData?.get('Criteria')?.value === RDE_EVENT_DATE_FIELD &&
-      this.rdeFieldKind(fieldRowData, functionCode) !== 'formatting'
-    );
   }
 
   public fieldFacilityCheckForRDE(fieldRowData) {

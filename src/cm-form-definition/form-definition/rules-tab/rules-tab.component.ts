@@ -301,6 +301,21 @@ export class RulesTabComponent
     setTimeout(() => this.grid?.instance?.updateDimensions());
   }
 
+  /** Called by the shell each time the Rules tab is selected. The tab stays instantiated while hidden, so
+   * `ngOnInit` does not re-run on a tab switch, and the `fieldsTab.valueChanges` refresh misses
+   * validity-only changes: the Fields tab re-scores duplicate names with `emitEvent: false`. Re-snapshotting
+   * here drops a field that turned invalid since the last visit from the pickers, and restores one that
+   * was fixed (AB#1794506). Skipped when the invalid set is unchanged, so a tab switch on a form whose
+   * fields are all valid behaves exactly as before (no picker rebuild, no extra dictionary fetch). */
+  public refreshFieldDomain(): void {
+    const invalidFieldIds = this.rulesTabService.invalidFieldIdsIn(this.theForm?.get('fieldsTab'));
+    if (this.rulesTabService.hasSameInvalidFieldIds(invalidFieldIds)) {
+      return;
+    }
+    this.refreshCriteria();
+    this.detectChanges();
+  }
+
   public ngOnChanges(changes: SimpleChanges): void {
     if (changes?.theModel && this.theModel) {
       // Rules arrive as a plain array on the model; the FormArray is the single editable copy.
@@ -319,13 +334,16 @@ export class RulesTabComponent
    * snapshot is bound straight into OnPush children, and a getter minting a new array on every change
    * detection pass would trip NG0100 in dev mode and defeat their input checks in prod. */
   private refreshCriteria(): void {
-    const live = (((this.theForm?.get('fieldsTab') as FormArray)?.getRawValue() ??
-      []) as FocusCriteriaDefnCriteria[]).filter((c) => !!c);
+    const fieldsTab = this.theForm?.get('fieldsTab') as FormArray;
+    const live = ((fieldsTab?.getRawValue() ?? []) as FocusCriteriaDefnCriteria[]).filter((c) => !!c);
+    // Rows the Fields tab still flags as invalid are kept out of the rule field pickers (AB#1794506).
+    const invalidFieldIds = this.rulesTabService.invalidFieldIdsIn(fieldsTab);
     // Prefer the live Fields-tab FormArray (it reflects in-session field additions and `SystemField`
     // flags), but fall back to the GET criteria when it hasn't been hydrated — the Fields tab may never
     // have been instantiated (see `fieldsCriteria`), leaving the rule builder with no field domain.
     this.rulesTabService.setCriteria(
-      live.length ? live : (this.fieldsCriteria ?? []).filter((c) => !!c)
+      live.length ? live : (this.fieldsCriteria ?? []).filter((c) => !!c),
+      live.length ? invalidFieldIds : undefined
     );
     // Re-apply the row disable states after the field domain changes.
     this.syncRowLockStates();

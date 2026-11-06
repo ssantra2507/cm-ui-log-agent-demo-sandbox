@@ -1200,6 +1200,22 @@ describe('DictionaryService', () => {
     });
   });
 
+  // ─── RDE_DEFINITION_FAVORITE_TEXT ───────────────────────────────────────────
+
+  describe('RDE_DEFINITION_FAVORITE_TEXT', () => {
+    // The tests above compare against the constant itself, so only this one pins the wording.
+    it('puts the legacy names in brackets after the Angular name', () => {
+      expect(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT).toBe(
+        'Remote Data Entry Definition (Risk/Patient Relations/Employee Health)'
+      );
+    });
+
+    it('uses the same "<Angular name> (<legacy names>)" format as Rule & Indicator Processing', () => {
+      expect(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT).toMatch(/^Remote Data Entry Definition \([^)]+\)$/);
+      expect(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT).not.toContain(' - ');
+    });
+  });
+
   // ─── isRdeDefinitionFunction ────────────────────────────────────────────────
 
   describe('isRdeDefinitionFunction', () => {
