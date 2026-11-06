@@ -472,10 +472,10 @@ describe('LoginComponent', () => {
       mockEumService.validateEUMUser.and.returnValue(of('Invalid LoginID'));
 
       component.login();
-      fixture.detectChanges();
 
+      // The TestBed overrides the template with '', so assert on the message the template binds to
       expect(component.loginErrorSSO).toBeTrue();
-      expect(fixture.nativeElement.textContent).toContain('Your username is incorrect');
+      expect(component.ssoErrorMessage()).toContain('Your username is incorrect');
     });
 
     it('should show the organization not set up error when the user domain is not configured', () => {
