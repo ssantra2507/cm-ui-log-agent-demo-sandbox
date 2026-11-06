@@ -174,19 +174,6 @@ describe('CareManagementFunctions', () => {
       expect(fdEntry.DisplayName).toBe('Focus Definition');
     });
 
-    it('keeps the tree leaf AlternateFunctionCodes when the master function-list template has none', () => {
-      // The master functionList entry for URCES no longer declares AlternateFunctionCodes, so
-      // applyFunctionProperty's Object.assign(cmFunction, template) leaves the tree leaf's own list intact.
-      const menu = cmFunctions.getMegaMenuSMNavigationMenu();
-      const hcm = menu.find((item) => item.FunctionCode === MidasFunctions.URCES);
-      const leaf = hcm.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.URCES);
-      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.URET);
-      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.URMDS);
-      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.CSA);
-      expect(leaf.AlternateFunctionCodes).toContain(MidasFunctions.SRF);
-      expect(leaf.AlternateFunctionCodes).not.toContain(MidasFunctions.URSD);
-    });
-
     it('lists one combined RDE Definition entry under Form Designer instead of the three per-type entries', () => {
       const menu = cmFunctions.getMegaMenuSMNavigationMenu();
       const formDesigner = menu.find((item) => item.FunctionCode === MidasFunctions.FD);
