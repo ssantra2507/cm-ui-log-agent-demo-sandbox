@@ -19,3 +19,13 @@
   gap: 8px;
   flex-shrink: 0;
 }
+
+// Alloy's `sympl-error` renders a critical icon before the message. Show the message as text only,
+// and drop the leading padding that only existed to clear the icon. The screen-reader copy is kept.
+:host ::ng-deep sympl-error .sympl-icon {
+  display: none;
+}
+
+:host ::ng-deep sympl-error .sympl-error__message {
+  padding-left: 0;
+}
