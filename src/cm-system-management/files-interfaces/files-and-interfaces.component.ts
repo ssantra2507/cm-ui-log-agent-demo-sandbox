@@ -9,6 +9,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -89,6 +90,7 @@ const HELP_DOCUMENT_KEY_TODO = '';
   styleUrls: ['./files-and-interfaces.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     AlloyFormsModule,

@@ -1,10 +1,11 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { ButtonsTestIds } from './buttons.testids';
 
 @Component({
   standalone: false,
   selector: 'cm-app-buttons',
   templateUrl: './buttons.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./buttons.component.scss'],
 })
 export class ButtonsTabComponent {

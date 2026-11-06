@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
@@ -9,6 +9,7 @@ import { EMRLinkService } from 'src/cm-services/core/emrlink.service';
   standalone: false,
   selector: 'lib-cm-rde-timeout',
   templateUrl: './rde-timeout.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./rde-timeout.component.scss'],
 })
 export class RdeTimeoutComponent implements OnInit {

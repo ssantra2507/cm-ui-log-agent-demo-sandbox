@@ -110,7 +110,7 @@ describe('GeneralComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [GeneralComponent],
-      imports: [FormsModule, ReactiveFormsModule, TooltipModule.forRoot()],
+      imports: [FormsModule, ReactiveFormsModule, TooltipModule],
       providers: [
         { provide: BsModalService, useValue: mockModalService },
         { provide: QMService, useValue: mockQMService },

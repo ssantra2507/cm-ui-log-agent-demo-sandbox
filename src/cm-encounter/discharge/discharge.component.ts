@@ -8,6 +8,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -64,6 +65,7 @@ type stateNavParams = { navParams: navParams };
   standalone: false,
   selector: 'cm-encounter-discharge',
   templateUrl: './discharge.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./discharge.component.scss'],
 })
 /** Discharge Component used for the Discharge Page from the Encounter menu */

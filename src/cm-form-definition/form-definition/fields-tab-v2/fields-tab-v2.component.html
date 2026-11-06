@@ -98,7 +98,7 @@
           type="text"
           formControlName="Criteria"
           [placeholder]="isMrsForm ? 'Criteria' : 'Field name'"
-          [maxlength]="cell.data?.get('Criteria')?.value | fieldNameMaxLength: 80"
+          [maxlength]="$safeNavigationMigration(cell.data?.get('Criteria')?.value) | fieldNameMaxLength: 80"
           minlength="1"
           required="true"
           [showMaxLengthError]="false"
@@ -127,7 +127,7 @@
             (cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data))
           "
           [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
-          [tooltip]="cell.data?.get('Criteria')?.value"
+          [tooltip]="$safeNavigationMigration(cell.data?.get('Criteria')?.value)"
           container="body"
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"
@@ -155,7 +155,7 @@
       <span class="fields-tab-v2__error">Cannot contain {{ cell.data?.get('Criteria')?.errors?.['invalidCacheCharacters'] }}</span>
       } @else if (cell.data?.get('Criteria')?.errors?.['maxlength'] && isFieldNameTouched(cell.data)) {
       <!-- The shared max-length message (`Utilities.validationError`); `fieldNameMaxLength` raises `maxlength`. -->
-      <span class="fields-tab-v2__error">{{ validationError(cell.data?.get('Criteria')) }}</span>
+      <span class="fields-tab-v2__error">{{ validationError($safeNavigationMigration(cell.data?.get('Criteria'))) }}</span>
       } @else if (cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data)) {
       <span class="fields-tab-v2__error">Required</span>
       }
@@ -188,7 +188,7 @@
           [Id]="'fieldsV2Response' + cell.rowIndex"
           class="fields-tab-v2__select"
           [optionList]="responseTypeItemsFor(cell.data)"
-          [value]="cell.data?.get('ResponseValidation')?.get('Name')?.value"
+          [value]="$safeNavigationMigration(cell.data?.get('ResponseValidation')?.get('Name')?.value)"
           [Isdisabled]="isResponseTypeLocked(cell.data) ? true : null"
           [searchable]="true"
           [showClear]="false"
@@ -205,7 +205,7 @@
         <span
           class="fields-tab-v2__value fields-tab-v2__value--text"
           [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
-          [tooltip]="cell.data?.get('ResponseValidation')?.get('Name')?.value"
+          [tooltip]="$safeNavigationMigration(cell.data?.get('ResponseValidation')?.get('Name')?.value)"
           container="body"
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"
@@ -265,7 +265,7 @@
           [Id]="'fieldsV2Member' + cell.rowIndex"
           class="fields-tab-v2__select"
           [optionList]="memberOfItemsFor(cell.data)"
-          [value]="cell.data?.get('MemberOf')?.get('Name')?.value"
+          [value]="$safeNavigationMigration(cell.data?.get('MemberOf')?.get('Name')?.value)"
           [Isdisabled]="(isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value) ? true : null"
           [searchable]="true"
           [showClear]="true"
@@ -276,7 +276,7 @@
         <span
           class="fields-tab-v2__value fields-tab-v2__value--text"
           [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
-          [tooltip]="cell.data?.get('MemberOf')?.get('Name')?.value"
+          [tooltip]="$safeNavigationMigration(cell.data?.get('MemberOf')?.get('Name')?.value)"
           container="body"
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"
@@ -308,7 +308,7 @@
         <span
           class="fields-tab-v2__value fields-tab-v2__value--text"
           [attr.data-testid]="'fields-tab-v2-providertype-' + cell.rowIndex"
-          [tooltip]="cell.data?.get('ProviderType')?.value?.Name"
+          [tooltip]="$safeNavigationMigration(cell.data?.get('ProviderType')?.value?.Name)"
           container="body"
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"
@@ -364,7 +364,7 @@
         [defGridRowData]="detail.data"
         [isInquiryMode]="isInquiryMode()"
         [index]="indexOf(detail.data)"
-        [selectedResponse]="detail.data?.get('ResponseValidation')?.get('Name')?.value"
+        [selectedResponse]="$safeNavigationMigration(detail.data?.get('ResponseValidation')?.get('Name')?.value)"
         [isMemberOfGrid]="isMemberOfGrid(detail.data)"
         [attr.data-testid]="testIds.cmAppResponseTypeSubtabConfig"
       ></cm-app-response-type-subtab-config>

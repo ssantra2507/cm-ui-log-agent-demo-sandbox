@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
+import { Component, OnInit, AfterViewInit, ChangeDetectorRef, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { Patient } from 'src/cm-model/public-api';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
 import { EmployeeHeaderDetail } from 'src/cm-services/core/patient.service';
@@ -11,6 +11,7 @@ import { Subscription } from 'rxjs';
   standalone: false,
   selector: 'app-patheader',
   templateUrl: './patheader.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./patheader.component.scss'],
 })
 

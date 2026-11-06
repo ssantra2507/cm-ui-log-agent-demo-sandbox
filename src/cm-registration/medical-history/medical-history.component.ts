@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -68,6 +68,7 @@ import { MedicalHistoryTestIds } from './medical-history.testids';
    * applied to them, so the header/footer sat at a different inset than the tab card. */
   encapsulation: ViewEncapsulation.None,
   templateUrl: './medical-history.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './medical-history.component.scss',
 })
 export class MedicalHistoryComponent

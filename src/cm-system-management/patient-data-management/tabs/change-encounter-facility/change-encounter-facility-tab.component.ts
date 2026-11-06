@@ -12,6 +12,7 @@ import {
   Output,
   signal,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -136,6 +137,7 @@ export const emptyEncFacilityChangeState = (): EncFacilityChangeState => {
   templateUrl: './change-encounter-facility-tab.component.html',
   styleUrls: ['./change-encounter-facility-tab.component.scss'],
   imports: [CommonModule, CmCoreModule, TableModule, TooltipModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFacilityChangeState> implements OnInit {

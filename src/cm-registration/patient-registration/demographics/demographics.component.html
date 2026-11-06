@@ -433,7 +433,7 @@
                 [disabled]="functionCode === 'REGI'"
                 fgName="Races"
                 [templateItem]="this.raceTemplate"
-                [parentArray]="this.theModel?.Races"
+                [parentArray]="$safeNavigationMigration(this.theModel?.Races)"
                 displayField="Races"
                 (changed)="onUIControlValueChange('Races', $event)"
               ></cm-dictionarymultr>

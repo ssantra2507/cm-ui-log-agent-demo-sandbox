@@ -1,6 +1,6 @@
 /* File not used or referenced anywhere Can be removed, residual from consolidation
 Marked for deletion */
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { ClaimsManagementEvent } from 'src/cm-model/claims-mgmt';
@@ -14,6 +14,7 @@ import { CommentsTabTestIds } from './comments-tab.testids';
   standalone: false,
   selector: 'cm-claims-comments',
   templateUrl: './comments-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./comments-tab.component.scss'],
 })
 export class ClaimsCommentsTabComponent extends MidasTabComponent<ClaimsManagementEvent> {

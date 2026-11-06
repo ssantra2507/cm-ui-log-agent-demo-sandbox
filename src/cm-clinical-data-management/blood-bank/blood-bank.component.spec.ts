@@ -10,7 +10,7 @@ import {
 import { RouterTestingModule } from '@angular/router/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule } from 'ngx-toastr';
@@ -46,7 +46,8 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 // Stub child components — the real ones are exercised by their own specs.
-@Component({ selector: 'ngx-spinner', template: '', standalone: true })
+@Component({ selector: 'ngx-spinner', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class StubSpinnerComponent {
   /* eslint-disable @typescript-eslint/no-explicit-any */
   @Input() fullScreen: any;
@@ -54,14 +55,16 @@ class StubSpinnerComponent {
   @Input() size: any;
 }
 
-@Component({ selector: 'cm-app-generate-documents', template: '', standalone: true })
+@Component({ selector: 'cm-app-generate-documents', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class StubGenerateDocumentsComponent {
   @Input() Inquiry: any;
   @Input() moduleInfo: any;
   @Input() GenerateDocument: any;
 }
 
-@Component({ selector: 'cm-app-blood-bank-general-tab', template: '', standalone: true })
+@Component({ selector: 'cm-app-blood-bank-general-tab', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class StubGeneralTabComponent {
   @Input() theForm: any;
   @Input() theModel: any;
@@ -74,7 +77,8 @@ class StubGeneralTabComponent {
   @Input() secureOverride: any;
 }
 
-@Component({ selector: 'cm-app-blood-bank-abstract-actions-tab', template: '', standalone: true })
+@Component({ selector: 'cm-app-blood-bank-abstract-actions-tab', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class StubAbstractActionsTabComponent {
   @Input() theForm: any;
   @Input() isInquiry: any;
@@ -83,7 +87,8 @@ class StubAbstractActionsTabComponent {
   @Input() secureOverride: any;
 }
 
-@Component({ selector: 'cm-tab-user-fields', template: '', standalone: true })
+@Component({ selector: 'cm-tab-user-fields', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class StubUserFieldsComponent {
   @Input() formRawData: any;
   @Input() isInquiry: any;
@@ -322,7 +327,7 @@ describe('BloodBankComponent', () => {
         HttpClientTestingModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
-        TabsModule.forRoot(),
+        TabsModule,
         ToastrModule.forRoot(),
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],

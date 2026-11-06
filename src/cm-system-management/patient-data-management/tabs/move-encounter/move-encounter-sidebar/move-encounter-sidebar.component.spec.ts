@@ -331,7 +331,7 @@ describe('MoveEncounterSidebarComponent', () => {
       const tooltipDirective = fixture.debugElement
         .query(By.css('.destination-card-cell--mrn .destination-card-value'))
         ?.injector.get(TooltipDirective);
-      expect(tooltipDirective?.tooltip).toBe(longMrn);
+      expect(tooltipDirective?.tooltip()).toBe(longMrn);
     });
 
     // Fallback text when the label/DOB/MRN inputs are empty strings (`|| 'Selected patient'` / `'—'`).

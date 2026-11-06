@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -18,6 +18,7 @@ import { AbstractActionsTabTestIds } from './abstract-actions-tab.testids';
   templateUrl: './abstract-actions-tab.component.html',
   styleUrls: ['./abstract-actions-tab.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class AbstractActionsTabComponent extends MidasTabComponent<BloodBankEvent> {

@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   UntypedFormArray,
@@ -59,7 +59,7 @@ enum minWidth {
         @if (!fieldData.isInquiry && checkGridMandatory()) {
         <span class="grid-header-asterisk">*</span>
         }
-        <span [innerHTML]="sanitizeHtml(this.fieldData?.field?.Prompt)"></span>
+        <span [innerHTML]="sanitizeHtml($safeNavigationMigration(this.fieldData?.field?.Prompt))"></span>
       </p>
     </div>
     } @if (to.columns?.length > 0 && formControl.controls?.length > 0) {
@@ -85,8 +85,8 @@ enum minWidth {
     >
       @for (col of to.columns; track col) {
       <ngx-datatable-column
-        [name]="col?.name"
-        [prop]="col?.prop"
+        [name]="$safeNavigationMigration(col?.name)"
+        [prop]="$safeNavigationMigration(col?.prop)"
         [width]="getColumnWidth(col, true)"
         canAutoResize="false"
       >
@@ -94,11 +94,11 @@ enum minWidth {
           <div class="d-flex p-1">
             <div
               class="column-caption-text two-line-wrap"
-              [tooltip]="col?.name"
+              [tooltip]="$safeNavigationMigration(col?.name)"
               container="body"
-              [innerHTML]="sanitizeHtml(col?.name)"
+              [innerHTML]="sanitizeHtml($safeNavigationMigration(col?.name))"
             ></div>
-            <cm-common-icons class="ps-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
+            <cm-common-icons class="ps-1" [inHeader]="true" [field]="$safeNavigationMigration(col?.field)"></cm-common-icons>
           </div>
         </ng-template>
         <ng-template
@@ -247,6 +247,7 @@ enum minWidth {
     </ng-container>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./grid-type.component.scss'],
 })
 

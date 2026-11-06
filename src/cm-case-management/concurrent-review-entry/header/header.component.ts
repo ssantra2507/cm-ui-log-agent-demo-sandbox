@@ -1,7 +1,7 @@
 // NOTE: a shared replacement now exists at src/cm-core/layout/form-header (cm-form-header). This copy is
 // intentionally left in place; it will be migrated separately. Do not copy this file into a new module.
 
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input, ViewChild } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ConcurrentReviewHistoryComponent } from 'src/cm-case-management/concurrent-review-history/concurrent-review-history.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -16,6 +16,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
   imports: [CmCoreModule, ConcurrentReviewHistoryComponent, OutSideClickDirective, GenerateDocumentsComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './header.component.scss',
 })
 export class HeaderComponent {

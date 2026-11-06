@@ -16,7 +16,7 @@
             [disabled]="isInquiry || disableWitnessesForm"
             fgName="PhysicianWitnesses"
             [templateItem]="this.physicianWitnessTemplate"
-            [parentArray]="this.theModel?.PhysicianWitnesses"
+            [parentArray]="$safeNavigationMigration(this.theModel?.PhysicianWitnesses)"
             (changed)="onUIControlValueChange('PhysicianWitnesses', $event)"
             (keydown)="onKeyPress($event)"
           ></cm-dictionarymultr>
@@ -39,7 +39,7 @@
             [disabled]="isInquiry || disableWitnessesForm"
             fgName="EmployeeWitnesses"
             [templateItem]="this.employeeWitnessTemplate"
-            [parentArray]="this.theModel?.EmployeeWitnesses"
+            [parentArray]="$safeNavigationMigration(this.theModel?.EmployeeWitnesses)"
             (changed)="onUIControlValueChange('EmployeeWitnesses', $event)"
             (keydown)="onKeyPress($event)"
           ></cm-dictionarymultr>
@@ -63,7 +63,7 @@
             fgName="OtherWitnesses"
             [disabled]="isInquiry || disableWitnessesForm"
             [templateItem]="this.otherWitnessTemplate"
-            [parentArray]="this.theModel?.OtherWitnesses"
+            [parentArray]="$safeNavigationMigration(this.theModel?.OtherWitnesses)"
             displayField="OtherWitness"
             maxlength="50"
             (changed)="onUIControlValueChange('OtherWitnesses', $event)"

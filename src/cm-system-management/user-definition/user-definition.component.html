@@ -277,7 +277,7 @@
                 >
                   <cm-user-definition-user-tab
                     [theForm]="tabForm(allTabs()[0].id)"
-                    [theModel]="theData?.user"
+                    [theModel]="$safeNavigationMigration(theData?.user)"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
                     [functionCode]="functionCode"
@@ -300,7 +300,7 @@
                 >
                   <cm-user-definition-system-tab
                     [theForm]="tabForm(allTabs()[1].id)"
-                    [theModel]="theData?.user"
+                    [theModel]="$safeNavigationMigration(theData?.user)"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
                     [functionCode]="functionCode"
@@ -321,7 +321,7 @@
                 >
                   <cm-user-definition-facilities-tab
                     [theForm]="tabForm(allTabs()[2].id)"
-                    [theModel]="theData?.user"
+                    [theModel]="$safeNavigationMigration(theData?.user)"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
                     [functionCode]="functionCode"
@@ -338,7 +338,7 @@
                 >
                   <cm-user-definition-payers-tab
                     [theForm]="tabForm(allTabs()[3].id)"
-                    [theModel]="theData?.user"
+                    [theModel]="$safeNavigationMigration(theData?.user)"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
                     [functionCode]="functionCode"
@@ -355,7 +355,7 @@
                 >
                   <cm-user-definition-indicators-tab
                     [theForm]="tabForm(allTabs()[4].id)"
-                    [theModel]="theData?.user"
+                    [theModel]="$safeNavigationMigration(theData?.user)"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
                     [functionCode]="functionCode"
@@ -372,7 +372,7 @@
                 >
                   <cm-user-definition-worklist-tab
                     [theForm]="tabForm(allTabs()[5].id)"
-                    [theModel]="theData?.user"
+                    [theModel]="$safeNavigationMigration(theData?.user)"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
                     [functionCode]="functionCode"
@@ -393,7 +393,7 @@
                 >
                   <cm-user-definition-email-groups-tab
                     [theForm]="tabForm(allTabs()[6].id)"
-                    [theModel]="theData?.user"
+                    [theModel]="$safeNavigationMigration(theData?.user)"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
                     [functionCode]="functionCode"

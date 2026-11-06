@@ -220,7 +220,7 @@
                 @if (!definitionMode) {
                 <div class="checkbox-wrapper">
                   <sympl-check-box
-                    [value]="formData?.isSelected"
+                    [value]="$safeNavigationMigration(formData?.isSelected)"
                     (symplvalue)="onCheckboxChange($index, $event)"
                   ></sympl-check-box>
                 </div>
@@ -359,7 +359,7 @@
                     <div class="row mx-0 align-items-center">
                       <div class="col-8 px-0 pe-2">
                         <sympl-dropdown
-                          [options]="getSetDropdownOptions(crossTabs[$index]?.CrossTabSetItems)"
+                          [options]="getSetDropdownOptions($safeNavigationMigration(crossTabs[$index]?.CrossTabSetItems))"
                           [value]="setInputValue[$index]"
                           (symplvalue)="onSETDropdownChange($index, $event)"
                           [id]="'set-dropdown-' + $index"

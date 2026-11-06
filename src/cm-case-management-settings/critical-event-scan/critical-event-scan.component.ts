@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -36,6 +36,7 @@ export interface CriticalEventScanStorageEntity {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CMValidators],
 })
 export class CriticalEventScanComponent implements OnInit {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
@@ -25,6 +25,7 @@ import { JobsTabTestIds } from './jobs-tab.testids';
   styleUrls: ['./jobs-tab.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, AlloyFormsModule, TooltipModule, TableModule],
 })
 export class JobsTabComponent extends CleanUpComponent implements OnInit {

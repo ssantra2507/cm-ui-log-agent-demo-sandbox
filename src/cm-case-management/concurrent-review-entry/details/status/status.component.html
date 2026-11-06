@@ -12,7 +12,7 @@
           [cmclass]="!theForm?.controls?.DateOfNextReview?.valid ? 'form-icon-field-invalid' : ''"
         ></cm-date>
         @if(theForm?.get('DateOfNextReview' ).invalid){
-        <span class="text-invalid text-inline-message">{{ validationError(theForm?.get('DateOfNextReview')) }}</span>
+        <span class="text-invalid text-inline-message">{{ validationError($safeNavigationMigration(theForm?.get('DateOfNextReview'))) }}</span>
         }
       </div>
       } @else if(pending){
@@ -32,14 +32,14 @@
           triggers="mouseenter:mouseleave"
           [maxlength]="maxlength"
           [showMaxLengthError]="false"
-          [hasError]="theForm?.controls?.PendingReason?.errors"
-          [tooltip]="isTabDevice ? null : theForm?.get('PendingReason')?.value"
+          [hasError]="$safeNavigationMigration(theForm?.controls?.PendingReason?.errors)"
+          [tooltip]="isTabDevice ? null : $safeNavigationMigration(theForm?.get('PendingReason')?.value)"
           #PendingReason="bs-tooltip"
           [readonly]="disableFields || isInquiry"
           appLongPress
         ></cm-text>
         @if(theForm?.get('PendingReason' ).invalid){
-        <span class="text-invalid text-inline-message">{{ validationError(theForm?.get('PendingReason')) }}</span>
+        <span class="text-invalid text-inline-message">{{ validationError($safeNavigationMigration(theForm?.get('PendingReason'))) }}</span>
         }
       </div>
       }

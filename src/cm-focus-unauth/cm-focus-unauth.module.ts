@@ -32,7 +32,7 @@ import { FocusUnauthHomeComponent } from './component/focus-unauth-home/focus-un
     ReactiveFormsModule,
     CmCoreModule,
     ListboxModule,
-    TooltipModule.forRoot(),
+    TooltipModule,
     TableModule,
     DropdownModule,
   ],

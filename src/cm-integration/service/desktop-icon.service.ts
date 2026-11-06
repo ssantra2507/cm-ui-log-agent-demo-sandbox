@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { saveAs } from 'file-saver';
+import { fileSaver } from 'src/cm-core/classes/file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { IntegrationService } from 'projects/cm-midas-api';
 import { filter, switchMap, take, tap } from 'rxjs/operators';
@@ -114,7 +114,7 @@ export class DesktopIconService {
 
     let downloadRegFile$ = this.apiIntegrationService.downloadRegFile().pipe(
       take(1),
-      tap((blob) => saveAs(blob, 'CMDesktop.reg'))
+      tap((blob) => fileSaver.saveAs(blob, 'CMDesktop.reg'))
     );
 
     this.modalService.onHidden

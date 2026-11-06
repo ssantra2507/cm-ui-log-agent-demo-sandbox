@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, SecurityContext, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, OnInit, OnDestroy, SecurityContext, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormBuilder, Validators } from '@angular/forms';
 import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -27,6 +27,7 @@ import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/S
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './resetpassword.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './resetpassword.component.scss',
 })
 export class ResetpasswordComponent extends CleanUpComponent implements OnInit, OnDestroy {

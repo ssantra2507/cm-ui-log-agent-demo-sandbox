@@ -4,6 +4,7 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterModule } from '@angular/router';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { ModalModule } from 'ngx-bootstrap/modal';
+import { BS_MODAL_PROVIDERS } from 'src/cm-core/classes/bs-modal-providers';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -44,13 +45,13 @@ import { CommentTemplateDefnComponent } from './sidebar/comment-template-defn/co
     BrowserAnimationsModule,
     RouterModule,
     FormsModule,
-    TooltipModule.forRoot(),
-    ModalModule.forRoot(),
-    TypeaheadModule.forRoot(),
+    TooltipModule,
+    ModalModule,
+    TypeaheadModule,
     ReactiveFormsModule,
     CmCoreModule,
-    PopoverModule.forRoot(),
-    CollapseModule.forRoot(),
+    PopoverModule,
+    CollapseModule,
     CmIntegrationModule,
     MenubarModule,
     MegaMenuModule,
@@ -59,6 +60,7 @@ import { CommentTemplateDefnComponent } from './sidebar/comment-template-defn/co
     SystemRuleDefinitionSideBarComponent,
     CommentTemplateDefnComponent,
   ],
+  providers: [...BS_MODAL_PROVIDERS],
   exports: [LayoutComponent],
 })
 export class UiModule {}

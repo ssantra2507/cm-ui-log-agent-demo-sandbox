@@ -11,6 +11,7 @@ import {
   ViewEncapsulation,
   effect,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -97,6 +98,7 @@ import { SociodemographicInfoComponent } from './sociodemographic-info/sociodemo
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './discharge-planning.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './discharge-planning.component.scss',
 })
 export class DischargePlanningComponent

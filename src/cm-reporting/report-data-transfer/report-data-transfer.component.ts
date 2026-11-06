@@ -7,7 +7,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { SubSink } from 'subsink';
 import { switchMap, tap, catchError, map } from 'rxjs/operators';
 import { of, EMPTY, Observable, timer } from 'rxjs';
-import { saveAs } from 'file-saver';
+import { fileSaver } from 'src/cm-core/classes/file-saver';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
@@ -423,7 +423,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private downloadReport(response: Blob, dataFileName: string, name: string): Observable<unknown> {
     const baseName = this.buildLegacyFileBaseName(name);
     const fileName = `${baseName}.xls`;
-    saveAs(response, fileName);
+    fileSaver.saveAs(response, fileName);
     this.progress.set(100);
     this.isCompiling.set(false);
     this.toastService.genericToast('Success', 'Report downloaded successfully', 'success');

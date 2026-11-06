@@ -100,7 +100,7 @@
                       [attr.data-testid]="testIds.tab + '-' + TabId.ChangeEncounterFacility"
                     >
                       <cm-change-encounter-facility-tab
-                        [functionCode]="tabDescriptor(TabId.ChangeEncounterFacility)?.functionCode"
+                        [functionCode]="$safeNavigationMigration(tabDescriptor(TabId.ChangeEncounterFacility)?.functionCode)"
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredEncFacilityChangeState"
                         (stateChange)="onEncFacilityChangeStateChange($event)"
@@ -120,7 +120,7 @@
                       [attr.data-testid]="testIds.tab + '-' + TabId.MoveEncounter"
                     >
                       <cm-move-encounter-tab
-                        [functionCode]="tabDescriptor(TabId.MoveEncounter)?.functionCode"
+                        [functionCode]="$safeNavigationMigration(tabDescriptor(TabId.MoveEncounter)?.functionCode)"
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredMoveEncounterState"
                         (stateChange)="onMoveEncounterStateChange($event)"
@@ -141,7 +141,7 @@
                       [attr.data-testid]="testIds.tab + '-' + TabId.MergePatient"
                     >
                       <cm-merge-patient-tab
-                        [functionCode]="tabDescriptor(TabId.MergePatient)?.functionCode"
+                        [functionCode]="$safeNavigationMigration(tabDescriptor(TabId.MergePatient)?.functionCode)"
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredMergePatientState"
                         [siblingTabsUsingPatients]="siblingTabsUsingPatients.bind(this)"
@@ -163,7 +163,7 @@
                       [attr.data-testid]="testIds.tab + '-' + TabId.MergeEncounter"
                     >
                       <cm-merge-encounter-tab
-                        [functionCode]="tabDescriptor(TabId.MergeEncounter)?.functionCode"
+                        [functionCode]="$safeNavigationMigration(tabDescriptor(TabId.MergeEncounter)?.functionCode)"
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredMergeEncounterState"
                         (stateChange)="onMergeEncounterStateChange($event)"
@@ -187,7 +187,7 @@
                       [attr.data-testid]="testIds.tab + '-' + TabId.RecordDelete"
                     >
                       <cm-record-delete-tab
-                        [functionCode]="tabDescriptor(TabId.RecordDelete)?.functionCode"
+                        [functionCode]="$safeNavigationMigration(tabDescriptor(TabId.RecordDelete)?.functionCode)"
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredRecordDeleteState"
                         [entryAccessLogID]="getTabAccessLogId(TabId.RecordDelete)"
@@ -226,7 +226,7 @@
                         "Lazy load on first activation".
                       -->
                       <cm-suspect-duplicate-tab
-                        [functionCode]="tabDescriptor(TabId.SuspectDuplicate)?.functionCode"
+                        [functionCode]="$safeNavigationMigration(tabDescriptor(TabId.SuspectDuplicate)?.functionCode)"
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredSuspectDuplicateState"
                         [accessLogID]="getTabAccessLogId(TabId.SuspectDuplicate)"

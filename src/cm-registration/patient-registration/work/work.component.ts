@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -9,6 +9,7 @@ import { PatReg } from 'src/cm-model/public-api';
   standalone: false,
   selector: 'cm-rg-work',
   templateUrl: './work.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./work.component.scss'],
 })
 /** Export class for the Registration Work component */

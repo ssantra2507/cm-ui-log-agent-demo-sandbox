@@ -399,7 +399,10 @@ export const routes: Routes = [
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes, { useHash: true, onSameUrlNavigation: 'reload' })],
+  // paramsInheritanceStrategy pinned to the pre-Angular-22 default ('emptyOnly'); v22 changes the default to 'always'.
+  imports: [
+    RouterModule.forRoot(routes, { useHash: true, onSameUrlNavigation: 'reload', paramsInheritanceStrategy: 'emptyOnly' }),
+  ],
   exports: [RouterModule],
   providers: [CanDeactivateGuard],
 })

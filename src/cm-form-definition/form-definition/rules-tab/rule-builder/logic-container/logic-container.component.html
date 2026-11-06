@@ -47,7 +47,7 @@
             }
           }
           @if (isMessageAction && actionGroup?.get('Message')?.value) {
-            <cm-fd-logic-pill [attr.data-testid]="testIds.messagePill" [text]="actionGroup?.get('Message')?.value" treatment="value"></cm-fd-logic-pill>
+            <cm-fd-logic-pill [attr.data-testid]="testIds.messagePill" [text]="$safeNavigationMigration(actionGroup?.get('Message')?.value)" treatment="value"></cm-fd-logic-pill>
           }
           @if (isSetValueAction) {
             <!-- Set Value's target is a Focus-field reference — teal; its literal value below stays grey.
@@ -131,7 +131,7 @@
                 "
               ></cm-text>
               @if (actionGroup?.get('Message')?.invalid) {
-                <span class="d-block hasTexError text-invalid">{{ validationError(actionGroup?.get('Message')) }}</span>
+                <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(actionGroup?.get('Message'))) }}</span>
               } @else if (!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched) {
                 <span class="d-block hasTexError text-invalid">Required</span>
               }
@@ -170,7 +170,7 @@
                 <cm-staticdropdown
                   Id="cm-fd-action-setvalue"
                   [optionList]="setValueFixedOptions"
-                  [value]="actionGroup?.get('Value')?.value"
+                  [value]="$safeNavigationMigration(actionGroup?.get('Value')?.value)"
                   [Isdisabled]="readOnly ? true : null"
                   [showClear]="true"
                   [className]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
@@ -189,7 +189,7 @@
                     [displayFields]="['Name']"
                     [dictDisplayFields]="'Name'"
                     fieldLabelText="Value"
-                    [value]="actionGroup?.get('DictionaryTerm')?.value"
+                    [value]="$safeNavigationMigration(actionGroup?.get('DictionaryTerm')?.value)"
                     [readonly]="readOnly"
                     [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
                     (changed)="onSetValueDictLookupChange($event)"
@@ -277,7 +277,7 @@
                   "
                 ></cm-text>
                 @if (actionGroup?.get('Value')?.invalid) {
-                  <span class="d-block hasTexError text-invalid">{{ validationError(actionGroup?.get('Value')) }}</span>
+                  <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(actionGroup?.get('Value'))) }}</span>
                 }
               }
               <!-- Inline (beside the control), not the builder's top banner: the mandatory-value message

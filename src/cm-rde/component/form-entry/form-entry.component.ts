@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -53,6 +54,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
   standalone: false,
   selector: 'lib-cm-app-rde-form-entry',
   templateUrl: './form-entry.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./form-entry.component.css'],
 })
 

@@ -11,6 +11,7 @@ import {
   ViewChild,
   ViewEncapsulation,
   effect,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -134,6 +135,7 @@ export enum TabNames {
   encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
   styleUrl: './concurrent-review-entry.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DatePipe],
 })
 export class ConcurrentReviewEntryComponent

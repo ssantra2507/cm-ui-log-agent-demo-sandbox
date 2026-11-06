@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/core/authentication.service';
 
@@ -7,6 +7,7 @@ import { AuthenticationService, LogoutReason } from 'src/cm-services/core/authen
   standalone: false,
   selector: 'lib-cm-focus-unauth-timeout',
   templateUrl: './focus-unauth-timeout.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./focus-unauth-timeout.component.scss'],
 })
 export class FocusUnauthTimeoutComponent {

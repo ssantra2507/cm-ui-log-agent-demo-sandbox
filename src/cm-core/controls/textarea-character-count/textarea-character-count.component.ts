@@ -12,6 +12,7 @@ import {
   QueryList,
   ViewChildren,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormBuilder, NG_VALUE_ACCESSOR, AbstractControl } from '@angular/forms';
 import { delay, filter } from 'rxjs/operators';
@@ -34,6 +35,7 @@ import { UIControlComponent } from '../uicontrol.component';
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class TextareaCharacterCountComponent

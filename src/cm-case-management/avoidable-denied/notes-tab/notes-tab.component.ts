@@ -6,6 +6,7 @@ import {
   OnInit,
   SimpleChanges,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
@@ -24,6 +25,7 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
   templateUrl: './notes-tab.component.html',
   styleUrl: './notes-tab.component.scss',
   imports: [CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class NotesTabComponent implements OnInit, OnChanges {

@@ -65,7 +65,7 @@
                         @if( theForm?.get('patientName')?.invalid &&
                         submittedInvalid ){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                          validationError(theForm?.get('patientName'))
+                          validationError($safeNavigationMigration(theForm?.get('patientName')))
                         }}</span>
                         }
                       </div>
@@ -98,7 +98,7 @@
                               @if( theForm?.get('generatedFrom').invalid &&(theForm?.get('generatedFrom')?.touched ||
                               submittedInvalid)){
                               <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                                validationError(theForm?.get('generatedFrom'))
+                                validationError($safeNavigationMigration(theForm?.get('generatedFrom')))
                               }}</span>
                               }
                             </div>
@@ -123,7 +123,7 @@
                               @if( theForm?.get('generatedTo').invalid &&(theForm?.get('generatedTo')?.touched ||
                               submittedInvalid)){
                               <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                                validationError(theForm?.get('generatedTo'))
+                                validationError($safeNavigationMigration(theForm?.get('generatedTo')))
                               }}</span>
                               }
                             </div>

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormControl } from '@angular/forms';
 import { filter } from 'rxjs/operators';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -30,7 +30,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [templateItem]="templateItem"
             [disabled]="to.disabled"
             [inputDisabled]="to.disabled || fieldData.isInquiry"
-            [maxlength]="fieldData?.field?.MaxLength > 0 ? fieldData?.field?.MaxLength : 255"
+            [maxlength]="fieldData?.field?.MaxLength > 0 ? $safeNavigationMigration(fieldData?.field?.MaxLength) : 255"
             [hideInsertRow]="to.hideInsertRow"
             [hideCutRow]="to.hideCutRow"
             [hideCopyRow]="to.hideCopyRow"
@@ -64,6 +64,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       .required {

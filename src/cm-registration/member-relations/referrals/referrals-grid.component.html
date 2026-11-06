@@ -31,20 +31,20 @@
         <div class="form-group col-12 form-icon-wrapper">
           <label class="pb-1">{{ referralTab?.keyColumnHeader }}</label>
           <cm-dictionary
-            [name]="referralTab?.keyFieldName"
-            [dictionary]="referralTab?.keyDictionary"
-            [formControlName]="referralTab?.keyFieldName"
+            [name]="$safeNavigationMigration(referralTab?.keyFieldName)"
+            [dictionary]="$safeNavigationMigration(referralTab?.keyDictionary)"
+            [formControlName]="$safeNavigationMigration(referralTab?.keyFieldName)"
             [readonly]="readOnly"
             container="body"
             autofocus="autofocus"
-            [fieldLabelText]="referralTab?.keyColumnHeader"
-            [cmclass]="hasError(grid?.get(referralTab?.keyFieldName)) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [id]="'cm_' + referralTab?.keyFieldName + index"
+            [fieldLabelText]="$safeNavigationMigration(referralTab?.keyColumnHeader)"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.keyFieldName)))) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [id]="'cm_' + $safeNavigationMigration(referralTab?.keyFieldName) + index"
             [attr.data-testid]="testIds.cmDictionary + '-' + (referralTab?.keyFieldName)"
           ></cm-dictionary>
-          @if (hasError(grid?.get(referralTab?.keyFieldName))) {
+          @if (hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.keyFieldName))))) {
           <span class="d-block hasTexError text-invalid">{{
-            validationError(grid?.get(referralTab?.keyFieldName), referralTab?.keyColumnHeader)
+            validationError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.keyFieldName))), $safeNavigationMigration(referralTab?.keyColumnHeader))
           }}</span>
           }
         </div>
@@ -58,49 +58,49 @@
         <div class="form-group col-lg-4 col-md-12 form-icon-wrapper">
           <label class="pb-1">Person For</label>
           <cm-text
-            [formControlName]="referralTab?.fieldNames?.person"
-            [name]="referralTab?.fieldNames?.person"
+            [formControlName]="$safeNavigationMigration(referralTab?.fieldNames?.person)"
+            [name]="$safeNavigationMigration(referralTab?.fieldNames?.person)"
             [readonly]="readOnly || !hasKeySelected(grid)"
             maxlength="30"
             class="w-100"
-            [cmclass]="hasError(grid?.get(referralTab?.fieldNames?.person)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.person)))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.cmText + '-' + (referralTab?.fieldNames?.person)"
           ></cm-text>
-          @if (hasError(grid?.get(referralTab?.fieldNames?.person))) {
+          @if (hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.person))))) {
           <span class="d-block hasTexError text-invalid">{{
-            validationError(grid?.get(referralTab?.fieldNames?.person), 'Person For')
+            validationError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.person))), 'Person For')
           }}</span>
           }
         </div>
         <div class="form-group col-lg-4 col-md-12 form-icon-wrapper">
           <label class="pb-1">Date</label>
           <cm-date
-            [formControlName]="referralTab?.fieldNames?.dateReferred"
+            [formControlName]="$safeNavigationMigration(referralTab?.fieldNames?.dateReferred)"
             [readonly]="readOnly || !hasKeySelected(grid)"
             [cmclass]="
-              hasError(grid?.get(referralTab?.fieldNames?.dateReferred)) ? 'form-icon-field-invalid' : 'form-icon-field'
+              hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.dateReferred)))) ? 'form-icon-field-invalid' : 'form-icon-field'
             "
             [attr.data-testid]="testIds.cmDate + '-' + (referralTab?.fieldNames?.dateReferred)"
           ></cm-date>
-          @if (hasError(grid?.get(referralTab?.fieldNames?.dateReferred))) {
+          @if (hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.dateReferred))))) {
           <span class="d-block hasTexError text-invalid">{{
-            validationError(grid?.get(referralTab?.fieldNames?.dateReferred), 'Date')
+            validationError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.dateReferred))), 'Date')
           }}</span>
           }
         </div>
         <div class="form-group col-lg-4 col-md-12 form-icon-wrapper">
           <label class="pb-1">Response Expected</label>
           <cm-date
-            [formControlName]="referralTab?.fieldNames?.dateResponseExpected"
+            [formControlName]="$safeNavigationMigration(referralTab?.fieldNames?.dateResponseExpected)"
             [readonly]="readOnly || !hasKeySelected(grid)"
             [cmclass]="
-              hasError(grid?.get(referralTab?.fieldNames?.dateResponseExpected)) ? 'form-icon-field-invalid' : 'form-icon-field'
+              hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.dateResponseExpected)))) ? 'form-icon-field-invalid' : 'form-icon-field'
             "
             [attr.data-testid]="testIds.cmDate2 + '-' + (referralTab?.fieldNames?.dateResponseExpected)"
           ></cm-date>
-          @if (hasError(grid?.get(referralTab?.fieldNames?.dateResponseExpected))) {
+          @if (hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.dateResponseExpected))))) {
           <span class="d-block hasTexError text-invalid">{{
-            validationError(grid?.get(referralTab?.fieldNames?.dateResponseExpected), 'Response Expected')
+            validationError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.dateResponseExpected))), 'Response Expected')
           }}</span>
           }
         </div>
@@ -112,8 +112,8 @@
         <div class="form-group col-12 form-icon-wrapper">
           <label class="pb-1">Reason</label>
           <cm-comment
-            [formControlName]="referralTab?.fieldNames?.reason"
-            [id]="referralTab?.fieldNames?.reason + '_' + index"
+            [formControlName]="$safeNavigationMigration(referralTab?.fieldNames?.reason)"
+            [id]="$safeNavigationMigration(referralTab?.fieldNames?.reason) + '_' + index"
             [disabled]="readOnly || !hasKeySelected(grid)"
             [viewonly]="readOnly || !hasKeySelected(grid)"
             [inquire]="isInquiry"
@@ -131,16 +131,16 @@
         <div class="form-group col-lg-4 col-md-12 form-icon-wrapper">
           <label class="pb-1">Response Received</label>
           <cm-date
-            [formControlName]="referralTab?.fieldNames?.dateResponseReceived"
+            [formControlName]="$safeNavigationMigration(referralTab?.fieldNames?.dateResponseReceived)"
             [readonly]="readOnly || !hasKeySelected(grid)"
             [cmclass]="
-              hasError(grid?.get(referralTab?.fieldNames?.dateResponseReceived)) ? 'form-icon-field-invalid' : 'form-icon-field'
+              hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.dateResponseReceived)))) ? 'form-icon-field-invalid' : 'form-icon-field'
             "
             [attr.data-testid]="testIds.cmDate3 + '-' + (referralTab?.fieldNames?.dateResponseReceived)"
           ></cm-date>
-          @if (hasError(grid?.get(referralTab?.fieldNames?.dateResponseReceived))) {
+          @if (hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.dateResponseReceived))))) {
           <span class="d-block hasTexError text-invalid">{{
-            validationError(grid?.get(referralTab?.fieldNames?.dateResponseReceived), 'Response Received')
+            validationError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.dateResponseReceived))), 'Response Received')
           }}</span>
           }
         </div>
@@ -149,17 +149,17 @@
           <!-- Legacy's Ref*Action is a 30-char string on all three referral classes, not the Actions dictionary
                array the Risk referral grid uses - so this stays a plain text field. -->
           <cm-text
-            [formControlName]="referralTab?.fieldNames?.action"
-            [name]="referralTab?.fieldNames?.action"
+            [formControlName]="$safeNavigationMigration(referralTab?.fieldNames?.action)"
+            [name]="$safeNavigationMigration(referralTab?.fieldNames?.action)"
             [readonly]="readOnly || !hasKeySelected(grid)"
             maxlength="30"
             class="w-100"
-            [cmclass]="hasError(grid?.get(referralTab?.fieldNames?.action)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.action)))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.cmText2 + '-' + (referralTab?.fieldNames?.action)"
           ></cm-text>
-          @if (hasError(grid?.get(referralTab?.fieldNames?.action))) {
+          @if (hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.action))))) {
           <span class="d-block hasTexError text-invalid">{{
-            validationError(grid?.get(referralTab?.fieldNames?.action), 'Actions')
+            validationError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.action))), 'Actions')
           }}</span>
           }
         </div>
@@ -170,8 +170,8 @@
         <div class="form-group col-12 form-icon-wrapper">
           <label class="pb-1">Comments</label>
           <cm-comment
-            [formControlName]="referralTab?.fieldNames?.comments"
-            [id]="referralTab?.fieldNames?.comments + '_' + index"
+            [formControlName]="$safeNavigationMigration(referralTab?.fieldNames?.comments)"
+            [id]="$safeNavigationMigration(referralTab?.fieldNames?.comments) + '_' + index"
             [disabled]="readOnly || !hasKeySelected(grid)"
             [viewonly]="readOnly || !hasKeySelected(grid)"
             [inquire]="isInquiry"
@@ -187,20 +187,20 @@
         <div class="form-group col-12 form-icon-wrapper">
           <label class="pb-1">Disposition</label>
           <cm-dictionary
-            [name]="referralTab?.fieldNames?.disposition"
+            [name]="$safeNavigationMigration(referralTab?.fieldNames?.disposition)"
             dictionary="MemRelDisposition"
-            [formControlName]="referralTab?.fieldNames?.disposition"
+            [formControlName]="$safeNavigationMigration(referralTab?.fieldNames?.disposition)"
             [readonly]="readOnly || !hasKeySelected(grid)"
             container="body"
             fieldLabelText="Disposition"
             [cmclass]="
-              hasError(grid?.get(referralTab?.fieldNames?.disposition)) ? 'form-icon-field-invalid' : 'form-icon-field'
+              hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.disposition)))) ? 'form-icon-field-invalid' : 'form-icon-field'
             "
             [attr.data-testid]="testIds.memRelDisposition"
           ></cm-dictionary>
-          @if (hasError(grid?.get(referralTab?.fieldNames?.disposition))) {
+          @if (hasError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.disposition))))) {
           <span class="d-block hasTexError text-invalid">{{
-            validationError(grid?.get(referralTab?.fieldNames?.disposition), 'Disposition')
+            validationError($safeNavigationMigration(grid?.get($safeNavigationMigration(referralTab?.fieldNames?.disposition))), 'Disposition')
           }}</span>
           }
         </div>

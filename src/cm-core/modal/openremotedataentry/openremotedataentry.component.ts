@@ -1,5 +1,5 @@
 import { AccessLog, AccessLogAction, DictFilter, DictTerm, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, NgModel, Validators, FormGroup, FormControl, FormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -34,6 +34,7 @@ import { Utilities } from '../../classes/utilities';
   standalone: false,
   selector: 'cm-core-openremotedataentry',
   templateUrl: './openremotedataentry.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./openremotedataentry.component.scss'],
 })
 /**

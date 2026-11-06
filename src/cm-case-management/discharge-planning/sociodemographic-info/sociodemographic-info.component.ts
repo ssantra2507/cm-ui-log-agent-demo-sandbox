@@ -6,6 +6,7 @@ import {
   OnInit,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
@@ -25,6 +26,7 @@ import { RaceEthnicityComponent } from '../race-ethnicity/race-ethnicity.compone
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './sociodemographic-info.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './sociodemographic-info.component.scss',
 })
 export class SociodemographicInfoComponent implements OnInit {

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
@@ -7,7 +7,7 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { SubSink } from 'subsink';
 import { ModalResponseButton, Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
-import { saveAs } from 'file-saver';
+import { fileSaver } from 'src/cm-core/classes/file-saver';
 import { catchError, of } from 'rxjs';
 import {
   MessageAction,
@@ -25,6 +25,7 @@ import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-repo
   templateUrl: './pdf-viewer.component.html',
   styleUrl: './pdf-viewer.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class PdfViewerComponent implements OnInit {
@@ -118,7 +119,7 @@ export class PdfViewerComponent implements OnInit {
   }
 
   downloadPdf() {
-    saveAs(this.pdfBlob, `${this.fileName}.pdf`);
+    fileSaver.saveAs(this.pdfBlob, `${this.fileName}.pdf`);
   }
 
   openMessage(

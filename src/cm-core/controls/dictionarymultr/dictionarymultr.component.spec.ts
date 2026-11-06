@@ -38,10 +38,10 @@ describe('DictionaryMultRComponent', () => {
       imports: [
         ReactiveFormsModule,
         HttpClientTestingModule,
-        TypeaheadModule.forRoot(),
+        TypeaheadModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
-        TooltipModule.forRoot(),
+        TooltipModule,
       ],
       providers: [
         BsModalService,

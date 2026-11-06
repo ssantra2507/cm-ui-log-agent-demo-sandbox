@@ -41,7 +41,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { of, throwError, Subject } from 'rxjs';
 import { AccessLogService, CoreService, DictionaryService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
-import { Component, DestroyRef, ElementRef, EventEmitter, Input, Output } from '@angular/core';
+import { Component, DestroyRef, ElementRef, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { CmCaseManagementService } from '../cm-case-management.service';
 import { HCMCertificationStorageEntity } from 'src/cm-model/case-management';
@@ -69,6 +69,7 @@ import { Location } from '@angular/common';
 @Component({
   selector: 'cm-payer-details-tab',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 class MockPayerDetailsTabComponent {

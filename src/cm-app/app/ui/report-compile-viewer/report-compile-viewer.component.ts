@@ -1,10 +1,10 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { Subject, of, EMPTY, Observable } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
-import { saveAs } from 'file-saver';
+import { fileSaver } from 'src/cm-core/classes/file-saver';
 import { ReporTrackService, DocumentViewerService } from 'projects/cm-midas-api';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
@@ -36,6 +36,7 @@ const OUTPUT_EXTENSION_MAP: Record<string, string> = {
   styleUrl: './report-compile-viewer.component.scss',
   standalone: true,
   imports: [CommonModule, NgxSpinnerModule, LoaderComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ReportCompileViewerComponent implements OnInit, OnDestroy {
@@ -228,7 +229,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (blob: Blob) => {
-          saveAs(blob, fileName);
+          fileSaver.saveAs(blob, fileName);
           this.loading = false;
           this.spinner.hide();
           window.close();

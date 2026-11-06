@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ControlValueAccessor, FormControl, FormGroup, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
-import { ChangeDetectorRef, Component, Input, NO_ERRORS_SCHEMA, forwardRef } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, NO_ERRORS_SCHEMA, forwardRef, ChangeDetectionStrategy } from '@angular/core';
 import { ELAPSED_RANGE_REQUIRED_MESSAGE } from 'src/cm-model/form-definition';
 import { ElapsedComponent } from './elapsed.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -16,6 +16,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   standalone: true,
   selector: 'cm-dictionary',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => DictionaryStubComponent) }],
 })
 class DictionaryStubComponent implements ControlValueAccessor {

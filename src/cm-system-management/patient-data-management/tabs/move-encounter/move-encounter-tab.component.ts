@@ -12,6 +12,7 @@ import {
   Output,
   signal,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -124,6 +125,7 @@ export const emptyMoveEncounterState = (): MoveEncounterState => {
   templateUrl: './move-encounter-tab.component.html',
   styleUrls: ['./move-encounter-tab.component.scss'],
   imports: [CommonModule, TableModule, TooltipModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterState> implements OnInit {

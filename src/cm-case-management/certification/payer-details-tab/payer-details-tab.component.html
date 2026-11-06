@@ -19,7 +19,7 @@
         ></cm-dictionary>
         @if(theForm?.get('PayerStatus').invalid && theForm?.get('PayerStatus').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('PayerStatus'))
+          validationError($safeNavigationMigration(theForm?.get('PayerStatus')))
         }}</span>
         }
       </div>
@@ -37,7 +37,7 @@
         ></cm-text>
         @if(theForm?.get('AuthorizationNo').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('AuthorizationNo'))
+          validationError($safeNavigationMigration(theForm?.get('AuthorizationNo')))
         }}</span>
         }
       </div>
@@ -55,7 +55,7 @@
         ></cm-text>
         @if(theForm?.get('PolicyNo').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('PolicyNo'))
+          validationError($safeNavigationMigration(theForm?.get('PolicyNo')))
         }}</span>
         }
       </div>
@@ -70,7 +70,7 @@
         ></cm-date>
         @if(theForm?.get('DateOfProcessing').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('DateOfProcessing'))
+          validationError($safeNavigationMigration(theForm?.get('DateOfProcessing')))
         }}</span>
         }
       </div>
@@ -83,7 +83,7 @@
         ></cm-date>
         @if(theForm?.get('DateOfServiceBegin').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('DateOfServiceBegin'))
+          validationError($safeNavigationMigration(theForm?.get('DateOfServiceBegin')))
         }}</span>
         }
       </div>
@@ -96,7 +96,7 @@
         ></cm-date>
         @if(theForm?.get('DateOfServiceEnd').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('DateOfServiceEnd'))
+          validationError($safeNavigationMigration(theForm?.get('DateOfServiceEnd')))
         }}</span>
         }
       </div>
@@ -129,7 +129,7 @@
           ></cm-text>
           @if(theForm?.get('GroupID').invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('GroupID'))
+            validationError($safeNavigationMigration(theForm?.get('GroupID')))
           }}</span>
           }
         </div>
@@ -145,7 +145,7 @@
           ></cm-dictionary>
           @if(theForm?.get('ReimbursementType').invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('ReimbursementType'))
+            validationError($safeNavigationMigration(theForm?.get('ReimbursementType')))
           }}</span>
           }
         </div>
@@ -161,7 +161,7 @@
           ></cm-dictionary>
           @if(theForm?.get('CoverageOption').invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('CoverageOption'))
+            validationError($safeNavigationMigration(theForm?.get('CoverageOption')))
           }}</span>
           }
         </div>
@@ -183,7 +183,7 @@
           ></cm-text>
           @if(theForm?.get('Subscriber').invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('Subscriber'))
+            validationError($safeNavigationMigration(theForm?.get('Subscriber')))
           }}</span>
           }
         </div>
@@ -201,7 +201,7 @@
           ></cm-text>
           @if(theForm?.get('SubscriberSSN').invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('SubscriberSSN'))
+            validationError($safeNavigationMigration(theForm?.get('SubscriberSSN')))
           }}</span>
           }
         </div>
@@ -217,7 +217,7 @@
           ></cm-dictionary>
           @if(theForm?.get('RelationshipOfSubscriber').invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('RelationshipOfSubscriber'))
+            validationError($safeNavigationMigration(theForm?.get('RelationshipOfSubscriber')))
           }}</span>
           }
         </div>

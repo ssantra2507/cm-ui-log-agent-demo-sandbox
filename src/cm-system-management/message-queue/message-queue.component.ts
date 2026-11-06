@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormArray, UntypedFormControl, UntypedFormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -84,6 +84,7 @@ export interface MessageQueueStorageEntity extends PillEntity {
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, MessageQueueFiltersComponent, MessageQueueResultsComponent],
   providers: [MessageQueueService],
   templateUrl: './message-queue.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./message-queue.component.scss'],
 })
 export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEntity> implements OnInit, OnDestroy {

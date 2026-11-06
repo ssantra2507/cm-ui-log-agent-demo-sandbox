@@ -18,6 +18,7 @@ import {
   ViewChild,
   ViewChildren,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray, FormControl } from '@angular/forms';
 import { filter, finalize, mergeMap, tap } from 'rxjs/operators';
@@ -62,6 +63,7 @@ export interface secureOldComment {
   ],
   templateUrl: './comment.component.html',
   styleUrls: ['./comment.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None, // Set encapsulation mode here
 })
 

@@ -36,9 +36,9 @@
 
 <ng-template #immSummary let-row let-i="i" let-expand="expand">
   <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('Immunization')?.value?.Name || row?.get('Immunization')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('Immunization')?.value?.Name || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('DateOfImmunization')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateOfImmunization')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="$safeNavigationMigration(row?.get('DateOfImmunization')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateOfImmunization')?.value || '—' }}</td>
   <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('FollowUpAction')?.value?.Name || row?.get('FollowUpAction')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FollowUpAction')?.value?.Name || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('FollowUpDate')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FollowUpDate')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="$safeNavigationMigration(row?.get('FollowUpDate')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FollowUpDate')?.value || '—' }}</td>
 </ng-template>
 
 <ng-template #immDetail let-row>
@@ -61,12 +61,12 @@
           <cm-date
             formControlName="DateOfImmunization"
             [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('DateOfImmunization'), 'Date of Immunization')"
-            [cmclass]="hasError(row?.get('DateOfImmunization')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError($safeNavigationMigration(row?.get('DateOfImmunization')), 'Date of Immunization')"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('DateOfImmunization'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.dateOfImmunization"
           ></cm-date>
-          @if (hasError(row?.get('DateOfImmunization'))) {
-          <span class="text-invalid">{{ validationError(row?.get('DateOfImmunization'), 'Date of Immunization') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('DateOfImmunization')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('DateOfImmunization')), 'Date of Immunization') }}</span>
           }
         </div>
         <div class="form-group col-md-3"><label>Follow-up Action</label><cm-dictionary dictionary="EmpHlthActions" formControlName="FollowUpAction" fieldLabelText="Follow-up Action" [readonly]="isInquiry" [attr.data-testid]="testIds.followUpAction"></cm-dictionary></div>
@@ -75,12 +75,12 @@
           <cm-date
             formControlName="FollowUpDate"
             [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('FollowUpDate'), 'Follow-up Date')"
-            [cmclass]="hasError(row?.get('FollowUpDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError($safeNavigationMigration(row?.get('FollowUpDate')), 'Follow-up Date')"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('FollowUpDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.followUpDate"
           ></cm-date>
-          @if (hasError(row?.get('FollowUpDate'))) {
-          <span class="text-invalid">{{ validationError(row?.get('FollowUpDate'), 'Follow-up Date') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('FollowUpDate')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('FollowUpDate')), 'Follow-up Date') }}</span>
           }
         </div>
       </div>
@@ -98,11 +98,11 @@
           <cm-text
             formControlName="LotNo"
             [readonly]="isInquiry"
-            [cmclass]="hasError(row?.get('LotNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('LotNo'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.lotNo"
           ></cm-text>
-          @if (hasError(row?.get('LotNo'))) {
-          <span class="text-invalid">{{ validationError(row?.get('LotNo'), 'Lot No.') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('LotNo')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('LotNo')), 'Lot No.') }}</span>
           }
         </div>
         <div class="form-group col-md-6 form-icon-wrapper">
@@ -110,12 +110,12 @@
           <cm-date
             formControlName="ExpirationDate"
             [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('ExpirationDate'), 'Expiration Date')"
-            [cmclass]="hasError(row?.get('ExpirationDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError($safeNavigationMigration(row?.get('ExpirationDate')), 'Expiration Date')"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('ExpirationDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.expirationDate"
           ></cm-date>
-          @if (hasError(row?.get('ExpirationDate'))) {
-          <span class="text-invalid">{{ validationError(row?.get('ExpirationDate'), 'Expiration Date') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('ExpirationDate')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('ExpirationDate')), 'Expiration Date') }}</span>
           }
         </div>
       </div>
@@ -166,9 +166,9 @@
 
 <ng-template #stdSummary let-row let-i="i" let-expand="expand">
   <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('Test')?.value?.Name || row?.get('Test')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('Test')?.value?.Name || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('DateOfTest')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateOfTest')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="$safeNavigationMigration(row?.get('DateOfTest')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateOfTest')?.value || '—' }}</td>
   <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('FinalResult')?.value?.Name || row?.get('FinalResult')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FinalResult')?.value?.Name || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('FollowUpDate')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FollowUpDate')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="$safeNavigationMigration(row?.get('FollowUpDate')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('FollowUpDate')?.value || '—' }}</td>
 </ng-template>
 
 <ng-template #stdDetail let-row>
@@ -182,12 +182,12 @@
           <cm-date
             formControlName="DateOfTest"
             [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('DateOfTest'), 'Date')"
-            [cmclass]="hasError(row?.get('DateOfTest')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError($safeNavigationMigration(row?.get('DateOfTest')), 'Date')"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('DateOfTest'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.dateOfTest"
           ></cm-date>
-          @if (hasError(row?.get('DateOfTest'))) {
-          <span class="text-invalid">{{ validationError(row?.get('DateOfTest'), 'Date') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('DateOfTest')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('DateOfTest')), 'Date') }}</span>
           }
         </div>
         <div class="form-group col-md-4"><label>Result</label><cm-dictionary dictionary="EmpHlthResults" formControlName="FinalResult" fieldLabelText="Result" [readonly]="isInquiry" [attr.data-testid]="testIds.finalResult"></cm-dictionary></div>
@@ -198,12 +198,12 @@
           <cm-date
             formControlName="FollowUpDate"
             [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('FollowUpDate'), 'Follow-up Date')"
-            [cmclass]="hasError(row?.get('FollowUpDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError($safeNavigationMigration(row?.get('FollowUpDate')), 'Follow-up Date')"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('FollowUpDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.followUpDate2"
           ></cm-date>
-          @if (hasError(row?.get('FollowUpDate'))) {
-          <span class="text-invalid">{{ validationError(row?.get('FollowUpDate'), 'Follow-up Date') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('FollowUpDate')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('FollowUpDate')), 'Follow-up Date') }}</span>
           }
         </div>
         <div class="form-group col-md-4"><label>Anatomic Site</label><cm-dictionary dictionary="WorkAnatomicSite" formControlName="AnatomicSite" fieldLabelText="Anatomic Site" [readonly]="isInquiry" [attr.data-testid]="testIds.anatomicSite"></cm-dictionary></div>

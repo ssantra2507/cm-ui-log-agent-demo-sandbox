@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormArray } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -9,6 +9,7 @@ import { QREvent } from 'src/cm-model/public-api';
   standalone: false,
   selector: 'cm-quality-review-summary-actions',
   templateUrl: './summary-actions.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./summary-actions.component.scss'],
 })
 export class SummaryActionsComponent extends MidasTabComponent<QREvent> implements OnInit {

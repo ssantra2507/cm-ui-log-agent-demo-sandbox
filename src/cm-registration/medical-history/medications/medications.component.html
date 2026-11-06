@@ -44,7 +44,7 @@
           ></cm-dictionary>
           @if (grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched && submittedInvalid) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('Medications'))
+            validationError($safeNavigationMigration(grid?.get('Medications')))
           }}</span>
           }
         </div>
@@ -63,7 +63,7 @@
           ></cm-text>
           @if (grid?.get('Dose')?.invalid && grid?.get('Dose')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('Dose'))
+            validationError($safeNavigationMigration(grid?.get('Dose')))
           }}</span>
           }
         </div>
@@ -87,7 +87,7 @@
           ></cm-dictionarylocal>
           @if (grid?.get('Frequency')?.invalid && grid?.get('Frequency')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('Frequency'))
+            validationError($safeNavigationMigration(grid?.get('Frequency')))
           }}</span>
           }
         </div>
@@ -109,7 +109,7 @@
           ></cm-dictionarylocal>
           @if (grid?.get('Route')?.invalid && grid?.get('Route')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('Route'))
+            validationError($safeNavigationMigration(grid?.get('Route')))
           }}</span>
           }
         </div>
@@ -131,7 +131,7 @@
           ></cm-date>
           @if (grid?.get('DateOfMedStart')?.invalid && grid?.get('DateOfMedStart')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('DateOfMedStart'))
+            validationError($safeNavigationMigration(grid?.get('DateOfMedStart')))
           }}</span>
           }
         </div>
@@ -151,7 +151,7 @@
           ></cm-date>
           @if (grid?.get('DateOfMedStop')?.invalid && grid?.get('DateOfMedStop')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('DateOfMedStop'))
+            validationError($safeNavigationMigration(grid?.get('DateOfMedStop')))
           }}</span>
           }
         </div>
@@ -183,7 +183,7 @@
           ></cm-dictionary>
           @if (grid?.get('OrderingPhysician')?.invalid && grid?.get('OrderingPhysician')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('OrderingPhysician'))
+            validationError($safeNavigationMigration(grid?.get('OrderingPhysician')))
           }}</span>
           }
         </div>

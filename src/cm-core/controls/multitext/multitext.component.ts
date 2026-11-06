@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostBinding, Input, OnChanges, Output, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostBinding, Input, OnChanges, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import {
   ControlContainer,
   UntypedFormArray,
@@ -20,6 +20,7 @@ import { hasValue } from '../../classes/utilities';
     },
   ],
   templateUrl: './multitext.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./multitext.component.scss'],
 })
 

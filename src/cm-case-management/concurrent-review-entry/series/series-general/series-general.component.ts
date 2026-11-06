@@ -1,4 +1,4 @@
-import { Component, Input, OnDestroy } from '@angular/core';
+import { Component, Input, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -13,6 +13,7 @@ import { Patient } from 'src/cm-model/patient';
   standalone: true,
   imports: [CmCoreModule, TooltipModule],
   templateUrl: './series-general.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './series-general.component.scss',
 })
 export class SeriesGeneralComponent implements OnDestroy {

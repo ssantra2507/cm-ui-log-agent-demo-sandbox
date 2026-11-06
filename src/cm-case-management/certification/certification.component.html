@@ -97,8 +97,8 @@
                 >
                   @if(theData){
                   <cm-app-certifications-tab
-                    [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)?.get('CertificationHistory')"
-                    [theFormArray]="theForm?.get('Certification')?.at(selectedPayerIndex)"
+                    [theForm]="$safeNavigationMigration(theForm?.get('Certification')?.at(selectedPayerIndex)?.get('CertificationHistory'))"
+                    [theFormArray]="$safeNavigationMigration(theForm?.get('Certification')?.at(selectedPayerIndex))"
                     [isInquiry]="isInquiryMode || disableTabsAndFields"
                     (addNewHistory)="addNewHistoryController($event)"
                     (removeHistory)="deleteHistoryItem($event)"
@@ -115,7 +115,7 @@
                 >
                   @if(theData){
                   <cm-payer-details-tab
-                    [theForm]="theForm?.get('Certification')?.at(selectedPayerIndex)"
+                    [theForm]="$safeNavigationMigration(theForm?.get('Certification')?.at(selectedPayerIndex))"
                     [theTotalCertDaysCount]="theTotalCertDaysCount"
                     [isInquiry]="isInquiryMode || disableTabsAndFields"
                     [readonlyFields]="readonlyFields"
@@ -146,7 +146,7 @@
                 ></sympl-icon>
                 <sympl-icon
                   name="si-chevron-down si-md"
-                  [hidden]="isAccordionExpanded?.UserFieldsAccordion"
+                  [hidden]="$safeNavigationMigration(isAccordionExpanded?.UserFieldsAccordion)"
                 ></sympl-icon>
               </span>
               <span class="accordion-header pl-1 position-relative modal-title"> User fields </span>

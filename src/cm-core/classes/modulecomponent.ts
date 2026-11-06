@@ -13,6 +13,7 @@ import {
   Optional,
   ViewChild,
   ViewChildren,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormArray, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Event, NavigationStart, Router } from '@angular/router';
@@ -63,10 +64,12 @@ import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.co
 import { OpenComponent } from './opencomponent';
 import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
+import { getTabHeading } from './tab-heading';
 /** A abstract class for ModuleComponents. Must be a superclass for all pages. */
 @Component({
   standalone: false,
   selector: 'module-component',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
@@ -797,7 +800,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   onTabSelect(event) {
     // ngx bootstrap tabs do not track the active tab INDEX, though it can be grabbed through a loop - Instead, we get the heading.
-    this.activeTabHeading = event.heading;
+    this.activeTabHeading = getTabHeading(event);
     // TODO RR - checking for new text areas when all tabs are enabled. We could exclude General/Witness knwon tabs from the function
     this.setupSpellChecking();
   }
@@ -823,7 +826,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   selectTab(tabId: number) {
     if (this.formTabs?.tabs && this.formTabs.tabs[tabId]) {
       this.formTabs.tabs[tabId].active = true;
-      this.activeTabHeading = this.formTabs.tabs[tabId].heading;
+      this.activeTabHeading = getTabHeading(this.formTabs.tabs[tabId]);
     } else if (this.cmAlloyTabs?.nativeElement.querySelectorAll('li button')?.length) {
       const tab: HTMLElement = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button')?.[tabId];
       tab?.click();
@@ -839,7 +842,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     // Try ngx-bootstrap tabs by heading match (normalized to tolerate whitespace differences)
     if (this.formTabs?.tabs?.length) {
-      const index = this.formTabs.tabs.findIndex((tab) => normalizeText(tab.heading) === normalized);
+      const index = this.formTabs.tabs.findIndex((tab) => normalizeText(getTabHeading(tab)) === normalized);
       if (index > -1) {
         this.selectTab(index);
         return true;
@@ -1173,7 +1176,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param tabHeader - String name of the tab to be removed
    */
   removeTab(tabHeader: string) {
-    const deleteIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === tabHeader);
+    const deleteIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === tabHeader);
     this.formTabs.tabs.splice(deleteIndex, 1);
   }
 
@@ -1927,7 +1930,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
        */
       if (this.functionCode === 'RE' || this.functionCode === 'PRE') {
         firstInvalidTab = this.formTabs.tabs.findIndex((elem) => {
-          return elem?.heading === this.tabHeader[tabsEnum[firstInvalidTab]];
+          return getTabHeading(elem) === this.tabHeader[tabsEnum[firstInvalidTab]];
         });
       }
       this.selectTab(firstInvalidTab);

@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -40,6 +40,7 @@ import { RoleMaintenanceService } from 'src/cm-services/core/role-maintenance.se
   `,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, AlloyFormsModule],
 })
 export class OverwriteUserSecurityComponent {

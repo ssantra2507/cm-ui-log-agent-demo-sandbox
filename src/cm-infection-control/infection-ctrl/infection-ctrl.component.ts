@@ -11,6 +11,7 @@ import {
   OnInit,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
@@ -115,6 +116,7 @@ const NO_ROW_EXPANDED: expandRowDetail = { ID: -1, Status: false };
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './infection-ctrl.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./infection-ctrl.component.scss'],
 })
 export class InfectionCtrlComponent

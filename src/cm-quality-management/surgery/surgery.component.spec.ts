@@ -3,7 +3,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Component, Input, signal } from '@angular/core';
+import { Component, Input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule } from 'ngx-toastr';
@@ -39,14 +39,16 @@ import { SurgeryComponent } from './surgery.component';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // --- stub children (the real ones are declared in the QM module and pull in the whole control library) ---
-@Component({ selector: 'ngx-spinner', template: '', standalone: false })
+@Component({ selector: 'ngx-spinner', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubSpinnerComponent {
   @Input() fullScreen: any;
   @Input() type: any;
   @Input() size: any;
 }
 
-@Component({ selector: 'cm-app-generate-documents', template: '', standalone: false })
+@Component({ selector: 'cm-app-generate-documents', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubGenerateDocumentsComponent {
   @Input() Inquiry: any;
   @Input() moduleInfo: any;
@@ -54,7 +56,8 @@ class StubGenerateDocumentsComponent {
   loadGroupDocument = jasmine.createSpy('loadGroupDocument');
 }
 
-@Component({ selector: 'cm-form-header', template: '', standalone: false })
+@Component({ selector: 'cm-form-header', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubFormHeaderComponent {
   @Input() title: any;
   @Input() documentLength: any;
@@ -62,12 +65,14 @@ class StubFormHeaderComponent {
   @Input() helpDocumentKey: any;
 }
 
-@Component({ selector: 'cm-form-footer', template: '', standalone: false })
+@Component({ selector: 'cm-form-footer', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubFormFooterComponent {
   @Input() mode: any;
 }
 
-@Component({ selector: 'cm-surgery-general-tab', template: '', standalone: false })
+@Component({ selector: 'cm-surgery-general-tab', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubGeneralTabComponent {
   @Input() theForm: any;
   @Input() theModel: any;
@@ -78,7 +83,8 @@ class StubGeneralTabComponent {
   @Input() customTableSelection: any;
 }
 
-@Component({ selector: 'cm-surgery-times-tab', template: '', standalone: false })
+@Component({ selector: 'cm-surgery-times-tab', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubTimesTabComponent {
   @Input() theForm: any;
   @Input() theModel: any;
@@ -87,7 +93,8 @@ class StubTimesTabComponent {
   @Input() functionCode: any;
 }
 
-@Component({ selector: 'cm-surgery-staff-tab', template: '', standalone: false })
+@Component({ selector: 'cm-surgery-staff-tab', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubStaffTabComponent {
   @Input() theForm: any;
   @Input() theModel: any;
@@ -97,7 +104,8 @@ class StubStaffTabComponent {
   @Input() customTableSelection: any;
 }
 
-@Component({ selector: 'cm-tab-user-fields', template: '', standalone: false })
+@Component({ selector: 'cm-tab-user-fields', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubUserFieldsComponent {
   @Input() formRawData: any;
   @Input() isInquiry: any;
@@ -334,7 +342,7 @@ describe('SurgeryComponent', () => {
         HttpClientTestingModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
-        TabsModule.forRoot(),
+        TabsModule,
         ToastrModule.forRoot(),
       ],
       providers: [

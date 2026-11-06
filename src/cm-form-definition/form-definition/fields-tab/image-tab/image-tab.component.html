@@ -20,7 +20,7 @@
     <div class="col-sm-4">
       @if (definitionGridData?.get('ImageFile')?.invalid) {
       <span class="d-block hasTexError text-invalid">
-        {{ validationError(definitionGridData?.get('ImageFile'), '') }}
+        {{ validationError($safeNavigationMigration(definitionGridData?.get('ImageFile')), '') }}
       </span>
       }
     </div>

@@ -10,6 +10,7 @@ import {
   ElementRef,
   DestroyRef,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -46,6 +47,7 @@ import { RecipientSelectionModalComponent } from '../recipient-selection-modal/r
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [ScheduleReportingService, ApiCoreService],
   templateUrl: './scheduled-reports-sidebar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './scheduled-reports-sidebar.component.scss',
 })
 export class ScheduledReportsSidebarComponent implements OnDestroy {

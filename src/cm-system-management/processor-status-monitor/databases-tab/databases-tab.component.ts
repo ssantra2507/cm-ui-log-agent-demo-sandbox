@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { TableModule } from 'primeng/table';
 import { ProcStatusDatabase } from 'projects/cm-midas-api';
 
@@ -39,6 +39,7 @@ interface DatabaseColumn {
   styleUrls: ['./databases-tab.component.scss'],
   standalone: true,
   imports: [CommonModule, TableModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DatabasesTabComponent {

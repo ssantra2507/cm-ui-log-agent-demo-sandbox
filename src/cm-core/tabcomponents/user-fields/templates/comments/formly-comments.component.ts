@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridCommentComponent } from 'src/cm-core/modal/gridcomment/gridcomment.component';
@@ -14,6 +14,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
   standalone: false,
   selector: 'cm-formly-comments',
   templateUrl: './formly-comments.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./formly-comments.component.scss'],
 })
 /** Export Class for FormlyCommentsComponent */

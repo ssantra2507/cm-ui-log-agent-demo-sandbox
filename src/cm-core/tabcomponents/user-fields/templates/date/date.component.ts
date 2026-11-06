@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { filter } from 'rxjs';
@@ -54,6 +54,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
     </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       .cmdatestyles {

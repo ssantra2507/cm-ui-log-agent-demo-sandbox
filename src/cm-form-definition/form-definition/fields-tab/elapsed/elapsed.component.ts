@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 
 import { ELAPSED_RANGE_REQUIRED_MESSAGE } from 'src/cm-model/form-definition';
@@ -10,6 +10,7 @@ import { ElapsedTestIds } from './elapsed.testids';
   standalone: false,
   selector: 'cm-app-elapsed',
   templateUrl: './elapsed.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./elapsed.component.scss'],
 })
 export class ElapsedComponent implements OnInit {

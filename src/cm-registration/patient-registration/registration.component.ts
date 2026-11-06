@@ -9,6 +9,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -55,6 +56,7 @@ import { tap } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 
 type navParams = { firstName: string; lastName: string };
 type stateNavParams = { navParams: navParams };
@@ -64,6 +66,7 @@ type stateNavParams = { navParams: navParams };
   standalone: false,
   selector: 'cm-registration',
   templateUrl: 'registration.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['registration.component.scss'],
 })
 /** Export class for the Registration component */
@@ -1557,7 +1560,7 @@ export class RegistrationComponent
   /** Navigate to user fields tab when mandatory fields are detected */
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === TabHeaders.UserFields);
       if (userFieldsTabIndex >= 0) {
         this.formTabs.tabs[userFieldsTabIndex].active = true;
         this.invalidTabAndFields.set(PatRegTabs.UserFields.toString(), new Set(['UserFields']));

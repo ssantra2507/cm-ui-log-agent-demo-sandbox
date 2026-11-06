@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, Validators } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -12,6 +12,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
   // tslint:disable-next-line: component-selector
   selector: 'cm-link-midas-to-ad',
   templateUrl: './link-midas-to-ad.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./link-midas-to-ad.component.scss'],
 })
 

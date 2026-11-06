@@ -182,7 +182,7 @@ describe('EncounterComponent', () => {
       imports: [
         ReactiveFormsModule, FormsModule, HttpClientTestingModule, RouterTestingModule,
         ToastrModule.forRoot({ positionClass: 'toast-bottom-center', preventDuplicates: true, timeOut: 4000, closeButton: true, tapToDismiss: true }),
-        NgIdleKeepaliveModule.forRoot(), TypeaheadModule.forRoot(), TooltipModule.forRoot(),
+        NgIdleKeepaliveModule.forRoot(), TypeaheadModule, TooltipModule,
       ],
       providers: [
         UntypedFormBuilder, CMValidators, BsModalService, BsModalRef, DatePipe, Utilities,

@@ -16,7 +16,7 @@
   ></sympl-tertiary-button>
   </div>
 <ngx-extended-pdf-viewer
-  [src]="pdfSrc?.changingThisBreaksApplicationSecurity"
+  [src]="$safeNavigationMigration(pdfSrc?.changingThisBreaksApplicationSecurity)"
   useBrowserLocale="true"
   [showRotateButton]="false"
   [showOpenFileButton]="false"

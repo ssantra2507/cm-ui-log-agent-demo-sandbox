@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { SelectItem } from 'primeng/api';
 import { map } from 'rxjs';
@@ -9,6 +9,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   standalone: false,
   selector: 'cm-app-pdropdown-general',
   templateUrl: './pdropdown-general.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./pdropdown-general.component.scss'],
 })
 export class PdropdownGeneralComponent implements OnInit, OnDestroy {

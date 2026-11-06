@@ -877,7 +877,7 @@ describe('FieldsTabComponent', () => {
       imports: [
         ReactiveFormsModule,
         cmFormDefinitionModule,
-        ModalModule.forRoot(),
+        ModalModule,
         NgIdleKeepaliveModule.forRoot(),
         ToastrModule.forRoot(),
         RouterTestingModule,

@@ -16,7 +16,7 @@ describe('DateComponent', () => {
       declarations: [DateComponent],
       imports: [
         BrowserAnimationsModule,
-        BsDatepickerModule.forRoot(),
+        BsDatepickerModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
           preventDuplicates: true,
@@ -24,7 +24,7 @@ describe('DateComponent', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
-        TooltipModule.forRoot(),
+        TooltipModule,
       ],
       providers: [DatePipe, BsDatepickerConfig, BsDatepickerDirective, DeviceDetectorService],
     }).compileComponents();

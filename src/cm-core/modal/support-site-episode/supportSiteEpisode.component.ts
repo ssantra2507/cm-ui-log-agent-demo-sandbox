@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, OnInit, ViewChild, AfterViewInit, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import {
@@ -15,6 +15,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
   standalone: false,
   selector: 'cm-core-support-site-episodeselect',
   templateUrl: './supportSiteEpisode.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./supportSiteEpisode.component.scss'],
 })
 

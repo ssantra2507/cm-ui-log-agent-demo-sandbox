@@ -12,6 +12,7 @@ import {
   OnInit,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormBuilder, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -98,6 +99,7 @@ import { EmployeeHealthTestIds } from './employee-health.testids';
   // Required: Alloy <sympl-tabs> are web components and need ViewEncapsulation.None for ::ng-deep styling.
   encapsulation: ViewEncapsulation.None,
   templateUrl: './employee-health.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./employee-health.component.scss'],
 })
 export class EmployeeHealthComponent

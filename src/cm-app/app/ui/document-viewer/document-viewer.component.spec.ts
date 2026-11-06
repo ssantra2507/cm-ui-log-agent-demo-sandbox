@@ -23,7 +23,7 @@ import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
 import { DocumentViewerComponent } from './document-viewer.component';
-import * as fileSaver from 'file-saver';
+import { fileSaver } from 'src/cm-core/classes/file-saver';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 
 describe('DocumentViewerComponent', () => {

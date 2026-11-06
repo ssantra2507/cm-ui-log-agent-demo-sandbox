@@ -9,6 +9,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -102,6 +103,7 @@ export interface MemberRelReferralTab {
   standalone: false,
   selector: 'cm-registration-member-relations',
   templateUrl: './member-relations.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./member-relations.component.scss'],
 })
 

@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, OnInit, SecurityContext, ViewEncapsulation } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Input, OnInit, SecurityContext, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { MidasUser, Patient } from 'src/cm-model/public-api';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -16,6 +16,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 /**

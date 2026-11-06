@@ -22,7 +22,7 @@
               has-extended-separator="false"
               class="hydrated"
               [activeIndex]="activeTabIndex"
-              (selectedTabWithInfo)="onTabSelect($event.detail?.name)"
+              (selectedTabWithInfo)="onTabSelect($safeNavigationMigration($event.detail?.name))"
             >
               @if (tabAccess.pendingReviews) {
                 <sympl-tab name="Pending Reviews" [selected]="activeTab === 'Pending Reviews'">

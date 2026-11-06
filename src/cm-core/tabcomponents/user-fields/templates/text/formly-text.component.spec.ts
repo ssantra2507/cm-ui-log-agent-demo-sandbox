@@ -1,6 +1,6 @@
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormlyTextComponent } from './formly-text.component';
-import { Component, NO_ERRORS_SCHEMA, forwardRef } from '@angular/core';
+import { Component, NO_ERRORS_SCHEMA, forwardRef, ChangeDetectionStrategy } from '@angular/core';
 import { ControlValueAccessor, FormControl, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { FormlyModule, FormlyFieldConfig } from '@ngx-formly/core';
 import { BehaviorSubject, Subject } from 'rxjs';
@@ -14,6 +14,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
   standalone: false,
   selector: 'cm-text',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FakeCmTextComponent), multi: true }],
 })
 class FakeCmTextComponent implements ControlValueAccessor {

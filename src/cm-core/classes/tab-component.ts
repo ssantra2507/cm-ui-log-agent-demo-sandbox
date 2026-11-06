@@ -8,6 +8,7 @@ import {
   Optional,
   QueryList,
   ViewChildren,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import type { ChangeDetectorRef } from '@angular/core';
 import {
@@ -38,6 +39,7 @@ import { CleanUpComponent } from './clean-up-component';
 /** Procedures / DRGs component will control the tab on the Encounter Entry form for the Outpatient Procedures and DRGs */
 @Component({
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 export abstract class MidasTabComponent<T> extends CleanUpComponent implements OnInit, AfterViewInit, OnDestroy {

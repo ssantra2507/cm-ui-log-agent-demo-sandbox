@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import * as fileSaver from 'file-saver';
+import { fileSaver } from 'src/cm-core/classes/file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { IntegrationService } from 'projects/cm-midas-api';
 import { Subject, of } from 'rxjs';

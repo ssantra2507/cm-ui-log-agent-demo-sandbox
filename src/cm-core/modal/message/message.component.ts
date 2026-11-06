@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { interval, Subscription } from 'rxjs';
 import { ModalResponseButton } from '../../classes/utilities';
@@ -30,6 +30,7 @@ export enum MessageAction {
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-message',
   templateUrl: './message.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./message.component.scss'],
 })
 

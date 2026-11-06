@@ -1,4 +1,4 @@
-import { Component, Input, ViewEncapsulation } from '@angular/core';
+import { Component, Input, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -18,6 +18,7 @@ import { StaffTabTestIds } from './staff-tab.testids';
   selector: 'cm-surgery-staff-tab',
   templateUrl: './staff-tab.component.html',
   styleUrls: ['./staff-tab.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class StaffTabComponent extends MidasTabComponent<Surgery> {

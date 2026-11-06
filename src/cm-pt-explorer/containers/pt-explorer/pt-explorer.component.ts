@@ -62,7 +62,7 @@ interface PtExplorerCol {
   selector: 'pt-explorer',
   templateUrl: './pt-explorer.component.html',
   styleUrls: ['./pt-explorer.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 
 /** Export class for patient explorer component */

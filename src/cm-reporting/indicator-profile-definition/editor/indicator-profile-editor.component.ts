@@ -10,6 +10,7 @@ import {
   computed,
   effect,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -179,6 +180,7 @@ const NESTED_POPUP_CLOSE_GUARD_MS = 500;
     DisplayPropertiesPanelComponent,
     CrosstabSidebarComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class IndicatorProfileEditorComponent

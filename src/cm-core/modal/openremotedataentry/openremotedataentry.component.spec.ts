@@ -73,8 +73,8 @@ describe('RemoteDataentryLookupComponent', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
-        TooltipModule.forRoot(),
-        ModalModule.forRoot(),
+        TooltipModule,
+        ModalModule,
         FormsModule,
       ],
       providers: [

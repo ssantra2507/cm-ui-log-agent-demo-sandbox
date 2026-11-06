@@ -63,7 +63,7 @@
           <cm-staticdropdown
             [Isdisabled]="disableNonpatientForm ? true : null"
             [optionList]="genderOptionList"
-            [value]="theForm?.get('NonPTSex')?.value"
+            [value]="$safeNavigationMigration(theForm?.get('NonPTSex')?.value)"
             (dropdownValueChanged)="updatedValue($event)"
           ></cm-staticdropdown>
         </div>

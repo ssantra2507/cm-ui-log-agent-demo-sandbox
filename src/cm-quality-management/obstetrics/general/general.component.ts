@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, ViewEncapsulation } from '@angular/core';
+import { Component, EventEmitter, Output, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -21,6 +21,7 @@ import { GeneralTestIds } from './general.testids';
   selector: 'cm-obstetrics-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class GeneralComponent extends MidasTabComponent<Obstetrics> {

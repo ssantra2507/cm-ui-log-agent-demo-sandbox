@@ -9,6 +9,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -67,6 +68,7 @@ import {
   imports: [CommonModule, FormsModule, NgxSpinnerModule, CmCoreModule, ReactiveFormsModule, DocumentListComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './documentlist-utility.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './documentlist-utility.component.scss',
 })
 export class DocumentlistUtilityComponent

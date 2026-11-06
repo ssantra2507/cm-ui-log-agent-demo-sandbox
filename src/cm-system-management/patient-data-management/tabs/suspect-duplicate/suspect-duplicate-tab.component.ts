@@ -13,6 +13,7 @@ import {
   signal,
   SimpleChanges,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -199,6 +200,7 @@ export const emptySuspectDuplicateState = (): SuspectDuplicateState => {
   templateUrl: './suspect-duplicate-tab.component.html',
   styleUrls: ['./suspect-duplicate-tab.component.scss'],
   imports: [CommonModule, TooltipModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SuspectDuplicateTabComponent

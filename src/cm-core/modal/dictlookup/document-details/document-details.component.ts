@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -62,6 +62,7 @@ interface FormattedParameter {
   standalone: true,
   imports: [CommonModule, TooltipModule, FormsModule, CmCoreModule],
   templateUrl: './document-details.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './document-details.component.scss',
 })
 export class DocumentDetailsComponent extends CleanUpComponent implements OnInit {

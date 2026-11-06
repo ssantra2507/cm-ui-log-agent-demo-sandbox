@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -12,6 +12,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
 @Component({
   standalone: false,
   selector: 'formly-field-encounter-lookup',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <cm-dictionary
       [IsDocUtilityScreen]="true"

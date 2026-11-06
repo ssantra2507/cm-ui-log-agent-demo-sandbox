@@ -7,6 +7,7 @@ import {
   HostListener,
   AfterViewInit,
   DoCheck,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   MessageAction,
@@ -46,6 +47,7 @@ export interface ReminderStorageEntity extends PillEntity {
   // tslint:disable-next-line: component-selector
   selector: 'cm-addreminder',
   templateUrl: './addreminder.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./addreminder.component.scss'],
 })
 

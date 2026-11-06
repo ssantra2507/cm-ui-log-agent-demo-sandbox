@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -7,6 +7,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
   standalone: false,
   selector: 'cm-app-token-authentication', // eslint-disable-line
   templateUrl: './token-authentication.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./token-authentication.component.css'],
 })
 export class TokenAuthenticationComponent extends CleanUpComponent implements OnInit {

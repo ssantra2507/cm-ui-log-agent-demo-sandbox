@@ -12,7 +12,7 @@ describe('FieldRulesIconComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [FieldRulesIconComponent],
-      imports: [ModalModule.forRoot()],
+      imports: [ModalModule],
       providers: [BsModalService],
       schemas: [NO_ERRORS_SCHEMA],
       teardown: { destroyAfterEach: false },

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormlyDateTimeComponent } from './date-time.component';
-import { Component, NO_ERRORS_SCHEMA, forwardRef } from '@angular/core';
+import { Component, NO_ERRORS_SCHEMA, forwardRef, ChangeDetectionStrategy } from '@angular/core';
 import {
   ControlValueAccessor,
   FormControl,
@@ -21,6 +21,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   standalone: false,
   selector: 'cm-date',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FakeCmDateComponent), multi: true }],
 })
 class FakeCmDateComponent implements ControlValueAccessor {
@@ -33,6 +34,7 @@ class FakeCmDateComponent implements ControlValueAccessor {
   standalone: false,
   selector: 'cm-time',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FakeCmTimeComponent), multi: true }],
 })
 class FakeCmTimeComponent implements ControlValueAccessor {

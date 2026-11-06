@@ -1,6 +1,6 @@
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormlyTimePickerComponent } from './formly-time-picker.component';
-import { Component, NO_ERRORS_SCHEMA, forwardRef } from '@angular/core';
+import { Component, NO_ERRORS_SCHEMA, forwardRef, ChangeDetectionStrategy } from '@angular/core';
 import { ControlValueAccessor, FormControl, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { FormlyModule, FormlyFieldConfig } from '@ngx-formly/core';
 import { BehaviorSubject, Subject } from 'rxjs';
@@ -13,6 +13,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
   standalone: false,
   selector: 'cm-time',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FakeCmTimeComponent), multi: true }],
 })
 class FakeCmTimeComponent implements ControlValueAccessor {

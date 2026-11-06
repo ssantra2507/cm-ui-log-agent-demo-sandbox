@@ -133,7 +133,7 @@
             [templateItem]="{ facility: [''], facilityName: '' }"
             displayField="facility"
             fieldLabelText="Facility"
-            [disabled]="reportForm?.get('allFacilitiesCheckBox')?.value"
+            [disabled]="$safeNavigationMigration(reportForm?.get('allFacilitiesCheckBox')?.value)"
             [applyInvalidClass]="
               !reportForm?.get('allFacilitiesCheckBox')?.value &&
               (reportForm?.get('facilities')?.hasError('duplicates') ||

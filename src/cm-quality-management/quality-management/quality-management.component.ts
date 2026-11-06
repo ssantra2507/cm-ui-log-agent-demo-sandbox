@@ -79,6 +79,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 import { INTERQUAL_COMMENTS_SECURE_FIELD, interQualFormControls } from './interqual/interqual-form';
 import { QualityManagementTestIds } from './quality-management.testids';
 
@@ -990,7 +991,7 @@ export class QualityManagementComponent
   /** Navigate to user fields tab when mandatory fields are detected */
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === TabHeaders.UserFields);
       if (userFieldsTabIndex >= 0) {
         this.formTabs.tabs[userFieldsTabIndex].active = true;
         this.invalidTabAndFields.set(QMEventTabs.UserFields.toString(), new Set(['UserFields']));

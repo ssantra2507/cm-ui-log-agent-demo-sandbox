@@ -89,7 +89,7 @@ describe('DictLookupComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [DictLookupComponent],
-      imports: [TooltipModule.forRoot()],
+      imports: [TooltipModule],
       providers: [
         { provide: DictionaryService, useValue: mockDictionaryService },
         { provide: BsModalRef, useValue: mockDictLookupRef },

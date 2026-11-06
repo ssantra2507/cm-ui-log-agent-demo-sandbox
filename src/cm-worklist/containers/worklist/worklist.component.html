@@ -311,9 +311,9 @@
                 name="status{{ i }}"
                 (change)="this.updateStatus(i)"
                 [disabled]="this.disableControl(i)"
-                [tooltip]="worklists[i].Status.OID === 4 ? statuses[3]?.Name : statuses[worklists[i].Status.OID]?.Name"
+                [tooltip]="worklists[i].Status.OID === 4 ? $safeNavigationMigration(statuses[3]?.Name) : $safeNavigationMigration(statuses[worklists[i].Status.OID]?.Name)"
               >
-                <ng-option *ngFor="let stat of worklist.statuslist; trackBy: identify" [value]="stat?.OID">{{
+                <ng-option *ngFor="let stat of worklist.statuslist; trackBy: identify" [value]="$safeNavigationMigration(stat?.OID)">{{
                   stat?.Name
                 }}</ng-option>
               </ng-select>
@@ -416,9 +416,9 @@
                 [(ngModel)]="worklist.Status.OID"
                 name="1status{{ i }}"
                 (change)="this.updateStatus(i)"
-                [tooltip]="worklists[i].Status.OID === 4 ? statuses[3]?.Name : statuses[worklists[i].Status.OID]?.Name"
+                [tooltip]="worklists[i].Status.OID === 4 ? $safeNavigationMigration(statuses[3]?.Name) : $safeNavigationMigration(statuses[worklists[i].Status.OID]?.Name)"
               >
-                <ng-option *ngFor="let stat of worklist?.statuslist; trackBy: identify" [value]="stat?.OID">{{
+                <ng-option *ngFor="let stat of worklist?.statuslist; trackBy: identify" [value]="$safeNavigationMigration(stat?.OID)">{{
                   stat?.Name
                 }}</ng-option>
               </ng-select>

@@ -1,4 +1,4 @@
-@if (fieldRulesService?.hasRules$ | async) { @switch (fieldRulesService?.showRules$ | async) { @case (false) {
+@if ($safeNavigationMigration(fieldRulesService?.hasRules$) | async) { @switch (fieldRulesService?.showRules$ | async) { @case (false) {
 <sympl-tertiary-button
   type="button"
   icon="si-list-checks"

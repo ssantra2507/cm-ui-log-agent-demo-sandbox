@@ -77,7 +77,7 @@
           <label class="pb-1">Trend</label>
           <cm-staticdropdown
             [optionList]="trendOptions"
-            [value]="theForm?.get('trend')?.value"
+            [value]="$safeNavigationMigration(theForm?.get('trend')?.value)"
             (dropdownValueChanged)="onTrendChanged($event.detail)"
           ></cm-staticdropdown>
         </div>
@@ -121,7 +121,7 @@
           <label class="pb-1 required">Profile type</label>
           <cm-staticdropdown
             [optionList]="profileTypeOptions"
-            [value]="theForm?.get('profileType')?.value"
+            [value]="$safeNavigationMigration(theForm?.get('profileType')?.value)"
             (dropdownValueChanged)="valueChanged($event)"
             [Isdisabled]="isProfileDisabled"
           ></cm-staticdropdown>
@@ -187,12 +187,12 @@
             <cm-dictionarymultr
               dictionary="Providers"
               fgName="provider"
-              [parentArray]="multiSelect?.provider"
+              [parentArray]="$safeNavigationMigration(multiSelect?.provider)"
               [templateItem]="{ provider: [''], providerName: '' }"
               displayField="providerName"
-              [disabled]="disableProfileLookup?.ProfileProvider"
+              [disabled]="$safeNavigationMigration(disableProfileLookup?.ProfileProvider)"
               fieldLabelText="Provider"
-              [placeholder$]="placeholder$?.provider"
+              [placeholder$]="$safeNavigationMigration(placeholder$?.provider)"
               [applyInvalidClass]="
                 theForm?.get('provider')?.hasError('duplicates') ||
                 (theForm?.get('provider')?.invalid && submittedIPForm)
@@ -201,7 +201,7 @@
           </div>
         </div>
         @if(theForm?.get('provider')?.hasError('duplicates') || (theForm?.get('provider')?.invalid && submittedIPForm)){
-        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError(theForm?.get('provider')) }}</div>
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError($safeNavigationMigration(theForm?.get('provider'))) }}</div>
         }
       </div>
       } @if (this.theForm?.get('profileType')?.value === 'Specialty' || this.theForm?.get('profileType')?.value ===
@@ -232,12 +232,12 @@
             <cm-dictionarymultr
               dictionary="Specialties"
               fgName="specialty"
-              [parentArray]="multiSelect?.specialties"
+              [parentArray]="$safeNavigationMigration(multiSelect?.specialties)"
               [templateItem]="{ specialty: [''], specialtyName: '' }"
               displayField="specialtyName"
-              [disabled]="disableProfileLookup?.ProfileSpecialty"
+              [disabled]="$safeNavigationMigration(disableProfileLookup?.ProfileSpecialty)"
               fieldLabelText="Specialty"
-              [placeholder$]="placeholder$?.specialty"
+              [placeholder$]="$safeNavigationMigration(placeholder$?.specialty)"
               [applyInvalidClass]="
                 theForm?.get('specialty')?.hasError('duplicates') ||
                 (theForm?.get('specialty')?.invalid && submittedIPForm)
@@ -247,7 +247,7 @@
         </div>
         @if(theForm?.get('specialty')?.hasError('duplicates') || (theForm?.get('specialty')?.invalid &&
         submittedIPForm)){
-        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError(theForm?.get('specialty')) }}</div>
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError($safeNavigationMigration(theForm?.get('specialty'))) }}</div>
         }
       </div>
       } @if (this.theForm?.get('profileType')?.value === 'Service' || this.theForm?.get('profileType')?.value ===
@@ -276,12 +276,12 @@
             <cm-dictionarymultr
               dictionary="Services"
               fgName="services"
-              [parentArray]="multiSelect?.Services"
+              [parentArray]="$safeNavigationMigration(multiSelect?.Services)"
               [templateItem]="{ service: [''], serviceName: '' }"
               displayField="serviceName"
-              [disabled]="disableProfileLookup?.ProfileService"
+              [disabled]="$safeNavigationMigration(disableProfileLookup?.ProfileService)"
               fieldLabelText="Service"
-              [placeholder$]="placeholder$?.service"
+              [placeholder$]="$safeNavigationMigration(placeholder$?.service)"
               [applyInvalidClass]="
                 theForm?.get('services')?.hasError('duplicates') ||
                 (theForm?.get('services')?.invalid && submittedIPForm)
@@ -290,7 +290,7 @@
           </div>
         </div>
         @if(theForm?.get('services')?.hasError('duplicates') || (theForm?.get('services')?.invalid && submittedIPForm)){
-        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError(theForm?.get('services')) }}</div>
+        <div class="text-invalid pt-2 ps-0 prompt-required-error">{{ validationError($safeNavigationMigration(theForm?.get('services'))) }}</div>
         }
       </div>
       } @if (this.theForm?.get('profileType')?.value === 'Provider Group') {
@@ -317,12 +317,12 @@
             <cm-dictionarymultr
               dictionary="ProviderGroups"
               fgName="providerGroups"
-              [parentArray]="multiSelect?.providerGroups"
+              [parentArray]="$safeNavigationMigration(multiSelect?.providerGroups)"
               [templateItem]="{ providerGroup: [''], providerGroupName: '' }"
               displayField="providerGroupName"
-              [disabled]="disableProfileLookup?.ProfileProviderGroup"
+              [disabled]="$safeNavigationMigration(disableProfileLookup?.ProfileProviderGroup)"
               fieldLabelText="Provider groups"
-              [placeholder$]="placeholder$?.providerGroup"
+              [placeholder$]="$safeNavigationMigration(placeholder$?.providerGroup)"
               [applyInvalidClass]="
                 theForm?.get('providerGroups')?.hasError('duplicates') ||
                 (theForm?.get('providerGroups')?.invalid && submittedIPForm)
@@ -333,7 +333,7 @@
         @if(theForm?.get('providerGroups')?.hasError('duplicates') || (theForm?.get('providerGroups')?.invalid &&
         submittedIPForm)){
         <div class="text-invalid pt-2 ps-0 prompt-required-error">
-          {{ validationError(theForm?.get('providerGroups')) }}
+          {{ validationError($safeNavigationMigration(theForm?.get('providerGroups'))) }}
         </div>
         }
       </div>
@@ -364,12 +364,12 @@
               [filterParameter]="filterParameter"
               [filter]="_filter"
               [functionCode]="_functionCode"
-              [parentArray]="multiSelect?.facilities"
+              [parentArray]="$safeNavigationMigration(multiSelect?.facilities)"
               [templateItem]="{ facility: [''], facilityName: '' }"
               displayField="facility"
-              [disabled]="disableProfileLookup?.ProfileFacility"
+              [disabled]="$safeNavigationMigration(disableProfileLookup?.ProfileFacility)"
               fieldLabelText="Facility"
-              [placeholder$]="placeholder$?.facility"
+              [placeholder$]="$safeNavigationMigration(placeholder$?.facility)"
               [applyInvalidClass]="
                 theForm?.get('facilities')?.hasError('duplicates') ||
                 (theForm?.get('facilities')?.invalid && submittedIPForm)
@@ -380,7 +380,7 @@
         @if(theForm?.get('facilities')?.hasError('duplicates') || (theForm?.get('facilities')?.invalid &&
         submittedIPForm)){
         <div class="text-invalid pt-2 ps-0 prompt-required-error">
-          {{ validationError(theForm?.get('facilities')) }}
+          {{ validationError($safeNavigationMigration(theForm?.get('facilities'))) }}
         </div>
         }
       </div>

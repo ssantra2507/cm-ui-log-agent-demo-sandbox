@@ -9,6 +9,7 @@ import {
   output,
   signal,
   untracked,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -127,6 +128,7 @@ interface GroupItemRuntime {
   imports: [ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-selection-criteria.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './report-selection-criteria.component.scss',
 })
 export class ReportSelectionCriteriaComponent {

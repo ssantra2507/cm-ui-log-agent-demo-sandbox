@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
@@ -7,6 +7,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
   standalone: false,
   selector: 'formly-field-checkbox',
   styleUrls: ['./formly-checkbox.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (!fieldData.inGrid) {
     <div class="form-check form-check-inline check-input-margin">

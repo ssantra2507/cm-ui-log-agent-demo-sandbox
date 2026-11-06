@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FieldType } from '@ngx-formly/core';
 import { DomSanitizer } from '@angular/platform-browser';
 
@@ -8,6 +8,7 @@ import { DomSanitizer } from '@angular/platform-browser';
   selector: 'formly-field-custom-html',
   template:
     ' <div id="{{ this.field.id }}-html" style="white-space: normal; padding-top: 5px;" [innerHTML]="this.htmlCode"></div> ',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [],
 })
 

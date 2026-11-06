@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -7,6 +7,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   standalone: false,
   selector: 'cm-app-default-prompt-width',
   templateUrl: './default-prompt-width.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./default-prompt-width.component.scss'],
 })
 export class DefaultPromptWidthComponent implements OnInit {

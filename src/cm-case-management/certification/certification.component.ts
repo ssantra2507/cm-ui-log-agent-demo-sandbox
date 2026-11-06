@@ -13,6 +13,7 @@ import {
   ViewEncapsulation,
   effect,
   EffectRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -117,6 +118,7 @@ import { HCMPayersListComponent } from './payers-list/payers-list.component';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './certification.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './certification.component.scss',
 })
 export class CertificationComponent

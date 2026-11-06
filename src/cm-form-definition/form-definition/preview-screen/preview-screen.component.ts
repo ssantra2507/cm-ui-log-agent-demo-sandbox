@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { Subscription } from 'rxjs';
@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
   standalone: false,
   selector: 'cm-app-preview-screen',
   templateUrl: './preview-screen.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./preview-screen.component.scss'],
 })
 export class PreviewScreenComponent implements OnInit, OnDestroy {

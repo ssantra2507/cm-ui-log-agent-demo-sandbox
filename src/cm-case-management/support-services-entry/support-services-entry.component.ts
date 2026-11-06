@@ -10,6 +10,7 @@ import {
   ViewChild,
   ViewEncapsulation,
   effect,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
@@ -113,6 +114,7 @@ export interface ISymplListOption {
   encapsulation: ViewEncapsulation.None,
   templateUrl: './support-services-entry.component.html',
   styleUrl: './support-services-entry.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DatePipe],
 })
 export class SupportServicesEntryComponent

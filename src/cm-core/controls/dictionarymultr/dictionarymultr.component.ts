@@ -1,4 +1,4 @@
-import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy } from '@angular/core';
+import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   ControlContainer,
@@ -32,6 +32,7 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
     },
   ],
   templateUrl: './dictionarymultr.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dictionarymultr.component.scss'],
 })
 

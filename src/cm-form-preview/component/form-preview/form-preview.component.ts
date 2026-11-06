@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { AfterViewChecked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -32,6 +32,7 @@ import {
   standalone: false,
   selector: 'lib-cm-form-preview',
   templateUrl: './form-preview.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['../../../cm-focus/focus-entry/focus-entry.component.scss', './form-preview.component.scss'],
 })
 export class FormPreviewComponent extends CleanUpComponent implements OnInit, OnDestroy, AfterViewChecked {

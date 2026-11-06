@@ -1,9 +1,10 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ChangeDetectionStrategy } from '@angular/core';
 @Component({
   selector: 'app-loader',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './loader.component.html',
   styleUrl: './loader.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class LoaderComponent {

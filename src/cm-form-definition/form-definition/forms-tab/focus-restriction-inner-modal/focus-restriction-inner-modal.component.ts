@@ -1,4 +1,4 @@
-import { Component, OnInit, ElementRef } from '@angular/core';
+import { Component, OnInit, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictMaint_Ext } from 'src/cm-model/form-definition';
@@ -15,6 +15,7 @@ import { FocusRestrictionInnerModalTestIds } from './focus-restriction-inner-mod
   standalone: false,
   selector: 'cm-app-focus-restriction-inner-modal',
   templateUrl: './focus-restriction-inner-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./focus-restriction-inner-modal.component.scss'],
 })
 export class FocusRestrictionInnerModalComponent extends CleanUpComponent implements OnInit {

@@ -1,6 +1,6 @@
 /* File not used or referenced anywhere Can be removed, residual from consolidation
 Marked for deletion */
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { ClaimsManagementEvent } from 'src/cm-model/claims-mgmt';
@@ -12,6 +12,7 @@ import { ClosingTabTestIds } from './closing-tab.testids';
   standalone: false,
   selector: 'cm-claims-closing',
   templateUrl: './closing-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./closing-tab.component.scss'],
 })
 export class ClaimsClosingTabComponent extends MidasTabComponent<ClaimsManagementEvent> {

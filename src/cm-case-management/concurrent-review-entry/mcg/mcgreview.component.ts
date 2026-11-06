@@ -8,6 +8,7 @@ import {
   OnInit,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -27,6 +28,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
   encapsulation: ViewEncapsulation.None,
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class MCGReviewComponent implements OnInit, OnDestroy {

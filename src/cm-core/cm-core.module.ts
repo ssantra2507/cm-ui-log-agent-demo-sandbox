@@ -22,6 +22,7 @@ import { TableModule } from 'primeng/table';
 import { LoaderInterceptor } from 'src/cm-services/core/loader-interceptor.service';
 import { TokenInterceptorService } from 'src/cm-services/public-api';
 import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
+import { BS_MODAL_PROVIDERS } from './classes/bs-modal-providers';
 import { Utilities } from './classes/utilities';
 import { CommentComponent } from './controls/comment/comment.component';
 import { DateComponent } from './controls/date/date.component';
@@ -173,19 +174,19 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
-    TypeaheadModule.forRoot(),
-    BsDatepickerModule.forRoot(),
-    SortableModule.forRoot(),
+    TypeaheadModule,
+    BsDatepickerModule,
+    SortableModule,
     TableModule,
     CheckboxModule,
     ListboxModule,
     RadioButtonModule,
     ListboxModule,
     HttpClientModule,
-    TooltipModule.forRoot(),
-    TimepickerModule.forRoot(),
-    ModalModule.forRoot(),
-    TabsModule.forRoot(),
+    TooltipModule,
+    TimepickerModule,
+    ModalModule,
+    TabsModule,
     FormlyBootstrapModule,
     FormlyModule.forRoot({
       // extras: { immutable: true },
@@ -299,6 +300,7 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
     StaticdropdownComponent,
   ],
   providers: [
+    ...BS_MODAL_PROVIDERS,
     FormGroupDirective,
     Utilities,
     {

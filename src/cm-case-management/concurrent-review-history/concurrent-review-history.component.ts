@@ -1,4 +1,4 @@
-import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, CUSTOM_ELEMENTS_SCHEMA, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { AuthenticationService } from 'src/cm-services/public-api';
 
 import { CoreService } from 'src/cm-services/public-api';
@@ -18,6 +18,7 @@ export interface ISymplListOption {
   imports: [],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './concurrent-review-history.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './concurrent-review-history.component.scss',
 })
 export class ConcurrentReviewHistoryComponent implements OnInit {

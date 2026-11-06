@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, Validators } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,6 +19,7 @@ import { LoginComponent } from '../../../login/login.component';
   standalone: false,
   selector: 'app-cm-app-focus-unauth-login',
   templateUrl: './focus-unauth-login.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./focus-unauth-login.component.scss', '../../../login/login.component.scss'],
 })
 export class FocusUnauthLoginComponent extends LoginComponent implements OnInit {

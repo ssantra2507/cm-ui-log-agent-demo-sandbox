@@ -1,5 +1,5 @@
 import { DatePipe, Location } from '@angular/common';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -46,6 +46,7 @@ import { RdeEmployeeComponentComponent } from '../rde-employee-component/rde-emp
   templateUrl: './rde-home.component.html',
   styleUrls: ['./rde-home.component.scss'],
   // This allows over-riding PrimeNG styling
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 

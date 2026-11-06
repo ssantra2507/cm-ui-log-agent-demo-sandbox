@@ -152,7 +152,7 @@
                   required="true"
                   [showMaxLengthError]="false"
                   class="inputstyle"
-                  [cmclass]="hasError(cell.data?.get('Name')) ? 'form-icon-field-invalid' : ''"
+                  [cmclass]="hasError($safeNavigationMigration(cell.data?.get('Name'))) ? 'form-icon-field-invalid' : ''"
                   (focusout)="onNameBlur(indexOf(cell.data))"
                 ></cm-text>
 
@@ -168,9 +168,9 @@
                 <span class="visually-hidden">{{ rowReadOnlyReason(indexOf(cell.data)) }}</span>
                 }
               </div>
-              @if (hasError(cell.data?.get('Name'))) {
+              @if (hasError($safeNavigationMigration(cell.data?.get('Name')))) {
               <span class="d-block hasTexError text-invalid">
-                {{ validationError(cell.data?.get('Name')) }}
+                {{ validationError($safeNavigationMigration(cell.data?.get('Name'))) }}
               </span>
               }
             </div>
@@ -181,17 +181,17 @@
                 <cm-staticdropdown
                   [Id]="'ruleEventType' + cell.rowIndex"
                   [optionList]="eventOptions"
-                  [value]="cell.data?.get('EventType')?.value"
+                  [value]="$safeNavigationMigration(cell.data?.get('EventType')?.value)"
                   [Isdisabled]="isRowReadOnly(indexOf(cell.data)) ? true : null"
                   [showClear]="false"
-                  [className]="hasError(cell.data?.get('EventType')) ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
+                  [className]="hasError($safeNavigationMigration(cell.data?.get('EventType'))) ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
                   (dropdownValueChanged)="onEventTypeChange(indexOf(cell.data), $event.detail)"
                   [attr.data-testid]="testIds.cmStaticdropdown"
                 ></cm-staticdropdown>
               </div>
-              @if (hasError(cell.data?.get('EventType'))) {
+              @if (hasError($safeNavigationMigration(cell.data?.get('EventType')))) {
               <span class="d-block hasTexError text-invalid">
-                {{ validationError(cell.data?.get('EventType'), 'Apply Rule') }}
+                {{ validationError($safeNavigationMigration(cell.data?.get('EventType')), 'Apply Rule') }}
               </span>
               }
             </div>

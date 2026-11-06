@@ -9,7 +9,7 @@
         <div
           class="h-100 p-0"
           [ngClass]="{
-            'rde-layout-width': authenticationService?.isAppModeRDE(),
+            'rde-layout-width': $safeNavigationMigration(authenticationService?.isAppModeRDE()),
             'left-container-document': documentEnabled,
             'left-container': !documentEnabled
           }"

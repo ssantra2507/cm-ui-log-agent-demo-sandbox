@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { saveAs } from 'file-saver';
+import { fileSaver } from 'src/cm-core/classes/file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import {
@@ -1165,7 +1165,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
           }
           // The saved file keeps the STORED name (`@` and all) because import identifies the focus by
           // file name; the toast uses the DISPLAY name, which is what the user sees in the grid.
-          saveAs(blob, `${row.Name}.xml`);
+          fileSaver.saveAs(blob, `${row.Name}.xml`);
           // The browser's own download chrome is not feedback we control — with a suppressed download
           // bar the user gets no confirmation at all — so this toast is the only reliable signal.
           this.toastService.genericToast(`${this.displayName(row)} successfully exported`, '', 'success');
@@ -1303,7 +1303,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       return;
     }
 
-    saveAs(
+    fileSaver.saveAs(
       new Blob([this.buildDiscrepancyReport(rows, file.name)], { type: 'text/plain;charset=utf-8' }),
       `FocusImportExport${this.reportTimestamp(new Date())}.txt`
     );

@@ -9,6 +9,7 @@ import {
   ElementRef,
   ViewChild,
   OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -27,6 +28,7 @@ import { FocusRestrictionFieldTestIds } from './focus-restriction-field.testids'
   selector: 'cm-app-focus-restriction-field',
   templateUrl: './focus-restriction-field.component.html',
   styleUrls: ['./focus-restriction-field.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDestroy {

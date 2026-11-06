@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, SecurityContext, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, OnDestroy, SecurityContext, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -13,6 +13,7 @@ import { MidasFunctions } from 'projects/cm-midas-api';
   // tslint:disable-next-line: component-selector
   selector: 'cm-userprompts',
   templateUrl: './userprompts.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./userprompts.component.scss'],
 })
 

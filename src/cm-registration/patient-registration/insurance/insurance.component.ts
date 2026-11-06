@@ -29,7 +29,7 @@ import { PatReg } from 'src/cm-model/public-api';
   selector: 'cm-rg-insurance',
   templateUrl: './insurance.component.html',
   styleUrls: ['./insurance.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 /** Export class for the Registration Insurance component */
 export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements OnInit, OnChanges, OnDestroy {

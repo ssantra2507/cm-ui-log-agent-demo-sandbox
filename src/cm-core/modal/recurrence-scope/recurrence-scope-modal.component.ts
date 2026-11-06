@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -20,6 +20,7 @@ export interface RecurrenceScopeModalData {
   imports: [CommonModule, FormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './recurrence-scope-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './recurrence-scope-modal.component.scss',
 })
 export class RecurrenceScopeModalComponent {

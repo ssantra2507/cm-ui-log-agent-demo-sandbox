@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -23,6 +24,7 @@ import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
   templateUrl: './patient-care-tab.component.html',
   styleUrl: './patient-care-tab.component.scss',
   imports: [CmCoreModule, CommonModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PatientCareTabComponent

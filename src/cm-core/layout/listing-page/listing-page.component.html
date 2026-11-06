@@ -44,7 +44,7 @@
         [attr.placeholder]="searchConfig.placeholder"
         [value]="searchConfig.value ?? ''"
         [attr.data-testid]="'listing-search'"
-        (symplvalue)="onSearch($event?.detail)"
+        (symplvalue)="onSearch($safeNavigationMigration($event?.detail))"
       ></sympl-search-box>
       }
       <ng-content select="[filters]"></ng-content>

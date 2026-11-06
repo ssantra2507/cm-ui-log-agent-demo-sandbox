@@ -8,6 +8,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { ActivatedRoute, Router } from '@angular/router';
@@ -54,6 +55,7 @@ export interface DashboardStorageEntity extends PillEntity {
   styleUrls: ['./dashboard.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     AlloyFormsModule,
     HeaderComponent,

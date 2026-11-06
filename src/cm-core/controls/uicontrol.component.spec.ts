@@ -9,7 +9,7 @@ describe('UIControlComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [TextComponent],
-      imports: [TooltipModule.forRoot()],
+      imports: [TooltipModule],
     }).compileComponents();
   });
 

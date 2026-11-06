@@ -149,7 +149,7 @@
                 [tooltipAppendToBody]="true"
               >
                 <span class="px-3">&#124;</span>
-                {{ removeMarkup(patientService.getPatient()?.PrivacyProfileInfo.EncLevelIDLabel) }}
+                {{ removeMarkup($safeNavigationMigration(patientService.getPatient()?.PrivacyProfileInfo.EncLevelIDLabel)) }}
                 &nbsp; &nbsp;
                 <span
                   [ngClass]="isPrivate('EncLevelID') ? 'private' : ''"
@@ -191,7 +191,7 @@
           <div class="col-sm-3 ps-0 pe-3">
             <div class="d-flex align-items-center justify-content-start">
               <div class="col-form-label-span pe-1">
-                {{ removeMarkup(patientService.getPatient()?.PrivacyProfileInfo.PatientID1Label) }}:
+                {{ removeMarkup($safeNavigationMigration(patientService.getPatient()?.PrivacyProfileInfo.PatientID1Label)) }}:
               </div>
               <div class="patient-header-data">
                 <span
@@ -246,11 +246,11 @@
                 (hideTooltip)="EncPhys1Label.hide()"
                 (longPress)="EncPhys1Label.show()"
                 #EncPhys1Label="bs-tooltip"
-                [tooltip]="removeMarkup(patientService.getPatient()?.PrivacyProfileInfo.EncPhys1Label)"
+                [tooltip]="removeMarkup($safeNavigationMigration(patientService.getPatient()?.PrivacyProfileInfo.EncPhys1Label))"
                 [isDisabled]="utils.isBsTooltipHidden"
                 [tooltipAppendToBody]="true"
               >
-                {{ removeMarkup(patientService.getPatient()?.PrivacyProfileInfo.EncPhys1Label) }}:
+                {{ removeMarkup($safeNavigationMigration(patientService.getPatient()?.PrivacyProfileInfo.EncPhys1Label)) }}:
               </div>
               <div
                 class="patient-header-data"
@@ -339,11 +339,11 @@
                 (hideTooltip)="EncPhys2Label.hide()"
                 (longPress)="EncPhys2Label.show()"
                 #EncPhys2Label="bs-tooltip"
-                [tooltip]="removeMarkup(patientService.getPatient()?.PrivacyProfileInfo.EncPhys2Label)"
+                [tooltip]="removeMarkup($safeNavigationMigration(patientService.getPatient()?.PrivacyProfileInfo.EncPhys2Label))"
                 [isDisabled]="utils.isBsTooltipHidden"
                 [tooltipAppendToBody]="true"
               >
-                {{ removeMarkup(patientService.getPatient()?.PrivacyProfileInfo.EncPhys2Label) }}:
+                {{ removeMarkup($safeNavigationMigration(patientService.getPatient()?.PrivacyProfileInfo.EncPhys2Label)) }}:
               </div>
               <div
                 class="patient-header-data"
@@ -489,7 +489,7 @@
                 <span>
                   {{
                     !isNewPatient()
-                      ? removeMarkup(patientService.getPatient()?.PrivacyProfileInfo.PatientID1Label)
+                      ? removeMarkup($safeNavigationMigration(patientService.getPatient()?.PrivacyProfileInfo.PatientID1Label))
                       : 'SSN'
                   }}</span
                 >
@@ -577,10 +577,10 @@
       <div class="row">
         <div class="col-11 ps-0">
           <div class="d-flex align-items-center justify-content-start">
-            <div class="col-auto mw-30 patient-header-data pt-name clip" [ngClass]="isEmployeeFieldBlocked(employee?.Name) ? 'private-prefix' : 'pe-4'">
-              {{ isEmployeeFieldBlocked(employee?.Name) ? ' (Name)' : employee?.Name }}
+            <div class="col-auto mw-30 patient-header-data pt-name clip" [ngClass]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.Name)) ? 'private-prefix' : 'pe-4'">
+              {{ isEmployeeFieldBlocked($safeNavigationMigration(employee?.Name)) ? ' (Name)' : employee?.Name }}
             </div>
-            @if (employee?.SexDobAge && !isEmployeeFieldBlocked(employee?.SexDobAge)) {
+            @if (employee?.SexDobAge && !isEmployeeFieldBlocked($safeNavigationMigration(employee?.SexDobAge))) {
             <div class="col-auto pt-main-details">
               <span class="px-3">&#124;</span>
               <span class="patient-header-label">{{ employee?.SexDobAge }}</span>
@@ -588,15 +588,15 @@
             } @if (employee?.JobTitle) {
             <div class="col-auto pt-main-details clip">
               <span class="px-3">&#124;</span>
-              <span class="patient-header-label" [ngClass]="isEmployeeFieldBlocked(employee?.JobTitle) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.JobTitle) ? 'Private' : ''">
-                Job Title: {{ fieldMarkupText(employee?.JobTitle) }}
+              <span class="patient-header-label" [ngClass]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.JobTitle)) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.JobTitle)) ? 'Private' : ''">
+                Job Title: {{ fieldMarkupText($safeNavigationMigration(employee?.JobTitle)) }}
               </span>
             </div>
             } @if (employee?.ShowEmployeeNo && employee?.EmployeeNo) {
             <div class="col pt-main-details clip">
               <span class="px-3">&#124;</span>
-              <span class="patient-header-label" [ngClass]="isEmployeeFieldBlocked(employee?.EmployeeNo) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.EmployeeNo) ? 'Private' : ''">
-                Employee No.: {{ fieldMarkupText(employee?.EmployeeNo) }}
+              <span class="patient-header-label" [ngClass]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.EmployeeNo)) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.EmployeeNo)) ? 'Private' : ''">
+                Employee No.: {{ fieldMarkupText($safeNavigationMigration(employee?.EmployeeNo)) }}
               </span>
             </div>
             }
@@ -619,36 +619,36 @@
           <div class="col-sm-4 ps-0 pe-3">
             <div class="d-flex align-items-center justify-content-start mb-2">
               <div class="col-form-label-span pe-1">Department:</div>
-              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked(employee?.Department) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.Department) ? 'Private' : ''">
-                {{ fieldMarkupText(employee?.Department) }}
+              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.Department)) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.Department)) ? 'Private' : ''">
+                {{ fieldMarkupText($safeNavigationMigration(employee?.Department)) }}
               </div>
             </div>
             <div class="d-flex align-items-center justify-content-start">
               <div class="col-form-label-span pe-1">Active Employment:</div>
-              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked(employee?.ActiveEmployment) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.ActiveEmployment) ? 'Private' : ''">
-                {{ fieldMarkupText(employee?.ActiveEmployment) }}
+              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.ActiveEmployment)) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.ActiveEmployment)) ? 'Private' : ''">
+                {{ fieldMarkupText($safeNavigationMigration(employee?.ActiveEmployment)) }}
               </div>
             </div>
           </div>
           <div class="col-sm-4 ps-0 pe-3">
             <div class="d-flex align-items-center justify-content-start mb-2">
               <div class="col-form-label-span pe-1">Cost Center:</div>
-              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked(employee?.CostCenter) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.CostCenter) ? 'Private' : ''">
-                {{ fieldMarkupText(employee?.CostCenter) }}
+              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.CostCenter)) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.CostCenter)) ? 'Private' : ''">
+                {{ fieldMarkupText($safeNavigationMigration(employee?.CostCenter)) }}
               </div>
             </div>
             <div class="d-flex align-items-center justify-content-start">
               <div class="col-form-label-span pe-1">Termination Date:</div>
-              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked(employee?.TerminationDate) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.TerminationDate) ? 'Private' : ''">
-                {{ fieldMarkupText(employee?.TerminationDate) }}
+              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.TerminationDate)) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.TerminationDate)) ? 'Private' : ''">
+                {{ fieldMarkupText($safeNavigationMigration(employee?.TerminationDate)) }}
               </div>
             </div>
           </div>
           <div class="col-sm-4 ps-0 pe-3">
             <div class="d-flex align-items-center justify-content-start">
               <div class="col-form-label-span pe-1">Status:</div>
-              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked(employee?.Status) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.Status) ? 'Private' : ''">
-                {{ fieldMarkupText(employee?.Status) }}
+              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.Status)) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked($safeNavigationMigration(employee?.Status)) ? 'Private' : ''">
+                {{ fieldMarkupText($safeNavigationMigration(employee?.Status)) }}
               </div>
             </div>
           </div>

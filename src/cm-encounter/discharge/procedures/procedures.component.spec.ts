@@ -55,7 +55,7 @@ describe('DischargeProceduresComponent', () => {
       imports: [
         ReactiveFormsModule,
         HttpClientTestingModule,
-        BsDatepickerModule.forRoot(),
+        BsDatepickerModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
         ToastrModule.forRoot({
@@ -66,8 +66,8 @@ describe('DischargeProceduresComponent', () => {
           tapToDismiss: true,
         }),
         FormsModule,
-        TypeaheadModule.forRoot(),
-        TooltipModule.forRoot(),
+        TypeaheadModule,
+        TooltipModule,
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [

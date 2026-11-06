@@ -22,7 +22,7 @@
 @include meta.load-css('src/cm-app/bootstrap-config');
 
 // toastr styles
-@import 'node_modules/ngx-toastr/toastr.css';
+@import url('ngx-toastr/toastr');
 
 // Support minimum width equal to a tablet's smallest width.  This will keep windows browsers from shrinking the resolution so small that they can't see anything.
 // for Phone, need to update to:  min-width:320px;
@@ -961,7 +961,7 @@ input::-ms-clear {
 @include meta.load-css('src/cm-core/styles/module-form');
 
 // ng-select Styles
-@import 'node_modules/@ng-select/ng-select/themes/default.theme.css';
+@import '@ng-select/ng-select/themes/default.theme.css';
 
 //Alloy Styles
 @include meta.load-css('src/cm-core/styles/alloy');

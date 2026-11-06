@@ -1,4 +1,4 @@
-import { Component, OnInit, SecurityContext } from '@angular/core';
+import { Component, OnInit, SecurityContext, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { GlobalErrorHandler } from 'src/cm-core/classes/errorhandler';
@@ -10,6 +10,7 @@ import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-
   standalone: false,
   selector: 'app-criticalerror',
   templateUrl: './criticalerror.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./criticalerror.component.scss'],
 })
 export class CriticalErrorComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, DoCheck, OnInit } from '@angular/core';
+import { AfterViewInit, Component, DoCheck, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -16,7 +16,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
       <div class="row flex-nowrap mx-0" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
         <div
           class="col-6 form-icon-wrapper cmdatestyles ps-0"
-          [ngClass]="{ 'pe-0': fieldData?.inGrid, 'pe-2': !fieldData?.inGrid }"
+          [ngClass]="{ 'pe-0': $safeNavigationMigration(fieldData?.inGrid), 'pe-2': !fieldData?.inGrid }"
         >
           <cm-date
             id="{{ field.id }}-date"
@@ -82,6 +82,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
     </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       .cmtimestyles {

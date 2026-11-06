@@ -18,6 +18,7 @@ import {
   ViewChild,
   ViewEncapsulation,
   HostBinding,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import {
@@ -61,6 +62,7 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
   imports: [CmCoreModule, CommonModule, NgTemplateOutlet, TooltipModule],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './grid.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './grid.component.scss',
 })
 export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, OnDestroy {

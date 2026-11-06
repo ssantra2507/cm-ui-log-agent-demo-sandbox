@@ -21,7 +21,7 @@
                   <sympl-text-field
                     [label]="'Title ' + (t + 1)"
                     placeholder="Enter title"
-                    [value]="tabForms[i].get('titles')['controls'][t].get('text')?.value"
+                    [value]="$safeNavigationMigration(tabForms[i].get('titles')['controls'][t].get('text')?.value)"
                     (symplvalue)="updateTitleFormValue(i, t, 'text', $event.detail)"
                     (click)="setTitleDesc('text', t)"
                   >
@@ -34,7 +34,7 @@
               <sympl-dropdown
                 label="Alignment"
                 [options]="alignmentOptions"
-                [value]="tabForms[i].get('titles')['controls'][0].get('alignment')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('titles')['controls'][0].get('alignment')?.value)"
                 (symplvalue)="updateAllTitlesFormat(i, 'alignment', $event.detail)"
                 (click)="setTitleDesc('alignment')"
               >
@@ -45,7 +45,7 @@
                 <div class="col-3">
                   <input
                     type="color"
-                    [value]="tabForms[i].get('titles')['controls'][0].get('textColor')?.value"
+                    [value]="$safeNavigationMigration(tabForms[i].get('titles')['controls'][0].get('textColor')?.value)"
                     (input)="updateAllTitlesFormat(i, 'textColor', $any($event.target).value)"
                     class="color-selector"
                     [class.color-invalid]="tabForms[i].get('titles')['controls'][0].get('textColor')?.invalid"
@@ -54,7 +54,7 @@
                 <div class="col-9">
                   <sympl-text-field
                     placeholder="#767676"
-                    [value]="tabForms[i].get('titles')['controls'][0].get('textColor')?.value"
+                    [value]="$safeNavigationMigration(tabForms[i].get('titles')['controls'][0].get('textColor')?.value)"
                     (symplvalue)="updateAllTitlesFormat(i, 'textColor', $event.detail)"
                     [errorMessage]="
                       tabForms[i].get('titles')['controls'][0].get('textColor')?.invalid
@@ -70,7 +70,7 @@
                 class="mt-2"
                 label="Font Family"
                 [options]="fontFamilyOptions"
-                [value]="tabForms[i].get('titles')['controls'][0].get('fontFamily')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('titles')['controls'][0].get('fontFamily')?.value)"
                 (symplvalue)="updateAllTitlesFormat(i, 'fontFamily', $event.detail)"
                 (click)="setTitleDesc('fontFamily')"
               >
@@ -81,7 +81,7 @@
                 <label (click)="setTitleDesc('bold')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('titles')['controls'][0].get('bold')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('titles')['controls'][0].get('bold')?.value)"
                     (change)="updateAllTitlesCheckbox(i, 'bold', $any($event.target).checked)"
                   />
                   Bold
@@ -89,7 +89,7 @@
                 <label (click)="setTitleDesc('italic')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('titles')['controls'][0].get('italic')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('titles')['controls'][0].get('italic')?.value)"
                     (change)="updateAllTitlesCheckbox(i, 'italic', $any($event.target).checked)"
                   />
                   Italic
@@ -97,7 +97,7 @@
                 <label (click)="setTitleDesc('underline')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('titles')['controls'][0].get('underline')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('titles')['controls'][0].get('underline')?.value)"
                     (change)="updateAllTitlesCheckbox(i, 'underline', $any($event.target).checked)"
                   />
                   Underline
@@ -105,7 +105,7 @@
                 <label (click)="setTitleDesc('strikeout')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('titles')['controls'][0].get('strikeout')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('titles')['controls'][0].get('strikeout')?.value)"
                     (change)="updateAllTitlesCheckbox(i, 'strikeout', $any($event.target).checked)"
                   />
                   Strikeout
@@ -116,7 +116,7 @@
                 label="Font Size (px)"
                 placeholder="8"
                 class="mt-2"
-                [value]="tabForms[i].get('titles')['controls'][0].get('fontSize')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('titles')['controls'][0].get('fontSize')?.value)"
                 (symplvalue)="updateAllTitlesFormat(i, 'fontSize', $event.detail)"
                 (click)="setTitleDesc('fontSize')"
                 [errorMessage]="
@@ -143,7 +143,7 @@
               <sympl-dropdown
                 label="Angle"
                 [options]="angleOptions"
-                [value]="tabForms[i].get('labelAngle')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('labelAngle')?.value)"
                 (symplvalue)="updateFormValue(i, 'labelAngle', $event.detail)"
                 (click)="setLabelDesc('angle')"
               >
@@ -152,7 +152,7 @@
               <sympl-dropdown
                 label="Font Family"
                 [options]="fontFamilyOptions"
-                [value]="tabForms[i].get('labelFontFamily')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('labelFontFamily')?.value)"
                 (symplvalue)="updateFormValue(i, 'labelFontFamily', $event.detail)"
                 (click)="setLabelDesc('fontFamily')"
               >
@@ -163,7 +163,7 @@
                 <label (click)="setLabelDesc('bold')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('labelBold')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('labelBold')?.value)"
                     (change)="updateCheckboxValue(i, 'labelBold', $any($event.target).checked)"
                   />
                   Bold
@@ -171,7 +171,7 @@
                 <label (click)="setLabelDesc('italic')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('labelItalic')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('labelItalic')?.value)"
                     (change)="updateCheckboxValue(i, 'labelItalic', $any($event.target).checked)"
                   />
                   Italic
@@ -179,7 +179,7 @@
                 <label (click)="setLabelDesc('underline')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('labelUnderline')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('labelUnderline')?.value)"
                     (change)="updateCheckboxValue(i, 'labelUnderline', $any($event.target).checked)"
                   />
                   Underline
@@ -187,7 +187,7 @@
                 <label (click)="setLabelDesc('strikeout')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('labelStrikeout')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('labelStrikeout')?.value)"
                     (change)="updateCheckboxValue(i, 'labelStrikeout', $any($event.target).checked)"
                   />
                   Strikeout
@@ -197,7 +197,7 @@
               <sympl-text-field
                 label="Font Size (px)"
                 placeholder="8"
-                [value]="tabForms[i].get('labelFontSize')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('labelFontSize')?.value)"
                 (symplvalue)="updateFormValue(i, 'labelFontSize', $event.detail)"
                 (click)="setLabelDesc('fontSize')"
                 [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''"
@@ -209,7 +209,7 @@
                 <div class="col-3">
                   <input
                     type="color"
-                    [value]="tabForms[i].get('labelTextColor')?.value"
+                    [value]="$safeNavigationMigration(tabForms[i].get('labelTextColor')?.value)"
                     (input)="updateFormValue(i, 'labelTextColor', $any($event.target).value)"
                     class="color-selector"
                     [class.color-invalid]="tabForms[i].get('labelTextColor')?.invalid"
@@ -218,7 +218,7 @@
                 <div class="col-9">
                   <sympl-text-field
                     placeholder="#767676"
-                    [value]="tabForms[i].get('labelTextColor')?.value"
+                    [value]="$safeNavigationMigration(tabForms[i].get('labelTextColor')?.value)"
                     (symplvalue)="updateFormValue(i, 'labelTextColor', $event.detail)"
                     [errorMessage]="
                       tabForms[i].get('labelTextColor')?.invalid
@@ -250,7 +250,7 @@
               <div class="checkbox-field" (click)="setScaleDesc('automaticScaling')">
                 <input
                   type="checkbox"
-                  [checked]="tabForms[i].get('automaticScaling')?.value"
+                  [checked]="$safeNavigationMigration(tabForms[i].get('automaticScaling')?.value)"
                   (change)="updateCheckboxValue(i, 'automaticScaling', $any($event.target).checked)"
                 />
                 <label>Automatic Scaling</label>
@@ -259,10 +259,10 @@
               <sympl-text-field
                 label="Minimum"
                 placeholder="0"
-                [value]="tabForms[i].get('scaleMinimum')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('scaleMinimum')?.value)"
                 (symplvalue)="updateFormValue(i, 'scaleMinimum', $event.detail)"
                 (click)="setScaleDesc('minimum')"
-                [disabled]="tabForms[i].get('automaticScaling')?.value"
+                [disabled]="$safeNavigationMigration(tabForms[i].get('automaticScaling')?.value)"
                 [errorMessage]="tabForms[i].get('scaleMinimum')?.invalid ? 'Must be a valid number.' : ''"
               >
               </sympl-text-field>
@@ -270,10 +270,10 @@
               <sympl-text-field
                 label="Maximum"
                 placeholder="0"
-                [value]="tabForms[i].get('scaleMaximum')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('scaleMaximum')?.value)"
                 (symplvalue)="updateFormValue(i, 'scaleMaximum', $event.detail)"
                 (click)="setScaleDesc('maximum')"
-                [disabled]="tabForms[i].get('automaticScaling')?.value"
+                [disabled]="$safeNavigationMigration(tabForms[i].get('automaticScaling')?.value)"
                 [errorMessage]="tabForms[i].get('scaleMaximum')?.invalid ? 'Must be a valid number.' : ''"
               >
               </sympl-text-field>
@@ -281,10 +281,10 @@
               <sympl-text-field
                 label="Step"
                 placeholder="0"
-                [value]="tabForms[i].get('scaleTickInterval')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('scaleTickInterval')?.value)"
                 (symplvalue)="updateFormValue(i, 'scaleTickInterval', $event.detail)"
                 (click)="setScaleDesc('step')"
-                [disabled]="tabForms[i].get('automaticScaling')?.value"
+                [disabled]="$safeNavigationMigration(tabForms[i].get('automaticScaling')?.value)"
                 [errorMessage]="tabForms[i].get('scaleTickInterval')?.invalid ? 'Must be a valid number.' : ''"
               >
               </sympl-text-field>
@@ -292,7 +292,7 @@
               <sympl-text-field
                 label="Decimals"
                 placeholder="0"
-                [value]="tabForms[i].get('scaleDecimals')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('scaleDecimals')?.value)"
                 (symplvalue)="updateFormValue(i, 'scaleDecimals', $event.detail)"
                 (click)="setScaleDesc('decimals')"
                 [errorMessage]="tabForms[i].get('scaleDecimals')?.invalid ? 'Must be a valid number (0-10).' : ''"
@@ -302,7 +302,7 @@
               <sympl-dropdown
                 label="Format"
                 [options]="formatOptions"
-                [value]="tabForms[i].get('scaleFormat')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('scaleFormat')?.value)"
                 (symplvalue)="updateFormValue(i, 'scaleFormat', $event.detail)"
                 (click)="setScaleDesc('format')"
               >
@@ -325,7 +325,7 @@
               <sympl-dropdown
                 label="Angle"
                 [options]="angleOptions"
-                [value]="tabForms[i].get('labelAngle')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('labelAngle')?.value)"
                 (symplvalue)="updateFormValue(i, 'labelAngle', $event.detail)"
                 (click)="setLabelDesc('angle')"
               >
@@ -334,7 +334,7 @@
               <div class="checkbox-field" (click)="setLabelDesc('staggered')">
                 <input
                   type="checkbox"
-                  [checked]="tabForms[i].get('labelStaggered')?.value"
+                  [checked]="$safeNavigationMigration(tabForms[i].get('labelStaggered')?.value)"
                   [disabled]="isStaggeredDisabled(i)"
                   (change)="updateCheckboxValue(i, 'labelStaggered', $any($event.target).checked)"
                 />
@@ -344,7 +344,7 @@
               <sympl-dropdown
                 label="Font Family"
                 [options]="fontFamilyOptions"
-                [value]="tabForms[i].get('labelFontFamily')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('labelFontFamily')?.value)"
                 (symplvalue)="updateFormValue(i, 'labelFontFamily', $event.detail)"
                 (click)="setLabelDesc('fontFamily')"
               >
@@ -355,7 +355,7 @@
                 <label (click)="setLabelDesc('bold')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('labelBold')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('labelBold')?.value)"
                     (change)="updateCheckboxValue(i, 'labelBold', $any($event.target).checked)"
                   />
                   Bold
@@ -363,7 +363,7 @@
                 <label (click)="setLabelDesc('italic')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('labelItalic')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('labelItalic')?.value)"
                     (change)="updateCheckboxValue(i, 'labelItalic', $any($event.target).checked)"
                   />
                   Italic
@@ -371,7 +371,7 @@
                 <label (click)="setLabelDesc('underline')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('labelUnderline')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('labelUnderline')?.value)"
                     (change)="updateCheckboxValue(i, 'labelUnderline', $any($event.target).checked)"
                   />
                   Underline
@@ -379,7 +379,7 @@
                 <label (click)="setLabelDesc('strikeout')">
                   <input
                     type="checkbox"
-                    [checked]="tabForms[i].get('labelStrikeout')?.value"
+                    [checked]="$safeNavigationMigration(tabForms[i].get('labelStrikeout')?.value)"
                     (change)="updateCheckboxValue(i, 'labelStrikeout', $any($event.target).checked)"
                   />
                   Strikeout
@@ -389,7 +389,7 @@
               <sympl-text-field
                 label="Font Size (px)"
                 placeholder="8"
-                [value]="tabForms[i].get('labelFontSize')?.value"
+                [value]="$safeNavigationMigration(tabForms[i].get('labelFontSize')?.value)"
                 (symplvalue)="updateFormValue(i, 'labelFontSize', $event.detail)"
                 (click)="setLabelDesc('fontSize')"
                 [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''"
@@ -401,7 +401,7 @@
                 <div class="col-3">
                   <input
                     type="color"
-                    [value]="tabForms[i].get('labelTextColor')?.value"
+                    [value]="$safeNavigationMigration(tabForms[i].get('labelTextColor')?.value)"
                     (input)="updateFormValue(i, 'labelTextColor', $any($event.target).value)"
                     class="color-selector"
                     [class.color-invalid]="tabForms[i].get('labelTextColor')?.invalid"
@@ -410,7 +410,7 @@
                 <div class="col-9">
                   <sympl-text-field
                     placeholder="#767676"
-                    [value]="tabForms[i].get('labelTextColor')?.value"
+                    [value]="$safeNavigationMigration(tabForms[i].get('labelTextColor')?.value)"
                     (symplvalue)="updateFormValue(i, 'labelTextColor', $event.detail)"
                     [errorMessage]="
                       tabForms[i].get('labelTextColor')?.invalid

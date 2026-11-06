@@ -8,6 +8,7 @@ import {
   Input,
   Output,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import $ from 'jquery';
@@ -33,6 +34,7 @@ import { DictionaryEnum } from '../../classes/dictionaries';
     },
   ],
   templateUrl: './dictionary.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dictionary.component.scss'],
 })
 

@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
@@ -11,6 +11,7 @@ import { Utilities } from '../../classes/utilities';
   standalone: false,
   selector: 'cm-tab-non-patient',
   templateUrl: './non-patient.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./non-patient.component.scss'],
 })
 

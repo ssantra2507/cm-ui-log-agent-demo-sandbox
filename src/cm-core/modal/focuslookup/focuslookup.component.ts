@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -50,6 +50,7 @@ type InitParams = {
   standalone: false,
   selector: 'cm-core-focuslookup',
   templateUrl: './focuslookup.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./focuslookup.component.scss'],
 })
 /**

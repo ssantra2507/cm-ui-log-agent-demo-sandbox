@@ -1,10 +1,10 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, OnDestroy } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Subscription } from 'rxjs';
-import { saveAs } from 'file-saver';
+import { fileSaver } from 'src/cm-core/classes/file-saver';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { Utilities, ModalResponseButton } from 'src/cm-core/classes/utilities';
 import {
@@ -20,6 +20,7 @@ import {
   imports: [CommonModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [BsModalService],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>`,
 })
 export class SchedReportDownloadComponent implements OnInit, OnDestroy {
@@ -51,7 +52,7 @@ export class SchedReportDownloadComponent implements OnInit, OnDestroy {
       if (format === 'excel') {
         this.scheduledReportService.exportSchedReportToExcel(oid).subscribe({
           next: (blob: Blob) => {
-            saveAs(blob, `${name}.xlsx`);
+            fileSaver.saveAs(blob, `${name}.xlsx`);
             this.spinner.hide();
             window.close();
           },
@@ -60,7 +61,7 @@ export class SchedReportDownloadComponent implements OnInit, OnDestroy {
       } else {
         this.scheduledReportService.exportSchedReportToText(oid, delimiter).subscribe({
           next: (blob: Blob) => {
-            saveAs(blob, `${name}.txt`);
+            fileSaver.saveAs(blob, `${name}.txt`);
             this.spinner.hide();
             window.close();
           },

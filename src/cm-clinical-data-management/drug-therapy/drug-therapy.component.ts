@@ -58,6 +58,7 @@ import {
   PatientService,
   QMService,
 } from 'src/cm-services/public-api';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 
 @Component({
   standalone: false,
@@ -853,7 +854,7 @@ export class DrugTherapyComponent
   /** navigateToUserFieldsTab forces the User Fields tab active when a mandatory UF is unmet. */
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === DrugTherapyTabHeaders.UserFields);
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === DrugTherapyTabHeaders.UserFields);
       if (userFieldsTabIndex >= 0) {
         this.formTabs.tabs[userFieldsTabIndex].active = true;
         this.invalidTabAndFields.set(DrugTherapyTabs.UserFields.toString(), new Set(['UserFields']));

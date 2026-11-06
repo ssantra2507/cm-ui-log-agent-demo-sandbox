@@ -426,7 +426,7 @@
                         [screenModeValue]="screenMode"
                         [storeName]="storeName"
                         [ngClass]="{
-                          'edit-info': formDefinitionService?.enableEditInfo,
+                          'edit-info': $safeNavigationMigration(formDefinitionService?.enableEditInfo),
                           'fieldstab-Esd-small':
                             (draft || displayDeactivatedItems || preview) &&
                             !formDefinitionService?.enableEditInfo &&
@@ -461,7 +461,7 @@
                         [screenModeValue]="screenMode"
                         [storeName]="storeName"
                         [ngClass]="{
-                          'edit-info': formDefinitionService?.enableEditInfo,
+                          'edit-info': $safeNavigationMigration(formDefinitionService?.enableEditInfo),
                           'fieldstab-Esd-small':
                             (draft || displayDeactivatedItems || preview) &&
                             !formDefinitionService?.enableEditInfo &&
@@ -522,7 +522,7 @@
                         [override]="secureOverride"
                         [ngClass]="scrollbarRDE"
                         class="rde-save-options"
-                        [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }"
+                        [ngClass]="{ 'edit-info': $safeNavigationMigration(formDefinitionService?.enableEditInfo) }"
                         [rdeSaveForm]="theForm"
                         [attr.data-testid]="testIds.cmAppRdeSaveOptionsTab"
                       ></cm-app-rde-save-options-tab>
@@ -666,10 +666,10 @@
                       [placeholder]="'MM/DD/YYYY'"
                       [attr.data-testid]="testIds.reviewDate"
                     ></cm-date>
-                    @if ( hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched
+                    @if ( hasError($safeNavigationMigration(previewScreen?.controls?.reviewDate)) && previewScreen?.controls?.reviewDate?.touched
                     ) {
                     <span class="text-invalid ipad-ml-3">
-                      {{ validationError(previewScreen?.controls?.reviewDate, 'Focus Date') }}
+                      {{ validationError($safeNavigationMigration(previewScreen?.controls?.reviewDate), 'Focus Date') }}
                     </span>
                     }
                   </div>

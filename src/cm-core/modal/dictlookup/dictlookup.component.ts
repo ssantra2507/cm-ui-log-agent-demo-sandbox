@@ -1,4 +1,4 @@
-import { AfterContentInit, AfterViewInit, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { AfterContentInit, AfterViewInit, Component, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
@@ -37,6 +37,7 @@ type LookupRow = DictTerm & { OriginalName?: string; RowKey?: number };
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-dictlookup',
   templateUrl: './dictlookup.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dictlookup.component.scss'],
 })
 

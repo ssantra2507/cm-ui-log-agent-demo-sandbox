@@ -5,7 +5,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import * as fileSaver from 'file-saver';
+import { fileSaver } from 'src/cm-core/classes/file-saver';
 
 import { ReportDataTransferComponent } from './report-data-transfer.component';
 import { ReportDataTransferService } from 'src/cm-services/reporting/report-data-transfer.service';

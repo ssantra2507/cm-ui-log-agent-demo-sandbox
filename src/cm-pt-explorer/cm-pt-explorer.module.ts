@@ -4,6 +4,7 @@ import { TreeModule } from 'primeng/tree';
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { ModalModule } from 'ngx-bootstrap/modal';
+import { BS_MODAL_PROVIDERS } from 'src/cm-core/classes/bs-modal-providers';
 import { CmPtExplorerRoutingModule } from './cm-pt-explorer-routing.module';
 import { PtExplorerComponent } from './containers/pt-explorer/pt-explorer.component';
 
@@ -13,10 +14,11 @@ import { PtExplorerComponent } from './containers/pt-explorer/pt-explorer.compon
     CmPtExplorerRoutingModule,
     TreeModule,
     TableModule,
-    TooltipModule.forRoot(),
+    TooltipModule,
     CommonModule,
-    ModalModule.forRoot()
+    ModalModule,
   ],
+  providers: [...BS_MODAL_PROVIDERS],
   exports: [PtExplorerComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

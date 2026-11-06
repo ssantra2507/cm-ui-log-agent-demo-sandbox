@@ -13,6 +13,7 @@ import {
   Output,
   ViewChild,
   effect,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -39,6 +40,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
   imports: [CommonModule, CmCoreModule, OutSideClickDirective, CareportLaunchComponent, GenerateDocumentsComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './header.component.scss',
 })
 export class HeaderComponent extends CleanUpComponent implements OnInit {

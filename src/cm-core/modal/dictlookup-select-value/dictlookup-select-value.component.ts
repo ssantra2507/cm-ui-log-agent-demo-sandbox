@@ -6,6 +6,7 @@ import {
   ElementRef,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -53,6 +54,7 @@ export interface DictTermWithSelection extends DictTerm {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [CommonModule, FormsModule, CmCoreModule, TableModule, NgSelectModule, TooltipModule],
   templateUrl: './dictlookup-select-value.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dictlookup-select-value.component.scss',
 })
 

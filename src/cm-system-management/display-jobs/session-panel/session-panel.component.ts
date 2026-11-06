@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { DisplayJobsUserRow } from '../display-jobs.model';
 import { SessionPanelTestIds } from './session-panel.testids';
@@ -26,6 +26,7 @@ import { SessionPanelTestIds } from './session-panel.testids';
   styleUrls: ['./session-panel.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, AlloyFormsModule],
 })
 export class SessionPanelComponent {

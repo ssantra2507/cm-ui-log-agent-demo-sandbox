@@ -15,6 +15,7 @@ import {
   ViewChild,
   effect,
   EffectRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   FormArray,
@@ -62,6 +63,7 @@ interface DocumentListResponse {
   imports: [ReactiveFormsModule, GridComponent, CommonModule, CmCoreModule, TooltipModule],
   templateUrl: './document-list.component.html',
   styleUrl: './document-list.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {

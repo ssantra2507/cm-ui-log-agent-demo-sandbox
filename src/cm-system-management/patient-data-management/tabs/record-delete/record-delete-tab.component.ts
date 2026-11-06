@@ -13,6 +13,7 @@ import {
   signal,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -181,6 +182,7 @@ export const emptyRecordDeleteState = (): RecordDeleteState => {
   templateUrl: './record-delete-tab.component.html',
   styleUrls: ['./record-delete-tab.component.scss'],
   imports: [CommonModule, PdmRecordTreeComponent, TooltipModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteState> implements OnInit {

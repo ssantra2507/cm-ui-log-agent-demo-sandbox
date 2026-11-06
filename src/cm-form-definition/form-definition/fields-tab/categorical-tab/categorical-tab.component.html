@@ -17,7 +17,7 @@
       class="d-block hasTexError text-invalid"
       [class.invisible]="!definitionGridData?.get('CategoricalSourceField')?.invalid"
     >
-      {{ validationError(definitionGridData?.get('CategoricalSourceField')) }}
+      {{ validationError($safeNavigationMigration(definitionGridData?.get('CategoricalSourceField'))) }}
     </span>
   </div>
   <!-- Drop target for the row drag; its `dragover` is bound in `listenForRowDragOver`, outside Angular. -->
@@ -25,7 +25,7 @@
     <p-table
       class="color-table grid-row-width"
       [id]="'tblCategoricaltab'"
-      [value]="categoricalTab?.controls"
+      [value]="$safeNavigationMigration(categoricalTab?.controls)"
       [(selection)]="selectedField"
       [columnResizeMode]="'expand'"
       responsiveLayout="scroll"
@@ -100,7 +100,7 @@
               class="d-block hasTexError text-invalid"
               [class.invisible]="!CategoricalGridData?.get('LowValue')?.invalid"
             >
-              {{ validationError(CategoricalGridData?.get('LowValue'), '') }}
+              {{ validationError($safeNavigationMigration(CategoricalGridData?.get('LowValue')), '') }}
             </span>
           </td>
           <td class="col-input-text-width">
@@ -124,7 +124,7 @@
               class="d-block hasTexError text-invalid"
               [class.invisible]="!CategoricalGridData?.get('HiValue')?.invalid"
             >
-              {{ validationError(CategoricalGridData?.get('HiValue'), '') }}
+              {{ validationError($safeNavigationMigration(CategoricalGridData?.get('HiValue')), '') }}
             </span>
           </td>
           <td class="col-input-text-width">
@@ -149,7 +149,7 @@
               class="d-block hasTexError text-invalid"
               [class.invisible]="!CategoricalGridData?.get('CodedValue')?.invalid"
             >
-              {{ validationError(CategoricalGridData?.get('CodedValue'), '') }}
+              {{ validationError($safeNavigationMigration(CategoricalGridData?.get('CodedValue')), '') }}
             </span>
           </td>
           <td class="col-input-text-width">
@@ -171,7 +171,7 @@
               class="d-block hasTexError text-invalid"
               [class.invisible]="!CategoricalGridData?.get('DisplayValue')?.invalid"
             >
-              {{ validationError(CategoricalGridData?.get('DisplayValue'), '') }}
+              {{ validationError($safeNavigationMigration(CategoricalGridData?.get('DisplayValue')), '') }}
             </span>
           </td>
 
