@@ -78,7 +78,7 @@ describe('MfaRegistrationComponent', () => {
     });
 
     it('should report a required error for an empty email', () => {
-      expect(component.emailError).toBe('Email is required.');
+      expect(component.emailError).toBe('Required');
     });
 
     it('should report an invalid format error', () => {
@@ -88,7 +88,7 @@ describe('MfaRegistrationComponent', () => {
 
     it('should treat a null value as invalid', () => {
       component.emailForm.get('email').setValue(null);
-      expect(component.emailError).toBe('Email is required.');
+      expect(component.emailError).toBe('Required');
     });
   });
 
