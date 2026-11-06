@@ -2752,7 +2752,10 @@ describe('FormDefinitionComponent', () => {
   describe('saveAndContinueMessage', () => {
     it('should handle save and continue when saveAnCancelStatus is true', async () => {
       component['saveAnCancelStatus'] = true;
-      component.name = 'Test';
+      // AB#1795551: the rename baseline follows the saved control value, not a stale `this.name`
+      // (Activate/Deactivate patches only the control).
+      component.name = 'Stale';
+      component.theForm.get('name').setValue('Test');
       component.formOID = 100;
       component.fieldsTabComponent = { getFieldsData: jasmine.createSpy() } as any;
       spyOn(component['openItemsService'], 'setItemIsDirty');
