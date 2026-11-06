@@ -298,15 +298,6 @@ export class Utilities {
       return 'Please enter valid data';
     }
 
-    // AB#1787288: checked ahead of the generic `dateSyntax` fallback below, since `yearTooLow` is set
-    // alongside `dateSyntax` (never instead of it) — existing callers that only check `dateSyntax` are
-    // unaffected; this gives the specific legacy message precedence where it's checked.
-    if (field?.errors?.yearTooLow) {
-      return field.errors?.fieldDisplayName
-        ? `${field.errors?.fieldDisplayName} cannot be before 1/1/1800`
-        : 'Date cannot be before 1/1/1800.';
-    }
-
     if (field.errors?.dateSyntax) {
       return 'Invalid date';
     }

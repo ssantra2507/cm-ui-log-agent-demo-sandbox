@@ -16,14 +16,14 @@
     >
       <div titleAfter class="editor-identity d-flex align-items-center flex-wrap">
         @if (reportName()) {
-          <span class="report-name" [attr.data-testid]="testIds.reportName">{{ reportName() }}</span>
+          <span class="report-name text-ellipsis" [title]="reportName()" [attr.data-testid]="testIds.reportName">{{ reportName() }}</span>
         }
         <!-- D-4 — FriendlyName is surfaced as "Title". Chips are read-outs; Report details edits them. -->
         @if (titleChip()) {
-          <span class="identity-chip" [attr.data-testid]="testIds.titleChip">Title: {{ titleChip() }}</span>
+          <span class="identity-chip text-ellipsis" [title]="'Title: ' + titleChip()" [attr.data-testid]="testIds.titleChip">Title: {{ titleChip() }}</span>
         }
         @if (tracerChip()) {
-          <span class="identity-chip" [attr.data-testid]="testIds.tracerChip">Tracer: {{ tracerChip() }}</span>
+          <span class="identity-chip text-ellipsis" [title]="'Tracer: ' + tracerChip()" [attr.data-testid]="testIds.tracerChip">Tracer: {{ tracerChip() }}</span>
         }
       </div>
       <!-- CF-026 — gated on the TARGET's code (FSE); hidden, never disabled, when absent. -->

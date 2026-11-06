@@ -297,9 +297,7 @@
           >
             <formly-form [form]="criteriaForm" [fields]="[field]" [model]="selectionCriteriaModel"></formly-form>
           </div>
-          @if (invalidDateErr) {
-            <span class="text-invalid pt-1 d-block">Invalid date</span>
-          } @else if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)) {
+          @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)) {
             <span class="text-invalid pt-1 d-block">Required</span>
           }
           @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
