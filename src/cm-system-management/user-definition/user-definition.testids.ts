@@ -27,6 +27,7 @@ export const UserDefinitionTestIds = {
     tabs: 'user-definition-tabs',
     tab: 'user-definition-tab',
     lockMessage: 'user-definition-lock-message',
+    distributedEARoleMessage: 'user-definition-distributed-ea-role-message',
     deactivate: 'user-definition-deactivate',
     activate: 'user-definition-activate',
     help: 'user-definition-help',

@@ -90,6 +90,14 @@ export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefn
   @Input() hasPasswordSecurityOnly = false;
 
   /**
+   * True only in Role context, for the one distributed Role flagged `RoleDefinesEmergencyAccess`
+   * (`UserDefinition.vb:3321-3322`: `MakeControlReadOnly(chkAllowEmergencyAccess, True)`). Legacy locks this
+   * checkbox on that record specifically — the role that gets *granted* during Emergency Access has no use
+   * for being flagged eligible to self-activate it.
+   */
+  @Input() isDistributedEARole = false;
+
+  /**
    * Bumped by the parent (`formPatchRevision`) after every `patchForm()` — including the Duplicate flow's
    * `forkJoin({target, source})` load, which resolves after this tab's own `ngAfterViewInit` has already
    * run its one-shot {@link syncSelectAllOnLoad} check. Without this, a duplicated record whose source had
@@ -114,6 +122,28 @@ export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefn
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.securities || changes?.treeDefinitions) {
       setTimeout(() => this.syncSelectAllOnLoad());
+    }
+    if (changes?.isDistributedEARole) {
+      this.applyDistributedEARoleLock();
+    }
+  }
+
+  /**
+   * CF-014 — a `[disabled]` attribute binding on a `formControlName`'d element is inert; Angular manages
+   * the DOM `disabled` property from the control's own state, not the template expression. The checkbox's
+   * `[disabled]="isInquiry || isDistributedEARole"` binding only works for the `isInquiry` half because the
+   * whole form is separately `.disable()`d elsewhere for inquiry mode — `isDistributedEARole` has no such
+   * form-level mechanism, so this control must be disabled directly.
+   */
+  private applyDistributedEARoleLock(): void {
+    const control = this.theForm?.get('AllowEmergencyAccess');
+    if (!control) {
+      return;
+    }
+    if (this.isDistributedEARole) {
+      control.disable({ emitEvent: false });
+    } else if (!this.isInquiry) {
+      control.enable({ emitEvent: false });
     }
   }
 

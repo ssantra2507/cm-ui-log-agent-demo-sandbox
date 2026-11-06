@@ -34,6 +34,7 @@ describe('UserDefinitionUserTabComponent', () => {
       expect(component.roles).toEqual([]);
       expect(component.dashboards).toEqual([]);
       expect(component.users).toEqual([]);
+      expect(component.isDistributedEARole).toBeFalse();
     });
   });
 
@@ -51,6 +52,7 @@ describe('UserDefinitionUserTabComponent', () => {
       expect(component.theForm.get('DashboardOIDs').dirty).toBeTrue();
     });
 
+    // isDistributedEARole false (default) -> onUsersChange writes normally
     it('should set UserOIDs and mark it dirty', () => {
       component['onUsersChange']([4, 5]);
       expect(component.theForm.get('UserOIDs').value).toEqual([4, 5]);
@@ -61,6 +63,25 @@ describe('UserDefinitionUserTabComponent', () => {
     it('should do nothing when the target control does not exist', () => {
       component.theForm = new UntypedFormGroup({});
       expect(() => component['onRolesChange']([1])).not.toThrow();
+    });
+  });
+
+  describe('onUsersChange — isDistributedEARole guard', () => {
+    // the distributed EA Role's Users grid membership can't be edited from this screen
+    // (UserDefinition.vb:3321-3323) — the handler must no-op, matching the template's [disabled] binding.
+    it('should not write UserOIDs when isDistributedEARole is true', () => {
+      component.isDistributedEARole = true;
+      component['onUsersChange']([4, 5]);
+      expect(component.theForm.get('UserOIDs').value).toEqual([]);
+      expect(component.theForm.get('UserOIDs').dirty).toBeFalse();
+    });
+
+    // isDistributedEARole false -> the guard does not interfere, same as the default-path test above
+    it('should write UserOIDs when isDistributedEARole is false', () => {
+      component.isDistributedEARole = false;
+      component['onUsersChange']([6]);
+      expect(component.theForm.get('UserOIDs').value).toEqual([6]);
+      expect(component.theForm.get('UserOIDs').dirty).toBeTrue();
     });
   });
 });

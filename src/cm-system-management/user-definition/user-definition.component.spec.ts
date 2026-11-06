@@ -430,6 +430,30 @@ describe('UserDefinitionComponent (shell)', () => {
       expect(component['showDeactivate']()).toBeFalse();
     });
 
+    // isDistributedEARole: false in User context even if the record somehow carries the flag —
+    // the lock is Role-context-only (UserDefinition.vb:3321 gates on FunctionCode = "ROLEDF")
+    it('should be false in User context even when RoleDefinesEmergencyAccess is true', () => {
+      userDefinitionService.getUser.and.returnValue(of(loadedUser({ RoleDefinesEmergencyAccess: true })));
+      create();
+      expect(component['isDistributedEARole']()).toBeFalse();
+    });
+
+    // isDistributedEARole: false in Role context for an ordinary role
+    it('should be false in Role context for an ordinary role', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.ROLEDF, UserOID: '50' };
+      userDefinitionService.getUser.and.returnValue(of(loadedUser({ OID: 50, RoleDefinesEmergencyAccess: false })));
+      create();
+      expect(component['isDistributedEARole']()).toBeFalse();
+    });
+
+    // isDistributedEARole: true in Role context for the distributed "Midas+ Emergency Access" role
+    it('should be true in Role context for the distributed EA Role', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.ROLEDF, UserOID: '232' };
+      userDefinitionService.getUser.and.returnValue(of(loadedUser({ OID: 232, RoleDefinesEmergencyAccess: true })));
+      create();
+      expect(component['isDistributedEARole']()).toBeTrue();
+    });
+
     // deactivateButtonText is context-aware
     it('should label the Deactivate button per context', () => {
       create();
@@ -774,6 +798,16 @@ describe('UserDefinitionComponent (shell)', () => {
     // already-deactivated record guards against a redundant deactivate
     it('should do nothing when the record is already deactivated', () => {
       userDefinitionService.getUser.and.returnValue(of(loadedUser({ UserID: '' })));
+      create();
+      component['onDeactivate']();
+      expect(userDefinitionService.getReminderNoteCount).not.toHaveBeenCalled();
+    });
+
+    // the distributed EA Role's Deactivate is locked too (UserDefinition.vb:3326
+    // MakeButtonReadOnly(btnAddActDeact, True)) — guarded the same way as isDeactivated() above
+    it('should do nothing when the record is the distributed EA Role', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.ROLEDF, UserOID: '232' };
+      userDefinitionService.getUser.and.returnValue(of(loadedUser({ OID: 232, RoleDefinesEmergencyAccess: true })));
       create();
       component['onDeactivate']();
       expect(userDefinitionService.getReminderNoteCount).not.toHaveBeenCalled();
