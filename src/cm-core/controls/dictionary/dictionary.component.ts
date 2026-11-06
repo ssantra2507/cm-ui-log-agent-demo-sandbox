@@ -57,11 +57,14 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    * Used in case, to avoid tooltip conflicts with global styling
    */
   @Input() detachFromBody: boolean = false;
+  /** when true, both the typeahead dropdown and the search modal show Description only (no Code column) */
   @Input() removeCode: boolean = false;
   /** placeholder text shown in the search input while no dictionary value is selected */
   @Input() placeholder: string = '';
   @Input() IsDisabledTooltip: boolean = false;
   @Input() IsDocUtilityScreen: boolean = false;
+  /** when true, the search modal omits its `SmarTrackRules` Actions (Details) column — opt-in, off by default */
+  @Input() hideLookupActions: boolean = false;
   /** Hides the dictionary search popup's Actions/Details column (user feedback — Rule & Indicator
    * Processing's term grid already has its own "View details" button next to this control, so the
    * popup's duplicate Details action is unwanted there; other callers keep the default). */
@@ -395,6 +398,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         // merges these (`CommonDictionaryComponent.mergeExtraLocalTerms`); forwarding them here gives the
         // search-modal path the same live-added terms.
         extraLocalTerms: this.extraLocalTerms,
+        hideActions: this.hideLookupActions,
         // Pinned Begin/End terms (see `CommonDictionaryComponent.leadingTerms`), so the search modal orders
         // the list the same way the typeahead does.
         leadingTerms: this.leadingTerms,

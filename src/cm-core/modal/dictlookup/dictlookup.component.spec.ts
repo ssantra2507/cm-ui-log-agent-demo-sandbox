@@ -142,6 +142,30 @@ describe('DictLookupComponent', () => {
     });
   });
 
+  describe('showActionsColumn', () => {
+    beforeEach(() => {
+      component.selectionMode = 'single';
+      component.ngOnInit();
+    });
+
+    it('should show the Actions column for a SmarTrackRules lookup by default', () => {
+      component.dictionary = DictionaryEnum.SmarTrackRules as any;
+      expect(component.hideActions).toBeFalse();
+      expect(component.showActionsColumn).toBeTrue();
+    });
+
+    it('should hide the Actions column for a SmarTrackRules lookup when hideActions is set', () => {
+      component.dictionary = DictionaryEnum.SmarTrackRules as any;
+      component.hideActions = true;
+      expect(component.showActionsColumn).toBeFalse();
+    });
+
+    it('should not show the Actions column for any other dictionary', () => {
+      component.dictionary = DictionaryEnum.Country as any;
+      expect(component.showActionsColumn).toBeFalse();
+    });
+  });
+
   describe('ngAfterContentInit', () => {
     it('should call searchDictionary and updateGridHeight', fakeAsync(() => {
       spyOn(component, 'searchDictionary');

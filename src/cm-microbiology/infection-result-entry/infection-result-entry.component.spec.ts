@@ -573,6 +573,26 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(cleanupSpy).not.toHaveBeenCalled();
     });
+
+    it('should close open modals when the user has been logged out', () => {
+      spyOn(authService, 'isUserLoggedIn').and.returnValue(false);
+      spyOn(modalService, 'getModalsCount').and.returnValue(1);
+      const hideSpy = spyOn(modalService, 'hide');
+
+      component.ngOnDestroy();
+
+      expect(hideSpy).toHaveBeenCalledWith();
+    });
+
+    it('should leave open modals alone on an ordinary navigation', () => {
+      spyOn(authService, 'isUserLoggedIn').and.returnValue(true);
+      spyOn(modalService, 'getModalsCount').and.returnValue(1);
+      const hideSpy = spyOn(modalService, 'hide');
+
+      component.ngOnDestroy();
+
+      expect(hideSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('onAssignedField()', () => {

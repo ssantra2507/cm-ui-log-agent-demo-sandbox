@@ -385,6 +385,7 @@ export class InfectionResultEntryComponent
       this.onClosePillRemoveDocDetails(this.storageKey);
     }
 
+    this.closeModalsOnLogout(this.authenticationService.isUserLoggedIn());
     super.ngOnDestroy();
   }
 

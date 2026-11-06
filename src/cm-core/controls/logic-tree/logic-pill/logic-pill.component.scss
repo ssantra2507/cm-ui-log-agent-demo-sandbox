@@ -1,0 +1,38 @@
+.cm-lt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  vertical-align: middle;
+}
+
+.cm-lt-pill-text {
+  /* CF-022: truncate; the tooltip carries the full value. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-lt-pill-icon {
+  flex: 0 0 auto;
+  font-size: var(--alloy-alias-type-bodysm-size);
+}
+
+.cm-lt-pill-field {
+  background-color: var(--alloy-alias-color-background-primary-light);
+  color: var(--alloy-alias-color-text-primary-default);
+  border: 0.063rem solid var(--alloy-alias-color-border-primary-default);
+}
+
+.cm-lt-pill-value {
+  background-color: var(--alloy-alias-color-background-subtle);
+  color: var(--alloy-alias-color-text-subtle);
+  border: 0.063rem solid var(--alloy-alias-color-border-default);
+}
