@@ -34,6 +34,7 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ProfileTableRow } from 'src/cm-model/indicator';
 import { ProfileDetailsStorageEntity, ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
+import { MessageAction, MessageButtonType } from 'src/cm-core/modal/message/message.component';
 
 describe('ProfileDetailsComponent', () => {
   let component: ProfileDetailsComponent;
@@ -172,6 +173,8 @@ describe('ProfileDetailsComponent', () => {
       dVNavNodeGet: jasmine.createSpy('dVNavNodeGet').and.returnValue(
         of({ Nodes: [{ DocumentName: 'TestDoc.htm', Indicator: { Code: 'IND1' } }] })
       ),
+      userIndRestrictions: jasmine.createSpy('userIndRestrictions').and.returnValue(of('N')),
+      indProfSeclistGet: jasmine.createSpy('indProfSeclistGet').and.returnValue(of('')),
     };
 
     dashboardServiceMock = {
@@ -565,12 +568,25 @@ describe('ProfileDetailsComponent', () => {
       expect(component['loadRemainingBatches']).toHaveBeenCalled();
     });
 
+    it('should check indicator security restrictions after building table data (single batch)', () => {
+      spyOn(component as any, 'buildTableData');
+      spyOn(component as any, 'checkIndicatorSecurityRestrictions');
+      component['payload'] = { Profile: { OID: 1, Name: 'P' } } as any;
+      indicatorProfileServiceMock.smarTrackCompileRINDDataGet.and.returnValue(
+        of({ ProfileTitle: 'Test', Labels: [], IndicatorResults: { Indicators: [] }, Batches: 1 })
+      );
+      component['loadData']();
+      expect(component['checkIndicatorSecurityRestrictions']).toHaveBeenCalled();
+    });
+
     it('should show error toast on loadData failure', () => {
+      spyOn(component as any, 'checkIndicatorSecurityRestrictions');
       component['payload'] = { Profile: { OID: 1, Name: 'P' } } as any;
       indicatorProfileServiceMock.smarTrackCompileRINDDataGet.and.returnValue(throwError(() => new Error('fail')));
       component['loadData']();
       expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Error', 'Failed to load profile data.', 'error');
       expect(component.dataLoaded()).toBe(true);
+      expect(component['checkIndicatorSecurityRestrictions']).not.toHaveBeenCalled();
     });
 
     it('should set profileComment and showNotes when profile definition has comments', () => {
@@ -658,6 +674,234 @@ describe('ProfileDetailsComponent', () => {
       expect(component['buildTableData']).toHaveBeenCalled();
       expect(component.dataLoaded()).toBe(true);
     });
+
+    it('should check indicator security restrictions after merging batches successfully', () => {
+      spyOn(component as any, 'checkIndicatorSecurityRestrictions');
+      const initial: any = { IndicatorResults: { Indicators: [] } };
+      indicatorProfileServiceMock.smarTrackCompileRINDDataMore.and.returnValue(of({ Indicators: [] }));
+      component['loadRemainingBatches'](initial, 2);
+      expect(component['checkIndicatorSecurityRestrictions']).toHaveBeenCalled();
+    });
+
+    it('should also check indicator security restrictions when a batch errors (partial data)', () => {
+      spyOn(component as any, 'checkIndicatorSecurityRestrictions');
+      const initial: any = { IndicatorResults: { Indicators: [] } };
+      indicatorProfileServiceMock.smarTrackCompileRINDDataMore.and.returnValue(throwError(() => new Error('batch err')));
+      component['loadRemainingBatches'](initial, 2);
+      expect(component['checkIndicatorSecurityRestrictions']).toHaveBeenCalled();
+    });
+  });
+
+  describe('checkIndicatorSecurityRestrictions', () => {
+    beforeEach(() => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Name: 'Test', Code: 'USR1', AuthFunctionsObj: { DVR: 0 } });
+      component['payload'] = { Profile: { OID: 301, Name: 'Test Profile' } } as any;
+    });
+
+    it('should do nothing when user code is missing', () => {
+      authenticationServiceMock.getUser = () => ({ OID: 1, Code: '' });
+      component['checkIndicatorSecurityRestrictions']();
+      expect(indicatorProfileServiceMock.userIndRestrictions).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing when profile OID is missing', () => {
+      component['payload'] = { Profile: { OID: 0, Name: 'Test Profile' } } as any;
+      component['checkIndicatorSecurityRestrictions']();
+      expect(indicatorProfileServiceMock.userIndRestrictions).not.toHaveBeenCalled();
+    });
+
+    it('should call userIndRestrictions with the JSON-stringified user code', () => {
+      component['checkIndicatorSecurityRestrictions']();
+      expect(indicatorProfileServiceMock.userIndRestrictions).toHaveBeenCalledWith(JSON.stringify('USR1'));
+    });
+
+    it('should not call indProfSeclistGet when restriction is not Y', () => {
+      indicatorProfileServiceMock.userIndRestrictions.and.returnValue(of('N'));
+      component['checkIndicatorSecurityRestrictions']();
+      expect(indicatorProfileServiceMock.indProfSeclistGet).not.toHaveBeenCalled();
+    });
+
+    it('should call indProfSeclistGet with UserOID and a coerced numeric ProfileOID when restriction is Y', () => {
+      indicatorProfileServiceMock.userIndRestrictions.and.returnValue(of('Y'));
+      indicatorProfileServiceMock.indProfSeclistGet.and.returnValue(of(''));
+      component['payload'] = { Profile: { OID: '301', Name: 'Test Profile' } } as any;
+      component['checkIndicatorSecurityRestrictions']();
+      expect(indicatorProfileServiceMock.indProfSeclistGet).toHaveBeenCalledWith({ UserOID: 'USR1', ProfileOID: 301 });
+    });
+
+    it('should not show a warning when the restricted indicator list is a genuinely empty string', () => {
+      indicatorProfileServiceMock.userIndRestrictions.and.returnValue(of('Y'));
+      indicatorProfileServiceMock.indProfSeclistGet.and.returnValue(of(''));
+      spyOn(component as any, 'showRestrictedIndicatorsWarning');
+      component['checkIndicatorSecurityRestrictions']();
+      expect(component['showRestrictedIndicatorsWarning']).not.toHaveBeenCalled();
+    });
+
+    it('should not show a warning when the list is only a leading comma with nothing after it', () => {
+      indicatorProfileServiceMock.userIndRestrictions.and.returnValue(of('Y'));
+      indicatorProfileServiceMock.indProfSeclistGet.and.returnValue(of(','));
+      spyOn(component as any, 'showRestrictedIndicatorsWarning');
+      component['checkIndicatorSecurityRestrictions']();
+      expect(component['showRestrictedIndicatorsWarning']).not.toHaveBeenCalled();
+    });
+
+    it('should show the warning with the leading comma trimmed and the user code when indicators are restricted', () => {
+      indicatorProfileServiceMock.userIndRestrictions.and.returnValue(of('Y'));
+      indicatorProfileServiceMock.indProfSeclistGet.and.returnValue(of(',indicator1 res,indicator2 res'));
+      spyOn(component as any, 'showRestrictedIndicatorsWarning');
+      component['checkIndicatorSecurityRestrictions']();
+      expect(component['showRestrictedIndicatorsWarning']).toHaveBeenCalledWith('indicator1 res,indicator2 res', 'USR1');
+    });
+  });
+
+  describe('showRestrictedIndicatorsWarning', () => {
+    beforeEach(() => {
+      component['payload'] = { Profile: { OID: 301, Name: 'Test Profile' } } as any;
+    });
+
+    it('should show a Yes/No Midas warning modal with no icon', () => {
+      component['showRestrictedIndicatorsWarning']('indicator1 res', 'USR1');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const initialState = modalServiceMock.show.calls.mostRecent().args[1].initialState;
+      expect(initialState.title).toBe('Midas');
+      expect(initialState.iconDisplay).toBe(false);
+      expect(initialState.message).toContain('Your security is preventing one or more Indicators from displaying.');
+      expect(initialState.message).toContain('View list of restricted Indicators now?');
+      expect(initialState.responseButtons).toEqual([
+        { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      ]);
+    });
+
+    it('should show the restricted indicators list when the user clicks Yes', () => {
+      const onHiddenSubject = new Subject<void>();
+      modalServiceMock.show.and.returnValue({ content: { formsaved: true, value: 'yes' } });
+      modalServiceMock.onHidden = onHiddenSubject.asObservable();
+      spyOn(component as any, 'showRestrictedIndicatorsList');
+
+      component['showRestrictedIndicatorsWarning']('indicator1 res', 'USR1');
+      onHiddenSubject.next();
+
+      expect(component['showRestrictedIndicatorsList']).toHaveBeenCalledWith('indicator1 res', 'USR1');
+    });
+
+    it('should not show the restricted indicators list when the user clicks No', () => {
+      const onHiddenSubject = new Subject<void>();
+      modalServiceMock.show.and.returnValue({ content: { formsaved: false, value: 'no' } });
+      modalServiceMock.onHidden = onHiddenSubject.asObservable();
+      spyOn(component as any, 'showRestrictedIndicatorsList');
+
+      component['showRestrictedIndicatorsWarning']('indicator1 res', 'USR1');
+      onHiddenSubject.next();
+
+      expect(component['showRestrictedIndicatorsList']).not.toHaveBeenCalled();
+    });
+
+    it('should not show the restricted indicators list when formsaved is true but value is not yes', () => {
+      const onHiddenSubject = new Subject<void>();
+      modalServiceMock.show.and.returnValue({ content: { formsaved: true, value: 'no' } });
+      modalServiceMock.onHidden = onHiddenSubject.asObservable();
+      spyOn(component as any, 'showRestrictedIndicatorsList');
+
+      component['showRestrictedIndicatorsWarning']('indicator1 res', 'USR1');
+      onHiddenSubject.next();
+
+      expect(component['showRestrictedIndicatorsList']).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('showRestrictedIndicatorsList', () => {
+    let actionClickedSubject: Subject<string>;
+
+    beforeEach(() => {
+      component['payload'] = { Profile: { OID: 301, Name: 'KZP_RESTRICTION_TEST' } } as any;
+      actionClickedSubject = new Subject<string>();
+      modalServiceMock.show.and.returnValue({ content: { actionClicked: actionClickedSubject.asObservable() } });
+    });
+
+    it('should show a Midas modal with Profile, User, indicator names, and Copy as text / Close buttons', () => {
+      component['showRestrictedIndicatorsList']('indicator1 res,indicator2 res', 'IRUSER');
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      const initialState = modalServiceMock.show.calls.mostRecent().args[1].initialState;
+      expect(initialState.title).toBe('Midas');
+      expect(initialState.iconDisplay).toBe(false);
+      expect(initialState.message).toContain('Profile: KZP_RESTRICTION_TEST');
+      expect(initialState.message).toContain('User: IRUSER');
+      expect(initialState.message).toContain(
+        'The following Indicators have been hidden from the selected Profile due to user and role securities:'
+      );
+      expect(initialState.message).toContain('indicator1 res<br>indicator2 res');
+      expect(initialState.responseButtons).toEqual([
+        {
+          text: 'Copy as text',
+          value: 'copy',
+          buttonType: MessageButtonType.tertiary,
+          action: MessageAction.action,
+          icon: 'si-text',
+        },
+        { text: 'Close', value: 'close', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      ]);
+    });
+
+    it('should default the Profile name to an empty string when payload has no profile name', () => {
+      component['payload'] = { Profile: { OID: 301, Name: undefined } } as any;
+      component['showRestrictedIndicatorsList']('indicator1 res', 'IRUSER');
+      const initialState = modalServiceMock.show.calls.mostRecent().args[1].initialState;
+      expect(initialState.message).toContain('Profile: <br>');
+    });
+
+    it('should copy the plain-text version (newline-joined, no <br>) when Copy as text is clicked, and not close the modal', () => {
+      spyOn(component as any, 'copyRestrictedIndicatorsAsText');
+
+      component['showRestrictedIndicatorsList']('indicator1 res,indicator2 res', 'IRUSER');
+      actionClickedSubject.next('copy');
+
+      expect(component['copyRestrictedIndicatorsAsText']).toHaveBeenCalledTimes(1);
+      const copiedText = (component['copyRestrictedIndicatorsAsText'] as jasmine.Spy).calls.mostRecent().args[0];
+      expect(copiedText).toContain('Profile: KZP_RESTRICTION_TEST');
+      expect(copiedText).toContain('User: IRUSER');
+      expect(copiedText).toContain('indicator1 res\nindicator2 res');
+      expect(copiedText).not.toContain('<br>');
+    });
+
+    it('should not copy for an unrelated actionClicked value', () => {
+      spyOn(component as any, 'copyRestrictedIndicatorsAsText');
+
+      component['showRestrictedIndicatorsList']('indicator1 res', 'IRUSER');
+      actionClickedSubject.next('close');
+
+      expect(component['copyRestrictedIndicatorsAsText']).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('copyRestrictedIndicatorsAsText', () => {
+    beforeEach(() => {
+      spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+    });
+
+    it('should copy the given text to the clipboard and show a success toast', fakeAsync(() => {
+      component['copyRestrictedIndicatorsAsText']('Profile: P\nUser: U');
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Profile: P\nUser: U');
+      tick();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Data copied as text',
+        'You can now paste it anywhere you need.',
+        'success'
+      );
+    }));
+
+    it('should log and show an error toast on clipboard failure', fakeAsync(() => {
+      (navigator.clipboard.writeText as jasmine.Spy).and.returnValue(Promise.reject(new Error('Clipboard error')));
+      spyOn(console, 'error');
+      component['copyRestrictedIndicatorsAsText']('text');
+      tick();
+      expect(console.error).toHaveBeenCalledWith('Failed to copy data:', jasmine.any(Error));
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Failed to copy data as text',
+        'Please try again.',
+        'error'
+      );
+    }));
   });
 
   describe('onCommentChange', () => {
