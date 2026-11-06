@@ -465,6 +465,19 @@ describe('LoginComponent', () => {
       expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
     });
 
+    it('should display the username error on the password form when Invalid LoginID is returned', () => {
+      component.authType = 'EUM' as any;
+      component.notSSOLogin = true; // password form is showing
+      component.loginForm.patchValue({ username: 'test123', password: 'abc' });
+      mockEumService.validateEUMUser.and.returnValue(of('Invalid LoginID'));
+
+      component.login();
+      fixture.detectChanges();
+
+      expect(component.loginErrorSSO).toBeTrue();
+      expect(fixture.nativeElement.textContent).toContain('Your username is incorrect');
+    });
+
     it('should show the organization not set up error when the user domain is not configured', () => {
       component.authType = 'EUM' as any;
       mockEumService.validateEUMUser.and.returnValue(of('User domain is not configured'));

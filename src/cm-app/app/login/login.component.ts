@@ -955,6 +955,17 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     return of(true);
   }
 
+  /** The sign-in validation error to display (username, generic or organization), or null when there is none */
+  public ssoErrorMessage(): string | null {
+    if (this.loginErrorSSO) {
+      return 'Your username is incorrect. Try again or contact your System Administrator.';
+    }
+    if (this.ssoSignInError) {
+      return 'Sign-in failed. Try again or contact your System Administrator.';
+    }
+    return this.orgErrorMessage || null;
+  }
+
   public anyError(): boolean {
     return (
       this.loginError ||

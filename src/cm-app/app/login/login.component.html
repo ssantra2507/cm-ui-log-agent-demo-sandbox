@@ -76,8 +76,12 @@
         <div class="text-center fa-md active-dir-font">Active Directory Login</div>
         } @if(!isSsoLike() || this.notSSOLogin){
         <div class="text-center">
-          @if (!this.anyError()) {
+          @if (!this.anyError() && !this.ssoErrorMessage()) {
           <div class="error-message-placeholder">&nbsp;</div>
+          } @if (this.ssoErrorMessage(); as ssoError) {
+          <div class="error-message">
+            <span>{{ ssoError }}</span>
+          </div>
           } @if (this.loginError) {
           <div class="error-message">
             @switch (this.loginStatus) { @case ('Failed') {
@@ -106,20 +110,10 @@
         </div>
         }@else{
         <div class="text-center">
-          @if(this.loginErrorSSO){
+          @if (this.ssoErrorMessage(); as ssoError) {
           <div class="error-message-placeholder">&nbsp;</div>
           <div class="error-message">
-            <span>Your username is incorrect. Try again or contact your System Administrator.</span>
-          </div>
-          } @if(this.ssoSignInError){
-          <div class="error-message-placeholder">&nbsp;</div>
-          <div class="error-message">
-            <span>Sign-in failed. Try again or contact your System Administrator.</span>
-          </div>
-          } @if(this.orgErrorMessage){
-          <div class="error-message-placeholder">&nbsp;</div>
-          <div class="error-message">
-            <span>{{ this.orgErrorMessage }}</span>
+            <span>{{ ssoError }}</span>
           </div>
           }
         </div>
