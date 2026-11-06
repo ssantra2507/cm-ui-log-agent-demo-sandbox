@@ -4414,6 +4414,25 @@ describe('FormDefinitionComponent', () => {
       expect(component.activationLabel).toBe('Deactivate');
     });
 
+    // AB#1796516 — same icon pairing as the listing row menu.
+    it('activationIcon should return "si-power-off" when active', () => {
+      component.isEsd = false;
+      component.theForm.get('name').setValue('TEST');
+      expect(component.activationIcon).toBe('si-power-off');
+    });
+
+    it('activationIcon should return "si-power" when deactivated', () => {
+      component.isEsd = false;
+      component.theForm.get('name').setValue('TEST@');
+      expect(component.activationIcon).toBe('si-power');
+    });
+
+    it('activationIcon should return "si-power" for ESD (Activate only)', () => {
+      component.isEsd = true;
+      component.theForm.get('name').setValue('TEST');
+      expect(component.activationIcon).toBe('si-power');
+    });
+
     // User Fields: the one-way `Activate` shows only while the definition is Draft (11.4 U-3).
     it('canToggleActivation should return true for ESD while Draft', () => {
       component.isEsd = true;

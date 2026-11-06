@@ -1935,6 +1935,15 @@ export class FormDefinitionComponent
   }
 
   /**
+   * Icon for the `Status options` activation entry — the same pairing as the listing's row menu
+   * (`focus-study-definition-list.component.ts`): `si-power-off` for Deactivate, `si-power` for
+   * Activate (AB#1796516). Keyed off the same conditions as `activationLabel` so the two never disagree.
+   */
+  public get activationIcon(): string {
+    return this.isEsd || this.isDeactivated ? 'si-power' : 'si-power-off';
+  }
+
+  /**
    * Focus: Activate/Deactivate an existing definition. ESD: the one-way `Activate` while Draft (new or
    * after a delete) — `draft` is the live control value, so the entry disappears the moment it is
    * clicked and reappears if the user cancels without saving.
