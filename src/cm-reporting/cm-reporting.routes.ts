@@ -90,6 +90,71 @@ export const REPORTS_ROUTES: Routes = [
       ),
   },
   {
+    // Report Group definition (RTGD). No `canDeactivate` — this module registers no guards, and the
+    // guard function the task sketch named does not exist in the repo.
+    path: 'repor-track-group-definition/:FunctionCode',
+    loadComponent: () =>
+      import('./repor-track-group-definition/repor-track-group-definition.component').then(
+        (c) => c.ReporTrackGroupDefinitionComponent
+      ),
+  },
+  {
+    // User Report Definition (RPD). One route for BOTH surfaces — the list and the maintenance form swap
+    // in place (D-1), so there is no `/:OID` variant and the pill key stays the bare function code.
+    path: 'user-report-definition/:FunctionCode',
+    loadComponent: () =>
+      import('./user-report-definition/user-report-definition.component').then(
+        (c) => c.UserReportDefinitionComponent
+      ),
+  },
+  {
+    // Report & Document Definition (RPTRK). Landing list only in this slice; the pill key stays the bare
+    // function code, matching the RPD route above.
+    //
+    // No `canActivate` — deliberately matching every other route in this file, none of which declares a
+    // guard. `AuthenticationGuard` on the parent `reporting` route checks only `isAuthenticated()`, so a
+    // hand-typed URL DOES mount the component for a user without `RPTRK`; the component's three-state load
+    // surface is what stops the resulting 401 from rendering as "No results found."
+    path: 'report-document-definition/:FunctionCode',
+    loadComponent: () =>
+      import('./report-document-definition/report-document-definition.component').then(
+        (c) => c.ReportDocumentDefinitionComponent
+      ),
+  },
+  {
+    // Report Definition editor (17.16 / 17.17) — a sub-page of the RPTRK function, reached only from the landing
+    // above (never menu-launched). `:name` opens an existing definition (and takes its lock); the bare route is
+    // Create ▾ → Report definition. No `canActivate`, matching every route here; the endpoints' `RPTRK` gate is
+    // the authority and the editor renders a distinct "could not be opened" state for a refused load.
+    path: 'report-definition-editor/:FunctionCode/:name',
+    loadComponent: () =>
+      import('./report-definition-editor/report-definition-editor.component').then(
+        (c) => c.ReportDefinitionEditorComponent
+      ),
+  },
+  {
+    path: 'report-definition-editor/:FunctionCode',
+    loadComponent: () =>
+      import('./report-definition-editor/report-definition-editor.component').then(
+        (c) => c.ReportDefinitionEditorComponent
+      ),
+  },
+  {
+    // Document Definition editor (17.18) — RPTRK sub-page reached from the landing; `:name` opens an existing document.
+    path: 'document-definition-editor/:FunctionCode/:name',
+    loadComponent: () =>
+      import('./document-definition-editor/document-definition-editor.component').then(
+        (c) => c.DocumentDefinitionEditorComponent
+      ),
+  },
+  {
+    path: 'document-definition-editor/:FunctionCode',
+    loadComponent: () =>
+      import('./document-definition-editor/document-definition-editor.component').then(
+        (c) => c.DocumentDefinitionEditorComponent
+      ),
+  },
+  {
     // Indicator Definition (STDF) editor. Declared before the landing route; `:OID` is `new-<Type>-<nonce>`
     // for an unsaved record, then the saved OID (rewriteURL).
     path: 'indicator-definition/:FunctionCode/:OID',

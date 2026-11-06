@@ -1,0 +1,61 @@
+<section id="ddeDisplayFieldsScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">{{ title() }}</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <div class="d-flex align-items-center justify-content-between pb-2">
+      <span class="group-title" [attr.data-testid]="testIds.count">Selected ({{ selected().length }}/{{ maxFields }})</span>
+    </div>
+
+    @if (selected().length) {
+      <div class="caption-list pb-3">
+        @for (wf of selected(); track wf.FieldCode; let i = $index) {
+          <div class="caption-row">
+            <span class="field-name">{{ i + 1 }}. {{ wf.DisplayName }}</span>
+            <sympl-text-field
+              label="Caption (optional)"
+              [value]="wf.DocumentListCaption ?? ''"
+              [disabled]="readOnly"
+              [attr.data-testid]="testIds.caption + '-' + i"
+              (symplvalue)="onCaption(i, $event)"
+            ></sympl-text-field>
+            @if (captionError(i)) {
+              <span class="text-invalid pt-1 d-block">{{ captionError(i) }}</span>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <div class="d-flex align-items-center justify-content-between pb-2">
+      <span class="group-title">Document Fields</span>
+      @if (atMax()) {
+        <span class="max-hint" [attr.data-testid]="testIds.max">Maximum (3) fields selected.</span>
+      }
+    </div>
+
+    <ul class="field-list" role="list">
+      @for (row of rows(); track row.mergeName; let i = $index) {
+        <li class="field-row">
+          <sympl-check-box
+            [label]="row.field.DisplayName"
+            [value]="checkboxStates().get(row.mergeName) ?? false"
+            [disabled]="readOnly || (atMax() && !(checkboxStates().get(row.mergeName) ?? false))"
+            [attr.data-testid]="testIds.field + '-' + i"
+            (symplvalue)="onToggle(row, $event)"
+          ></sympl-check-box>
+          <span class="field-label" style="display: none;" (click)="onLabelClick(row)">{{ row.field.DisplayName }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button [text]="readOnly ? 'Close' : 'Cancel'" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    @if (!readOnly) {
+      <sympl-primary-button text="OK" size="sm" [attr.data-testid]="testIds.ok" (click)="ok()"></sympl-primary-button>
+    }
+  </footer>
+</section>

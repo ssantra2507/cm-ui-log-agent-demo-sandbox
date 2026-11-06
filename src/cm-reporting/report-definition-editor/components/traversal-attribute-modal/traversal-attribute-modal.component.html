@@ -1,0 +1,63 @@
+<section id="rdeTraversalScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">{{ title }}</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <p class="read-only-line"><span class="field-label">Source:</span> {{ sourceName }}</p>
+    <p class="read-only-line d-flex align-items-center gap-2">
+      @if (levels().length > 1) {
+        <sympl-icon-button icon="si-chevron-left" size="sm" aria-label="Back" [attr.data-testid]="testIds.back" (click)="back()"></sympl-icon-button>
+      }
+      <span class="field-label">Related field:</span> {{ breadcrumb() }}
+    </p>
+
+    <sympl-search-box
+      label="Search attributes"
+      [value]="term()"
+      [attr.data-testid]="testIds.search"
+      (symplvalue)="onSearch($event)"
+      (clear)="term.set('')"
+    ></sympl-search-box>
+
+    @if (loading()) {
+      <p class="field-hint">Loading…</p>
+    } @else {
+      <ul class="attribute-list" role="listbox" aria-label="Attributes">
+        @for (field of attributes(); track key(field); let i = $index) {
+          <li class="attribute-row d-flex align-items-center justify-content-between">
+            <sympl-tertiary-button
+              [text]="field.DisplayName"
+              size="sm"
+              [attr.data-testid]="testIds.attribute + '-' + i"
+              (click)="pick(field)"
+            ></sympl-tertiary-button>
+            @if (canDescend(field)) {
+              <sympl-icon-button
+                icon="si-chevron-right"
+                size="sm"
+                [attr.aria-label]="'Open the attributes of ' + field.DisplayName"
+                [attr.data-testid]="testIds.descend + '-' + i"
+                (click)="descend(field)"
+              ></sympl-icon-button>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (warning()) {
+      <!-- Legacy third-level warning (FieldSelectionDialog.vb:559-563); picking again confirms. -->
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.warning">{{ warning() }} Select the field again to continue.</p>
+    }
+    @if (errorMessage()) {
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-between align-items-center gap-3">
+    <span class="field-hint">Select an attribute to add it; open one with › to go a level deeper.</span>
+    <sympl-secondary-button text="Cancel" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+  </footer>
+</section>

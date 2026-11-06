@@ -364,6 +364,19 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     if (this.searchSelectors.length > 0 && this.dictionary === DictionaryEnum.FocusCriteriaDefn) {
       this.searchSelectors = ['Description'];
     }
+    if (this.searchSelectors.length > 0 && this.dictionary === DictionaryEnum.UserDefn) {
+      this.searchSelectors = ['Description'];
+    }
+    if (this.searchSelectors.length > 0 && this.dictionary === DictionaryEnum.UserReportDefnCrystalReports) {
+      this.searchSelectors = ['Description'];
+    }
+    if (
+      this.searchSelectors.length > 0 &&
+      (this.dictionary === DictionaryEnum.ReporTrackReportsOnly ||
+        this.dictionary === DictionaryEnum.ReporTrackDocumentsOnly)
+    ) {
+      this.searchSelectors = ['Description'];
+    }
 
     this.isLoaded = true;
     this.updateGridHeight();
@@ -540,15 +553,18 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    * @return JSON representation of the dictionary row
    */
   private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm_Ext {
-    // The OID is always the first piece of the row.
-    let displayEntry = '{"OID":"' + dictRow.OID + '"';
+    // Seed Name from DisplayValue as a fallback; a real Description/Name header later overwrites it.
+    let displayEntry =
+      '{"OID":"' + dictRow.OID + '","Name":"' + String(dictRow.DisplayValue ?? '').replace(/"/g, '') + '"';
     for (let header of dictHeaders) {
       displayEntry += ',';
       const dictHeader = JSON.stringify(this.logicalName(header).replace(/[^A-Za-z0-9_]/g, ''));
+      // ReporTrack-group dictionaries' "Report Name" column raw value is the OID; DisplayValue is the real name.
+      const cellValue = header === 'Report Name' ? dictRow.DisplayValue : dictRow[header];
       displayEntry =
-        dictRow[header] && dictRow[header].indexOf('"') !== -1
-          ? displayEntry.concat(dictHeader, ':', JSON.stringify(dictRow[header]))
-          : (displayEntry = displayEntry.concat(dictHeader, ':"', dictRow[header].replace(/\"/g, ''), '"'));
+        cellValue && cellValue.indexOf('"') !== -1
+          ? displayEntry.concat(dictHeader, ':', JSON.stringify(cellValue))
+          : (displayEntry = displayEntry.concat(dictHeader, ':"', cellValue.replace(/\"/g, ''), '"'));
     }
     if (this.preferDisplayValue) {
       displayEntry += ',"DisplayValue":"' + dictRow.DisplayValue.replace(/\"/g, '') + '"';
@@ -572,8 +588,12 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    */
   public searchDictionary(): void {
     const additionalParameters: DictLookupParameters = { ...this.addlParams };
+    const searchQuery = this.buildSearchQuery(additionalParameters);
 
-    if (this.dictSearchBy && additionalParameters.SearchColumn == null) {
+    // Only send SearchColumn when there is actual input — an empty Code search returns no results on
+    // dictionaries that don't default-match on Code (e.g. ReporTrackReportsOnly). With no input the
+    // backend default returns all records, which is the expected empty-state behaviour.
+    if (this.dictSearchBy && additionalParameters.SearchColumn == null && searchQuery) {
       additionalParameters.SearchColumn = this.dictSearchBy;
     }
 
@@ -599,7 +619,6 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     if (this.dictionary === DictionaryEnum.FocusCriteriaDefn) {
       additionalParameters.DisplayFields ??= DictDisplayFields.TypeName;
     }
-    const searchQuery = this.buildSearchQuery(additionalParameters);
     if (searchQuery) {
       additionalParameters.Input = searchQuery;
     }

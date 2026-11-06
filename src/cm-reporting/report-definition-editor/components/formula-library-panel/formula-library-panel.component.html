@@ -1,0 +1,242 @@
+<section class="rail-panel" [attr.data-testid]="testIds.panel" aria-label="Formula library">
+  <!-- Header, kind filter and the actions row are all `flex: 0 0 auto` and stay put; only `.rail-panel-body`
+       scrolls (same split as crystal-file-maintenance's drawer-body/grid-scroll). Scrolling the whole panel
+       took the title and both Add buttons out of view. -->
+  <header class="rail-panel-header d-flex justify-content-between align-items-center">
+    <h2 class="rail-panel-title">Formula Library</h2>
+    <!-- Bare glyph, no button chrome (design). A native button rather than a bare `sympl-icon` (the
+         File Manager close, crystal-file-maintenance.component.html:7-14) so the control stays keyboard
+         reachable — the icon carries no implicit role of its own. -->
+    <button
+      type="button"
+      class="icon-action"
+      aria-label="Close formula library"
+      [attr.data-testid]="testIds.close"
+      (click)="closed.emit()"
+    >
+      <!-- `size="md"`, no `color` — the app-wide close-X convention (~50 usages, e.g.
+           crystal-file-maintenance.component.html:7-14). Deliberately not recoloured, so this panel's
+           close matches every other one. -->
+      <sympl-icon name="si-x" size="md" aria-hidden="true"></sympl-icon>
+    </button>
+  </header>
+
+  <div class="rail-panel-actions d-flex align-items-center gap-2">
+    @if (!readOnly()) {
+      <sympl-secondary-button icon="si-plus" text="Formula" [attr.data-testid]="testIds.add" (click)="create.emit()"></sympl-secondary-button>
+      <sympl-secondary-button icon="si-plus" text="Collection" [attr.data-testid]="testIds.addCollection" (click)="createCollection.emit()"></sympl-secondary-button>
+    }
+    <span class="flex-grow-1"></span>
+    <!-- Two-way arrow (design), constant; the label and tooltip are what flip with direction. Labelled
+         rather than icon-only because the glyph alone never said which order the list was in.
+         `.sort-toggle` quiets the border and text to the design's subtle tones — in the design this control
+         is deliberately lower-emphasis than the two Add buttons beside it (measured on the prototype:
+         border #c0c7cf / text #627388 here vs. border #007793 / text #2d4460 on Add). -->
+    <sympl-secondary-button
+      class="sort-toggle"
+      icon="si-arrow-left-right"
+      [text]="sortLabel()"
+      [attr.aria-label]="sortAriaLabel()"
+      [tooltip]="sortTooltip()"
+      container="body"
+      [attr.data-testid]="testIds.sort"
+      (click)="toggleSort()"
+    ></sympl-secondary-button>
+  </div>
+
+  <div class="rail-panel-body">
+    @if (loading()) {
+      <p class="rail-panel-empty" [attr.data-testid]="testIds.loading">Loading formulas…</p>
+    } @else if (!items().length) {
+      <p class="rail-panel-empty" [attr.data-testid]="testIds.empty">No formulas yet</p>
+    } @else {
+      <!-- The border and the scroll sit on the same element, so the box edge stays fixed while rows move. -->
+      <div class="formula-list-box">
+        <ul class="formula-list" role="list">
+          <!-- ONE list for both kinds, interleaved alphabetically — legacy's `BuildListBox`
+               (`FormulaLibrary.vb:593-635`) appends formulas then collections into the same sorted ListBox. -->
+          @for (item of items(); track item.key; let i = $index) {
+            @let formula = item.formula;
+            @let collection = item.collection;
+            <li class="formula-row" [attr.data-testid]="testIds.row + '-' + i">
+              <div class="formula-row-main d-flex align-items-center justify-content-between gap-2">
+                <button
+                  type="button"
+                  class="row-toggle d-flex align-items-center gap-1"
+                  [attr.aria-expanded]="isExpanded(item)"
+                  [attr.data-testid]="testIds.toggle + '-' + i"
+                  (click)="toggleRow(item)"
+                >
+                  <!-- Resting state points DOWN (design), flipping to up when the row is open — so the
+                       glyph still reports state instead of being decorative. -->
+                  <sympl-icon [name]="isExpanded(item) ? 'si-chevron-up' : 'si-chevron-down'" size="sm" aria-hidden="true"></sympl-icon>
+                  <span class="formula-name" [title]="item.name">{{ item.name }}</span>
+                </button>
+                <span class="row-actions d-flex align-items-center gap-1">
+                  <!-- A locally-styled span, NOT `sympl-text-badge`. The design's tag is borderless and
+                       flat-filled; the badge hard-codes `solid 2px <status>-strong` on every status and
+                       cannot be unbordered without overriding its internals, which is off-limits. Styling
+                       a plain span here keeps the shared control untouched and follows the module's own
+                       local-pill precedent (report-document-definition.component.scss:158 `.type-chip`).
+
+                       Formula / Collection, NOT Detail / Group. Detail-vs-Group is the API's REQUEST filter
+                       (`ReporTrackAvailableFormulasGet?detailFormulas=`), so it is identical on every row the
+                       server returns and the tag carried no information. Now that collections are fetched too,
+                       the kind is the record's own, no longer inferred from the `_COL` suffix. -->
+                  <span class="formula-tag" [class.formula-tag-collection]="item.kind === 'collection'">{{
+                    item.kind === 'collection' ? 'Collection' : 'Formula'
+                  }}</span>
+                  @if (!readOnly()) {
+                    @if (formula) {
+                      <!-- Add to layout — legacy's double-click (`lstFormula_DoubleClick`), placing the formula on
+                           the canvas's active band the same way "+ Add field" does. -->
+                      <button
+                        type="button"
+                        class="icon-action"
+                        [attr.aria-label]="'Add ' + item.name + ' to layout'"
+                        [attr.data-testid]="testIds.use + '-' + i"
+                        (click)="addFormula.emit(formula)"
+                      >
+                        <sympl-icon name="si-plus" size="sm" aria-hidden="true">
+                          <sympl-tooltip text="Add to layout"></sympl-tooltip>
+                        </sympl-icon>
+                      </button>
+                      <button
+                        type="button"
+                        class="icon-action"
+                        [attr.aria-label]="'Edit ' + item.name"
+                        [attr.data-testid]="testIds.edit + '-' + i"
+                        (click)="edit.emit(formula)"
+                      >
+                        <!-- `xs` size matches record-selection-panel; tooltip nested inside the icon — the row-action convention
+                             (patient-care-tab.component.html:107-109, dictionarymultr, multitext). -->
+                        <sympl-icon name="si-pencil" size="xs" aria-hidden="true">
+                          <sympl-tooltip text="Edit"></sympl-tooltip>
+                        </sympl-icon>
+                      </button>
+                      <!-- `[disabled]` on a native button, so the "used by a report" gate keeps working and
+                           is announced; legacy disables delete while any report references the formula. -->
+                      <button
+                        type="button"
+                        class="icon-action"
+                        [disabled]="!deletable(formula)"
+                        [attr.aria-label]="deletable(formula) ? 'Delete ' + item.name : item.name + ' is used by a report and cannot be deleted'"
+                        [attr.data-testid]="testIds.remove + '-' + i"
+                        (click)="remove.emit(formula)"
+                      >
+                        <!-- `si-trash-2` at `sm` in the default tint, matching the Report & Document list's row delete
+                             (report-document-list.component.html). Tooltip text blanks out when the action is unavailable, as those usages do — the
+                             reason itself stays on `aria-label`. -->
+                        <sympl-icon name="si-trash-2" size="sm" aria-hidden="true">
+                          <sympl-tooltip [text]="deletable(formula) ? 'Delete' : ''"></sympl-tooltip>
+                        </sympl-icon>
+                      </button>
+                    } @else if (collection) {
+                      <!-- Add to layout — same action as a formula row's `+`, placing the collection's `_COL`
+                           field on the canvas's active band. -->
+                      <button
+                        type="button"
+                        class="icon-action"
+                        [attr.aria-label]="'Add ' + item.name + ' to layout'"
+                        [attr.data-testid]="testIds.useCollection + '-' + i"
+                        (click)="addCollection.emit(collection)"
+                      >
+                        <sympl-icon name="si-plus" size="sm" aria-hidden="true">
+                          <sympl-tooltip text="Add to layout"></sympl-tooltip>
+                        </sympl-icon>
+                      </button>
+                      <button
+                        type="button"
+                        class="icon-action"
+                        [attr.aria-label]="'Edit ' + item.name"
+                        [attr.data-testid]="testIds.edit + '-' + i"
+                        (click)="editCollection.emit(collection)"
+                      >
+                        <sympl-icon name="si-pencil" size="xs" aria-hidden="true">
+                          <sympl-tooltip text="Edit"></sympl-tooltip>
+                        </sympl-icon>
+                      </button>
+                      <!-- Same "used here" gate as a formula's delete (`deletable` above) — legacy's own collection
+                           branch has none (`FormulaLibrary.vb:1327-1348`; any in-use refusal there comes from the
+                           server), but disabling the row keeps the two kinds consistent instead of only catching
+                           this one after the fact. -->
+                      <button
+                        type="button"
+                        class="icon-action"
+                        [disabled]="!deletableCollection(collection)"
+                        [attr.aria-label]="deletableCollection(collection) ? 'Delete ' + item.name : item.name + ' is used by a report and cannot be deleted'"
+                        [attr.data-testid]="testIds.remove + '-' + i"
+                        (click)="removeCollection.emit(collection)"
+                      >
+                        <sympl-icon name="si-trash-2" size="sm" aria-hidden="true">
+                          <sympl-tooltip [text]="deletableCollection(collection) ? 'Delete' : ''"></sympl-tooltip>
+                        </sympl-icon>
+                      </button>
+                    }
+                  }
+                </span>
+              </div>
+              @if (isExpanded(item)) {
+                <dl class="formula-details" [attr.data-testid]="testIds.details + '-' + i">
+                  @if (formula) {
+                    <!-- Labels follow the design; "Result type" and "Expression" are the design's wording for
+                         legacy's "Result Data Type:" and "Formula Code:". "Uses:" (the formula's data sources,
+                         `FormulaLibrary.vb:SetFormulaDetails` `:1215-1218`) was previously dropped per design;
+                         restored (AB#1795395) — resolved from `sources` via `sourceNameMap`. -->
+                    <dt>Description</dt>
+                    <dd>{{ formula.Description || '—' }}</dd>
+                    <dt>Result type</dt>
+                    <dd>{{ typeLabel(formula) }}</dd>
+                    <dt>Uses</dt>
+                    <dd>
+                      @for (source of uses(formula); track $index) {
+                        <span class="d-block">{{ source }}</span>
+                      } @empty {
+                        —
+                      }
+                    </dd>
+                    <dt>Expression</dt>
+                    <dd class="formula-code">{{ formula.DisplayableFormulaCode }}</dd>
+                    <dt>Used by</dt>
+                    <!-- Now populated from the server's `FormulaUsedBy` (supersedes D-32, which left it
+                         blank). One report per line, as legacy splits the comma-separated list. -->
+                    <dd [attr.data-testid]="testIds.usedBy + '-' + i">
+                      @for (report of usedBy(formula); track $index) {
+                        <span class="d-block">{{ report }}</span>
+                      } @empty {
+                        —
+                      }
+                    </dd>
+                  } @else if (collection) {
+                    <!-- A collection's own detail set, per the design and legacy's collection branch
+                         (`FormulaLibrary.vb:1232-1247`): Parent table / Child table / Collection field in place of
+                         a formula's Result type and Expression.
+                         Description is the literal "Column collection" because the record HAS no description
+                         field (`SQLCC_CollSummary`) — legacy hard-codes the same literal at `:1234` rather than
+                         leaving it blank. -->
+                    <dt>Description</dt>
+                    <dd>Column collection</dd>
+                    <dt>Parent table</dt>
+                    <dd>{{ parentTable(collection) }}</dd>
+                    <dt>Child table</dt>
+                    <dd>{{ childTable(collection) }}</dd>
+                    <dt>Collection field</dt>
+                    <dd>{{ collectionFields(collection) }}</dd>
+                    <dt>Used by</dt>
+                    <dd [attr.data-testid]="testIds.usedBy + '-' + i">
+                      @for (report of collectionUsedBy(collection); track $index) {
+                        <span class="d-block">{{ report }}</span>
+                      } @empty {
+                        <span class="detail-empty">Not used in any reports</span>
+                      }
+                    </dd>
+                  }
+                </dl>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+</section>

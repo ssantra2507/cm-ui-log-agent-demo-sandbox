@@ -108,9 +108,16 @@ describe('DictionaryComponent', () => {
       expect(component.value.Name).toEqual('');
     });
 
-    it('should handle OID 0 - reset to empty', () => {
-      component.value = { OID: 0, Name: 'x', Code: 'y' };
+    it('should reset a partial OID:0 object with no Name/Code to the empty sentinel', () => {
+      component.value = { OID: 0 } as any;
       expect(component.value.Name).toEqual('');
+      expect(component.value.Code).toEqual('');
+    });
+
+    it('should NOT wipe a legitimate OID-less selection that carries a Name/Code (AB#1748918)', () => {
+      component.value = { OID: 0, Name: 'x', Code: 'y' };
+      expect(component.value.Name).toEqual('x');
+      expect(component.value.Code).toEqual('y');
     });
 
     it('should detect change when OID changes', () => {
@@ -172,6 +179,35 @@ describe('DictionaryComponent', () => {
       component.dictionary = 'Parameters';
       component.value = { OID: 1, Name: 'Some Entry', Code: 'SE' };
       expect(component.valueName).toBe('Some Entry');
+    });
+  });
+
+  describe('value setter - AB#1748918 (bare-text OID-less terms)', () => {
+    it('should detect a change between two OID-less bare-text terms via the Name/Code fallback', () => {
+      const changeFn = jasmine.createSpy('changeFn');
+      component.registerOnChange(changeFn);
+      component.value = { OID: 0, Name: 'DocumentA', Code: '' };
+      changeFn.calls.reset();
+      component.value = { OID: 0, Name: 'DocumentB', Code: '' };
+      expect(changeFn).toHaveBeenCalled();
+    });
+
+    it('should emit true null (not the empty sentinel) when a mandatory bare-text term is cleared', () => {
+      const changeFn = jasmine.createSpy('changeFn');
+      component.registerOnChange(changeFn);
+      component.value = { OID: 0, Name: 'DocumentA', Code: '' };
+      changeFn.calls.reset();
+      component.value = { OID: 0, Name: '', Code: '' };
+      expect(changeFn).toHaveBeenCalledWith(null);
+    });
+
+    it('should not report a change when the same bare-text term is set twice', () => {
+      const changeFn = jasmine.createSpy('changeFn');
+      component.registerOnChange(changeFn);
+      component.value = { OID: 0, Name: 'DocumentA', Code: 'DA' };
+      changeFn.calls.reset();
+      component.value = { OID: 0, Name: 'DocumentA', Code: 'DA' };
+      expect(changeFn).not.toHaveBeenCalled();
     });
   });
 
@@ -1040,11 +1076,18 @@ describe('DictionaryComponent', () => {
   });
 
   describe('modal dictSearchBy initialization', () => {
+    function mockModalRefWithOnHide(): BsModalRef {
+      const ref = new BsModalRef();
+      ref.content = {};
+      (ref as any).onHide = new Subject<void>().asObservable();
+      return ref;
+    }
+
     it('should set dictSearchBy to Code when searchIndices is Code', () => {
       component.searchIndices = 'Code' as any;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
       const modalService = TestBed.inject(BsModalService);
-      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+      spyOn(modalService, 'show').and.returnValue(mockModalRefWithOnHide());
 
       component.openDictionarySearch();
 
@@ -1056,7 +1099,7 @@ describe('DictionaryComponent', () => {
       component.searchIndices = 'CodeName' as any;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
       const modalService = TestBed.inject(BsModalService);
-      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+      spyOn(modalService, 'show').and.returnValue(mockModalRefWithOnHide());
 
       component.openDictionarySearch();
 
@@ -1068,7 +1111,7 @@ describe('DictionaryComponent', () => {
       component.searchIndices = 'Name' as any;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
       const modalService = TestBed.inject(BsModalService);
-      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+      spyOn(modalService, 'show').and.returnValue(mockModalRefWithOnHide());
 
       component.openDictionarySearch();
 
@@ -1080,7 +1123,7 @@ describe('DictionaryComponent', () => {
       component.searchIndices = null;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
       const modalService = TestBed.inject(BsModalService);
-      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+      spyOn(modalService, 'show').and.returnValue(mockModalRefWithOnHide());
 
       component.openDictionarySearch();
 

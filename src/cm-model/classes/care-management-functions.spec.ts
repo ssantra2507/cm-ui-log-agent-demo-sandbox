@@ -1407,7 +1407,7 @@ describe('CareManagementFunctions', () => {
 
     it('Reporting category should have DBM sub-item', () => {
       const reporting = smMenu.find((m) => m.DisplayName === 'Reporting');
-      // Position is covered by "should list STDF, DINP, DBM, RSMAI in that order".
+      // Position is covered by "should list STDF, DINP, DBM, RSMAI, RTGD, RPD, RPTRK in that order".
       expect(reporting.SubMenus.map((s) => s.FunctionCode)).toContain(MidasFunctions.DBM);
     });
 
@@ -1999,13 +1999,16 @@ describe('CareManagementFunctions', () => {
       // URS, URP, URSR, URPR are not in Case Management Settings submenu
     });
 
-    it('Reporting category should list STDF, DINP, DBM, RSMAI in that order', () => {
+    it('Reporting category should list STDF, DINP, DBM, RSMAI, RTGD, RPD, RPTRK in that order', () => {
       const reporting = smMenu.find((m) => m.DisplayName === 'Reporting');
       expect(reporting.SubMenus.map((s) => s.FunctionCode)).toEqual([
         MidasFunctions.STDF,
         MidasFunctions.DINP,
         MidasFunctions.DBM,
         MidasFunctions.RSMAI,
+        MidasFunctions.RTGD,
+        MidasFunctions.RPD,
+        MidasFunctions.RPTRK,
       ]);
     });
 

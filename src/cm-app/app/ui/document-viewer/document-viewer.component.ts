@@ -10,10 +10,13 @@ import {
   Input,
   ViewChild,
   ElementRef,
+  inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { Configuration } from 'projects/cm-midas-api/configuration';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
@@ -48,9 +51,27 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { GeneratedDocumentFile } from 'projects/cm-midas-api/model/generatedDocumentFile';
+import { DocumentGenerateRequest, ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { buildDocumentSelectGrid } from '../document-list-popup/document-select-columns';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
+
+/** The job's temp data (display values, tracking data) is gone — the viewer has been open past its lifetime. */
+const DOCUMENT_DATA_EXPIRED = 'Document data is no longer available. Please regenerate the document.';
+
+/** Persisted once a job is in flight, so a page refresh can reconnect instead of re-fetching/re-compiling. */
+interface InFlightDocumentJobState {
+  jobId: string;
+  documentName: string;
+  progress: number;
+  statusMessage: string;
+}
+
+const isInFlightDocumentJobState = (value: unknown): value is InFlightDocumentJobState =>
+  !!value &&
+  typeof (value as InFlightDocumentJobState).jobId === 'string' &&
+  typeof (value as InFlightDocumentJobState).documentName === 'string';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -112,12 +133,21 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
   public isDocTypeWordDocument: boolean = false;
+  // Legacy hides Add to Document List for definition Generate (no tracking data, WordDocumentPreview.vb:366)
+  public isDefinitionPreview: boolean = false;
   type: string = 'not-scheduled';
   buttonsDisabled: boolean;
   @ViewChild('devExpressIframe') iFrame!: ElementRef<HTMLIFrameElement>;
   functionCode: string | null;
   downloadId: string | null;
   outputOption: string | null;
+  private reportingService = inject(ReportingService);
+  private titleService = inject(Title);
+  /** For `downloadMergedPdf()` — see the comment there for why the generated client is bypassed. */
+  private httpClient = inject(HttpClient);
+  private configuration = inject(Configuration, { optional: true });
+  /** Report FriendlyName — legacy preview/chooser captions use it before the report name (WordDocumentPreview.vb:987-1008). */
+  friendlyName: string | null = null;
   private compileDataStorageKey: string | null;
   selectionCriteria?: Array<ReporTrackReportParameter>;
   public schedOid: string;
@@ -213,6 +243,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             const promptItems: (string | null)[] = [];
             const reportItems =
               schedReportResults?.ReporTrackDocumentItems?.[0]?.ReporTrackDocument?.Report?.ReportItems ?? [];
+            this.friendlyName =
+              schedReportResults?.ReporTrackDocumentItems?.[capturedItemIndex ?? 0]?.ReporTrackDocument?.Report
+                ?.FriendlyName || null;
 
             reportItems.forEach((item) => {
               if (!item.DisplayName) return;
@@ -270,6 +303,10 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             this.showScheduledError('Failed to preview scheduled report');
           },
         });
+    } else if (this.route.snapshot.queryParamMap.get('kind') === 'definition') {
+      this.startDefinitionJob(userId);
+    } else if (this.tryResumeDocumentJob(userId)) {
+      // Refresh/reload mid-generation: reattached to the existing job in tryResumeDocumentJob.
     } else {
       this.route.queryParamMap
         .pipe(
@@ -343,6 +380,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               );
               return EMPTY;
             }
+            this.friendlyName = val.Report?.FriendlyName || null;
             if (val?.Report?.ReportItems) {
               let reportItems = val.Report?.ReportItems;
               let promptItems = [];
@@ -424,6 +462,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                   selectionCriteria: this.selectionCriteria,
                   ...(userReportName && { UserReportName: userReportName }),
                   ...(isGroupItem && { IsGroupItem: true }),
+                  ClientUtcOffsetMinutes: -new Date().getTimezoneOffset(),
                 })
                 .pipe(
                   catchError(() => {
@@ -469,10 +508,135 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             return of(null);
           })
         )
-        .subscribe((jobId) => {
+        .subscribe((jobId) => this.followDocumentJob(jobId, userId));
+    } // end else (regular document path)
+
+    document.body.classList.add('no-fixed-header-padding');
+
+    window.addEventListener('blur', () => {
+      this.showDownloadOptions = false;
+      this.showDocumentListOptions = false;
+      this.cd.detectChanges();
+    });
+  }
+
+  /** Document Definition editor (17.18): post D7 with the in-memory document from localStorage, then follow its job. */
+  private startDefinitionJob(userId: number): void {
+    const params = this.route.snapshot.queryParamMap;
+    this.isDefinitionPreview = true;
+    this.documentName = params.get('name');
+    this.functionCode = params.get('functionCode');
+    this.outputOption = params.get('outputOption') || null;
+    const key = params.get('storageKey') ?? '';
+    this.compileDataStorageKey = key || null;
+    const stored = key ? localStorage.getItem(key) : null;
+
+    let parsed: unknown;
+    try {
+      parsed = stored ? JSON.parse(stored) : null;
+    } catch {
+      parsed = null;
+    }
+
+    if (isInFlightDocumentJobState(parsed) && parsed.documentName === this.documentName) {
+      // Refresh/reload mid-generation: reattach to the existing job instead of re-posting D7.
+      this.jobID = parsed.jobId;
+      this.lastProgress.set(this.jobID, parsed.progress);
+      this.progress = parsed.progress;
+      this.statusMessage = parsed.statusMessage;
+      this.followDocumentJob(this.jobID, userId);
+      return;
+    }
+
+    const data = parsed as { request: DocumentGenerateRequest; reportStyle: number } | null;
+    if (!data?.request) {
+      this.showDefinitionError('Failed to fetch document');
+      return;
+    }
+    this.isDocTypeWordDocument = data.reportStyle === 2 && this.outputOption !== 'word';
+    this.friendlyName = data.request.Document?.Report?.FriendlyName || null;
+    this.statusMessage = 'Report generation started...';
+    this.reportingService
+      .startDocumentDefinitionGenerate({ ...data.request, ClientUtcOffsetMinutes: -new Date().getTimezoneOffset() })
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError(() => {
+          this.showDefinitionError('Failed to compile documents');
+          return of(null);
+        })
+      )
+      .subscribe((result) => {
+        if (!result) {
+          return;
+        }
+        if (result.Message || !result.JobId) {
+          this.showDefinitionError(result.Message || 'Failed to compile documents');
+          return;
+        }
+        this.followDocumentJob(result.JobId, userId);
+      });
+  }
+
+  /** Refresh/reload mid-generation on the regular (non-definition) document path: reattach instead of re-fetching/re-compiling. */
+  private tryResumeDocumentJob(userId: number): boolean {
+    const params = this.route.snapshot.queryParamMap;
+    const key = params.get('storageKey') || 'document-compile-data';
+    const stored = localStorage.getItem(key);
+    if (!stored) return false;
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(stored);
+    } catch {
+      return false;
+    }
+
+    const name = params.get('name');
+    if (!isInFlightDocumentJobState(parsed) || parsed.documentName !== name) return false;
+
+    this.compileDataStorageKey = key;
+    this.documentName = name;
+    this.functionCode = params.get('functionCode');
+    this.outputOption = params.get('outputOption');
+    this.jobID = parsed.jobId;
+    this.lastProgress.set(this.jobID, parsed.progress);
+    this.progress = parsed.progress;
+    this.statusMessage = parsed.statusMessage;
+    this.followDocumentJob(this.jobID, userId);
+    return true;
+  }
+
+  private persistDocumentJobState(): void {
+    if (!this.jobID || !this.compileDataStorageKey) return;
+    const state: InFlightDocumentJobState = {
+      jobId: this.jobID,
+      documentName: this.documentName,
+      progress: this.progress,
+      statusMessage: this.statusMessage,
+    };
+    localStorage.setItem(this.compileDataStorageKey, JSON.stringify(state));
+  }
+
+  private showDefinitionError(message: string): void {
+    this.loading = false;
+    this.error = true;
+    this.statusMessage = message;
+    this.spinner.hide();
+    this.openMessage(
+      '',
+      message,
+      MessageIcon.error,
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+      true
+    );
+  }
+
+  /** Follow a generation job over SignalR and show / download its documents (shared by both compile paths). */
+  private followDocumentJob(jobId: string | null, userId: number): void {
           if (jobId) {
             this.signalRService.startConnection(`${this.envService.HubURL}`, jobId);
             this.jobID = jobId;
+            this.persistDocumentJobState();
 
             // Join SignalR group for this jobId
             //this.signalRService.joinGroup(this.jobID);
@@ -488,6 +652,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                   // Update percentage
                   this.percentageProgressUpdate(this.progress, incomingPercent);
                   this.lastProgress.set(this.jobID, Math.max(prevPercent, incomingPercent));
+                  this.persistDocumentJobState();
 
                   if (notif.status === 'Completed') {
                     if (this.completionDone) return;
@@ -523,18 +688,27 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                           })
                         )
                         .subscribe((response) => {
+                          this.cleanupDocumentCompileData();
                           this.files = response;
                           this.filePath = this.files[0];
                           this.numOfDocuments = response?.length;
                           if (response && response.length > 0) {
-                            // If output option is 'pdf', show document selection popup
-                            if (this.outputOption === 'pdf') {
+                            // A multi-episode WORD EXPORT (not a plain View, which still pages through the
+                            // iframe below) needs the picker too, same as pdf — without it, it silently
+                            // downloaded only `files[0]` and dropped the rest.
+                            if (this.outputOption === 'pdf' || (this.outputOption === 'word' && response.length > 1)) {
                               this.loading = false;
                               this.spinner.hide();
                               this.openDocumentListPopup(
-                                'Select documents to download as PDF',
+                                this.outputOption === 'pdf'
+                                  ? 'Select documents to download as PDF'
+                                  : 'Select documents to download as Word',
                                 'Download selected documents',
-                                'download'
+                                'download',
+                                // Word has no merge-to-one-docx step (unlike pdf, which always merges the
+                                // selection into a single file) — multiple .docx picks would otherwise
+                                // download as separate files, which read as broken/confusing.
+                                this.outputOption === 'word'
                               );
                             } else if (!this.isDocTypeWordDocument) {
                               this.loading = false;
@@ -552,6 +726,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                               this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
                               this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
                               this.statusMessage = 'Report loaded successfully';
+                              this.updateTabTitle();
                             }
                           } else {
                             this.error = true;
@@ -590,6 +765,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                         }, 1000);
                       }
                     } else {
+                      this.cleanupDocumentCompileData();
                       this.statusMessage = `Report generation failed: ${notif.message}`;
                       this.openMessage(
                         '',
@@ -615,17 +791,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 this.cd.detectChanges();
               });
           }
-        });
-    } // end else (regular document path)
-
-    document.body.classList.add('no-fixed-header-padding');
-
-    window.addEventListener('blur', () => {
-      this.showDownloadOptions = false;
-      this.showDocumentListOptions = false;
-      this.cd.detectChanges();
-    });
-  }
+          }
 
   private displayScheduledFiles(files: GeneratedDocumentFile[]): void {
     const filePaths = files.map((f) => f.FilePath).filter(Boolean) as string[];
@@ -634,6 +800,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.numOfDocuments = filePaths.length;
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    this.updateTabTitle();
     this.loading = false;
     this.spinner.hide();
     this.cd.detectChanges();
@@ -697,11 +864,110 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       this.resetPaginator();
       return;
     }
-    const page = event.detail.page - 1;
-    this.currentPage = event.detail.page;
+    this.showDocument(event.detail.page);
+  }
+
+  /**
+   * Jump to a document chosen outside the paginator ("Select Document to Display" OK): the current document's edits
+   * are saved first, as on a page change, then the paginator is redrawn on the new number.
+   */
+  async goToDocument(documentNumber: number): Promise<void> {
+    if (!this.files?.length || documentNumber < 1 || documentNumber > this.files.length) {
+      return;
+    }
+    if (documentNumber === this.currentPage) {
+      return;
+    }
+    const success = await this.saveAndSyncDocument();
+    if (!success) {
+      return;
+    }
+    this.showDocument(documentNumber);
+    this.resetPaginator();
+  }
+
+  /** Legacy `DisplayDocument(n)` (WordDocumentPreview.vb:2773-2819): load document n and caption the window with it. */
+  private showDocument(documentNumber: number): void {
+    const page = documentNumber - 1;
+    this.currentPage = documentNumber;
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
     this.filePath = this.files[page];
+    this.updateTabTitle();
+  }
+
+  /** FriendlyName, else the report name (WordDocumentPreview.vb:987-1008). */
+  get previewName(): string {
+    return this.friendlyName || this.documentName || '';
+  }
+
+  /** "Document Preview - <name> - Document n" (WordDocumentPreview.DisplayDocument). */
+  private updateTabTitle(): void {
+    this.titleService.setTitle(`Document Preview - ${this.previewName} - Document ${this.currentPage}`);
+  }
+
+  /**
+   * "Choose Document To Display" (WordDocumentPreview.vb:987-1008 → WordDocumentChoose, UseCase.DocumentToDisplay):
+   * "No." plus the display-field columns; OK / double-click shows that document.
+   */
+  openChooseDocument(): void {
+    this.showDownloadOptions = false;
+    this.showDocumentListOptions = false;
+    if (!this.jobID) {
+      this.showChooserMessage(DOCUMENT_DATA_EXPIRED);
+      return;
+    }
+    this.documentViewerService
+      .documentSelectList(this.jobID)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          const grid = buildDocumentSelectGrid(response, this.files?.length ?? 0);
+          if (!grid.rows.length) {
+            this.showChooserMessage('There are no documents to choose.');
+            return;
+          }
+          const chooserRef = this.modalService.show(DocumentListPopupComponent, {
+            class: 'modal-dialog-centered document-list-modal',
+            backdrop: true,
+            keyboard: true,
+            initialState: {
+              modalData: {
+                popupTitle: `Select Document to Display - ${this.previewName}`,
+                actionBtnText: 'OK',
+                documents: grid.rows,
+                docAddedList: [],
+                action: 'display',
+                columns: grid.columns,
+                selectionMode: 'single',
+                helpTopic: 'ReporTrack_WordDocumentChoose',
+              },
+            },
+          });
+          chooserRef.content.documentChosen.pipe(takeUntil(this.destroy$)).subscribe((documentNumber: number) => {
+            void this.goToDocument(documentNumber);
+          });
+        },
+        error: (err: HttpErrorResponse) => {
+          this.documentListFailed(err);
+        },
+      });
+  }
+
+  /** Expired (404) or failed document-list load: tell the user, and complete the stream. */
+  private documentListFailed(err: HttpErrorResponse, closeWindow = false): Observable<never> {
+    this.showChooserMessage(err?.status === 404 ? DOCUMENT_DATA_EXPIRED : 'Failed to load the document list.', closeWindow);
+    return EMPTY;
+  }
+
+  private showChooserMessage(message: string, closeWindow = false): void {
+    this.openMessage(
+      message,
+      '',
+      MessageIcon.warning,
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+      closeWindow
+    );
   }
   loadDocumentName(): void {
     this.documentName = 'Denial letter';
@@ -949,14 +1215,18 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     });
   }
 
-  openDocumentListPopup(title: string, buttonText: string, action: string) {
-    this.documentViewerService.addSelectedDocToDocListTableData(JSON.stringify(this.jobID)).subscribe((response) => {
-      // STEP 1: Add IDs to response
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-      this.documents = response.map((doc, index) => ({
-        ...doc,
-        id: index + 1,
-      }));
+  openDocumentListPopup(title: string, buttonText: string, action: string, restrictToOneDocument = false) {
+    // pdf output has no viewer behind the popup: a load failure closes the window with the message
+    const documentList$ = this.documentViewerService
+      .documentSelectList(this.jobID)
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError((err: HttpErrorResponse) => this.documentListFailed(err, this.outputOption === 'pdf'))
+      );
+    documentList$.subscribe((response) => {
+      // STEP 1: Rows carry their own document number ("No."); columns follow the display-field rules
+      const grid = buildDocumentSelectGrid(response, this.files?.length ?? 0);
+      this.documents = grid.rows;
 
       // STEP 2: Filter documents not in docAddedList
       const filteredDocuments = this.documents.filter((d) => {
@@ -967,7 +1237,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
       // OPEN POPUP WITH FILTERED DOCUMENTS
       this.popupRef = this.modalService.show(DocumentListPopupComponent, {
-        class: 'document-list-modal',
+        class: 'modal-dialog-centered document-list-modal',
         backdrop: true,
         keyboard: true,
         initialState: {
@@ -977,6 +1247,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             documents: action === 'add' ? filteredDocuments : this.documents, // Use filtered list
             docAddedList: this.docAddedList,
             action,
+            columns: grid.columns,
+            restrictToOneDocument,
+            restrictionMessage: restrictToOneDocument ? 'Please select only one document to download.' : undefined,
           },
         },
       });
@@ -1000,8 +1273,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         }
       });
 
-      // If output option is pdf, close window only when modal is hidden WITHOUT download (cancel button clicked)
-      if (this.outputOption === 'pdf') {
+      // Export popups (pdf, and now word) have no viewer behind them: close the window when the modal is
+      // hidden WITHOUT a download (Cancel or the X), or Cancel leaves this same empty tab behind.
+      if (this.outputOption === 'pdf' || this.outputOption === 'word') {
         this.popupRef.onHidden.subscribe(() => {
           if (!downloadInitiated) {
             window.close();
@@ -1174,6 +1448,18 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           await this.downloadSelectedDocx(docAdd[index], fileName); // ✅ waits before next
         }
       }
+      // A Word EXPORT's popup is a one-shot download window, same as pdf's — close it once the download
+      // completes instead of leaving the empty viewer behind. (The "download selected" menu inside an
+      // actively-open VIEW session reaches this too, but `outputOption` is not 'word' there, so it is
+      // unaffected and the window stays open as before.)
+      if (this.outputOption === 'word') {
+        if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
+          const channel = new BroadcastChannel(this.downloadId);
+          channel.postMessage('success');
+          channel.close();
+        }
+        window.close();
+      }
     }
   }
 
@@ -1188,7 +1474,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         JobId: this.jobID,
       };
 
-      this.reporTrackService.apiReporTrackMergedocxtopdfPost(request).subscribe({
+      // The endpoint returns the merged PDF as a raw binary stream, but the generated
+      // `apiReporTrackMergedocxtopdfPost` has no `responseType: 'blob'` (unlike its sibling blob
+      // endpoints), so Angular tries to JSON-parse the PDF body and the call always errors. Bypassed
+      // with a direct `HttpClient` call instead, same pattern as `CrystalReportFileService.fileGet()`.
+      const url = `${this.configuration?.basePath ?? ''}/api/ReporTrack/mergedocxtopdf`;
+      this.httpClient.post(url, request, { responseType: 'blob' }).subscribe({
         next: (blob) => {
           saveAs(blob, `${this.buildFileName('pdf')}`);
           this.spinner.hide();

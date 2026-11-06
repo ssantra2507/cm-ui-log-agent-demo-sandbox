@@ -322,6 +322,67 @@ export class CoreService {
     /**
      * 
      * 
+     * @param dictNum 
+     * @param code 
+     * @param fileManNo 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public commitDictionaryCode(dictNum: Dictionary, code: string, fileManNo?: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public commitDictionaryCode(dictNum: Dictionary, code: string, fileManNo?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public commitDictionaryCode(dictNum: Dictionary, code: string, fileManNo?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public commitDictionaryCode(dictNum: Dictionary, code: string, fileManNo?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (dictNum === null || dictNum === undefined) {
+            throw new Error('Required parameter dictNum was null or undefined when calling commitDictionaryCode.');
+        }
+
+        if (code === null || code === undefined) {
+            throw new Error('Required parameter code was null or undefined when calling commitDictionaryCode.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (fileManNo !== undefined && fileManNo !== null) {
+            queryParameters = queryParameters.set('fileManNo', <any>fileManNo);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/Core/dictionary/commitassignedcode/${encodeURIComponent(String(dictNum))}/${encodeURIComponent(String(code))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param fileOID 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.

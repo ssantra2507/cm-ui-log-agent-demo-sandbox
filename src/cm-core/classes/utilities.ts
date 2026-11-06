@@ -301,6 +301,9 @@ export class Utilities {
     // AB#1787288: checked ahead of the generic `dateSyntax` fallback below, since `yearTooLow` is set
     // alongside `dateSyntax` (never instead of it) — existing callers that only check `dateSyntax` are
     // unaffected; this gives the specific legacy message precedence where it's checked.
+    // Kept through the Feature_Integration merge: the SmarTrack condition builder relies on it, and
+    // AB#1795674's duplicate is already fixed by removing the extra "Invalid date" span in
+    // report-selection-criteria, so the schedule panel still shows a single message.
     if (field?.errors?.yearTooLow) {
       return field.errors?.fieldDisplayName
         ? `${field.errors?.fieldDisplayName} cannot be before 1/1/1800`

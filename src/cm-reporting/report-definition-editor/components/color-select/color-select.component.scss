@@ -1,0 +1,27 @@
+@import 'src/cm-app/commonmixins.scss';
+
+:host {
+  display: block;
+}
+
+.field-label {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  display: block;
+}
+
+// The entry template renders inside the body-appended overlay too, so these rules are global to the component's
+// own template nodes only (Emulated encapsulation still stamps them).
+.rde-color-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rde-color-swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--alloy-alias-color-border-default);
+  border-radius: 2px;
+  flex: 0 0 auto;
+}

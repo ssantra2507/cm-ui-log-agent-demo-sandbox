@@ -88,6 +88,25 @@ describe('StaticdropdownComponent', () => {
       component.searchable = true;
       expect(component.searchable).toBeTruthy();
     });
+
+    it('should have default required as false', () => {
+      expect(component.required).toBeFalsy();
+    });
+
+    it('should accept required input', () => {
+      component.required = true;
+      expect(component.required).toBeTruthy();
+    });
+
+    it('should accept errorMessage input', () => {
+      component.errorMessage = 'This field is required';
+      expect(component.errorMessage).toEqual('This field is required');
+    });
+
+    it('should accept an empty errorMessage', () => {
+      component.errorMessage = '';
+      expect(component.errorMessage).toEqual('');
+    });
   });
 
   describe('onselectdropdownOption', () => {

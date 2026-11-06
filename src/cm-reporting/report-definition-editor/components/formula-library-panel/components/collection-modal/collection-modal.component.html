@@ -1,0 +1,159 @@
+<section id="rdeCollectionScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">{{ title() }}</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <!-- Legacy caps this at 26 (`ColumnCollections.vb:659`) so `name + "_COL"` fits 30 characters; the
+             value is also upper-cased and `_`-substituted as you type. Read-only when editing: legacy says
+             "do not allow changing the name of an existing column collection / must delete and start over"
+             (`:748-749`). -->
+        <!-- Label outside the Alloy field so the required "*" leads it (global `.required::before`), as the
+             sibling RDE dialogs do (`more-report-data-modal.component.html`). -->
+        <label class="pb-1 required field-label" for="rdeCollectionName">Name</label>
+        <sympl-text-field
+          id="rdeCollectionName"
+          aria-label="Name"
+          placeholder="Collection name"
+          [value]="name()"
+          [maxlength]="nameMaxLength"
+          [readOnly]="isEdit() || readOnly()"
+          [attr.data-testid]="testIds.name"
+          (symplvalue)="onName($event)"
+        ></sympl-text-field>
+        @if (nameError()) {
+          <span class="text-invalid field-error" [attr.data-testid]="testIds.error + '-name'">{{ nameError() }}</span>
+        }
+      </div>
+      <div class="col-md-6">
+        <!-- Present for the design's two-column row, but READ-ONLY and carrying legacy's own literal.
+             `SQLCC_Collection` has no Description property, so an editable box would accept text and drop it
+             on save; legacy shows the same fixed literal where a formula's description would be
+             (`FormulaLibrary.vb:1234`). -->
+        <label class="pb-1 field-label" for="rdeCollectionDescription">Description</label>
+        <sympl-text-field
+          id="rdeCollectionDescription"
+          aria-label="Description"
+          readOnly
+          [value]="description()"
+          [attr.data-testid]="testIds.description"
+        ></sympl-text-field>
+      </div>
+
+      <!-- EDIT: Parent and Child are fixed, so they render as read-only fields showing their VALUES.
+           A disabled dropdown is wrong here twice over — it renders its placeholder rather than the value
+           (which is why the tables appeared blank), and its chevron implies a choice legacy forbids:
+           "do not allow changing the name of an existing column collection / must delete and start over"
+           (`ColumnCollections.vb:748-749`, which fixes Parent and Child too, `:761-776`). -->
+      @if (isEdit()) {
+        <div class="col-md-6">
+          <label class="pb-1 field-label" for="rdeCollectionParent">Parent table</label>
+          <sympl-text-field
+            id="rdeCollectionParent"
+            aria-label="Parent table"
+            readOnly
+            [value]="parent()?.name ?? ''"
+            [attr.data-testid]="testIds.parent"
+          ></sympl-text-field>
+        </div>
+        <div class="col-md-6">
+          <label class="pb-1 field-label" for="rdeCollectionChild">Child table</label>
+          <sympl-text-field
+            id="rdeCollectionChild"
+            aria-label="Child table"
+            readOnly
+            [value]="child()?.name ?? ''"
+            [attr.data-testid]="testIds.child"
+          ></sympl-text-field>
+        </div>
+      } @else {
+        <div class="col-md-6">
+          <label class="pb-1 required field-label" for="rdeCollectionParent">Parent table</label>
+          <sympl-dropdown
+            id="rdeCollectionParent"
+            aria-label="Parent table"
+            placeholder="Select data source..."
+            [options]="parentDropdown()"
+            [value]="parentValue()"
+            [disabled]="readOnly() || loadingParents()"
+            [searchable]="true"
+            [attr.data-testid]="testIds.parent"
+            (symplvalue)="onParent($event)"
+          ></sympl-dropdown>
+        </div>
+        <div class="col-md-6">
+          <!-- Disabled until a parent is chosen, because the child list is PRIMED from the parent — an empty
+               lookup would otherwise look like "no child tables exist". -->
+          <label class="pb-1 required field-label" for="rdeCollectionChild">Child table</label>
+          <sympl-dropdown
+            id="rdeCollectionChild"
+            aria-label="Child table"
+            [placeholder]="parent() ? 'Select child table...' : 'Select parent first'"
+            [options]="childDropdown()"
+            [value]="childValue()"
+            [disabled]="childDisabled()"
+            [searchable]="true"
+            [attr.data-testid]="testIds.child"
+            (symplvalue)="onChild($event)"
+          ></sympl-dropdown>
+        </div>
+      }
+    </div>
+
+    <!-- Collection fields: `cm-dictionarymultr` — the same reactive-forms dictionary-multi control the
+         Indicator field uses (`indicator-graph.component.html`) — over `Dictionary.SQLCCColumn1`, which
+         `loadFields()` primes for the current child table. -->
+    <div class="collection-fields pt-3" [formGroup]="fieldsForm">
+      <div formArrayName="fields" class="dict-container" [attr.data-testid]="testIds.fieldSearch">
+        <label class="pb-1 field-label">Collection fields</label>
+        <cm-dictionarymultr
+          dictionary="SQLCCColumn1"
+          fgName="fields"
+          [parentArray]="fieldsParentArray"
+          [templateItem]="fieldsTemplateItem"
+          [disabled]="fieldsDisabled()"
+          fieldLabelText="Collection fields"
+          lookuptitle="Collection fields"
+          (changed)="onFieldsChanged($event)"
+        ></cm-dictionarymultr>
+      </div>
+
+      <!-- Same `duplicates` presentation as the Indicator field (`indicator-graph.component.html`); blocks
+           Save via `canSave()` until the duplicate row is fixed. -->
+      @if (fieldsHaveDuplicates()) {
+        <p class="text-invalid pt-2 field-error">Duplicate entries found</p>
+      }
+
+      <!-- A link column carries indirect fields; legacy seeds the first one automatically. The control above
+           has no per-row slot for this, so it is called out separately rather than silently dropped. -->
+      @if (loadingFields()) {
+        <p class="pane-empty">Loading fields…</p>
+      } @else {
+        <div [attr.data-testid]="testIds.chosen">
+          @for (entry of chosen(); track entry.column.oid) {
+            @if (fieldDetail(entry)) {
+              <p class="field-detail-note">{{ entry.column.name }}<span class="field-detail">{{ fieldDetail(entry) }}</span></p>
+            }
+          }
+        </div>
+      }
+    </div>
+
+    @if (errorMessage()) {
+      <p class="text-invalid pt-2 field-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-2">
+    <sympl-secondary-button text="Cancel" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    <sympl-primary-button
+      text="Save"
+      [attr.disabled]="canSave() ? null : ''"
+      [attr.data-testid]="testIds.save"
+      (click)="save()"
+    ></sympl-primary-button>
+  </footer>
+</section>

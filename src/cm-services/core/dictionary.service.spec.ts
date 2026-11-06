@@ -1293,4 +1293,35 @@ describe('DictionaryService', () => {
       expect(service.getFavoritesSearchFallbackTerm('Quality Review Template Definition')).toBeNull();
     });
   });
+
+  // ─── ReporTrack Favorites renames (RTGD / RPTRK) ─────────────────────────────
+  describe('ReporTrack Favorites renames', () => {
+    it('should fall back to the legacy RTGD caption when the term matches only the display name', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Report Group')).toBe('ReporTrack Group Definition');
+    });
+
+    it('should be case and whitespace insensitive for the RTGD fallback', () => {
+      expect(service.getFavoritesSearchFallbackTerm('  report group definition  ')).toBe('ReporTrack Group Definition');
+    });
+
+    it('should fall back to the legacy RPTRK caption for the Report & Document Definition display name', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Report & Document')).toBe('ReporTrack');
+    });
+
+    it('should return null when the term is the legacy caption itself', () => {
+      expect(service.getFavoritesSearchFallbackTerm('ReporTrack')).toBeNull();
+    });
+
+    it('should relabel RTGD and RPTRK lookup rows to their Web display names', () => {
+      authServiceMock.isFunctionSupported.and.returnValue(true);
+      favoriteServiceMock.isFocusFunction.and.returnValue(false);
+      const data = [
+        { Code: MidasFunctions.RTGD, Name: 'ReporTrack Group Definition' },
+        { Code: MidasFunctions.RPTRK, Name: 'ReporTrack' },
+      ];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.find((r) => r.Code === MidasFunctions.RTGD)?.Name).toBe('Report Group definition');
+      expect(result.find((r) => r.Code === MidasFunctions.RPTRK)?.Name).toBe('Report & Document Definition');
+    });
+  });
 });

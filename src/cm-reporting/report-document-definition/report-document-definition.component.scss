@@ -1,0 +1,191 @@
+// Page shell carried from 17.1's `user-report-definition.component.scss` (itself from 17.15 and
+// scheduled-report-maintenance) — the list-page family. This screen has NO right-hand drawer, so the
+// `.edit-sidebar-area` / `.with-sidebar` half of that shell is deliberately absent rather than copied and
+// left inert.
+.maintenance-layout-container {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - 48px);
+  min-height: 100%;
+  // The 48px in the calc under-counts the app chrome — the shell's own content wrapper is
+  // `calc(100dvh - 85px)` (`cm-app/app/ui/layout/layout.component.scss`:56), so this box ends up taller
+  // than the area it sits in and its bottom edge disappears behind the footer pill bar. Capping at the
+  // parent's height keeps the calc as the fallback for the breakpoint where the wrapper has no definite
+  // height.
+  max-height: 100%;
+}
+
+.maintenance-content-area {
+  width: 100%;
+  height: 100%;
+}
+
+.maintenance-container {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: auto;
+  max-height: 100%;
+  padding: 1.5rem 3.5rem 0;
+}
+
+.form-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+  margin-bottom: 20px;
+}
+
+.list-toolbar {
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.filter-group {
+  gap: 1.5rem;
+}
+
+.toolbar-actions {
+  gap: 0.75rem;
+  padding-top: 1.7rem;
+}
+
+// Create and Import are navy (`background-strong`, #2d4460 — the same navy as the selected filter chip and
+// the app header), not Alloy's default teal CTA (`primarycta-background-default`, #007793).
+//
+// Done by re-pointing the two buttons' OWN component tokens, scoped to this toolbar: custom properties
+// inherit into the Alloy shadow tree, so no `::ng-deep` and no override of an Alloy internal class — and
+// nothing outside this toolbar is affected. Hover/pressed are DERIVED from the same alias with `color-mix`
+// rather than hardcoded, because the theme ships one flat `-strong` value with no hover/pressed variant.
+//
+// Note this is a deliberate step away from the design system's CTA colour, kept local and confined to these
+// two controls.
+.toolbar-actions sympl-primary-button {
+  --alloy-comp-color-action-primarycta-background-default: var(
+    --alloy-alias-color-background-strong,
+    #2d4460
+  );
+  --alloy-comp-color-action-primarycta-border-default: var(--alloy-alias-color-border-strong, #2d4460);
+  --alloy-comp-color-action-primarycta-background-hover: color-mix(
+    in srgb,
+    var(--alloy-alias-color-background-strong, #2d4460) 88%,
+    black
+  );
+  --alloy-comp-color-action-primarycta-background-pressed: color-mix(
+    in srgb,
+    var(--alloy-alias-color-background-strong, #2d4460) 78%,
+    black
+  );
+}
+
+.toolbar-actions sympl-secondary-button {
+  --alloy-comp-color-action-secondarycta-border-default: var(--alloy-alias-color-border-strong, #2d4460);
+  --alloy-comp-color-action-secondarycta-text-default: var(--alloy-alias-color-text-strong, #2d4460);
+  --alloy-comp-color-action-secondarycta-text-hover: var(--alloy-alias-color-text-strong, #2d4460);
+  --alloy-comp-color-action-secondarycta-text-pressed: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+// The search box carries a label above the input, so the toolbar's children have different heights — the
+// row aligns on the bottom edge so the buttons stay level with the input rather than with the label+input
+// block's centre.
+.search-wrapper {
+  position: relative;
+  max-width: 20rem;
+  width: 100%;
+  min-width: 18rem;
+}
+
+// Search trigger overlay. Alloy's own action button is a focus-only affordance, and when the input has a
+// value it becomes the Clear (si-x) button — so the magnifier is our own button and the two are kept apart:
+// the input gets right padding for both, Alloy's slides left of ours. Same as 17.1's list.
+::ng-deep sympl-search-box {
+  width: 100%;
+
+  input {
+    padding-right: 3.5rem !important;
+  }
+
+  .sympl-search-box {
+    padding-right: 1rem !important;
+  }
+
+
+  .sympl-search-box--action-button {
+    right: 1.75rem;
+  }
+}
+
+button.search-trigger {
+  position: absolute;
+  right: 0.5rem;
+  // Anchored to the input's vertical centre, measured from the bottom of the wrapper, so the label above
+  // does not push it off centre.
+  bottom: 1.0625rem;
+  transform: translateY(50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  z-index: 5;
+  pointer-events: auto;
+}
+
+// Type chips. Built from existing Alloy aliases only — no new design token, per the task's constraint.
+// Label above, chip row below — the same two-row stack as the search box, so "Filter by" lands level with
+// "Search by name" and the chips land level with the input.
+.type-filter {
+  display: flex;
+  flex-direction: column;
+}
+
+.type-filter-label {
+  margin-bottom: 0.25rem;
+}
+
+.type-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-top: 0.5rem;
+}
+
+// Per the design, an unselected chip is plain text — no border, no fill — and only the selected one is a
+// solid pill. The fill is `background-strong` (the dark navy the app's header and primary buttons use), NOT
+// `graphic-brand`: brand blue on this row reads as a second primary action competing with Create.
+.type-chip {
+  border: none;
+  border-radius: 1rem;
+  background: transparent;
+  color: var(--alloy-alias-color-text-strong, #001d29);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.375rem 1rem;
+  cursor: pointer;
+
+  &:hover:not(.active) {
+    color: var(--alloy-alias-color-text-primary-default, #005b7f);
+  }
+
+  &.active {
+    background: var(--alloy-alias-color-background-strong, #001d29);
+    // `text-light` is Alloy's on-dark text alias; there is no `text-inverse` token.
+    color: var(--alloy-alias-color-text-light, #fff);
+  }
+}
+
+// Anchor for the Create flyout. `position: relative` only — the menu is positioned by Alloy's floating-UI
+// against the button element handed to `target`, so no offsets are set here.
+.create-action {
+  position: relative;
+  display: inline-flex;
+}
+
+.result-count {
+  color: var(--alloy-alias-color-text-subtle);
+  font-size: 0.875rem;
+}
