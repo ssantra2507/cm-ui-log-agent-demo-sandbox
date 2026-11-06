@@ -8,7 +8,7 @@ import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.
 import { HttpClientModule } from '@angular/common/http';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { EventEmitter } from '@angular/core';
-import { fileSaver } from 'src/cm-core/classes/file-saver';
+import fileSaver from 'file-saver';
 import {
   MessageAction,
   MessageButtonType,

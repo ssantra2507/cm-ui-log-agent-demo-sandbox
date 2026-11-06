@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Subscription } from 'rxjs';
-import { fileSaver } from 'src/cm-core/classes/file-saver';
+import { saveAs } from 'file-saver';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { Utilities, ModalResponseButton } from 'src/cm-core/classes/utilities';
 import {
@@ -52,7 +52,7 @@ export class SchedReportDownloadComponent implements OnInit, OnDestroy {
       if (format === 'excel') {
         this.scheduledReportService.exportSchedReportToExcel(oid).subscribe({
           next: (blob: Blob) => {
-            fileSaver.saveAs(blob, `${name}.xlsx`);
+            saveAs(blob, `${name}.xlsx`);
             this.spinner.hide();
             window.close();
           },
@@ -61,7 +61,7 @@ export class SchedReportDownloadComponent implements OnInit, OnDestroy {
       } else {
         this.scheduledReportService.exportSchedReportToText(oid, delimiter).subscribe({
           next: (blob: Blob) => {
-            fileSaver.saveAs(blob, `${name}.txt`);
+            saveAs(blob, `${name}.txt`);
             this.spinner.hide();
             window.close();
           },

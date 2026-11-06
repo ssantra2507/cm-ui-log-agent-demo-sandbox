@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { Subject, of, EMPTY, Observable } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
-import { fileSaver } from 'src/cm-core/classes/file-saver';
+import { saveAs } from 'file-saver';
 import { ReporTrackService, DocumentViewerService } from 'projects/cm-midas-api';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
@@ -229,7 +229,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (blob: Blob) => {
-          fileSaver.saveAs(blob, fileName);
+          saveAs(blob, fileName);
           this.loading = false;
           this.spinner.hide();
           window.close();

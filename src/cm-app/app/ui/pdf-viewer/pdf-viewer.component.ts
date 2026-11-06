@@ -7,7 +7,7 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { SubSink } from 'subsink';
 import { ModalResponseButton, Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
-import { fileSaver } from 'src/cm-core/classes/file-saver';
+import { saveAs } from 'file-saver';
 import { catchError, of } from 'rxjs';
 import {
   MessageAction,
@@ -119,7 +119,7 @@ export class PdfViewerComponent implements OnInit {
   }
 
   downloadPdf() {
-    fileSaver.saveAs(this.pdfBlob, `${this.fileName}.pdf`);
+    saveAs(this.pdfBlob, `${this.fileName}.pdf`);
   }
 
   openMessage(

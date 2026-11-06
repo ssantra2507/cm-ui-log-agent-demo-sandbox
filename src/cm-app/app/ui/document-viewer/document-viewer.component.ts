@@ -34,7 +34,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { Observable, forkJoin, Subscription, of, Subject, EMPTY } from 'rxjs';
 import { catchError, map, switchMap, takeUntil, finalize } from 'rxjs/operators';
-import { fileSaver } from 'src/cm-core/classes/file-saver';
+import { saveAs } from 'file-saver';
 import {
   MessageAction,
   MessageButtonType,
@@ -542,7 +542,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                               this.loading = false;
                               this.spinner.hide();
                               this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
-                                fileSaver.saveAs(blob, `${this.documentName}.docx`);
+                                saveAs(blob, `${this.documentName}.docx`);
                                 if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
                                   const channel = new BroadcastChannel(this.downloadId);
                                   channel.postMessage('success');
@@ -947,7 +947,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       return;
     }
     this.documentViewerService.downloadDocumentViewer(this.filePath).subscribe((blob) => {
-      fileSaver.saveAs(blob, `${this.documentName}.docx`);
+      saveAs(blob, `${this.documentName}.docx`);
     });
   }
 
@@ -1110,7 +1110,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
         const zipBlob = await zip.generateAsync({ type: 'blob' });
 
         // Download ZIP → documentName.zip
-        fileSaver.saveAs(zipBlob, `${this.documentName}.zip`);
+        saveAs(zipBlob, `${this.documentName}.zip`);
 
         this.spinner.hide();
       }
@@ -1131,7 +1131,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     return new Promise((resolve, reject) => {
       this.documentViewerService.downloadDocumentViewer(filePath).subscribe({
         next: (blob) => {
-          fileSaver.saveAs(blob, fileName);
+          saveAs(blob, fileName);
           resolve();
         },
         error: (err) => reject(err),
@@ -1192,7 +1192,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
       this.reporTrackService.apiReporTrackMergedocxtopdfPost(request).subscribe({
         next: (blob) => {
-          fileSaver.saveAs(blob, `${this.buildFileName('pdf')}`);
+          saveAs(blob, `${this.buildFileName('pdf')}`);
           this.spinner.hide();
           if (this.downloadId && typeof BroadcastChannel !== 'undefined') {
             const channel = new BroadcastChannel(this.downloadId);

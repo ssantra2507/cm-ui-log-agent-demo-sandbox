@@ -7,7 +7,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { SchedReportDownloadComponent } from './sched-report-download.component';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
-import { fileSaver } from 'src/cm-core/classes/file-saver';
+import fileSaver from 'file-saver';
 
 describe('SchedReportDownloadComponent', () => {
   let component: SchedReportDownloadComponent;
