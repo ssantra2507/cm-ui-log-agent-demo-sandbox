@@ -1290,6 +1290,7 @@ export class WorklistRuleDefinitionEditorComponent
     // Legacy resets the elapsed-time pair with the monitor; a stale hours value must not travel with another monitor.
     general.get('ElapsedTime')?.setValue('');
     this.lastModuleOid = 0;
+    this.ahrqPsoBlocked = false;
     this.moduleUi.set(defaultModuleUiState());
     if (this.isWorklist()) {
       // L2492-2501: e-mail, VWL and Remove are re-enabled, and Remove is checked again.
@@ -1317,6 +1318,7 @@ export class WorklistRuleDefinitionEditorComponent
     this.syncSignals();
     this.revalidate();
     this.theForm.markAsDirty();
+    this.refreshSidebar();
   }
 
   /** Module change (`dicModule_Validated` L2364-2399): the Elapsed Date/Time is cleared, then the module rules. */
