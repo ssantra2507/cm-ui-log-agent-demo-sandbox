@@ -2030,24 +2030,8 @@ describe('CareManagementFunctions', () => {
       });
     });
 
-    it('HCM Maintenance top-level should keep its inline AlternateFunctionCodes', () => {
-      const maint = smMenu.find((m) => m.DisplayName === 'HCM Maintenance');
-      expect(maint.FunctionCode).toBe(MidasFunctions.URCES);
-      expect(maint.AlternateFunctionCodes).toEqual([
-        MidasFunctions.URET,
-        MidasFunctions.URMDS,
-        MidasFunctions.CSA,
-        MidasFunctions.SRF,
-      ]);
-    });
-
-    it('HCM Maintenance sub-item keeps the tree leaf AlternateFunctionCodes (the template declares none)', () => {
-      const maint = smMenu.find((m) => m.DisplayName === 'HCM Maintenance');
-      const urces = maint.SubMenus.find((s) => s.FunctionCode === MidasFunctions.URCES);
-      expect(urces.AlternateFunctionCodes).toContain(MidasFunctions.URET);
-      expect(urces.AlternateFunctionCodes).toContain(MidasFunctions.URMDS);
-      expect(urces.AlternateFunctionCodes).toContain(MidasFunctions.CSA);
-      expect(urces.AlternateFunctionCodes).toContain(MidasFunctions.SRF);
+    it('should not expose an HCM Maintenance top-level group', () => {
+      expect(smMenu.find((m) => m.DisplayName === 'HCM Maintenance')).toBeUndefined();
     });
   });
 
