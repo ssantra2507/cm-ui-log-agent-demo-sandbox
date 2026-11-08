@@ -111,5 +111,23 @@ describe('WitnessesComponent', () => {
       const result = component.getOtherWitnessError('invalidCacheCharacters');
       expect(result).toBeTrue();
     });
+
+    it('should not throw and should still validate when theModel is undefined', () => {
+      spyOn(component.theForm, 'setControl');
+      component.theModel = undefined;
+      const fa = component.theForm.get('OtherWitnesses') as UntypedFormArray;
+      fa.setErrors({ invalidCacheCharacters: 'some characters' });
+      let result: boolean;
+      expect(() => (result = component.getOtherWitnessError('invalidCacheCharacters'))).not.toThrow();
+      expect(result).toBeTrue();
+    });
+
+    it('should return false when theModel has no other witnesses', () => {
+      spyOn(component.theForm, 'setControl');
+      component.theModel = { OtherWitnesses: [] } as any;
+      const fa = component.theForm.get('OtherWitnesses') as UntypedFormArray;
+      fa.setErrors({ invalidCacheCharacters: 'some characters' });
+      expect(component.getOtherWitnessError('invalidCacheCharacters')).toBeFalse();
+    });
   });
 });
