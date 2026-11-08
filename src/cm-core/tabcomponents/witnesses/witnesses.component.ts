@@ -54,6 +54,10 @@ export class WitnessesComponent extends UiFaControlComponent {
   getOtherWitnessError(errorName: string): boolean {
     const fa = this.theForm.get('OtherWitnesses') as UntypedFormArray;
     this.theForm.setControl('OtherWitnesses', fa);
+    // nothing to validate until the user has entered another witness
+    if (this.theModel.OtherWitnesses?.length === 0) {
+      return false;
+    }
     if (fa.hasError(errorName)) {
       this.otherWitnessError = fa.getError(errorName);
       return true;
