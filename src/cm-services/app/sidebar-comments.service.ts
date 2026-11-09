@@ -3,6 +3,7 @@ import { Inject, Injectable, signal } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj, MessageBoardEntryObj, MessageBoardFormSnapshot, InterQualObj } from 'src/cm-model/sidebarComments';
+import { SmarTrackDefinitionSidebarAction, SmarTrackDefinitionSidebarDetails } from 'src/cm-model/smartrack-definition';
 import { Dictionary, DictTerm, HCMAssignMethByRulesRule } from 'projects/cm-midas-api';
 import { AssignmentFieldOption } from 'src/cm-model/staff-assign-method';
 
@@ -185,6 +186,15 @@ export interface CommentTemplateSidebarDetails {
   code: string;
   functions: DictTerm[];
   prompts: CommentTemplatePromptRow[];
+  /** Whether to show the multi-select section (Functions/Services) */
+  showMultiSelect?: boolean;
+  /** Label for the multi-select section (e.g., "Areas where available", "Services") - also used to derive which dictionary to open */
+  multiSelectLabel?: string;
+  /** Whether "All Services" is checked (QM templates only) */
+  allServices?: boolean;
+  /** AB#1789377: A Save was already attempted against this data and failed validation, so the
+   * drawer's inline messages should show immediately on (re)build rather than waiting for touch/blur. */
+  showValidationErrors?: boolean;
 }
 
 /** Edited template values flowing back from the drawer to the Comments Template Definition screen. */
@@ -193,6 +203,7 @@ export interface CommentTemplateSaveRequest {
   code: string;
   functions: DictTerm[];
   prompts: CommentTemplatePromptRow[];
+  allServices?: boolean;
 }
 
 /** Details pushed into the right-side "Details for [patient]" drawer for the Reschedule Reviews tab. */
@@ -340,6 +351,15 @@ export class SidebarCommentsService {
   readonly #rescheduleReviewDraft = new Subject<RescheduleReviewSaveRequest>();
   readonly rescheduleReviewDraft$ = this.#rescheduleReviewDraft.asObservable();
 
+  readonly #showSmarTrackDefinitionSidebar = new BehaviorSubject<boolean>(false);
+
+  #smartrackDefinitionCloseBlocked = false;
+
+  readonly #smartrackDefinitionDetails = new BehaviorSubject<SmarTrackDefinitionSidebarDetails | null>(null);
+
+  readonly #smartrackDefinitionAction = new Subject<SmarTrackDefinitionSidebarAction>();
+  readonly smartrackDefinitionAction$ = this.#smartrackDefinitionAction.asObservable();
+
   readonly #assignmentRuleAdd = new Subject<void>();
   readonly assignmentRuleAdd$ = this.#assignmentRuleAdd.asObservable();
 
@@ -403,6 +423,17 @@ export class SidebarCommentsService {
    */
   requestCommentTemplateCode(): void {
     this.#commentTemplateCodeRequest.next();
+  }
+
+  readonly #commentTemplateCloseRequest = new Subject<void>();
+  readonly commentTemplateCloseRequest$ = this.#commentTemplateCloseRequest.asObservable();
+
+  /**
+   * Drawer requests to close (user clicked Cancel/X). The main component will check for unsaved changes
+   * and show a confirmation modal if needed before actually closing.
+   */
+  requestCommentTemplateClose(): void {
+    this.#commentTemplateCloseRequest.next();
   }
 
   readonly #commentTemplateCodeAssigned = new Subject<string>();
@@ -749,6 +780,38 @@ export class SidebarCommentsService {
   updateRescheduleReviewDraft(draft: RescheduleReviewSaveRequest): void {
     this.#rescheduleReviewDraft.next(draft);
   }
+
+  getSmarTrackDefinitionSidebarStatus(): Observable<boolean> {
+    return this.#showSmarTrackDefinitionSidebar.asObservable();
+  }
+
+  setSmarTrackDefinitionSidebarStatus(state: boolean): void {
+    this.#showSmarTrackDefinitionSidebar.next(state);
+  }
+
+  getSmarTrackDefinitionDetails(): Observable<SmarTrackDefinitionSidebarDetails | null> {
+    return this.#smartrackDefinitionDetails.asObservable();
+  }
+
+  /** True while the Indicator Definition Settings panel is open with an error showing. Lets callers outside the
+   * editor (the header's Favorites/Notifications toggler) refuse to swap the panel away, the same way the
+   * panel's own close is refused. */
+  isSmarTrackDefinitionSettingsBlocked(): boolean {
+    return this.#showSmarTrackDefinitionSidebar.value && this.#smartrackDefinitionCloseBlocked;
+  }
+
+  setSmarTrackDefinitionCloseBlocked(blocked: boolean): void {
+    this.#smartrackDefinitionCloseBlocked = blocked;
+  }
+
+  setSmarTrackDefinitionDetails(details: SmarTrackDefinitionSidebarDetails | null): void {
+    this.#smartrackDefinitionDetails.next(details);
+  }
+
+  requestSmarTrackDefinitionAction(action: SmarTrackDefinitionSidebarAction): void {
+    this.#smartrackDefinitionAction.next(action);
+  }
+
 
   getCrossTabSidebarStatus(): Observable<boolean> {
     return this.showCrossTabSidebar.asObservable();

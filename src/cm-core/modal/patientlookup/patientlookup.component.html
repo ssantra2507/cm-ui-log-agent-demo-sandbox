@@ -424,7 +424,12 @@
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-recentpatient let-columns>
-            <tr [pSelectableRow]="recentpatient">
+            <tr
+              [pSelectableRow]="recentpatient"
+              [pSelectableRowDisabled]="isRecentRowDisabled(recentpatient)"
+              [ngClass]="{ disabledrow: isRecentRowDisabled(recentpatient) }"
+              [attr.title]="isRecentRowDisabled(recentpatient) ? 'Already selected' : null"
+            >
               <td [ngClass]="'patient-table-data patient-table-data-fix-size-name'">
                 <span
                   [ngClass]="recentpatient.Name === '<Blocked>' ? 'private' : ''"
@@ -518,15 +523,17 @@
           [scrollHeight]="'flex'"
           [resizableColumns]="true"
           [columns]="results.PatientColumnHeaders"
-          [(selection)]="selectedPatient"
-          (onRowSelect)="setCurrentPatient($event)"
-          (onRowUnselect)="resetSelectedPatient()"
+          [selection]="multiSelect ? selectedPatientsMulti : selectedPatient"
+          (selectionChange)="onPatientSelectionChange($event)"
+          (onRowSelect)="multiSelect ? null : setCurrentPatient($event)"
+          (onRowUnselect)="multiSelect ? null : resetSelectedPatient()"
           dataKey="ID"
-          selectionMode="single"
+          [selectionMode]="multiSelect ? 'multiple' : 'single'"
           #patientsTable
         >
           <ng-template pTemplate="header" let-columns>
             <tr class="patient-table-header-row">
+              <th *ngIf="multiSelect" class="patient-table-header" style="width: 2.5rem"></th>
               @for (col of results.PatientColumnHeaders; track $index) {
               <th class="patient-table-header" pResizableColumn>
                 {{ col }}
@@ -535,7 +542,15 @@
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-patient let-columns>
-            <tr [pSelectableRow]="patient">
+            <tr
+              [pSelectableRow]="patient"
+              [pSelectableRowDisabled]="isPatientRowDisabled(patient)"
+              [ngClass]="{ disabledrow: isPatientRowDisabled(patient) }"
+              [attr.title]="isPatientRowDisabled(patient) ? 'Already selected' : null"
+            >
+              <td *ngIf="multiSelect">
+                <p-tableCheckbox [value]="patient"></p-tableCheckbox>
+              </td>
               <td [ngClass]="'d-flex align-items-center'">
                 <span class="dot" [hidden]="patient.HasEncounter === 0 || shouldBlockEncountersForPatientLevel()"></span>
                 <span
@@ -656,7 +671,8 @@
             [scrollHeight]="twoTablesListMaxHeight"
             [resizableColumns]="true"
             [columns]="results.EncounterColumnHeaders"
-            [(selection)]="selectedEncounter"
+            [selection]="multiSelect ? selectedEncountersMulti : selectedEncounter"
+            (selectionChange)="onEncounterSelectionChange($event)"
             [class]="'encounter-table px-0'"
             dataKey="OID"
             [selectionMode]="getEncounterSelectionMode()"
@@ -664,6 +680,7 @@
           >
             <ng-template pTemplate="header" let-columns>
               <tr class="">
+                <th *ngIf="multiSelect" style="width: 2.5rem"></th>
                 @for (col of results.EncounterColumnHeaders; track $index) {
                 <th pResizableColumn [ngClass]="''">
                   {{ col }}
@@ -672,7 +689,15 @@
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-encounter let-columns>
-              <tr [pSelectableRow]="encounter" [ngClass]="{ disabledrow: !this.isEncounterSelectionEnabled }">
+              <tr
+                [pSelectableRow]="encounter"
+                [pSelectableRowDisabled]="isEncounterRowDisabled(encounter)"
+                [ngClass]="{ disabledrow: !this.isEncounterSelectionEnabled || isEncounterRowDisabled(encounter) }"
+                [attr.title]="isEncounterRowDisabled(encounter) ? 'Already selected' : null"
+              >
+                <td *ngIf="multiSelect">
+                  <p-tableCheckbox [value]="encounter"></p-tableCheckbox>
+                </td>
                 <td [ngClass]="'encounter-table-data'">
                   <span
                     [ngClass]="encounter.StartDate === '<Blocked>' ? 'private' : ''"

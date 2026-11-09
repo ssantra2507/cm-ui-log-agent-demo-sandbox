@@ -1,0 +1,28 @@
+<label class="pb-1 field-label" [for]="inputId()">{{ label() }}</label>
+<p-dropdown
+  [inputId]="inputId()"
+  [options]="options()"
+  [ngModel]="selected()"
+  (ngModelChange)="onChange($event)"
+  optionLabel="name"
+  dataKey="argb"
+  appendTo="body"
+  [disabled]="disabled()"
+  styleClass="rde-color-dropdown w-100"
+  [attr.data-testid]="testId()"
+>
+  <ng-template pTemplate="selectedItem" let-option>
+    @if (option) {
+      <span class="rde-color-entry">
+        <span class="rde-color-swatch" [style.background-color]="option.hex" aria-hidden="true"></span>
+        <span>{{ option.name }}</span>
+      </span>
+    }
+  </ng-template>
+  <ng-template pTemplate="item" let-option>
+    <span class="rde-color-entry">
+      <span class="rde-color-swatch" [style.background-color]="option.hex" aria-hidden="true"></span>
+      <span>{{ option.name }}</span>
+    </span>
+  </ng-template>
+</p-dropdown>

@@ -326,6 +326,7 @@ export class SupportServicesEntryComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     setTimeout(() => {
       this.registerForSidebarDocument();
       this.sidebarCommentService?.setDocumentSidebarStatus(false);
@@ -573,8 +574,10 @@ export class SupportServicesEntryComponent
   }
   protected loadTheData() {
     this.episodeOID = this.episodeIDFromParent ?? this.episodeOID;
+    // With no episode selected the form never reads the encounter's existing supports, so tell the API to skip loading them.
+    const newEntry = !this.episodeOID;
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
+      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode, newEntry)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.loadData = response;
         this.episodeLockID = response.Data.LockID;
@@ -707,8 +710,19 @@ export class SupportServicesEntryComponent
     } else {
       this.documentGenerateSelectied = null; // reset document generation selection to null
       this.submittedInvalid = true;
-      this.processInvalidSave(HCMSupportTabs);
+      // Toasts from processInvalidSave and subTabValidation are suppressed so that a single
+      // "Cannot Save Form" toast is shown, even when both episode and series user fields are invalid.
+      this.processInvalidSave(HCMSupportTabs, false);
+      // Setting timeProcess keeps subTabValidation from showing its own toast.
+      this.timeProcess = new Date();
       this.subTabValidation(supportServiceSubTabs, true);
+      if (
+        this.invalidTabAndFields?.size > 0 ||
+        this.seriesUserFields?.theModel?.invalidGrids?.length > 0 ||
+        this.issubtabUserFieldTabInvalid
+      ) {
+        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      }
       this.ErrorAccordionSettings();
       this.focusInvalidInEntry = true;
     }
@@ -863,7 +877,11 @@ export class SupportServicesEntryComponent
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
 
-    if (userFieldRulesPassed) {
+    // processOnSaveRules builds deferred user field tabs (e.g. nested tabs never opened) but only
+    // returns the rule result, so check the user field forms for required-field errors as well.
+    const userFieldFormsValid = !this.child?.theForm?.invalid && !this.seriesUserFields?.theForm?.invalid;
+
+    if (userFieldRulesPassed && userFieldFormsValid) {
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
         if (this.status === 'New') {
           this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
@@ -892,6 +910,18 @@ export class SupportServicesEntryComponent
           this.afterSave(res, postData, this.documentGenerateSelectied);
         });
       }
+    }
+    // User field on-save rules (e.g. mandatory fields in nested user field tabs) blocked the save.
+    if (!userFieldRulesPassed || seriesUserFieldRulesPassed === false || !userFieldFormsValid) {
+      this.documentGenerateSelectied = null;
+      this.submittedInvalid = true;
+      // Setting timeProcess keeps subTabValidation from showing a duplicate toast.
+      this.timeProcess = new Date();
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.processInvalidSave(HCMSupportTabs, false);
+      this.subTabValidation(supportServiceSubTabs, true);
+      this.ErrorAccordionSettings();
+      this.focusInvalidInEntry = true;
     }
     this.spinner?.hide();
   }

@@ -68,6 +68,46 @@ describe('DisplayPropertiesPanelComponent', () => {
   // ---------------------------------------------------------------------------
   // ngOnChanges / loadFromRow
   // ---------------------------------------------------------------------------
+  describe('following grid edits of the open row', () => {
+    it('should update the label text and preview when the grid label field changes', () => {
+      const row = buildRow({ isLabel: true, labelText: 'Old' });
+      component.row = row;
+      triggerRowChange(component);
+      row.get('LabelText')?.setValue('New heading');
+      expect(component['form'].get('LabelText')?.value).toBe('New heading');
+      expect(component['previewText']()).toBe('New heading');
+    });
+
+    it('should update the preview when the grid indicator lookup picks a different indicator', () => {
+      const row = buildRow({ indicatorName: 'Falls' });
+      component.row = row;
+      triggerRowChange(component);
+      row.get('Indicator')?.setValue({ OID: 9, Name: 'Pressure injury', Code: 'PI' });
+      expect(component['previewText']()).toBe('Pressure injury');
+    });
+
+    it('should load the newly selected row and stop following the previous one', () => {
+      const first = buildRow({ isLabel: true, labelText: 'First' });
+      const second = buildRow({ isLabel: true, labelText: 'Second' });
+      component.row = first;
+      triggerRowChange(component);
+      component.row = second;
+      triggerRowChange(component);
+      expect(component['previewText']()).toBe('Second');
+      first.get('LabelText')?.setValue('Changed first');
+      expect(component['previewText']()).toBe('Second');
+    });
+
+    it('should stop following the row once destroyed', () => {
+      const row = buildRow({ isLabel: true, labelText: 'Kept' });
+      component.row = row;
+      triggerRowChange(component);
+      component.ngOnDestroy();
+      row.get('LabelText')?.setValue('Ignored');
+      expect(component['previewText']()).toBe('Kept');
+    });
+  });
+
   describe('ngOnChanges / loadFromRow', () => {
     // A label row: LabelText stays enabled (it IS the display text, legacy makes it editable).
     it('should load a label row and keep LabelText enabled', () => {
@@ -179,6 +219,57 @@ describe('DisplayPropertiesPanelComponent', () => {
     });
   });
 
+  describe('font size entry', () => {
+    // Typing "10" after the default "8.25" in a 5-char box produced "8.251", which used to save as-is.
+    it('should reject a size appended onto the existing value (8.251) and not emit it', () => {
+      component.row = buildRow({ fontSize: '8.25' });
+      triggerRowChange(component);
+      spyOn(component.apply, 'emit');
+      component['form'].get('FontSize')?.setValue('8.251');
+      component['onSizeTyped']();
+      expect(component['form'].get('FontSize')?.hasError('pattern')).toBeTrue();
+      expect(component.apply.emit).not.toHaveBeenCalled();
+    });
+
+    it('should accept and emit a typed 10, and the row should reload as 10', () => {
+      const row = buildRow({ fontSize: '8.25' });
+      component.row = row;
+      triggerRowChange(component);
+      let emitted: number | undefined;
+      component.apply.subscribe((change) => (emitted = change.size));
+      component['form'].get('FontSize')?.setValue('10');
+      component['onSizeTyped']();
+      expect(emitted).toBe(10);
+
+      row.get('FontSize')?.setValue('10');
+      triggerRowChange(component);
+      expect(component['form'].get('FontSize')?.value).toBe('10');
+    });
+
+    for (const ok of ['8.25', '9.75', '12', '25']) {
+      it(`should accept ${ok}`, () => {
+        component['form'].get('FontSize')?.setValue(ok);
+        expect(component['form'].get('FontSize')?.valid).toBeTrue();
+      });
+    }
+
+    it('should select the whole value on focus so typing replaces it', () => {
+      const input = document.createElement('input');
+      input.value = '8.25';
+      const select = spyOn(input, 'select');
+      component['selectAllOnFocus']({ target: input } as unknown as FocusEvent);
+      expect(select).toHaveBeenCalled();
+    });
+
+    it('should not select a read-only input on focus', () => {
+      const input = document.createElement('input');
+      input.readOnly = true;
+      const select = spyOn(input, 'select');
+      component['selectAllOnFocus']({ target: input } as unknown as FocusEvent);
+      expect(select).not.toHaveBeenCalled();
+    });
+  });
+
   describe('onSizeTyped', () => {
     // Mirrors the raw FontSize control value into the preview, valid or not (the preview computed() clamps it).
     it('should mirror the FontSize control value into the preview', () => {
@@ -220,6 +311,16 @@ describe('DisplayPropertiesPanelComponent', () => {
     });
   });
 
+  describe('LabelText max length', () => {
+    it('should accept 60 characters and reject 61', () => {
+      const control = component['form'].get('LabelText');
+      control?.setValue('a'.repeat(60));
+      expect(control?.hasError('maxlength')).toBeFalse();
+      control?.setValue('a'.repeat(61));
+      expect(control?.hasError('maxlength')).toBeTrue();
+    });
+  });
+
   describe('onLabelTyped', () => {
     it('should mirror the LabelText control value into the preview', () => {
       component.row = buildRow({ isLabel: true });
@@ -244,6 +345,212 @@ describe('DisplayPropertiesPanelComponent', () => {
       spyOn(component.apply, 'emit');
       component['form'].get('LabelText')?.setValue('   ');
       component['onLabelTyped']();
+      expect(component.apply.emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('labelTextChange (mirrors label text to the grid)', () => {
+    it('should emit a cleared (blank) label so the grid row clears too', () => {
+      component.row = buildRow({ isLabel: true, labelText: 'erereerer' });
+      triggerRowChange(component);
+      const sent: string[] = [];
+      component.labelTextChange.subscribe((t) => sent.push(t));
+      spyOn(component.apply, 'emit');
+
+      component['form'].get('LabelText')?.setValue('');
+      component['onLabelTyped']();
+
+      expect(sent).toEqual(['']);
+      expect(component.apply.emit).not.toHaveBeenCalled();
+    });
+
+    it('should emit typed label text', () => {
+      component.row = buildRow({ isLabel: true, labelText: 'A' });
+      triggerRowChange(component);
+      const emit = spyOn(component.labelTextChange, 'emit');
+      component['form'].get('LabelText')?.setValue('Section B');
+      component['onLabelTyped']();
+      expect(emit).toHaveBeenCalledWith('Section B');
+    });
+
+    it('should not emit for an indicator row, in inquiry mode, or while a row loads', () => {
+      const emit = spyOn(component.labelTextChange, 'emit');
+      const form = component['form'];
+      const reset = form.reset.bind(form);
+      spyOn(form, 'reset').and.callFake((value?: unknown, options?: unknown) => {
+        reset(value as never, options as never);
+        component['onLabelTyped']();
+      });
+      component.row = buildRow({ isLabel: true, labelText: 'Loading' });
+      triggerRowChange(component);
+
+      component.row = buildRow({ indicatorName: 'Falls' });
+      triggerRowChange(component);
+      component['onLabelTyped']();
+
+      component.isInquiry = true;
+      component.row = buildRow({ isLabel: true, labelText: 'X' });
+      triggerRowChange(component);
+      component['onLabelTyped']();
+
+      expect(emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('labelMissing (Required on a cleared label)', () => {
+    it('should show Required once the label text is cleared', () => {
+      component.row = buildRow({ isLabel: true, labelText: 'ioio' });
+      triggerRowChange(component);
+      expect(component['labelMissing']()).toBeFalse();
+      const control = component['form'].get('LabelText');
+      control?.setValue('');
+      control?.markAsDirty();
+      expect(component['labelMissing']()).toBeTrue();
+    });
+
+    it('should treat whitespace-only text as missing', () => {
+      component.row = buildRow({ isLabel: true, labelText: 'A' });
+      triggerRowChange(component);
+      component['form'].get('LabelText')?.setValue('   ');
+      component['form'].get('LabelText')?.markAsDirty();
+      expect(component['labelMissing']()).toBeTrue();
+    });
+
+    it('should not show Required on a blank label that was not edited yet', () => {
+      component.row = buildRow({ isLabel: true, labelText: '' });
+      triggerRowChange(component);
+      expect(component['labelMissing']()).toBeFalse();
+    });
+
+    it('should never show Required for an indicator row or in inquiry mode', () => {
+      component.row = buildRow({ indicatorName: 'Falls' });
+      triggerRowChange(component);
+      component['form'].get('LabelText')?.markAsDirty();
+      expect(component['labelMissing']()).toBeFalse();
+
+      component.isInquiry = true;
+      component.row = buildRow({ isLabel: true, labelText: '' });
+      triggerRowChange(component);
+      component['form'].get('LabelText')?.markAsDirty();
+      expect(component['labelMissing']()).toBeFalse();
+    });
+
+    it('should show Required again when a blank-label draft is restored', () => {
+      component.row = buildRow({ isLabel: true, labelText: 'Saved' });
+      component.draft = { labelText: '', color: '#000000', fontSize: '8.25', bold: false };
+      component.ngOnChanges({ row: {}, draft: {} } as unknown as SimpleChanges);
+      expect(component['labelMissing']()).toBeTrue();
+    });
+  });
+
+  describe('invalid entry draft (pill restore)', () => {
+    it('should report the invalid entry as a draft, and null once it is valid again', () => {
+      component.row = buildRow({ fontSize: '8.25' });
+      triggerRowChange(component);
+      const drafts: unknown[] = [];
+      component.draftChange.subscribe((d) => drafts.push(d));
+
+      component['form'].get('FontSize')?.setValue('99');
+      expect(drafts.pop()).toEqual(jasmine.objectContaining({ fontSize: '99' }));
+
+      component['form'].get('FontSize')?.setValue('10');
+      expect(drafts.pop()).toBeNull();
+    });
+
+    it('should report a blank label as a draft', () => {
+      component.row = buildRow({ isLabel: true, labelText: 'A' });
+      triggerRowChange(component);
+      let draft: unknown;
+      component.draftChange.subscribe((d) => (draft = d));
+      component['form'].get('LabelText')?.setValue('');
+      expect(draft).toEqual(jasmine.objectContaining({ labelText: '' }));
+    });
+
+    it('should not report a draft while a row is loading', () => {
+      const emit = spyOn(component.draftChange, 'emit');
+      component.row = buildRow({ fontSize: '8.25' });
+      triggerRowChange(component);
+      expect(emit).not.toHaveBeenCalled();
+    });
+
+    it('should put a restored draft back on screen with its errors, without applying it', () => {
+      spyOn(component.apply, 'emit');
+      component.row = buildRow({ isLabel: true, labelText: 'Saved', fontSize: '8.25' });
+      component.draft = { labelText: 'Typed', color: '#zz', fontSize: '99', bold: true };
+      component.ngOnChanges({ row: {}, draft: {} } as unknown as SimpleChanges);
+
+      expect(component['form'].get('LabelText')?.value).toBe('Typed');
+      expect(component['form'].get('Color')?.value).toBe('#zz');
+      expect(component['form'].get('FontSize')?.value).toBe('99');
+      expect(component['weight']()).toBe('bold');
+      expect(component['showError']('Color')).toBeTrue();
+      expect(component['showError']('FontSize')).toBeTrue();
+      expect(component.apply.emit).not.toHaveBeenCalled();
+    });
+
+    it('should not apply a draft in inquiry mode', () => {
+      component.isInquiry = true;
+      component.row = buildRow({ fontSize: '8.25' });
+      component.draft = { labelText: '', color: '#000000', fontSize: '99', bold: false };
+      component.ngOnChanges({ row: {}, draft: {} } as unknown as SimpleChanges);
+      expect(component['form'].get('FontSize')?.value).toBe('8.25');
+    });
+  });
+
+  describe('switching between rows', () => {
+    // cm-text fires (changed) synchronously when the form writes a value into it — mimic that during reset.
+    const fireCmTextChangesDuringReset = (): void => {
+      const form = component['form'];
+      const reset = form.reset.bind(form);
+      spyOn(form, 'reset').and.callFake((value?: unknown, options?: unknown) => {
+        reset(value as never, options as never);
+        component['onLabelTyped']();
+        component['onColorTyped']();
+        component['onSizeTyped']();
+      });
+    };
+
+    it('should not apply anything to a row just because it was loaded', () => {
+      fireCmTextChangesDuringReset();
+      spyOn(component.apply, 'emit');
+      component.row = buildRow({ isLabel: true, labelText: 'A', color: '&hff0000', fontSize: '12', fontStyle: 'Bold' });
+      triggerRowChange(component);
+      component.row = buildRow({ isLabel: true, labelText: 'B', fontSize: '9.75' });
+      triggerRowChange(component);
+      expect(component.apply.emit).not.toHaveBeenCalled();
+    });
+
+    it("should show each row's own values when switching back and forth", () => {
+      const a = buildRow({ isLabel: true, labelText: 'A', color: '&hff0000', fontSize: '12', fontStyle: 'Bold' });
+      const b = buildRow({ isLabel: true, labelText: 'B', fontSize: '9.75' });
+      for (const [row, text, size, weight] of [
+        [a, 'A', '12', 'bold'],
+        [b, 'B', '9.75', 'normal'],
+        [a, 'A', '12', 'bold'],
+      ] as const) {
+        component.row = row;
+        triggerRowChange(component);
+        expect(component['form'].get('LabelText')?.value).toBe(text);
+        expect(component['form'].get('FontSize')?.value).toBe(size);
+        expect(component['weight']()).toBe(weight);
+      }
+    });
+
+    it('should still apply a real edit made after the row has loaded', () => {
+      fireCmTextChangesDuringReset();
+      component.row = buildRow({ fontSize: '8.25' });
+      triggerRowChange(component);
+      spyOn(component.apply, 'emit');
+      component['form'].get('FontSize')?.setValue('14');
+      component['onSizeTyped']();
+      expect(component.apply.emit).toHaveBeenCalledWith(jasmine.objectContaining({ size: 14, fontChanged: true }));
+    });
+
+    it('should ignore a radio-group event that repeats the current weight (fired on row switch)', () => {
+      component.row = buildRow({ fontStyle: 'Bold' });
+      triggerRowChange(component);
+      spyOn(component.apply, 'emit');
+      component['onWeight']({ detail: 'bold' } as CustomEvent<string>);
       expect(component.apply.emit).not.toHaveBeenCalled();
     });
   });

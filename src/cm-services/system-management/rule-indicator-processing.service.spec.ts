@@ -25,7 +25,12 @@ import {
   confirmStopMessage,
 } from 'src/cm-system-management/rule-indicator-processing/models/rule-indicator-processing.constants';
 import { RuleIndicatorProcessingApiService, SmarTrackProcessing } from './rule-indicator-processing-api.service';
-import { LOOKUP_SPECS, RuleIndicatorProcessingService } from './rule-indicator-processing.service';
+import {
+  dictionaryEnumKeyFor,
+  LOOKUP_SPECS,
+  RuleIndicatorProcessingService,
+  termDictionaryBindingFor,
+} from './rule-indicator-processing.service';
 import { unwrapTextResult } from './worklist-rule-definition-api.service';
 
 const t = (oid: number, name = `T${oid}`) => ({ OID: oid, Code: `C${oid}`, Name: name });
@@ -119,6 +124,43 @@ describe('RuleIndicatorProcessingService', () => {
       // T0.12b
       expect(LOOKUP_SPECS['delete.IndicatorBased.0']).toEqual({
         dictionary: 'MonitorIndicatorRules',
+        functionCode: MidasFunctions.STPW,
+      });
+    });
+  });
+
+  describe('dictionaryEnumKeyFor / termDictionaryBindingFor (the term cell\'s live cm-dictionary search)', () => {
+    it('resolves the four session-scoped dictionaries to their own DictionaryEnum key', () => {
+      expect(dictionaryEnumKeyFor('WorklistRules')).toBe('WorklistRules');
+      expect(dictionaryEnumKeyFor('FocusRules')).toBe('FocusRules');
+      expect(dictionaryEnumKeyFor('PatientTrackingRules')).toBe('PatientTrackingRules');
+      expect(dictionaryEnumKeyFor('MonitorIndicatorRules')).toBe('MonitorIndicatorRules');
+    });
+
+    it('resolves the suffixed dictionaries to their differently-named DictionaryEnum key', () => {
+      expect(dictionaryEnumKeyFor('SmarTrackRules_136')).toBe('SmarTrackRules');
+      expect(dictionaryEnumKeyFor('IndicatorProfiles_137')).toBe('IndicatorProfiles');
+    });
+
+    it('returns null for a Dictionary value with no DictionaryEnum member at all', () => {
+      expect(dictionaryEnumKeyFor('None')).toBeNull();
+    });
+
+    it('builds the binding cm-dictionary needs from a plain LOOKUP_SPECS entry', () => {
+      expect(termDictionaryBindingFor('process.Worklists.0')).toEqual({ dictionaryKey: 'WorklistRules' });
+    });
+
+    it('carries the filter through for a filtered LOOKUP_SPECS entry', () => {
+      expect(termDictionaryBindingFor('queue.Focus.0')).toEqual({
+        dictionaryKey: 'SmarTrackRules',
+        filter: 'SmarTrackProcessingFocus',
+      });
+    });
+
+    it('carries the functionCode through for a Delete Entries entry (STPW)', () => {
+      expect(termDictionaryBindingFor('delete.Worklists.0')).toEqual({
+        dictionaryKey: 'SmarTrackRules',
+        filter: 'SmarTrackProcessingWorklist',
         functionCode: MidasFunctions.STPW,
       });
     });

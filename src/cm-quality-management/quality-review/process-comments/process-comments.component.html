@@ -212,7 +212,7 @@
                           container="body"
                           class="w-100"
                           [readonly]="isInquiry || item?.get('ReviewExists')?.value"
-                          (changed)="errorCheck(item); fillLastItem(item, attributeGridTemplate)"
+                          (changed)="errorCheck(item); fillLastItem(item, attributeGridTemplate); onServiceCommitteeChanged(item)"
                           [cmclass]="
                             item.get('ServiceCommitteeReferral').invalid && submittedInvalid && hasValue(item)
                               ? 'form-icon-field-invalid'
@@ -224,7 +224,7 @@
                         <cm-dictionarylocal
                           formControlName="Template"
                           name="template"
-                          [dictdata]="qmReviewTemplate"
+                          [dictdata]="getFilteredTemplates(childi)"
                           fieldLabelText="Template"
                           container="body"
                           class="w-100"

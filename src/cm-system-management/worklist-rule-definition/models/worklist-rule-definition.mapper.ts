@@ -4,11 +4,12 @@ import {
   SmarTrackFollowupAttribute,
   SmarTrackMonitorType,
   SmarTrackRulesEMailRecipient,
+  SmarTrackRules,
   SmarTrackRulesQualifyingConditions,
 } from 'projects/cm-midas-api';
-import { SmarTrackRulesDetail } from 'src/cm-services/system-management/worklist-rule-definition-api.service';
 import {
   EditableRuleType,
+  isEditableRuleType,
   MONITOR_KEYS,
   MONITOR_TYPE_BY_KEY,
   MonitorKey,
@@ -18,7 +19,9 @@ import {
 import { DictValue, emptyRuleFormValue, hasTerm, RecipientRowValue, RuleFormValue } from './worklist-rule-definition.model';
 
 /*
- * The round-trip contract of the editor (engg-task Part B "Legacy round-trip contract", CF-018 / CF-027):
+ * Carried verbatim from the WRD reference branch, then extended with the modern-only `Note` (D-15).
+ *
+ * The round-trip contract of the editor (engg-task 14.4 "Legacy round-trip contract", CF-018 / CF-027):
  * `ruleToFormValue` is legacy `LoadRule` (WorklistRuleDefn.vb L5193-5586) and `buildRulePayload` is legacy
  * `UpdateData` (L4160-4330). Both are pure so the save-mapper spec can pin every member.
  *
@@ -43,16 +46,16 @@ export const monitorKeyOf = (type: SmarTrackMonitorType | null | undefined): Mon
   MONITOR_KEYS.find((key) => MONITOR_TYPE_BY_KEY[key] === type) ?? '';
 
 /** Rule type of a loaded rule, restricted to the three this editor builds. */
-export const editableRuleType = (rule: SmarTrackRulesDetail | null | undefined): EditableRuleType | null => {
+export const editableRuleType = (rule: SmarTrackRules | null | undefined): EditableRuleType | null => {
   const type = rule?.TypeOfRule;
-  return type === 'Worklist' || type === 'Focus' || type === 'PatientTrackingList' ? type : null;
+  return isEditableRuleType(type) ? type : null;
 };
 
 /**
  * Loaded rule → form value (`LoadRule`). `null` rule = a brand-new rule, which gets the legacy defaults
  * (Active, Sample Rate 100, Remove Worklist Entries checked — L5306-5308).
  */
-export const ruleToFormValue = (rule: SmarTrackRulesDetail | null | undefined, ruleType: EditableRuleType): RuleFormValue => {
+export const ruleToFormValue = (rule: SmarTrackRules | null | undefined, ruleType: EditableRuleType): RuleFormValue => {
   const value = emptyRuleFormValue();
   if (!rule) {
     return value;
@@ -60,6 +63,8 @@ export const ruleToFormValue = (rule: SmarTrackRulesDetail | null | undefined, r
   const monitor = monitorKeyOf(rule.MonitorType);
   value.Description = rule.Name ?? '';
   value.Code = rule.Code ?? '';
+  // D-15: modern-only `Note` (IRIS ^MIDIC(136,LFN,12)); legacy `ServerClasses.SmarTrackRules` has no such member.
+  value.Notes = rule.Note ?? '';
   value.Monitor = monitor;
   if (monitor === 'Module' || monitor === 'Multiples' || monitor === 'Elapsed Time') {
     // L5250: the target table name is shown with `@` removed — and saved back that way (L4174).
@@ -111,7 +116,7 @@ export const ruleToFormValue = (rule: SmarTrackRulesDetail | null | undefined, r
 
 export interface RulePayloadInput {
   /** The loaded or copied rule (`mSTRule`); `null` for a rule built from scratch. */
-  base: SmarTrackRulesDetail | null;
+  base: SmarTrackRules | null;
   ruleType: EditableRuleType;
   form: RuleFormValue;
   /** Already flattened in `ConditionsGet` order (`flattenConditions`). */
@@ -135,9 +140,9 @@ export const targetTableOf = (form: RuleFormValue): DictTerm | null => {
 };
 
 /** Form → `SmarTrackRules` for `POST save` (`UpdateData`). Enums are written as their NAMES. */
-export const buildRulePayload = (input: RulePayloadInput): SmarTrackRulesDetail => {
+export const buildRulePayload = (input: RulePayloadInput): SmarTrackRules => {
   const { form, ruleType } = input;
-  const rule: SmarTrackRulesDetail = input.base ? (JSON.parse(JSON.stringify(input.base)) as SmarTrackRulesDetail) : {};
+  const rule: SmarTrackRules = input.base ? (JSON.parse(JSON.stringify(input.base)) as SmarTrackRules) : {};
   const monitor = form.Monitor as MonitorKey;
 
   if (monitor) {
@@ -159,6 +164,8 @@ export const buildRulePayload = (input: RulePayloadInput): SmarTrackRulesDetail 
   rule.Code = form.Code ?? '';
   rule.Instructions = input.instructions ?? '';
   rule.Name = form.Description ?? '';
+  // D-15: IRIS `Set` rewrites the Note from this member on every save, so it is always sent (PO-8: web app only).
+  rule.Note = form.Notes ?? '';
   rule.ReferenceDateVar = toTerm(form.ReferenceDate);
   rule.SampleRate = form.SampleRate ?? '';
   rule.TypeOfRule = ruleType;
@@ -207,7 +214,7 @@ export const buildRulePayload = (input: RulePayloadInput): SmarTrackRulesDetail 
  * `cboMonitor_SelectedIndexChanged` L2565-2573: picking a different monitor on a loaded rule replaces the
  * working rule with a new one that keeps only its OID and the new monitor type.
  */
-export const resetRuleForMonitor = (base: SmarTrackRulesDetail | null, monitor: MonitorKey): SmarTrackRulesDetail | null => {
+export const resetRuleForMonitor = (base: SmarTrackRules | null, monitor: MonitorKey): SmarTrackRules | null => {
   if (!base || base.MonitorType === MONITOR_TYPE_BY_KEY[monitor]) {
     return base;
   }
@@ -215,8 +222,8 @@ export const resetRuleForMonitor = (base: SmarTrackRulesDetail | null, monitor: 
 };
 
 /** A Copy From result as a new rule's base: `WorklistText` and `Instructions` cleared (L2953-2955). */
-export const copyAsNewBase = (copy: SmarTrackRulesDetail): SmarTrackRulesDetail => ({
-  ...(JSON.parse(JSON.stringify(copy ?? {})) as SmarTrackRulesDetail),
+export const copyAsNewBase = (copy: SmarTrackRules): SmarTrackRules => ({
+  ...(JSON.parse(JSON.stringify(copy ?? {})) as SmarTrackRules),
   WorklistText: '',
   Instructions: '',
 });

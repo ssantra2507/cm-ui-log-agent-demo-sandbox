@@ -440,6 +440,13 @@ form-icon:active {
   box-shadow: none;
 }
 
+// Lookup-only inputs (value picked via search modal, never typed) are readonly but still
+// enabled — keep the normal enabled look unless the control is actually disabled.
+.form-control.lookup-input[readonly]:not(:disabled) {
+  @include border(--alloy-alias-color-border-default, '');
+  background-color: var(--alloy-alias-color-background-light) !important;
+}
+
 p-dropdown.ng-invalid.p-inputwrapper-focus {
   box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
 }
@@ -1152,6 +1159,14 @@ input[type='radio']:not(:checked).radio-invalid {
   input {
     line-height: 1.5rem;
   }
+}
+// `form-icon-field-invalid` only sets `border-color` on the element carrying the class. On a native
+// input that is the bordered element, but `cm-staticdropdown` puts the class on the `sympl-dropdown`
+// host, whose visible border lives on the inner `.sympl-dropdown` div — so the class alone left the
+// dropdown border unchanged. Push the invalid border-color onto that inner div so an invalid dropdown
+// turns red like the invalid inputs beside it.
+sympl-dropdown.form-icon-field-invalid .sympl-dropdown {
+  border-color: var(--alloy-alias-color-status-critical-strong);
 }
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight,
 .p-dropdown-item:hover {

@@ -1,0 +1,326 @@
+<div class="listing-page">
+  <!-- header: no breadcrumb by design (spec-01 §3, decision 5) -->
+  <!--
+    Top padding is `pt-4` (24px) per Figma, not the `pt-5` (48px) an earlier revision took from the
+    React UX prototype's `pt-12` — the prototype is on a different design system, so its measurement
+    loses to Figma (AB#1760328, Issue 3). The 18px gap down to the search label has no Bootstrap
+    spacer step, so it lives in `.listing-header` in the SCSS rather than as an `mb-*` utility.
+  -->
+  <div class="listing-header pt-4">
+    <div class="listing-header-row d-flex align-items-center justify-content-between gap-3">
+      <div>
+        <h1 class="page-title">{{ pageTitle() }}</h1>
+        @if (subtitle()) {
+        <div class="subtitle">{{ subtitle() }}</div>
+        }
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        @for (action of titleActions(); track action.id) {
+        <sympl-tertiary-button
+          [attr.icon]="action.icon"
+          [attr.size]="action.size ?? 'sm'"
+          [text]="action.text"
+          [disabled]="!!action.disabled"
+          [attr.data-testid]="'listing-action-' + action.id"
+          (click)="onAction(action)"
+        ></sympl-tertiary-button>
+        }
+        <ng-content select="[titleActions]"></ng-content>
+      </div>
+    </div>
+  </div>
+
+  <!-- toolbar -->
+  <div class="listing-toolbar d-flex align-items-end justify-content-between gap-3">
+    <div class="d-flex align-items-end gap-3">
+      @if (search(); as searchConfig) {
+      <sympl-search-box
+        class="listing-search"
+        autofocus="false"
+        disabled="false"
+        show-icon="true"
+        name="listingSearch"
+        [label]="searchConfig.label"
+        [attr.placeholder]="searchConfig.placeholder"
+        [value]="searchConfig.value ?? ''"
+        [attr.data-testid]="'listing-search'"
+        (symplvalue)="onSearch($event?.detail)"
+      ></sympl-search-box>
+      }
+      <ng-content select="[filters]"></ng-content>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <!--
+        Host-owned toolbar content (e.g. a split/menu button the `actions` config cannot express, such as
+        Indicator Definition's Create ▾ + sympl-contextual-menu). Additive: a host that projects nothing
+        renders exactly as before.
+      -->
+      <ng-content select="[toolbarActions]"></ng-content>
+      @for (action of toolbarActions(); track action.id) {
+      @switch (action.variant) { @case ('primary') {
+      <sympl-primary-button
+        [attr.icon]="action.icon"
+        [attr.size]="action.size ?? 'sm'"
+        [text]="action.text"
+        [disabled]="!!action.disabled"
+        [attr.data-testid]="'listing-action-' + action.id"
+        (click)="onAction(action)"
+      ></sympl-primary-button>
+      } @case ('secondary') {
+      <sympl-secondary-button
+        [attr.icon]="action.icon"
+        [attr.size]="action.size ?? 'sm'"
+        [text]="action.text"
+        [disabled]="!!action.disabled"
+        [attr.data-testid]="'listing-action-' + action.id"
+        (click)="onAction(action)"
+      ></sympl-secondary-button>
+      } @case ('link') {
+      <!-- `sympl-link` is a CSS class, not an Alloy element (payers-list.component.html:29) -->
+      <button
+        type="button"
+        class="sympl-link listing-link-action"
+        [disabled]="!!action.disabled"
+        [attr.data-testid]="'listing-action-' + action.id"
+        (click)="onAction(action)"
+      >
+        @if (action.icon) {
+        <i class="si-sm me-1" [ngClass]="action.icon"></i>
+        }
+        {{ action.text }}
+      </button>
+      } @default {
+      <sympl-tertiary-button
+        [attr.icon]="action.icon"
+        [attr.size]="action.size ?? 'sm'"
+        [text]="action.text"
+        [disabled]="!!action.disabled"
+        [attr.data-testid]="'listing-action-' + action.id"
+        (click)="onAction(action)"
+      ></sympl-tertiary-button>
+      } }
+      }
+    </div>
+  </div>
+
+  <!-- Host-owned "Active filters:" chip row, between the toolbar and the result count. Additive: nothing projected, nothing rendered. -->
+  <ng-content select="[activeFilters]"></ng-content>
+
+  @if (resultCount()) {
+  <div class="listing-result-count" data-testid="listing-result-count">{{ resultCount() }}</div>
+  }
+
+  <!-- body -->
+  <div class="listing-body position-relative">
+    <!--
+      Grid body is the DevExtreme DataGrid (`dx-data-grid`), the app's standard grid — already
+      shipped and globally themed via `dx.light.css` (`styles.scss:15`), with
+      `fields-tab-v2.component.html` as the reference implementation.
+
+      The grid is a *renderer only*, exactly as in that reference. Its own sorting and paging are
+      switched off, because this component's contract (spec-01 §5) already owns them: sorting is
+      the custom two-state header toggle that emits `sortChange` and paging is the external
+      `sympl-paginator`.
+
+      The empty state is dx's own no-data panel, rendered inside the table. `noDataText` is blanked
+      while `loading()` is true so the message cannot appear under the spinner before rows arrive.
+    -->
+    <div class="listing-table-wrapper" [class.listing-table-wrapper--empty]="isEmpty()">
+      <dx-data-grid
+        class="listing-table"
+        [dataSource]="displayRows()"
+        [keyExpr]="rowKey()"
+        [showBorders]="false"
+        [showRowLines]="true"
+        [showColumnLines]="false"
+        [hoverStateEnabled]="true"
+        [columnAutoWidth]="false"
+        [wordWrapEnabled]="false"
+        [noDataText]="loading() ? '' : 'No records to display'"
+        (onSelectionChanged)="onSelectionChanged($event)"
+        (onRowPrepared)="onRowPrepared($event)"
+        (onRowDblClick)="onDblClickRow($event)"
+      >
+        <dxo-selection mode="single"></dxo-selection>
+        <dxo-sorting mode="none"></dxo-sorting>
+        <dxo-paging [enabled]="false"></dxo-paging>
+        <dxo-pager [visible]="false"></dxo-pager>
+
+        @for (column of columns(); track column.field) {
+        <dxi-column
+          [dataField]="column.field"
+          [caption]="column.header"
+          [width]="column.width"
+          [allowSorting]="false"
+          [allowReordering]="false"
+          [allowResizing]="false"
+          headerCellTemplate="headerCell"
+          cellTemplate="bodyCell"
+        ></dxi-column>
+        }
+        @if (rowActionMode() !== 'none') {
+        <!-- Figma 17639:112283's actions cell is `flex-[1_0_0]` — it absorbs whatever's left of the
+             grid after the data columns. No `[width]` is set so dx-data-grid auto-sizes it with
+             whatever the `columns()` input's widths don't already claim, regardless of how many
+             data columns a given consumer configures. -->
+        <dxi-column
+          name="listingActions"
+          caption="Actions"
+          cssClass="actions-column"
+          [width]="rowActionMode() === 'icons' ? 150 : undefined"
+          [minWidth]="rowActionMode() === 'icons' ? 150 : undefined"
+          [allowSorting]="false"
+          [allowReordering]="false"
+          [allowResizing]="false"
+          cellTemplate="actionsCell"
+        ></dxi-column>
+        }
+
+        <!--
+          Header cell. The sort affordance stays hand-rolled rather than using DevExtreme's own
+          indicator so the tri-state icon set and two-state toggle from `focus-search` are preserved
+          byte-for-byte (spec-01 §5).
+        -->
+        <div *dxTemplate="let head of 'headerCell'">
+          @if (columnFor(head.column.dataField); as column) {
+          <div
+            class="listing-header-cell"
+            [class.sortable-header]="isSortable(column)"
+            [attr.aria-sort]="
+              activeSort()?.field === column.field ? (activeSort()?.order === 1 ? 'ascending' : 'descending') : null
+            "
+            [attr.data-testid]="'listing-header-' + column.field"
+            (click)="onSortClick(column)"
+          >
+            <span class="listing-header-cell__label">{{ column.header }}</span>
+            @if (isSortable(column)) {
+            <i class="si-sm listing-header-cell__sort-icon" [ngClass]="sortIcon(column)"></i>
+            }
+          </div>
+          }
+        </div>
+
+        <div *dxTemplate="let cell of 'bodyCell'">
+          @if (columnFor(cell.column.dataField); as column) {
+          <div [attr.data-testid]="'listing-cell-' + column.field + '-' + cell.rowIndex">
+            @switch (column.type) { @case ('link') {
+            <!-- CF-022: dx truncates a nowrap cell with an ellipsis, so the full value rides a tooltip. -->
+            <button
+              type="button"
+              class="listing-link"
+              [tooltip]="cellValue(cell.data, column)"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              [attr.data-testid]="'listing-link-' + cell.rowIndex"
+              (click)="onRowActivate(cell.data)"
+            >
+              {{ cellValue(cell.data, column) }}
+            </button>
+            } @case ('status-tag') {
+            <!-- A blank status renders the column's emptyText (or an empty cell), not an empty tag. -->
+            @if (cellValue(cell.data, column).trim()) {
+            <sympl-tag
+              size="md"
+              variant="default"
+              [text]="cellValue(cell.data, column)"
+              [severity]="tagSeverity(cell.data, column)"
+              [attr.data-testid]="testIds.symplTag"
+            ></sympl-tag>
+            } @else if (column.emptyText) {
+            <span [attr.data-testid]="testIds.statusEmpty">{{ column.emptyText }}</span>
+            }
+            } @case ('date') {
+            <span>{{
+              rawValue(cell.data, column.field) ? (rawValue(cell.data, column.field) | date: 'MM/dd/yyyy') : ''
+            }}</span>
+            } @default {
+            <span
+              class="listing-cell-text"
+              [tooltip]="cellValue(cell.data, column)"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+            >
+              @if (column.icon) {
+              <i class="si-sm me-1" [ngClass]="column.icon"></i>
+              }
+              {{ cellValue(cell.data, column) }}
+            </span>
+            } }
+          </div>
+          }
+        </div>
+
+        <div *dxTemplate="let cell of 'actionsCell'">
+          @if (rowActionMode() === 'menu') {
+          <sympl-quick-menu
+            size="md"
+            [id]="'listingRowMenu_' + cell.rowIndex"
+            [items]="menuItems(cell.data)"
+            [attr.data-testid]="'listing-row-menu-' + cell.rowIndex"
+            (selected)="onRowMenuSelect($event.detail, cell.data)"
+          ></sympl-quick-menu>
+          } @else if (rowActionMode() === 'button') {
+          @for (item of menuItems(cell.data); track item.key) {
+          <sympl-tertiary-button
+            [attr.icon]="item.icon"
+            [text]="item.text"
+            [disabled]="item.disabled"
+            [attr.data-testid]="'listing-row-action-' + item.key + '-' + cell.rowIndex"
+            (click)="onRowMenuSelect(item.key, cell.data)"
+          ></sympl-tertiary-button>
+          }
+          } @else if (rowActionMode() === 'icons') {
+          <!-- Icon-only inline actions (prototype): Alloy tertiary buttons, the label rides aria-label and a tooltip. -->
+          <div class="listing-row-icons">
+            @for (item of menuItems(cell.data); track item.key) {
+            <sympl-tertiary-button
+              size="sm"
+              [attr.icon]="item.icon"
+              [attr.aria-label]="item.text"
+              [tooltip]="item.text"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              [disabled]="item.disabled"
+              [attr.data-testid]="'listing-row-action-' + item.key + '-' + cell.rowIndex"
+              (click)="onRowMenuSelect(item.key, cell.data)"
+            ></sympl-tertiary-button>
+            }
+          </div>
+          }
+        </div>
+      </dx-data-grid>
+    </div>
+
+    <ngx-spinner
+      [name]="spinnerName"
+      [fullScreen]="true"
+      type="ball-clip-rotate"
+      size="medium"
+      color="var(--alloy-alias-color-graphic-brand)"
+    ></ngx-spinner>
+  </div>
+
+  <!-- footer -->
+  @if (paging(); as pagingConfig) {
+  <div class="listing-footer">
+    <!--
+      Binding order matters: Angular sets these in template order, and the paginator clamps `current` to the
+      page count it knows *at that moment*. A restored page arriving with its first total (back from another
+      pill: total 0 → N and page 1 → 3 in one pass) set `current` first was clamped to 0 pages, so no page
+      was highlighted. `pageSize` and `total` go first so `current` is checked against the new page count.
+    -->
+    <sympl-paginator
+      [pageSize]="pagingConfig.pageSize"
+      [total]="pagingConfig.total"
+      [current]="pagingConfig.currentPage || 1"
+      [showTotal]="!!pagingConfig.showTotal"
+      [showSizeChanger]="true"
+      (paginate)="onPaginate($event)"
+      [attr.data-testid]="testIds.symplPaginator"
+    ></sympl-paginator>
+  </div>
+  }
+</div>

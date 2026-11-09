@@ -141,10 +141,16 @@
                 [adaptivePosition]="false"
                 triggers="mouseenter:mouseleave"
               >
-                <span class="ipd-list__link">{{ row.Name }}</span>
+                <span class="ipd-list__link ipd-list__truncate">{{ row.Name }}</span>
               </td>
-              <td class="text-truncate">{{ row.Code }}</td>
-              <td class="text-truncate">{{ row.Title || '-' }}</td>
+              <td class="text-truncate" [tooltip]="row.Code"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave">{{ row.Code }}</td>
+              <td class="text-truncate" [tooltip]="row.Title"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave">{{ row.Title || '-' }}</td>
               <td class="text-truncate">{{ row.LastModified }}</td>
               <!--
                 Four inline buttons, matching RPTRK's row actions exactly (`report-document-list.component.html`)

@@ -15,6 +15,9 @@ import {
   DictTerm,
   FocusDefnType,
   FocusDefnCriteriaOrigin,
+  UserFormDefnRuleCondition,
+  UserFormDefnLayoutDefaults,
+  ModelError,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject, firstValueFrom, forkJoin } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -37,6 +40,44 @@ import {
 import { SubSink } from 'subsink';
 import { AuthenticationService } from './authentication.service';
 
+/** The id property of a CATEGORICAL / RADIO GROUP option row. */
+export type OptionIdKey = 'Identifier' | 'RadioButtonID';
+/** What legacy's `CType(String, Integer)` accepts for an id the client allocated. */
+const INTEGER_PATTERN = /^\d+$/;
+
+/**
+ * A definition failed the pre-save data check (legacy `FinalDataCheck`). Raised on the client before any
+ * request is made, so nothing about it reaches the server unless the caller logs it.
+ *
+ * `message` is the technical text the Error Log records. `userAction` names the field and what the user must
+ * do to save: the option ids are hidden, so the user can't correct them in place. Deleting the option and adding
+ * it again allocates a fresh id (`nextOptionId`); deleting the field removes the bad row entirely.
+ */
+export class FinalDataCheckError extends Error {
+  constructor(
+    message: string,
+    public readonly fieldName = '',
+    public readonly userAction = ''
+  ) {
+    super(message);
+    this.name = 'FinalDataCheckError';
+  }
+}
+
+/** Payload for definition update notifications across pills */
+export interface DefinitionUpdatedPayload {
+  oid: number;
+  name: string;
+  draft?: boolean;
+  type?: string;
+  /**
+   * User Fields (`ESD`) only: the extended screen's standard file number. A User Fields listing row
+   * for a screen with no definition yet carries OID 0, so a definition *created* in the editor can
+   * only be matched back to its row by this number, never by OID.
+   */
+  standardFileNumber?: number | string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -45,6 +86,7 @@ export class FormDefinitionService {
   public addtopRow = new Subject<void>();
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
+  public addbelowSelectedRow = new Subject<void>();
   public FavouriteClass = new Subject<void>();
   public updateReponseType = new BehaviorSubject<ResponseTypeObject>({} as ResponseTypeObject);
   public ResponseTypeob = new Subject();
@@ -52,12 +94,31 @@ export class FormDefinitionService {
   public enableEditInfo: boolean;
   public fieldActiveStatusChanged: boolean = false; // If user check or uncheck any field active checkbox it showud be true
   public customization = new Subject<void>();
+  /** Notifies when a definition is updated in an editor pill */
+  private definitionUpdatedSubject = new Subject<DefinitionUpdatedPayload>();
+  /**
+   * OIDs whose listing rows are known to be out of date because an editor pill saved them.
+   *
+   * This has to live on the service, not on the listing component: a pill switch destroys the
+   * listing (`shouldReuseRoute` is forced to `false`, `modulecomponent.ts:1943`), so at the moment
+   * the editor saves there is no listing instance subscribed to `definitionUpdated$` and the
+   * emission is dropped. The service is `providedIn: 'root'`, so this set outlives every pill and
+   * the rebuilt listing can *read* it instead of having to have been listening.
+   */
+  private readonly staleDefinitionOIDs = new Set<number>();
+  /**
+   * The same, keyed by standard file number, for the User Fields listing — see
+   * `DefinitionUpdatedPayload.standardFileNumber`. Stored as the numeric value, so `'90'` and `90`
+   * match.
+   */
+  private readonly staleStandardFileNumbers = new Set<number>();
   private subSink = new SubSink();
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
   addtopRow$ = this.addtopRow.asObservable();
   addbottomRow$ = this.addbottomRow.asObservable();
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
+  addbelowSelectedRow$ = this.addbelowSelectedRow.asObservable();
   formDefinitionType: string = '';
   updateReponseType$ = this.updateReponseType.asObservable();
   public errorMessage: string = '';
@@ -65,6 +126,7 @@ export class FormDefinitionService {
   public validateSaveModal: BsModalRef;
   public cancelSubscription;
   customization$ = this.customization.asObservable();
+  definitionUpdated$ = this.definitionUpdatedSubject.asObservable();
   constructor(
     private rdeDefinitionService: RDEService,
     private focusService: FocusService,
@@ -87,23 +149,60 @@ export class FormDefinitionService {
   }
 
   /**
+   * The duplicate-name message for an `isRdeFormExist` hit. FD, RDE, User Fields and Medical Records share one
+   * name namespace, so the noun names the definition that already owns the name (`check.FocusOrigin`), not the
+   * screen the user is on — legacy `UserFormDefinition.vb:8105-8121` (AB#1794480). Legacy's `CCMAssessment` case
+   * is omitted: the CCM module is out of migration scope, so that origin falls back to "Focus".
+   */
+  public static duplicateNameMessage(name: string, check: FocusCriteriaDefnCheckName): string {
+    let type = 'Focus';
+    switch (check?.FocusOrigin) {
+      case FocusDefnCriteriaOrigin.ExtendedScreen:
+        type = 'User Fields';
+        break;
+      case FocusDefnCriteriaOrigin.MedicalRecordsQM:
+        type = 'Medical Records QM';
+        break;
+      // `RemoteDataEntry` is not in the legacy enum; it is the combined RDE origin, so it reads as RDE too.
+      case FocusDefnCriteriaOrigin.PatientRelations:
+      case FocusDefnCriteriaOrigin.RiskManagement:
+      case FocusDefnCriteriaOrigin.RiskRdeEmphealth:
+      case FocusDefnCriteriaOrigin.RemoteDataEntry:
+        type = 'Remote Data Entry';
+        break;
+    }
+    const system = check?.IsSystem ? 'system ' : '';
+    return `${name} is an existing ${system}${type} name. Use another name.`;
+  }
+
+  /**
    * getRdeUserFormData this methode is to get form details based on form id
    * @param focusOID  form id
+   * @param inquiryMode read the definition without taking an edit lock on it. The server's
+   * `UserFormDefnGet` locks the definition for the session whenever this is false ("If true, locking
+   * isn't done"), and the only release is the editor's own save/cancel — so every caller that merely
+   * *reads* another definition (copying its fields into the form being built) must pass `true`, or it
+   * leaves the source definition locked with nothing to unlock it. Defaults to `false` for the editor
+   * opening a definition it intends to edit.
    * @returns  form details
    */
-  public getRdeUserFormData(focusOID: number): Observable<FocusCriteriaDefn> {
-    return this.focusService.getUserFormDefinition(focusOID);
+  public getRdeUserFormData(focusOID: number, inquiryMode: boolean = false): Observable<FocusCriteriaDefn> {
+    return this.focusService.getUserFormDefinition(focusOID, inquiryMode);
   }
 
   public ResponseType(functionCode): Observable<ResponseTypeObjectAPI> {
     let code: MidasFunctions;
     let single = 'Single';
     let responseType = JSON.parse(sessionStorage?.getItem('responseType')) || {};
+    // Medical Records Definition keeps its own bucket (engg-task 11.12, D-7): its type list is the
+    // `FocusDefnMedRecQATypes` whitelist, which must never be served from (or into) the FD cache key.
     code =
       functionCode === MidasFunctions.RDEDP ||
       functionCode === MidasFunctions.RDEDR ||
       functionCode === MidasFunctions.RDEEHE
         ? MidasFunctions.RDEDP
+        : functionCode === MidasFunctions.MRS
+        ? MidasFunctions.MRS
         : MidasFunctions.FD;
 
     if (!responseType[code]) {
@@ -132,6 +231,9 @@ export class FormDefinitionService {
         ? 'FocusDefnLabelTypes'
         : functionCode === 'Single'
         ? 'FocusDefnSingleTypes'
+        : functionCode === MidasFunctions.MRS
+        ? // Legacy `FocusDefinition.vb:3104`: the server whitelist `,YN,NU,SE,TX,DT,SS,TM,WP,` (`mmDictLU.MAC:724`).
+          'FocusDefnMedRecQATypes'
         : 'FocusDefnFocusTypes';
 
     const modalStructure: DictLookupParameters = {
@@ -185,6 +287,51 @@ export class FormDefinitionService {
     return this.focusService.getSaveddata(body);
   }
 
+  /**
+   * Stages the per-session `FocusDefnConditions` on-the-fly dictionary (legacy `dicCondField`) for the given
+   * definition, mirroring the legacy Criteria->Rules tab switch. Returns the WorkID the dictionary was staged
+   * under; the Rules-tab field-name picker composes its lookup key as `SessionID.WorkID`.
+   * @param body the current form definition object
+   * @returns the WorkID the condition dictionary was staged under
+   */
+  public buildUserFormDefnCondDict(body: FocusCriteriaDefn): Observable<number> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.focusService.buildUserFormDefnCondDict(body);
+  }
+
+  /**
+   * The definition's underlying-database comparison fields (legacy `UserFormDefnCondDBFieldsGet`,
+   * `UserFormDefinition.vb:11388`) — the `^MIDIC(2044)` Database Appvar fields (e.g. `ENCOUNTER:Accommodation
+   * Type`) the Rules-tab condition picker offers alongside the definition's own criteria. Without this domain
+   * a condition on one of those fields renders — and round-trips — blank, because its name/value can only be
+   * resolved against this list.
+   */
+  public getUserFormDefnCondDBFields(body: FocusCriteriaDefn) {
+    return this.focusService.getUserFormDefnCondDBFields(body?.Name, body?.Origin, body?.Type, body?.StandardFileNumber);
+  }
+
+  /**
+   * The definition's Rule-Action target app-vars (legacy `UserFormDefnActionAppVarsGet`,
+   * `UserFormDefinition.vb:11743`, Focus origin only) — `:COMPLETED`, `:FOCUS ID NUMBER` — merged into the
+   * action field lists.
+   */
+  public getUserFormDefnActionAppVars(body: FocusCriteriaDefn) {
+    return this.focusService.getUserFormDefnActionAppVars(body?.Name);
+  }
+
+  /**
+   * Default Field Width / Field Height per response type (legacy `UserFormDefnLayoutDefaultsGet`,
+   * `UserFormDefinition.vb:12101`). Cached by `FieldTabService.loadLayoutDefaults`.
+   */
+  public getUserFormDefnLayoutDefaults(): Observable<UserFormDefnLayoutDefaults> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.rdeDefinitionService.getUserFormDefnLayoutDefaults();
+  }
+
+  public getUserFormDefnConditionNew(fieldOID: number, workID: number): Observable<UserFormDefnRuleCondition> {
+    return this.focusService.getUserFormDefnConditionNew(fieldOID, workID);
+  }
+
   private enableEditBInfoSubject = new BehaviorSubject<string>('field-wrapper');
   enableEditBInfo$ = this.enableEditBInfoSubject.asObservable();
 
@@ -208,12 +355,74 @@ export class FormDefinitionService {
   triggerAddaboveselectedRow() {
     this.addaboveSelectedRow.next();
   }
+  triggerAddbelowselectedRow() {
+    this.addbelowSelectedRow.next();
+  }
   triggercustomization() {
     this.customization.next();
   }
   triggerClassToggleFav() {
     this.FavouriteClass.next();
   }
+
+  /**
+   * Notifies subscribers that a definition has been updated in an editor pill.
+   * Used for cross-pill communication to invalidate cached listing data.
+   * @param payload - Contains OID, name, draft status, and type of the updated definition
+   */
+  public notifyDefinitionUpdated(payload: DefinitionUpdatedPayload): void {
+    this.markDefinitionStale(payload.oid, payload.standardFileNumber);
+    this.definitionUpdatedSubject.next(payload);
+  }
+
+  /**
+   * Records that `oid`'s listing row can no longer be trusted, without broadcasting a payload.
+   *
+   * Separate from `notifyDefinitionUpdated` because **delete** needs the invalidation but has nothing
+   * worth broadcasting — the definition is gone, so there is no name/draft/type to hand a subscriber.
+   * The row is every bit as untrustworthy as an edited one, and the listing only ever reads the set.
+   *
+   * Non-positive OIDs are ignored: a negative `FormOID` is a client-side new-definition pill slot
+   * (`CF-024`) and can never match a row the server listed.
+   */
+  public markDefinitionStale(oid: number, standardFileNumber?: number | string): void {
+    if (oid > 0) {
+      this.staleDefinitionOIDs.add(oid);
+    }
+    const fileNumber = Number(standardFileNumber);
+    if (standardFileNumber !== undefined && standardFileNumber !== null && standardFileNumber !== '' && fileNumber > 0) {
+      this.staleStandardFileNumbers.add(fileNumber);
+    }
+  }
+
+  /** True when `oid` was saved in an editor pill since the last listing refresh. */
+  public isDefinitionStale(oid: number): boolean {
+    return this.staleDefinitionOIDs.has(oid);
+  }
+
+  /**
+   * User Fields listing: true when the extended screen `standardFileNumber` was saved or deleted in an
+   * editor pill since the last listing refresh (see `DefinitionUpdatedPayload.standardFileNumber`).
+   */
+  public isStandardFileNumberStale(standardFileNumber: number | string): boolean {
+    return this.staleStandardFileNumbers.has(Number(standardFileNumber));
+  }
+
+  /**
+   * True when any definition was saved or deleted in an editor pill since the last listing refresh.
+   * The listing's pill restore reloads on this (F-6), not only on a stale row of the stored page, so a
+   * created definition, or one a save moved onto that page, is picked up.
+   */
+  public hasStaleDefinitions(): boolean {
+    return this.staleDefinitionOIDs.size > 0;
+  }
+
+  /** Called by the listing once it has fetched fresh rows from the server. */
+  public clearStaleDefinitions(): void {
+    this.staleDefinitionOIDs.clear();
+    this.staleStandardFileNumbers.clear();
+  }
+
   /**
    * This method is used to validate the member of selection valid or not.
    * A grouping response type cannot be a member of itself
@@ -227,25 +436,15 @@ export class FormDefinitionService {
       memberList?.unshift('');
     }
     memberList = [...new Set(memberList)];
-    if (selectedRowData?.value?.LocationToStore !== '') {
-      /*For saved fields - If LocationToStore is empty then its a newly added or drafte mode added field,
-      if its not empty then its a saved row*/
-      filteredData = memberList?.filter((data) => {
-        if (this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID')) {
-          /*Return GRID items*/
-          return data === selectedRowData?.value?.MemberOf?.Name;
-        } else {
-          /*Eleminating GRID items*/
-          return data !== selectedRowData?.value?.Criteria;
-        }
-      });
-    } else {
-      /*For newly added fields*/
-      if (selectedRowData?.value?.ResponseValidation?.Name !== '') {
-        filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
-          ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
-          : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
-      }
+    // Saved and new fields get the same list, filtered by response type only — legacy's
+    // `UserFormDefinition.vb` `BeforeColEdit` (`MEMBEROF_COLIDX`) never hides a container because the field
+    // is saved. A saved field picking a container is refused at pick time instead ("A saved Field Name cannot
+    // be added to a ... Response Type.", `FieldsTabV2Component.onMemberOfChange`); hiding GRID here left that
+    // modal unreachable and showed "No results found" (AB#1760409).
+    if (selectedRowData?.value?.ResponseValidation?.Name !== '') {
+      filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
+        ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
+        : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
     }
     return filteredData;
   }
@@ -258,7 +457,9 @@ export class FormDefinitionService {
    */
   public isSelectedMemberOfIsGrid(memberOfItemName, fieldData, type) {
     let status: boolean = false;
-    for (let i = 0; i <= fieldData?.length; i++) {
+    // `<`, not `<=`: the last iteration read one past the end. Harmless thanks to the optional chaining
+    // below, but it is a wasted pass on every call and this is called once per row per candidate.
+    for (let i = 0; i < (fieldData?.length ?? 0); i++) {
       if (fieldData[i]?.Criteria === memberOfItemName && fieldData[i]?.ResponseValidation?.Name === type) {
         status = true;
         break;
@@ -306,6 +507,175 @@ export class FormDefinitionService {
   }
 
   /**
+   * The next CATEGORICAL `Identifier` / RADIO GROUP `RadioButtonID` for one field's option grid — the
+   * highest integer id already in the grid + 1, as legacy `GetNextCategoricalID` / `GetNextRadioButtonID`
+   * allocate it client-side (`Focus/UserFormDefinition.vb:17704`, `:17732`). Cache stores the id verbatim
+   * (`mmUserFormDefn2.MAC:835`, `:893`) and never allocates one, so a row without it persists blank.
+   * @param options the grid's option rows
+   * @param idKey the id property on those rows
+   */
+  public nextOptionId(options: Array<Record<string, unknown>>, idKey: OptionIdKey): string {
+    const maxId = (options ?? []).reduce((max, option) => {
+      const id = String(option?.[idKey] ?? '').trim();
+      return INTEGER_PATTERN.test(id) ? Math.max(max, Number(id)) : max;
+    }, 0);
+    return String(maxId + 1);
+  }
+
+  /**
+   * Blank a `CriteriaCode` (e.g. `HT01`) that another row already uses, so the server allocates the row its own.
+   *
+   * The save files each row's sub-data — an HTML CODE row's HTML, a label's font, a radio group's buttons — under
+   * the code (`M2C01A.MAC:354`, `^TPO($J,"SC",CRITCOD,J)`), so rows sharing a code overwrite each other and all
+   * reload with the last one's data. Copies used to keep their source's code (fixed in `clearSavedIdentity`), and
+   * definitions saved before that still carry the duplicates; this repairs them on the next save.
+   *
+   * Only a row the server will re-code is blanked: one not yet stored (`LocationToStore` blank) outside RDE
+   * (`mmUserFormDefn2.MAC:724`). A stored row's code is fixed, so it keeps it and the unstored row gives way.
+   * RDE allocates literal codes itself on every save (`:728-733`).
+   * @param definition the save payload `saveFocusDefinition` built; repaired in place
+   * @param isRde whether the definition is an RDE definition
+   */
+  public releaseDuplicateCriteriaCodes(definition: FocusCriteriaDefn, isRde: boolean): void {
+    if (isRde) {
+      return;
+    }
+    const rows = definition?.Criteria ?? [];
+    const code = (row: (typeof rows)[number]): string => String(row?.CriteriaCode ?? '').trim();
+    const isStored = (row: (typeof rows)[number]): boolean => String(row?.LocationToStore ?? '').trim() !== '';
+    const taken = new Set(rows.filter(isStored).map(code).filter(Boolean));
+    rows
+      .filter((row) => !isStored(row) && code(row))
+      .forEach((row) => {
+        if (taken.has(code(row))) {
+          row.CriteriaCode = '';
+        } else {
+          taken.add(code(row));
+        }
+      });
+  }
+
+  /**
+   * The checks legacy `FinalDataCheck` makes on the definition before `UserFormDefnSet`
+   * (`Focus/UserFormDefinition.vb:9496-9500`, `:9548-9570`), each of which stops the save there:
+   * - a value that is not an integer — `CType(String, Integer)` throws `Conversion from string "" to type
+   *   'Integer' is not valid`; JavaScript's `Number('')` is `0` and throws nothing, so the same value would
+   *   otherwise go to the server unchecked;
+   * - an option id already used in the same field — legacy adds each id to a `Hashtable` (`SelectedTerms`,
+   *   `:5979`), whose `Add` throws on a repeated key.
+   *
+   * A blank id is reported, not repaired: the editors allocate ids for new and duplicated rows, so a blank one
+   * means the stored definition itself is bad, and legacy refuses to save it too.
+   * @param definition the save payload `saveFocusDefinition` built
+   * @throws FinalDataCheckError on the first value that fails
+   */
+  public finalDataCheck(definition: FocusCriteriaDefn): void {
+    for (const row of definition?.Criteria ?? []) {
+      const fieldName = row?.Criteria ?? '';
+      const fieldID = String(row?.FieldID ?? '').trim();
+      // Legacy converts the Field ID only when the cell is valued (`:9496`).
+      if (fieldID !== '' && !INTEGER_PATTERN.test(fieldID)) {
+        throw new FinalDataCheckError(
+          `Field "${fieldName}" has an invalid Field ID "${fieldID}".`,
+          fieldName,
+          `Field Name "${fieldName}" has an invalid Field ID. Delete the field and add it again, then save.`
+        );
+      }
+      switch (row?.ResponseValidation?.Name?.toUpperCase()) {
+        case 'CATEGORICAL': {
+          const seen = new Set<number>();
+          for (const option of row.CategoricalFields ?? []) {
+            // Legacy converts and adds the Identifier only for an option with a Coded Value (`:9550`).
+            if (String(option?.CodedValue ?? '') === '') {
+              continue;
+            }
+            const id = String(option?.Identifier ?? '').trim();
+            if (!INTEGER_PATTERN.test(id)) {
+              throw new FinalDataCheckError(
+                `Categorical field "${fieldName}", coded value "${option.CodedValue}", has an invalid Identifier "${option?.Identifier ?? ''}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: coded value "${option.CodedValue}" has no valid identifier. ` +
+                  'Delete that coded value and add it again, or delete the field, then save.'
+              );
+            }
+            if (seen.has(Number(id))) {
+              throw new FinalDataCheckError(
+                `Categorical field "${fieldName}" has duplicate Identifier "${id}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: two of its coded values share the same identifier. ` +
+                  'Delete one of them and add it again, or delete the field, then save.'
+              );
+            }
+            seen.add(Number(id));
+          }
+          break;
+        }
+        case 'RADIO GROUP': {
+          const seen = new Set<number>();
+          for (const option of row.RadioGroups ?? []) {
+            const id = String(option?.RadioButtonID ?? '').trim();
+            if (!INTEGER_PATTERN.test(id)) {
+              throw new FinalDataCheckError(
+                `Radio group field "${fieldName}", button "${option?.RadioButtonLabel ?? ''}", has an invalid Radio Button ID "${option?.RadioButtonID ?? ''}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: radio button "${option?.RadioButtonLabel ?? ''}" has no valid ID. ` +
+                  'Delete that radio button and add it again, or delete the field, then save.'
+              );
+            }
+            if (seen.has(Number(id))) {
+              throw new FinalDataCheckError(
+                `Radio group field "${fieldName}" has duplicate Radio Button ID "${id}".`,
+                fieldName,
+                `Field Name "${fieldName}" can't be saved: two of its radio buttons share the same ID. ` +
+                  'Delete one of them and add it again, or delete the field, then save.'
+              );
+            }
+            seen.add(Number(id));
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  /**
+   * Writes a failure from preparing a definition save to the server `ErrorLog` — the call legacy
+   * `MidasErrors.ProcessError` makes from the `Catch` in `FinalDataCheck` (`Focus/UserFormDefinition.vb:9916`).
+   * @param error what was thrown
+   * @param functionCode the definition's function code (FD / ESD / RDE…), legacy's `FuncCode`
+   * @returns the Error Log # the server allocated
+   */
+  public logSaveError(error: unknown, functionCode: MidasFunctions): Observable<number> {
+    const err = error instanceof Error ? error : new Error(String(error));
+    const entry: ModelError = {
+      DateTime: new Date().toISOString(),
+      UserOID: this.authenticationService.getUser()?.OID || 0,
+      SessionID: this.authenticationService.getSessionId() || 0,
+      ErrorID: 0,
+      PatientOID: 0,
+      EncounterOID: 0,
+      EpisodeOID: 0,
+      FuncCode: functionCode,
+      WorkstationInfo: `${window.location.hostname}, ${navigator.platform}`,
+      ContextInfo: 'Runtime Error',
+      // Mirrors legacy's `at MidasPlus.Modules.UserFormDefinition.FinalDataCheck(...)`; `ProductInfo` tells the two apart.
+      OtherInfo: 'at UserFormDefinition.FinalDataCheck',
+      Message: err.message || 'NA',
+      InnerException: 'NA',
+      Source: err.name || 'NA',
+      Queued: false,
+      StackTrace: err.stack || 'NA',
+      AuthenticationSource: this.authenticationService.getUser()?.Name || 'NA',
+      APIUrlInfo: 'NA',
+      BrowserInfo: navigator.userAgent,
+      DeviceInfo: `${navigator.platform}, ${window.screen.width}x${window.screen.height}`,
+      StatusCode: 0,
+      ProductInfo: 'CMANGULAR',
+    };
+    return this.coreservice.saveErrorEntry(entry);
+  }
+
+  /**
    * This method is used to update the form definition type
    * @param functionCode : function code
    * @param formResData: form resposne data
@@ -333,8 +703,12 @@ export class FormDefinitionService {
       }
     }
 
-    if (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI) {
+    if (functionCode === MidasFunctions.FD) {
       this.formDefinitionType = formResData?.Type ? formResData?.Type : userDefinedFormType;
+    }
+    // Medical Records Definition: legacy forces the type to Encounter on every save (`FocusDefinition.vb:2390-2391`).
+    if (functionCode === MidasFunctions.MRS) {
+      this.formDefinitionType = 'Encounter';
     }
 
     return this.formDefinitionType;
@@ -517,10 +891,19 @@ export class FormDefinitionService {
    * @param isCancelRequired show cancel and ok button status
    * @returns modal service observable
    */
-  public userResponseModal(ErrorMessage: String = 'Error!', isCancelRequired: boolean = true): Observable<boolean> {
+  public userResponseModal(
+    ErrorMessage: String = 'Error!',
+    isCancelRequired: boolean = true,
+    scrollable: boolean = false
+  ): Observable<boolean> {
     const message = ErrorMessage;
     const modalOptions = this.modalWindowConfig(message, isCancelRequired);
     modalOptions.ignoreBackdropClick = true;
+    // For unbounded lists (e.g. one line per empty grid): cap the dialog to the viewport and scroll
+    // only the message so the title and buttons stay in view.
+    if (scrollable) {
+      modalOptions.class += ' message-dialog-scroll';
+    }
     this.validateSaveModal = this.modalService?.show(MessageComponent, modalOptions);
     const resultSubject = new Subject<boolean>();
     this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
@@ -571,7 +954,17 @@ export class FormDefinitionService {
     return this.coreservice.dictionaryLookup(modalStructure);
   }
 
-  public saveFocusDefinition(theData, theForm, rulesTabData) {
+  /**
+   * @param theData - the current server object
+   * @param theForm - the definition form
+   * @param rulesTabData - the Rules-tab payload
+   * @param previewSave - `true` when this save was started by `Preview` (legacy's `Save and Preview`);
+   *   see the `Preview` field below.
+   * @param functionCode - the editor's function code. Only `MRS` changes the payload (see the end of
+   *   this method); every other caller may omit it.
+   * @returns the `FocusCriteriaDefn` to send
+   */
+  public saveFocusDefinition(theData, theForm, rulesTabData, previewSave: boolean = false, functionCode?: string) {
     let formType: FocusDefnType;
     let originType: FocusDefnCriteriaOrigin;
     const UserInfo: DictTerm = {
@@ -618,18 +1011,54 @@ export class FormDefinitionService {
       LockID: theData?.LockID,
       LockMessage: theData?.LockMessage,
       DisplayDeactivatedItems: theForm?.getRawValue()?.displayDeactivatedItems,
-      Preview: theForm?.getRawValue()?.preview,
-      PromptColumnWidth: theForm?.getRawValue()?.formTab?.PromptColumnWidth,
+      /*
+       * `Preview` is NOT the `Display rules in preview` toggle, which is what used to be sent here
+       * (`theForm.getRawValue().preview`).
+       *
+       * In legacy it is `mbPreview` (`Focus/UserFormDefinition.vb:6979`, `:23494`/`:23623`) — a flag set
+       * only for the duration of a `Save and Preview` click and cleared again afterwards, telling the
+       * Cache save "this save is the one that precedes a preview". Legacy never reads it back off the
+       * object it loads, and `^MIDFD` does not keep it; sending the view toggle in its place therefore
+       * both mis-stated the save mode and, because the `Get` returns nothing for it, reset the user's
+       * toggle to `false` on every Save & continue.
+       *
+       * The `Display rules in preview` toggle's legacy counterpart is `chkBlockRules`, which is read
+       * straight into the preview launch's `PreviewBlockRules` parameter and is never persisted at all.
+       */
+      Preview: previewSave,
+      // `cm-text` yields a string; `FocusCriteriaDefn.PromptColumnWidth` is an Integer on the server.
+      PromptColumnWidth: Number(theForm?.getRawValue()?.formTab?.PromptColumnWidth),
       AllowLoadFromLastEntry: theForm?.getRawValue()?.formTab?.AllowLoadFromLastEntry,
       FocusRestriction: theForm?.getRawValue()?.formTab?.FocusRestriction,
       UpdateBy: UserInfo,
-      RDESaveButtonDisplay: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveButtonDisplay || 'CloseRDE',
+      RDESaveButtonDisplay: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveButtonDisplay || 'MakeAnotherEntry',
       RDESaveLinkLabel: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkLabel || '',
       RDESaveLinkPtName: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkPtName || false,
       RDESaveLinkUrl: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkUrl || '',
       RDESaveText: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveText || '',
-      Rules: rulesTabData || '',
+      // D-10 — `|| ''` sent an empty *string* for a definition with no rules, which the server reads as a
+      // malformed list rather than an empty one. `Rules` is an array on the wire, so an empty array is the
+      // only correct "no rules" payload.
+      Rules: rulesTabData?.length ? rulesTabData : [],
     };
+    if (functionCode === MidasFunctions.MRS) {
+      // Medical Records Definition (engg-task 11.12, CF-018 / CF-027). The `focusDefnType` switch above maps
+      // `Encounter` to origin `Focus`, which would file the record as a Focus Definition that the legacy
+      // `MRS` screen (filtered on `FocusDefnMedRecQA`, piece 6 = `M`) can never see again. Set explicitly:
+      // - `Origin`: `MedicalRecordsQM` (^ENUM `M`);
+      // - `Type`: always `Encounter` (legacy `FocusDefinition.vb:2390-2391`);
+      // - `Draft` / `AuthenticationRequired` / `Preview`: `false` — legacy MR has none of them (D-5);
+      // - `DisplayDeactivatedItems`: the control, which the MRS editor never writes (its Settings toggle is a
+      //   UI-only filter, Q3), so this is the value the definition was loaded with.
+      SaveObject = {
+        ...SaveObject,
+        Origin: FocusDefnCriteriaOrigin.MedicalRecordsQM,
+        Type: FocusDefnType.Encounter,
+        Draft: false,
+        AuthenticationRequired: false,
+        Preview: false,
+      };
+    }
     return SaveObject;
   }
 

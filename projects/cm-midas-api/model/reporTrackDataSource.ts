@@ -27,4 +27,5 @@ export interface ReporTrackDataSource {
     PrimaryKeys?: Array<string>;
     SQLMultiTable?: string;
     ReferencesFacility?: boolean;
+    ReferencesOrganization?: boolean;
 }

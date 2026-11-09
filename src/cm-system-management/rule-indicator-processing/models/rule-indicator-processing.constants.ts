@@ -315,6 +315,12 @@ export const CONFIRM_DELETE_TITLE = 'Delete Entries';
 export const CONFIRM_DELETE_MESSAGE =
   'Delete the entries created by the selected rule(s)?\nEntries placed by Hospital Case Management or Community Case Management are not deleted.\nTo restore entries deleted by mistake, process the rule again.';
 
+/** User feedback (AB): the success toast that shows the server's own result message (distinct from
+ * `CONFIRM_DELETE_TITLE`, which stays "Delete Entries" for the confirm dialog itself) — shared by both
+ * `onDelete()` and `submitDirect()` so the shell's Save Changes path and the tab's own Delete button
+ * show identical toast content instead of two different ones. */
+export const DELETE_RESULT_TITLE = 'Delete Entries Success';
+
 /** T0.9 + BR-13. */
 export const CONFIRM_START_JOB_TITLE = 'Start Job';
 export const confirmStartJobMessage = (jobType: 'D' | 'W'): string =>

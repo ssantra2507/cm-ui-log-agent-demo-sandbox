@@ -1,0 +1,130 @@
+// Shell copied from scheduled-report-maintenance — the list-page-with-right-panel family.
+// The panel's open/closed chrome lives here (in the parent), not in the sheet child.
+.maintenance-layout-container {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - 48px);
+  min-height: 100%;
+}
+
+.maintenance-content-area {
+  width: 100%;
+  height: 100%;
+  transition: width 0.3s ease, transform 0.3s ease;
+  flex-shrink: 0;
+  will-change: width;
+
+  &.with-sidebar {
+    width: 70%;
+  }
+}
+
+.edit-sidebar-area {
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  display: none;
+  opacity: 0;
+  transition: width 0.3s ease, opacity 0.3s ease;
+
+  &.visible {
+    display: block;
+    width: 30%;
+    overflow: hidden;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+    border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    opacity: 1;
+
+    cm-group-sheet {
+      display: block;
+      height: 100%;
+    }
+  }
+}
+
+.maintenance-container {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: auto;
+  max-height: 100%;
+  padding: 1.5rem 3.5rem 0;
+}
+
+.form-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+}
+
+.list-toolbar {
+  gap: 1rem;
+  // The search box now carries a label above the input, so the toolbar's two children have
+  // different heights — align on the bottom edge so the "New definition" button stays level
+  // with the input rather than with the label+input block's centre.
+  align-items: flex-end;
+
+  .search-wrapper {
+    position: relative;
+    max-width: 20rem;
+    width: 100%;
+  }
+
+  // Search trigger overlay. Alloy's own action button is a focus-only affordance, and when the
+  // input has a value it becomes the Clear (si-x) button — so the magnifier is our own button and
+  // the two are kept apart: input gets right padding for both, Alloy's slides left of ours.
+  ::ng-deep sympl-search-box {
+    width: 100%;
+
+    input {
+      padding-right: 3.5rem !important;
+    }
+
+    .sympl-search-box--action-button {
+      right: 1.75rem;
+    }
+  }
+
+  button.search-trigger {
+    position: absolute;
+    right: 0.5rem;
+    // Anchored to the input's vertical centre, measured from the bottom of the wrapper, so the
+    // label above does not push it off centre.
+    bottom: 1.0625rem;
+    transform: translateY(50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    z-index: 5;
+    pointer-events: auto;
+  }
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.actions-col {
+  text-align: right;
+}
+
+// Figma 0:751 puts the "Actions" caption at the cell's left edge while the kebab sits at the
+// cell's right edge, so the header opts out of the column's right-alignment.
+th.actions-col {
+  text-align: left;
+}
+
+// CF-022 — truncation half of the truncate+tooltip pair. `.text-ellipsis` is NOT global
+// (grep of styles.scss / cm-core/styles returns nothing); each grid declares it, as
+// avoidable-denied/grid/grid.component.scss:70 does. Width is a percentage here because
+// the columns are percentage-sized, unlike the reference's fixed 80px.
+.text-ellipsis {
+  max-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

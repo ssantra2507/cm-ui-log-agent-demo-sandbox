@@ -12,6 +12,7 @@ import {
   defTypeArray,
   pageNotFound,
   TrackingLinkMessages,
+  constantMedicalRecordsDefinition,
 } from './constant';
 
 describe('constant classes', () => {
@@ -422,8 +423,8 @@ describe('constant classes', () => {
       expect(defTypeArray.FD).toBe('Focus Definition');
     });
 
-    it('should map FDI to Focus Definition', () => {
-      expect(defTypeArray.FDI).toBe('Focus Definition');
+    it('should not carry an FDI key — Focus Definition Import never routes to a screen', () => {
+      expect((Object.keys(defTypeArray as any))).not.toContain('FDI');
     });
   });
 
@@ -458,6 +459,40 @@ describe('constant classes', () => {
 
     it('should have EmptyTrackingNumber', () => {
       expect(TrackingLinkMessages.EmptyTrackingNumber).toBe('Please enter a tracking number to track this shipment');
+    });
+  });
+
+  // -------------------------------------------------------
+  // constantMedicalRecordsDefinition (engg-task 11.12)
+  // -------------------------------------------------------
+  describe('constantMedicalRecordsDefinition', () => {
+    it('should have title "Medical Records Definition" (D-17)', () => {
+      expect(constantMedicalRecordsDefinition.title).toBe('Medical Records Definition');
+    });
+
+    it('should have duplicateEntryMsg with the D-17 noun', () => {
+      expect(constantMedicalRecordsDefinition.duplicateEntryMsg).toBe(
+        'is an existing Medical Records Definition name. Use another name.'
+      );
+    });
+
+    it('should have maxCriteriaPerResponseType set to 99 (U10, Q5)', () => {
+      expect(constantMedicalRecordsDefinition.maxCriteriaPerResponseType).toBe(99);
+    });
+
+    it('responseTypeLimitMsg should build the message with the response type', () => {
+      const msg = constantMedicalRecordsDefinition.responseTypeLimitMsg('YES/NO');
+      expect(msg).toContain('99');
+      expect(msg).toContain('YES/NO');
+      expect(msg).toContain('Medical Records Definition');
+    });
+
+    it('responseTypeLimitMsg should match legacy wording (FocusDefinition.vb:3525-3527)', () => {
+      const msg = constantMedicalRecordsDefinition.responseTypeLimitMsg('NUMERIC');
+      expect(msg).toBe(
+        'You are only allowed to enter a maximum of 99 NUMERIC fields. ' +
+        'You may want to continue this on a new Medical Records Definition.'
+      );
     });
   });
 });

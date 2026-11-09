@@ -23,6 +23,7 @@ export interface ModalResponseButton {
   value?: string;
   buttonType?: MessageButtonType;
   action?: MessageAction;
+  icon?: string;
 }
 
 type Nullable<T> = { [P in keyof T]?: T[P] };
@@ -127,6 +128,17 @@ export class Utilities {
   /** Reusable function for dictionarylocal dropdown position */
   public static dictionaryDropdownLeftAlignment(value: string): void {
     Utilities.setStyleProperty(value, '--dictionary-left');
+  }
+
+  /** Whether a dictionary typeahead should open above its input: the 5-row scrollable list (~220px) doesn't
+   * fit below the input inside the window, and there is more room above. Decided before the list opens —
+   * ngx-bootstrap's own flip measures the list before its rows render, so it never sees it overflow. */
+  public static typeaheadDropup(inputRect: DOMRect | undefined, listHeight = 220): boolean {
+    if (!inputRect) {
+      return false;
+    }
+    const below = window.innerHeight - inputRect.bottom;
+    return below < listHeight && inputRect.top > below;
   }
 
   public static setTypeaheadAt(x: string, y: string, z: string): void {
@@ -290,6 +302,9 @@ export class Utilities {
     // AB#1787288: checked ahead of the generic `dateSyntax` fallback below, since `yearTooLow` is set
     // alongside `dateSyntax` (never instead of it) — existing callers that only check `dateSyntax` are
     // unaffected; this gives the specific legacy message precedence where it's checked.
+    // Kept through the Feature_Integration merge: the SmarTrack condition builder relies on it, and
+    // AB#1795674's duplicate is already fixed by removing the extra "Invalid date" span in
+    // report-selection-criteria, so the schedule panel still shows a single message.
     if (field?.errors?.yearTooLow) {
       return field.errors?.fieldDisplayName
         ? `${field.errors?.fieldDisplayName} cannot be before 1/1/1800`
@@ -947,6 +962,40 @@ export class Utilities {
   }
 
   /**
+   * True when the current route is a Focus study entry. Focus study refreshes Keyoti once (shared) for comments
+   * that get a value without focus — on load or filled by a rule/template — and per comment when it is first
+   * focused, instead of on every comment's init — each refresh re-runs the spell-check API for every textbox.
+   */
+  public static isFocusStudyRoute(): boolean {
+    return window.location.hash?.includes('focusstudy') || window.location.hash?.startsWith('#/focus/');
+  }
+
+  /** Pending refresh queued by requestKeyotiRefresh, cleared once it runs or is cancelled */
+  private static pendingKeyotiRefresh: ReturnType<typeof setTimeout> = null;
+
+  /**
+   * Request a Keyoti refresh; requests made within 300ms of each other run a single refresh. Since one refresh
+   * scans and checks every textbox on the page, N comments asking at load need only one call, not N.
+   */
+  public static requestKeyotiRefresh(): void {
+    clearTimeout(Utilities.pendingKeyotiRefresh);
+    Utilities.pendingKeyotiRefresh = setTimeout(() => {
+      Utilities.pendingKeyotiRefresh = null;
+      Utilities.refreshKeyotiControls();
+    }, 300);
+  }
+
+  /**
+   * Drop a refresh queued by requestKeyotiRefresh. Call this right before an immediate refreshKeyotiControls():
+   * that one scans every textbox anyway, and the late queued one would rebuild the Keyoti iframes again —
+   * possibly while focus/caret is being placed in one.
+   */
+  public static cancelPendingKeyotiRefresh(): void {
+    clearTimeout(Utilities.pendingKeyotiRefresh);
+    Utilities.pendingKeyotiRefresh = null;
+  }
+
+  /**
    * Spell Checker is controlled via a user setting.
    * to enable it when user activates, set ayt_aytEnabled to true
    * to scan and spell check all active text areas use ayt_setupTextBoxes
@@ -1478,6 +1527,21 @@ export const fieldMarkupText = (value: string, padEmpty = true) => {
 };
 
 /**
+ * removeMarkup strips any trailing non-alphabetic character(s) (e.g. a trailing colon) off a label
+ * string returned by the API — the same helper `patheader.component.ts` keeps locally for its own
+ * `*Label` fields (`EncLevelIDLabel`, `PatientID1Label`, etc.).
+ *
+ * @param input the label text to clean up
+ * @return the cleaned-up string, or '' when input is falsy
+ */
+export const removeMarkup = (input: string): string => {
+  if (input) {
+    return input.replace(/([^a-zA-Z])+$/, '');
+  }
+  return '';
+};
+
+/**
  * updateFormValidity - Angular cannot support full descendant validation, so we must recurse through the form to validate the whole thing on save.
  *
  * @param parentControl - Initially, this is the riskEventForm. However, this is a recursive function,
@@ -1498,6 +1562,37 @@ export const updateFormValidity = (parentControl) => {
       }
     }
   }
+};
+
+/**
+ * The dotted paths (`Group.Array.0.Control`) of every leaf control that is touched or dirty — the state a field's
+ * inline error is gated on — so a pill can store it and {@link markControlPathsTouched} can bring it back.
+ * @param skip - leaves (and their subtrees) to leave out, e.g. transient rows not rebuilt on restore.
+ */
+export const touchedControlPaths = (root: AbstractControl | null, skip?: (control: AbstractControl) => boolean): string[] => {
+  const paths: string[] = [];
+  const walk = (control: AbstractControl, path: string): void => {
+    if (skip?.(control)) {
+      return;
+    }
+    const children = (control as UntypedFormGroup).controls as Record<string, AbstractControl> | AbstractControl[] | undefined;
+    if (children && typeof children === 'object') {
+      Object.entries(children).forEach(([key, child]) => walk(child, path ? `${path}.${key}` : key));
+      return;
+    }
+    if (path && (control.touched || control.dirty)) {
+      paths.push(path);
+    }
+  };
+  if (root) {
+    walk(root, '');
+  }
+  return paths;
+};
+
+/** Marks the controls at `paths` (from {@link touchedControlPaths}) as touched; paths that no longer exist are ignored. */
+export const markControlPathsTouched = (root: AbstractControl | null, paths: string[] | null | undefined): void => {
+  (paths ?? []).forEach((path) => root?.get(path)?.markAsTouched());
 };
 
 /** disables an individual control */

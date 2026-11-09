@@ -1,0 +1,149 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Sheet body chrome. Trimmed from indicator-landing/schedule-report — same header / content /
+// body / footer skeleton, only the parts this Sheet actually renders.
+:host {
+  display: block;
+  height: 100%;
+}
+
+.schedule-sidebar-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100%;
+  width: 100%;
+  background-color: var(--alloy-alias-color-background-light, #fff);
+  overflow: hidden;
+  position: relative;
+  animation: slideIn 0.3s ease;
+
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .sidebar-header {
+    padding: 1.25rem 1.5rem 0 1.5rem;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+    flex-shrink: 0;
+
+    sympl-separator {
+      margin-top: 8px;
+      margin-bottom: 16px;
+    }
+
+    .sidebar-title {
+      @include typography-content('headingxs', --alloy-alias-color-text-strong);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    // Required-fields legend. `.required` is global (cm-core/styles/controls.scss:12) and hangs its
+    // asterisk 10px into the left gutter, which suits an indented field label but pushes this
+    // paragraph's asterisk outside the Sheet's 1.5rem padding — reset it, exactly as
+    // avoidable-denied.component.scss:59 does for the same pairing.
+    .asterisk-text {
+      @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
+    }
+
+    .required.asterisk-text::before {
+      margin-left: 0 !important;
+    }
+
+    // Standing Function/document advisory — plain body text, no asterisk.
+    .sheet-advisory {
+      @include typography-content('bodysm', --alloy-alias-color-text-default);
+    }
+
+  }
+
+  .sidebar-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    justify-content: space-between;
+  }
+
+  .sidebar-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 1.5rem;
+    padding-top: 0;
+    -webkit-overflow-scrolling: touch;
+
+    .field-label {
+      color: var(--alloy-alias-color-text-strong, #2d4460);
+      font-family: var(--alloy-alias-type-bodysm-font, Lato, sans-serif);
+      font-size: var(--alloy-alias-type-bodysm-size, 12px);
+      font-weight: 700;
+      line-height: var(--alloy-alias-type-bodysm-height, 16px);
+      display: block;
+
+      &.required {
+        padding-left: 10px;
+      }
+    }
+
+    // Name in edit mode: legacy makes dicName read-only once a group is loaded, so the value is
+    // shown as text rather than a disabled input the user would try to click.
+    .readonly-value {
+      @include typography-content('bodysm', --alloy-alias-color-text-default);
+      padding: 0.25rem 0 0 0;
+      word-break: break-word;
+    }
+  }
+
+  .sidebar-footer {
+    padding: 0 1rem 0 1rem;
+    margin-top: auto;
+    background: var(--alloy-alias-color-background-light, #fff);
+    flex-shrink: 0;
+
+    .footer-actions {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 0 3.4rem 0;
+    }
+  }
+
+  .cursor-pointer {
+    cursor: pointer;
+  }
+}
+
+.documents-frame {
+  height: 11.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  // .multiline-frame's padding-left/right is !important
+  padding-left: 0.75rem !important;
+  padding-right: 0.5rem !important;
+}
+
+// Keep clear-X in flex flow via visibility, not display, so row width stays stable.
+::ng-deep .form-icon-mult-x {
+  display: inline-block !important;
+  right: 2.125rem !important; // keep gap from search icon below
+}
+
+::ng-deep .form-icon-mult-x[hidden] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+// Match search icon's gap from field border to the single cm-dictionary field
+::ng-deep .form-icon-mult-select {
+  right: 1.75rem;
+}

@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ButtonsTestIds } from './buttons.testids';
 
 @Component({
   standalone: false,
@@ -7,7 +8,11 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
   styleUrls: ['./buttons.component.scss'],
 })
 export class ButtonsTabComponent {
+  readonly testIds: Readonly<Record<string, string>> = ButtonsTestIds;
+
+
   @Input() theForm;
+  @Input() isInquiryMode = false;
   @Output() public formClose: EventEmitter<boolean> = new EventEmitter();
   @Output() public formSaveAndClose: EventEmitter<boolean> = new EventEmitter();
   @Output() public formSaveAndContinue: EventEmitter<boolean> = new EventEmitter();

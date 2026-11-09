@@ -190,7 +190,7 @@ describe('InfectionCtrlComponent', () => {
       {
         pillCloseEvent: new Subject<closePillEventData>(),
         accessArray: [],
-        loadAction: '',
+        pendingCancelPillIndex: null,
         // rewriteURL() indexes into this by footerItemIndex — a generously-sized default of empty
         // pill entries covers every footerItemIndex a test sets without each one having to stub it.
         cmItemList: { OpenItems: Array.from({ length: 50 }, () => ({ route: '', componentKey: '' })) },
@@ -384,6 +384,11 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('ngOnInit', () => {
+    // Fresh navigation: getItemIndexByProp mock returns 0, so without this a stale 'OpenItems|0' session entry restores over the route params.
+    beforeEach(() => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(false);
+    });
+
     it('should extract route parameters correctly', () => {
       component.ngOnInit();
 

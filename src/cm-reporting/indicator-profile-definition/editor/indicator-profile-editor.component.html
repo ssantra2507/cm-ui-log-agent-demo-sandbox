@@ -30,12 +30,17 @@
                   id="ipdInlineName"
                   formControlName="Name"
                   [maxlength]="50"
+                  [showMaxLengthError]="false"
                   placeholder="Profile name"
                   [cmclass]="showHeaderError('Name') ? 'form-icon-field-invalid' : 'form-icon-field'"
                   (onblur)="onDescriptionBlur()"
                 ></cm-text>
+                <!-- cm-text's own "Cannot exceed 50 characters." is moved onto this row (same text) so it lines up
+                     with the count instead of sitting on its own line above it. -->
                 <div class="d-flex justify-content-between align-items-baseline ipd-inline-header__counter-row">
-                  @if (showHeaderError('Name')) {
+                  @if (theForm.get('Name')?.hasError('maxlength')) {
+                  <span class="text-invalid ipd-inline-header__error">Cannot exceed 50 characters.</span>
+                  } @else if (showHeaderError('Name')) {
                   <span class="text-invalid ipd-inline-header__error">{{ headerFieldError('Name') }}</span>
                   } @else {
                   <span></span>
@@ -108,6 +113,7 @@
               <div class="ipd-inline-header__field form-icon-wrapper">
                 <label for="ipdInlineCopyFrom">Copy from</label>
                 <cm-dictionary
+                  formControlName="CopyFrom"
                   id="ipdInlineCopyFrom"
                   [dictionary]="copyFromDictionary"
                   [filter]="copyFromFilter"
@@ -254,6 +260,7 @@
               <cm-indicators-grid
                 [rows]="indicators"
                 [isInquiry]="readOnly()"
+                [functionCode]="functionCode"
                 [submittedInvalid]="submittedInvalid"
                 [selectedIndex]="selectedIndicatorIndex()"
                 [arrayError]="indicatorArrayError()"
@@ -355,10 +362,13 @@
         <cm-crosstab-grid
           [rows]="crosstabs"
           [availableVariables]="availableCrosstabVariables()"
+          [variableTypes]="crosstabVariableTypes()"
           [isInquiry]="readOnly()"
           [submittedInvalid]="submittedInvalid"
+          [initialExpandedOIDs]="crosstabExpandedOIDs"
           (variableToggled)="onCrosstabVariableToggle($event.term, $event.checked)"
           (selectValues)="onSelectCrosstabValues($event)"
+          (expandedOIDsChange)="crosstabExpandedOIDs = $event"
         ></cm-crosstab-grid>
       </div>
       } @case ('properties') { @if (panelRow()) {
@@ -367,6 +377,9 @@
         [isInquiry]="readOnly()"
         (closePanel)="closePanel()"
         (apply)="applyFormat($event)"
+        (labelTextChange)="syncLabelText($event)"
+        [draft]="propertiesDraftInput()"
+        (draftChange)="propertiesDraft = $event"
       ></cm-ipd-display-properties-panel>
       } } @case ('crosstab') {
       <!-- D-2: the SHIPPED crosstab panel, reused in its additive definition mode — not rebuilt. -->

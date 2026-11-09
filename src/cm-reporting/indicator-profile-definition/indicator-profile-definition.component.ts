@@ -120,7 +120,9 @@ export class IndicatorProfileDefinitionComponent
       const result =
         field === 'LastModified'
           ? (Date.parse(a.LastModified ?? '') || 0) - (Date.parse(b.LastModified ?? '') || 0)
-          : `${a[field] ?? ''}`.localeCompare(`${b[field] ?? ''}`, undefined, { sensitivity: 'base' });
+          : // `numeric`: natural order for codes/names with numbers — "DV-2-1-2" before "DV-11-1-2" (plain text
+            // order put "DV-11…" first because "1" < "2"). `sensitivity: 'base'` keeps it case-insensitive.
+            `${a[field] ?? ''}`.localeCompare(`${b[field] ?? ''}`, undefined, { numeric: true, sensitivity: 'base' });
       return order === -1 ? -result : result;
     });
   });
@@ -147,6 +149,12 @@ export class IndicatorProfileDefinitionComponent
   private readonly accessLogService = inject(AccessLogService);
 
   private functionCode: MidasFunctions = MidasFunctions.DINP;
+  /**
+   * A page restored from storage, held until `loadList()`'s data lands. Applying it directly in the
+   * `ngOnInit` restore block would be clamped straight back to 1 by the `pageCount()` effect below —
+   * `profiles` (and so `pageCount()`) is still empty at that point, since the load is async.
+   */
+  private restoredPage: number | null = null;
 
   /** Module-scoped, not instance fields, so they survive this page being destroyed and recreated. */
   private static duplicateNonce = 0;
@@ -200,6 +208,7 @@ export class IndicatorProfileDefinitionComponent
             : ''
         );
         this.sortOrder.set(stored.sortOrder === -1 ? -1 : 1);
+        this.restoredPage = stored.currentPage > 0 ? stored.currentPage : null;
       }
     }
 
@@ -238,6 +247,7 @@ export class IndicatorProfileDefinitionComponent
       search: this.searchInput(),
       sortField: this.sortField(),
       sortOrder: this.sortOrder(),
+      currentPage: this.currentPage(),
     } as IndicatorProfileListStorageEntity;
   }
 
@@ -453,6 +463,11 @@ export class IndicatorProfileDefinitionComponent
       next: ({ items, truncated }) => {
         this.profiles.set(items);
         this.truncated.set(truncated);
+        // Applied here, not in the ngOnInit restore block — see `restoredPage`'s own doc comment.
+        if (this.restoredPage) {
+          this.currentPage.set(this.restoredPage);
+          this.restoredPage = null;
+        }
         this.spinner?.hide();
       },
       error: () => {

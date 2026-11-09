@@ -1,0 +1,82 @@
+<section id="ddeLabelOptionsScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">Label Options</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    @if (loading()) {
+      <p class="field-hint" [attr.data-testid]="testIds.loading">Loading labels…</p>
+    } @else {
+      @if (errorMessage()) {
+        <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+      }
+      @if (products().length) {
+        <div class="row g-3">
+          <div class="col-md-7">
+            <label class="pb-1 field-label" for="ddeLabelProduct">Label Product</label>
+            <sympl-dropdown
+              id="ddeLabelProduct"
+              [options]="productOptions()"
+              [value]="productName()"
+              [searchable]="false"
+              [disabled]="readOnly"
+              [attr.data-testid]="testIds.product"
+              (symplvalue)="onProduct($event)"
+            ></sympl-dropdown>
+            <sympl-list
+              class="label-list d-block pt-2"
+              maxHeight="16rem"
+              [options]="labelOptions()"
+              [selectedKey]="selected()?.Name ?? ''"
+              [allowDoubleClick]="true"
+              [disabled]="readOnly"
+              aria-label="Labels"
+              [attr.data-testid]="testIds.labels"
+              (change)="onLabel($event)"
+              (doubleClick)="onLabelDoubleClick($event)"
+            ></sympl-list>
+          </div>
+
+          <div class="col-md-5">
+            <p class="group-title">Label Information</p>
+            @if (selected(); as label) {
+              <!-- CF-022 — the full label name is readable here when the list row truncates. -->
+              <p
+                class="read-only-value text-ellipsis"
+                [tooltip]="label.Name ?? ''"
+                container="body"
+                triggers="mouseenter:mouseleave"
+                [attr.data-testid]="testIds.selectedName"
+              >{{ label.Name }}</p>
+              <dl class="info-grid">
+                <dt>Type:</dt>
+                <dd [attr.data-testid]="testIds.type">{{ label.Type }}</dd>
+                <dt>Width:</dt>
+                <dd [attr.data-testid]="testIds.width">{{ inches(label.Width) }}</dd>
+                <dt>Height:</dt>
+                <dd [attr.data-testid]="testIds.height">{{ inches(label.Height) }}</dd>
+                <dt>Page Size:</dt>
+                <dd [attr.data-testid]="testIds.pageSize">{{ label.PageSize }}</dd>
+              </dl>
+            }
+            <div class="d-flex flex-column gap-2 pt-2">
+              <sympl-secondary-button text="Details" size="sm" [attr.disabled]="!selected() || busy() ? '' : null" [attr.data-testid]="testIds.details" (click)="openInformation(false)"></sympl-secondary-button>
+              @if (!readOnly) {
+                <sympl-secondary-button text="New Label" size="sm" [attr.disabled]="!selected() || busy() ? '' : null" [attr.data-testid]="testIds.newLabel" (click)="openInformation(true)"></sympl-secondary-button>
+                <sympl-secondary-button text="Delete" size="sm" [attr.disabled]="canDelete() && !busy() ? null : ''" [attr.data-testid]="testIds.delete" (click)="deleteLabel()"></sympl-secondary-button>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button text="Close" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    @if (!readOnly && products().length) {
+      <sympl-primary-button text="OK" size="sm" [attr.disabled]="selected() && !busy() ? null : ''" [attr.data-testid]="testIds.ok" (click)="ok()"></sympl-primary-button>
+    }
+  </footer>
+</section>

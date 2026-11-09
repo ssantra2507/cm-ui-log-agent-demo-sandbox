@@ -289,6 +289,9 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   /** Used to check save button clik  */
   private isSaveButtonClicked = false;
 
+  /** Set on the first user edit to a grid cell; read only under `deferInitialValidation` */
+  private hasUserEdited = false;
+
   /** Subscription variable to dispose when leave the form */
   public subSink = new SubSink();
   /** Controls already wired to valueChanges so we don't stack duplicate
@@ -450,8 +453,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
     }
     /**Ends */
-    const element = document.getElementById('grid');
-    element.classList.remove('fixed-header');
+    // Use this grid's own datatable element, not `document.getElementById('grid')`: the datatable only renders
+    // when the grid has columns and rows (so the lookup returned null and threw on an empty grid), and every
+    // grid field shares `id="grid"`, so the global lookup only ever reached the first grid on the page.
+    (this.table?.element as HTMLElement | undefined)?.classList.remove('fixed-header');
   }
   /** function to reset the grid columns (hide/show) based on the rules logic
    * @param fieldId Id of the field to show/hide
@@ -494,6 +499,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
   /** triggers a rule action if field has a change watch on it. */
   onChange() {
+    this.hasUserEdited = true;
     this.checkGridMandatory();
     if (this.isDisplayvalidation) {
       this.displayGridValidations(0);
@@ -860,7 +866,14 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       return;
     }
 
-    this.isDisplayvalidation = true;
+    // `gridErrors` is always collected - it is what blocks the save. Under `deferInitialValidation` it is
+    // only *shown* once there is something to show it against: an edit, a Save attempt, or data already
+    // in the grid. Without the flag this short-circuits to `true`, as it always has.
+    this.isDisplayvalidation =
+      !this.fieldData.model?.deferInitialValidation ||
+      this.hasUserEdited ||
+      this.isSaveButtonClicked ||
+      this.fromGroupIterator();
     this.gridErrors = [];
     this.isDirty = false;
 
@@ -946,7 +959,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           formGroup.controls[key].setErrors({ required: true });
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.Required));
         }
-        if (formGroup.controls[key]?.errors?.yearTooHigh) {
+        if (
+          formGroup.controls[key]?.errors?.yearTooHigh ||
+          (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-date`]?.errors?.yearTooHigh)
+        ) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.YearTooHigh));
         }
         if (

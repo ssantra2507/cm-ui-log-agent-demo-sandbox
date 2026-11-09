@@ -140,6 +140,7 @@
                         (focusout)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
                         (focusin)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
+                        [attr.data-testid]="testIds.criteria + '-' + index"
                       />
                       @if (definitionGridData?.get('Criteria')?.invalid) {
                       <span class="d-block hasTexError text-invalid">
@@ -294,6 +295,7 @@
                       isEdited(definitionGridData);
                       updateActiveCheckStatus()
                     "
+                    [attr.data-testid]="testIds.active + '-' + index"
                 /></label>
               </td>
               <td
@@ -404,6 +406,7 @@
                   [visible]="definitionGridData?.get('contextVisible')?.value"
                   (menuClose)="resetContextMenu(definitionGridData)"
                   (menuOpen)="setDefaultMenuItems(definitionGridData)"
+                  [attr.data-testid]="testIds.symplContextualMenu + '-' + index"
                 ></sympl-contextual-menu>
               </td>
               }
@@ -415,13 +418,14 @@
                   pRipple
                   [pRowToggler]="definitionGridData"
                   (click)="ellipseClick = true"
+                  [attr.data-testid]="testIds.button + '-' + ('btnName' + index)"
                 ></button>
               </td>
               <td class="d-none">
-                <button [id]="'btnEdit' + index" pButton type="button" pInitEditableRow></button>
+                <button [id]="'btnEdit' + index" pButton type="button" pInitEditableRow [attr.data-testid]="testIds.button2 + '-' + ('btnEdit' + index)"></button>
               </td>
               <td class="d-none">
-                <button [id]="'btnEditSave' + index" pButton type="button" pSaveEditableRow></button>
+                <button [id]="'btnEditSave' + index" pButton type="button" pSaveEditableRow [attr.data-testid]="testIds.button3 + '-' + ('btnEditSave' + index)"></button>
               </td>
             </tr>
             }
@@ -432,6 +436,7 @@
                 [defGridRowData]="definitionGridData"
                 [index]="index"
                 [selectedResponse]="responseObj"
+                [attr.data-testid]="testIds.cmAppResponseTypeSubtabConfig + '-' + index"
               ></cm-app-response-type-subtab-config>
             </div>
           </ng-template>

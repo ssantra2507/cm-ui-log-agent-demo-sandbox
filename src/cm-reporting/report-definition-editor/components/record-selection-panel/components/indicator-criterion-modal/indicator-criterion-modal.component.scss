@@ -1,0 +1,69 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Fill the modal and pin the footer to its bottom, same as criterion-modal.component.scss :host.
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+// Dialog chrome shared with the editor's other dialogs.
+#rdeIndicatorCriterionScreen {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  // Title row; the edge-to-edge divider under it is a sympl-separator (.edge-separator).
+  .popup-header {
+    gap: 0.5rem;
+    padding-bottom: 1rem;
+
+    .mainTitle {
+      @include typography-content('headingsm', --alloy-alias-color-text-strong);
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  // Cancel the section's 1rem side padding so the line runs edge to edge.
+  .edge-separator {
+    margin: 0 -1rem;
+  }
+
+  .dialog-body {
+    flex: 1 1 auto;
+    margin: 1rem 0 1.5rem;
+  }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    display: block;
+  }
+
+  .field-error,
+  .dialog-error {
+    display: block;
+    white-space: pre-line;
+  }
+
+  .facility-label {
+    display: inline-block;
+    padding-top: 0;
+  }
+
+  // Global label padding and checkbox input leak into sympl-check-box; same fix as infection-ctrl/general/general.component.scss:20-35.
+  ::ng-deep sympl-check-box .sympl-checkbox__label {
+    padding-top: 0;
+  }
+
+  ::ng-deep sympl-check-box .sympl-checkbox--hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin-right: 0 !important;
+  }
+}

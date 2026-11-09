@@ -24,6 +24,30 @@ export class AccessLogService {
     });
   }
 
+  /** Posts an access log with **no action**.
+   *
+   * `AddExitAccessLog` forces `Action = AccessLogAction.None` server-side
+   * (`Midas.WebAPI/Controllers/CoreController.cs:573-580`) and changes nothing else - despite the
+   * endpoint's name it is the blank-`Action` door, not the exit-log door: `EntryLog` is still whatever
+   * the caller puts in the payload. `ModuleComponent.accessLogAdd()` cannot post this shape at all,
+   * because its `accessLog.Action !== null` guard (`modulecomponent.ts:1298`) drops the row silently.
+   *
+   * Legacy uses a blank action for a Focus Definition delete (`Focus/UserFormDefinition.vb:8863-8875`),
+   * which is what the audit report renders as an empty `Action:` column.
+   *
+   * Callers should set `EntryLog: true` - a new, self-contained row. Send `EntryLog: false` only with
+   * `OID` = a real entry log's id, never a record OID: Cache uses it as a raw `^MPLOG` subscript and
+   * rewrites that row's associated-log pointer (`src/mac/mmAccessLog.MAC:139-140`).
+   *
+   * @param log the accesslog payload to post
+   * @return HTTP post object
+   */
+  public addNoActionAuditLog(log: AccessLog) {
+    return this.zone.runOutsideAngular(() => {
+      return this.apiCoreService.addExitAccessLog(log);
+    });
+  }
+
   /** set accesslog audit based on action passed
    *
    * @param action C:CREATE; M:MODIFY; A:ACCESS;D:DELETE  -- flag needs to be set - .Net Code calculates is based on datasaved/datadeleted and new entry flags

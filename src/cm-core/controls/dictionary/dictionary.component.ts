@@ -45,6 +45,8 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   @Output() public onfocus: EventEmitter<void> = new EventEmitter();
 
   tWidth: number = 0;
+  /** Open the typeahead above the input when there's no room below — see `Utilities.typeaheadDropup`. */
+  dropup = false;
 
   /** reusable class from utils */
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
@@ -55,11 +57,23 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    * Used in case, to avoid tooltip conflicts with global styling
    */
   @Input() detachFromBody: boolean = false;
+  /** when true, both the typeahead dropdown and the search modal show Description only (no Code column) */
   @Input() removeCode: boolean = false;
   /** placeholder text shown in the search input while no dictionary value is selected */
   @Input() placeholder: string = '';
   @Input() IsDisabledTooltip: boolean = false;
   @Input() IsDocUtilityScreen: boolean = false;
+  /** when true, the search modal omits its `SmarTrackRules` Actions (Details) column — opt-in, off by default */
+  @Input() hideLookupActions: boolean = false;
+  /** Hides the dictionary search popup's Actions/Details column (user feedback — Rule & Indicator
+   * Processing's term grid already has its own "View details" button next to this control, so the
+   * popup's duplicate Details action is unwanted there; other callers keep the default). */
+  @Input() hideActionsColumn: boolean = false;
+  /** Options for the search popup's "Search By" dropdown. Defaults to ['Code', 'Description'] (the
+   * long-standing behaviour); a caller whose dictionary has no meaningful Code (e.g. the Rules-tab
+   * `Field name` picker over the on-the-fly `FocusDefnConditions` dictionary) passes ['Description'].
+   * Mirrors `cm-dictionarylocal`'s same-named input. */
+  @Input() searchSelectors: string[] = ['Code', 'Description'];
 
   private elementTODisaplay;
   /** autofocus attribute declaration */
@@ -120,27 +134,40 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
 
   /** value input variable for the typeahead control */
   // eslint-disable-next-line @angular-eslint/no-input-rename, @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
-  @Input('value') private _value: DictTermItem = null;
+  private _value: DictTermItem = null;
 
   /** value getter */
   public get value() {
     return this._value;
   }
 
-  /** value setter */
+  /** value setter.
+   *
+   * `@Input()` lives on the setter (not the `_value` field) so a one-way `[value]` template binding runs
+   * this logic — composing `valueName`, the `[(ngModel)]` the visible input shows. When the alias sat on
+   * `_value`, `[value]` wrote the field directly and never populated `valueName`, so a `[value]`-bound
+   * control (the rule-builder's field-name pickers, which are computed getters rather than form controls)
+   * rendered blank on entering edit mode even though the term was set. `formControlName` was unaffected —
+   * it routes through `writeValue` → this setter — which is why every other dictionary usage worked. */
+  @Input()
   public set value(val) {
     if (val === null) {
       val = { OID: 0, Name: '', Code: '' };
     }
-    if (val.OID === 0) {
+    if (val.OID === 0 && !val.Name && !val.Code) {
       val = { OID: 0, Name: '', Code: '' };
-    } // protect against a partial object, eq. {OID: 0} as present in ID TYPE Defaults
+    } // protect against a partial object, eq. {OID: 0} as present in ID TYPE Defaults — but not a
+    // legitimate OID-less selection (e.g. Report/Document names), which DOES carry a Name/Code.
 
     let tChanged = false;
     if (this._value?.OID) {
       tChanged = val.OID?.toString() !== this._value.OID.toString();
     } else if (val.OID) {
       tChanged = true;
+    }
+    if (!tChanged) {
+      // Fallback for OID-less terms (bare-text seeded, e.g. Report/Document names).
+      tChanged = (val.Name ?? '') !== (this._value?.Name ?? '') || (val.Code ?? '') !== (this._value?.Code ?? '');
     }
 
     this._value = val;
@@ -166,7 +193,8 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     }
 
     if (tChanged && this.onChangeFn) {
-      this.onChangeFn(val);
+      // Emit true null for the empty sentinel so Validators.required catches a cleared mandatory field.
+      this.onChangeFn(val.OID === 0 && !val.Name ? null : val);
     }
 
     if (!this.hasBeenInitialized && !this._value) {
@@ -343,8 +371,12 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     }
 
     const CODE_FIRST_INDICES = new Set(['Code', 'CodeName']);
+    const searchSelectorsList = this.searchSelectors?.length ? [...this.searchSelectors] : ['Code', 'Description'];
     let initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
-    const searchSelectorsList = ['Code', 'Description'];
+    // Never preselect a Search By option the dropdown doesn't offer.
+    if (!searchSelectorsList.includes(initialSearchBy)) {
+      initialSearchBy = searchSelectorsList[0];
+    }
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],
@@ -364,6 +396,19 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
          * `DisplayValue` on the rows picked from the deep-search modal, so a term selected there would
          * fall back to `Name` even though the typeahead's own results (via `parseDictionary`) carry it. */
         preferDisplayValue: this.preferDisplayValue,
+        showIndicatorDetails: this.showIndicatorDetails,
+        hideActionsColumn: this.hideActionsColumn,
+        // Locally-sourced terms the caller wants merged into the server results — e.g. the Rules-tab
+        // `Field name` picker's fields added on the Fields tab this session but not yet saved, which are
+        // absent from the server-staged dictionary until a save re-stages it. The typeahead path already
+        // merges these (`CommonDictionaryComponent.mergeExtraLocalTerms`); forwarding them here gives the
+        // search-modal path the same live-added terms.
+        extraLocalTerms: this.extraLocalTerms,
+        hideActions: this.hideLookupActions,
+        // Pinned Begin/End terms (see `CommonDictionaryComponent.leadingTerms`), so the search modal orders
+        // the list the same way the typeahead does.
+        leadingTerms: this.leadingTerms,
+        trailingTerms: this.trailingTerms,
       },
       'dictionary-lookup-modal',
       false
@@ -399,6 +444,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   getInputDetails(event) {
     this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
     const elemSides = event.target?.getBoundingClientRect();
+    this.dropup = Utilities.typeaheadDropup(elemSides);
     if (window.innerWidth - 15 < elemSides?.left + this.tWidth) {
       this.dictionaryDropdownLeftAlignment(
         '-' + (window.innerWidth - elemSides.right + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px'

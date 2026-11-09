@@ -18,7 +18,7 @@ export type TermRowArray = FormArray<TermRowGroup>;
  * Builds one row. Validators follow the grid kind — every cell is mandatory (legacy `.resx` piece 19):
  * - `term`: `cv.dictionaryRequiredValidator()` on every kind, including `none` (Delete) — the dictionary
  *   lookup column is mandatory on every legacy grid alike, and every grid's term cell (Delete included)
- *   is its own editable `cm-dictionarylocal` lookup, not just a `+ Add` destination.
+ *   is its own editable `cm-dictionary` lookup, not just a `+ Add` destination.
  * - `date`: `required` + `dateSyntaxValidator()`; `month`: `required` + `monthYearValidator()` (D-25,
  *   codebase standard), plus the row-level legacy date-order validator.
  * - `monthsBack`: `required` + non-negative integer, no upper bound (BR-12 — legacy's rule name is
@@ -51,9 +51,27 @@ export const buildTermRow = (cv: CMValidators, kind: TermGridKind, row: DraftRow
   return group;
 };
 
-/** Builds a whole grid, grown to the restored row count before anything is patched (CF-016). */
+/**
+ * Builds a whole grid, grown to the restored row count before anything is patched (CF-016).
+ *
+ * A row rebuilt here (initial load, pill round-trip) starts life pristine, which would hide the one error
+ * a live session already shows with no save attempt needed: a dictionary term blanked and blurred marks
+ * itself touched natively, the moment it happens (its `Required` message isn't gated on an explicit
+ * Process/Modify/Delete attempt the way the rest of the row's fields are). Scoped to the term specifically
+ * — not "any invalid row" — so `+ Add`'s own "never dirties an existing row" contract is untouched: that
+ * case always has a real, non-blank term with some other field still incomplete.
+ */
 export const buildTermArray = (cv: CMValidators, kind: TermGridKind, rows: DraftRow[], disabled = false): TermRowArray =>
-  new FormArray<TermRowGroup>((rows ?? []).map((row) => buildTermRow(cv, kind, row, disabled)));
+  new FormArray<TermRowGroup>(
+    (rows ?? []).map((row) => {
+      const group = buildTermRow(cv, kind, row, disabled);
+      if (!disabled && (row.term?.OID ?? 0) <= 0) {
+        group.controls.term.markAsTouched();
+        group.controls.term.markAsDirty();
+      }
+      return group;
+    })
+  );
 
 /** True when a row is both invalid and would actually render its inline error — term-grid.component.ts's
  * own gate for `cellError()`/the red field state, so a tab-level "has an error on screen" signal matches

@@ -15,6 +15,8 @@ import {
   Dictionary,
   DictFilter,
   HomeService as ApiHomeService,
+  QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
   BaseFieldTypes,
 } from 'projects/cm-midas-api';
 import { CoreService } from 'src/cm-services/core/core.service';
@@ -58,6 +60,11 @@ describe('CommentComponent', () => {
         CoreService,
         UIControlComponentService,
         ApiHomeService,
+        // LockingService now depends on the generated QMService (OB lock-status) and
+        // NeonatalService (MIDNEO lock-status); both are @Injectable() (not
+        // providedIn:'root'), so they must be provided here.
+        ApiQMService,
+        ApiNeonatalService,
         {
           provide: SidebarCommentsService,
           useValue: {
@@ -474,6 +481,83 @@ describe('CommentComponent', () => {
         component.maximumCharacters(-2);
         expect(component['textOverflow']).toBeFalsy();
       }
+    });
+  });
+
+  // AB#1785470: optional per-instance cap (RDE Parameters section descriptions pass 300).
+  describe('maxCharacters input', () => {
+    it('should default maxCharacters to null', () => {
+      expect(component.maxCharacters).toBeNull();
+    });
+
+    it('should use maxCharacters as the limit and maxValue when set', () => {
+      component.maxCharacters = 300;
+      const result = component.maximumCharacters(-1);
+      expect(result).toEqual(300);
+      expect(component.maxValue).toEqual(300);
+    });
+
+    it('should take precedence over the WordProcessing limit', () => {
+      component.fieldDataType = BaseFieldTypes.WordProcessing;
+      component.maxCharacters = 300;
+      expect(component.maximumCharacters(-1)).toEqual(300);
+    });
+
+    it('should show the counter against maxCharacters', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(120));
+      component.maximumCharacters(-1);
+      expect(component['counter']()).toEqual('120/300 characters');
+    });
+
+    it('should flag textOverflow only when NewComment exceeds maxCharacters', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(300));
+      component.maximumCharacters(-1);
+      expect(component['textOverflow']).toBeFalse();
+
+      component.commentForm.get('NewComment').setValue('a'.repeat(301));
+      component.maximumCharacters(-1);
+      expect(component['textOverflow']).toBeTrue();
+    });
+
+    it('should truncate NewComment to maxCharacters in onValueChange', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(350));
+      component.onValueChange(-1);
+      expect(component.commentForm.get('NewComment').value.length).toEqual(300);
+    });
+
+    it('should not truncate NewComment under maxCharacters in onValueChange', () => {
+      component.maxCharacters = 300;
+      component.commentForm.get('NewComment').setValue('a'.repeat(120));
+      component.onValueChange(-1);
+      expect(component.commentForm.get('NewComment').value.length).toEqual(120);
+    });
+
+    it('should set error on old comment at maxCharacters in onValueChange', () => {
+      component.maxCharacters = 300;
+      const oldRef = component.commentForm.get('OldComment') as FormArray;
+      oldRef.clear();
+      oldRef.push(component['fb'].group({
+        Header: 'h',
+        OriginalHeader: 'h',
+        CommentText: 'a'.repeat(300),
+        OriginalText: '',
+        IsEditMode: true,
+      }));
+      component.onValueChange(0);
+      expect(oldRef.at(0).errors).toEqual({ maxLength: true });
+    });
+
+    it('should fall back to the default limits when maxCharacters is 0', () => {
+      component.maxCharacters = 0;
+      component.fieldDataType = BaseFieldTypes.Comments;
+      expect(component.maximumCharacters(-1)).toEqual(32500);
+
+      component.commentForm.get('NewComment').setValue('a'.repeat(32501));
+      component.onValueChange(-1);
+      expect(component.commentForm.get('NewComment').value.length).toEqual(32500);
     });
   });
 
@@ -942,6 +1026,124 @@ describe('CommentComponent', () => {
 
       expect(refreshSpy).not.toHaveBeenCalled();
     });
+
+    it('should not refresh Keyoti on focus of a readonly/disabled comment on Focus study', () => {
+      (component as any)._isFocusStudy = true;
+      component.nospell = true;
+      component.disabled = true;
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+
+      component.onChanging();
+
+      expect(refreshSpy).not.toHaveBeenCalled();
+      expect(component.nospell).toBeTrue();
+      expect(component['spellCheckerInit']).toBeFalse();
+    });
+
+    it('should refresh Keyoti once on focus of an editable comment on Focus study', fakeAsync(() => {
+      (component as any)._isFocusStudy = true;
+      component.nospell = true;
+      component['spellCheckerInit'] = false;
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(null);
+
+      component.onChanging();
+      component.onChanging();
+      tick(300 * 8);
+
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+      expect(component.nospell).toBeFalse();
+      expect(component['spellCheckerInit']).toBeTrue();
+    }));
+  });
+
+  describe('Focus study spell check for a value set without focus', () => {
+    beforeEach(() => {
+      (component as any)._isFocusStudy = true;
+      component['spellCheckerInit'] = false;
+      component.nospell = true;
+      component['isFocused'] = false;
+    });
+
+    it('should not refresh per comment from ngOnInit', () => {
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+
+      component.ngOnInit();
+
+      expect(refreshSpy).not.toHaveBeenCalled();
+    });
+
+    it('should enable spell check and queue one shared refresh for the value it loads with', fakeAsync(() => {
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+      const requestSpy = spyOn(Utilities, 'requestKeyotiRefresh').and.callThrough();
+
+      component.writeValue('existing comment');
+      tick(300);
+
+      expect(requestSpy).toHaveBeenCalledTimes(1);
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+      expect(component.nospell).toBeFalse();
+      expect(component['spellCheckerInit']).toBeTrue();
+    }));
+
+    it('should spell check an empty comment later filled by a rule/template', fakeAsync(() => {
+      const requestSpy = spyOn(Utilities, 'requestKeyotiRefresh');
+      component.writeValue('');
+      expect(requestSpy).not.toHaveBeenCalled();
+
+      component.writeValue('filled by rule');
+      component.writeValue('filled by rule, again');
+
+      expect(requestSpy).toHaveBeenCalledTimes(1);
+      expect(component.nospell).toBeFalse();
+    }));
+
+    it('should leave a comment being typed into to onChanging', () => {
+      const requestSpy = spyOn(Utilities, 'requestKeyotiRefresh');
+      component['isFocused'] = true;
+
+      component.value = 'typed';
+
+      expect(requestSpy).not.toHaveBeenCalled();
+      expect(component['spellCheckerInit']).toBeFalse();
+    });
+  });
+
+  describe('Utilities.requestKeyotiRefresh', () => {
+    it('should collapse a burst of requests into one refresh', fakeAsync(() => {
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+
+      Utilities.requestKeyotiRefresh();
+      Utilities.requestKeyotiRefresh();
+      Utilities.requestKeyotiRefresh();
+      tick(300);
+
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+    }));
+
+    it('should not run a request that was cancelled', fakeAsync(() => {
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+
+      Utilities.requestKeyotiRefresh();
+      Utilities.cancelPendingKeyotiRefresh();
+      tick(300);
+
+      expect(refreshSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should drop the pending load-time refresh when an empty Focus study comment is focused', fakeAsync(() => {
+      (component as any)._isFocusStudy = true;
+      component['spellCheckerInit'] = false;
+      const refreshSpy = spyOn(Utilities, 'refreshKeyotiControls');
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(null);
+
+      Utilities.requestKeyotiRefresh();
+      tick(100);
+      component.onChanging();
+      tick(300 * 8);
+
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+    }));
   });
 
   describe('updateModelOnSpellCorrection', () => {

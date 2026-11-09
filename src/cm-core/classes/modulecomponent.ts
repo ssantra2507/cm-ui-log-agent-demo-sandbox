@@ -653,7 +653,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       forceInquiry = true;
     }
 
-    if (this.functionCode === inquirycode || forceInquiry) {
+    // `isInquiryMode` already being set is a third way in, for forms whose read-only mode is **not** a
+    // function code: a page that restored `readOnly` from its own storage (or took it off the
+    // navigation state) has decided before the data arrived, and this call must honour that rather
+    // than reset it. Defaults `false`, so a form driven by an inquiry code is unaffected.
+    if (this.functionCode === inquirycode || forceInquiry || this.isInquiryMode) {
       this.isInquiryMode = true;
       theForm.disable();
 
@@ -710,6 +714,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     const lockMessage = formdata?.LockMessage;
     if (!lockMessage || this.functionCode === MidasFunctions.PMHI) {
       // Read-only for a reason other than lock contention - nothing to report.
+      return;
+    }
+
+    // The module's User Fields Definition is open: the module can't be entered at all, read-only included.
+    if (LockingService.isUserFieldsDefinitionLock(lockMessage)) {
+      const ufdSubscription = this.openMessage(
+        'Midas',
+        lockMessage + ' Data cannot be entered at this time.',
+        MessageIcon.warning,
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      )?.subscribe(() => {
+        ufdSubscription?.unsubscribe();
+        this.leavePage(this.theData, this.accessLog);
+      });
       return;
     }
 
@@ -812,6 +830,38 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  protected selectTabByName(tabName: string): boolean {
+    const headingText = this.tabHeader?.[tabName] ?? tabName;
+    const normalizeText = (text: string) => (text ?? '').replace(/\s+/g, '').toLowerCase();
+    const normalized = normalizeText(headingText);
+    const getWords = (text: string): string[] => (text.match(/\b\w+\b/gi) || []).map((w: string) => w.toLowerCase());
+    const searchWords = getWords(headingText);
+
+    // Try ngx-bootstrap tabs by heading match (normalized to tolerate whitespace differences)
+    if (this.formTabs?.tabs?.length) {
+      const index = this.formTabs.tabs.findIndex((tab) => normalizeText(tab.heading) === normalized);
+      if (index > -1) {
+        this.selectTab(index);
+        return true;
+      }
+    }
+
+    // Try Alloy tabs: match if all words from search term appear as complete words in button text (prevents substring collisions like "User Fields" vs "User History")
+    const alloyButtons = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button');
+    if (alloyButtons?.length) {
+      const matchingButton = Array.from(alloyButtons).find((btn: HTMLElement) => {
+        const btnWords = getWords(btn.innerText);
+        return searchWords.every(sw => btnWords.some(bw => bw === sw));
+      });
+      if (matchingButton) {
+        (matchingButton as HTMLElement).click();
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   /** Open message box with info/warning/error message
    * @param titleText is the title for the message box
    * @param messageText is the text of the message in the box
@@ -862,10 +912,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (theData) {
       this.theData = theData;
     }
-    // theForm/theDate overload is pending a refactor.
-    if (this.openItemsService.loadAction === 'C' || this.authenticationService.loggingOut) {
+    this.checkPendingCancel();
+  }
+
+  /** Consumes a pending close-while-dirty signal left by the footer for this exact pill (see
+   * `OpenitemsService.pendingCancelPillIndex`). Pulled out of `ngAfterViewInit` so subclasses that
+   * override that lifecycle hook without calling `super` can still opt into this check on its own. */
+  protected checkPendingCancel(): void {
+    const isTargeted = this.openItemsService.pendingCancelPillIndex === this.footerItemIndex;
+    if (isTargeted || this.authenticationService.loggingOut) {
       if (this.authenticationService.loggingOut) {
         this.functionCode = null;
+      }
+      if (isTargeted) {
+        this.openItemsService.pendingCancelPillIndex = null;
       }
       this.cancelForm(this.theForm, this.theData, this.accessLog);
     }
@@ -1301,6 +1361,19 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         accessLog.Action = action;
         accessLog.FunctionCode = functionCode;
         break;
+      case MidasFunctions.RPTRK:
+        // Report Definition editor: a system-level definition, not a patient record. Legacy logs it with
+        // `.FunctionCode = RPTRK` and `.ReportName = Report.Name` only (`SQLReporting/ReporTrack.vb:6089-6098`,
+        // `:6149-6156`). The generic defaults above would put the report's OID into EncounterOID and its Name
+        // into FocusName, so both are cleared and the name goes where legacy puts it.
+        accessLog.ReportName = theData?.Name ?? '';
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        accessLog.FocusName = null;
+        accessLog.GenericID = null;
+        break;
       case MidasFunctions.SD:
       case MidasFunctions.SCM:
       case MidasFunctions.CS:
@@ -1719,6 +1792,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (this.afterUserFieldsLoaded) {
             this.afterUserFieldsLoaded(fromStorage);
           }
+          // Restore the previously-invalid tab now that real data has loaded, not before.
+          if (fromStorage) {
+            const firstInvalidTabName = Array.from(this.invalidTabAndFields?.keys() ?? [])[0];
+            if (firstInvalidTabName) {
+              this.selectTabByName(firstInvalidTabName);
+            }
+          }
           this.spinner?.hide();
         })
       )
@@ -1808,7 +1888,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     tabsEnum: { [key: number]: string },
     displayMessage: boolean = true,
     customForm = null,
-    checkForFormArrays = false
+    checkForFormArrays = false,
+    errorHeader = 'Cannot Save Form'
   ): void {
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
@@ -1902,7 +1983,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (displayMessage && this.invalidTabAndFields.size) {
       this.timeProcess = new Date();
-      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.toastService.genericToast(errorHeader, 'One or more problems found', 'error');
     }
     //enable the save button
     this.saveClicked = false;
@@ -2036,12 +2117,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     noAccessLog: boolean = false,
     blockRedirection: boolean = false,
     deleteSupportEntry: boolean = false,
-    documentGenerateSelected?: string
+    documentGenerateSelected?: string,
+    successMessage?: { header: string; secondary: string }
   ): void {
     //For delete SupportEntry no need to show save toastr
     if (!deleteSupportEntry) {
       if (documentGenerateSelected === null) {
-        this.toastService.successToast();
+        if (successMessage) {
+          this.toastService.successToast(successMessage.header, successMessage.secondary);
+        } else {
+          this.toastService.successToast();
+        }
       }
     }
     if (!blockRedirection) this.cleanupPage(this.theData.LockID);

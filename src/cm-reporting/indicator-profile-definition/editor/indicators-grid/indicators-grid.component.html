@@ -57,7 +57,6 @@
         class="ipd-grid__row"
         [class.p-highlight]="index === selectedIndex"
         [class.invalid-row]="row?.invalid && (submittedInvalid || blockedRowErrors)"
-        (click)="onRowClick(index)"
       >
         <td class="ipd-grid__handle-col">
           @if (!isInquiry) {
@@ -70,46 +69,61 @@
         </td>
 
         @if (isLabel(row)) {
-        <!-- Plain text, like the indicator cell below: label text is edited in the Display properties panel
-             (row click), not inline — legacy's own `IndicatorDisplayProperties.vb:52-60` already makes the box
-             editable only there. The row click is not stopped, so it opens Display properties. -->
-        <td class="ipd-grid__label-cell text-ellipsis">
-          <div class="d-flex align-items-center">
-            <i class="si-tag si-sm me-2" aria-hidden="true"></i>
-            <span class="ipd-grid__label-text" [ngStyle]="rowStyle(row)">{{
-              row.get('LabelText')?.value || 'New Label'
-            }}</span>
+        <td class="ipd-grid__label-cell">
+          <div class="d-flex align-items-center gap-2">
+            <div class="ipd-grid__field ipd-grid__field--label form-icon-wrapper">
+              <cm-text
+                formControlName="LabelText"
+                [maxlength]="60"
+                [readonly]="isInquiry"
+                placeholder="New Label"
+                [cmclass]="showClearedError(row.get('LabelText')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              ></cm-text>
+              <i class="si-tag si-sm ipd-grid__field-icon" aria-hidden="true"></i>
+            </div>
+            <ng-container
+              *ngTemplateOutlet="displayPropsIcon; context: { $implicit: index }"
+            ></ng-container>
           </div>
           @if (row.get('LabelText')?.hasError('invalidCacheCharacters')) {
           <span
-            class="text-invalid pt-1"
+            class="text-invalid d-block pt-1"
             >{{ ' Cannot contain ' + row.get('LabelText')?.errors?.['invalidCacheCharacters'] }}</span
           >
-          } @else if (showError(row.get('LabelText'))) {
-          <span class="text-invalid pt-1">Enter the label text.</span>
+          } @else if (showClearedError(row.get('LabelText'))) {
+          <span class="text-invalid d-block pt-1">Required</span>
           }
         </td>
         } @else {
-        <!-- Plain text, not `cm-dictionary`: indicators are chosen through the "Add indicator" multi-select
-             picker, never an inline per-row lookup, so there is nothing here to re-search. The row click (not
-             stopped, unlike the editable cells below) opens Display properties — legacy's own row-click intent. -->
-        <td
-          class="ipd-grid__indicator-cell text-ellipsis"
-          [tooltip]="row.get('Indicator')?.value?.Name"
-          container="body"
-          [adaptivePosition]="false"
-          triggers="mouseenter:mouseleave"
-        >
-          <span class="ipd-grid__indicator-text" [ngStyle]="rowStyle(row)">{{
-            row.get('Indicator')?.value?.Name
-          }}</span>
-          @if (showError(row.get('Indicator'))) {
-          <span class="text-invalid pt-1">You must make an entry in the Indicator field before data can be saved.</span>
+        <!-- Text field + search icon opening the indicator dictionary (same pattern as the RIP Worklists grid). -->
+        <td class="ipd-grid__indicator-cell">
+          <div class="d-flex align-items-center gap-2">
+            <div class="ipd-grid__field form-icon-wrapper">
+              <cm-dictionary
+                formControlName="Indicator"
+                [dictionary]="indicatorDictionary"
+                [filter]="indicatorFilter"
+                [functionCode]="functionCode"
+                [oidIgnoreList]="otherIndicatorOids(index)"
+                [readonly]="isInquiry"
+                [cmclass]="showClearedError(row.get('Indicator')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                lookuptitle="Indicators"
+                fieldLabelText="Indicator"
+                placeholder="Search indicators…"
+                container="body"
+              ></cm-dictionary>
+            </div>
+            <ng-container
+              *ngTemplateOutlet="displayPropsIcon; context: { $implicit: index }"
+            ></ng-container>
+          </div>
+          @if (showClearedError(row.get('Indicator'))) {
+          <span class="text-invalid d-block pt-1">Required</span>
           }
         </td>
         }
 
-        <td class="ipd-grid__skip-col form-icon-wrapper" (click)="stop($event)">
+        <td class="ipd-grid__skip-col form-icon-wrapper">
           <cm-text
             formControlName="LinesToSkip"
             [readonly]="isInquiry"
@@ -130,7 +144,6 @@
             size="sm"
             aria-hidden="true"
             (click)="onRemove(index, $event)"
-            class="margin_t_adjust_4"
           ></sympl-icon>
           }
         </td>
@@ -144,3 +157,14 @@
     </ng-template>
   </p-table>
 </div>
+
+<ng-template #displayPropsIcon let-index>
+  <sympl-tertiary-button
+    type="button"
+    size="sm"
+    icon="si-palette"
+    text="Display properties"
+    class="text-nowrap ipd-grid__props-btn"
+    (click)="onRowClick(index)"
+  ></sympl-tertiary-button>
+</ng-template>

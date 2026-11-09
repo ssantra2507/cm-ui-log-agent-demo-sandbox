@@ -3,10 +3,10 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
+import { DictFilter, MidasFunctions } from 'projects/cm-midas-api';
 import { hasInvalidRow, revalidateRow } from 'src/cm-core/classes/grid-messages';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { decodeLegacyColor, isBold, parseFontSize } from '../indicator-profile-format';
 
 /**
  * The profile's **Indicators** grid — legacy `grdIndicators` (`IndicatorProfileDefn.vb:440-490`).
@@ -21,10 +21,10 @@ import { decodeLegacyColor, isBold, parseFontSize } from '../indicator-profile-f
  * That 2-vs-8 gap is legacy's own design, not a defect.
  *
  * ### Why a flat `p-table` and not `cm-app-grid`
- * `cm-app-grid` is an accordion (row click = expand an edit form). This grid's row click opens a **docked side
- * panel** (`D-5`) and its rows are drag-reordered (`D-26`), neither of which the accordion supports. With only two
- * editable columns, inline editing is within the grid pattern's own guidance. The drag mechanics copy
- * `fields-tab.component.html:96-98`. The CF-021 containment that applies to a flat always-editable grid — the
+ * `cm-app-grid` is an accordion (row click = expand an edit form). This grid's Display properties icon opens a **docked side
+ * panel** (`D-5`), which the accordion doesn't support. With only three
+ * editable columns, inline editing is within the grid pattern's own guidance.
+ * The CF-021 containment that applies to a flat always-editable grid — the
  * Add-only half — is implemented here (whole-array predicate + TS guard + force-surfaced errors).
  */
 @Component({
@@ -38,6 +38,7 @@ import { decodeLegacyColor, isBold, parseFontSize } from '../indicator-profile-f
 export class IndicatorsGridComponent {
   @Input() rows: UntypedFormArray;
   @Input() isInquiry = false;
+  @Input() functionCode: MidasFunctions;
   @Input() submittedInvalid = false;
   /** Row whose Display-properties panel is open (highlighted). */
   @Input() selectedIndex = -1;
@@ -49,6 +50,10 @@ export class IndicatorsGridComponent {
   @Output() readonly removeRow = new EventEmitter<number>();
   @Output() readonly rowSelected = new EventEmitter<number>();
   @Output() readonly reordered = new EventEmitter<{ dragIndex: number; dropIndex: number }>();
+
+  /** `cm-dictionary` takes the DictionaryEnum key name, not the `Dictionary` literal. */
+  readonly indicatorDictionary = 'SmarTrackRules';
+  readonly indicatorFilter = DictFilter.IndicatorProfileDefnRuleType;
 
   /** CF-021: set when Add is refused, so a lone `required` error renders without a save attempt. */
   protected blockedRowErrors = false;
@@ -65,6 +70,11 @@ export class IndicatorsGridComponent {
     return !!Utilities.hasError(control, this.submittedInvalid || this.blockedRowErrors);
   }
 
+  /** Label/indicator show Required as soon as the user clears them (× or backspace), not only after a save attempt. */
+  protected showClearedError(control: AbstractControl): boolean {
+    return this.showError(control) || (!!control?.dirty && !!control?.hasError('required'));
+  }
+
   protected errorText(control: AbstractControl, label: string): string {
     return `${Utilities.validationError(control, label, this.submittedInvalid || this.blockedRowErrors) || ''}`;
   }
@@ -74,17 +84,12 @@ export class IndicatorsGridComponent {
     return !!(row?.get('Color')?.value || row?.get('FontName')?.value);
   }
 
-  /**
-   * Decodes the row's hidden `Color`/`FontStyle`/`FontSize` columns (CF-018, `indicator-profile-format.ts`) into
-   * the inline style its text cell renders with — the Display-properties panel writes those columns live, so the
-   * grid cell changes as the panel's own preview does, with no separate "apply to grid" step.
-   */
-  protected rowStyle(row: AbstractControl): Record<string, string> {
-    return {
-      color: decodeLegacyColor(row?.get('Color')?.value as string),
-      'font-weight': isBold(row?.get('FontStyle')?.value as string) ? '700' : '400',
-      'font-size': `${parseFontSize(row?.get('FontSize')?.value as string) * (4 / 3)}px`,
-    };
+  /** OIDs of indicators picked on other rows, so a row's lookup can't add the same indicator twice. */
+  protected otherIndicatorOids(index: number): number[] {
+    return (this.rows?.controls ?? [])
+      .filter((row, i) => i !== index && row.get('__isLabel')?.value !== true)
+      .map((row) => Number(row.get('Indicator')?.value?.OID ?? 0))
+      .filter((oid) => oid > 0);
   }
 
   protected hasHiddenInvalidRow(): boolean {
@@ -132,10 +137,5 @@ export class IndicatorsGridComponent {
   /** PrimeNG has already reordered `rows.controls` in place (the table's value IS that array). */
   protected onRowReorder(event: { dragIndex: number; dropIndex: number }): void {
     this.reordered.emit(event);
-  }
-
-  /** Clicks inside an editable cell must not also open the Display-properties panel. */
-  protected stop(event: Event): void {
-    event?.stopPropagation();
   }
 }

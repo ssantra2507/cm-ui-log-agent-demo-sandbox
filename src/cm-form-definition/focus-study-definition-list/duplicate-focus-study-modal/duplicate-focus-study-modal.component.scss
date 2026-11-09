@@ -1,0 +1,53 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.duplicate-focus-study {
+  padding: 0 1.5rem 0.5rem;
+
+  /* Same cancellation as `study-details-modal.component.scss`: `.required`'s `margin-left: -0.625rem`
+     outdent would put the `*` 10px left of the input it labels. */
+  label.ControlLabel.required::before {
+    margin-left: 0;
+  }
+
+  .modal-header {
+    border: 0;
+    padding-left: 0;
+  }
+
+  /* The prototype's hint line is smaller and lighter than the body text above it (12px vs 14px),
+     which is the same `bodysm` + `text-midtone` pairing `.time-stamp`/`.counter-qualifying span`
+     (styles.scss:1866/1607) already use — reused here instead of the prototype's raw hex. */
+  .info-line__text {
+    @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+  }
+
+  /* sympl-check-box's label carries a default top padding meant to offset a top label this usage
+     doesn't have (same override as emergency-room/general.component.scss), and its default
+     typography isn't the app's `bodymd` body text the prototype's checkbox labels use. The glyph
+     row (`.sympl-checkbox`) is `inline-flex` with no `align-items`, so it also needs `center`
+     to actually line up the glyph and label instead of defaulting to `stretch`. */
+  ::ng-deep sympl-check-box label {
+    padding-top: 0;
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+  }
+
+  ::ng-deep .sympl-checkbox {
+    align-items: center;
+  }
+
+  /* Alloy hides sympl-check-box's native proxy input with `.sympl-checkbox--hidden`
+     (position: absolute, 1px box), but the app's global `input[type='checkbox']`
+     (controls.scss:926) is more specific and puts it back in flow at 1.125rem plus
+     0.5rem margin-right — 26px of invisible width that indented the glyph and its label
+     away from the column edge. Restored here rather than with dashboard's
+     `display: none !important`, which would also drop the input (and the `checkbox` role
+     its label points at) from the accessibility tree. */
+  ::ng-deep .sympl-checkbox--hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+}

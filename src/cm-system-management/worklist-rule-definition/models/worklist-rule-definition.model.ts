@@ -1,18 +1,12 @@
-import { FormArray, FormControl, FormGroup } from '@angular/forms';
-import { DictFilter, DictTerm, MidasFunctions, SmarTrackEmail, SmarTrackRulesQualifyingConditions } from 'projects/cm-midas-api';
-import { IDEntity, PillEntity } from 'src/cm-model/core';
-import { SmarTrackRulesDetail } from 'src/cm-services/system-management/worklist-rule-definition-api.service';
-import { LogicMode } from './condition-tree';
-import { EditableRuleType, MonitorKey } from './worklist-rule-definition.constants';
+import { DictFilter, DictTerm, SmarTrackEmail } from 'projects/cm-midas-api';
+import { MonitorKey } from './worklist-rule-definition.constants';
 
-/**
- * `ModuleComponent<T>` entity. Only what the base needs: `OID` / `LockID` for `leavePage` → `cleanupPage`,
- * and `Code` for the STDW access-log case (`modulecomponent.ts` STDW: `GenericID = theData.Code`).
+/*
+ * The editor's value shapes. Carried from the WRD reference branch; the form-group typings, the storage
+ * entity and the condition-tree logic mode were dropped (the editor now groups its controls per tab, the
+ * pill state lives in `src/cm-model/worklist-rule-definition.ts`, and `cm-st-condition-builder` owns the
+ * conditions).
  */
-export interface WorklistRuleDefinitionEntity extends IDEntity {
-  Code?: string;
-  Name?: string;
-}
 
 /** A `cm-dictionary` value. An empty control holds `{ OID: 0, Name: '', Code: '' }` or `null`. */
 export type DictValue = DictTerm | null;
@@ -27,15 +21,19 @@ export interface RecipientRowValue {
   EmailOption: SmarTrackEmail | '';
 }
 
-/** The editor's form value — one control per legacy control (WorklistRuleDefn.vb designer names in comments). */
+/** Who the worklist is assigned to (D-19: one radio, one lookup). */
+export type AssignKind = 'Employee' | 'Provider';
+
+/**
+ * The editor's value — one member per legacy control (WorklistRuleDefn.vb designer names in comments). The
+ * mapper turns it into `SmarTrackRules` (`buildRulePayload`) and back (`ruleToFormValue`).
+ */
 export interface RuleFormValue {
-  /** txtDescription */
+  /** txtDescription → `Name` (target "Rule name") */
   Description: string;
   /** txtCode */
   Code: string;
-  /** dicCopyRule */
-  CopyFrom: DictValue;
-  /** txtIDAs → `WorklistText` */
+  /** txtIDAs → `WorklistText` (target "Worklist title") */
   Title: string;
   /** cboMonitor */
   Monitor: MonitorKey | '';
@@ -51,7 +49,7 @@ export interface RuleFormValue {
   SampleRate: string;
   /** dicFocus */
   Focus: DictValue;
-  /** chkActive */
+  /** chkActive (target header Activate / Deactivate, D-17) */
   Active: boolean;
   /** grdFollowupDate (0,1) */
   FollowupDays: string;
@@ -69,57 +67,22 @@ export interface RuleFormValue {
   VirtualWorklist: DictValue;
   /** dicDefaultFunction → `DefaultFunction` */
   AccessFunction: DictValue;
-  /** chkAppearMoreThanOnce → `WorklistDupsOK` */
+  /** chkAppearMoreThanOnce → `WorklistDupsOK` (target "Create one entry per qualifying occurrence", D-12) */
   AppearMoreThanOnce: boolean;
-  /** chkAutoComplete → `AutocompleteWL` */
+  /** chkAutoComplete → `AutocompleteWL` (target label per PO-1, D-13) */
   AutoComplete: boolean;
   /** chkAllowRemove → `RemoveNonQualifiedRules` */
   AllowRemove: boolean;
   /** grdOtherEmailRecipients → `AdditionalEMailRecipients` */
   Recipients: RecipientRowValue[];
+  /** Not legacy: `SmarTrackRules.Note`, IRIS `^MIDIC(136,LFN,12)` (D-15, web app only — PO-8). */
+  Notes: string;
 }
-
-export interface RecipientRowControls {
-  Recipient: FormControl<DictValue>;
-  EmailOption: FormControl<SmarTrackEmail | ''>;
-}
-
-export type RecipientRowGroup = FormGroup<RecipientRowControls>;
-
-export interface RuleFormControls {
-  Description: FormControl<string>;
-  Code: FormControl<string>;
-  CopyFrom: FormControl<DictValue>;
-  Title: FormControl<string>;
-  Monitor: FormControl<MonitorKey | ''>;
-  Module: FormControl<DictValue>;
-  ElapsedField: FormControl<DictValue>;
-  ElapsedTime: FormControl<string>;
-  ReferenceDate: FormControl<DictValue>;
-  SampleRate: FormControl<string>;
-  Focus: FormControl<DictValue>;
-  Active: FormControl<boolean>;
-  FollowupDays: FormControl<string>;
-  FollowupAttribute: FormControl<string>;
-  AssignTo: FormControl<DictValue>;
-  SendEmail: FormControl<SmarTrackEmail>;
-  ProviderAssignTo: FormControl<DictValue>;
-  SendProviderEmail: FormControl<SmarTrackEmail>;
-  VirtualWorklist: FormControl<DictValue>;
-  AccessFunction: FormControl<DictValue>;
-  AppearMoreThanOnce: FormControl<boolean>;
-  AutoComplete: FormControl<boolean>;
-  AllowRemove: FormControl<boolean>;
-  Recipients: FormArray<RecipientRowGroup>;
-}
-
-export type RuleFormGroup = FormGroup<RuleFormControls>;
 
 /** The defaults `LoadRule` applies to a brand-new rule (L5306-5308) — Active, Sample Rate 100, Allow Remove. */
 export const emptyRuleFormValue = (): RuleFormValue => ({
   Description: '',
   Code: '',
-  CopyFrom: null,
   Title: '',
   Monitor: '',
   Module: null,
@@ -141,12 +104,13 @@ export const emptyRuleFormValue = (): RuleFormValue => ({
   AutoComplete: false,
   AllowRemove: true,
   Recipients: [],
+  Notes: '',
 });
 
-/** Tab ids. The Assignment tab exists only for Worklist rules (`TabPageRemove("tpAssignment")`, L5314 / L5358). */
-export enum WorklistRuleDefinitionTabId {
+/** Tab names. The Assignee tab exists only for Worklist rules (`TabPageRemove("tpAssignment")`, L5314 / L5358). */
+export enum WorklistRuleDefinitionTab {
   General = 'General',
-  Assignment = 'Assignment',
+  Assignee = 'Assignee',
 }
 
 /**
@@ -164,45 +128,3 @@ export const defaultModuleUiState = (): ModuleUiState => ({
   appearMoreThanOnceLocked: false,
   accessFunctionFilter: 'SmarTrackDefnDefaultFunctions',
 });
-
-/**
- * Last accepted value of the fields legacy validates on leave (`txtX.Tag`): a blur re-checks only when the
- * value differs from it, and a rejected value is reverted to it.
- */
-export interface FieldTags {
-  description: string;
-  code: string;
-  title: string;
-  assignTo: string;
-  providerAssignTo: string;
-}
-
-export const emptyFieldTags = (): FieldTags => ({ description: '', code: '', title: '', assignTo: '', providerAssignTo: '' });
-
-/** Pill state (session storage). */
-export interface WorklistRuleDefinitionStorageEntity extends PillEntity {
-  functionCode: MidasFunctions;
-  /** Saved rule OID, `0` for a new rule or before a rule is chosen. */
-  ruleOid: number;
-  /** `null` until a rule is chosen or a New Rule type is picked. */
-  ruleType: EditableRuleType | null;
-  /** The code reserved through `getassignedcode` and not yet saved (`msAutoNo`). */
-  autoCode: string;
-  lockId: number;
-  lockMessage: string;
-  lockMessageShown: boolean;
-  readOnly: boolean;
-  /** Only for an unsaved rule (a saved one is re-read on restore). */
-  baseRule: SmarTrackRulesDetail | null;
-  draft: RuleFormValue | null;
-  conditions: SmarTrackRulesQualifyingConditions[];
-  logicMode: LogicMode;
-  instructions: string;
-  tags: FieldTags;
-  moduleUi: ModuleUiState;
-  activeTabId: WorklistRuleDefinitionTabId;
-  accessLogged: boolean;
-  accessFunctionMandatoryOnClose: boolean;
-  draftDirty: boolean;
-  secureInstructions: boolean;
-}

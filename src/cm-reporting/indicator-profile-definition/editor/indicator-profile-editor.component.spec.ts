@@ -208,6 +208,9 @@ describe('IndicatorProfileEditorComponent', () => {
     // Same leakage risk as the three above: the onCodeBlur "in-flight" tests override this with NEVER
     // (never resolves), which would otherwise leak into any later test run before a resolving override.
     profileServiceMock.codeDuplicate.and.returnValue(of(''));
+    // Same again: the "duplicate name check on Confirm" tests make this report a duplicate, which would leave
+    // every later test's Confirm waiting on the Duplicate-name popup (never confirming).
+    profileServiceMock.nameDuplicate.and.returnValue(of(''));
 
     // Fresh Subjects every test: these were previously module-scoped consts, so a `.next()` call in test N
     // could still fire a subscription a stale `fixture`/component from an EARLIER test had never torn down
@@ -318,6 +321,29 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['copyFromOID']).toBe(42);
       expect(component['isNewRecord']).toBeTrue();
       expect(component['headerConfirmed']()).toBeFalse();
+    });
+
+    // The grid row's own Duplicate button already fixed the source server-side — the inline header's Copy
+    // From field must not let the user silently swap it for a different source.
+    it('should disable the CopyFrom control when arriving via a "dup-<src>-<nonce>" route', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-3' : null));
+      component.ngOnInit();
+      expect(component['theForm'].get('CopyFrom')?.disabled).toBeTrue();
+    });
+
+    // A plain Create has no fixed source — the user must still be able to pick one manually.
+    it('should leave the CopyFrom control enabled for a "new-<nonce>" route', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-7' : null));
+      component.ngOnInit();
+      expect(component['theForm'].get('CopyFrom')?.disabled).toBeFalse();
+    });
+
+    // An existing record never shows the inline header/Copy From field at all, but the control itself must
+    // not be left disabled from some other record's duplicate flow.
+    it('should leave the CopyFrom control enabled for an existing numeric ProfileOID', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '123' : null));
+      component.ngOnInit();
+      expect(component['theForm'].get('CopyFrom')?.disabled).toBeFalse();
     });
 
     // A real numeric OID — an existing record, confirmed from the start (no inline header gate).
@@ -478,6 +504,59 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(profileServiceMock.reserveCode).toHaveBeenCalled();
       expect(component['theForm'].get('Code')?.value).toBe('PROF-100');
       expect(component['indicators'].length).toBe(1);
+    });
+
+    // Duplicate keeps the full "Copy of <source>" (it used to be cut to 50); the existing 50 limit then flags it.
+    describe('Duplicate of a long-named profile', () => {
+      const sourceName = 'DV AHRQ Inpatient Quality Indicators (v2020):AHRQ Inpatient Quality Indicators (v2020) - ACA';
+      const fullName = `Copy of ${sourceName}`;
+
+      beforeEach(() => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-1' : null));
+        profileServiceMock.get.and.returnValue(of(null));
+        profileServiceMock.takeDuplicateSourceName.and.returnValue(sourceName);
+        profileServiceMock.copy.and.returnValue(of({ OID: 0, Name: '', Code: '' }));
+        component.ngOnInit();
+      });
+
+      it('should fill in the full "Copy of <source>" name, not just the first 50 characters', () => {
+        expect(component['theForm'].get('Name')?.value).toBe(fullName);
+        expect(fullName.length).toBeGreaterThan(50);
+      });
+
+      // The header's counter row shows "Cannot exceed 50 characters." when the Name has a maxlength error.
+      it('should flag the over-long name with the 50-character limit', () => {
+        expect(component['descriptionMaxLength']()).toBe(50);
+        expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeTrue();
+      });
+
+      it('should block Confirm until the name is 50 characters or less', () => {
+        toastServiceMock.genericToast.calls.reset();
+        component['confirmHeader']();
+        expect(component['headerConfirmed']()).toBeFalse();
+        expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+
+        component['theForm'].get('Name')?.setValue(fullName.slice(0, 50));
+        component['confirmHeader']();
+        expect(component['headerConfirmed']()).toBeTrue();
+      });
+
+      it('should block Save while the name is over 50 characters', () => {
+        component['headerConfirmed'].set(true);
+        toastServiceMock.genericToast.calls.reset();
+        component.saveForm();
+        expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+        expect(profileServiceMock.set).not.toHaveBeenCalled();
+      });
+
+      it('should hand the full name and the 50 limit to the profile detail popup', () => {
+        component['openProfileDetail']();
+        const options = modalServiceMock.show.calls.mostRecent().args[1] as {
+          initialState: { name: string; nameMaxLength: number };
+        };
+        expect(options.initialState.name).toBe(fullName);
+        expect(options.initialState.nameMaxLength).toBe(50);
+      });
     });
 
     // Defensive fallback: if the landing's stashed name is somehow empty (e.g. a direct dup-route visit with
@@ -750,62 +829,302 @@ describe('IndicatorProfileEditorComponent', () => {
     });
 
   });
+  // ---------------------------------------------------------------------------
+  // Description 50-char limit — on Open/Edit only MIDAS profiles keep it; Create/Duplicate always do.
+  // ---------------------------------------------------------------------------
+  describe('Description max length by Product', () => {
+    const longName = 'DV AHRQ Inpatient Quality Indicators (v2020):AHRQ Inpatient Quality Indicators (v2020) - ACA';
+    const openWith = (product: string | undefined): void => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '1305' : null));
+      profileServiceMock.get.and.returnValue(
+        of({ OID: 1305, LockID: 1, LockMessage: '', Name: longName, Code: 'DV-12-3-1', Product: product })
+      );
+      component.ngOnInit();
+    };
 
+    it('should cap Description at the loaded name length for an opened non-MIDAS profile (Product empty)', () => {
+      openWith('');
+      const name = component['theForm'].get('Name');
+      expect(name?.value).toBe(longName);
+      expect(name?.hasError('maxlength')).toBeFalse();
+      expect(component['descriptionMaxLength']()).toBe(longName.length);
+    });
+
+    it('should cap Description at the loaded name length for any other Product', () => {
+      openWith('DataVision');
+      expect(component['descriptionMaxLength']()).toBe(longName.length);
+      expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeFalse();
+    });
+
+    for (const size of [55, 65]) {
+      it(`should allow exactly ${size} characters for a non-MIDAS profile loaded with a ${size}-character name`, () => {
+        const loaded = 'n'.repeat(size);
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '1305' : null));
+        profileServiceMock.get.and.returnValue(of({ OID: 1305, LockID: 1, LockMessage: '', Name: loaded, Code: 'DV-1', Product: '' }));
+        component.ngOnInit();
+        const name = component['theForm'].get('Name');
+        expect(component['descriptionMaxLength']()).toBe(size);
+        expect(name?.hasError('maxlength')).toBeFalse();
+        name?.setValue('n'.repeat(size + 1));
+        expect(name?.hasError('maxlength')).toBeTrue();
+      });
+    }
+
+    // A stored name can carry trailing spaces the user never sees — they must not raise the limit
+    // (55 shown + 8 hidden spaces used to allow 63).
+    it('should cap at the TRIMMED loaded name length, ignoring trailing spaces', () => {
+      const shown = 'n'.repeat(55);
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '1305' : null));
+      profileServiceMock.get.and.returnValue(
+        of({ OID: 1305, LockID: 1, LockMessage: '', Name: `${shown}        `, Code: 'DV-1', Product: '' })
+      );
+      component.ngOnInit();
+      expect(component['descriptionMaxLength']()).toBe(55);
+      const name = component['theForm'].get('Name');
+      name?.setValue(shown);
+      expect(name?.hasError('maxlength')).toBeFalse();
+      name?.setValue(`${shown}x`);
+      expect(name?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should never go below 50 for a non-MIDAS profile with a short name', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '1305' : null));
+      profileServiceMock.get.and.returnValue(of({ OID: 1305, LockID: 1, LockMessage: '', Name: 'Short', Code: 'DV-1', Product: '' }));
+      component.ngOnInit();
+      expect(component['descriptionMaxLength']()).toBe(50);
+    });
+
+    it('should keep the limit at the LOADED name length while the user edits the name', () => {
+      openWith('');
+      component['theForm'].get('Name')?.setValue('Shorter now');
+      component['applyDescriptionMaxLength']();
+      expect(component['descriptionMaxLength']()).toBe(longName.length);
+    });
+
+    it('should keep the 50-character limit for an opened MIDAS profile', () => {
+      openWith('MIDAS');
+      expect(component['descriptionMaxLength']()).toBe(50);
+      expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should treat Product case- and space-insensitively (" midas ")', () => {
+      openWith(' midas ');
+      expect(component['descriptionMaxLength']()).toBe(50);
+    });
+
+    it('should still require Description and reject illegal characters on a non-MIDAS profile', () => {
+      openWith('');
+      const name = component['theForm'].get('Name');
+      name?.setValue('');
+      expect(name?.hasError('required')).toBeTrue();
+      name?.setValue('a~b');
+      expect(name?.hasError('invalidCacheCharacters')).toBeTrue();
+    });
+
+    for (const route of ['new-1', 'dup-42-1']) {
+      it(`should keep the 50-character limit on ${route.startsWith('new') ? 'Create' : 'Duplicate'}`, () => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? route : null));
+        component.ngOnInit();
+        expect(component['descriptionMaxLength']()).toBe(50);
+        component['theForm'].get('Name')?.setValue('x'.repeat(51));
+        expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeTrue();
+      });
+    }
+
+    // The hidden case: on Edit there's no Description field, but Save still validates the form's Name.
+    it('should let Save through on Edit for a non-MIDAS profile whose name is over 50 characters', () => {
+      openWith('');
+      component['addIndicatorRow']();
+      component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(toastServiceMock.genericToast).not.toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+    });
+
+    it('should block Save on Edit for a MIDAS profile whose name is over 50 characters', () => {
+      openWith('MIDAS');
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+    });
+
+    // Going Home and back restores the pill through patchForm — the non-MIDAS exemption must survive it.
+    it('should keep the non-MIDAS exemption after a pill round trip', () => {
+      openWith('');
+      const stored = component['getDataToStore']();
+      component['descriptionMaxLength'].set(50);
+      component['assignDataFromStorage'](stored);
+      expect(component['descriptionMaxLength']()).toBe(longName.length);
+      expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeFalse();
+    });
+
+    it('should pass the limit to the Indicator profile detail popup', () => {
+      openWith('');
+      component['openProfileDetail']();
+      const options = modalServiceMock.show.calls.mostRecent().args[1] as { initialState: { nameMaxLength: unknown } };
+      expect(options.initialState.nameMaxLength).toBe(longName.length);
+    });
+  });
+
+
+  // Duplicate name popup — on Confirm, not on Description tab-out (warn only, never block)
   // ---------------------------------------------------------------------------
-  // onDescriptionBlur — duplicate name popup (warn only, never block)
-  // ---------------------------------------------------------------------------
-  describe('onDescriptionBlur duplicate check', () => {
+  describe('duplicate name check on Confirm', () => {
+    const DUP_TITLE = 'Duplicate name';
+    const DUP_MESSAGE = 'A term already exists with this name.<br><br>Proceed?';
+    type YesNo = (t: string, m: string, onYes: () => void, onNo?: () => void) => void;
+
     beforeEach(() => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
+      component['theForm'].get('Name')?.setValue('Taken Name');
+      component['theForm'].get('Code')?.setValue('PROF-100');
     });
 
-    // A duplicate name opens the confirmYesNo popup (No=secondary left, Yes=primary right).
-    it('should open a yes/no popup when nameDuplicate returns a code', () => {
+    it('should NOT check for a duplicate name on Description tab-out any more', () => {
+      profileServiceMock.nameDuplicate.calls.reset();
       profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
       spyOn<any>(component, 'confirmYesNo');
-      component['theForm'].get('Name')?.setValue('Taken Name');
       component['onDescriptionBlur']();
-      expect(component['confirmYesNo']).toHaveBeenCalledWith(
-        'Duplicate name',
-        'A term already exists with this name.<br><br>Proceed?',
-        jasmine.any(Function)
-      );
+      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+      expect(component['confirmYesNo']).not.toHaveBeenCalled();
     });
 
-    // A unique name does not open any popup.
-    it('should not open a popup when nameDuplicate returns empty', () => {
+    it('should show the yes/no popup on Confirm when the name already exists, and not confirm yet', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      spyOn<any>(component, 'confirmYesNo');
+      component['confirmHeader']();
+      expect(component['confirmYesNo']).toHaveBeenCalledWith(DUP_TITLE, DUP_MESSAGE, jasmine.any(Function), jasmine.any(Function));
+      expect(component['headerConfirmed']()).toBeFalse();
+    });
+
+    it('should confirm the header when Yes is clicked, keeping the name', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      spyOn<any>(component, 'confirmYesNo').and.callFake(((_t, _m, onYes) => onYes()) as YesNo);
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeTrue();
+      expect(component['theForm'].get('Name')?.value).toBe('Taken Name');
+      expect(component['acceptedDuplicateName']).toBe('Taken Name');
+    });
+
+    it('should clear the Description and stay unconfirmed when No is clicked', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      spyOn<any>(component, 'confirmYesNo').and.callFake(((_t, _m, _onYes, onNo) => onNo?.()) as YesNo);
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeFalse();
+      expect(component['theForm'].get('Name')?.value).toBe('');
+    });
+
+    // The real "No" button (and the X) closes the popup with no recorded answer.
+    it('should treat closing the popup with no answer (No / X) as No', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      spyOn<any>(component, 'showUserMessage').and.callFake(
+        (_t: string, _m: string, _i: unknown, _b: unknown, cb: (v: string) => void) => cb('')
+      );
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeFalse();
+      expect(component['theForm'].get('Name')?.value).toBe('');
+    });
+
+    it('should confirm straight away when the name is unique', () => {
       profileServiceMock.nameDuplicate.and.returnValue(of(''));
       spyOn<any>(component, 'confirmYesNo');
-      component['theForm'].get('Name')?.setValue('Unique Name');
-      component['onDescriptionBlur']();
+      component['confirmHeader']();
       expect(component['confirmYesNo']).not.toHaveBeenCalled();
+      expect(component['headerConfirmed']()).toBeTrue();
     });
 
-    // An API failure is silent — no popup, no crash.
-    it('should not open a popup when the duplicate check errors', () => {
-      profileServiceMock.nameDuplicate.and.returnValue(throwError(() => new Error('network')));
-      spyOn<any>(component, 'confirmYesNo');
-      component['theForm'].get('Name')?.setValue('Some Name');
-      component['onDescriptionBlur']();
-      expect(component['confirmYesNo']).not.toHaveBeenCalled();
-    });
-
-    // An already-accepted duplicate name must not prompt again on a second blur.
-    it('should skip the duplicate check for a name the user already accepted', () => {
+    it('should not ask again for a name the user already accepted', () => {
       component['acceptedDuplicateName'] = 'Taken Name';
-      component['theForm'].get('Name')?.setValue('Taken Name');
-      component['onDescriptionBlur']();
+      profileServiceMock.nameDuplicate.calls.reset();
+      component['confirmHeader']();
       expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+      expect(component['headerConfirmed']()).toBeTrue();
     });
 
-    // An empty Name does nothing — no duplicate check, no Code reservation.
-    it('should do nothing when Name is blank on blur', () => {
-      component['theForm'].get('Name')?.setValue('');
-      component['onDescriptionBlur']();
-      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
-      expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
+    it('should still confirm (warn-only) when the duplicate check fails', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(throwError(() => new Error('network')));
+      component['confirmHeader']();
+      expect(component['headerConfirmed']()).toBeTrue();
     });
+
+    it('should still auto-assign the Code on Description tab-out', () => {
+      component['theForm'].get('Code')?.setValue('');
+      profileServiceMock.reserveCode.and.returnValue(of('PROF-321'));
+      component['onDescriptionBlur']();
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-321');
+    });
+
+    it('should apply a picked Copy From only after Yes on the duplicate popup', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      const confirmCopyFrom = spyOn<any>(component, 'confirmCopyFrom');
+      let answerYes: (() => void) | undefined;
+      spyOn<any>(component, 'confirmYesNo').and.callFake(((_t, _m, onYes) => (answerYes = onYes)) as YesNo);
+      component['onCopyFromDraftChange']({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+
+      component['confirmHeader']();
+      expect(confirmCopyFrom).not.toHaveBeenCalled(); // waiting on the popup
+
+      answerYes?.();
+      expect(confirmCopyFrom).toHaveBeenCalledWith(jasmine.objectContaining({ OID: 42 }));
+      expect(component['headerConfirmed']()).toBeTrue();
+    });
+
+    it('should keep the Copy From pick (not apply it) when No is clicked', () => {
+      profileServiceMock.nameDuplicate.and.returnValue(of('PROF-099'));
+      const confirmCopyFrom = spyOn<any>(component, 'confirmCopyFrom');
+      spyOn<any>(component, 'confirmYesNo').and.callFake(((_t, _m, _onYes, onNo) => onNo?.()) as YesNo);
+      component['onCopyFromDraftChange']({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+      component['confirmHeader']();
+      expect(confirmCopyFrom).not.toHaveBeenCalled();
+      expect(component['copyFromDraft']()).toEqual(jasmine.objectContaining({ OID: 42 }));
+    });
+
+    it('should not run the duplicate check when Description has a special character', () => {
+      component['theForm'].get('Name')?.setValue('Taken~Name');
+      profileServiceMock.nameDuplicate.calls.reset();
+      component['confirmHeader']();
+      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+      expect(component['headerFieldError']('Name')).toBe('Cannot contain ~');
+    });
+
+    it('should check the trimmed Description, once per Confirm', () => {
+      component['theForm'].get('Name')?.setValue('  Taken Name  ');
+      profileServiceMock.nameDuplicate.calls.reset();
+      profileServiceMock.nameDuplicate.and.returnValue(of(''));
+      component['confirmHeader']();
+      expect(profileServiceMock.nameDuplicate).toHaveBeenCalledOnceWith('Taken Name', jasmine.any(Number));
+    });
+
+    it('should not run the duplicate check when Description is invalid (Required first)', () => {
+      component['theForm'].get('Name')?.setValue('');
+      profileServiceMock.nameDuplicate.calls.reset();
+      component['confirmHeader']();
+      expect(profileServiceMock.nameDuplicate).not.toHaveBeenCalled();
+      expect(component['headerFieldError']('Name')).toBe('Required');
+    });
+
+    it('should route the popup No/Yes answers to the matching callbacks in confirmYesNo', () => {
+      let answer = '';
+      spyOn<any>(component, 'showUserMessage').and.callFake(
+        (_t: string, _m: string, _i: unknown, _b: unknown, cb: (v: string) => void) => cb(answer)
+      );
+      const onYes = jasmine.createSpy('onYes');
+      const onNo = jasmine.createSpy('onNo');
+      answer = 'no';
+      component['confirmYesNo']('T', 'M', onYes, onNo);
+      expect(onNo).toHaveBeenCalledTimes(1);
+      expect(onYes).not.toHaveBeenCalled();
+      answer = 'yes';
+      component['confirmYesNo']('T', 'M', onYes, onNo);
+      expect(onYes).toHaveBeenCalledTimes(1);
+      answer = '';
+      component['confirmYesNo']('T', 'M', onYes, onNo);
+      expect(onNo).toHaveBeenCalledTimes(2);
+      expect(onYes).toHaveBeenCalledTimes(1);
+      expect(() => component['confirmYesNo']('T', 'M', onYes)).not.toThrow();
+    });
+
   });
 
   // ---------------------------------------------------------------------------
@@ -1092,6 +1411,125 @@ describe('IndicatorProfileEditorComponent', () => {
   // openAddIndicatorsPicker — legacy `grdIndicators.AllowMultipleSelectInLookup = True`: "Add indicator"
   // opens the dictionary picker in multi-select mode, not a blank row with an inline per-row lookup.
   // ---------------------------------------------------------------------------
+  // Closing the lookup's Details popup must not close the whole lookup (Details sits right over its ×).
+  describe('withNestedPopupCloseGuard', () => {
+    const containers: HTMLElement[] = [];
+    const addContainer = (): HTMLElement => {
+      const el = document.createElement('modal-container');
+      document.body.appendChild(el);
+      containers.push(el);
+      return el;
+    };
+    const closes = async (interceptor: () => Promise<void>): Promise<boolean> =>
+      interceptor().then(
+        () => true,
+        () => false
+      );
+
+    afterEach(() => containers.splice(0).forEach((el) => el.remove()));
+
+    it('should let the picker close when no nested popup is involved', async () => {
+      addContainer(); // the picker itself
+      const guard = component['withNestedPopupCloseGuard']({}, () => ({ selectedData: [] }));
+      expect(await closes(guard.options.closeInterceptor!)).toBeTrue();
+      guard.release();
+    });
+
+    it('should refuse to close while the Details popup is open on top of the picker', async () => {
+      addContainer();
+      addContainer(); // Details
+      const guard = component['withNestedPopupCloseGuard']({}, () => ({ selectedData: [] }));
+      expect(await closes(guard.options.closeInterceptor!)).toBeFalse();
+      guard.release();
+    });
+
+    it('should refuse a late close right after Details closes, then allow it', async () => {
+      let now = 1_000_000;
+      spyOn(Date, 'now').and.callFake(() => now);
+      addContainer();
+      const details = addContainer();
+      const guard = component['withNestedPopupCloseGuard']({}, () => ({ selectedData: [] }));
+      details.remove();
+      await Promise.resolve(); // let the MutationObserver deliver the removal
+      now += 100;
+      expect(await closes(guard.options.closeInterceptor!)).toBeFalse();
+      now += 1000;
+      expect(await closes(guard.options.closeInterceptor!)).toBeTrue();
+      guard.release();
+    });
+
+    it('should always allow Done (something was picked), even right after Details closed', async () => {
+      addContainer();
+      addContainer();
+      const guard = component['withNestedPopupCloseGuard']({}, () => ({ selectedData: [{ OID: 1 }] }));
+      expect(await closes(guard.options.closeInterceptor!)).toBeTrue();
+      guard.release();
+    });
+
+    it('should keep the original modal options', () => {
+      const guard = component['withNestedPopupCloseGuard']({ class: 'x', animated: false }, () => undefined);
+      expect(guard.options.class).toBe('x');
+      expect(guard.options.animated).toBeFalse();
+      guard.release();
+    });
+  });
+
+  // The Indicators grid's per-row search opens the shared lookup itself (cm-dictionary); the editor covers it
+  // through BsModalService's default options instead of changing the shared control.
+  describe('guardDictionaryLookupsOnThisPage', () => {
+    type Interceptor = (this: unknown) => Promise<void>;
+    const serviceDefaults = (): { closeInterceptor?: Interceptor } | undefined =>
+      (modalServiceMock as unknown as { modalDefaultOption?: { closeInterceptor?: Interceptor } }).modalDefaultOption;
+    const containers: HTMLElement[] = [];
+    const addContainer = (): HTMLElement => {
+      const el = document.createElement('modal-container');
+      document.body.appendChild(el);
+      containers.push(el);
+      return el;
+    };
+    const closes = (config: unknown): Promise<boolean> =>
+      serviceDefaults()!.closeInterceptor!.call(config).then(
+        () => true,
+        () => false
+      );
+    const lookupConfig = { class: 'dictionary-lookup-modal', initialState: { dictionary: 'SmarTrackRules_136' } };
+    const detailsConfig = { class: 'dictionary-lookup-modal', initialState: { indicatorName: 'X', oid: 1 } };
+
+    beforeEach(() => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+    });
+
+    afterEach(() => containers.splice(0).forEach((el) => el.remove()));
+
+    it('should install a close guard in the modal defaults while the editor is open', () => {
+      expect(typeof serviceDefaults()?.closeInterceptor).toBe('function');
+    });
+
+    it('should keep a grid-search dictionary lookup open while Details is open over it', async () => {
+      addContainer(); // the lookup
+      addContainer(); // Details
+      expect(await closes(lookupConfig)).toBeFalse();
+    });
+
+    it('should still close the Details popup itself, and non-lookup popups', async () => {
+      addContainer();
+      addContainer();
+      expect(await closes(detailsConfig)).toBeTrue();
+      expect(await closes({ initialState: { name: 'Profile detail' } })).toBeTrue();
+    });
+
+    it('should let the lookup close normally when no Details popup is involved', async () => {
+      addContainer();
+      expect(await closes(lookupConfig)).toBeTrue();
+    });
+
+    it('should restore the original modal defaults when the editor is destroyed', () => {
+      component.ngOnDestroy();
+      expect(serviceDefaults()?.closeInterceptor).toBeUndefined();
+    });
+  });
+
   describe('openAddIndicatorsPicker', () => {
     beforeEach(() => {
       paramMapGet.and.returnValue(null);
@@ -1103,6 +1541,21 @@ describe('IndicatorProfileEditorComponent', () => {
       const options = modalServiceMock.show.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
       expect(options.initialState.dictionary).toBe('SmarTrackRules_136');
       expect(options.initialState.selectionMode).toBe('multiple');
+    });
+
+    // Opened like every other dictionary lookup (cm-dictionarymultr on the Indicator graph): not animated and no
+    // own backdrop — an animated picker closed along with its non-animated Details popup.
+    it('should open the picker non-animated with no own backdrop, like the Indicator graph lookup', () => {
+      component['openAddIndicatorsPicker']();
+      const options = modalServiceMock.show.calls.mostRecent().args[1] as { animated: boolean; backdrop: boolean };
+      expect(options.animated).toBeFalse();
+      expect(options.backdrop).toBeFalse();
+    });
+
+    it('should open the picker with the nested-popup close guard', () => {
+      component['openAddIndicatorsPicker']();
+      const options = modalServiceMock.show.calls.mostRecent().args[1] as { closeInterceptor?: unknown };
+      expect(typeof options.closeInterceptor).toBe('function');
     });
 
     // Already-added real indicators are excluded from the picker's own results.
@@ -1127,6 +1580,33 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['indicators'].at(0).get('Indicator')?.value).toEqual(picked[0]);
       expect(component['indicators'].at(1).get('Indicator')?.value).toEqual(picked[1]);
       expect(component['indicators'].dirty).toBeTrue();
+    });
+
+    // Details → close → pick → Done: the Details popup's own close fires the GLOBAL onHide first. The picker must
+    // wait for ITS OWN close (ref.onHidden), or it reads an empty selection and the picked rows never appear.
+    it('should add the picked indicators on Done even after a nested Details popup was opened and closed', () => {
+      const ownHidden = new Subject<void>();
+      const content: { selectedData: Array<{ OID: number; Name: string; Code: string }> } = { selectedData: [] };
+      modalServiceMock.show.and.returnValue({ content, hide: jasmine.createSpy('hide'), onHidden: ownHidden });
+      component['openAddIndicatorsPicker']();
+
+      modalServiceMock.onHide.next(); // the Details popup closing
+      expect(component['indicators'].length).toBe(0);
+
+      content.selectedData = [{ OID: 7, Name: '002 Heart and/or lung transplant', Code: 'APR:1002V' }];
+      ownHidden.next(); // the picker itself closing via Done
+      expect(component['indicators'].length).toBe(1);
+      expect(component['indicators'].at(0).get('Indicator')?.value).toEqual(content.selectedData[0]);
+    });
+
+    it('should handle the picker closing only once', () => {
+      const ownHidden = new Subject<void>();
+      const content = { selectedData: [{ OID: 7, Name: 'X', Code: 'X' }] };
+      modalServiceMock.show.and.returnValue({ content, hide: jasmine.createSpy('hide'), onHidden: ownHidden });
+      component['openAddIndicatorsPicker']();
+      ownHidden.next();
+      ownHidden.next();
+      expect(component['indicators'].length).toBe(1);
     });
 
     // Bug fix: a row built here already carries its final term, so `buildIndicatorRow`'s own
@@ -1231,6 +1711,35 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
     });
 
+    describe('crosstab variable types (button label before checking)', () => {
+      it('should fetch each available variable type once and cache it', () => {
+        profileServiceMock.ctvGet.calls.reset();
+        profileServiceMock.ctvGet.and.callFake((oid: number) => of({ DictionaryNumber: oid === 9 ? 137 : 0 }));
+        component['loadCrosstabVariableTypes']([term, { OID: 10, Name: 'Hourly Rate', Code: 'HR' }]);
+        expect(component['crosstabVariableTypes']().get(9)).toBe(137);
+        expect(component['crosstabVariableTypes']().get(10)).toBe(0);
+
+        profileServiceMock.ctvGet.calls.reset();
+        component['loadCrosstabVariableTypes']([term]);
+        expect(profileServiceMock.ctvGet).not.toHaveBeenCalled();
+      });
+
+      it('should skip a variable whose type lookup fails, keeping the others', () => {
+        profileServiceMock.ctvGet.and.callFake((oid: number) =>
+          oid === 9 ? throwError(() => new Error('x')) : of({ DictionaryNumber: 5 })
+        );
+        component['loadCrosstabVariableTypes']([term, { OID: 10, Name: 'Other', Code: 'O' }]);
+        expect(component['crosstabVariableTypes']().has(9)).toBeFalse();
+        expect(component['crosstabVariableTypes']().get(10)).toBe(5);
+      });
+
+      it('should record the type fetched when a variable is checked', () => {
+        profileServiceMock.ctvGet.and.returnValue(of({ DictionaryNumber: 137 }));
+        component['onCrosstabVariableToggle'](term, true);
+        expect(component['crosstabVariableTypes']().get(9)).toBe(137);
+      });
+    });
+
     describe('onCrosstabVariableToggle', () => {
       it('should push a row for the term and fetch its DictionaryNumber when checked', () => {
         profileServiceMock.ctvGet.and.returnValue(of({ DictionaryNumber: 137 }));
@@ -1325,6 +1834,61 @@ describe('IndicatorProfileEditorComponent', () => {
         const values = (component['crosstabs'].at(0).get('DictionaryValues') as unknown as { getRawValue(): unknown }).getRawValue();
         expect(values).toEqual([{ DictionaryValue: picked[0] }]);
         expect(component['crosstabs'].dirty).toBeTrue();
+      });
+
+      it('should apply the picked values on Done even after a nested Details popup was opened and closed', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 'IndicatorProfiles_137', LookupID: 'L9' }));
+        const ownHidden = new Subject<void>();
+        const content: { selectedData: unknown[]; isClosedByXButton: boolean } = { selectedData: [], isClosedByXButton: false };
+        modalServiceMock.show.and.returnValue({ content, hide: jasmine.createSpy('hide'), onHidden: ownHidden });
+        component['onSelectCrosstabValues'](term);
+
+        modalServiceMock.onHide.next(); // Details popup closing — must not consume the picker's result
+        content.selectedData = [{ OID: 101, Name: 'East Wing', Code: 'EW' }];
+        ownHidden.next();
+
+        const values = (component['crosstabs'].at(0).get('DictionaryValues') as unknown as { getRawValue(): unknown }).getRawValue();
+        expect(values).toEqual([{ DictionaryValue: { OID: 101, Name: 'East Wing', Code: 'EW' } }]);
+      });
+
+      it('should keep one value per OID when the picker hands back duplicates (string vs numeric OID)', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 'IndicatorProfiles_137', LookupID: 'L9' }));
+        const picked = [
+          { OID: '101', Name: 'East Wing', Code: 'EW' },
+          { OID: 101, Name: 'East Wing', Code: 'EW' },
+          { OID: 102, Name: 'West Wing', Code: 'WW' },
+        ];
+        modalServiceMock.show.and.returnValue({
+          content: { selectedData: picked, isClosedByXButton: false },
+          hide: jasmine.createSpy('hide'),
+        });
+        component['onSelectCrosstabValues'](term);
+        modalServiceMock.onHide.next();
+        const values = (component['crosstabs'].at(0).get('DictionaryValues') as unknown as {
+          getRawValue(): Array<{ DictionaryValue: { OID: unknown } }>;
+        }).getRawValue();
+        expect(values.map((v) => Number(v.DictionaryValue.OID))).toEqual([101, 102]);
+      });
+
+      it('should replace the list with the picker result, so a deselected value is removed', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 'IndicatorProfiles_137', LookupID: 'L9' }));
+        const valuesArray = component['crosstabs'].at(0).get('DictionaryValues') as unknown as {
+          push(c: unknown): void;
+          getRawValue(): Array<{ DictionaryValue: { OID: number } }>;
+        };
+        for (const oid of [101, 102, 103]) {
+          valuesArray.push(component['fb'].group({ DictionaryValue: [{ OID: oid, Name: `V${oid}`, Code: '' }] }));
+        }
+        modalServiceMock.show.and.returnValue({
+          content: { selectedData: [{ OID: 101, Name: 'V101', Code: '' }, { OID: 103, Name: 'V103', Code: '' }], isClosedByXButton: false },
+          hide: jasmine.createSpy('hide'),
+        });
+        component['onSelectCrosstabValues'](term);
+        modalServiceMock.onHide.next();
+        expect(valuesArray.getRawValue().map((v) => v.DictionaryValue.OID)).toEqual([101, 103]);
       });
 
       it('should NOT merge anything when the modal was closed via its own X button', () => {
@@ -1576,6 +2140,96 @@ describe('IndicatorProfileEditorComponent', () => {
   // (AB#1783045): the FormArray's own `duplicates` validator (variable picked twice) AND the child
   // CrosstabGridComponent's own local free-text error state (a case this form's validators can't see at all).
   // ---------------------------------------------------------------------------
+  describe('indicator row required validation', () => {
+    beforeEach(() => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+    });
+
+    it('should mark a cleared (null) indicator as required', () => {
+      component['addIndicatorRow']();
+      const control = component['indicators'].at(0).get('Indicator');
+      control?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+      expect(control?.valid).toBeTrue();
+      control?.setValue(null);
+      expect(control?.hasError('required')).toBeTrue();
+    });
+
+    it('should still mark an empty term (OID 0) as required', () => {
+      component['addIndicatorRow']();
+      expect(component['indicators'].at(0).get('Indicator')?.hasError('required')).toBeTrue();
+    });
+
+    it('should cap a label row\'s text at 60 characters', () => {
+      component['addLabelRow']();
+      const control = component['indicators'].at(0).get('LabelText');
+      control?.setValue('a'.repeat(60));
+      expect(control?.hasError('maxlength')).toBeFalse();
+      control?.setValue('a'.repeat(61));
+      expect(control?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should never require an indicator on a label row', () => {
+      component['addLabelRow']();
+      const control = component['indicators'].at(0).get('Indicator');
+      control?.setValue(null);
+      expect(control?.hasError('required')).toBeFalse();
+    });
+  });
+
+  describe('syncLabelText', () => {
+    beforeEach(() => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+    });
+
+    it("should clear the grid row's label (marked dirty, so the grid shows Required) when the panel clears it", () => {
+      component['addLabelRow']();
+      const label = component['indicators'].at(0).get('LabelText');
+      label?.setValue('erereerer');
+      component['openDisplayProperties'](0);
+      component['syncLabelText']('');
+      expect(label?.value).toBe('');
+      expect(label?.dirty).toBeTrue();
+      expect(label?.hasError('required')).toBeTrue();
+    });
+
+    it('should copy typed panel text into the grid row', () => {
+      component['addLabelRow']();
+      component['openDisplayProperties'](0);
+      component['syncLabelText']('New heading');
+      expect(component['indicators'].at(0).get('LabelText')?.value).toBe('New heading');
+    });
+
+    it('should ignore indicator rows, read-only mode, and no open row', () => {
+      component['syncLabelText']('x');
+      component['addIndicatorRow']();
+      component['openDisplayProperties'](0);
+      component['syncLabelText']('x');
+      expect(component['indicators'].at(0).get('LabelText')?.value).toBe('');
+
+      component['addLabelRow']();
+      component['openDisplayProperties'](1);
+      component['readOnly'].set(true);
+      component['syncLabelText']('x');
+      expect(component['indicators'].at(1).get('LabelText')?.value).toBe('');
+    });
+  });
+
+  describe('onIndicatorsReordered', () => {
+    it('should recompute the indicators array and mark it dirty after a drag-reorder', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+      component['addIndicatorRow']();
+      component['addLabelRow']();
+      component['indicators'].markAsPristine();
+      const recompute = spyOn(component['indicators'], 'updateValueAndValidity').and.callThrough();
+      component['onIndicatorsReordered']();
+      expect(recompute).toHaveBeenCalled();
+      expect(component['indicators'].dirty).toBeTrue();
+    });
+  });
+
   describe('closeCrosstabList', () => {
     beforeEach(() => {
       component['openPanel'].set('crosstab-list');
@@ -1651,6 +2305,33 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(row.get('FontStyle')?.value).toBe('');
     });
 
+    // Opening Display properties on an untouched Open/Edit replays the row's own values — no draft icon.
+    it('should not mark the row or the profile dirty for a no-op change (panel just opened)', () => {
+      component['indicators'].markAsPristine();
+      component['theForm'].markAsPristine();
+      component['applyFormat']({ labelText: '', color: '#000000', colorChanged: false, bold: false, size: 8.25, fontChanged: false });
+      expect(component['indicators'].at(0).dirty).toBeFalse();
+      expect(component['theForm'].dirty).toBeFalse();
+    });
+
+    it("should not mark a label row dirty when the panel replays the label's own text", () => {
+      component['addLabelRow']();
+      component['indicators'].at(1).get('LabelText')?.setValue('Section A');
+      component['openDisplayProperties'](1);
+      component['theForm'].markAsPristine();
+      component['applyFormat']({ labelText: 'Section A', color: '#000000', colorChanged: false, bold: false, size: 8.25, fontChanged: false });
+      expect(component['theForm'].dirty).toBeFalse();
+    });
+
+    it('should mark dirty when only the label text actually changes', () => {
+      component['addLabelRow']();
+      component['openDisplayProperties'](1);
+      component['theForm'].markAsPristine();
+      component['applyFormat']({ labelText: 'New text', color: '#000000', colorChanged: false, bold: false, size: 8.25, fontChanged: false });
+      expect(component['indicators'].at(1).get('LabelText')?.value).toBe('New text');
+      expect(component['theForm'].dirty).toBeTrue();
+    });
+
     it('should do nothing while read-only', () => {
       component['readOnly'].set(true);
       component['applyFormat']({ labelText: '', color: '#aabbcc', colorChanged: true, bold: false, size: 8.25, fontChanged: false });
@@ -1668,6 +2349,58 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('A profile');
       component['theForm'].get('Code')?.setValue('PROF-100');
+      // These tests exercise the post-Confirm save rules; the unconfirmed-header gate has its own tests below.
+      component['headerConfirmed'].set(true);
+    });
+
+    describe('unconfirmed header (Create / Duplicate)', () => {
+      for (const route of ['new-1', 'dup-42-1']) {
+        for (const saveAndClose of [false, true]) {
+          it(`should warn and not save when Description/Code are filled but not confirmed (${route}, ${saveAndClose ? 'Save & close' : 'Save'})`, () => {
+            paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? route : null));
+            component.ngOnInit();
+            component['theForm'].get('Name')?.setValue('A profile');
+            component['theForm'].get('Code')?.setValue('PROF-100');
+            expect(component['headerConfirmed']()).toBeFalse();
+            toastServiceMock.genericToast.calls.reset();
+
+            component.saveForm(saveAndClose);
+
+            expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith(
+              'Cannot Save Form',
+              'Confirm the Description and Code for this indicator profile',
+              'warning'
+            );
+            expect(profileServiceMock.set).not.toHaveBeenCalled();
+            expect(component['indicatorArrayError']()).toBe('');
+          });
+        }
+      }
+
+      it('should show the Required error toast (not the confirm warning) when Description/Code are empty', () => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+        component.ngOnInit();
+        component['theForm'].get('Name')?.setValue('');
+        component['theForm'].get('Code')?.setValue('');
+        toastServiceMock.genericToast.calls.reset();
+        component.saveForm();
+        expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+      });
+
+      it('should not warn once the header is confirmed', () => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+        component.ngOnInit();
+        component['theForm'].get('Name')?.setValue('A profile');
+        component['theForm'].get('Code')?.setValue('PROF-100');
+        component['headerConfirmed'].set(true);
+        toastServiceMock.genericToast.calls.reset();
+        component.saveForm();
+        expect(toastServiceMock.genericToast).not.toHaveBeenCalledWith(
+          'Cannot Save Form',
+          'Confirm the Description and Code for this indicator profile',
+          'warning'
+        );
+      });
     });
 
     it('should refuse to save when read-only', () => {
@@ -1700,13 +2433,46 @@ describe('IndicatorProfileEditorComponent', () => {
 
     // No auto-popup of Profile detail — processInvalidSave's own toast is the only surfaced feedback; the
     // compact header shows its own inline "Required" line (template-level, not exercised here).
-    it('should block the save via processInvalidSave when Name is invalid, without reopening Profile detail', () => {
+    it('should block the save with the error toast when Name is invalid, without reopening Profile detail', () => {
       component['addIndicatorRow']();
       component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
       component['theForm'].get('Name')?.setValue('');
+      toastServiceMock.genericToast.calls.reset();
       component.saveForm();
-      expect(component.processInvalidSave).toHaveBeenCalled();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+      expect(profileServiceMock.set).not.toHaveBeenCalled();
       expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    // Description and Code empty + nothing in the grid: Save / Save & close must toast, like Confirm does.
+    for (const saveAndClose of [false, true]) {
+      it(`should toast and show Required when Description and Code are empty (${saveAndClose ? 'Save & close' : 'Save'})`, () => {
+        component['theForm'].get('Name')?.setValue('');
+        component['theForm'].get('Code')?.setValue('');
+        toastServiceMock.genericToast.calls.reset();
+        component.saveForm(saveAndClose);
+        expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+        expect(component['submittedInvalid']).toBeTrue();
+        expect(component['theForm'].get('Name')?.touched).toBeTrue();
+        expect(component['theForm'].get('Code')?.touched).toBeTrue();
+        expect(component['headerFieldError']('Name')).toBe('Required');
+        expect(component['headerFieldError']('Code')).toBe('Required');
+        expect(profileServiceMock.set).not.toHaveBeenCalled();
+      });
+    }
+
+    it('should toast when only the Code is empty', () => {
+      component['theForm'].get('Code')?.setValue('');
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+    });
+
+    it('should toast when Profile title has a special character', () => {
+      component['theForm'].get('ProfileTitle')?.setValue('a~b');
+      toastServiceMock.genericToast.calls.reset();
+      component.saveForm();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
     });
 
     it('should block the save when only label rows exist (no real indicator)', () => {
@@ -1787,6 +2553,8 @@ describe('IndicatorProfileEditorComponent', () => {
       component['theForm'].get('Code')?.setValue('PROF-100');
       component['addIndicatorRow']();
       component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+      // Save tests run post-Confirm; the unconfirmed-header gate is covered under saveForm.
+      component['headerConfirmed'].set(true);
     });
 
     it('should rewrite the URL and mark the form pristine after a successful save', () => {
@@ -1847,6 +2615,7 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
       component['theForm'].get('Name')?.setValue('  My Profile  ');
       component['theForm'].get('Code')?.setValue('PROF-100');
+      component['headerConfirmed'].set(true);
     });
 
     it('should trim Name and only include crosstab/restriction rows with a real term', () => {
@@ -1932,6 +2701,218 @@ describe('IndicatorProfileEditorComponent', () => {
   // Pill state round trip (getDataToStore / assignDataFromStorage)
   // ---------------------------------------------------------------------------
   describe('getDataToStore / assignDataFromStorage', () => {
+    describe('inline row errors', () => {
+      beforeEach(() => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+        component.ngOnInit();
+        component['loaded'] = true;
+      });
+
+      it('should store the indexes of rows showing an error without a save attempt', () => {
+        component['addIndicatorRow']();
+        component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+        component['addLabelRow']();
+        const label = component['indicators'].at(1).get('LabelText');
+        label?.setValue('x');
+        label?.setValue('');
+        label?.markAsDirty();
+        expect(component['getDataToStore']().errorRowIndexes).toEqual([1]);
+      });
+
+      it('should not store untouched new rows (their errors are not on screen yet)', () => {
+        component['addLabelRow']();
+        expect(component['getDataToStore']().errorRowIndexes).toEqual([]);
+      });
+
+      it('should re-show a cleared row error after a pill round trip', () => {
+        component['addIndicatorRow']();
+        component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+        component['addLabelRow']();
+        component['indicators'].at(1).get('LabelText')?.markAsDirty();
+        const stored = component['getDataToStore']();
+
+        component['assignDataFromStorage'](stored);
+
+        const restoredLabel = component['indicators'].at(1).get('LabelText');
+        expect(restoredLabel?.hasError('required')).toBeTrue();
+        expect(restoredLabel?.dirty).toBeTrue();
+        expect(restoredLabel?.touched).toBeTrue();
+        expect(component['indicators'].at(0).get('Indicator')?.dirty).toBeFalse();
+      });
+
+      it('should ignore out-of-range or malformed stored row indexes', () => {
+        component['addLabelRow']();
+        const stored = { ...component['getDataToStore'](), errorRowIndexes: [5, -1, 'x'] as never };
+        expect(() => component['assignDataFromStorage'](stored)).not.toThrow();
+        expect(component['indicators'].at(0).get('LabelText')?.dirty).toBeFalse();
+      });
+
+      it('should round-trip crosstabExpandedOIDs through a pill restore', () => {
+        component['crosstabExpandedOIDs'] = [137, 42];
+        const stored = component['getDataToStore']();
+        expect(stored.crosstabExpandedOIDs).toEqual([137, 42]);
+
+        component['crosstabExpandedOIDs'] = [];
+        component['assignDataFromStorage'](stored);
+        expect(component['crosstabExpandedOIDs']).toEqual([137, 42]);
+      });
+
+      it('should default crosstabExpandedOIDs to an empty array when stored data omits or malforms it', () => {
+        const stored = { ...component['getDataToStore'](), crosstabExpandedOIDs: undefined } as never;
+        component['assignDataFromStorage'](stored);
+        expect(component['crosstabExpandedOIDs']).toEqual([]);
+      });
+
+      it('should store the open Display-properties draft and hand it back when the panel reopens', () => {
+        component['addIndicatorRow']();
+        component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+        component['openDisplayProperties'](0);
+        const draft = { labelText: '', color: '#zz', fontSize: '99', bold: false };
+        component['propertiesDraft'] = draft;
+        const stored = component['getDataToStore']();
+        expect(stored.propertiesDraft).toEqual(draft);
+
+        component['closePanel']();
+        component['assignDataFromStorage'](stored);
+        component['restorePendingPanel']();
+        expect(component['openPanel']()).toBe('properties');
+        expect(component['propertiesDraftInput']()).toEqual(draft);
+      });
+
+      it('should drop a malformed stored draft', () => {
+        component['addIndicatorRow']();
+        component['openDisplayProperties'](0);
+        const stored = { ...component['getDataToStore'](), propertiesDraft: { fontSize: 99 } as never };
+        component['assignDataFromStorage'](stored);
+        component['restorePendingPanel']();
+        expect(component['propertiesDraftInput']()).toBeNull();
+      });
+
+      it('should clear the draft when another row is opened or the panel closes', () => {
+        component['addIndicatorRow']();
+        component['addLabelRow']();
+        component['openDisplayProperties'](0);
+        component['propertiesDraft'] = { labelText: '', color: '#zz', fontSize: '', bold: false };
+        component['openDisplayProperties'](1);
+        expect(component['propertiesDraft']).toBeNull();
+        component['propertiesDraft'] = { labelText: '', color: '#zz', fontSize: '', bold: false };
+        component['closePanel']();
+        expect(component['propertiesDraft']).toBeNull();
+      });
+
+      it('should keep the draft captured in the destroy-time snapshot', () => {
+        component['addIndicatorRow']();
+        component['openDisplayProperties'](0);
+        const draft = { labelText: '', color: '#zz', fontSize: '99', bold: false };
+        component['propertiesDraft'] = draft;
+        component['panelSnapshot'] = { panel: 'properties', index: 0, draft };
+        component['propertiesDraft'] = null;
+        expect(component['getDataToStore']().propertiesDraft).toEqual(draft);
+      });
+
+      it('should store and re-check a duplicate Code on restore', () => {
+        component['codeDuplicateFound'].set(true);
+        component['theForm'].get('Code')?.setValue('DUP1');
+        const stored = component['getDataToStore']();
+        expect(stored.codeDuplicate).toBeTrue();
+
+        profileServiceMock.codeDuplicate.calls.reset();
+        profileServiceMock.codeDuplicate.and.returnValue(of('Existing profile'));
+        component['assignDataFromStorage'](stored);
+        expect(profileServiceMock.codeDuplicate).toHaveBeenCalled();
+        expect(component['theForm'].get('Code')?.hasError('duplicateCode')).toBeTrue();
+      });
+    });
+
+    describe('Copy From draft', () => {
+      beforeEach(() => {
+        paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+        component.ngOnInit();
+        component['loaded'] = true;
+      });
+
+      const pick = (term: { OID: number | string; Name: string; Code: string }): void => {
+        // What the lookup does on a pick: writes its form control and emits (changed).
+        component['theForm'].get('CopyFrom')?.setValue(term);
+        component['onCopyFromDraftChange'](term as never);
+      };
+
+      it('should keep the picked (unconfirmed) Copy From term in the pill formValue and restore it', () => {
+        const term = { OID: 42, Name: 'Source profile', Code: 'SRC' };
+        pick(term);
+        const stored = component['getDataToStore']();
+        expect((stored.formValue as unknown as { CopyFrom: unknown }).CopyFrom).toEqual(term);
+
+        component['theForm'].get('CopyFrom')?.setValue(null);
+        component['onCopyFromDraftChange'](null);
+        component['assignDataFromStorage'](stored);
+
+        expect(component['theForm'].get('CopyFrom')?.value).toEqual(term);
+        expect(component['copyFromDraft']()).toEqual(term);
+      });
+
+      it('should restore a term whose OID arrived as a numeric string', () => {
+        pick({ OID: '42', Name: 'Source profile', Code: 'SRC' });
+        const stored = component['getDataToStore']();
+        component['theForm'].get('CopyFrom')?.setValue(null);
+        component['onCopyFromDraftChange'](null);
+        component['assignDataFromStorage'](stored);
+        expect(component['copyFromDraft']()).toEqual({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+      });
+
+      it('should clear the Copy From field once Confirm applies the pick', () => {
+        component['theForm'].get('Name')?.setValue('A profile');
+        component['theForm'].get('Code')?.setValue('PROF-100');
+        pick({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+        component['confirmHeader']();
+        expect(component['copyFromDraft']()).toBeNull();
+        // cm-dictionary turns null into an empty term (OID 0) and writes it back — both mean "no pick".
+        expect(Number(component['theForm'].get('CopyFrom')?.value?.OID ?? 0)).toBe(0);
+      });
+
+      it('should not restore the pick when the stored header was already confirmed', () => {
+        pick({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+        const stored = { ...component['getDataToStore'](), headerConfirmed: true };
+        component['theForm'].get('CopyFrom')?.setValue(null);
+        component['onCopyFromDraftChange'](null);
+        component['assignDataFromStorage'](stored);
+        expect(component['copyFromDraft']()).toBeNull();
+        // cm-dictionary turns null into an empty term (OID 0) and writes it back — both mean "no pick".
+        expect(Number(component['theForm'].get('CopyFrom')?.value?.OID ?? 0)).toBe(0);
+      });
+
+      it('should never send CopyFrom to the server in the save payload', () => {
+        component['theForm'].get('Name')?.setValue('A profile');
+        component['theForm'].get('Code')?.setValue('PROF-100');
+        pick({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+        const payload = component['buildPayload']() as unknown as Record<string, unknown>;
+        expect('CopyFrom' in payload).toBeFalse();
+      });
+
+      it('should have no validators, so a pick (or none) never makes the form invalid', () => {
+        const control = component['theForm'].get('CopyFrom');
+        control?.setValue(null);
+        expect(control?.valid).toBeTrue();
+        control?.setValue({ OID: 42, Name: 'Source profile', Code: 'SRC' });
+        expect(control?.valid).toBeTrue();
+      });
+
+      it('should disable the Copy From field along with the rest of the form when read-only', () => {
+        component['setReadOnly'](true);
+        expect(component['theForm'].get('CopyFrom')?.disabled).toBeTrue();
+      });
+
+      it('should ignore a malformed stored Copy From term', () => {
+        for (const bad of [{ OID: 0, Name: 'x' }, { OID: 'x', Name: 'y' }, { OID: 5 }, 'junk']) {
+          const stored = component['getDataToStore']();
+          (stored.formValue as unknown as { CopyFrom: unknown }).CopyFrom = bad;
+          component['onCopyFromDraftChange'](null);
+          component['assignDataFromStorage'](stored);
+          expect(component['copyFromDraft']()).toBeNull();
+        }
+      });
+    });
+
     it('should round-trip headerConfirmed through storage', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();

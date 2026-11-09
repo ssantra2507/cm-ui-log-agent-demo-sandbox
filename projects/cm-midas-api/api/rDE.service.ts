@@ -18,10 +18,13 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { FocusCriteriaDefnCheckName } from '../model/focusCriteriaDefnCheckName';
+import { FocusCriteriaDefnRDECriteria } from '../model/focusCriteriaDefnRDECriteria';
 import { FocusCriteriaDefnRDEMandatoryFields } from '../model/focusCriteriaDefnRDEMandatoryFields';
 import { RDEFormInfo } from '../model/rDEFormInfo';
 import { RDEParameters } from '../model/rDEParameters';
 import { UIUXSaveReturnValues } from '../model/uIUXSaveReturnValues';
+import { UserFormDefnRDEGrids } from '../model/userFormDefnRDEGrids';
+import { UserFormDefnLayoutDefaults } from '../model/userFormDefnLayoutDefaults';
 import { UserFormForm } from '../model/userFormForm';
 import { UserFormForms } from '../model/userFormForms';
 import { UserFormGetParamsFileDictTermArrayTuple } from '../model/userFormGetParamsFileDictTermArrayTuple';
@@ -205,6 +208,153 @@ export class RDEService {
         ];
 
         return this.httpClient.request<RDEParameters>('get',`${this.basePath}/api/RDE/form/options/${encodeURIComponent(String(formOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getUserFormDefnLayoutDefaults(observe?: 'body', reportProgress?: boolean): Observable<UserFormDefnLayoutDefaults>;
+    public getUserFormDefnLayoutDefaults(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UserFormDefnLayoutDefaults>>;
+    public getUserFormDefnLayoutDefaults(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UserFormDefnLayoutDefaults>>;
+    public getUserFormDefnLayoutDefaults(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UserFormDefnLayoutDefaults>('get',`${this.basePath}/api/RDE/form/UserFormDefnLayoutDefaults`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param filemanNo 
+     * @param workID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getUserFormDefnRDEFields(filemanNo: number, workID?: number, observe?: 'body', reportProgress?: boolean): Observable<FocusCriteriaDefnRDECriteria>;
+    public getUserFormDefnRDEFields(filemanNo: number, workID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusCriteriaDefnRDECriteria>>;
+    public getUserFormDefnRDEFields(filemanNo: number, workID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusCriteriaDefnRDECriteria>>;
+    public getUserFormDefnRDEFields(filemanNo: number, workID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (filemanNo === null || filemanNo === undefined) {
+            throw new Error('Required parameter filemanNo was null or undefined when calling getUserFormDefnRDEFields.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (workID !== undefined && workID !== null) {
+            queryParameters = queryParameters.set('workID', <any>workID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<FocusCriteriaDefnRDECriteria>('get',`${this.basePath}/api/RDE/form/UserFormDefnRDEFields/${encodeURIComponent(String(filemanNo))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param filemanNo 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getUserFormDefnRDEGrids(filemanNo: number, observe?: 'body', reportProgress?: boolean): Observable<UserFormDefnRDEGrids>;
+    public getUserFormDefnRDEGrids(filemanNo: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UserFormDefnRDEGrids>>;
+    public getUserFormDefnRDEGrids(filemanNo: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UserFormDefnRDEGrids>>;
+    public getUserFormDefnRDEGrids(filemanNo: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (filemanNo === null || filemanNo === undefined) {
+            throw new Error('Required parameter filemanNo was null or undefined when calling getUserFormDefnRDEGrids.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UserFormDefnRDEGrids>('get',`${this.basePath}/api/RDE/form/UserFormDefnRDEGrids/${encodeURIComponent(String(filemanNo))}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
@@ -469,6 +619,61 @@ export class RDEService {
 
         return this.httpClient.request<FocusCriteriaDefnCheckName>('get',`${this.basePath}/api/RDE/form/UserFormCheckName/${encodeURIComponent(String(formName))}`,
             {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param fieldID 
+     * @param workID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public userFormDefnRDEUnload(fieldID?: string, workID?: number, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public userFormDefnRDEUnload(fieldID?: string, workID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public userFormDefnRDEUnload(fieldID?: string, workID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public userFormDefnRDEUnload(fieldID?: string, workID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (fieldID !== undefined && fieldID !== null) {
+            queryParameters = queryParameters.set('fieldID', <any>fieldID);
+        }
+        if (workID !== undefined && workID !== null) {
+            queryParameters = queryParameters.set('workID', <any>workID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/RDE/form/UserFormDefnRDEUnload`,
+            {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, EventEmitter, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import _toLower from 'lodash/toLower';
@@ -66,6 +66,13 @@ export interface PatientSecurityResult {
  * Patient Lookup component represents the page that comes up from the top level menu and allows the user to search for
  * a patient, non-patient, and their encounters.  This will allow bringing up module forms.
  */
+/** PatLUResultsEncounter has no patient-identifying field of its own — multi-select callers
+ *  display "Start Date - Patient Name", so emitMultiSelectDone() stamps the owning patient's
+ *  name onto each picked encounter here. */
+export interface EncounterMultiSelectRow extends PatLUResultsEncounter {
+  PatientName?: string;
+}
+
 @Component({
   standalone: false,
   selector: 'cm-core-patientlookup',
@@ -132,6 +139,17 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   selectedPatient: PatLUResultsPatient = null;
   /**  Selected Encounter: The encounter that has been selected by the user in the form.  */
   selectedEncounter: PatLUResultsEncounter = null;
+  /** When true, the results tables let the caller pick several patients/encounters and return
+   *  them via multiSelectDone instead of completing the single-select flow — used by report
+   *  criteria pickers (e.g. Focus Summary's Encounter/Patient Entry fields). Set via
+   *  BsModalService initialState, same as cmFunction above. Existing single-select callers are
+   *  unaffected since this defaults to false. */
+  multiSelect = false;
+  /** Emits the checked rows when the caller closes the dialog with OK in multi-select mode. */
+  multiSelectDone = new EventEmitter<PatLUResultsPatient[] | EncounterMultiSelectRow[]>();
+  /** Selected rows in multi-select mode (parallel to selectedPatient/selectedEncounter above). */
+  selectedPatientsMulti: PatLUResultsPatient[] = [];
+  selectedEncountersMulti: PatLUResultsEncounter[] = [];
   /** Has Set the Current Patient:Boolean for determining completion of the service call and assignments of models*/
   hasSetCurrentPatient = false;
   /** boolean to determine if the recent patient list is being displayed */
@@ -168,6 +186,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   episodeOID = 0;
   /** enteringPatientOID is the already selected patient */
   enteringPatientOID: number;
+  /** disabledSelections are entries the caller already holds (e.g. report episode lists); matching rows can't be selected. */
+  disabledSelections: { patientOID: number; encounterOID?: number }[] = [];
   /** selected non-patient name is used for opening pages using this variable */
   nonpatientName = '';
   /** nonPatientDictionary is the dictionary to use for the non-patient lookup.  This changes based on function. */
@@ -345,6 +365,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         .getFunctionDefn(defnFunctionCode)
         .subscribe((response) => {
           this.functionDefn = response;
+          this.applyReportLookupTitle();
         });
     }
     this.title = 'Patient lookup - ';
@@ -460,11 +481,30 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         break;
     }
 
+    // Reporting lookups name themselves as legacy does ("Episode lookup - ReporTrack"), after the per-function titles above.
+    this.applyReportLookupTitle();
+
     this.centerButtons = !this.showAddToPatientTypeButtons;
 
     this.showButtonNewEncounter = this.authservice.hasFunctionOrWorklistFunctionSecurity('EE', true, false)
       ? this.showButtonNewEncounter
       : false;
+  }
+
+  /**
+   * applyReportLookupTitle - a reporting lookup's own title. With `TitleHost`, the function definition decides the level
+   * as legacy `PatientLookup.SetupReportingConfig` (`PatientLookup.vb:2091-2099`): Encounter level selecting episodes is
+   * "Episode lookup", Encounter level otherwise "Encounter lookup", any other level "Patient lookup".
+   */
+  private applyReportLookupTitle(): void {
+    const options = this.cmFunction?.LookupOptions;
+    if (!options?.Title) return;
+    this.title = options.Title;
+    if (options.TitleHost && this.functionDefn) {
+      const { Level, AllowSelectEpisode } = this.functionDefn;
+      const level = Level === 'Encounter' ? (AllowSelectEpisode ? 'Episode' : 'Encounter') : 'Patient';
+      this.title = `${level} lookup - ${options.TitleHost}`;
+    }
   }
 
   /** ngOnDestroy - Destroy method clears anything that needs to go away when the page closes */
@@ -549,6 +589,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
   /** okButtonFunction - route the correct OK button function depending on the functioncode */
   public okButtonFunction(): void {
+    if (this.multiSelect) {
+      this.emitMultiSelectDone();
+      return;
+    }
     if (!this.opening) {
       this.opening = true;
       if (!['FEE', 'FPE', 'FCI'].includes(this.cmFunction.FunctionCode?.trim())) {
@@ -579,6 +623,20 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
   //this function when the functioncode is CMDL and invokes patient lookup and encounter lookup
   openPatientLookupDocumentUtility() {
+    // Current patient/encounter and Recent-row shortcuts all funnel through here. In multi-select
+    // mode, add the pick to the running list instead of closing — the caller finishes via OK
+    // (emitMultiSelectDone), same as checking rows in the search results table.
+    if (this.multiSelect) {
+      if (this.formLevel === 'Encounter') {
+        if (this.selectedEncounter && !this.selectedEncountersMulti.some((e) => e.OID === this.selectedEncounter.OID)) {
+          this.selectedEncountersMulti = [...this.selectedEncountersMulti, this.selectedEncounter];
+        }
+      } else if (this.selectedPatient && !this.selectedPatientsMulti.some((p) => p.OID === this.selectedPatient.OID)) {
+        this.selectedPatientsMulti = [...this.selectedPatientsMulti, this.selectedPatient];
+      }
+      this.opening = false;
+      return;
+    }
     this.close();
     this.opening = false;
     this.patientservice.patientLookupDetails.next({
@@ -597,12 +655,30 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     });
   }
 
+  /** Emits the checked rows for a multi-select caller (e.g. a report criteria picker) instead of
+   *  the single-result patientLookupDetails stream existing callers use. */
+  private emitMultiSelectDone(): void {
+    this.close();
+    this.opening = false;
+    if (this.formLevel === 'Encounter') {
+      // Stamp the owning patient's name onto each picked encounter — encounters have no name of
+      // their own, and the caller displays "Start Date - Patient Name" per row.
+      const patientName = this.selectedPatient?.Name ?? '';
+      this.multiSelectDone.emit(this.selectedEncountersMulti.map((e) => ({ ...e, PatientName: patientName })));
+    } else {
+      this.multiSelectDone.emit(this.selectedPatientsMulti);
+    }
+  }
+
   /**
    * okButtonDisabled - determine button disabled state based on functioncode
    *
    * @returns true if button is disabled
    */
   public okButtonDisabled(): boolean {
+    if (this.multiSelect) {
+      return this.formLevel === 'Encounter' ? !this.selectedEncountersMulti?.length : !this.selectedPatientsMulti?.length;
+    }
     return this.formLevel === 'Encounter'
       ? !this.selectedEncounter
       : !this.selectedPatient || !this.hasSecurityForPatient;
@@ -614,7 +690,26 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * @returns a string of the encounter select mode or empty string if no select mode is enabled
    */
   public getEncounterSelectionMode(): string {
+    if (this.multiSelect) return 'multiple';
     return this.isEncounterSelectionEnabled ? 'single' : '';
+  }
+
+  /** Routes the patients table's selection to whichever selection model is active. */
+  public onPatientSelectionChange(value: PatLUResultsPatient | PatLUResultsPatient[]): void {
+    if (this.multiSelect) {
+      this.selectedPatientsMulti = (value as PatLUResultsPatient[]) ?? [];
+    } else {
+      this.selectedPatient = value as PatLUResultsPatient;
+    }
+  }
+
+  /** Routes the encounters table's selection to whichever selection model is active. */
+  public onEncounterSelectionChange(value: PatLUResultsEncounter | PatLUResultsEncounter[]): void {
+    if (this.multiSelect) {
+      this.selectedEncountersMulti = (value as PatLUResultsEncounter[]) ?? [];
+    } else {
+      this.selectedEncounter = value as PatLUResultsEncounter;
+    }
   }
 
   /**
@@ -2782,6 +2877,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             : 0;
           this.close();
           this.opening = false;
+          if (this.toggleFormsFlag) {
+            // Non-patient episode (legacy Report_ChosenPatient.IsNonPatient / NonPatientName, LetterEpisodes.vb:930-931).
+            const npName: string = this.existingNPName?.NonPatientName || this.existingNPName?.Name || '';
+            this.patientservice.patientLookupDetails.next({
+              OID: 0,
+              Name: npName,
+              IsNonPatient: true,
+              NonPatientName: npName,
+              SelectedEpisodeOID: episodeOID ?? 0,
+            });
+            return;
+          }
           this.patientservice.patientLookupDetails.next({
             ...this.selectedPatient,
             SelectedEncounter: this.selectedEncounter,
@@ -3224,6 +3331,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         })
         .pipe(
           tap((response) => {
+            if (this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+              // Reporting picks an existing episode; it never opens the module form.
+              if (response.Episodes?.length > 0) {
+                this.openEpisodeSelection(response);
+              } else {
+                this.toastService.genericToast('No episode available for this non-patient', '', 'warning');
+                this.opening = false;
+              }
+              return;
+            }
             if (
               response.Episodes &&
               (this.cmFunction.FunctionCode === (MidasFunctions.URE || MidasFunctions.URI || MidasFunctions.URSE)
@@ -3351,6 +3468,31 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   isPatientLevel(): boolean {
     return this.cmFunction.LookupOptions?.FormLevel === 'Patient' || this.formLevel === 'Patient';
+  }
+
+  /** isRecentRowDisabled - the recent patient (patient level) or encounter is already in disabledSelections. */
+  public isRecentRowDisabled(recent: RecentPatient): boolean {
+    return this.isAlreadySelected(recent?.PatOID, this.isPatientLevel() ? undefined : recent?.EncOID);
+  }
+
+  /** isPatientRowDisabled - the patient is already in disabledSelections (patient-level lookups only). */
+  public isPatientRowDisabled(patient: PatLUResultsPatient): boolean {
+    return this.isPatientLevel() && this.isAlreadySelected(patient?.OID);
+  }
+
+  /** isEncounterRowDisabled - the selected patient's encounter is already in disabledSelections. */
+  public isEncounterRowDisabled(encounter: PatLUResultsEncounter): boolean {
+    return !this.isPatientLevel() && this.isAlreadySelected(this.selectedPatient?.OID, encounter?.OID);
+  }
+
+  /** Episode-level lookups stay selectable: an encounter can hold several episodes. */
+  private isAlreadySelected(patientOID: number, encounterOID?: number): boolean {
+    if (!this.disabledSelections?.length || !patientOID || this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
+      return false;
+    }
+    return this.disabledSelections.some(
+      (s) => s.patientOID === patientOID && (encounterOID === undefined || (s.encounterOID ?? 0) === (encounterOID ?? 0))
+    );
   }
 
   /**

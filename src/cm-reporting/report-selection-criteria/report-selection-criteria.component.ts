@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { filter, skip, take, takeUntil } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -24,13 +24,24 @@ import {
   ReporTrackReportParameter,
   UserReportDefnUserQuestions,
 } from 'projects/cm-midas-api';
+import { ReporTrackDocumentFunction } from 'projects/cm-midas-api/model/reporTrackDocumentFunction';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
-import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
+import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
+import { PatientLookupDetails } from 'src/cm-model/patient';
+import { CoreService } from 'src/cm-services/core/core.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
+import { indicatorPromptValues, monthValue } from 'src/cm-services/reporting/month-format';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
-import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
+import {
+  episodeLabelFor,
+  ReportLookupHost,
+  reportLookupFunction,
+  reportLookupLevel,
+} from 'src/cm-services/reporting/report-lookup';
+import { ExtendedFormlyFieldConfig, RulesService } from 'src/cm-services/core/rules.service';
 
 export interface SelectionCriteriaEpisode {
   patientName: string;
@@ -38,7 +49,26 @@ export interface SelectionCriteriaEpisode {
   encounterOID?: number;
   encounterStartDate?: string;
   episodeOID?: number;
+  isNonPatient?: boolean;
+  nonPatientName?: string;
 }
+
+/** A lookup result as a chosen entry; non-patients read "Name (Non-Patient)" as legacy (`LetterEpisodes.vb:1212-1213`). */
+export const toSelectionCriteriaEpisode = (details: PatientLookupDetails): SelectionCriteriaEpisode => ({
+  patientName: details.IsNonPatient ? `${details.NonPatientName} (Non-Patient)` : details.Name,
+  patientOID: details.OID,
+  encounterOID: details.SelectedEncounter?.OID,
+  encounterStartDate: details.SelectedEncounter?.StartDate,
+  episodeOID: details.SelectedEpisodeOID ?? 0,
+  ...(details.IsNonPatient && { isNonPatient: true, nonPatientName: details.NonPatientName }),
+});
+
+/** Same chosen entry (legacy `CheckForEpisodeDuplicate`, plus the non-patient name). */
+export const isSameEpisode = (a: SelectionCriteriaEpisode, b: SelectionCriteriaEpisode): boolean =>
+  a.patientOID === b.patientOID &&
+  a.encounterOID === b.encounterOID &&
+  a.episodeOID === b.episodeOID &&
+  (a.nonPatientName ?? '') === (b.nonPatientName ?? '');
 
 export interface GroupItemDefinition {
   reportOID: number;
@@ -47,18 +77,12 @@ export interface GroupItemDefinition {
   parameters: ReporTrackReportParameter[];
   reportDefinition?: ReporTrackReport;
 }
-interface EpisodeEntry {
-  patientName: string;
-  patientOID: number;
-  encounterOID?: number;
-  encounterStartDate?: string;
-  episodeOID?: number;
-}
 export interface GroupItemSnapshot {
   reportOID: number;
   selectionCriteriaModel?: Record<string, unknown>;
   multiTextEntries?: Record<string, string[]>;
   multiDictEntries?: Record<string, DictTerm[]>;
+  allFacilitiesMap?: Record<string, boolean>;
 }
 
 export interface GroupItemPayload {
@@ -84,6 +108,7 @@ export interface SelectionCriteriaSnapshot {
   selectionCriteriaModel?: Record<string, unknown>;
   multiTextEntries?: Record<string, string[]>;
   multiDictEntries?: Record<string, DictTerm[]>;
+  allFacilitiesMap?: Record<string, boolean>;
   groupRecordSelection?: boolean;
   groupSelectedEpisodes?: SelectionCriteriaEpisode[];
   groupFunctionCode?: string;
@@ -100,6 +125,7 @@ interface GroupItemRuntime {
   selectionCriteriaModel: Record<string, unknown>;
   multiTextEntries: Record<string, string[]>;
   multiDictEntries: Record<string, DictTerm[]>;
+  allFacilitiesMap: Record<string, boolean>;
   resolvedDictionaryKeys: Set<string>;
   showSelectionCriteria: boolean;
 }
@@ -126,14 +152,20 @@ interface GroupItemRuntime {
   standalone: true,
   imports: [ReactiveFormsModule, FormlyModule, FormlyBootstrapModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [CMValidators],
   templateUrl: './report-selection-criteria.component.html',
   styleUrl: './report-selection-criteria.component.scss',
 })
 export class ReportSelectionCriteriaComponent {
   private parameterProcessor = inject(ParameterProcessorService);
   private patientService = inject(PatientService);
+  private coreService = inject(CoreService);
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
+  private customValidators = inject(CMValidators);
+  private rulesService = inject(RulesService);
+  private readonly dateSyntax = this.customValidators.dateSyntaxValidator();
+  private readonly monthSyntax = this.customValidators.monthYearSyntaxValidator();
 
   public parameters = input<ReporTrackReportParameter[]>([]);
   // Crystal user reports have no ReporTrack Parameters — their criteria are UserQuestions.
@@ -145,6 +177,10 @@ export class ReportSelectionCriteriaComponent {
   public groupItemDefinitions = input<GroupItemDefinition[]>([]);
   public initialSnapshot = input<SelectionCriteriaSnapshot | null>(null);
   public compileAttempted = input<boolean>(false);
+  /** Screen named in the lookup titles ("Episode lookup - ReporTrack"). */
+  public lookupHost = input<ReportLookupHost>('ReporTrack');
+  /** The document's linked functions — supplies the focus name for the episode label. */
+  public functionDetails = input<ReporTrackDocumentFunction[]>([]);
 
   public validityChanged = output<boolean>();
 
@@ -165,6 +201,8 @@ export class ReportSelectionCriteriaComponent {
 
   public multiTextEntries: Record<string, string[]> = {};
   public multiDictEntries: Record<string, DictTerm[]> = {};
+  /** Indicator param key → "All facilities" checked. */
+  public allFacilitiesMap: Record<string, boolean> = {};
 
   private resolvedDictionaryKeys = new Set<string>();
   private currentParameters: ReporTrackReportParameter[] = [];
@@ -176,11 +214,35 @@ export class ReportSelectionCriteriaComponent {
   // Derived from reportType — pure data, no side effects.
   public isDocumentReport = computed(() => this.reportType() === 'ReporTrack Document');
   public isGroupReport = computed(() => this.reportType() === 'ReporTrack Group');
+  /**
+   * `reportType` is `'ReporTrack Document'`/`'ReporTrack Report'` ONLY for the Report & Document Definition
+   * editors (`document-definition-editor`, `report-definition-editor`, and their own episode/runtime-criteria
+   * modals) — every other caller (User Report Definition, schedule, standard-report-tab) passes some other,
+   * dynamic value. Gates the "Selection criteria" header color to Report & Document Definition only.
+   */
+  public isReportDocumentDefinition = computed(
+    () => this.reportType() === 'ReporTrack Document' || this.reportType() === 'ReporTrack Report'
+  );
 
   public groupHasFunction = signal<boolean>(false);
   public visibleGroupItems = signal<GroupItemRuntime[]>([]);
 
+  /** Legacy "Choose <function> Episodes" label, following the chosen function (`LetterEpisodes.vb:196`, `:1260`). */
+  public episodeLabel = computed(() =>
+    episodeLabelFor(
+      this.documentFunction() || this.functionList()[0]?.key?.toString() || '',
+      this.functionList(),
+      this.functionDetails()
+    )
+  );
+  public groupEpisodeLabel = computed(() => episodeLabelFor(this.groupFunctionCode()));
+
   constructor() {
+    // `cm-formly-date` (date.component.ts:25) hides its syntax/range error whenever the app-wide
+    // RulesService.formsaveclickedStatus flag is true — a leftover from whichever EHR edit form
+    // (encounter, risk event, etc.) the user was on before opening Reporting; that flag is never
+    // reset for this module otherwise, so date criteria here could look valid while invalid.
+    this.rulesService.setclikedsaveformStatus(false);
     // Side-effect: process top-level parameters when they change (single-report path).
     // untracked() blocks signals written by loadFromParameters from re-triggering the
     // effect; without it, emitValidity() reads inside loadFromParameters create a
@@ -259,6 +321,7 @@ export class ReportSelectionCriteriaComponent {
       multiDictEntries: Object.fromEntries(
         Object.entries(this.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
       ),
+      allFacilitiesMap: { ...this.allFacilitiesMap },
       groupRecordSelection: this.groupRecordSelection(),
       groupSelectedEpisodes: this.groupSelectedEpisodes().map((e) => ({ ...e })),
       groupFunctionCode: this.groupFunctionCode(),
@@ -269,6 +332,7 @@ export class ReportSelectionCriteriaComponent {
         multiDictEntries: Object.fromEntries(
           Object.entries(g.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
         ),
+        allFacilitiesMap: { ...g.allFacilitiesMap },
       })),
     };
   }
@@ -276,11 +340,18 @@ export class ReportSelectionCriteriaComponent {
   public isValid(): boolean {
     if (this.isGroupReport()) {
       if (this.groupHasFunction() && !this.groupRecordSelection() && !this.groupSelectedEpisodes().length) return false;
+      if (
+        this.groupCriteriaVisible() &&
+        this.visibleGroupItems().some((g) => this.hasInvalidNumber(g.selectionCriteriaFields, `group_${g.reportOID}_`))
+      ) {
+        return false;
+      }
       return !this.hasEmptyGroupItemSelectionCriteria();
     }
     if (this.isDocumentReport() && this.functionList().length > 0 && !this.recordSelection()) {
       if (!this.selectedEpisodes().length) return false;
     }
+    if (this.criteriaFieldsVisible() && this.hasInvalidNumber(this.selectionCriteriaFields())) return false;
     if (this.questions().length) return !this.hasEmptyRequiredQuestionCriteria();
     return !this.hasEmptyRequiredSelectionCriteria();
   }
@@ -292,6 +363,7 @@ export class ReportSelectionCriteriaComponent {
    * (UserRptProcessing.vb:2238/2246).
    */
   private hasEmptyRequiredQuestionCriteria(): boolean {
+    if (this.hasInvalidDate(this.selectionCriteriaFields())) return true;
     return this.selectionCriteriaFields().some((field) => {
       if (this.isDateField(field) || this.isDateRangeField(field)) return this.isDateFieldEmpty(field);
       if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
@@ -300,6 +372,63 @@ export class ReportSelectionCriteriaComponent {
       }
       return false;
     });
+  }
+
+  /** Error text for a numeric criteria control holding a non-number, or '' when valid / untouched. */
+  public numberError(controlKey: string): string {
+    const control = this.criteriaForm.get(controlKey);
+    if (!control?.touched) return '';
+    if (control.hasError('integer')) return 'Enter an integer';
+    if (control.hasError('invalidNumber')) return 'Enter a number';
+    return '';
+  }
+
+  /** Error text for a multi-date entry buffer rejected on Add, or '' when valid / untouched. */
+  public dateEntryError(controlKey: string): string {
+    const control = this.criteriaForm.get(controlKey);
+    if (!control?.touched) return '';
+    if (control.hasError('yearTooHigh')) return 'Must be before 2700';
+    if (control.hasError('dateSyntax')) return 'Invalid date';
+    return '';
+  }
+
+  /** Multi-date controls are only an entry buffer, so the date syntax check runs on Add (as rejectInvalidNumber). */
+  private rejectInvalidDate(control: AbstractControl): boolean {
+    if (typeof control.value !== 'string') return false;
+    const errors = this.dateSyntax(control);
+    if (!errors) return false;
+    control.setErrors(errors);
+    control.markAsTouched();
+    return true;
+  }
+
+  /**
+   * Checks only the given fields' controls, so stale controls from another report path can't block Run.
+   * Formly-rendered fields own `field.formControl` (keyed without the group prefix); multi-numeric
+   * inputs bind the prefixed control directly.
+   */
+  private hasInvalidNumber(fields: FormlyFieldConfig[], prefix = ''): boolean {
+    return fields.some((field) => {
+      if (field.fieldGroup?.length) return this.hasInvalidNumber(field.fieldGroup, prefix);
+      const control = field.formControl ?? (field.key ? this.criteriaForm.get(prefix + field.key.toString()) : null);
+      return !!control && (control.hasError('integer') || control.hasError('invalidNumber'));
+    });
+  }
+
+  /**
+   * Multi-numeric controls are only an entry buffer (their model holds the added array), so the
+   * field's validator runs on Add rather than on the control. Errors clear on the next keystroke.
+   */
+  private rejectInvalidNumber(fields: FormlyFieldConfig[], fieldKey: string, control: AbstractControl): boolean {
+    const field = fields.find((f) => f.key?.toString() === fieldKey);
+    const validators = ((field?.validators?.validation ?? []) as unknown[]).filter(
+      (v): v is ValidatorFn => typeof v === 'function'
+    );
+    const errors = Validators.compose(validators)?.(control);
+    if (!errors) return false;
+    control.setErrors(errors);
+    control.markAsTouched();
+    return true;
   }
 
   public criteriaFieldsVisible(): boolean {
@@ -340,12 +469,7 @@ export class ReportSelectionCriteriaComponent {
   public openEpisodeLookup(): void {
     const selectedFunction = this.documentFunction() || this.initialSnapshot()?.documentFunction || '';
     this.runPatientLookup(selectedFunction, (entry) => {
-      const isDuplicate = this.selectedEpisodes().some(
-        (e) =>
-          e.patientOID === entry.patientOID &&
-          e.encounterOID === entry.encounterOID &&
-          e.episodeOID === entry.episodeOID
-      );
+      const isDuplicate = this.selectedEpisodes().some((e) => isSameEpisode(e, entry));
 
       if (!isDuplicate) this.selectedEpisodes.update((list) => [...list, entry]);
       this.emitValidity();
@@ -356,19 +480,27 @@ export class ReportSelectionCriteriaComponent {
     if (this.lookupFieldActive) return;
     const functionCode = (this.groupFunctionCode() || 'CMDL') as MidasFunctions;
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
-    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
-    const isPatientLevel = featureLevel === FeatureLevel.Patient;
-    const cmFunction: CMFunction = {
-      FunctionCode: functionCode,
-      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
-      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
-      LookupOptions: {
-        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
-    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    this.lookupFieldActive = '__group__';
+    reportLookupLevel(this.coreService, functionCode, featureLevel)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ isEpisodeLevel, isPatientLevel }) => {
+        this.lookupFieldActive = null;
+        this.showGroupEpisodeLookup(functionCode, isEpisodeLevel, isPatientLevel);
+      });
+  }
+
+  private showGroupEpisodeLookup(functionCode: MidasFunctions, isEpisodeLevel: boolean, isPatientLevel: boolean): void {
+    const cmFunction = reportLookupFunction({
+      functionCode,
+      isEpisodeLevel,
+      isPatientLevel,
+      host: this.lookupHost(),
+      allowNonPatient: true,
+    });
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      { cmFunction, disabledSelections: this.groupSelectedEpisodes() },
+      'patient-lookup-modal'
+    );
 
     this.lookupFieldActive = '__group__';
     const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
@@ -387,19 +519,8 @@ export class ReportSelectionCriteriaComponent {
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
         sub?.unsubscribe();
-        const entry: EpisodeEntry = {
-          patientName: details.Name,
-          patientOID: details.OID,
-          encounterOID: details.SelectedEncounter?.OID,
-          encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID,
-        };
-        const isDuplicate = this.groupSelectedEpisodes().some(
-          (e) =>
-            e.patientOID === entry.patientOID &&
-            e.encounterOID === entry.encounterOID &&
-            e.episodeOID === entry.episodeOID
-        );
+        const entry = toSelectionCriteriaEpisode(details);
+        const isDuplicate = this.groupSelectedEpisodes().some((e) => isSameEpisode(e, entry));
         if (!isDuplicate) {
           this.groupSelectedEpisodes.update((episodes) => [...episodes, entry]);
         }
@@ -422,20 +543,33 @@ export class ReportSelectionCriteriaComponent {
     if (this.lookupFieldActive) return;
     const functionCode = (functionCodeStr || 'CMDL') as MidasFunctions;
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
-    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
-    const isPatientLevel = featureLevel === FeatureLevel.Patient;
-    const cmFunction: CMFunction = {
-      FunctionCode: functionCode,
-      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
-      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
-      LookupOptions: {
-        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
     this.lookupFieldActive = '__episode__';
-    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    reportLookupLevel(this.coreService, functionCode, featureLevel)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ isEpisodeLevel, isPatientLevel }) => {
+        this.lookupFieldActive = null;
+        this.openPatientLookup(functionCode, isEpisodeLevel, isPatientLevel, onResult);
+      });
+  }
+
+  private openPatientLookup(
+    functionCode: MidasFunctions,
+    isEpisodeLevel: boolean,
+    isPatientLevel: boolean,
+    onResult: (entry: SelectionCriteriaEpisode) => void
+  ): void {
+    const cmFunction = reportLookupFunction({
+      functionCode,
+      isEpisodeLevel,
+      isPatientLevel,
+      host: this.lookupHost(),
+      allowNonPatient: true,
+    });
+    this.lookupFieldActive = '__episode__';
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      { cmFunction, disabledSelections: this.selectedEpisodes() },
+      'patient-lookup-modal'
+    );
     const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
     // Resets the guard once the modal we opened (not any other lookup's modal) closes.
@@ -452,14 +586,7 @@ export class ReportSelectionCriteriaComponent {
       .subscribe((details) => {
         if (!details?.OID && !details?.Name) return;
         sub?.unsubscribe();
-        const entry: SelectionCriteriaEpisode = {
-          patientName: details.Name,
-          patientOID: details.OID,
-          encounterOID: details.SelectedEncounter?.OID,
-          encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID ?? 0,
-        };
-        onResult(entry);
+        onResult(toSelectionCriteriaEpisode(details));
       });
   }
 
@@ -475,6 +602,7 @@ export class ReportSelectionCriteriaComponent {
         Object.entries(snap.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))])
       );
     }
+    if (snap.allFacilitiesMap) this.allFacilitiesMap = { ...snap.allFacilitiesMap };
     Object.keys(this.criteriaForm.controls).forEach((key) => {
       const val = this.selectionCriteriaModel[key];
       if (val !== undefined && val !== null) {
@@ -560,8 +688,11 @@ export class ReportSelectionCriteriaComponent {
           };
         }
       });
+    this.attachDateValidators(fields);
     this.addSelectionCriteriaControls();
     const snap = this.initialSnapshot();
+    if (snap?.allFacilitiesMap) this.allFacilitiesMap = { ...snap.allFacilitiesMap };
+    this.syncIndicatorFacilityDisabled(fields, this.allFacilitiesMap);
     if (snap?.selectionCriteriaModel) {
       this.selectionCriteriaModel = { ...this.selectionCriteriaModel, ...snap.selectionCriteriaModel };
       Object.keys(this.criteriaForm.controls).forEach((key) => {
@@ -591,6 +722,7 @@ export class ReportSelectionCriteriaComponent {
       selectionCriteriaModel: {},
       multiTextEntries: {},
       multiDictEntries: {},
+      allFacilitiesMap: {},
       resolvedDictionaryKeys: new Set<string>(),
       showSelectionCriteria: false,
     }));
@@ -628,6 +760,7 @@ export class ReportSelectionCriteriaComponent {
                 };
               }
             });
+          this.attachDateValidators(fields);
           this.groupItems.update((items) =>
             items.map((item) =>
               item.reportOID === g.reportOID
@@ -669,9 +802,11 @@ export class ReportSelectionCriteriaComponent {
           multiDictEntries: snap.multiDictEntries
             ? Object.fromEntries(Object.entries(snap.multiDictEntries).map(([k, v]) => [k, v.map((d) => ({ ...d }))]))
             : item.multiDictEntries,
+          allFacilitiesMap: snap.allFacilitiesMap ? { ...snap.allFacilitiesMap } : item.allFacilitiesMap,
         };
       })
     );
+    if (snap.allFacilitiesMap) this.syncIndicatorFacilityDisabled(g.selectionCriteriaFields, snap.allFacilitiesMap);
     if (snap.selectionCriteriaModel) {
       const prefix = `group_${g.reportOID}_`;
       Object.entries(snap.selectionCriteriaModel).forEach(([key, val]) => {
@@ -706,6 +841,7 @@ export class ReportSelectionCriteriaComponent {
     this.selectionCriteriaModel = {};
     this.multiTextEntries = {};
     this.multiDictEntries = {};
+    this.allFacilitiesMap = {};
     this.currentParameters = [];
     this.predefinedSelectionCriteria = [];
     this.resolvedDictionaryKeys.clear();
@@ -726,6 +862,8 @@ export class ReportSelectionCriteriaComponent {
       if (field.fieldGroup?.length) {
         field.fieldGroup.forEach((child) => addControl(child));
       }
+      const rangeConfig = this.getIndicatorRangeConfig(field);
+      if (rangeConfig) addControl(rangeConfig);
     };
 
     this.selectionCriteriaFields().forEach((field) => addControl(field));
@@ -775,6 +913,7 @@ export class ReportSelectionCriteriaComponent {
     const control = this.criteriaForm.get(fieldKey);
     const value = control?.value;
     if (!value) return;
+    if (this.rejectInvalidDate(control)) return;
     if (!this.multiTextEntries[fieldKey]) this.multiTextEntries[fieldKey] = [];
     const dateStr = typeof value === 'string' ? value : value.toISOString?.() || value.toString();
     if (this.multiTextEntries[fieldKey].includes(dateStr)) return;
@@ -794,6 +933,7 @@ export class ReportSelectionCriteriaComponent {
     const control = this.criteriaForm.get(fieldKey);
     const value = control?.value;
     if (value === null || value === undefined || value === '') return;
+    if (this.rejectInvalidNumber(this.selectionCriteriaFields(), fieldKey, control)) return;
     if (!this.multiTextEntries[fieldKey]) this.multiTextEntries[fieldKey] = [];
     const numStr = value.toString();
     if (this.multiTextEntries[fieldKey].includes(numStr)) return;
@@ -855,6 +995,7 @@ export class ReportSelectionCriteriaComponent {
     const control = this.criteriaForm.get(prefix + fieldKey);
     const value = control?.value;
     if (!value) return;
+    if (this.rejectInvalidDate(control)) return;
     const existing = g.multiTextEntries[fieldKey] || [];
     const dateStr = typeof value === 'string' ? value : value.toISOString?.() || value.toString();
     if (existing.includes(dateStr)) return;
@@ -897,6 +1038,7 @@ export class ReportSelectionCriteriaComponent {
     const control = this.criteriaForm.get(prefix + fieldKey);
     const value = control?.value;
     if (value === null || value === undefined || value === '') return;
+    if (this.rejectInvalidNumber(g.selectionCriteriaFields, fieldKey, control)) return;
     const existing = g.multiTextEntries[fieldKey] || [];
     const numStr = value.toString();
     if (existing.includes(numStr)) return;
@@ -994,16 +1136,12 @@ export class ReportSelectionCriteriaComponent {
 
     this.lookupFieldActive = `group_${g.reportOID}_${fieldKey}`;
     const isEncounterLookup = lookupType === 'Encounter';
-    const cmFunction: CMFunction = {
-      FunctionCode: 'CMDL' as MidasFunctions,
-      ClickAction: 'reportEncounterLookup',
-      DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
-      LookupOptions: {
-        FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
+    const cmFunction = reportLookupFunction({
+      functionCode: 'CMDL' as MidasFunctions,
+      isEpisodeLevel: false,
+      isPatientLevel: !isEncounterLookup,
+      host: this.lookupHost(),
+    });
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
     this.modalService.show(PatientlookupComponent, modalOptions);
 
@@ -1067,16 +1205,12 @@ export class ReportSelectionCriteriaComponent {
 
     this.lookupFieldActive = fieldKey;
     const isEncounterLookup = lookupType === 'Encounter';
-    const cmFunction: CMFunction = {
-      FunctionCode: 'CMDL' as MidasFunctions,
-      ClickAction: 'reportEncounterLookup',
-      DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
-      LookupOptions: {
-        FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
+    const cmFunction = reportLookupFunction({
+      functionCode: 'CMDL' as MidasFunctions,
+      isEpisodeLevel: false,
+      isPatientLevel: !isEncounterLookup,
+      host: this.lookupHost(),
+    });
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
     this.modalService.show(PatientlookupComponent, modalOptions);
 
@@ -1119,6 +1253,94 @@ export class ReportSelectionCriteriaComponent {
     const key = field.key?.toString();
     const dict = entries || this.multiDictEntries;
     return !dict[key] || dict[key].length === 0;
+  }
+
+  public isIndicatorField(field: FormlyFieldConfig): boolean {
+    return (field as ExtendedFormlyFieldConfig).data?.fieldType === 'IndicatorFacilities';
+  }
+
+  public getIndicatorRangeConfig(field: FormlyFieldConfig): FormlyFieldConfig | null {
+    return ((field as ExtendedFormlyFieldConfig).data?.rangeConfig as FormlyFieldConfig) || null;
+  }
+
+  public getIndicatorName(field: FormlyFieldConfig): string {
+    return (field as ExtendedFormlyFieldConfig).data?.indicatorName || ((field.props?.label as string) ?? '');
+  }
+
+  /**
+   * Start/End month error for an indicator prompt, or '' — messages as the design-time indicator criterion
+   * (`indicator-criterion-modal.component.ts`, legacy `ReportDataTsfrBaseForm.vb:400-449`).
+   */
+  public indicatorRangeError(field: FormlyFieldConfig, model?: Record<string, unknown>): string {
+    if (!this.getIndicatorRangeConfig(field)) return '';
+    const key = field.key?.toString();
+    const read = (suffix: string): string => {
+      const k = `${key}_${suffix}`;
+      const value = model ? model[k] : (this.criteriaForm.get(k)?.value ?? this.selectionCriteriaModel[k]);
+      return ((value as string) ?? '').toString().trim();
+    };
+    const start = read('start');
+    const end = read('end');
+    if (!start) return 'Start month is required';
+    if (!end) return 'End month is required';
+    // Year bounds 1800-2699 as the design-time indicator criterion (`indicator-criterion-modal.component.ts:123`).
+    if (this.monthSyntax(new FormControl(start)) || this.monthSyntax(new FormControl(end))) return 'Invalid date';
+    const startValue = monthValue(start);
+    const endValue = monthValue(end);
+    if (startValue === null || endValue === null) return 'Invalid date';
+    return endValue < startValue ? 'The End month must be after the Start month.' : '';
+  }
+
+  /** Facility error for an indicator prompt, or '' — at least one facility unless "All facilities". */
+  public indicatorFacilityError(
+    field: FormlyFieldConfig,
+    allFacilitiesMap?: Record<string, boolean>,
+    entries?: Record<string, DictTerm[]>
+  ): string {
+    const key = field.key?.toString();
+    if ((allFacilitiesMap || this.allFacilitiesMap)[key]) return '';
+    const picked = (entries || this.multiDictEntries)[key];
+    return picked?.length ? '' : 'You must select at least one Facility or All Facilities to continue.';
+  }
+
+  public toggleAllFacilities(fieldKey: string, checked: boolean, field: FormlyFieldConfig): void {
+    this.allFacilitiesMap = { ...this.allFacilitiesMap, [fieldKey]: checked };
+    if (field.props) field.props.disabled = checked;
+    if (checked) {
+      this.multiDictEntries[fieldKey] = [];
+      this.selectionCriteriaModel[fieldKey] = [];
+      this.criteriaForm.get(fieldKey)?.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
+    }
+    this.emitValidity();
+  }
+
+  public toggleGroupItemAllFacilities(g: GroupItemRuntime, fieldKey: string, checked: boolean, field: FormlyFieldConfig): void {
+    if (field.props) field.props.disabled = checked;
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item.reportOID === g.reportOID
+          ? {
+              ...item,
+              allFacilitiesMap: { ...item.allFacilitiesMap, [fieldKey]: checked },
+              multiDictEntries: checked ? { ...item.multiDictEntries, [fieldKey]: [] } : item.multiDictEntries,
+              selectionCriteriaModel: checked
+                ? { ...item.selectionCriteriaModel, [fieldKey]: [] }
+                : item.selectionCriteriaModel,
+            }
+          : item
+      )
+    );
+    this.refreshVisibleGroupItems();
+    this.emitValidity();
+  }
+
+  /** Facilities are locked while "All facilities" is checked (restored snapshot or toggle). */
+  private syncIndicatorFacilityDisabled(fields: FormlyFieldConfig[], allFacilitiesMap: Record<string, boolean>): void {
+    fields
+      .filter((f) => this.isIndicatorField(f))
+      .forEach((f) => {
+        if (f.props) f.props.disabled = !!allFacilitiesMap[f.key?.toString()];
+      });
   }
 
   public isDateField(field: FormlyFieldConfig): boolean {
@@ -1165,6 +1387,59 @@ export class ReportSelectionCriteriaComponent {
     return false;
   }
 
+  /** Date syntax/bounds as standard-report-tab.component.ts:808-811; cm-formly-date shows it once the value commits (tab-out). */
+  private attachDateValidators(fields: FormlyFieldConfig[]): void {
+    this.dateSubFields(fields).forEach((f) => {
+      // Also declared on the config: formly's registerControl clears a control's validators and re-installs only the
+      // config ones, so an onInit-only add was lost on the live Generate dialog (Bug 1792114).
+      const validation = (f.validators?.validation ?? []) as ValidatorFn[];
+      if (!validation.includes(this.dateSyntax)) f.validators = { ...f.validators, validation: [...validation, this.dateSyntax] };
+      const onInit = f.hooks?.onInit;
+      f.hooks = {
+        ...f.hooks,
+        onInit: (field) => {
+          onInit?.(field);
+          if (!field.formControl.hasValidator(this.dateSyntax)) field.formControl.addValidators(this.dateSyntax);
+          field.formControl.updateValueAndValidity({ emitEvent: false });
+          field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.emitValidity());
+        },
+      };
+    });
+  }
+
+  /**
+   * cm-formly-date fields, including range children. Moment is syntax-checked like Date (legacy
+   * `ParameterAsk.vb:348-372` gives both a DateField); only Date is mandatory (`:215`).
+   */
+  private dateSubFields(fields: FormlyFieldConfig[]): FormlyFieldConfig[] {
+    return fields.flatMap((f) => [f, ...(f.fieldGroup ?? [])]).filter((f) => f.type === 'cm-formly-date');
+  }
+
+  private hasInvalidDate(fields: FormlyFieldConfig[]): boolean {
+    return this.dateSubFields(fields).some((f) => f.formControl?.invalid && !!f.formControl.value);
+  }
+
+  /**
+   * Returns true when any cm-formly-date sub-field has a `dateSyntax` error — used for the
+   * red `date-error` border on the wrapper div. The error message itself is rendered by Formly's
+   * registered `dateSyntax` validation message (cm-core.module.ts:197). AB#1795674: the previous
+   * implementation also rendered a manual "Invalid date" span alongside Formly's own message,
+   * producing a duplicate; that span was removed — only this border-state check remains.
+   */
+  public hasDateSyntaxError(field: FormlyFieldConfig): boolean {
+    const subFields = field.type === 'cm-formly-date' ? [field] : (field.fieldGroup ?? []).filter((f) => f.type === 'cm-formly-date');
+    return subFields.some((f) => {
+      const key = f.key?.toString();
+      const raw = (key ? (this.criteriaForm.get(key)?.value ?? this.selectionCriteriaModel[key]) : f.formControl?.value) as string;
+      if (!raw) return false;
+      // Pure-function call against a throwaway control — f.formControl?.hasError('dateSyntax')
+      // does not reliably reflect this specific low-year branch on the live, formly-managed
+      // control, even though the identical mechanism works for yearTooHigh.
+      const errors = this.dateSyntax(new FormControl(raw));
+      return !!errors && 'dateSyntax' in errors;
+    });
+  }
+
   public addDictEntryFromField(field: FormlyFieldConfig): void {
     const fieldKey = field.key.toString();
     const value: DictTerm = field.formControl.value;
@@ -1185,6 +1460,12 @@ export class ReportSelectionCriteriaComponent {
 
   private hasEmptyRequiredSelectionCriteria(): boolean {
     if (!this.criteriaFieldsVisible()) return false;
+    if (this.hasInvalidDate(this.selectionCriteriaFields())) return true;
+    for (const field of this.selectionCriteriaFields()) {
+      if (this.isIndicatorField(field) && (this.indicatorRangeError(field) || this.indicatorFacilityError(field))) {
+        return true;
+      }
+    }
     const dateParams = this.currentParameters.filter((p) => p.DataType === 'Date');
     for (const param of dateParams) {
       const paramKey = param.OID?.toString() || param.DisplayName;
@@ -1200,7 +1481,7 @@ export class ReportSelectionCriteriaComponent {
       }
     }
     for (const field of this.selectionCriteriaFields()) {
-      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
+      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory && !field.props?.indicatorParam) {
         const key = field.key?.toString();
         const entries = this.multiDictEntries[key];
         if (!entries || entries.length === 0) return true;
@@ -1213,7 +1494,17 @@ export class ReportSelectionCriteriaComponent {
     if (!this.groupCriteriaVisible()) return false;
     for (const g of this.groupItems()) {
       if (!g.showSelectionCriteria) continue;
+      if (this.hasInvalidDate(g.selectionCriteriaFields)) return true;
       for (const field of g.selectionCriteriaFields) {
+        if (this.isIndicatorField(field)) {
+          if (
+            this.indicatorRangeError(field, g.selectionCriteriaModel) ||
+            this.indicatorFacilityError(field, g.allFacilitiesMap, g.multiDictEntries)
+          ) {
+            return true;
+          }
+          continue;
+        }
         if (this.isDateField(field) || this.isDateRangeField(field)) {
           if (this.isDateFieldEmpty(field, g.selectionCriteriaModel)) return true;
         }
@@ -1234,7 +1525,8 @@ export class ReportSelectionCriteriaComponent {
         this.resolvedDictionaryKeys,
         this.selectionCriteriaModel,
         this.multiTextEntries,
-        this.multiDictEntries
+        this.multiDictEntries,
+        this.allFacilitiesMap
       ),
     };
   }
@@ -1246,7 +1538,8 @@ export class ReportSelectionCriteriaComponent {
         g.resolvedDictionaryKeys,
         g.selectionCriteriaModel,
         g.multiTextEntries,
-        g.multiDictEntries
+        g.multiDictEntries,
+        g.allFacilitiesMap
       ),
     };
   }
@@ -1256,12 +1549,21 @@ export class ReportSelectionCriteriaComponent {
     resolvedDictionaryKeys: Set<string>,
     selectionCriteriaModel: Record<string, unknown>,
     multiTextEntries: Record<string, string[]>,
-    multiDictEntries: Record<string, DictTerm[]>
+    multiDictEntries: Record<string, DictTerm[]>,
+    allFacilitiesMap: Record<string, boolean> = {}
   ): ReporTrackReportParameter[] {
     return currentParameters
       .map((param) => {
         const paramKey = param.OID?.toString() || param.DisplayName;
         const { PredicateValues, ...rest } = param;
+
+        // Indicator — legacy M/yyyy months plus the facility scope; the facilities are never posted as values.
+        if (this.parameterProcessor.isIndicatorParam(param)) {
+          return {
+            ...rest,
+            ...indicatorPromptValues(param, selectionCriteriaModel, multiDictEntries[paramKey], !!allFacilitiesMap[paramKey]),
+          };
+        }
 
         if (resolvedDictionaryKeys.has(paramKey)) {
           const multiEntries = multiDictEntries[paramKey];

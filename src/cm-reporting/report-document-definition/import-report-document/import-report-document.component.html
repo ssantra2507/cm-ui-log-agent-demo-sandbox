@@ -1,0 +1,125 @@
+<section id="importReportDocumentScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <!-- Scoped by name so `spinner.show(spinnerName)` only lights up THIS overlay, nested inside the
+       bs-modal's own DOM — the parent list page's unnamed `<ngx-spinner>` sits behind the modal. -->
+  <ngx-spinner [name]="spinnerName" [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">Import Report / Document</p>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      aria-label="Close"
+      class="cursor-pointer"
+      [attr.data-testid]="testIds.close"
+      (click)="close()"
+    ></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <!-- Step 1 — pick a file. Stays visible until the server has accepted it, so a rejected file can be
+         replaced in place rather than reopening the dialog. -->
+    @if (step() === 'select') {
+      <p class="dialog-text">
+        Choose an exported ReporTrack report or document definition file. The file type is read from its
+        contents, not its extension.
+      </p>
+      <!-- Native picker: no Alloy control wraps a file input, and the file has to come off the user's
+           disk. Hidden and driven by the button, as in `crystal-file-maintenance`. `accept` is a cosmetic
+           filter only — the server's content sniff decides what the file really is. -->
+      <input
+        #fileInput
+        type="file"
+        class="hidden-file-input"
+        accept=".xml,.txt"
+        [attr.data-testid]="testIds.fileInput"
+        (change)="onFileChosen($event)"
+      />
+      <div class="d-flex align-items-center gap-3 file-row">
+        <sympl-secondary-button
+          type="button"
+          text="Choose file"
+          size="sm"
+          [attr.disabled]="busy() ? '' : null"
+          [attr.data-testid]="testIds.browse"
+          (click)="fileInput.click()"
+        ></sympl-secondary-button>
+        @if (selectedFileName()) {
+          <span class="file-name" [attr.data-testid]="testIds.fileName">{{ selectedFileName() }}</span>
+        }
+      </div>
+    }
+
+    <!-- Step 2 — the version gate. `versionBlocked` is legacy's newer-version hard block (`:848-851`):
+         there is deliberately no way forward from it, only Cancel. -->
+    @if (step() === 'version') {
+      <p class="dialog-message" [attr.data-testid]="testIds.versionMessage">{{ versionMessage() }}</p>
+    }
+
+    <!-- Step 3 — the name. Legacy prompts for one in `GetNewName` (`:945-959`) and loops until it is
+         unique; here the field is live-checked and Import stays gated until it is. -->
+    @if (step() === 'name') {
+      <!-- `errorMessage` deliberately not bound — the CF-001 span below already carries `testIds.nameError`
+           and is the single rendered error; binding both would show the same message twice. The red border
+           is wired separately via `.is-invalid` (see the component's `.scss`), matching the same
+           wrapper-class convention `report-selection-criteria`/`user-report-processing` already use for
+           `sympl-input`-backed fields. `maxchar` is left unbound — its "x/N characters" counter is not
+           wanted here. `(keydown)` is the HARD stop at `REPORT_DOCUMENT_NAME_MAX_LENGTH` (`onNameKeydown`)
+           — it blocks the keystroke before it ever reaches the DOM, so it can't lose the race with
+           `sympl-text-field`'s own re-render. `(input)`, not `(symplvalue)` — the native `input` event
+           bubbles up from the unshadowed inner input, and `onNameInput` re-clamps the DOM value as a
+           second line of defense (paste, IME). -->
+      <div [class.is-invalid]="!!nameFieldError">
+        <sympl-text-field
+          label="Name"
+          [value]="newName()"
+          [attr.data-testid]="testIds.nameInput"
+          (keydown)="onNameKeydown($event)"
+          (input)="onNameInput($event)"
+          (keyup.enter)="goToConfirm()"
+        ></sympl-text-field>
+      </div>
+      @if (checkingName()) {
+        <span class="field-hint">Checking name…</span>
+      }
+      <!-- CF-001 — Import is never disabled by name validity; `goToConfirm` surfaces `nameFieldError`'s
+           `'Required'` here on click instead, once `submitted` is set. -->
+      @if (nameFieldError) {
+        <span class="text-invalid field-error" [attr.data-testid]="testIds.nameError">{{ nameFieldError }}</span>
+      }
+    }
+
+    <!-- Dialog-level error: an invalid file, a failed import, or a 400 (no file / over 25 MB / empty
+         name), carrying the server's own wording. -->
+    @if (errorMessage()) {
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button
+      text="Cancel"
+      size="sm"
+      [attr.data-testid]="testIds.cancel"
+      (click)="close()"
+    ></sympl-secondary-button>
+    @if (step() === 'version' && !versionBlocked()) {
+      <sympl-primary-button
+        text="Continue"
+        size="sm"
+        [attr.disabled]="busy() ? '' : null"
+        [attr.data-testid]="testIds.versionContinue"
+        (click)="onVersionContinue()"
+      ></sympl-primary-button>
+    }
+    @if (step() === 'name') {
+      <!-- Never gated on name validity — see the CF-001 comment above the field-error span. Only `busy`
+           (an import already submitting) disables it. -->
+      <sympl-primary-button
+        text="Import"
+        size="sm"
+        [attr.disabled]="busy() ? '' : null"
+        [attr.data-testid]="testIds.confirm"
+        (click)="goToConfirm()"
+      ></sympl-primary-button>
+    }
+  </footer>
+</section>

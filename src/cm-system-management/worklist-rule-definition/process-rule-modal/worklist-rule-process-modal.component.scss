@@ -1,0 +1,44 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.worklist-rule-process-modal {
+  .wpm-header {
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  .wpm-footer {
+    border-top: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  .wpm-note {
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  .required {
+    padding-left: 0.625rem;
+  }
+
+  /* "Remove existing worklist entries": the same sympl-check-box correction as
+     duplicate-focus-study-modal.component.scss and the Settings sidebar (approved for this pop-up 2026-10-30).
+     The global `label` rule (controls.scss:515) gives the checkbox's own label the bold form-label style and a
+     0.5rem top padding, and `.sympl-checkbox` has no `align-items`, so the label sat bold and below the glyph. */
+  ::ng-deep sympl-check-box label {
+    padding-top: 0;
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+  }
+
+  ::ng-deep .sympl-checkbox {
+    align-items: center;
+  }
+
+  /* The global `input[type='checkbox']` (controls.scss:926) puts Alloy's hidden proxy input back in flow
+     (1.125rem + 0.5rem margin), which indented the glyph from the column edge. Re-hidden, not `display: none`,
+     so the input and its `checkbox` role stay in the accessibility tree. */
+  ::ng-deep .sympl-checkbox--hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+}

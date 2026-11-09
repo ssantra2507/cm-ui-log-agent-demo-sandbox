@@ -969,6 +969,70 @@ describe('CMValidators', () => {
     });
   });
 
+  // A definition name rejects the path-reserved set `\ / : * ? < > | "` on top of the `^ ~ \` that
+  // `noInvalidCacheCharacters` already refused — create, edit and duplicate all run this one validator.
+  describe('noInvalidFormNameCharacters', () => {
+    // `\` is in both sets, so it is listed once.
+    const pathReserved = ['/', ':', '*', '?', '<', '>', '|', '"'];
+
+    pathReserved.forEach((char) => {
+      it(`should return error for the path-reserved ${char}`, () => {
+        const validator = cmv.noInvalidFormNameCharacters();
+        expect(validator(new UntypedFormControl(`ALPHA${char}`))).toEqual({ invalidCacheCharacters: char });
+      });
+    });
+
+    it('should still reject the Cache characters it inherited', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('ALPHA^'))).toEqual({ invalidCacheCharacters: '^' });
+      expect(validator(new UntypedFormControl('ALPHA~'))).toEqual({ invalidCacheCharacters: '~' });
+      expect(validator(new UntypedFormControl('ALPHA\\'))).toEqual({ invalidCacheCharacters: '\\' });
+    });
+
+    // The whole point of leading the list with `^ ~ \`: the message an existing name produces is
+    // byte-identical to what `noInvalidCacheCharacters` produced before the path set was added.
+    it('should word the Cache-only cases exactly as noInvalidCacheCharacters did', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('test^~'))).toEqual({ invalidCacheCharacters: '^ or ~' });
+      expect(validator(new UntypedFormControl('test^~\\'))).toEqual({ invalidCacheCharacters: '^, ~, or \\' });
+    });
+
+    it('should join two offending characters with "or"', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('A/B:C'))).toEqual({ invalidCacheCharacters: '/ or :' });
+    });
+
+    it('should report offending characters in the declared order, not the typed order', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('A|B/C^'))).toEqual({ invalidCacheCharacters: '^, /, or |' });
+    });
+
+    it('should report every offending character when a name carries the lot', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('^~\\/:*?<>|"'))).toEqual({
+        invalidCacheCharacters: '^, ~, \\, /, :, *, ?, <, >, |, or "',
+      });
+    });
+
+    it('should return null for a clean name', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('ALPHA STUDY 1'))).toBeNull();
+    });
+
+    // `@` marks a deactivated definition and is appended to the stored name — it must stay legal.
+    it('should return null for the deactivation marker and other punctuation it does not restrict', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl('ALPHA STUDY@'))).toBeNull();
+      expect(validator(new UntypedFormControl("ALPHA-STUDY_1 (A) #2 'B' &C, 50%"))).toBeNull();
+    });
+
+    it('should return null for non-string values', () => {
+      const validator = cmv.noInvalidFormNameCharacters();
+      expect(validator(new UntypedFormControl(123))).toBeNull();
+      expect(validator(new UntypedFormControl(null))).toBeNull();
+    });
+  });
+
   describe('noWhitespaceValidator', () => {
     it('should return error for whitespace only', () => {
       const validator = cmv.noWhitespaceValidator();
@@ -2918,6 +2982,80 @@ describe('CMValidators', () => {
     it('should return null when control is null or undefined', () => {
       const validator = cmv.encounterTypesValidator('I,O,E,S,P');
       expect(validator(null as unknown as AbstractControl)).toBeNull();
+    });
+  });
+
+  // The server prefixes a deactivated field's name with `deact - `; it must not count toward the 80.
+  describe('field name length (deactivated prefix)', () => {
+    const prefix = CMValidators.deactivatedFieldNamePrefix;
+    const eighty = 'A'.repeat(80);
+
+    describe('fieldNameLength', () => {
+      it('counts a plain name in full', () => {
+        expect(CMValidators.fieldNameLength('Alpha')).toBe(5);
+      });
+
+      it('excludes a leading deact - prefix', () => {
+        expect(CMValidators.fieldNameLength(prefix + 'Alpha')).toBe(5);
+      });
+
+      it('excludes the prefix case-insensitively', () => {
+        expect(CMValidators.fieldNameLength('DEACT - Alpha')).toBe(5);
+      });
+
+      it('counts deact - in full when it is not at the start', () => {
+        const name = 'Alpha deact - ';
+        expect(CMValidators.fieldNameLength(name)).toBe(name.length);
+      });
+
+      it('treats a non-string value as empty', () => {
+        expect(CMValidators.fieldNameLength(null)).toBe(0);
+        expect(CMValidators.fieldNameLength(undefined)).toBe(0);
+        expect(CMValidators.fieldNameLength(42)).toBe(0);
+      });
+    });
+
+    describe('fieldNameInputMaxLength', () => {
+      it('is the max for a plain name', () => {
+        expect(CMValidators.fieldNameInputMaxLength('Alpha', 80)).toBe(80);
+      });
+
+      it('adds room for a deact - prefix already on the name', () => {
+        expect(CMValidators.fieldNameInputMaxLength(prefix + 'Alpha', 80)).toBe(80 + prefix.length);
+      });
+
+      it('is the max for a non-string value', () => {
+        expect(CMValidators.fieldNameInputMaxLength(null, 80)).toBe(80);
+      });
+    });
+
+    describe('fieldNameMaxLength', () => {
+      const validator = (): ReturnType<CMValidators['fieldNameMaxLength']> => cmv.fieldNameMaxLength(80);
+
+      it('passes a name at exactly the max', () => {
+        expect(validator()(new FormControl(eighty))).toBeNull();
+      });
+
+      it('fails a name over the max with the standard maxlength error', () => {
+        expect(validator()(new FormControl(eighty + 'B'))).toEqual({
+          maxlength: { requiredLength: 80, actualLength: 81 },
+        });
+      });
+
+      it('passes a deactivated name whose own part is at the max', () => {
+        expect(validator()(new FormControl(prefix + eighty))).toBeNull();
+      });
+
+      it('fails a deactivated name whose own part is over the max, reporting the length without the prefix', () => {
+        expect(validator()(new FormControl(prefix + eighty + 'B'))).toEqual({
+          maxlength: { requiredLength: 80, actualLength: 81 },
+        });
+      });
+
+      it('passes an empty or null value, which required covers', () => {
+        expect(validator()(new FormControl(''))).toBeNull();
+        expect(validator()(new FormControl(null))).toBeNull();
+      });
     });
   });
 });

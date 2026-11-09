@@ -296,11 +296,12 @@ describe('FileStructureExplorerComponent', () => {
       expect(component.selectedDataSource).toEqual({ OID: 7, Name: 'Foo', Code: null } as any);
     });
 
-    // Verifies a restore where no data source matches the stored display name leaves the selection
-    // untouched (null guard on the `.find()` result).
-    it('should leave the selection unset when no data source matches the stored display name', () => {
+    // A class reached only through a pointer link is not in the root picker list, so matching by
+    // DisplayName misses and the picker would render blank. The display-only OID `-1` sentinel keeps
+    // the drilled-down name visible instead.
+    it('should fall back to the display-only sentinel when no data source matches the stored display name', () => {
       const stored: FileStructureExplorerState = {
-        selectedDisplayName: 'Missing',
+        selectedDisplayName: 'Accommodation Type',
         history: [],
         historyTitles: [],
         historyCursor: -1,
@@ -314,7 +315,32 @@ describe('FileStructureExplorerComponent', () => {
 
       fixture.detectChanges();
 
-      expect(component.selectedDataSource).toBeNull();
+      expect(component.selectedDataSource).toEqual({
+        OID: -1,
+        Name: 'Accommodation Type',
+        Code: null,
+      } as any);
+    });
+
+    // The sentinel is display-only: unlike the matched path it must NOT re-derive selectionOwner,
+    // which is meaningful only for a real root-list pick.
+    it('should not re-derive selectionOwner when falling back to the sentinel', () => {
+      const stored: FileStructureExplorerState = {
+        selectedDisplayName: 'Accommodation Type',
+        history: [],
+        historyTitles: [],
+        historyCursor: -1,
+      } as any;
+      (sessionStorage.getItem as jasmine.Spy).and.callFake((key: string) =>
+        key.endsWith('Tabs') || key.endsWith('More') ? null : JSON.stringify(stored)
+      );
+      mockOpenItemsService.getItemIndexByProp.and.returnValue(1);
+      mockFseService.getDataSources.and.returnValue(of([{ OID: 7, DisplayName: 'Foo', ClassName: 'CSQL.Foo' } as any]));
+      const determineSpy = spyOn(component as any, 'determineSelectionOwner').and.callThrough();
+
+      fixture.detectChanges();
+
+      expect(determineSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -383,14 +409,16 @@ describe('FileStructureExplorerComponent', () => {
         expect(component.selectedDataSource).toBeNull();
     });
 
-    it('should not restore a selection when the datasource list is empty', () => {
+    // An empty list is just the extreme case of "no match", so it takes the same sentinel fallback
+    // rather than leaving the picker blank.
+    it('should fall back to the sentinel when the datasource list is empty', () => {
       mockFseService.getDataSources.and.returnValue(of([]));
 
       (component as any).restoreState({
         selectedDisplayName: 'Foo'
       } as any);
 
-      expect(component.selectedDataSource).toBeNull();
+      expect(component.selectedDataSource).toEqual({ OID: -1, Name: 'Foo', Code: null } as any);
     });
 
     it('should not restore a selection when selectedDisplayName is undefined', () => {

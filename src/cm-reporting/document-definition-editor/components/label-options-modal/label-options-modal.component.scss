@@ -1,0 +1,66 @@
+@import 'src/cm-app/commonmixins.scss';
+
+#ddeLabelOptionsScreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header .mainTitle {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .dialog-body {
+    margin: 1rem 0 1.5rem;
+  }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+  }
+
+  .field-hint {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin: 0;
+  }
+
+  .group-title {
+    @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+    margin: 0 0 0.5rem;
+  }
+
+  .read-only-value {
+    @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+    margin: 0 0 0.5rem;
+  }
+
+  // Local truncation, paired with the tooltip (CF-022).
+  .text-ellipsis {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+
+    dt {
+      @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+      font-weight: normal;
+    }
+
+    dd {
+      @include typography-content('bodysm', --alloy-alias-color-text-strong);
+      margin: 0;
+    }
+  }
+
+  sympl-secondary-button ::ng-deep button {
+    width: 100%;
+    justify-content: center;
+  }
+}

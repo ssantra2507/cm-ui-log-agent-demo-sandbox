@@ -1,0 +1,168 @@
+<!-- Brand-coloured overlay loader, same control and options as user-report-processing
+     (user-report-processing.component.html:1 + :833 `color: var(--alloy-alias-color-graphic-brand)`). -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div class="maintenance-layout-container">
+  <div class="maintenance-content-area" [class.with-sidebar]="sheetOpen()">
+    <div class="container-fluid no-padding alloybody form-background maintenance-container">
+      <div class="d-flex flex-column pb-1">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="form-header page-title">Report Group definition</div>
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu -mx-1 help-action"
+            aria-label="Open Help Document"
+            (click)="loadHelpDocument()"
+          >
+          </sympl-tertiary-button>
+        </div>
+      </div>
+
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mb-7">
+        <div class="px-3 py-3">
+          <div class="d-flex justify-content-between pb-3 list-toolbar">
+            <!-- Figma 867:19154 — "Search by name" is a sympl-label above the box, not a placeholder,
+                 and the box carries a magnifier at its right edge. Alloy's own `show-icon` button only
+                 focuses the input (renderActionButton in sympl-search-box), so the search trigger is an
+                 overlaid button, mirroring datavision-navigator.component.html:42. `search` already
+                 fires on Enter, so no separate keydown binding — that would double-fetch. -->
+            <div class="search-wrapper">
+              <sympl-search-box
+                label="Search by name"
+                [value]="searchTerm()"
+                (symplvalue)="onSearchChange($event)"
+                (search)="onSearch()"
+                (clear)="onSearchCleared()"
+                class="global-search-box"
+              ></sympl-search-box>
+              <button
+                type="button"
+                class="fa fa-search form-icon search-trigger"
+                aria-label="Search by name"
+                (click)="onSearch()"
+              ></button>
+            </div>
+            <sympl-primary-button
+              type="button"
+              icon="si-plus"
+              icon-position="left"
+              text="New definition"
+              size="sm"
+              (click)="onNewDefinition()"
+            ></sympl-primary-button>
+          </div>
+
+          <div class="common-grid">
+            <p-table class="color-table" [value]="groups()">
+              <ng-template pTemplate="header">
+                <tr>
+                  @for (col of columns(); track col.field) {
+                    <th class="border-gap position-relative cursor-pointer" [style.width]="col.width" (click)="onHeaderClick(col.field)">
+                      {{ col.header }}
+                      <i
+                        class="si-sm float-end"
+                        [ngClass]="{
+                          'si-arrow-up-down': sortField !== col.field,
+                          'si-arrow-up': sortField === col.field && sortOrder === 1,
+                          'si-arrow-down': sortField === col.field && sortOrder === -1
+                        }"
+                      ></i>
+                      <span class="border-space-between"></span>
+                    </th>
+                  }
+                  <!-- Figma 0:750/0:751 — the third column header reads "Actions"; it is not sortable. -->
+                  <th class="actions-col position-relative" style="width: 10%">
+                    Actions
+                    <span class="border-space-between"></span>
+                  </th>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="body" let-group>
+                <tr>
+                  <!-- CF-022 — truncation and the tooltip that reveals the full value are added together;
+                       mirrors avoidable-denied/grid/grid.component.html:134-143 (ngx-bootstrap tooltip,
+                       container="body" so it escapes the table's overflow). -->
+                  <td
+                    style="width: 45%"
+                    class="cursor-pointer text-ellipsis"
+                    [tooltip]="group.groupName"
+                    container="body"
+                    [adaptivePosition]="false"
+                    triggers="mouseenter:mouseleave"
+                    (click)="onRowClick(group)"
+                  >
+                    {{ group.groupName }}
+                  </td>
+                  <td
+                    style="width: 45%"
+                    class="cursor-pointer text-ellipsis"
+                    [tooltip]="group.functionName"
+                    container="body"
+                    [adaptivePosition]="false"
+                    triggers="mouseenter:mouseleave"
+                    (click)="onRowClick(group)"
+                  >
+                    {{ group.functionName }}
+                  </td>
+                  <td class="actions-col" style="width: 10%">
+                    <!-- No `directional-hint` here: `sympl-quick-menu` exposes no such property
+                         (sympl-quick-menu.js:6-16) and forwards none to the sympl-contextual-menu it
+                         renders, so the attribute is inert and CUSTOM_ELEMENTS_SCHEMA hides that from
+                         the compiler. The hint is set as a property in `portalMenu`, on the menu
+                         element that actually owns it. -->
+                    <sympl-quick-menu
+                      [items]="rowMenuItems()"
+                      (selected)="onRowMenu($event, group)"
+                      (menuOpen)="portalMenu($event)"
+                      (menuClose)="unportalMenu($event)"
+                    ></sympl-quick-menu>
+                  </td>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td colspan="3" class="text-center">No report groups found.</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+
+          @if (pageCount() > 0) {
+            <div class="pt-2">
+              <!-- Figma 0:897 renders the numbered page selector plus the "1-10 of 20" record range,
+                   not the compact page-jumper: `compact` swaps sympl-page-selector for
+                   sympl-page-jumper and `showTotal` gates sympl-page-total
+                   (sympl-paginator.js render()). Both differ from the compact form used by
+                   report-table.component.html:138, so they are set explicitly here. -->
+              <sympl-paginator
+                [current]="currentPage()"
+                [pageSize]="pageSize()"
+                [total]="totalCount()"
+                [showTotal]="true"
+                (paginate)="onPageChange($event)"
+              ></sympl-paginator>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="edit-sidebar-area" [class.visible]="sheetOpen()">
+    @if (sheetOpen()) {
+      <!-- `dirtyChanged` drives the footer pill's save badge and `stateChanged` keeps the parent's cached
+           copy of the in-progress edits current for the session-storage round-trip (AB#1722252 issues 1
+           and 2). Both live on the child because `theForm` does — this component extends `OpenComponent`,
+           which does none of `ModuleComponent`'s automatic dirty/state bookkeeping. -->
+      <cm-group-sheet
+        [data]="sheetData()"
+        (closed)="onSheetClosed()"
+        (saved)="onSheetSaved()"
+        (dirtyChanged)="onSheetDirtyChanged($event)"
+        (stateChanged)="onSheetStateChanged($event)"
+      ></cm-group-sheet>
+    }
+  </div>
+</div>

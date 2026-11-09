@@ -23,11 +23,11 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { concat, forkJoin, from, of } from 'rxjs';
-import { concatMap, toArray } from 'rxjs/operators';
+import { catchError, concatMap, map, toArray } from 'rxjs/operators';
 import {
   AccessLog,
   AccessLogAction,
@@ -79,8 +79,10 @@ import {
   DEFAULT_FONT_NAME,
   DEFAULT_FONT_SCRIPT,
   IndicatorFormatChange,
+  IndicatorFormatDraft,
   encodeLegacyColor,
   formatFontSize,
+  toIndicatorFormatDraft,
   valuesCaption,
   withBold,
 } from './indicator-profile-format';
@@ -124,6 +126,12 @@ const noDuplicateTerms =
   };
 
 const emptyTerm = (): DictTerm => ({ OID: 0, Name: '', Code: '' });
+
+/** How long after a nested popup (Details) closes a picker's own close is still refused (withNestedPopupCloseGuard). */
+const NESTED_POPUP_CLOSE_GUARD_MS = 500;
+
+/** Description (`Name`) max length — raised to the loaded name's length for an opened non-MIDAS profile. */
+const DESCRIPTION_MAX_LENGTH = 50;
 
 /**
  * SmarTrack Reporting -> **Indicator Profile Definition** — the editor (`DINP`). Legacy:
@@ -186,6 +194,13 @@ export class IndicatorProfileEditorComponent
   protected readonly openPanel = signal<IndicatorProfilePanel>(null);
   /** The row the open Display-properties / Crosstab panel describes — held by reference, so a reorder keeps it. */
   protected readonly panelRow = signal<UntypedFormGroup | null>(null);
+  /** Latest invalid entry the Display-properties panel reported — saved with the pill. */
+  protected propertiesDraft: IndicatorFormatDraft | null = null;
+  /** A restored draft handed back to the panel when it reopens on pill restore. */
+  protected readonly propertiesDraftInput = signal<IndicatorFormatDraft | null>(null);
+  /** Crosstab Variable OIDs whose selected-values list is expanded — `CrosstabGridComponent`'s own local state,
+   *  which would otherwise reset on every pill round-trip since that panel is torn down and recreated. */
+  protected crosstabExpandedOIDs: number[] = [];
   protected readonly anyPanelOpen = computed(() => this.openPanel() !== null);
 
   /** Only present while `openPanel() === 'crosstab-list'` — used to check its local free-text error state on close. */
@@ -226,6 +241,8 @@ export class IndicatorProfileEditorComponent
   protected readonly crosstabLookupID = signal('');
   /** Every crosstab variable currently valid for the selected indicators — the checklist's full set. */
   protected readonly availableCrosstabVariables = signal<DictTerm[]>([]);
+  /** Crosstab variable OID → DictionaryNumber (0 = free text), see loadCrosstabVariableTypes. */
+  protected readonly crosstabVariableTypes = signal<ReadonlyMap<number, number>>(new Map());
 
   /**
    * Delete: record-loaded (a real, persisted OID) AND editable (`common-layout-pattern.md` §4 — a
@@ -311,6 +328,9 @@ export class IndicatorProfileEditorComponent
   /** Name the duplicate warning was already accepted for — don't re-prompt for the same name. */
   private acceptedDuplicateName = '';
 
+  /** Description max length — 50, or an opened non-MIDAS profile's loaded name length; see applyDescriptionMaxLength. */
+  protected readonly descriptionMaxLength = signal<number>(DESCRIPTION_MAX_LENGTH);
+
   /** Character counters for the inline (unconfirmed) header — matches the prototype's `0/80`/`0/60` display. */
   protected readonly nameLength = computed(() => {
     this.formTick();
@@ -352,9 +372,13 @@ export class IndicatorProfileEditorComponent
   private loadedProfile: IndicatorProfiles | null = null;
   private lastCrossTabStatus = false;
   /** CF-032: captured as the FIRST line of ngOnDestroy, before teardown closes the panel. */
-  private panelSnapshot: { panel: IndicatorProfilePanel; index: number } = { panel: null, index: -1 };
+  private panelSnapshot: { panel: IndicatorProfilePanel; index: number; draft?: IndicatorFormatDraft | null } = {
+    panel: null,
+    index: -1,
+  };
   /** A panel a pill restore asked to reopen, applied once the rows exist. */
-  private pendingPanel: { panel: IndicatorProfilePanel; index: number } | null = null;
+  private pendingPanel: { panel: IndicatorProfilePanel; index: number; propertiesDraft?: IndicatorFormatDraft | null } | null =
+    null;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -428,7 +452,7 @@ export class IndicatorProfileEditorComponent
   protected override getReactiveForm(): UntypedFormGroup {
     const cv = this.customValidators;
     return this.fb.group({
-      Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(50)]],
+      Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(DESCRIPTION_MAX_LENGTH)]],
       Code: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(15), this.duplicateCodeValidator()]],
       ProfileTitle: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(60)]],
       // Custom maxlength validator strips the leading chr(4) that cm-comment prepends for secure
@@ -439,6 +463,9 @@ export class IndicatorProfileEditorComponent
         return len > 240 ? { maxlength: { requiredLength: 240, actualLength: len } } : null;
       }]],
       ShowConfidentialityStatement: [false],
+      // Inline header's Copy From pick (applied on Confirm) — in the form, like Worklist Rule Definition's own
+      // CopyFrom, so it rides the pill's formValue round trip. Not part of the save payload (built field by field).
+      CopyFrom: [null as DictTerm | null],
       Indicator: this.fb.array([]),
       CrosstabVariables: this.fb.array([], [noDuplicateTerms('CrosstabVariable')]),
       IndicatorRestrictions: this.fb.array([], [noDuplicateTerms('IndicatorRestrictions')]),
@@ -496,10 +523,19 @@ export class IndicatorProfileEditorComponent
     const labelText = isLabel ? `${value?.LabelText || value?.Indicator?.Name || ''}` : `${value?.LabelText ?? ''}`;
 
     const row = this.fb.group({
-      Indicator: [isLabel ? emptyTerm() : value?.Indicator ?? emptyTerm(), isLabel ? [] : [cv.dictionaryRequiredValidator()]],
+      // Validators.required too: clearing the lookup sets null, which dictionaryRequiredValidator lets through.
+      Indicator: [
+        isLabel ? emptyTerm() : value?.Indicator ?? emptyTerm(),
+        isLabel ? [] : [Validators.required, cv.dictionaryRequiredValidator()],
+      ],
       // NonNegativeInteger + MaxLength 2 (resx col 1). A String on the wire, not a number (ServerClasses.vb:3438).
       LinesToSkip: [`${value?.LinesToSkip ?? ''}`, [cv.nonNegativeInteger(), Validators.maxLength(2)]],
-      LabelText: [labelText, isLabel ? [Validators.required, cv.noInvalidCacheCharacters()] : [cv.noInvalidCacheCharacters()]],
+      LabelText: [
+        labelText,
+        isLabel
+          ? [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(60)]
+          : [cv.noInvalidCacheCharacters()],
+      ],
       // The five machine-written formatting columns: no validators — they must accept legacy's own values.
       FontName: [`${value?.FontName ?? ''}`],
       FontStyle: [`${value?.FontStyle ?? ''}`],
@@ -583,7 +619,28 @@ export class IndicatorProfileEditorComponent
       // CF-014: rows are rebuilt after any earlier disable, so disable again now they exist.
       this.theForm.disable({ emitEvent: false });
     }
+    this.applyDescriptionMaxLength();
     this.formTick.update((n) => n + 1);
+  }
+
+  /**
+   * Description's max length: 50 for MIDAS profiles and for Create/Duplicate (`isNewRecord`). A profile opened via
+   * Open/Edit whose `Product` isn't "MIDAS" (e.g. DataVision, `Product: ""`) has a name from outside MIDAS that can
+   * be longer — its limit is the length of the name it loaded with (55 → 55, 65 → 65), never below 50. Taken from
+   * the loaded profile, not the form, so it doesn't shrink as the user edits. Required and the
+   * IRIS-illegal-character check stay on regardless.
+   */
+  private applyDescriptionMaxLength(): void {
+    const isMidasProduct = `${this.loadedProfile?.Product ?? ''}`.trim().toUpperCase() === 'MIDAS';
+    // Trimmed: a stored name can carry trailing spaces the user never sees (cm-text trims them too), which would
+    // otherwise leave room for that many extra characters (e.g. 55 shown, 63 allowed).
+    const loadedNameLength = `${this.loadedProfile?.Name ?? ''}`.trim().length;
+    const limit =
+      this.isNewRecord || isMidasProduct ? DESCRIPTION_MAX_LENGTH : Math.max(DESCRIPTION_MAX_LENGTH, loadedNameLength);
+    this.descriptionMaxLength.set(limit);
+    const name = this.theForm.get('Name');
+    name?.setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(limit)]);
+    name?.updateValueAndValidity({ emitEvent: false });
   }
 
   private replaceRows(array: UntypedFormArray, rows: UntypedFormGroup[]): void {
@@ -600,6 +657,9 @@ export class IndicatorProfileEditorComponent
 
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    if (!this.restoreModalDefaults) {
+      this.guardDictionaryLookupsOnThisPage();
+    }
     this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? MidasFunctions.DINP;
 
     // `:ProfileOID` is a real OID, or a per-click nonce baked in by the landing page's Create/Duplicate
@@ -611,6 +671,14 @@ export class IndicatorProfileEditorComponent
     this.newNonce = newMatch ? Number(newMatch[1]) || 0 : 0;
     this.copyFromOID = dupMatch ? Number(dupMatch[1]) || 0 : 0;
     this.dupNonce = dupMatch ? Number(dupMatch[2]) || 0 : 0;
+    if (this.copyFromOID > 0) {
+      // Arrived via the grid row's own Duplicate button — that already fixed the source profile server-side
+      // (`loadProfile`'s `…Copy` call below). The inline header's Copy From field is for manually picking a
+      // source on a blank Create; here it would just let the user silently pick a *different* source out
+      // from under an already-in-flight duplicate, so it stays locked (`setDisabledState` via `cm-dictionary`'s
+      // `ControlValueAccessor`) showing the one source Duplicate already chose.
+      this.theForm.get('CopyFrom')?.disable({ emitEvent: false });
+    }
     this.isNewRecord = this.profileOID === 0;
     this.profileOIDSignal.set(this.profileOID);
     this.headerConfirmed.set(!this.isNewRecord);
@@ -680,8 +748,10 @@ export class IndicatorProfileEditorComponent
    * way a legacy MDI child left in the background keeps its lock. A logout releases it.
    */
   override ngOnDestroy(): void {
+    this.restoreModalDefaults?.();
+    this.restoreModalDefaults = undefined;
     // CF-032: snapshot the open panel BEFORE anything below closes it.
-    this.panelSnapshot = { panel: this.openPanel(), index: this.panelRowIndex() };
+    this.panelSnapshot = { panel: this.openPanel(), index: this.panelRowIndex(), draft: this.propertiesDraft };
     if (!this.pageCleanup && !this.authenticationService.isUserLoggedIn()) {
       this.releaseLock();
       this.releaseReservedCode();
@@ -878,7 +948,9 @@ export class IndicatorProfileEditorComponent
       OID: blank.OID ?? 0,
       LockID: blank.LockID ?? 0,
       LockMessage: blank.LockMessage ?? '',
-      Name: `Copy of ${sourceName || source.Name || ''}`.trim().slice(0, 50),
+      // The full "Copy of <source>" — not cut to 50. Over 50 shows the length error at once and blocks
+      // Confirm / Save / the profile detail popup, so the user shortens it instead of losing characters silently.
+      Name: `Copy of ${sourceName || source.Name || ''}`.trim(),
       Code: '',
       DateLastUpdate: undefined,
       UpdateBy: undefined,
@@ -909,6 +981,80 @@ export class IndicatorProfileEditorComponent
   }
 
   /**
+   * Tracks nested popups (the lookup's Details) over a dictionary lookup. Details opens over the lookup at the same
+   * size/position, so its × sits right on the lookup's ×; closing it can let a late click land on the lookup's ×
+   * and close the whole lookup. `blocked()` is true while a nested popup is open, or for a moment after one
+   * leaves the page (`modal-container` removed). Call `dispose()` when done.
+   */
+  private createNestedPopupTracker(): { blocked: () => boolean; dispose: () => void } {
+    let nestedClosedAt = 0;
+    const markNestedRemovals = (records: MutationRecord[]): void => {
+      const nestedRemoved = records.some((record) =>
+        Array.from(record.removedNodes).some((node) => node instanceof Element && node.tagName === 'MODAL-CONTAINER')
+      );
+      if (nestedRemoved) {
+        nestedClosedAt = Date.now();
+      }
+    };
+    const observer =
+      typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => markNestedRemovals(records));
+    observer?.observe(document.body, { childList: true });
+    return {
+      blocked: () => {
+        // Observer callbacks run a moment later — pick up a removal that happened in this same tick.
+        markNestedRemovals(observer?.takeRecords() ?? []);
+        const nestedOpen = document.querySelectorAll('body > modal-container').length > 1;
+        return nestedOpen || Date.now() - nestedClosedAt < NESTED_POPUP_CLOSE_GUARD_MS;
+      },
+      dispose: () => observer?.disconnect(),
+    };
+  }
+
+  /**
+   * Keeps a picker this editor opens itself open when only its nested Details popup is being closed — via
+   * ngx-bootstrap's `closeInterceptor`, consulted before the picker hides. Done (something picked) always closes.
+   * `release()` must be called once the picker has hidden.
+   */
+  private withNestedPopupCloseGuard<T>(
+    options: ModalOptions<T>,
+    content: () => unknown
+  ): { options: ModalOptions<T>; release: () => void } {
+    const tracker = this.createNestedPopupTracker();
+    const closeInterceptor = (): Promise<void> => {
+      const picked = (content() as { selectedData?: unknown[] } | undefined)?.selectedData;
+      return !picked?.length && tracker.blocked() ? Promise.reject() : Promise.resolve();
+    };
+    return { options: { ...options, closeInterceptor }, release: tracker.dispose };
+  }
+
+  /** Undoes guardDictionaryLookupsOnThisPage — set while this editor has the page-wide guard installed. */
+  private restoreModalDefaults?: () => void;
+
+  /**
+   * The same guard for dictionary lookups this editor doesn't open itself — the Indicators grid's per-row search
+   * (`cm-dictionary` → `DictLookupComponent`). The shared controls stay untouched: while this editor is alive,
+   * BsModalService's default options (merged into every modal it opens) carry a `closeInterceptor`. ngx-bootstrap
+   * calls it with the closing modal's own options as `this`, so only dictionary lookups (`initialState.dictionary`)
+   * are held open — Details and every other popup close as normal. Pickers with their own interceptor
+   * (withNestedPopupCloseGuard) override it. Undone in ngOnDestroy.
+   */
+  private guardDictionaryLookupsOnThisPage(): void {
+    const service = this.modalService as unknown as { modalDefaultOption?: ModalOptions };
+    const previousDefaults = service.modalDefaultOption;
+    const tracker = this.createNestedPopupTracker();
+    const closeInterceptor = function (this: ModalOptions | undefined): Promise<void> {
+      const initialState = (this?.initialState ?? {}) as Record<string, unknown>;
+      const isDictionaryLookup = 'dictionary' in initialState;
+      return isDictionaryLookup && tracker.blocked() ? Promise.reject() : Promise.resolve();
+    };
+    service.modalDefaultOption = { ...(previousDefaults ?? {}), closeInterceptor };
+    this.restoreModalDefaults = () => {
+      service.modalDefaultOption = previousDefaults;
+      tracker.dispose();
+    };
+  }
+
+  /**
    * "Add indicator" (legacy `grdIndicators.AllowMultipleSelectInLookup = True`, `:425`) — the grid's own Add
    * opens the dictionary picker in multi-select mode, not a blank row with an inline per-row lookup; one row is
    * pushed per term picked. `ignoreList` keeps an already-added indicator out of the picker's results.
@@ -921,8 +1067,9 @@ export class IndicatorProfileEditorComponent
       .filter((row) => row.get('__isLabel')?.value !== true)
       .map((row) => Number(row.get('Indicator')?.value?.OID ?? 0))
       .filter((oid) => oid > 0);
-    const ref = this.modalService.show(
-      DictLookupComponent,
+    // Declared before the guard: its callback reads the ref, which only exists once the modal has opened.
+    let ref: BsModalRef | undefined;
+    const guard = this.withNestedPopupCloseGuard(
       Utilities.getModalOptions<DictLookupComponent>(
         {
           // `DictLookupComponent.dictionary` (the modal) is the `Dictionary` string-literal type itself
@@ -937,11 +1084,18 @@ export class IndicatorProfileEditorComponent
           functionCode: this.functionCode,
           ignoreList,
         },
-        'dictionary-lookup-modal'
-      )
+        'dictionary-lookup-modal',
+        // Not animated, the same as every other dictionary lookup (cm-dictionarymultr, the crosstab pickers).
+        false
+      ),
+      () => ref?.content
     );
-    const onHide = this.modalService.onHide.subscribe(() => {
+    ref = this.modalService.show(DictLookupComponent, guard.options);
+    // This modal's own onHidden, not the global onHide: a nested modal (the lookup's Details popup) closing
+    // first would otherwise fire it, read an empty selection, and unsubscribe before Done.
+    const onHide = (ref?.onHidden ?? this.modalService.onHide).subscribe(() => {
       onHide.unsubscribe();
+      guard.release();
       const picked = (ref?.content as DictLookupComponent)?.selectedData ?? [];
       if (picked.length) {
         picked.forEach((term) => this.indicators.push(this.buildIndicatorRow({ Indicator: term })));
@@ -1054,10 +1208,36 @@ export class IndicatorProfileEditorComponent
 
   /** Re-fetches the checklist's full set and drops any included row that fell out of it (defensive — the
    *  single-OID removals above already cover the ordinary cases). */
+  /**
+   * Each available variable's type (its `DictionaryNumber`: non-zero = dictionary, 0 = free text), fetched once
+   * per variable so the checklist shows "Select values" vs "Add value" correctly *before* it's checked too —
+   * an unchecked variable has no row to read it from.
+   */
+  private loadCrosstabVariableTypes(terms: DictTerm[]): void {
+    const known = this.crosstabVariableTypes();
+    const missing = terms.map((term) => Number(term?.OID ?? 0) || 0).filter((oid) => oid > 0 && !known.has(oid));
+    if (!missing.length) {
+      return;
+    }
+    this.subSink.sink = forkJoin(
+      missing.map((oid) =>
+        this.profileService.ctvGet(oid).pipe(
+          map((ctv) => [oid, Number(ctv?.DictionaryNumber ?? 0) || 0] as const),
+          catchError(() => of(null))
+        )
+      )
+    ).subscribe((results) => {
+      const next = new Map(this.crosstabVariableTypes());
+      results.forEach((entry) => entry && next.set(entry[0], entry[1]));
+      this.crosstabVariableTypes.set(next);
+    });
+  }
+
   private refreshAvailableCrosstabVariables(): void {
     this.subSink.sink = this.profileService.listAvailableCrosstabVariables().subscribe({
       next: (terms) => {
         this.availableCrosstabVariables.set(terms);
+        this.loadCrosstabVariableTypes(terms);
         const validOIDs = new Set(terms.map((term) => Number(term?.OID ?? 0) || 0));
         for (let index = this.crosstabs.length - 1; index >= 0; index--) {
           const oid = Number(this.crosstabs.at(index).get('CrosstabVariable')?.value?.OID ?? 0) || 0;
@@ -1162,7 +1342,9 @@ export class IndicatorProfileEditorComponent
       false
     );
     const ref = this.modalService.show(CrosstabFreeTextModalComponent, modalOptions);
-    const onHide = this.modalService.onHide.subscribe(() => {
+    // This modal's own onHidden, not the global onHide: a nested modal (the lookup's Details popup) closing
+    // first would otherwise fire it, read an empty selection, and unsubscribe before Done.
+    const onHide = (ref?.onHidden ?? this.modalService.onHide).subscribe(() => {
       onHide.unsubscribe();
       const result = (ref?.content as CrosstabFreeTextModalComponent)?.result;
       if (result) {
@@ -1202,14 +1384,31 @@ export class IndicatorProfileEditorComponent
       'dictionary-lookup-modal',
       false
     );
-    const ref = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
-    const onHide = this.modalService.onHide.subscribe(() => {
+    // Declared before the guard: its callback reads the ref, which only exists once the modal has opened.
+    let ref: BsModalRef | undefined;
+    const guard = this.withNestedPopupCloseGuard(modalOptions, () => ref?.content);
+    ref = this.modalService.show(DictlookupSelectValueComponent, guard.options);
+    // This modal's own onHidden, not the global onHide: a nested modal (the lookup's Details popup) closing
+    // first would otherwise fire it, read an empty selection, and unsubscribe before Done.
+    const onHide = (ref?.onHidden ?? this.modalService.onHide).subscribe(() => {
       onHide.unsubscribe();
+      guard.release();
       const content = ref?.content as DictlookupSelectValueComponent;
       if (content?.isClosedByXButton !== true) {
         const selected = content?.selectedData ?? [];
         valuesArray.clear();
-        selected.filter((item) => item?.OID).forEach((item) => valuesArray.push(this.fb.group({ DictionaryValue: [item] })));
+        // One entry per OID — the picker can hand the same term back twice (string vs numeric OID).
+        const seen = new Set<number>();
+        selected
+          .filter((item) => {
+            const oid = Number(item?.OID ?? 0);
+            if (!oid || seen.has(oid)) {
+              return false;
+            }
+            seen.add(oid);
+            return true;
+          })
+          .forEach((item) => valuesArray.push(this.fb.group({ DictionaryValue: [item] })));
         this.crosstabs.markAsDirty();
         this.cd?.markForCheck();
       }
@@ -1233,7 +1432,11 @@ export class IndicatorProfileEditorComponent
       return;
     }
     this.subSink.sink = this.profileService.ctvGet(oid).subscribe({
-      next: (ctv) => row.get('DictionaryNumber')?.setValue(Number(ctv?.DictionaryNumber ?? 0) || 0),
+      next: (ctv) => {
+        const dictionaryNumber = Number(ctv?.DictionaryNumber ?? 0) || 0;
+        row.get('DictionaryNumber')?.setValue(dictionaryNumber);
+        this.crosstabVariableTypes.set(new Map(this.crosstabVariableTypes()).set(oid, dictionaryNumber));
+      },
       error: () => row.get('DictionaryNumber')?.setValue(0),
     });
   }
@@ -1349,8 +1552,9 @@ export class IndicatorProfileEditorComponent
     const ignoreList = this.restrictions.controls
       .map((row) => Number(row.get('IndicatorRestrictions')?.value?.OID ?? 0))
       .filter((oid) => oid > 0);
-    const ref = this.modalService.show(
-      DictLookupComponent,
+    // Declared before the guard: its callback reads the ref, which only exists once the modal has opened.
+    let ref: BsModalRef | undefined;
+    const guard = this.withNestedPopupCloseGuard(
       Utilities.getModalOptions<DictLookupComponent>(
         {
           dictionary: 'IndicatorRestriction_605' as Dictionary,
@@ -1360,11 +1564,18 @@ export class IndicatorProfileEditorComponent
           functionCode: this.functionCode,
           ignoreList,
         },
-        'dictionary-lookup-modal'
-      )
+        'dictionary-lookup-modal',
+        // Not animated, the same as every other dictionary lookup (cm-dictionarymultr, the crosstab pickers).
+        false
+      ),
+      () => ref?.content
     );
-    const onHide = this.modalService.onHide.subscribe(() => {
+    ref = this.modalService.show(DictLookupComponent, guard.options);
+    // This modal's own onHidden, not the global onHide: a nested modal (the lookup's Details popup) closing
+    // first would otherwise fire it, read an empty selection, and unsubscribe before Done.
+    const onHide = (ref?.onHidden ?? this.modalService.onHide).subscribe(() => {
       onHide.unsubscribe();
+      guard.release();
       const picked = (ref?.content as DictLookupComponent)?.selectedData ?? [];
       if (picked.length) {
         picked.forEach((term) => this.restrictions.push(this.buildRestrictionRow({ IndicatorRestrictions: term })));
@@ -1417,6 +1628,9 @@ export class IndicatorProfileEditorComponent
       this.closePanel();
       return;
     }
+    // A draft belongs to the row it was typed on — opening any row starts clean.
+    this.propertiesDraft = null;
+    this.propertiesDraftInput.set(null);
     this.panelRow.set(row);
     this.openPanel.set('properties');
   }
@@ -1440,6 +1654,8 @@ export class IndicatorProfileEditorComponent
   protected closePanel(): void {
     this.openPanel.set(null);
     this.panelRow.set(null);
+    this.propertiesDraft = null;
+    this.propertiesDraftInput.set(null);
   }
 
   /**
@@ -1482,12 +1698,32 @@ export class IndicatorProfileEditorComponent
    * Fired on every valid edit (the panel has no Apply button) — the grid row must reflect color/weight/size
    * live, so the panel stays open and does **not** close itself here; only the header's X closes it.
    */
+  /** The panel's label text, mirrored into the grid row as typed — blank included, so the row shows Required. */
+  protected syncLabelText(text: string): void {
+    const row = this.panelRow();
+    const control = row?.get('LabelText');
+    if (!row || this.readOnly() || row.get('__isLabel')?.value !== true || control?.value === text) {
+      return;
+    }
+    control?.setValue(text);
+    control?.markAsDirty();
+    this.theForm.markAsDirty();
+    this.cd?.markForCheck();
+  }
+
   protected applyFormat(change: IndicatorFormatChange): void {
     const row = this.panelRow();
     if (!row || this.readOnly()) {
       return;
     }
-    if (row.get('__isLabel')?.value === true) {
+    const isLabel = row.get('__isLabel')?.value === true;
+    const labelChanged = isLabel && `${row.get('LabelText')?.value ?? ''}` !== change.labelText;
+    // Just opening the panel replays the row's own values (its fields fire on first render) — a no-op change
+    // must not mark the profile dirty (the pill's draft icon) on an untouched Open/Edit.
+    if (!change.colorChanged && !change.fontChanged && !labelChanged) {
+      return;
+    }
+    if (isLabel) {
       row.get('LabelText')?.setValue(change.labelText, { emitEvent: false });
     }
     if (change.colorChanged) {
@@ -1521,6 +1757,11 @@ export class IndicatorProfileEditorComponent
       this.toggleSettings();
     } else if (pending.panel === 'properties' && pending.index >= 0 && pending.index < this.indicators.length) {
       this.openDisplayProperties(pending.index);
+      // After opening (which clears drafts): hand the restored invalid entry back so its errors show again.
+      if (pending.propertiesDraft) {
+        this.propertiesDraft = pending.propertiesDraft;
+        this.propertiesDraftInput.set(pending.propertiesDraft);
+      }
     } else if (pending.panel === 'crosstab' && pending.index >= 0 && pending.index < this.crosstabs.length) {
       this.openCrosstabPanel(pending.index);
     } else if (pending.panel === 'crosstab-list') {
@@ -1566,8 +1807,47 @@ export class IndicatorProfileEditorComponent
       return;
     }
     this.submittedInvalid = false;
+    this.confirmNameNotDuplicate(() => this.finishConfirmHeader());
+  }
+
+  /**
+   * The "Duplicate name" warning — on Confirm (not on Description tab-out). Matches legacy's own
+   * `NameCheckDuplicate` (`Utilities.vb:875-896`): warn, never block. Yes keeps the name and confirms; No
+   * clears the Description and stays on the header. A name already accepted, or a failed check, confirms.
+   */
+  private confirmNameNotDuplicate(proceed: () => void): void {
+    const name = `${this.theForm.get('Name')?.value ?? ''}`.trim();
+    if (!name || name === this.acceptedDuplicateName) {
+      proceed();
+      return;
+    }
+    this.subSink.sink = this.profileService.nameDuplicate(name, this.profileOID).subscribe({
+      next: (code) => {
+        if (!code) {
+          proceed();
+          return;
+        }
+        this.confirmYesNo(
+          'Duplicate name',
+          'A term already exists with this name.<br><br>Proceed?',
+          () => {
+            this.acceptedDuplicateName = name;
+            proceed();
+          },
+          () => {
+            this.theForm.get('Name')?.setValue('');
+            this.cd?.detectChanges();
+          }
+        );
+      },
+      error: () => proceed(),
+    });
+  }
+
+  private finishConfirmHeader(): void {
     const copyFrom = this.copyFromDraft();
     this.copyFromDraft.set(null);
+    this.theForm.get('CopyFrom')?.setValue(null, { emitEvent: false });
 
     this.ensureCodeReserved(() => {
       // AB#1783026 follow-up: re-verify the duplicate-Code check explicitly here too — must be
@@ -1600,26 +1880,8 @@ export class IndicatorProfileEditorComponent
     if (!name) {
       return;
     }
+    // The "Duplicate name" warning runs on Confirm now (confirmNameNotDuplicate), not on tab-out.
     this.ensureCodeReserved();
-    // Skip the duplicate check if the user already accepted this name.
-    if (name === this.acceptedDuplicateName) {
-      return;
-    }
-    // Warn (never block) if the typed name already exists — matches legacy's own `NameCheckDuplicate`
-    // (`Utilities.vb:875-896`): popup with default No and a Yes-to-proceed path.
-    this.subSink.sink = this.profileService.nameDuplicate(name, this.profileOID).subscribe({
-      next: (code) => {
-        if (!code) {
-          return;
-        }
-        this.confirmYesNo(
-          'Duplicate name',
-          'A term already exists with this name.<br><br>Proceed?',
-          () => { this.acceptedDuplicateName = name; }
-        );
-      },
-      error: () => undefined,
-    });
   }
 
   /**
@@ -1724,12 +1986,15 @@ export class IndicatorProfileEditorComponent
           code: `${this.theForm.get('Code')?.value ?? ''}`,
           title: `${this.theForm.get('ProfileTitle')?.value ?? ''}`,
           profileOID: this.profileOID,
+          nameMaxLength: this.descriptionMaxLength(),
           isInquiry: this.readOnly(),
         },
         'indicator-profile-detail-modal'
       )
     );
-    const onHide = this.modalService.onHide.subscribe(() => {
+    // This modal's own onHidden, not the global onHide: a nested modal (the lookup's Details popup) closing
+    // first would otherwise fire it, read an empty selection, and unsubscribe before Done.
+    const onHide = (ref?.onHidden ?? this.modalService.onHide).subscribe(() => {
       onHide.unsubscribe();
       const result = (ref?.content as ProfileDetailModalComponent)?.result;
       if (result) {
@@ -1743,6 +2008,9 @@ export class IndicatorProfileEditorComponent
       return;
     }
     if (result.name !== this.theForm.get('Name')?.value) {
+      // The modal ran its own duplicate-name check for the changed name (and the user accepted any
+      // warning there), so the inline header must not re-ask on the next Confirm click.
+      this.acceptedDuplicateName = `${result.name ?? ''}`.trim();
       this.theForm.get('Name')?.setValue(result.name);
       this.theForm.get('Name')?.markAsDirty();
     }
@@ -1887,6 +2155,27 @@ export class IndicatorProfileEditorComponent
     this.closePanelIfProperties();
     this.indicatorArrayError.set('');
     this.beforeSave();
+
+    // Same gate as Confirm: a missing/invalid Description or Code (header fields) blocks Save / Save & close
+    // with the error toast and inline errors — checked first, so an empty indicator grid can't skip it.
+    const headerFields = ['Name', 'Code', 'ProfileTitle'].map((f) => this.theForm.get(f));
+    if (headerFields.some((c) => c?.invalid)) {
+      headerFields.forEach((c) => c?.markAsTouched());
+      this.submittedInvalid = true;
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.cd?.detectChanges();
+      return;
+    }
+
+    // Create / Duplicate: a filled-in but unconfirmed header must be confirmed before the profile can save.
+    if (!this.headerConfirmed()) {
+      this.toastService.genericToast(
+        'Cannot Save Form',
+        'Confirm the Description and Code for this indicator profile',
+        'warning'
+      );
+      return;
+    }
 
     if (!this.indicators.controls.some((row) => this.rowHasContent(row))) {
       this.submittedInvalid = true;
@@ -2160,6 +2449,44 @@ export class IndicatorProfileEditorComponent
     return payload;
   }
 
+  /**
+   * A stored Copy From term, or null. Session storage is client-writable, so the shape is checked — but a
+   * dictionary term's OID may arrive as a numeric string ("42"), so it's coerced rather than type-checked.
+   */
+  private toCopyFromTerm(value: unknown): DictTerm | null {
+    const term = value as { OID?: unknown; Name?: unknown; Code?: unknown } | null;
+    const oid = Number(term?.OID);
+    return term && Number.isInteger(oid) && oid > 0 && typeof term.Name === 'string'
+      ? { OID: oid, Name: term.Name, Code: `${term.Code ?? ''}` }
+      : null;
+  }
+
+  /** Invalid rows whose errors are showing without a save attempt (edited, or touched by a refused Add). */
+  private visibleErrorRowIndexes(): number[] {
+    return (this.indicators?.controls ?? [])
+      .map((row, i) => (row.invalid && (row.dirty || row.touched) ? i : -1))
+      .filter((i) => i >= 0);
+  }
+
+  /** Re-marks restored rows so their inline errors show again (patchForm rebuilds them pristine). */
+  private restoreErrorRows(indexes: unknown): void {
+    if (!Array.isArray(indexes)) {
+      return;
+    }
+    indexes
+      .filter((i): i is number => Number.isInteger(i) && i >= 0 && i < this.indicators.length)
+      .forEach((i) => {
+        const row = this.indicators.at(i) as UntypedFormGroup;
+        Object.values(row.controls).forEach((control) => {
+          if (control.invalid) {
+            control.markAsDirty();
+            control.markAsTouched();
+          }
+        });
+        row.markAsTouched();
+      });
+  }
+
   private hasRealIndicator(): boolean {
     return (this.indicators?.controls ?? []).some(
       (row) => row.get('__isLabel')?.value !== true && Number(row.get('Indicator')?.value?.OID ?? 0) > 0
@@ -2285,7 +2612,7 @@ export class IndicatorProfileEditorComponent
   }
 
   /** A Yes/No confirm. Left=No (secondary), Right=Yes (primary) per the modal button standard. */
-  private confirmYesNo(title: string, message: string, onYes: () => void): void {
+  private confirmYesNo(title: string, message: string, onYes: () => void, onNo?: () => void): void {
     this.showUserMessage(
       title,
       message,
@@ -2305,8 +2632,11 @@ export class IndicatorProfileEditorComponent
         },
       ],
       (value) => {
+        // "No" closes without recording a value, so anything but an explicit Yes counts as No.
         if (value === 'yes') {
           onYes();
+        } else {
+          onNo?.();
         }
       }
     );
@@ -2355,6 +2685,11 @@ export class IndicatorProfileEditorComponent
       secureOverride: this.secureOverride,
       headerConfirmed: this.headerConfirmed(),
       indicatorArrayError: this.indicatorArrayError(),
+      errorRowIndexes: this.visibleErrorRowIndexes(),
+      codeDuplicate: this.codeDuplicateFound(),
+      propertiesDraft:
+        panel === 'properties' ? (this.panelSnapshot.panel ? this.panelSnapshot.draft ?? null : this.propertiesDraft) : null,
+      crosstabExpandedOIDs: this.crosstabExpandedOIDs,
     } as IndicatorProfileDefinitionStorageEntity;
   }
 
@@ -2377,6 +2712,9 @@ export class IndicatorProfileEditorComponent
     this.reservedCode = typeof stored.reservedCode === 'string' ? stored.reservedCode : '';
     this.secureComments = stored.secureComments === true;
     this.secureOverride = stored.secureOverride === true;
+    this.crosstabExpandedOIDs = Array.isArray(stored.crosstabExpandedOIDs)
+      ? stored.crosstabExpandedOIDs.map((oid) => Number(oid) || 0)
+      : [];
     if (stored.readOnly === true) {
       this.setReadOnly(true);
     }
@@ -2388,7 +2726,21 @@ export class IndicatorProfileEditorComponent
     }
     if (this.loaded) {
       this.patchForm(stored.formValue);
+      // The unconfirmed Copy From pick rides formValue (like Worklist Rule Definition's CopyFrom field).
+      const copyFrom = this.toCopyFromTerm((stored.formValue as { CopyFrom?: unknown })?.CopyFrom);
+      if (copyFrom && !this.headerConfirmed()) {
+        this.theForm.get('CopyFrom')?.setValue(copyFrom, { emitEvent: false });
+        this.copyFromDraft.set(copyFrom);
+      }
+      this.restoreErrorRows(stored.errorRowIndexes);
+      if (stored.codeDuplicate === true) {
+        this.onCodeBlur();
+      }
     }
-    this.pendingPanel = { panel: stored.openPanel ?? null, index: Number(stored.panelRowIndex ?? -1) };
+    this.pendingPanel = {
+      panel: stored.openPanel ?? null,
+      index: Number(stored.panelRowIndex ?? -1),
+      propertiesDraft: toIndicatorFormatDraft(stored.propertiesDraft),
+    };
   }
 }

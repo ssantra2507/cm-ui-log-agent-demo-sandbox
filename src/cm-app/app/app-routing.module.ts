@@ -55,6 +55,16 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
+  {
+    // Worklist / Rule Definition (14.4, STDW) — top-level so `worklist/`'s module routes cannot swallow it.
+    path: 'worklist-rule-definition',
+    loadChildren: () =>
+      import('src/cm-system-management/worklist-rule-definition/worklist-rule-definition.routes').then(
+        (m) => m.WORKLIST_RULE_DEFINITION_ROUTES
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
    {
     path: 'case-management-settings',
     loadChildren: () =>
@@ -250,19 +260,6 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
-  /*
-   * Worklist / Rule Definition (System Management -> System Management Utilities, STDW, task 14.4).
-   * Top-level for the same reason as rule-indicator-processing above.
-   */
-  {
-    path: 'worklist-rule-definition',
-    loadChildren: () =>
-      import('src/cm-system-management/worklist-rule-definition/worklist-rule-definition-routing').then(
-        (m) => m.worklistRuleDefinitionRoutes
-      ),
-    canActivate: [AuthenticationGuard],
-    runGuardsAndResolvers: 'pathParamsChange',
-  },
   {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),
@@ -366,6 +363,19 @@ export const routes: Routes = [
     loadChildren: () =>
       import('src/cm-infection-control/cm-infection-control.routes').then((m) => m.CM_INFECTION_CONTROL_ROUTES),
     canActivate: [AuthenticationGuard],
+  },
+  {
+    // Modify Patient Tracking List (STTL) is mounted TOP-LEVEL, not under `/worklist`, even though the
+    // component lives in `src/cm-worklist/`. `worklist-routing.module.ts:10` declares a bare
+    // single-segment `path: ':ItemIndex'` catch-all owned by `WorklistComponent`, which would swallow
+    // `/worklist/modify-patient-tracking` before this route could match it.
+    path: 'modify-patient-tracking',
+    loadChildren: () =>
+      import('src/cm-worklist/modify-patient-tracking/modify-patient-tracking-routing.module').then(
+        (m) => m.modifyPatientTrackingRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
   },
   {
     path: 'document-viewer',

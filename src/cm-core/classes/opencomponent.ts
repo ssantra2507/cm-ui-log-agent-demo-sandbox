@@ -343,4 +343,21 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
       this.modalService.hide(i);
     }
   }
+
+  /**
+   * Closes every modal still open on this component's `BsModalService` once the user has been logged out.
+   *
+   * A lazy-loaded module that imports `CmCoreModule` gets its own `BsModalService` (`ModalModule.forRoot()`),
+   * and `AuthenticationService.logout()` only hides the root instance's modals — so these stayed drawn over
+   * the login page (AB#1780054). Call it from `ngOnDestroy`. It runs on logout only: `hide()` without an id
+   * is deferred, so on an ordinary navigation it would also take down a modal the next screen opens.
+   * @param loggedIn - the current `AuthenticationService.isUserLoggedIn()` state
+   */
+  protected closeModalsOnLogout(loggedIn: boolean): void {
+    if (!loggedIn && this.modalService?.getModalsCount() > 0) {
+      // Not `closeAllModals()`: its `hide(1..count)` guesses ids, but ngx-bootstrap ids come from a
+      // session-wide counter, so after a few modals `hide(1)` misses the open one and strips only its backdrop.
+      this.modalService.hide();
+    }
+  }
 }

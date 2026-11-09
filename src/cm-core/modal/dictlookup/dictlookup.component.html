@@ -5,7 +5,9 @@
         @if (fieldLabelText && (lookuptitle || title)) {
         <div class="col px-0">
           <div class="modal-title">{{ fieldLabelText }}</div>
+          @if (!hideSubtitle) {
           <div class="modal-subtitle">{{ lookuptitle ? lookuptitle : title }} Dictionary</div>
+          }
         </div>
         }
       </div>
@@ -107,7 +109,7 @@
           scrollHeight="flex"
           [selectionMode]="this.selectionMode"
           scrollDirection="both"
-          dataKey="OID"
+          dataKey="RowKey"
           [resizableColumns]="true"
           [columns]="this.columnDefs"
           [value]="rowData"
@@ -127,7 +129,7 @@
               </th>
               }
               <th
-                *ngIf="this.dictionary === this.dictName"
+                *ngIf="showActionsColumn"
                 [style.width.px]="115"
                 pResizableColumn
                 class="'dictionary-lookup-header px-2 th-head-text Action"
@@ -151,7 +153,7 @@
                 {{ dict[col.field] }}
               </td>
               }
-              <td *ngIf="this.dictionary === this.dictName">
+              <td *ngIf="showActionsColumn">
                 <sympl-icon-button
                   icon="si-file-search"
                   size="sm"
