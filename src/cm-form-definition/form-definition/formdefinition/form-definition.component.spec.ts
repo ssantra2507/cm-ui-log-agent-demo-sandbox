@@ -4836,6 +4836,27 @@ describe('FormDefinitionComponent', () => {
       expect(component.applyChange).toHaveBeenCalled();
     });
 
+    // AB#1796732: the pill's unsaved-changes icon reads the open-item flag, not the form, so the save
+    // handler must set it itself rather than leave it to the base class's `ngDoCheck`.
+    it('should flag the pill as dirty so the unsaved-changes icon shows on the first rename', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.footerItemIndex = 3;
+      component.theForm.get('name').setValue('Test');
+      spyOn(component, 'applyChange');
+      const setDirty = spyOn(openItemsService, 'setItemIsDirty');
+      component['onStudyDetailsSaved']({ name: 'RENAMED', type: null });
+      expect(setDirty).toHaveBeenCalledWith(3, true);
+    });
+
+    it('should flag the pill as dirty before applyChange runs', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.theForm.get('name').setValue('Test');
+      const setDirty = spyOn(openItemsService, 'setItemIsDirty');
+      const applyChange = spyOn(component, 'applyChange');
+      component['onStudyDetailsSaved']({ name: 'RENAMED', type: null });
+      expect(setDirty).toHaveBeenCalledBefore(applyChange);
+    });
+
     it('should set maxcount to 36 when @ present', () => {
       component.theForm.get('name').setValue('Test@');
       spyOn(component, 'applyChange');
@@ -4911,6 +4932,13 @@ describe('FormDefinitionComponent', () => {
       spyOn(openItemsService, 'closePill');
       component['onStudyDetailsCancelled'](false);
       expect(openItemsService.closePill).not.toHaveBeenCalled();
+    });
+
+    it('should not flag the pill as dirty when the details edit is cancelled (AB#1796732)', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      const setDirty = spyOn(openItemsService, 'setItemIsDirty');
+      component['onStudyDetailsCancelled'](false);
+      expect(setDirty).not.toHaveBeenCalled();
     });
 
     it('should call detectChanges', () => {
