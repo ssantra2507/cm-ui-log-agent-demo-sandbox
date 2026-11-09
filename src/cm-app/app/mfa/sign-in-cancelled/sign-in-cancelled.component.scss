@@ -1,0 +1,33 @@
+@use 'src/cm-app/app/mfa/mfa-shared' as *;
+
+// sign-in-cancelled uses a slightly wider card with uniform padding and rounded corners.
+// min-height extends the white card far enough below the button to cover the mfa-transition-overlay
+// spinner, which is centered on the page and sits just below the card at typical viewport heights.
+.mfa-dialog {
+  width: 364px;
+  padding: 24px;
+  border-radius: 4px;
+  overflow: hidden;
+  resize: none;
+
+  &.mfa-dialog--card {
+    margin-left: 80px;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.mfa-cta-row {
+  margin-top: auto;
+  padding-bottom: 24px;
+
+  sympl-primary-button {
+    display: block;
+    width: 100%;
+
+    ::ng-deep button {
+      width: 100%;
+    }
+  }
+}

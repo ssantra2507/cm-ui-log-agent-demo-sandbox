@@ -113,8 +113,8 @@
                   </div>
                 </div>
 
-                <!-- Password field - User context only, hidden under SSO auth (UserDefinition.vb:3069-3074) -->
-                @if (context() === 'U' && !isSSOEnabled()) {
+                <!-- Password field - User context only, hidden under SSO/EUM auth (UserDefinition.vb:3069-3074) -->
+                @if (context() === 'U' && !isExternalAuthEnabled()) {
                 <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--password">
                   <label for="userPassword" [class.required]="isPasswordRequired()" class="pb-1">Password</label>
                   <cm-password
@@ -153,6 +153,33 @@
                     @if (ssoLoginHasError()) {
                     <span class="text-invalid user-definition__field-invalid-info">{{
                       validationError(headerForm.get('SSOLogin'), 'SSO Login ID')
+                    }}</span>
+                    }
+                  </div>
+                </div>
+                }
+
+                <!--
+                  EUM LoginId field - the EUM twin of the SSO LoginId above: same slot, same markup, only the
+                  label and the bound control differ. `isEUMEnabled` and `isSSOEnabled` are mutually
+                  exclusive (one auth type per site), so at most one of the two ever renders.
+                -->
+                @if (context() === 'U' && isEUMEnabled()) {
+                <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--eum-login">
+                  <label for="userEUMLogin" class="pb-1">EUM LoginId</label>
+                  <cm-text
+                    id="userEUMLogin"
+                    formControlName="EUMEmail"
+                    [readonly]="isInquiryMode"
+                    [cmclass]="eumLoginHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    [attr.data-testid]="testIds.eumLogin"
+                    [maxlength]="100"
+                    autocomplete="off"
+                  ></cm-text>
+                  <div class="user-definition__grid-error">
+                    @if (eumLoginHasError()) {
+                    <span class="text-invalid user-definition__field-invalid-info">{{
+                      validationError(headerForm.get('EUMEmail'), 'EUM Login ID')
                     }}</span>
                     }
                   </div>
@@ -199,8 +226,8 @@
                 <div class="user-definition__header-side">
                   <label class="pb-1 user-definition__header-side-spacer" aria-hidden="true">&nbsp;</label>
                   <div class="user-definition__header-side-row">
-                    <!-- Locked Out checkbox - User context only, hidden under SSO auth (UserDefinition.vb:3069) -->
-                    @if (context() === 'U' && !isSSOEnabled()) {
+                    <!-- Locked Out checkbox - User context only, hidden under SSO/EUM auth (UserDefinition.vb:3069) -->
+                    @if (context() === 'U' && !isExternalAuthEnabled()) {
                     <div class="user-definition-checkbox">
                       <input
                         type="checkbox"

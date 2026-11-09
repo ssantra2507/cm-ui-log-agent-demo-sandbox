@@ -256,6 +256,12 @@ export class UserDefinitionComponent
    */
   protected readonly isSSOEnabled = signal(false);
 
+  /** True when the site runs EUM authentication and this is User context — shows the EUM LoginId field. */
+  protected readonly isEUMEnabled = signal(false);
+
+  /** SSO or EUM — both hide the same header items (Password, Locked Out, Deactivate). */
+  protected readonly isExternalAuthEnabled = computed(() => this.isSSOEnabled() || this.isEUMEnabled());
+
   /**
    * True when the site runs AD or CWUC network authentication and this is User context. Used to conditionally
    * show the Network ID field on the User tab (UserDefinition.vb:2830-2834, gated behind
@@ -382,7 +388,7 @@ export class UserDefinitionComponent
    */
   protected readonly showDeactivate = computed(() => {
     this.isDeactivated();
-    return !this.isInquiryMode && this.userOID > 0 && !this.isSSOEnabled();
+    return !this.isInquiryMode && this.userOID > 0 && !this.isExternalAuthEnabled();
   });
 
   /** "Deactivate User" / "Deactivate Role" — the plain "Deactivate" label didn't say which record it acted on. */
@@ -401,8 +407,8 @@ export class UserDefinitionComponent
    */
   protected readonly isPasswordRequired = computed(() => {
     const deactivated = this.isDeactivated();
-    if (this.isSSOEnabled()) {
-      // Password is hidden entirely under SSO (`UserDefinition.vb:3072-3073`), so it is never mandatory.
+    if (this.isExternalAuthEnabled()) {
+      // Password is hidden entirely under SSO/EUM (`UserDefinition.vb:3072-3073`), so it is never mandatory.
       return false;
     }
     return this.userOID === 0 || (!deactivated && this.passwordMandatoryOnEdit());
@@ -448,9 +454,8 @@ export class UserDefinitionComponent
     // Determine the correct module function based on the route's function code
     // User Definition uses DP (MidasFunctions.DP), Role Definition uses ROLEDF (MidasFunctions.ROLEDF)
     const functionCode = route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
-    const moduleFunction = functionCode === MidasFunctions.ROLEDF
-      ? CMFunctionsTree.RoleDefinition
-      : CMFunctionsTree.UserDefinition;
+    const moduleFunction =
+      functionCode === MidasFunctions.ROLEDF ? CMFunctionsTree.RoleDefinition : CMFunctionsTree.UserDefinition;
 
     super(
       authenticationService,
@@ -551,6 +556,9 @@ export class UserDefinitionComponent
         Provider: [null],
         LockedOut: [false],
         SSOLogin: ['', [cv.noInvalidCacheCharacters()]],
+        // Always an email address. Optional, unlike its SSO twin, so it is never made mandatory.
+        // The async validator is the duplicate check — an EUM LoginId may belong to only one user.
+        EUMEmail: ['', [cv.emailValidator(), cv.noInvalidCacheCharacters()], [this.createEUMEmailUniqueValidator()]],
         Comments: ['', [cv.noInvalidCacheCharacters()]],
       }),
       [UserDefinitionTabId.User]: this.fb.group({
@@ -701,9 +709,7 @@ export class UserDefinitionComponent
     // Pill restoration sets this.loaded = true and this.theData.OID; if they match the route OID, keep them.
     const oidChanged = this.theData?.OID !== this.userOID;
     // Check the correct signal based on context: roles() for User context, users() for Role context
-    const hasRestoredReferenceData = this.context() === 'R'
-      ? this.users().length > 0
-      : this.roles().length > 0;
+    const hasRestoredReferenceData = this.context() === 'R' ? this.users().length > 0 : this.roles().length > 0;
 
     if (oidChanged || !this.loaded) {
       // OID changed or first load - need to fetch everything fresh
@@ -980,11 +986,7 @@ export class UserDefinitionComponent
         this.cd?.detectChanges();
       },
       error: () => {
-        this.toastService.genericToast(
-          'Reference data could not be loaded',
-          'Try again, or contact support.',
-          'error'
-        );
+        this.toastService.genericToast('Reference data could not be loaded', 'Try again, or contact support.', 'error');
         this.cd?.detectChanges();
       },
     });
@@ -1181,7 +1183,7 @@ export class UserDefinitionComponent
    *
    * | Copied | Not copied |
    * |---|---|
-   * | System / Facilities / Payers / Indicators / Focus / Worklist / E-mail Groups, the Seeker-organization and Case-Manager collections that are carried but not rendered, Roles, Privacy Profile, `AllowUserToChangePassword`, `PatientLvlSecurity`, `AllowEmergencyAccess`, Dashboards | `Name`, `UserID`, `LockedOut`, `RoleUsers`, `EMailAddress`, `Comments`, `Employee`, `NetworkID`, `Provider`, `SSOLogin` |
+   * | System / Facilities / Payers / Indicators / Focus / Worklist / E-mail Groups, the Seeker-organization and Case-Manager collections that are carried but not rendered, Roles, Privacy Profile, `AllowUserToChangePassword`, `PatientLvlSecurity`, `AllowEmergencyAccess`, Dashboards | `Name`, `UserID`, `LockedOut`, `RoleUsers`, `EMailAddress`, `Comments`, `Employee`, `NetworkID`, `Provider`, `SSOLogin`, `EUMEmail` |
    *
    * `Password` is never in the hashtable at all, so it is untouched by a copy and stays blank.
    *
@@ -1211,6 +1213,7 @@ export class UserDefinitionComponent
       NetworkID: '',
       Provider: { OID: 0, Name: '', Code: '' },
       SSOLogin: '',
+      EUMEmail: '',
 
       // Not part of the binding hashtable, so untouched by a copy.
       Password: '',
@@ -1246,6 +1249,7 @@ export class UserDefinitionComponent
           Provider: user.Provider?.OID ? user.Provider : null,
           LockedOut: user.LockedOut,
           SSOLogin: user.SSOLogin,
+          EUMEmail: user.EUMEmail ?? '',
           Comments: user.Comments ?? '',
         },
         [UserDefinitionTabId.User]: {
@@ -1434,7 +1438,8 @@ export class UserDefinitionComponent
       return;
     }
     const required =
-      !this.isSSOEnabled() && (this.userOID === 0 || (!this.isDeactivated() && this.passwordMandatoryOnEdit()));
+      !this.isExternalAuthEnabled() &&
+      (this.userOID === 0 || (!this.isDeactivated() && this.passwordMandatoryOnEdit()));
     const validators: ValidatorFn[] = [this.customValidators.noInvalidCacheCharacters()];
     if (this.passwordSecurityDefn) {
       validators.push(this.passwordLengthValidator(this.passwordSecurityDefn));
@@ -1487,6 +1492,7 @@ export class UserDefinitionComponent
       next: (authType) => {
         this.midasAuthType = authType;
         this.isSSOEnabled.set(authType === MidasAuthType.SSO && this.context() === 'U');
+        this.isEUMEnabled.set(authType === MidasAuthType.EUM && this.context() === 'U');
         const networkAuthEnabled = (authType === MidasAuthType.AD || authType === MidasAuthType.CWUC) && this.context() === 'U';
         this.isNetworkAuthEnabled.set(networkAuthEnabled);
 
@@ -1503,6 +1509,7 @@ export class UserDefinitionComponent
       error: () => {
         this.midasAuthType = null;
         this.isSSOEnabled.set(false);
+        this.isEUMEnabled.set(false);
         this.isNetworkAuthEnabled.set(false);
         this.applyPasswordMandatory();
         this.applySSOLoginMandatory();
@@ -1573,6 +1580,48 @@ export class UserDefinitionComponent
             catchError(() => of(null)) // On error, don't block the form
           );
         }),
+        take(1)
+      );
+    };
+  }
+
+  /**
+   * Refuses an EUM LoginId another user already holds — the EUM twin of
+   * {@link createUserIdUniqueValidator}. Shows "Already in use." inline ({@link validationError}) and
+   * blocks the save; `beforeSave` re-runs it on every Save attempt, so a value that went stale on an open
+   * form is still caught. This is the only duplicate feedback the user gets — the server's step-1b check
+   * is a silent guard with no message of its own.
+   *
+   * A duplicate is a security defect, not untidiness: `UserDefnSet` stores EUM Email without checking its
+   * own index, and EUM sign-in then resolves the shared address to one of the two users arbitrarily.
+   *
+   * No server call when the address is blank (the field is optional), the site is not EUM, the record is
+   * still loading, or the address is already malformed (its format error is the message worth showing).
+   */
+  private createEUMEmailUniqueValidator(): AsyncValidatorFn {
+    return (control: AbstractControl): Observable<ValidationErrors | null> => {
+      const eumEmail = `${control.value ?? ''}`.trim();
+
+      if (!eumEmail || !this.isEUMEnabled() || !this.loaded) {
+        return of(null);
+      }
+
+      if (control.hasError('invalidEmail') || control.hasError('invalidCacheCharacters')) {
+        return of(null);
+      }
+
+      // Debounce to avoid hitting the server on every keystroke of an address.
+      return timer(400).pipe(
+        switchMap(() =>
+          // userOID read at execution time, not at validator-creation time (it is 0 until the first save).
+          this.userDefinitionService.checkEUMEmailDuplicate(eumEmail, this.userOID).pipe(
+            // The name is not kept: the inline message does not use it.
+            map((duplicateUserName) => (duplicateUserName ? { eumEmailTaken: true } : null)),
+            // On error, don't block the form — step 1b still guards the database, if only with a
+            // generic toast. A usable form beats a save blocked by a transient check failure.
+            catchError(() => of(null))
+          )
+        ),
         take(1)
       );
     };
@@ -1663,6 +1712,10 @@ export class UserDefinitionComponent
     if (field?.hasError('commaNotAllowed')) {
       return 'Role names cannot contain a comma';
     }
+    // Does not name the other user: the record is usually one this admin cannot see.
+    if (field?.hasError('eumEmailTaken')) {
+      return 'Already in use.';
+    }
     return super.validationError(field, fieldLabel);
   }
 
@@ -1739,6 +1792,19 @@ export class UserDefinitionComponent
   /** SSO LoginId's own `hasError`, same shape as {@link userIdHasError} — only shown/mandatory under SSO. */
   protected ssoLoginHasError(): boolean {
     const field = this.headerForm?.get('SSOLogin');
+    return this.hasError(field);
+  }
+
+  /**
+   * EUM LoginId's own `hasError` — the EUM twin of {@link ssoLoginHasError}, with
+   * {@link userIdHasError}'s disabled guard: `disable()` does not cancel an in-flight async validator, so
+   * a check started before the form locked would otherwise leave an error on a read-only record.
+   */
+  protected eumLoginHasError(): boolean {
+    const field = this.headerForm?.get('EUMEmail');
+    if (field?.disabled) {
+      return false;
+    }
     return this.hasError(field);
   }
 
@@ -1856,10 +1922,10 @@ export class UserDefinitionComponent
     // validators actually run before .valid is read.
     this.beforeSave();
 
-    // updateFormValidity() re-triggers UserID's async createUserIdUniqueValidator, which flips the control
-    // (and therefore theForm) to PENDING until the debounced check-userid call resolves. .valid reads as
-    // false while PENDING regardless of the actual result, which blocked every Save — dup or not — the
-    // moment the async validator was added. Wait for the status to settle before deciding.
+    // updateFormValidity() re-triggers the async duplicate validators (UserID's and EUMEmail's), each of
+    // which flips its control — and therefore theForm — to PENDING until its debounced check resolves.
+    // .valid reads as false while PENDING regardless of the actual result, which blocked every Save — dup
+    // or not — the moment the async validator was added. Wait for the status to settle before deciding.
     if (this.theForm.pending) {
       this.subSink.sink = this.theForm.statusChanges
         .pipe(
@@ -1932,7 +1998,14 @@ export class UserDefinitionComponent
           if (result.Saved) {
             // Post the access log only when save succeeds - not on failed attempts that need confirmation
             const action = this.logAccessOnSave(this.theData);
-            this.finishSaveWithDashboardRetry(result.UserOID, wasNewRecord, confirmedNoSecurities, confirmedBlankAccess, saveAndClose, action);
+            this.finishSaveWithDashboardRetry(
+              result.UserOID,
+              wasNewRecord,
+              confirmedNoSecurities,
+              confirmedBlankAccess,
+              saveAndClose,
+              action
+            );
             return;
           }
 
@@ -2149,6 +2222,7 @@ export class UserDefinitionComponent
       Provider: this.term(header.Provider),
       LockedOut: header.LockedOut === true,
       SSOLogin: `${header.SSOLogin ?? ''}`,
+      EUMEmail: `${header.EUMEmail ?? ''}`,
       Comments: this.prepCommentForSave(`${header.Comments ?? ''}`),
 
       // Context-aware: User context has privacy/email/NetworkID/roles/dashboards, Role context has assigned users
