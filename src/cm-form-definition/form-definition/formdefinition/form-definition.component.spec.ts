@@ -4491,14 +4491,15 @@ describe('FormDefinitionComponent', () => {
       expect(openItemsService.setItemDescription).toHaveBeenCalledWith(3, 'MyForm - Process');
     });
 
-    it('should strip @ from name in pill description', () => {
+    // AB#1796516 — the pill shows the stored name, `@` included, matching the page header.
+    it('should keep the @ deactivation marker in the pill description', () => {
       const openItemsService = TestBed.inject(OpenitemsService);
       component.footerItemIndex = 2;
       component.theForm.get('name').setValue('TEST@');
       component.theForm.get('focusDefnType').setValue('Patient');
       spyOn(openItemsService, 'setItemDescription');
       component['syncPillDescription']();
-      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(2, 'TEST - Patient');
+      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(2, 'TEST@ - Patient');
     });
 
     it('should use deftype when focusDefnType is empty', () => {
@@ -5262,6 +5263,21 @@ describe('FormDefinitionComponent', () => {
       expect(component['nameFieldValue']).toHaveBeenCalledWith('Deactivate form');
     });
 
+    // AB#1796516 (PO-directed) — the pill follows the page title live, `@` included, before Save.
+    it('should update the pill description with the toggled title', () => {
+      component['isInquiryMode'] = false;
+      component.isEsd = false;
+      component.isMrs = false;
+      component.formOID = 100;
+      component.footerItemIndex = 1;
+      component.theForm.get('name').setValue('TEST');
+      component.theForm.get('focusDefnType').setValue('Encounter');
+      const setDescription = spyOn(TestBed.inject(OpenitemsService), 'setItemDescription');
+      component.toggleActivation();
+      expect(component.theForm.get('name').value).toBe('TEST@');
+      expect(setDescription).toHaveBeenCalledWith(1, 'TEST@ - Encounter');
+    });
+
     it('should mark name as dirty', () => {
       component['isInquiryMode'] = false;
       component.isEsd = false;
@@ -5271,17 +5287,6 @@ describe('FormDefinitionComponent', () => {
       spyOn(component as any, 'syncPillDescription');
       component.toggleActivation();
       expect(component.theForm.get('name').dirty).toBe(true);
-    });
-
-    it('should call syncPillDescription', () => {
-      component['isInquiryMode'] = false;
-      component.isEsd = false;
-      component.formOID = 100;
-      component.theForm.get('name').setValue('TEST');
-      spyOn(component as any, 'nameFieldValue');
-      spyOn(component as any, 'syncPillDescription');
-      component.toggleActivation();
-      expect(component['syncPillDescription']).toHaveBeenCalled();
     });
 
     it('should call detectChanges', () => {
