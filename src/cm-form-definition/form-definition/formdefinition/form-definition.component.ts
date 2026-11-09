@@ -1904,10 +1904,13 @@ export class FormDefinitionComponent
    * Second line of the pill: which definition this is — `<name> - <type>`.
    *
    * The pill follows the app-wide two-line standard — line 1 is the screen (`Focus Definition`,
-   * from `getDefinitionName`), line 2 is the record. The name is the *display* name, so the `@`
-   * deactivation marker is stripped: the pill must not expose the status flag as text. The type is
+   * from `getDefinitionName`), line 2 is the record. The name is the **stored** name, trailing `@`
+   * deactivation marker included — the same text the page header shows (AB#1796516). The type is
    * appended into the same string rather than into the pill's `descriptionType` slot, which renders
    * bold blue (`footer.component.scss` `.descType`) and is the encounter-type emphasis.
+   *
+   * The pill follows the page title live (PO-directed, AB#1796516): load, Activate/Deactivate and a
+   * rename through Study details all re-sync it, without waiting for Save.
    *
    * `updateMyFooter` is deliberately not used — it guards `if (parameters.description)`
    * (`opencomponent.ts:172`), so it can never blank the line again once a name has been set.
@@ -1916,7 +1919,8 @@ export class FormDefinitionComponent
     // Medical Records Definition: line 2 is `<name>` alone (round 4) — every MRS definition is `Encounter`,
     // which the screen never shows, so appending it would only echo a type the user cannot change.
     const type = this.isMrs ? '' : ((this.theForm?.getRawValue()?.focusDefnType as string) || this.deftype || '').trim();
-    const description = [this.displayName.trim(), type].filter(Boolean).join(' - ');
+    const pillName = ((this.theForm?.getRawValue()?.name as string | undefined) ?? '').trim();
+    const description = [pillName, type].filter(Boolean).join(' - ');
     this.openItemsService?.setItemDescription(this.footerItemIndex, description);
   }
 
@@ -2629,7 +2633,7 @@ export class FormDefinitionComponent
     }
     this.nameFieldValue(this.isDeactivated ? 'Activate form' : 'Deactivate form');
     this.theForm?.get('name')?.markAsDirty();
-    // The `@` toggle rewrites the stored name, so the pill's second line is re-derived from it.
+    // The `@` toggle changes the page title, so the pill's second line follows it (AB#1796516).
     this.syncPillDescription();
     this.cdRef.detectChanges();
   }
