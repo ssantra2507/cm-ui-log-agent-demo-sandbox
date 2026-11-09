@@ -99,6 +99,18 @@ export class AccessGridComponent {
    */
   @Input() disabled = false;
 
+  /**
+   * OIDs that are checked but must stay locked regardless of {@link disabled} — e.g. the distributed
+   * "Midas+ Emergency Access" Role, which `UserDefinitionLookup.Roles` deliberately excludes from the
+   * pickable catalog (AB#1778217) but which still needs to render as a checked, un-removable row once the
+   * caller appends it from data the server already returned on the record itself.
+   */
+  @Input() set disabledOIDs(value: number[]) {
+    this.lockedOIDs.set(new Set(value ?? []));
+  }
+
+  private readonly lockedOIDs = signal<Set<number>>(new Set<number>());
+
   @Input() testId = '';
 
   @Output() selectedOIDsChange = new EventEmitter<number[]>();
@@ -129,6 +141,10 @@ export class AccessGridComponent {
     return this.selection().has(oid);
   }
 
+  protected isRowDisabled(oid: number): boolean {
+    return this.disabled || this.lockedOIDs().has(oid);
+  }
+
   /**
    * Header checkbox state. **Derived from the rows**, not read straight off {@link allSelected}: a
    * selection-only caller (the majority — see {@link showAllToggle}) has no flag to bind, so a header bound
@@ -151,7 +167,7 @@ export class AccessGridComponent {
   }
 
   protected toggleRow(oid: number, event: Event | CustomEvent): void {
-    if (this.disabled) {
+    if (this.isRowDisabled(oid)) {
       return;
     }
     const checked = this.readChecked(event);
