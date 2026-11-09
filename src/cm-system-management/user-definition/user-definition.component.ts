@@ -185,6 +185,17 @@ export class UserDefinitionComponent
   protected readonly users = signal<UserDefinitionLookupItem[]>([]); // For Role context (Users tab)
   protected readonly dashboards = signal<UserDefinitionLookupItem[]>([]);
 
+  /**
+   * OIDs appended into {@link roles} that aren't in the server's pickable catalog (`GET
+   * api/UserDefinition/lookup/Roles`, `DictFilter.UserDefnActiveRoles`) — today just the distributed
+   * "Midas+ Emergency Access" Role, which that filter deliberately excludes (AB#1778217). Legacy itself
+   * merges that Role into `UserDefn.Roles` only while the user's Emergency Access session is active
+   * (confirmed live: absent when EA is off, present when on) — the server already hands it to us on the
+   * record; this just means the row has nowhere to render unless we add it ourselves. Set in
+   * {@link sortCheckboxListsBySelection}, read by the User-context Roles grid to lock just that row.
+   */
+  protected readonly disabledRoleOIDs = signal<number[]>([]);
+
   /** Selected OIDs for reactive binding to OnPush child components. Updated when form is patched. */
   protected readonly selectedRoleOIDs = signal<number[]>([]);
   protected readonly selectedUserOIDs = signal<number[]>([]); // For Role context (Users tab)
@@ -1381,8 +1392,20 @@ export class UserDefinitionComponent
     // User tab: context-aware
     // User context: Roles and Dashboards
     const roleOIDs = oids(user.Roles, (row) => row.Role);
+
+    // A selected Role may not be in the pickable catalog at all (the distributed EA Role is deliberately
+    // excluded from `UserDefinitionLookup.Roles` — see AB#1778217). Append it from the data already on
+    // `user.Roles` rather than a second lookup call, and track it separately so the grid can lock just
+    // that row instead of either dropping it silently or disabling the whole grid.
+    const catalogOIDs = new Set(this.roles().map((role) => role.OID));
+    const missingRoles = (user.Roles ?? [])
+      .map((row) => row.Role)
+      .filter((role): role is UserDefinitionLookupItem => !!role?.OID && !catalogOIDs.has(role.OID));
+    this.disabledRoleOIDs.set(missingRoles.map((role) => role.OID));
+
     if (roleOIDs.length > 0) {
-      const sorted = sortBySelection(this.roles(), roleOIDs);
+      const catalogWithMissing = missingRoles.length > 0 ? [...this.roles(), ...missingRoles] : this.roles();
+      const sorted = sortBySelection(catalogWithMissing, roleOIDs);
       this.roles.set(sorted);
     }
 

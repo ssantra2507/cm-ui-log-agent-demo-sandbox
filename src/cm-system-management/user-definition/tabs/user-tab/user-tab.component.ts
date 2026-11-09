@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, Input, inject } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { DictFilter } from 'projects/cm-midas-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { UserDefinitionLookupItem, UserDefnRecord } from 'src/cm-model/user-definition';
@@ -44,6 +45,12 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
   readonly testIds = UserDefinitionTestIds.userTab;
   private userDefinitionService = inject(UserDefinitionService);
 
+  /**
+   * `UserDefinition.vb:503 dicPrivacyProfile.DictFilter = RDEPrivacyProfile` — excludes the "Midas Emergency
+   * Access Privacy Profile" from the picker (while still rendering it if already assigned). User context only.
+   */
+  protected readonly privacyProfileDictFilter = DictFilter.RDEPrivacyProfile;
+
   /** Context: 'U' = User, 'R' = Role. Determines which content to render. */
   @Input() context: 'U' | 'R' = 'U';
 
@@ -58,6 +65,14 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
 
   /** Every user, from `GET api/RoleDefinition/lookup/Users`. Role context only. */
   @Input() users: UserDefinitionLookupItem[] = [];
+
+  /**
+   * OIDs appended into {@link roles} that the server's lookup catalog excludes — today just the
+   * distributed "Midas+ Emergency Access" Role while the user's EA session is active (AB#1778217; legacy
+   * merges it into `UserDefn.Roles` only while EA is on). Locks just that row so it can't be unchecked,
+   * without disabling the rest of the grid. User context only.
+   */
+  @Input() disabledRoleOIDs: number[] = [];
 
   /**
    * True only in Role context, for the one distributed Role flagged `RoleDefinesEmergencyAccess`

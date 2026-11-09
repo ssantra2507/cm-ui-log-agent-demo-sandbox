@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { DictFilter } from 'projects/cm-midas-api';
 import { UserDefinitionUserTabComponent } from './user-tab.component';
 import { UserDefinitionService } from 'src/cm-services/system-management/user-definition.service';
 
@@ -34,7 +35,13 @@ describe('UserDefinitionUserTabComponent', () => {
       expect(component.roles).toEqual([]);
       expect(component.dashboards).toEqual([]);
       expect(component.users).toEqual([]);
+      expect(component.disabledRoleOIDs).toEqual([]);
       expect(component.isDistributedEARole).toBeFalse();
+    });
+
+    // RDEPrivacyProfile excludes the Midas Emergency Access Privacy Profile from the picker
+    it('should set privacyProfileDictFilter to RDEPrivacyProfile', () => {
+      expect(component['privacyProfileDictFilter']).toBe(DictFilter.RDEPrivacyProfile);
     });
   });
 
