@@ -40,6 +40,7 @@ import { QualifyingCreteriaModalComponent } from '../form-definition/qualifying-
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { allocateNewDefinitionSlot } from './new-definition-slot';
 import { ListingPageComponent } from 'src/cm-core/layout/listing-page/listing-page.component';
+import { quickMenu } from 'src/cm-core/classes/constant';
 
 describe('FocusStudyDefinitionListComponent', () => {
   let component: FocusStudyDefinitionListComponent;
@@ -1800,13 +1801,19 @@ describe('FocusStudyDefinitionListComponent', () => {
   describe('qualifying criteria and help (cases 25, 26)', () => {
     beforeEach(() => init());
 
-    it('opens the existing qualifying-criteria modal with the stripped name and the OID', () => {
+    // AB#1796516 — the title carries the stored name verbatim, `@` included, matching the Name column.
+    it('opens the existing qualifying-criteria modal with the listing name and the OID', () => {
       component.onRowMenu({ id: 'view-criteria', row: activeRow({ OID: 11, Name: 'ALPHA@' }) });
       expect(shownModals[0].component).toBe(QualifyingCreteriaModalComponent);
       const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
       expect(initial['FocusID']).toBe(11);
-      expect(initial['title']).toContain('ALPHA');
-      expect(initial['title']).not.toContain('@');
+      expect(initial['title']).toBe(quickMenu.qcDisplay + 'ALPHA@');
+    });
+
+    it('titles an active definition with its plain name', () => {
+      component.onRowMenu({ id: 'view-criteria', row: activeRow({ OID: 12, Name: 'BETA' }) });
+      const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
+      expect(initial['title']).toBe(quickMenu.qcDisplay + 'BETA');
     });
 
     it('does not open the criteria modal for a non-positive OID', () => {

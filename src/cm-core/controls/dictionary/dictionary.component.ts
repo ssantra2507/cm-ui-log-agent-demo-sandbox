@@ -59,11 +59,14 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    * Used in case, to avoid tooltip conflicts with global styling
    */
   @Input() detachFromBody: boolean = false;
+  /** when true, both the typeahead dropdown and the search modal show Description only (no Code column) */
   @Input() removeCode: boolean = false;
   /** placeholder text shown in the search input while no dictionary value is selected */
   @Input() placeholder: string = '';
   @Input() IsDisabledTooltip: boolean = false;
   @Input() IsDocUtilityScreen: boolean = false;
+  /** when true, the search modal omits its `SmarTrackRules` Actions (Details) column — opt-in, off by default */
+  @Input() hideLookupActions: boolean = false;
   /** Hides the dictionary search popup's Actions/Details column (user feedback — Rule & Indicator
    * Processing's term grid already has its own "View details" button next to this control, so the
    * popup's duplicate Details action is unwanted there; other callers keep the default). */
@@ -153,15 +156,20 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     if (val === null) {
       val = { OID: 0, Name: '', Code: '' };
     }
-    if (val.OID === 0) {
+    if (val.OID === 0 && !val.Name && !val.Code) {
       val = { OID: 0, Name: '', Code: '' };
-    } // protect against a partial object, eq. {OID: 0} as present in ID TYPE Defaults
+    } // protect against a partial object, eq. {OID: 0} as present in ID TYPE Defaults — but not a
+    // legitimate OID-less selection (e.g. Report/Document names), which DOES carry a Name/Code.
 
     let tChanged = false;
     if (this._value?.OID) {
       tChanged = val.OID?.toString() !== this._value.OID.toString();
     } else if (val.OID) {
       tChanged = true;
+    }
+    if (!tChanged) {
+      // Fallback for OID-less terms (bare-text seeded, e.g. Report/Document names).
+      tChanged = (val.Name ?? '') !== (this._value?.Name ?? '') || (val.Code ?? '') !== (this._value?.Code ?? '');
     }
 
     this._value = val;
@@ -187,7 +195,8 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     }
 
     if (tChanged && this.onChangeFn) {
-      this.onChangeFn(val);
+      // Emit true null for the empty sentinel so Validators.required catches a cleared mandatory field.
+      this.onChangeFn(val.OID === 0 && !val.Name ? null : val);
     }
 
     if (!this.hasBeenInitialized && !this._value) {
@@ -397,6 +406,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         // merges these (`CommonDictionaryComponent.mergeExtraLocalTerms`); forwarding them here gives the
         // search-modal path the same live-added terms.
         extraLocalTerms: this.extraLocalTerms,
+        hideActions: this.hideLookupActions,
         // Pinned Begin/End terms (see `CommonDictionaryComponent.leadingTerms`), so the search modal orders
         // the list the same way the typeahead does.
         leadingTerms: this.leadingTerms,

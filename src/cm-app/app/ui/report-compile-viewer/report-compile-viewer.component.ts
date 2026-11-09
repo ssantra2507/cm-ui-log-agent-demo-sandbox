@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -18,6 +18,11 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import {
+  ReportDefinitionCompileRequest,
+  ReportDefinitionCompileResult,
+  ReportingService,
+} from 'src/cm-services/reporting/reporting.service';
 import { LoaderComponent } from '../spinner/loader.component';
 
 const STORAGE_KEY = 'report-compile-data';
@@ -29,6 +34,16 @@ const OUTPUT_EXTENSION_MAP: Record<string, string> = {
   pdf: 'pdf',
   standard: 'pdf',
 };
+
+/** Persisted once a job is in flight, so a page refresh can reconnect instead of re-compiling. */
+interface InFlightJobState {
+  jobId: string;
+  progress: number;
+  statusMessage: string;
+}
+
+const isInFlightJobState = (value: unknown): value is InFlightJobState =>
+  !!value && typeof (value as InFlightJobState).jobId === 'string';
 
 @Component({
   selector: 'cm-app-report-compile-viewer',
@@ -50,10 +65,12 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   private kind = '';
   private userId = '';
   private jobID = '';
+  private storageKey = STORAGE_KEY;
   private destroy$ = new Subject<void>();
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
   private hasReloadedOnFailure = false;
+  private reportingService = inject(ReportingService);
   messageRef: BsModalRef;
 
   constructor(
@@ -83,16 +100,34 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       this.reportName = params.get('name') || 'Report';
 
       const dynamicKey = params.get('storageKey');
-      const key = dynamicKey || STORAGE_KEY;
-      const stored = localStorage.getItem(key);
+      this.storageKey = dynamicKey || STORAGE_KEY;
+      const stored = localStorage.getItem(this.storageKey);
       if (!stored) {
         this.showError('Missing compilation data. Please try again.');
         return;
       }
-      localStorage.removeItem(key);
 
-      const compileData = JSON.parse(stored);
-      this.startCompilation(compileData);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(stored);
+      } catch {
+        localStorage.removeItem(this.storageKey);
+        this.showError('Missing compilation data. Please try again.');
+        return;
+      }
+
+      if (isInFlightJobState(parsed)) {
+        // Refresh/reload mid-compile: reattach to the existing job instead of starting a new one.
+        this.jobID = parsed.jobId;
+        this.lastProgress.set(this.jobID, parsed.progress);
+        this.progress = parsed.progress;
+        this.statusMessage = parsed.statusMessage;
+        this.connectSignalR(this.jobID);
+        return;
+      }
+
+      localStorage.removeItem(this.storageKey);
+      this.startCompilation(parsed);
     });
   }
 
@@ -108,6 +143,10 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private startCompilation(compileData: any): void {
     this.statusMessage = 'Starting report compilation...';
+    // ReporTrack Print Date/Time uses the user's clock like legacy, not the worker's.
+    if (!this.isStandardReport) {
+      compileData = { ...compileData, ClientUtcOffsetMinutes: -new Date().getTimezoneOffset() };
+    }
 
     const compile$: Observable<string | null> = this.isStandardReport
       ? this.standardReportService.apiStandardReportCompilePost(compileData).pipe(
@@ -116,7 +155,9 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
             return of(null);
           })
         )
-      : this.reporTrackService.apiReporTrackCompileReportPost(compileData).pipe(
+      : this.kind === 'definition'
+        ? this.startDefinitionCompile(compileData as ReportDefinitionCompileRequest)
+        : this.reporTrackService.apiReporTrackCompilereportPost(compileData).pipe(
           catchError(() => {
             this.showError('Failed to compile report');
             return of(null);
@@ -144,9 +185,79 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       .subscribe((jobId) => {
         if (jobId) {
           this.jobID = jobId;
+          this.persistJobState();
           this.connectSignalR(jobId);
         }
       });
+  }
+
+  private persistJobState(): void {
+    if (!this.jobID) return;
+    const state: InFlightJobState = {
+      jobId: this.jobID,
+      progress: this.progress,
+      statusMessage: this.statusMessage,
+    };
+    localStorage.setItem(this.storageKey, JSON.stringify(state));
+  }
+
+  private clearJobState(): void {
+    localStorage.removeItem(this.storageKey);
+  }
+
+  /**
+   * `kind=definition` — the Report Definition editor's compile of its IN-MEMORY definition (E9,
+   * `ReporTrackReportStart`), so an unsaved definition compiles without a save. The endpoint either starts the job,
+   * refuses with a message (legacy `CheckReport(True)`), or asks legacy's Cartesian Yes/No first — answered here and
+   * re-posted with `CartesianConfirmed`. Output then follows the same SignalR / result path as every other compile.
+   */
+  private startDefinitionCompile(request: ReportDefinitionCompileRequest): Observable<string | null> {
+    return this.reportingService.startDefinitionCompile(request).pipe(
+      switchMap((result: ReportDefinitionCompileResult) => {
+        if (result?.JobId) {
+          if (result.WarningMessage) {
+            this.statusMessage = result.WarningMessage;
+          }
+          return of(result.JobId);
+        }
+        if (result?.ConfirmationMessage) {
+          return this.askCartesian(result.ConfirmationMessage).pipe(
+            switchMap((confirmed) => this.startDefinitionCompile({ ...request, CartesianConfirmed: confirmed }))
+          );
+        }
+        this.showError(result?.Message || 'Failed to compile report');
+        return of(null);
+      }),
+      catchError(() => {
+        this.showError('Failed to compile report');
+        return of(null);
+      })
+    );
+  }
+
+  /** Legacy's Yes/No Cartesian question; resolves to the answer (a dismiss is No). */
+  private askCartesian(message: string): Observable<boolean> {
+    const answer$ = new Subject<boolean>();
+    const ref = this.modalService.show(
+      MessageComponent,
+      Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Midas',
+          message,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      )
+    );
+    ref.onHidden?.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      answer$.next(ref?.content?.value === 'Yes');
+      answer$.complete();
+    });
+    return answer$.asObservable();
   }
 
   private connectSignalR(jobId: string): void {
@@ -164,6 +275,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       if (notif.status === 'Completed') {
         this.statusMessage = 'Compilation completed! Loading output...';
         this.percentageProgressUpdate(this.progress, 100, 600);
+        this.persistJobState();
 
         setTimeout(() => this.retrieveCompiledOutput(), 1000);
         return;
@@ -177,6 +289,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
           !this.hasReloadedOnFailure
         ) {
           this.hasReloadedOnFailure = true;
+          this.persistJobState();
           setTimeout(() => window.location.reload(), 1000);
         } else {
           this.showError(notif.message || 'Report compilation failed');
@@ -188,6 +301,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
       if (notif.message) {
         this.statusMessage = notif.message;
       }
+      this.persistJobState();
       this.cd.detectChanges();
     });
   }
@@ -195,7 +309,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   private retrieveCompiledOutput(): void {
     const result$: Observable<string[] | null> = this.isStandardReport
       ? this.standardReportService.apiStandardReportCompileresultUserIdJobIdGet(this.userId, this.jobID)
-      : this.reporTrackService.apiReporTrackGetCompileReportResultGet(this.userId, this.jobID);
+      : this.reporTrackService.apiReporTrackCompilereportresultUserIdJobIdGet(this.userId, this.jobID);
 
     result$
       .pipe(
@@ -212,6 +326,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
         }
 
         const filePath = filePaths[0];
+        this.clearJobState();
 
         if (this.output === 'standard' || this.output === 'gen') {
           this.openPdfViewer(filePath);
@@ -254,6 +369,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   }
 
   private showError(message: string): void {
+    this.clearJobState();
     this.error = true;
     this.statusMessage = message;
     this.loading = false;

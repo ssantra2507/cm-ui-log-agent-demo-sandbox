@@ -818,7 +818,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     }
     const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
       {
-        title: quickMenu.qcDisplay + this.displayName(row),
+        // Verbatim stored name, trailing `@` included — the same text the Name column shows, so a
+        // Deactivated definition's popup names the row the user clicked (AB#1796516).
+        title: quickMenu.qcDisplay + (row.Name ?? ''),
         FocusID: row.OID,
       },
       'qualifying-criteria-modal modal-dialog-centered'
@@ -937,7 +939,6 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
                 titleOverride: this.config().duplicate.title,
                 showType: this.config().duplicate.showType,
                 showOptions: this.config().duplicate.showOptions,
-                duplicateNameMessage: this.config().duplicate.duplicateNameMessage,
               }
             : {}),
           authentication: !!row.AuthenticationRequired,

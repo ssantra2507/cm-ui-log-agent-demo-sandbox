@@ -4,7 +4,7 @@
   || (isGroupReport() && (groupHasFunction() || visibleGroupItems().length > 0))
 ) {
 <div class="selection-criteria-container">
-  <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
+  <sympl-card-header size="sm" class="pb-2" [class.selection-criteria-heading-strong]="isReportDocumentDefinition()">Selection criteria</sympl-card-header>
 
   <!-- Single ReporTrack Document: function dropdown + episode picker -->
   @if (isDocumentReport() && functionList().length > 0) {
@@ -19,27 +19,30 @@
           ></sympl-dropdown>
         </section>
       }
-      @let episodeLabel = 'Choose observation entries';
       <section class="col-12 mb-3">
         <label class="form-label">
-          {{ episodeLabel }} <span class="required-marker" aria-hidden="true">*</span>
+          <span class="required-marker" aria-hidden="true">*</span>{{ episodeLabel() }}
         </label>
         <cm-dictionary
           [IsDocUtilityScreen]="true"
           (click)="openEpisodeLookup()"
           [valueNamePatient]="''"
-          [fieldLabelText]="episodeLabel"
+          [fieldLabelText]="episodeLabel()"
           dictionary="EpisodeEntry"
           [class]="'cmDict' + (compileAttempted() && !selectedEpisodes().length ? ' is-invalid' : '')"
         ></cm-dictionary>
         @if (compileAttempted() && !selectedEpisodes().length) {
-          <div class="invalid-feedback d-block">Observation entries is required</div>
+          <span class="text-invalid pt-1 d-block">Required</span>
         }
       </section>
 
       @if (selectedEpisodes().length) {
         <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" aria-label="Selected episodes">
-          @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
+          @for (
+            episode of selectedEpisodes();
+            track episode.patientOID + '-' + episode.encounterOID + '-' + episode.episodeOID + '-' + episode.nonPatientName;
+            let i = $index
+          ) {
             <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
               <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
               <sympl-icon
@@ -77,10 +80,10 @@
         } @else if (isMultiTextField(field)) {
           <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
             <legend class="form-label">
-              {{ field.props?.label }}
               @if (field.props?.required) {
                 <span class="required-marker" aria-hidden="true">*</span>
               }
+              {{ field.props?.label }}
             </legend>
             <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add entries for ' + field.props?.label">
               <div class="col px-0 pe-2">
@@ -130,10 +133,10 @@
         } @else if (isMultiDateField(field)) {
           <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
             <legend class="form-label">
-              {{ field.props?.label }}
               @if (field.props?.required) {
                 <span class="required-marker" aria-hidden="true">*</span>
               }
+              {{ field.props?.label }}
             </legend>
             <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add dates for ' + field.props?.label">
               <div class="col px-0 pe-2">
@@ -152,6 +155,9 @@
                 ></sympl-secondary-button>
               </div>
             </div>
+            @if (dateEntryError(field.key.toString()); as error) {
+              <span class="text-invalid">{{ error }}</span>
+            }
             @if (multiTextEntries[field.key.toString()]?.length > 0) {
               <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Dates for ' + field.props?.label">
                 @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
@@ -175,15 +181,15 @@
         } @else if (isMultiNumericField(field)) {
           <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
             <legend class="form-label">
-              {{ field.props?.label }}
               @if (field.props?.required) {
                 <span class="required-marker" aria-hidden="true">*</span>
               }
+              {{ field.props?.label }}
             </legend>
             <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add numbers for ' + field.props?.label">
               <div class="col px-0 pe-2">
                 <cm-text
-                  type="number"
+                  type="text"
                   [formControl]="criteriaForm.get(field.key.toString())"
                   [attr.aria-label]="'Enter number for ' + field.props?.label"
                   autocomplete="off"
@@ -203,6 +209,9 @@
                 ></sympl-secondary-button>
               </div>
             </div>
+            @if (numberError(field.key.toString()); as error) {
+              <span class="text-invalid">{{ error }}</span>
+            }
             @if (multiTextEntries[field.key.toString()]?.length > 0) {
               <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Numbers for ' + field.props?.label">
                 @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
@@ -223,23 +232,76 @@
               </ul>
             }
           </fieldset>
+        } @else if (isIndicatorField(field)) {
+          @let rangeConfig = getIndicatorRangeConfig(field);
+          @let rangeError = compileAttempted() ? indicatorRangeError(field) : '';
+          @let facilityError = compileAttempted() ? indicatorFacilityError(field) : '';
+          <fieldset class="col-lg-12 col-md-12 mb-3">
+            <legend class="form-label mb-1">Indicator: {{ getIndicatorName(field) }}</legend>
+            @if (rangeConfig) {
+              <div [class.date-error]="!!rangeError">
+                <formly-form [form]="criteriaForm" [fields]="[rangeConfig]" [model]="selectionCriteriaModel"></formly-form>
+              </div>
+              @if (rangeError) {
+                <span class="text-invalid pt-1 d-block">{{ rangeError }}</span>
+              }
+            }
+            <div class="d-flex align-items-center justify-content-between mt-2 mb-1">
+              <span class="form-label mb-0">Facility</span>
+              <label class="form-check d-inline-flex align-items-center mb-0">
+                <input
+                  type="checkbox"
+                  class="form-check-input mt-0"
+                  [checked]="allFacilitiesMap[field.key.toString()]"
+                  (change)="toggleAllFacilities(field.key.toString(), $any($event.target).checked, field)"
+                />
+                <span class="form-check-label ms-2">All facilities</span>
+              </label>
+            </div>
+            <div [class.dict-error]="!!facilityError">
+              <formly-form [form]="criteriaForm" [fields]="[field]" [model]="selectionCriteriaModel"></formly-form>
+            </div>
+            @if (facilityError) {
+              <span class="text-invalid pt-1 d-block">{{ facilityError }}</span>
+            }
+            @if (!allFacilitiesMap[field.key.toString()] && multiDictEntries[field.key.toString()]?.length > 0) {
+              <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected facilities for ' + getIndicatorName(field)">
+                @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
+                  <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                    <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                    <sympl-icon
+                      name="si-x"
+                      size="sm"
+                      role="button"
+                      tabindex="0"
+                      class="multi-text-delete-icon ms-2"
+                      [attr.aria-label]="'Remove ' + entry.Name"
+                      (click)="removeDictEntry(field.key.toString(), i)"
+                      (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                    ></sympl-icon>
+                  </li>
+                }
+              </ul>
+            }
+          </fieldset>
         } @else if (isNoInputField(field)) {
           <div class="col-lg-12 col-md-12 mb-3">
             <p class="form-label mb-0">{{ field.props?.label }}</p>
             <small class="text-muted">{{ field.props?.description }}</small>
           </div>
         } @else {
+          @let invalidDateErr = (isDateField(field) || isDateRangeField(field)) ? hasDateSyntaxError(field) : false;
           <div
-            [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)"
+            [class.date-error]="(isDateField(field) || isDateRangeField(field)) && (invalidDateErr || (compileAttempted() && isDateFieldEmpty(field)))"
             [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
           >
             <formly-form [form]="criteriaForm" [fields]="[field]" [model]="selectionCriteriaModel"></formly-form>
           </div>
           @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)) {
-            <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+            <span class="text-invalid pt-1 d-block">Required</span>
           }
           @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
-            <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+            <span class="text-invalid pt-1 d-block">Required</span>
           }
           @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
             <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">
@@ -283,27 +345,30 @@
   <!-- ReporTrack Group: group-level function/episode picker -->
   @if (isGroupReport()) {
     @if (groupHasFunction() && !groupRecordSelection()) {
-      @let groupEpisodeLabel = 'Choose observation entries';
       <section class="col-12 mb-3">
         <label class="form-label">
-          {{ groupEpisodeLabel }} <span class="required-marker" aria-hidden="true">*</span>
+          <span class="required-marker" aria-hidden="true">*</span>{{ groupEpisodeLabel() }}
         </label>
         <cm-dictionary
           [IsDocUtilityScreen]="true"
           (click)="openGroupEpisodeLookup()"
           [valueNamePatient]="''"
-          [fieldLabelText]="groupEpisodeLabel"
+          [fieldLabelText]="groupEpisodeLabel()"
           dictionary="EpisodeEntry"
           [class]="'cmDict' + (compileAttempted() && !groupSelectedEpisodes().length ? ' is-invalid' : '')"
         ></cm-dictionary>
         @if (compileAttempted() && !groupSelectedEpisodes().length) {
-          <div class="invalid-feedback d-block">Observation entries is required</div>
+          <span class="text-invalid pt-1 d-block">Required</span>
         }
       </section>
 
       @if (groupSelectedEpisodes().length) {
         <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" aria-label="Selected episodes">
-          @for (episode of groupSelectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i = $index) {
+          @for (
+            episode of groupSelectedEpisodes();
+            track episode.patientOID + '-' + episode.encounterOID + '-' + episode.episodeOID + '-' + episode.nonPatientName;
+            let i = $index
+          ) {
             <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
               <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
               <sympl-icon
@@ -357,10 +422,10 @@
             } @else if (isMultiTextField(field)) {
               <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
                 <legend class="form-label">
-                  {{ field.props?.label }}
                   @if (field.props?.required) {
                     <span class="required-marker" aria-hidden="true">*</span>
                   }
+                  {{ field.props?.label }}
                 </legend>
                 <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add entries for ' + field.props?.label">
                   <div class="col px-0 pe-2">
@@ -410,10 +475,10 @@
             } @else if (isMultiDateField(field)) {
               <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
                 <legend class="form-label">
-                  {{ field.props?.label }}
                   @if (field.props?.required) {
                     <span class="required-marker" aria-hidden="true">*</span>
                   }
+                  {{ field.props?.label }}
                 </legend>
                 <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add dates for ' + field.props?.label">
                   <div class="col px-0 pe-2">
@@ -432,6 +497,9 @@
                     ></sympl-secondary-button>
                   </div>
                 </div>
+                @if (dateEntryError('group_' + gItem.reportOID + '_' + field.key.toString()); as error) {
+                  <span class="text-invalid">{{ error }}</span>
+                }
                 @if (gItem.multiTextEntries[field.key.toString()]?.length > 0) {
                   <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Dates for ' + field.props?.label">
                     @for (entry of gItem.multiTextEntries[field.key.toString()]; track entry; let i = $index) {
@@ -455,15 +523,15 @@
             } @else if (isMultiNumericField(field)) {
               <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
                 <legend class="form-label">
-                  {{ field.props?.label }}
                   @if (field.props?.required) {
                     <span class="required-marker" aria-hidden="true">*</span>
                   }
+                  {{ field.props?.label }}
                 </legend>
                 <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add numbers for ' + field.props?.label">
                   <div class="col px-0 pe-2">
                     <cm-text
-                      type="number"
+                      type="text"
                       [formControl]="criteriaForm.get('group_' + gItem.reportOID + '_' + field.key.toString())"
                       [attr.aria-label]="'Enter number for ' + field.props?.label"
                       autocomplete="off"
@@ -483,6 +551,9 @@
                     ></sympl-secondary-button>
                   </div>
                 </div>
+                @if (numberError('group_' + gItem.reportOID + '_' + field.key.toString()); as error) {
+                  <span class="text-invalid">{{ error }}</span>
+                }
                 @if (gItem.multiTextEntries[field.key.toString()]?.length > 0) {
                   <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" [attr.aria-label]="'Numbers for ' + field.props?.label">
                     @for (entry of gItem.multiTextEntries[field.key.toString()]; track entry; let i = $index) {
@@ -503,6 +574,58 @@
                   </ul>
                 }
               </fieldset>
+            } @else if (isIndicatorField(field)) {
+              @let rangeConfig = getIndicatorRangeConfig(field);
+              @let rangeError = compileAttempted() ? indicatorRangeError(field, gItem.selectionCriteriaModel) : '';
+              @let facilityError = compileAttempted() ? indicatorFacilityError(field, gItem.allFacilitiesMap, gItem.multiDictEntries) : '';
+              <fieldset class="col-lg-12 col-md-12 mb-3">
+                <legend class="form-label mb-1">Indicator: {{ getIndicatorName(field) }}</legend>
+                @if (rangeConfig) {
+                  <div [class.date-error]="!!rangeError">
+                    <formly-form [form]="criteriaForm" [fields]="[rangeConfig]" [model]="gItem.selectionCriteriaModel"></formly-form>
+                  </div>
+                  @if (rangeError) {
+                    <span class="text-invalid pt-1 d-block">{{ rangeError }}</span>
+                  }
+                }
+                <div class="d-flex align-items-center justify-content-between mt-2 mb-1">
+                  <span class="form-label mb-0">Facility</span>
+                  <label class="form-check d-inline-flex align-items-center mb-0">
+                    <input
+                      type="checkbox"
+                      class="form-check-input mt-0"
+                      [checked]="gItem.allFacilitiesMap[field.key.toString()]"
+                      (change)="toggleGroupItemAllFacilities(gItem, field.key.toString(), $any($event.target).checked, field)"
+                    />
+                    <span class="form-check-label ms-2">All facilities</span>
+                  </label>
+                </div>
+                <div [class.dict-error]="!!facilityError">
+                  <formly-form [form]="criteriaForm" [fields]="[field]" [model]="gItem.selectionCriteriaModel"></formly-form>
+                </div>
+                @if (facilityError) {
+                  <span class="text-invalid pt-1 d-block">{{ facilityError }}</span>
+                }
+                @if (!gItem.allFacilitiesMap[field.key.toString()] && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
+                  <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected facilities for ' + getIndicatorName(field)">
+                    @for (entry of gItem.multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
+                      <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                        <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                        <sympl-icon
+                          name="si-x"
+                          size="sm"
+                          role="button"
+                          tabindex="0"
+                          class="multi-text-delete-icon ms-2"
+                          [attr.aria-label]="'Remove ' + entry.Name"
+                          (click)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
+                          (keydown.enter)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
+                        ></sympl-icon>
+                      </li>
+                    }
+                  </ul>
+                }
+              </fieldset>
             } @else if (isNoInputField(field)) {
               <div class="col-lg-12 col-md-12 mb-3">
                 <p class="form-label mb-0">{{ field.props?.label }}</p>
@@ -516,10 +639,10 @@
                 <formly-form [form]="criteriaForm" [fields]="[field]" [model]="gItem.selectionCriteriaModel"></formly-form>
               </div>
               @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field, gItem.selectionCriteriaModel)) {
-                <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                <span class="text-invalid pt-1 d-block">Required</span>
               }
               @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries)) {
-                <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                <span class="text-invalid pt-1 d-block">Required</span>
               }
               @if (isDictionaryField(field) && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
                 <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected entries for ' + field.props?.label">

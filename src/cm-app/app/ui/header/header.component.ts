@@ -221,6 +221,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.sidebarCommentService.isInterQualCommentInvalid()) {
       return;
     }
+    // Same for Indicator Definition's Settings panel while it has an error showing.
+    if (this.sidebarCommentService.isSmarTrackDefinitionSettingsBlocked()) {
+      this.sidebarCommentService.requestSmarTrackDefinitionAction({ type: 'close' });
+      return;
+    }
     // Set Other Sidebar Status to false
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);

@@ -12,6 +12,8 @@ import {
 } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { indicatorHasMonthRange } from 'src/cm-services/reporting/month-format';
 
 @Injectable({
   providedIn: 'root',
@@ -25,6 +27,8 @@ export class ParameterProcessorService {
   );
 
   private readonly processedCache = new Map<string, Observable<ExtendedFormlyFieldConfig[]>>();
+
+  private readonly cmValidators = new CMValidators();
 
   /**
    * Convert ReporTrackReportParameter[] to FormlyFieldConfig[].
@@ -62,6 +66,13 @@ export class ParameterProcessorService {
     if (field.fieldGroup) {
       clone.fieldGroup = field.fieldGroup.map((child) => this.cloneFieldConfig(child));
     }
+    // Indicator month pair lives in data.rangeConfig — clone it for the same reason.
+    if (field.data?.rangeConfig) {
+      clone.data = {
+        ...field.data,
+        rangeConfig: this.cloneFieldConfig(field.data.rangeConfig as ExtendedFormlyFieldConfig),
+      };
+    }
     return clone;
   }
 
@@ -69,7 +80,7 @@ export class ParameterProcessorService {
     return parameters
       .map(
         (p) =>
-          `${p.OID ?? ''}|${p.Operator ?? ''}|${p.DataType ?? ''}|${p.DisplayName ?? ''}|${p.PromptForValues ? 1 : 0}`
+          `${p.OID ?? ''}|${p.Operator ?? ''}|${p.DataType ?? ''}|${p.ParameterType ?? ''}|${p.DisplayName ?? ''}|${p.PromptForValues ? 1 : 0}`
       )
       .join('~');
   }
@@ -109,14 +120,22 @@ export class ParameterProcessorService {
       );
     }
 
-    // Build API calls for lookup type resolution
-    const lookupTypeCalls: Record<string, Observable<string>> = {};
+    // Build API calls for lookup type resolution (single-field EqualTo params)
+    // Also resolve LookupDictionary - a Name field can have both LookupType AND LookupDictionary
+    const lookupTypeCalls: Record<string, Observable<{ dictionary: string; lookupType: string }>> = {};
     for (const param of lookupParams) {
       const field = param.DataSourceFields[0];
       const paramKey = param.OID?.toString() || param.DisplayName;
       lookupTypeCalls[paramKey] = this.reportTrackService.reporTrackDataSourceFieldGet(field).pipe(
-        map((result) => result?.LookupType || ''),
-        catchError(() => of(''))
+        map((result) => {
+          const lookupDictionary = result?.LookupDictionary;
+          const lt = result?.LookupType || '';
+          if (lookupDictionary && lookupDictionary !== 'None') {
+            return { dictionary: this.dictionaryValueToKey.get(lookupDictionary) || lookupDictionary, lookupType: lt };
+          }
+          return { dictionary: '', lookupType: lt };
+        }),
+        catchError(() => of({ dictionary: '', lookupType: '' }))
       );
     }
 
@@ -136,8 +155,15 @@ export class ParameterProcessorService {
               return this.buildFieldConfig(param, undefined, lt);
             }
           }
+          // Single-field EqualTo params - check for dictionary FIRST, then lookup type
           if (this.isLookupCandidate(param) && lookupTypes[paramKey]) {
-            return this.buildFieldConfig(param, undefined, lookupTypes[paramKey]);
+            const { dictionary, lookupType: lt } = lookupTypes[paramKey];
+            if (dictionary) {
+              return this.buildFieldConfig(param, dictionary);
+            }
+            if (lt) {
+              return this.buildFieldConfig(param, undefined, lt);
+            }
           }
           return this.buildFieldConfig(param);
         });
@@ -193,6 +219,11 @@ export class ParameterProcessorService {
     const isDate = param.DataType === 'Date' || param.DataType === 'DateTime' || param.DataType === 'Moment';
     const isNumeric = param.DataType === 'Integer' || param.DataType === 'Numeric';
 
+    // Indicator — Start/End month + facilities, as legacy ParameterAsk. Must be first: the Operator is 'Between'.
+    if (this.isIndicatorParam(param)) {
+      return this.buildIndicatorField(config, param);
+    }
+
     // IsEntered/IsNotEntered - No input needed
     if (operator === 'IsEntered' || operator === 'IsNotEntered') {
       return this.buildNoInputField(config, param);
@@ -208,10 +239,11 @@ export class ParameterProcessorService {
       return this.buildTextRangeField(config, param);
     }
 
-    // Dictionary Lookup (DataSourceFields > 1 with resolved dictionary key — highest priority after range)
+    // Dictionary Lookup (resolved dictionary key — highest priority after range)
     // Handles: EqualTo, NotEqualTo, InList, NotInList with dictionary fields
+    // Works for both multi-field (traversal) AND single-field (e.g. "Name is EqualTo") when dict is resolved
     // NOTE: InList/NotInList with dictionary fields should use dictionary lookup even if PredicateValues is empty
-    if (param.DataSourceFields?.length > 1 && resolvedDictionary) {
+    if (resolvedDictionary) {
       return this.buildDictionaryField(config, param, resolvedDictionary);
     }
 
@@ -373,7 +405,7 @@ export class ParameterProcessorService {
     const paramKey = param.OID?.toString() || param.DisplayName;
     const displayName = config.props.label;
     const groupLabel = `${displayName} is ${param.Operator}`;
-    const inputType = param.DataType === 'Integer' ? 'number' : 'text';
+    const validators = this.numericValidators(param);
 
     const startTextField: ExtendedFormlyFieldConfig = {
       key: `${paramKey}_start`,
@@ -390,16 +422,18 @@ export class ParameterProcessorService {
       },
       props: {
         label: 'Start',
-        type: inputType,
+        type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label: 'Start',
-        type: inputType,
+        type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
+      validators,
+      ...(validators && { validation: this.inlineNumberMessages() }),
     };
 
     const endTextField: ExtendedFormlyFieldConfig = {
@@ -417,16 +451,18 @@ export class ParameterProcessorService {
       },
       props: {
         label: 'End',
-        type: inputType,
+        type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label: 'End',
-        type: inputType,
+        type: 'text',
         required: param.Mandatory,
         disabled: !param.PromptForValues,
       },
+      validators,
+      ...(validators && { validation: this.inlineNumberMessages() }),
     };
 
     const groupLabelField: ExtendedFormlyFieldConfig = {
@@ -529,6 +565,82 @@ export class ParameterProcessorService {
     return param.ParameterType === 'Indicator';
   }
 
+  /**
+   * Indicator prompt — legacy Report Data Transfer: Start/End month (`data.rangeConfig`) plus a Facilities
+   * multi-dictionary with an "All facilities" option, filtered like the design-time indicator criterion.
+   */
+  private buildIndicatorField(
+    config: ExtendedFormlyFieldConfig,
+    param: ReporTrackReportParameter
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-dictionary';
+    config.wrappers = ['form-field'];
+    config.className = 'col-12 mb-3 d-block';
+
+    const indicatorName =
+      param.SmarTrackIndicator?.Name || (param.DisplayName ?? '').replace(/^Ind\.\s*-\s*/, '').trim();
+
+    config.data = {
+      fieldID: param.OID?.toString() || param.DisplayName || '',
+      field: null,
+      model: null,
+      fieldType: 'IndicatorFacilities',
+      rangeConfig: indicatorHasMonthRange(param.Operator)
+        ? this.buildIndicatorMonthRangeField(config.key as string, param)
+        : null,
+      indicatorName,
+    };
+
+    const facilityProps = {
+      label: 'Facilities',
+      dictionary: 'Facilities',
+      filter: 'FacilitiesForUser',
+      filterParameter: 'R',
+      required: false,
+      mandatory: true,
+      multiple: true,
+      indicatorParam: true,
+      disabled: !param.PromptForValues,
+    };
+    config.props = { ...config.props, ...facilityProps };
+    config.templateOptions = { ...config.templateOptions, ...facilityProps };
+
+    return config;
+  }
+
+  private buildIndicatorMonthRangeField(paramKey: string, param: ReporTrackReportParameter): ExtendedFormlyFieldConfig {
+    const monthField = (suffix: 'start' | 'end', label: string): ExtendedFormlyFieldConfig => {
+      const props = {
+        label,
+        required: false,
+        disabled: !param.PromptForValues,
+        dpConfig: { minMode: 'month', dateInputFormat: 'MM/YYYY' },
+      };
+      return {
+        key: `${paramKey}_${suffix}`,
+        type: 'cm-formly-date',
+        wrappers: ['form-field'],
+        className: 'col-md-6 date-required',
+        data: {
+          fieldID: `${paramKey}_${suffix}`,
+          inGrid: false,
+          fieldType: 'DateField',
+          fieldWidth: '100%',
+          field: null,
+          model: null,
+        },
+        props,
+        templateOptions: { ...props },
+      };
+    };
+
+    return {
+      className: 'col-12 d-block',
+      fieldGroup: [monthField('start', 'Start month'), monthField('end', 'End month')],
+      fieldGroupClassName: 'row',
+    };
+  }
+
   isMultiTextParam(param: ReporTrackReportParameter): boolean {
     return (
       (param.Operator === 'InList' || param.Operator === 'NotInList') &&
@@ -600,17 +712,34 @@ export class ParameterProcessorService {
       model: null,
     };
 
+    // Plain text + validator: a native number input accepts exponent notation ("e45") and
+    // reports it as an empty value, so the bad entry would be silently dropped on Run.
     config.props = {
       ...config.props,
-      type: 'number',
-      step: param.DataType === 'Integer' ? 1 : 0.01,
+      type: 'text',
     };
     config.templateOptions = {
       ...config.templateOptions,
-      type: 'number',
-      step: param.DataType === 'Integer' ? 1 : 0.01,
+      type: 'text',
     };
+    config.validators = this.numericValidators(param);
+    config.validation = this.inlineNumberMessages();
     return config;
+  }
+
+  /** Integer params must be whole numbers; Numeric params accept decimals. */
+  private numericValidators(param: ReporTrackReportParameter): ExtendedFormlyFieldConfig['validators'] {
+    if (param.DataType === 'Integer') return { validation: [this.cmValidators.integer()] };
+    if (param.DataType === 'Numeric') return { validation: [this.cmValidators.validNumber()] };
+    return undefined;
+  }
+
+  /**
+   * cm-formly-text already shows number errors inline (as on user fields, where the wrapper defers
+   * real-time errors to it); blank the form-field wrapper's copy so the message isn't repeated.
+   */
+  private inlineNumberMessages(): ExtendedFormlyFieldConfig['validation'] {
+    return { messages: { integer: () => '', invalidNumber: () => '' } };
   }
 
   private buildNoInputField(
@@ -666,6 +795,7 @@ export class ParameterProcessorService {
       model: null,
       fieldType: 'MultiNumeric',
     };
+    config.validators = this.numericValidators(param);
     return config;
   }
 

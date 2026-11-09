@@ -1,0 +1,85 @@
+<section class="rail-panel" [attr.data-testid]="testIds.panel" aria-label="Data sources">
+  <!-- Header, separators and footer as record-selection-panel.component.html:3-14, :71-73. -->
+  <header class="rail-panel-header d-flex justify-content-between align-items-center">
+    <h2 class="rail-panel-title">Data sources</h2>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      class="cursor-pointer"
+      aria-label="Close data sources"
+      [attr.data-testid]="testIds.close"
+      (click)="closed.emit()"
+    ></sympl-icon>
+  </header>
+  <sympl-separator type="horizontal"></sympl-separator>
+
+  @if (!readOnly()) {
+    <div class="rail-toolbar">
+      <sympl-secondary-button
+        class="w-100"
+        icon="si-database"
+        text="Add data source"
+        [attr.data-testid]="testIds.add"
+        (click)="addRequested.emit()"
+      ></sympl-secondary-button>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+  }
+
+  <div class="rail-body">
+    @if (!sources()?.length) {
+      <p class="rail-panel-empty" [attr.data-testid]="testIds.empty">{{ emptyText() }}</p>
+    } @else {
+      <ul class="source-list d-flex flex-column" role="list">
+        @for (ds of sources(); track ds.SQLSchema + '.' + ds.SQLTableName; let i = $index) {
+          <li class="source-row d-flex align-items-center justify-content-between" [attr.data-testid]="testIds.row + '-' + i">
+            <span class="source-name" [title]="ds.DisplayName">{{ ds.DisplayName }}</span>
+            <span class="source-actions d-flex align-items-center">
+              <!-- One click toggles; legacy icon 0 "=" equi / 1 "+" outer (ReporTrack.vb:5476-5480). -->
+              <button
+                type="button"
+                class="join-pill"
+                [class.outer]="!isInner(ds)"
+                [disabled]="readOnly()"
+                [attr.title]="isInner(ds) ? 'Inner join — click to switch to outer join' : 'Outer join — click to switch to inner join'"
+                [attr.aria-label]="'Join type for ' + ds.DisplayName + ': ' + (isInner(ds) ? 'Inner' : 'Outer')"
+                [attr.data-testid]="testIds.join + '-' + i"
+                (click)="joinToggled.emit(i)"
+              >
+                <span class="join-symbol">{{ isInner(ds) ? '=' : '+' }}</span>{{ isInner(ds) ? 'Inner' : 'Outer' }}
+              </button>
+              @if (!readOnly()) {
+                <sympl-tertiary-button
+                  type="button"
+                  size="xs"
+                  class="action-delete"
+                  [tooltip]="isLocked(ds) ? 'Required by a function link' : 'Remove'"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
+                  [attr.disabled]="isLocked(ds) ? '' : null"
+                  [attr.aria-label]="'Remove ' + ds.DisplayName"
+                  [attr.data-testid]="testIds.remove + '-' + i"
+                  (click)="!isLocked(ds) && removeRequested.emit(i)"
+                >
+                  <!-- Slotted: the icon input is fixed at size "sm" (sympl-tertiary-button.js:50). -->
+                  <sympl-icon name="si-x" size="xs"></sympl-icon>
+                </sympl-tertiary-button>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+
+      <!-- Prototype ReportDefinitionPage.tsx:601-616; shown with 2+ sources (legacy btnLinking, ReporTrack.vb:5487). -->
+      @if (canViewLinks()) {
+        <button type="button" class="view-links" [class.no-links]="!linkCount()" [attr.data-testid]="testIds.viewLinks" (click)="viewLinksRequested.emit()">
+          <sympl-icon name="si-link" size="sm"></sympl-icon>
+          <span>View links</span>
+          @if (linkCount() > 0) {
+            <span class="view-links-count">{{ linkCount() }}</span>
+          }
+        </button>
+      }
+    }
+  </div>
+</section>

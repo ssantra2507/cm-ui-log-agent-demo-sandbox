@@ -29,4 +29,5 @@ export interface GetReportRequest {
     selectionCriteria?: Array<ReporTrackReportParameter>;
     UserReportName?: string;
     IsGroupItem?: boolean;
+    ClientUtcOffsetMinutes?: number;
 }

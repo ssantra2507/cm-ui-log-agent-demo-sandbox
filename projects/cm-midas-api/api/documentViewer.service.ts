@@ -18,11 +18,18 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { CareManagementDocsLUSetRequest } from '../model/careManagementDocsLUSetRequest';
+import { DocumentGroupDeleteRequest } from '../model/documentGroupDeleteRequest';
 import { DocumentGroupGetRequest } from '../model/documentGroupGetRequest';
+import { DocumentGroupIsDuplicateRequest } from '../model/documentGroupIsDuplicateRequest';
+import { DocumentGroupListRequest } from '../model/documentGroupListRequest';
+import { DocumentGroupListResponse } from '../model/documentGroupListResponse';
+import { DocumentGroupSetRequest } from '../model/documentGroupSetRequest';
+import { DocumentSelectListResponse } from '../model/documentSelectListResponse';
 import { GetAddDocToListRequest } from '../model/getAddDocToListRequest';
 import { GetDocumentRequest } from '../model/getDocumentRequest';
 import { ReporTrackDataSourceDictRequest } from '../model/reporTrackDataSourceDictRequest';
 import { ReporTrackDocument } from '../model/reporTrackDocument';
+import { ReporTrackFunctionCodeGetRequest } from '../model/reporTrackFunctionCodeGetRequest';
 import { ReporTrackGroupItemList } from '../model/reporTrackGroupItemList';
 import { WorkerRuntimeStatusRequest } from '../model/workerRuntimeStatusRequest';
 
@@ -345,6 +352,316 @@ export class DocumentViewerService {
     }
 
     /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentGroupList(body?: DocumentGroupListRequest, observe?: 'body', reportProgress?: boolean): Observable<DocumentGroupListResponse>;
+    public documentGroupList(body?: DocumentGroupListRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<DocumentGroupListResponse>>;
+    public documentGroupList(body?: DocumentGroupListRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<DocumentGroupListResponse>>;
+    public documentGroupList(body?: DocumentGroupListRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<DocumentGroupListResponse>('post',`${this.basePath}/api/DocumentViewer/DocumentGroupList`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentGroupSet(body?: DocumentGroupSetRequest, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public documentGroupSet(body?: DocumentGroupSetRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public documentGroupSet(body?: DocumentGroupSetRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentGroupSet(body?: DocumentGroupSetRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentViewer/DocumentGroupSet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public reporTrackGroupLookupsPrime(observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public reporTrackGroupLookupsPrime(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public reporTrackGroupLookupsPrime(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public reporTrackGroupLookupsPrime(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentViewer/ReporTrackGroupLookupsPrime`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentGroupDelete(body?: DocumentGroupDeleteRequest, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public documentGroupDelete(body?: DocumentGroupDeleteRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public documentGroupDelete(body?: DocumentGroupDeleteRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentGroupDelete(body?: DocumentGroupDeleteRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentViewer/DocumentGroupDelete`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentGroupIsDuplicate(body?: DocumentGroupIsDuplicateRequest, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public documentGroupIsDuplicate(body?: DocumentGroupIsDuplicateRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public documentGroupIsDuplicate(body?: DocumentGroupIsDuplicateRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public documentGroupIsDuplicate(body?: DocumentGroupIsDuplicateRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentViewer/DocumentGroupIsDuplicate`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public reporTrackFunctionCodeGet(body?: ReporTrackFunctionCodeGetRequest, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public reporTrackFunctionCodeGet(body?: ReporTrackFunctionCodeGetRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public reporTrackFunctionCodeGet(body?: ReporTrackFunctionCodeGetRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public reporTrackFunctionCodeGet(body?: ReporTrackFunctionCodeGetRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/DocumentViewer/ReporTrackFunctionCodeGet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * 
      * 
      * @param functionCode 
@@ -383,6 +700,54 @@ export class DocumentViewerService {
         ];
 
         return this.httpClient.request<boolean>('get',`${this.basePath}/api/DocumentViewer/DocumentGroupsExist/${encodeURIComponent(String(functionCode))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param jobId
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentSelectList(jobId: string, observe?: 'body', reportProgress?: boolean): Observable<DocumentSelectListResponse>;
+    public documentSelectList(jobId: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<DocumentSelectListResponse>>;
+    public documentSelectList(jobId: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<DocumentSelectListResponse>>;
+    public documentSelectList(jobId: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (jobId === null || jobId === undefined) {
+            throw new Error('Required parameter jobId was null or undefined when calling documentSelectList.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<DocumentSelectListResponse>('get',`${this.basePath}/api/DocumentViewer/DocumentSelectList/${encodeURIComponent(String(jobId))}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

@@ -782,35 +782,51 @@ describe('DictionaryService', () => {
       expect(result[0].Name).toBe('QM Review Templates');
     });
 
-    it('should rename MG label to "Merge" (FunctionCode path)', () => {
+    it('should rename MG label to "Merge (Merge Patient/Encounter)" (FunctionCode path)', () => {
       const data = [{ FunctionCode: MidasFunctions.MG, ButtonText: 'Patient/Encounter Merge' }];
       const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
       expect(result.length).toBe(1);
-      expect(result[0].ButtonText).toBe('Merge');
+      expect(result[0].ButtonText).toBe('Merge (Merge Patient/Encounter)');
     });
 
-    it('should rename MG label to "Merge" (Code/dictionary path)', () => {
+    it('should rename MG label to "Merge (Merge Patient/Encounter)" (Code/dictionary path)', () => {
       const data = [{ Code: MidasFunctions.MG, Name: 'Patient/Encounter Merge' }];
       const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
       expect(result.length).toBe(1);
-      expect(result[0].Name).toBe('Merge');
+      expect(result[0].Name).toBe('Merge (Merge Patient/Encounter)');
     });
 
     // Task 18.28 — unconditional reconciliation (no live Cache to read the pre-existing caption from),
-    // so the label is always forced to 'Change Encounter Facility' for CFAC regardless of the incoming
-    // ButtonText/Name.
-    it('should rename CFAC label to "Change Encounter Facility" (FunctionCode path)', () => {
+    // so the label is always forced to 'Change Encounter Facility (Change Facility)' for CFAC regardless
+    // of the incoming ButtonText/Name.
+    it('should rename CFAC label to "Change Encounter Facility (Change Facility)" (FunctionCode path)', () => {
       const data = [{ FunctionCode: MidasFunctions.CFAC, ButtonText: 'Some Stale Cache Caption' }];
       const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
       expect(result.length).toBe(1);
-      expect(result[0].ButtonText).toBe('Change Encounter Facility');
+      expect(result[0].ButtonText).toBe('Change Encounter Facility (Change Facility)');
     });
 
-    it('should rename CFAC label to "Change Encounter Facility" (Code/dictionary path)', () => {
+    it('should rename CFAC label to "Change Encounter Facility (Change Facility)" (Code/dictionary path)', () => {
       const data = [{ Code: MidasFunctions.CFAC, Name: 'Some Stale Cache Caption' }];
       const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
       expect(result.length).toBe(1);
-      expect(result[0].Name).toBe('Change Encounter Facility');
+      expect(result[0].Name).toBe('Change Encounter Facility (Change Facility)');
+    });
+
+    // Task 18.25 — same unconditional reconciliation as CFAC above, for Patient Data Management's
+    // Record Delete tab (PTDEL).
+    it('should rename PTDEL label to "Record Delete (Patient Delete)" (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.PTDEL, ButtonText: 'Patient Delete' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].ButtonText).toBe('Record Delete (Patient Delete)');
+    });
+
+    it('should rename PTDEL label to "Record Delete (Patient Delete)" (Code/dictionary path)', () => {
+      const data = [{ Code: MidasFunctions.PTDEL, Name: 'Patient Delete' }];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].Name).toBe('Record Delete (Patient Delete)');
     });
 
     // Task 14.5 — STP/STPW merge into one Rule & Indicator Processing page/Favorite.
@@ -1156,7 +1172,7 @@ describe('DictionaryService', () => {
         const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
 
         expect(result.length).toBe(1);
-        expect(result[0].ButtonText).toBe('Security Parameters');
+        expect(result[0].ButtonText).toBe('Security Parameters (System Security Parameters)');
       });
 
       it('does not drop a sibling item under SSO just because SD is also present in the list', () => {
@@ -1275,6 +1291,37 @@ describe('DictionaryService', () => {
       // 'Quality Review Template Definition' is not itself a substring of 'QM Review Templates',
       // so this falls through the same "no entry matched" path as the 'Encounter' case above.
       expect(service.getFavoritesSearchFallbackTerm('Quality Review Template Definition')).toBeNull();
+    });
+  });
+
+  // ─── ReporTrack Favorites renames (RTGD / RPTRK) ─────────────────────────────
+  describe('ReporTrack Favorites renames', () => {
+    it('should fall back to the legacy RTGD caption when the term matches only the display name', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Report Group')).toBe('ReporTrack Group Definition');
+    });
+
+    it('should be case and whitespace insensitive for the RTGD fallback', () => {
+      expect(service.getFavoritesSearchFallbackTerm('  report group definition  ')).toBe('ReporTrack Group Definition');
+    });
+
+    it('should fall back to the legacy RPTRK caption for the Report & Document Definition display name', () => {
+      expect(service.getFavoritesSearchFallbackTerm('Report & Document')).toBe('ReporTrack');
+    });
+
+    it('should return null when the term is the legacy caption itself', () => {
+      expect(service.getFavoritesSearchFallbackTerm('ReporTrack')).toBeNull();
+    });
+
+    it('should relabel RTGD and RPTRK lookup rows to their Web display names', () => {
+      authServiceMock.isFunctionSupported.and.returnValue(true);
+      favoriteServiceMock.isFocusFunction.and.returnValue(false);
+      const data = [
+        { Code: MidasFunctions.RTGD, Name: 'ReporTrack Group Definition' },
+        { Code: MidasFunctions.RPTRK, Name: 'ReporTrack' },
+      ];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.find((r) => r.Code === MidasFunctions.RTGD)?.Name).toBe('Report Group definition');
+      expect(result.find((r) => r.Code === MidasFunctions.RPTRK)?.Name).toBe('Report & Document Definition');
     });
   });
 });

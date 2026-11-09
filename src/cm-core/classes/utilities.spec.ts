@@ -19,6 +19,8 @@ import {
   deepCloneObj,
   ModalOptions,
   MAX_WINDOW_WIDTH_IPAD,
+  markControlPathsTouched,
+  touchedControlPaths,
 } from './utilities';
 import {
   UntypedFormGroup,
@@ -2143,4 +2145,34 @@ describe('Utilities.copySvgAsImage', () => {
     expect(drawArgs[1]).toBe(0);
     expect(drawArgs[2]).toBe(68);
   }));
+});
+
+describe('touchedControlPaths / markControlPathsTouched', () => {
+  const build = (): FormGroup =>
+    new FormGroup({
+      Header: new FormGroup({ Name: new FormControl(''), Code: new FormControl('') }),
+      Rows: new FormArray([new FormGroup({ Recipient: new FormControl(null), Option: new FormControl('') })]),
+    });
+
+  it('lists the touched or dirty leaf controls by dotted path', () => {
+    const form = build();
+    form.get('Header.Name').markAsTouched();
+    form.get('Rows.0.Option').markAsDirty();
+    expect(touchedControlPaths(form)).toEqual(['Header.Name', 'Rows.0.Option']);
+  });
+
+  it('leaves out the skipped subtrees', () => {
+    const form = build();
+    form.get('Rows.0.Recipient').markAsTouched();
+    const row = form.get('Rows.0');
+    expect(touchedControlPaths(form, (control) => control === row)).toEqual([]);
+  });
+
+  it('marks the stored paths touched and ignores the ones that no longer exist', () => {
+    const form = build();
+    markControlPathsTouched(form, ['Header.Code', 'Rows.3.Recipient']);
+    expect(form.get('Header.Code').touched).toBeTrue();
+    expect(form.get('Header.Name').touched).toBeFalse();
+    expect(() => markControlPathsTouched(form, undefined)).not.toThrow();
+  });
 });

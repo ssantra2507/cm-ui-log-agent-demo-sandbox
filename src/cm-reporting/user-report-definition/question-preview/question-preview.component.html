@@ -1,0 +1,100 @@
+<!-- Read-only preview of the run-time prompts (3.11). No submit action: nothing is run (D-12), and legacy
+     is read-only here too (`Preview.vb`:140). Layout mirrors `InitializeFields`: a label gutter padded to
+     the longest line-leading prompt, controls aligned into one column, and fields sharing a line until a
+     `New Line` row closes it. -->
+<div class="modal-header" [attr.data-testid]="testIds.previewModal">
+  <h4 class="modal-title">Preview</h4>
+  <button
+    type="button"
+    class="btn-close close pull-right"
+    aria-label="Close"
+    [attr.data-testid]="testIds.previewClose"
+    (click)="close()"
+  ></button>
+</div>
+
+<div class="modal-body preview-body">
+  @if (lines.length === 0) {
+    <p class="preview-empty">No User Report Question Fields have been added.</p>
+  } @else {
+    <div class="preview-canvas">
+      @for (line of lines; track $index) {
+        <div class="preview-line">
+          @for (question of line.fields; track $index; let first = $first) {
+            @let kind = fieldKind(question);
+            <div class="preview-field">
+              <!-- Only the field that STARTS the line gets the gutter, and a Literal never does — that is
+                   what makes a label row sit hard against the left margin while every other control lines
+                   up (`CreateLabel`:4213-4254, :4234). -->
+              <label
+                class="field-label"
+                [class.field-label-gutter]="first && kind !== 'literal'"
+                [style.min-width.ch]="first && kind !== 'literal' ? labelWidthCh : null"
+                >{{ question.prompt }}</label
+              >
+
+              @switch (kind) {
+                @case ('literal') {
+                  <!-- `BaseFieldTypes.Literal`: the label IS the control (`:2373`). Nothing follows it. -->
+                }
+                @case ('comboYesNoNA') {
+                  <!-- `YesNoNABlank`. Rendered as the drop-down the RUN-TIME prompt uses, disabled — see
+                       the divergence note: legacy's own read-only Preview degrades this one control to a
+                       plain text box (`FieldProcessingBaseForm.vb`:3514-3527), which hides its shape. -->
+                  <cm-staticdropdown
+                    class="preview-control"
+                    [style.width.ch]="widthCh(question)"
+                    [optionList]="yesNoNaOptions"
+                    [Isdisabled]="true"
+                    [value]="''"
+                    [attr.aria-label]="question.prompt"
+                  ></cm-staticdropdown>
+                }
+                @case ('date') {
+                  <cm-date
+                    class="preview-control"
+                    [style.width.ch]="widthCh(question)"
+                    [readonly]="true"
+                    [ngModel]="''"
+                    [ngModelOptions]="{ standalone: true }"
+                    [attr.aria-label]="question.prompt"
+                  ></cm-date>
+                }
+                @default {
+                  @if (isListBox(question)) {
+                    <!-- The `MGrid` cases (`SelectMultipleFromLookup`, `Encounter`, `Patient`): a
+                         single-column, multi-select, scrollable box of chosen values, empty until the
+                         operator picks any. Rendered as a static box rather than `cm-dictionarymultr`
+                         deliberately — that control is an editable FormArray-backed grid, and nothing here
+                         is editable or bound to a form. -->
+                    <div
+                      class="preview-listbox"
+                      [style.width.ch]="widthCh(question)"
+                      role="listbox"
+                      aria-readonly="true"
+                      [attr.aria-label]="question.prompt"
+                    ></div>
+                  } @else {
+                    <!-- `TextSingle` (15 ch) and the single lookup/record cases (30 ch). -->
+                    <cm-text
+                      class="preview-control"
+                      [style.width.ch]="widthCh(question)"
+                      [readonly]="true"
+                      [ngModel]="''"
+                      [ngModelOptions]="{ standalone: true }"
+                      [attr.aria-label]="question.prompt"
+                    ></cm-text>
+                  }
+                }
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<div class="modal-footer">
+  <sympl-primary-button text="Close" size="sm" (click)="close()"></sympl-primary-button>
+</div>

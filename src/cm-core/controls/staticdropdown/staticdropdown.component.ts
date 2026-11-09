@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
 
 @Component({
   standalone: false,
@@ -6,6 +6,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
   templateUrl: './staticdropdown.component.html',
   styleUrls: ['./staticdropdown.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.None,
 })
 export class StaticdropdownComponent {
   @Input() Id: string;
@@ -17,6 +18,8 @@ export class StaticdropdownComponent {
   @Input() readonly: boolean = false;
   @Input() showClear: boolean = false;
   @Input() searchable: boolean = false;
+  @Input() required: boolean = false;
+  @Input() errorMessage: string;
   @Output() dropdownValueChanged = new EventEmitter();
 
   public onselectdropdownOption(event) {

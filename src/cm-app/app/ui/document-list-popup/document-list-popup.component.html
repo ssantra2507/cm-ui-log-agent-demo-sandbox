@@ -1,9 +1,97 @@
-<section id="documentListPopupScreen" class="modal-container">
+<section id="documentListPopupScreen" class="modal-container" [class.single-select]="isSingle">
   <header class="popup-header d-flex justify-between align-center" appDraggable>
     <p class="mainTitle">{{ modalData.popupTitle }}</p>
-    <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()" class="cursor-pointer"></sympl-icon>
+    <div class="header-modalActionbtns d-flex align-center">
+      @if (modalData.helpTopic) {
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1 cursor-pointer"
+        aria-label="Help"
+        data-testid="document-list-popup-help"
+        (click)="loadHelp()"
+      ></sympl-icon>
+      }
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()" class="cursor-pointer"></sympl-icon>
+    </div>
   </header>
 
+  @if (isSingle) {
+  <!-- "Select Document to Display": single select, whole list scrolls under a fixed header -->
+  <div
+    class="document-body ms-3 mt-1 me-3"
+    tabindex="0"
+    data-testid="document-select-grid"
+    (keydown)="onSingleKeydown($event)"
+  >
+    <p-table
+      #singleTable
+      [value]="orderedDocuments"
+      [columns]="cols"
+      [scrollable]="true"
+      scrollHeight="24rem"
+      dataKey="id"
+      [tableStyle]="{ 'table-layout': 'fixed', width: '100%' }"
+    >
+      <!-- Scrollable `p-table` renders the header and body as separate tables, each resolving
+           `table-layout: fixed` column widths from its OWN first row — a per-cell [style.width] on the
+           header alone (or even on both) can still disagree between the two. A `colgroup` is the one
+           width source both tables apply identically, so it's the only reliable fix (PrimeNG's own
+           documented pattern for scrollable/resizable tables). -->
+      <ng-template pTemplate="colgroup" let-columns>
+        <colgroup>
+          <col class="col-no" />
+          @for (col of columns; track col.field) {
+          <col [style.width]="columnWidth(col)" />
+          }
+        </colgroup>
+      </ng-template>
+
+      <ng-template pTemplate="header">
+        <tr class="document-table-header-row">
+          <th class="col-no sortable-header" scope="col" (click)="sortBy('id')">
+            No. <i class="si-sm float-end" [ngClass]="sortIcon('id')"></i>
+          </th>
+          @for (col of cols; track col.field) {
+          <th
+            class="document-table-header sortable-header"
+            scope="col"
+            [style.width]="columnWidth(col)"
+            [attr.title]="col.header"
+            (click)="sortBy(col.field, col.style)"
+          >
+            <div class="header-cell">
+              <span class="header-label">{{ col.header }}</span>
+              <i class="si-sm" [ngClass]="sortIcon(col.field)"></i>
+            </div>
+          </th>
+          }
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-rowData>
+        <tr
+          class="document-table-data-row cursor-pointer"
+          [attr.data-document-no]="rowData.id"
+          [attr.aria-selected]="isChosen(rowData)"
+          [ngClass]="{ 'row-selected': isChosen(rowData) }"
+          (click)="selectRow(rowData)"
+          (dblclick)="confirmRow(rowData)"
+        >
+          <td class="col-no">{{ rowData.id }}</td>
+          @for (col of cols; track col.field) {
+          <td class="data-cell" [style.width]="columnWidth(col)" [attr.title]="rowData[col.field]">
+            {{ rowData[col.field] }}
+          </td>
+          }
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+  } @else {
+  @if (modalData.restrictToOneDocument && modalData.restrictionMessage) {
+  <div class="restriction-message mt-2 me-3" role="alert">{{ modalData.restrictionMessage }}</div>
+  }
   <div class="document-body ms-3 mt-1 me-3">
     <p-table
       #documentsTable
@@ -13,10 +101,24 @@
       [columns]="cols"
       [scrollable]="true"
       scrollHeight="flex"
+      [tableStyle]="{ 'table-layout': 'fixed', width: '100%' }"
     >
+      <!-- See the single-select table's `colgroup` comment above — same scrollable/resizable header-vs-body
+           width-sync requirement applies here. -->
+      <ng-template pTemplate="colgroup" let-columns>
+        <colgroup>
+          <col class="col-check" />
+          <col class="col-no" />
+          @for (col of columns; track col) {
+          <col [style.width]="columnWidth(col)" />
+          }
+        </colgroup>
+      </ng-template>
+
       <ng-template pTemplate="header">
         <tr class="document-table-header-row">
           <th class="col-check" scope="col">
+            @if (!modalData.restrictToOneDocument) {
             <input
               class="check-box"
               type="checkbox"
@@ -24,17 +126,26 @@
               [indeterminate]="isIndeterminate()"
               (change)="toggleSelectAll($event)"
             />
+            }
           </th>
           <!-- show original ID -->
-          <th class="col-no" scope="col">No.</th>
+          <th class="col-no sortable-header" scope="col" (click)="sortBy('id')">
+            No. <i class="si-sm float-end" [ngClass]="sortIcon('id')"></i>
+          </th>
 
           @for (col of cols; track col) {
           <th
             pResizableColumn
-            [ngClass]="{ 'document-table-header': true, 'no-column': col.header === 'No.' }"
+            [ngClass]="{ 'document-table-header': true, 'sortable-header': true, 'no-column': col.header === 'No.' }"
             scope="col"
+            [style.width]="columnWidth(col)"
+            [attr.title]="col.header"
+            (click)="sortBy(col.field, col.style)"
           >
-            {{ formatHeader(col.header) }}
+            <div class="header-cell">
+              <span class="header-label">{{ col.header }}</span>
+              <i class="si-sm" [ngClass]="sortIcon(col.field)"></i>
+            </div>
           </th>
           }
         </tr>
@@ -55,7 +166,7 @@
           <!-- Show original ID -->
           <td class="col-no">{{ rowData.id }}</td>
           @for (col of cols; track col) {
-          <td class="data-cell">
+          <td class="data-cell" [style.width]="columnWidth(col)">
             {{ rowData[col.field] }}
           </td>
           }
@@ -74,7 +185,7 @@
           </td>
           <td class="col-no">{{ rowData.id }}</td>
           @for (col of cols; track col) {
-          <td class="data-cell">
+          <td class="data-cell" [style.width]="columnWidth(col)">
             {{ rowData[col.field] }}
           </td>
           }
@@ -94,6 +205,7 @@
       [total]="modalData.documents.length"
     ></sympl-paginator>
   </div>
+  }
 
   <!-- bottom border -->
   <div class="bottom-border-align">
@@ -102,6 +214,21 @@
 
   <!-- footer section -->
   <footer class="popup-footer d-flex justify-end gap-3 mt-2 ms-3">
+    @if (isSingle) {
+    <sympl-secondary-button
+      text="Close"
+      size="sm"
+      data-testid="document-select-close"
+      (click)="close()"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      text="OK"
+      size="sm"
+      data-testid="document-select-ok"
+      [disabled]="!chosenDocument"
+      (click)="confirmChosen()"
+    ></sympl-primary-button>
+    } @else {
     <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
     <sympl-primary-button
       [text]="modalData.actionBtnText"
@@ -109,5 +236,6 @@
       [disabled]="selectedDocuments?.length === 0"
       (click)="addToDocumentList()"
     ></sympl-primary-button>
+    }
   </footer>
 </section>

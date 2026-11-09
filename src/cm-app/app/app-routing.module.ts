@@ -55,6 +55,16 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
+  {
+    // Worklist / Rule Definition (14.4, STDW) — top-level so `worklist/`'s module routes cannot swallow it.
+    path: 'worklist-rule-definition',
+    loadChildren: () =>
+      import('src/cm-system-management/worklist-rule-definition/worklist-rule-definition.routes').then(
+        (m) => m.WORKLIST_RULE_DEFINITION_ROUTES
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
    {
     path: 'case-management-settings',
     loadChildren: () =>

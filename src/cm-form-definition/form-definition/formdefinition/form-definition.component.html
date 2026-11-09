@@ -270,7 +270,7 @@
                           (click)="onActivationFromSettings()"
                           [attr.data-testid]="testIds.studyactivationlnkBtn"
                         >
-                          <i class="si si-power" aria-hidden="true"></i>
+                          <i class="si" [ngClass]="activationIcon" aria-hidden="true"></i>
                           <span class="settings-option-name">{{ activationLabel }}</span>
                         </button>
                         }

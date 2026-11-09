@@ -1,0 +1,80 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// ViewEncapsulation.None (see the component's doc comment — `cm-app-grid` requires it), so every
+// selector here is scoped by `.definition-detail` rather than by Angular.
+.definition-detail {
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    display: block;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+
+    // Matches the app-wide required-field affordance: the asterisk is drawn by the `.required` rule in
+    // the global stylesheet, which needs the left gutter to sit in.
+    &.required {
+      padding-left: 10px;
+    }
+  }
+
+  // The rule under the identity row. `sympl-separator` carries its own border token and isn't subject to
+  // Bootstrap's `hr` opacity reset, so only the spacing needs setting here.
+  sympl-separator.form-separator {
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  // A dropdown is a click target, so it gets the pointer. `cursor` is inherited, so setting it on the
+  // custom element carries into the Alloy control's own shadow content; the disabled state is excluded
+  // because nothing there is clickable.
+  cm-staticdropdown,
+  sympl-dropdown {
+    cursor: pointer;
+
+    &[disabled],
+    .sympl-dropdown-disabled {
+      cursor: default;
+    }
+  }
+
+  // Derived SQL type — read-only text, never selectable (D-3). A single caption line under the Report
+  // field, `LABEL: value` inline, rather than the stacked label+value a real field gets: uppercase and at
+  // the label weight so it reads as an annotation of the field above it and not as an editable field of
+  // its own. Typography token is the same `bodysm` every label on this form uses.
+  .sql-type-caption {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    font-weight: 700;
+    //text-transform: uppercase;
+    padding-top: 0.375rem;
+    word-break: break-word;
+  }
+
+  // The two multi-select frames. `.multiline-frame` (styles.scss:623) is what gives them their scrolling
+  // box — `overflow: auto` over a fixed height — so a long Report or User/Role list scrolls inside the
+  // frame instead of growing the form. Height matches the sibling Group Definition sheet's document frame.
+  .lookup-frame {
+    height: 11.5rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    // .multiline-frame's padding-left/right is !important
+    padding-left: 0.75rem !important;
+    padding-right: 0.5rem !important;
+  }
+
+  // Keep the multi-select clear-X in the flex flow via visibility rather than display, so a row's width
+  // does not jump as focus moves between rows. Same treatment as the Group Definition sheet.
+  .form-icon-mult-x {
+    display: inline-block !important;
+    right: 2.125rem !important; // keep a gap from the search icon beside it
+
+    &[hidden] {
+      visibility: hidden;
+    }
+  }
+}
+
+// Expanded-row container for the question grid. Outside `.definition-detail` because `cm-app-grid`
+// projects the template into its own DOM, not into this component's.
+.expandedContainer {
+  background-color: var(--alloy-alias-color-background-subtle, #f4f6f8);
+  border-radius: 4px;
+}

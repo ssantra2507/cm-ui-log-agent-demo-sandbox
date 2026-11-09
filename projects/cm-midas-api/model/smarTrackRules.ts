@@ -71,4 +71,8 @@ export interface SmarTrackRules {
     DisplaySymbol?: string;
     DisplaySymbolWhere?: SmarTrackDisplayWhere;
     TargetFile?: string;
+    Note?: string;
+    AssignedToProvider?: DictTerm;
+    SendProviderEmail?: SmarTrackEmail;
+    AutocompleteWL?: boolean;
 }

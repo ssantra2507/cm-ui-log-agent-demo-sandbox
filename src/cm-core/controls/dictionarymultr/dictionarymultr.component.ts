@@ -663,10 +663,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
         if (item) {
           const composedValue = this.composeDisplayValue(this.bsModalRef.content.selectedData[0]);
           item.get(this.dictKeyValue).setValue(this.bsModalRef.content.selectedData[0]);
-          item.value[this.dictDisplayValue] = this.displayBoth
-            ? composedValue
-            : selectedData[0]?.Name;
-          item.controls[this.dictDisplayValue].value = item.value[this.dictDisplayValue];
+          item.get(this.dictDisplayValue).setValue(this.displayBoth ? composedValue : selectedData[0]?.Name);
         }
         this.fillLastItem();
         this.fa.markAsDirty();
@@ -676,9 +673,9 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
           const composedValue = this.composeDisplayValue(this.bsModalRef.content.selectedData[i]);
           this.fa.insert(index + i, this.fb.group({ ...this.templateItem }));
           this.fa.controls[index + i].get(this.dictKeyValue).setValue(selectedData[i]);
-          this.fa.controls[index + i].value[this.dictDisplayValue] = this.displayBoth
-            ? composedValue
-            : selectedData[i]?.Name;
+          this.fa.controls[index + i]
+            .get(this.dictDisplayValue)
+            .setValue(this.displayBoth ? composedValue : selectedData[i]?.Name);
         }
         this.fa.markAsDirty();
         // Trigger change detection for OnPush components (e.g., Emergency Room)

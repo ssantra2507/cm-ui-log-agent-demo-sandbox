@@ -1,0 +1,35 @@
+@import 'src/cm-app/commonmixins.scss';
+
+#renameFileScreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header {
+    gap: 0.5rem;
+
+    .mainTitle {
+      @include typography-content('headingsm', --alloy-alias-color-text-strong);
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    sympl-icon {
+      flex: 0 0 auto;
+    }
+  }
+
+  .dialog-body {
+    margin: 1rem 0 1.5rem;
+  }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+}

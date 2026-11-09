@@ -1,0 +1,402 @@
+<!-- Surface 2 — the maintenance form (3.3–3.13). Renders full-width IN PLACE OF the list (D-1), not in a
+     right Sheet: one route, one pill key, so pill restore is unaffected. -->
+<div class="definition-detail" [formGroup]="theForm">
+  <p class="required asterisk-text mb-1">{{ asterisksMessage }}</p>
+
+  <div class="row">
+    <!-- D-8 — labelled `Name`, per Figma. D-13 — plain text, and the magnifier the Figma draws is
+         deliberately dropped: a lookup here could load another record over the open one. -->
+    <div class="col-md-6 mb-3 form-icon-wrapper">
+      <label class="field-label required" for="rpd-name">Name</label>
+      <cm-text
+        id="rpd-name"
+        formControlName="name"
+        [maxlength]="60"
+        [attr.data-testid]="testIds.detailName"
+        [cmclass]="hasError(theForm.get('name')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        (focusout)="onNameEntered()"
+      ></cm-text>
+      @if (hasError(theForm.get('name'))) {
+        <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('name')) }}</span>
+      }
+    </div>
+
+    <!-- Code is MANDATORY by product direction — the base form's own rule
+         (`MaintenanceBaseForm.vb`:109) rather than `UserReportDefn.vb`:103's local override, so D-10 is
+         reversed here. It is auto-generated on focus-out of Name and a duplicate is refused on save.
+         MaxLength 15 is legacy (`MaintenanceBaseForm.vb`:110). -->
+    <div class="col-md-3 mb-3 form-icon-wrapper">
+      <label class="field-label required" for="rpd-code">Code</label>
+      <cm-text
+        id="rpd-code"
+        formControlName="code"
+        [maxlength]="15"
+        [attr.data-testid]="testIds.detailCode"
+        [cmclass]="hasError(theForm.get('code')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        (focusout)="onCodeEdited()"
+      ></cm-text>
+      @if (hasError(theForm.get('code'))) {
+        <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('code')) }}</span>
+      }
+    </div>
+
+    <!-- D-2 — no clear-`x`: `showClear` is left at its `false` default. Report Type is mandatory and
+         drives the mode switch, so a cleared state is one legacy cannot represent.
+         `cm-staticdropdown` is event-based, NOT a CVA — hence `[value]` + `(dropdownValueChanged)` and
+         no `formControlName`. `MaxLength = 2` (`UserReportDefn.vb`:137) is vestigial on a DropDownList
+         and is deliberately not applied. -->
+    <div class="col-md-3 mb-3">
+      <!-- The label is OURS, not `sympl-dropdown`'s. `labelName` puts the caption inside the Alloy
+           control, where the asterisk can only be a trailing plain-text `*` and the label sits on a
+           different baseline from the `.field-label` the Name/Code fields use — so the field looked
+           misaligned in its own row. An external `.field-label.required` draws the asterisk FIRST and in
+           the critical colour (`cm-core/styles/controls.scss`:12) and shares the two neighbours' metrics. -->
+      <label class="field-label required" for="rpd-report-type">Report Type</label>
+      <cm-staticdropdown
+        Id="rpd-report-type"
+        [optionList]="reportTypeOptions"
+        [value]="reportType()"
+        [required]="true"
+        [errorMessage]="hasError(theForm.get('reportType')) ? validationError(theForm.get('reportType')) : ''"
+        [attr.data-testid]="testIds.detailReportType"
+        (dropdownValueChanged)="onReportTypeChanged($event.detail)"
+      ></cm-staticdropdown>
+    </div>
+  </div>
+
+  <!-- The identity row (Name · Code · Report Type) is closed off with a rule: everything below it is
+       Report-Type-dependent, so the separator marks where the fixed part of the form ends. Alloy
+       `sympl-separator`, matching the sibling ReporTrack Group Definition sheet
+       (`group-sheet/group-sheet.component.html`), rather than a plain `<hr>`. -->
+  <sympl-separator type="horizontal" class="form-separator"></sympl-separator>
+
+  <!-- ReporTrack Report / Document mode: the report or document this definition wraps. -->
+  @if (isReporTrackItem()) {
+    <div class="row">
+      <div class="col-md-6 mb-3 form-icon-wrapper">
+        <!-- CF-011 — `fieldLabelText` is a SEPARATE input from `lookuptitle`; the lookup modal header
+             reads `fieldLabelText`. -->
+        <label class="field-label required" [attr.for]="'rpd-report-name'">{{ reportNameLabel() }}</label>
+        <cm-dictionary
+          id="rpd-report-name"
+          formControlName="reportName"
+          [dictionary]="reportNameDictionary()"
+          [lookuptitle]="reportNameLabel()"
+          [fieldLabelText]="reportNameLabel()"
+          container="body"
+          [functionCode]="functionCode"
+          [maxToReturn]="dictionaryMaxToReturn"
+          [attr.data-testid]="testIds.detailReportName"
+          [cmclass]="hasError(theForm.get('reportName')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="onReportNameChanged()"
+        ></cm-dictionary>
+        @if (hasError(theForm.get('reportName'))) {
+          <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('reportName')) }}</span>
+        }
+
+        <!-- D-3 is a FALSE divergence: `UserReportDefn.vb`:751 and :763 both set `Enabled = False`, so
+             legacy renders these read-only at ALL times and only toggles `Visible` (:1822-1823). Rendering
+             them read-only IS parity. The value is always derived via `getReportSqlType()`, never typed and
+             never round-tripped.
+
+             It sits directly UNDER the Report field, as one caption line rather than its own labelled
+             column: it is a derived annotation OF the chosen report, not a field of its own, and a
+             stacked label+value read as something the user could edit. Not the two disabled radios
+             either — legacy never enables them, so there is nothing to pick. -->
+        @if (showSqlType()) {
+          <div class="sql-type-caption" [attr.data-testid]="testIds.detailSqlType">
+            <!-- Legacy caption `SQL Type:` (`UserReportDefn.vb`:779); the colon is kept here because the
+                 caption is inline with its value rather than above it. -->
+            SQL Type: {{ sqlTypeLabel() }}
+          </div>
+        }
+      </div>
+
+      <!-- D-9 — User/Role alongside Report Name, matching the Group Name layout. -->
+      <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailUsersPanel">
+        <div class="border-rounded multiline-frame lookup-frame">
+          <label class="field-label">User/Role</label>
+          <cm-dictionarymultr
+            [dictionary]="userDictionary"
+            fgName="users"
+            [templateItem]="userTemplate"
+            [parentArray]="usersSeed()"
+            lookuptitle="User/Role"
+            fieldLabelText="User/Role"
+            [dictDisplayFields]="userDisplayFields"
+            [functionCode]="functionCode"
+            [maxToReturn]="dictionaryMaxToReturn"
+            (changed)="onUsersChanged()"
+          ></cm-dictionarymultr>
+        </div>
+        @if (theForm.get('users')?.hasError('duplicates')) {
+          <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ReporTrack Group mode. D-15 is a FALSE divergence — `UserReportDefn.vb`:1712 does
+       `SetMandatory(.dicGroup, True)`, so required here IS legacy. -->
+  @if (isGroup()) {
+    <div class="row">
+      <div class="col-md-6 mb-3 form-icon-wrapper">
+        <label class="field-label required" for="rpd-group">Group Name</label>
+        <cm-dictionary
+          id="rpd-group"
+          formControlName="group"
+          [dictionary]="groupDictionary"
+          [dictDisplayFields]="lookupDisplayFields"
+          lookuptitle="Group Name"
+          fieldLabelText="Group Name"
+          container="body"
+          [functionCode]="functionCode"
+          [maxToReturn]="dictionaryMaxToReturn"
+          [attr.data-testid]="testIds.detailGroup"
+          [cmclass]="hasError(theForm.get('group')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-dictionary>
+        @if (hasError(theForm.get('group'))) {
+          <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('group')) }}</span>
+        }
+      </div>
+
+      <!-- D-9 — User/Role alongside Group Name. -->
+      <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailUsersPanel">
+        <div class="border-rounded multiline-frame lookup-frame">
+          <label class="field-label">User/Role</label>
+          <cm-dictionarymultr
+            [dictionary]="userDictionary"
+            fgName="users"
+            [templateItem]="userTemplate"
+            [parentArray]="usersSeed()"
+            lookuptitle="User/Role"
+            fieldLabelText="User/Role"
+            [dictDisplayFields]="userDisplayFields"
+            [functionCode]="functionCode"
+            [maxToReturn]="dictionaryMaxToReturn"
+            (changed)="onUsersChanged()"
+          ></cm-dictionarymultr>
+        </div>
+        @if (theForm.get('users')?.hasError('duplicates')) {
+          <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- The two multi-select frames sit SIDE BY SIDE, per Figma — Report on the left (Crystal mode only),
+       User/Role on the right in every mode WITH a Report Type. Crystal File Maintenance and Preview are NOT here: the Figma
+       puts both in the page header next to Help, and the header belongs to the host (3.12).
+
+       `cm-dictionarymultr` — the app's shared multi-select dictionary control — is used rather than a
+       screen-local panel, matching the sibling ReporTrack Group Definition sheet
+       (`repor-track-group-definition/group-sheet/group-sheet.component.html`:106). It gives per-row
+       typeahead, the magnifying-glass bulk-add modal, the row-actions menu, and the scrolling
+       `.multiline-frame` box (`styles.scss`:623 — `overflow: auto`) these two lists were missing.
+       `[maxToReturn]` is what makes the lookup modal return the full set: the typeahead path already
+       sends `DictionaryConfigs.MaxToReturn`, but the MODAL path only sends one when this input is set
+       (`commondictionary.component.ts`:515-518), so without it the Report list was silently truncated.
+
+       The whole row waits for a Report Type. Until one is picked there is no mode, so neither frame has
+       anything meaningful to fill in — legacy reaches the same end by toggling `Visible`
+       (`UserReportDefn.vb`:1822-1823). The Report frame was already mode-gated; User/Role now follows the
+       same rule rather than standing alone above an otherwise empty form. -->
+  @if (reportType()) {
+    <div class="row">
+      @if (isCrystal()) {
+        <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailReportsPanel">
+          <div class="border-rounded multiline-frame lookup-frame">
+            <label class="field-label required">Report</label>
+            <cm-dictionarymultr
+              [dictionary]="crystalDictionary"
+              fgName="crystalReports"
+              [templateItem]="reportTemplate"
+              [parentArray]="reportsSeed()"
+              lookuptitle="Report"
+              fieldLabelText="Report"
+              [dictDisplayFields]="lookupDisplayFields"
+              [functionCode]="functionCode"
+              [maxToReturn]="dictionaryMaxToReturn"
+              [applyInvalidClass]="!!reportsError()"
+              (changed)="onReportsChanged()"
+            ></cm-dictionarymultr>
+          </div>
+          @if (reportsError()) {
+            <span class="text-invalid pt-1 d-block mt-1">{{ reportsError() }}</span>
+          }
+          @if (theForm.get('crystalReports')?.hasError('duplicates')) {
+            <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
+          }
+        </div>
+
+        <!-- D-9 — captioned `User/Role`, per Figma (legacy's grid caption is `User`). -->
+        <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailUsersPanel">
+          <div class="border-rounded multiline-frame lookup-frame">
+            <label class="field-label">User/Role</label>
+            <cm-dictionarymultr
+              [dictionary]="userDictionary"
+              fgName="users"
+              [templateItem]="userTemplate"
+              [parentArray]="usersSeed()"
+              lookuptitle="User/Role"
+              fieldLabelText="User/Role"
+              [dictDisplayFields]="userDisplayFields"
+              [functionCode]="functionCode"
+              [maxToReturn]="dictionaryMaxToReturn"
+              (changed)="onUsersChanged()"
+            ></cm-dictionarymultr>
+          </div>
+          @if (theForm.get('users')?.hasError('duplicates')) {
+            <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Question fields come LAST, after User/Role, per Figma. -->
+  @if (isCrystal()) {
+    <div class="row">
+      <div class="col-12 mb-3" [attr.data-testid]="testIds.detailQuestionsGrid">
+        <label class="field-label">User Report Question Fields</label>
+        <!-- D-5 — the Function → Avoidable/Denied "Add Entry" pattern, CONSUMED not forked:
+             `cm-app-grid` with `[enableAddBtn]` + `[expandedRowTemplateRef]`
+             (`avoidable-denied/entries/entries.component.html`:1-13). The grid owns Add (dispatched via
+             `CmCaseManagementService.setNewRow`, handled in this component's constructor), Delete and
+             Duplicate. Its `duplicateRow` clones whole `control.value`s, which is what makes a duplicated
+             row carry the PromptType `DictTerm`'s Name as well as its OID. -->
+        <cm-app-grid
+          [theForm]="questionsGrid"
+          [tableInfo]="questionColumns"
+          [pTableParam]="questionTableParam"
+          [expandedRowTemplateRef]="questionRowExpand"
+          [enableAddBtn]="true"
+          [expandedRowIndex]="expandedRowIndex"
+          [requiredExpandRowValidation]="true"
+          (getExpandedRowIndexFromStore)="onExpandedRowChanged($event)"
+          (getDeletedRow)="onQuestionRowDeleted()"
+        ></cm-app-grid>
+      </div>
+    </div>
+  }
+
+  <!-- Footer lives in the HOST template: Figma puts the action bar outside the white `.form-area` card.
+       Host drives this component via its public `onSave` / `onCancel`. -->
+</div>
+
+<!-- The question grid's expanded row. All six controls, matching the six declared collapsed columns
+     (collapsed-column contract). CF-019 — the two derived columns are re-declared disabled here, so a
+     value the user must not type is not merely styled read-only. -->
+<ng-template #questionRowExpand let-grid="data" let-index="row">
+  @if (grid) {
+    <form [formGroup]="grid">
+      <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+        <!-- Four across, per Figma: Prompt · Type · SQL View Name · SQL Column Name on the first row,
+             the two derived fields on the second. `col-md-3` is the repo's 4-across idiom. -->
+        <div class="row">
+          <div class="form-group col-md-3 form-icon-wrapper">
+            <label class="field-label required">Prompt</label>
+            <!-- MaxLength 35 is the legacy grid column's own (`UserReportDefn.resx`, `grdQuestions.ColumnProperties`
+                 col 0 — `Edit … 35`), not the 60 the header Name field uses. -->
+            <cm-text
+              formControlName="Prompt"
+              [maxlength]="35"
+              [id]="'cm_Prompt' + index"
+              [cmclass]="grid?.get('Prompt')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+            @if (grid?.get('Prompt')?.invalid) {
+              <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Prompt')) }}</span>
+            }
+          </div>
+          <div class="form-group col-md-3 form-icon-wrapper">
+            <label class="field-label required">Type</label>
+            <cm-dictionary
+              formControlName="PromptType"
+              [dictionary]="promptTypeDictionary"
+              lookuptitle="Prompt type"
+              fieldLabelText="Prompt type"
+              container="body"
+              [functionCode]="functionCode"
+              [id]="'cm_PromptType' + index"
+              [cmclass]="grid?.get('PromptType')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="onQuestionFieldChanged(grid)"
+            ></cm-dictionary>
+            @if (grid?.get('PromptType')?.invalid) {
+              <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('PromptType')) }}</span>
+            }
+          </div>
+          <!-- Both SQL fields are mandatory-CONDITIONAL: required on every prompt type EXCEPT 2 (Label)
+               and 5 (UP), which have no SQL source at all — `grdQuestions_RowColChange`
+               (`UserReportDefn.vb`:1327-1352) and `CheckLastRowBeforeSave` (:1611-1621) both require grid
+               columns 0-3 on any other row. So the asterisk is conditional too, off the same
+               `isSqlRequired(grid)` the validators key on, and the invalid state + error span match the
+               Prompt/Type cells above (CF-001 — a required field with no error affordance blocks the save
+               without saying which field is at fault). -->
+          <div class="form-group col-md-3 form-icon-wrapper">
+            <label class="field-label" [class.required]="isSqlRequired(grid)">SQL View Name</label>
+            <cm-dictionary
+              formControlName="SQLViewName"
+              [dictionary]="sqlViewDictionary"
+              lookuptitle="SQL View Name"
+              fieldLabelText="SQL View Name"
+              container="body"
+              [functionCode]="functionCode"
+              [maxToReturn]="dictionaryMaxToReturn"
+              [id]="'cm_SQLViewName' + index"
+              [cmclass]="grid?.get('SQLViewName')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="onQuestionFieldChanged(grid, 'SQLViewName')"
+            ></cm-dictionary>
+            @if (grid?.get('SQLViewName')?.invalid) {
+              <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('SQLViewName')) }}</span>
+            }
+          </div>
+          <div class="form-group col-md-3 form-icon-wrapper">
+            <label class="field-label" [class.required]="isSqlRequired(grid)">SQL Column Name</label>
+            <cm-dictionary
+              formControlName="SQLColumnName"
+              [dictionary]="sqlColumnDictionary"
+              lookuptitle="SQL Column Name"
+              fieldLabelText="SQL Column Name"
+              container="body"
+              [functionCode]="functionCode"
+              [maxToReturn]="dictionaryMaxToReturn"
+              [id]="'cm_SQLColumnName' + index"
+              [cmclass]="grid?.get('SQLColumnName')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (focusin)="onSqlColumnFocus(grid)"
+              (changed)="onQuestionFieldChanged(grid, 'SQLColumnName')"
+            ></cm-dictionary>
+            @if (grid?.get('SQLColumnName')?.invalid) {
+              <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('SQLColumnName')) }}</span>
+            }
+          </div>
+        </div>
+        <div class="row">
+          <!-- Both of these are DERIVED and READ-ONLY in legacy — `grdQuestions.ColumnProperties` marks cols 4
+               and 5 read-only where col 0 (Prompt) is not, and the only writers in `UserReportDefn.vb` are
+               `grdQuestions_AfterColUpdate` (:1196-1258) and the date-range branch. MaxLengths are the legacy
+               column's own: 15 and 10. -->
+          <div class="form-group col-md-3 form-icon-wrapper">
+            <label class="field-label">Data Type</label>
+            <cm-text
+              formControlName="DataType"
+              [maxlength]="15"
+              [readonly]="true"
+              [id]="'cm_DataType' + index"
+            ></cm-text>
+          </div>
+          <div class="form-group col-md-3 form-icon-wrapper">
+            <!-- The stored value is the WORD `New Line` / `Same Line` (`UserReportDefn.vb`:1432 compares
+                 `NewLine = "New Line"`), never `Y`/`N` — hence maxlength 10, not 1. -->
+            <label class="field-label">New Line</label>
+            <cm-text
+              formControlName="NewLine"
+              [maxlength]="10"
+              [readonly]="true"
+              [id]="'cm_NewLine' + index"
+            ></cm-text>
+          </div>
+        </div>
+      </div>
+    </form>
+  }
+</ng-template>

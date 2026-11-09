@@ -131,6 +131,9 @@ const emptyTerm = (): DictTerm => ({ OID: 0, Name: '', Code: '' });
 /** How long after a nested popup (Details) closes a picker's own close is still refused (withNestedPopupCloseGuard). */
 const NESTED_POPUP_CLOSE_GUARD_MS = 500;
 
+/** Description (`Name`) max length — raised to the loaded name's length for an opened non-MIDAS profile. */
+const DESCRIPTION_MAX_LENGTH = 50;
+
 /**
  * SmarTrack Reporting -> **Indicator Profile Definition** — the editor (`DINP`). Legacy:
  * `SmarTrackReporting/IndicatorProfileDefn.vb` on `Utilities/MaintenanceBaseForm.vb`.
@@ -327,6 +330,9 @@ export class IndicatorProfileEditorComponent
   /** Name the duplicate warning was already accepted for — don't re-prompt for the same name. */
   private acceptedDuplicateName = '';
 
+  /** Description max length — 50, or an opened non-MIDAS profile's loaded name length; see applyDescriptionMaxLength. */
+  protected readonly descriptionMaxLength = signal<number>(DESCRIPTION_MAX_LENGTH);
+
   /** Character counters for the inline (unconfirmed) header — matches the prototype's `0/80`/`0/60` display. */
   protected readonly nameLength = computed(() => {
     this.formTick();
@@ -448,7 +454,7 @@ export class IndicatorProfileEditorComponent
   protected override getReactiveForm(): UntypedFormGroup {
     const cv = this.customValidators;
     return this.fb.group({
-      Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(50)]],
+      Name: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(DESCRIPTION_MAX_LENGTH)]],
       Code: ['', [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(15), this.duplicateCodeValidator()]],
       ProfileTitle: ['', [cv.noInvalidCacheCharacters(), Validators.maxLength(60)]],
       // Custom maxlength validator strips the leading chr(4) that cm-comment prepends for secure
@@ -615,7 +621,28 @@ export class IndicatorProfileEditorComponent
       // CF-014: rows are rebuilt after any earlier disable, so disable again now they exist.
       this.theForm.disable({ emitEvent: false });
     }
+    this.applyDescriptionMaxLength();
     this.formTick.update((n) => n + 1);
+  }
+
+  /**
+   * Description's max length: 50 for MIDAS profiles and for Create/Duplicate (`isNewRecord`). A profile opened via
+   * Open/Edit whose `Product` isn't "MIDAS" (e.g. DataVision, `Product: ""`) has a name from outside MIDAS that can
+   * be longer — its limit is the length of the name it loaded with (55 → 55, 65 → 65), never below 50. Taken from
+   * the loaded profile, not the form, so it doesn't shrink as the user edits. Required and the
+   * IRIS-illegal-character check stay on regardless.
+   */
+  private applyDescriptionMaxLength(): void {
+    const isMidasProduct = `${this.loadedProfile?.Product ?? ''}`.trim().toUpperCase() === 'MIDAS';
+    // Trimmed: a stored name can carry trailing spaces the user never sees (cm-text trims them too), which would
+    // otherwise leave room for that many extra characters (e.g. 55 shown, 63 allowed).
+    const loadedNameLength = `${this.loadedProfile?.Name ?? ''}`.trim().length;
+    const limit =
+      this.isNewRecord || isMidasProduct ? DESCRIPTION_MAX_LENGTH : Math.max(DESCRIPTION_MAX_LENGTH, loadedNameLength);
+    this.descriptionMaxLength.set(limit);
+    const name = this.theForm.get('Name');
+    name?.setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(limit)]);
+    name?.updateValueAndValidity({ emitEvent: false });
   }
 
   private replaceRows(array: UntypedFormArray, rows: UntypedFormGroup[]): void {
@@ -923,7 +950,9 @@ export class IndicatorProfileEditorComponent
       OID: blank.OID ?? 0,
       LockID: blank.LockID ?? 0,
       LockMessage: blank.LockMessage ?? '',
-      Name: `Copy of ${sourceName || source.Name || ''}`.trim().slice(0, 50),
+      // The full "Copy of <source>" — not cut to 50. Over 50 shows the length error at once and blocks
+      // Confirm / Save / the profile detail popup, so the user shortens it instead of losing characters silently.
+      Name: `Copy of ${sourceName || source.Name || ''}`.trim(),
       Code: '',
       DateLastUpdate: undefined,
       UpdateBy: undefined,
@@ -1959,6 +1988,7 @@ export class IndicatorProfileEditorComponent
           code: `${this.theForm.get('Code')?.value ?? ''}`,
           title: `${this.theForm.get('ProfileTitle')?.value ?? ''}`,
           profileOID: this.profileOID,
+          nameMaxLength: this.descriptionMaxLength(),
           isInquiry: this.readOnly(),
         },
         'indicator-profile-detail-modal'
@@ -1980,6 +2010,9 @@ export class IndicatorProfileEditorComponent
       return;
     }
     if (result.name !== this.theForm.get('Name')?.value) {
+      // The modal ran its own duplicate-name check for the changed name (and the user accepted any
+      // warning there), so the inline header must not re-ask on the next Confirm click.
+      this.acceptedDuplicateName = `${result.name ?? ''}`.trim();
       this.theForm.get('Name')?.setValue(result.name);
       this.theForm.get('Name')?.markAsDirty();
     }

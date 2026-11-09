@@ -384,6 +384,11 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('ngOnInit', () => {
+    // Fresh navigation: getItemIndexByProp mock returns 0, so without this a stale 'OpenItems|0' session entry restores over the route params.
+    beforeEach(() => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(false);
+    });
+
     it('should extract route parameters correctly', () => {
       component.ngOnInit();
 

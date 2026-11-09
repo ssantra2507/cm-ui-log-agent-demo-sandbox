@@ -1,0 +1,101 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// AB#1793640: base .modal-content (cm-core/styles/modal.scss) forces min-height: 490px with no max-height,
+// so it grows to fit the tallest tab's content (Default font, two stacked settings-cards) rather than the
+// 92vh the modal-dialog-centered wrapper is given — the oversized box then centers past the viewport top
+// and bottom. Pin header/footer and scroll only .dialog-body instead (same fix as order-by-modal.component.scss).
+::ng-deep .rde-layout-settings-dialog .modal-content {
+  min-height: unset;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+// Fill the resizable .modal-content (height set above); only .dialog-body scrolls.
+:host-context(.rde-layout-settings-dialog) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#rdeLayoutSettingsScreen {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1rem;
+  box-sizing: border-box;
+  overflow: hidden;
+
+  .popup-header .mainTitle {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .popup-header {
+    flex-shrink: 0;
+  }
+
+  .popup-footer {
+    flex-shrink: 0;
+  }
+
+  .dialog-body {
+    margin: 1rem 0 1.5rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    // Use global scrollbar styles from styles.scss (consistent app-wide look)
+  }
+
+  .tab-body {
+    padding-top: 1rem;
+  }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    margin: 0;
+  }
+
+  .settings-card {
+    background-color: color-mix(in oklab, var(--alloy-alias-color-background-subtle) 50%, transparent);
+    border-radius: 4px;
+    padding: 1rem;
+  }
+
+  .group-title {
+    @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+    margin: 0 0 0.75rem;
+  }
+
+  .field-hint,
+  .info-text {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin: 0.25rem 0 0;
+    white-space: pre-line;
+  }
+
+  .font-group {
+    border: 0;
+    margin: 0;
+  }
+
+  .font-sample {
+    padding: 0.5rem;
+    margin: 0 0 0.5rem;
+    border: 1px solid var(--alloy-alias-color-border-default);
+    border-radius: 4px;
+    background: var(--alloy-alias-color-background-light, #fff);
+    text-align: center;
+    align-content: center;
+  }
+
+  .dialog-error {
+    display: block;
+    margin-top: 0.75rem;
+  }
+}

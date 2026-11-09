@@ -697,6 +697,17 @@ describe('SidebarCommentsService', () => {
     });
   });
 
+    describe('isSmarTrackDefinitionSettingsBlocked', () => {
+      it('should be true only while the sidebar is open and flagged blocked', () => {
+        service.setSmarTrackDefinitionCloseBlocked(true);
+        expect(service.isSmarTrackDefinitionSettingsBlocked()).toBeFalse();
+        service.setSmarTrackDefinitionSidebarStatus(true);
+        expect(service.isSmarTrackDefinitionSettingsBlocked()).toBeTrue();
+        service.setSmarTrackDefinitionCloseBlocked(false);
+        expect(service.isSmarTrackDefinitionSettingsBlocked()).toBeFalse();
+      });
+    });
+
     describe('independence from graph sidebar', () => {
       it('should not affect graph sidebar when profile sidebar is toggled', (done) => {
         service.setGraphScheduleSidebarStatus(true);

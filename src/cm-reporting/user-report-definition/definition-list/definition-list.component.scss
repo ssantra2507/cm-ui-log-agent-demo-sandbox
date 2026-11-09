@@ -1,0 +1,74 @@
+// Toolbar + table chrome for surface 1. The page shell (layout container, content area, form-area card)
+// lives in the host's stylesheet, because the host owns the list ⇄ detail swap.
+:host {
+  display: block;
+}
+
+.list-toolbar {
+  gap: 1rem;
+  // The search box carries a label above the input, so the toolbar's two children have different
+  // heights — align on the bottom edge so "New definition" stays level with the input rather than with
+  // the label+input block's centre.
+  align-items: flex-end;
+
+  .search-wrapper {
+    position: relative;
+    max-width: 20rem;
+    width: 100%;
+  }
+
+  // Search trigger overlay. Alloy's own action button is a focus-only affordance, and when the input has
+  // a value it becomes the Clear (si-x) button — so the magnifier is our own button and the two are kept
+  // apart: the input gets right padding for both, Alloy's slides left of ours.
+  ::ng-deep sympl-search-box {
+    width: 100%;
+
+    input {
+      padding-right: 3.5rem !important;
+    }
+
+    .sympl-search-box--action-button {
+      right: 1.75rem;
+    }
+  }
+
+  button.search-trigger {
+    position: absolute;
+    right: 0.5rem;
+    // Anchored to the input's vertical centre, measured from the bottom of the wrapper, so the label
+    // above does not push it off centre.
+    bottom: 1.0625rem;
+    transform: translateY(50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    z-index: 5;
+    pointer-events: auto;
+  }
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.actions-col {
+  text-align: right;
+}
+
+// The "Actions" caption sits at the cell's left edge while the kebab sits at the right edge, so the
+// header opts out of the column's right-alignment.
+th.actions-col {
+  text-align: left;
+}
+
+// CF-022 — the truncation half of the truncate+tooltip pair. `.text-ellipsis` is NOT global (it is not
+// declared in styles.scss or cm-core/styles), so each grid declares it locally, as
+// avoidable-denied/grid/grid.component.scss:70 does. `max-width: 0` is what makes the ellipsis take
+// effect inside a percentage-sized table cell.
+.text-ellipsis {
+  max-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

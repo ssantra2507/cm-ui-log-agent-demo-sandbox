@@ -44,7 +44,6 @@ import { LockingService } from 'src/cm-services/core/locking.service';
 import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 
 import {
@@ -52,7 +51,7 @@ import {
   RecordTreeNodeSelectedEvent,
   RecordTreeRowSelectedEvent,
 } from '../../components/pdm-record-tree/pdm-record-tree.component';
-import { RecordDeleteState } from '../../models/patient-data-management-tab';
+import { RecordDeleteState, resolveMrnIdDisplay } from '../../models/patient-data-management-tab';
 import {
   DeleteScope,
   DeleteScopeSource,
@@ -68,6 +67,8 @@ import {
 } from './delete-scope';
 import {
   activeSiblingTabsMessage,
+  BLOCKED_FIELD_TOOLTIP,
+  BLOCKED_FIELD_VALUE,
   CLEAR_CONFIRM_MESSAGE,
   CLEAR_CONFIRM_TITLE,
   DELETE_SUCCEEDED_HEADER,
@@ -103,6 +104,7 @@ export const emptyRecordDeleteState = (): RecordDeleteState => {
     patientLabel: '',
     patientDOB: '',
     patientMRN: '',
+    patientMrnLabel: 'MRN / ID',
     selectedNodeKey: '',
     expandedNodeKeys: [],
     tree: null,
@@ -258,7 +260,6 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
   private readonly router = inject(Router);
   private readonly recordDelete = inject(RecordDeleteDataService);
-  private readonly encMove = inject(EncMoveDataService);
   private readonly patientService = inject(PatientService);
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
@@ -301,6 +302,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   readonly patientLabel = signal('');
   readonly patientDOB = signal('');
   readonly patientMRN = signal('');
+  /** The info card's MRN/ID field *label*, paired with {@link patientMRN}. See {@link resolveMrnIdDisplay}. */
+  readonly patientMrnLabel = signal('MRN / ID');
 
   /**
    * The tree and episode payloads.
@@ -622,10 +625,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.patientOID.set(patientOID);
     this.patientLabel.set(details?.Name ?? '');
     this.patientDOB.set(details?.BirthDate ?? '');
-    // `IDNumber1` is whatever a site configured as its FIRST id slot — SSN, not MRN, on the environment
-    // AB#1763182 was reported from — so it is never safe to show under an "MRN" label. Left blank until
-    // the real MRN arrives below, same as Move Encounter's own fix for the identical defect.
+    // Label and value both come from `patientdemographics`' `PrivacyProfileInfo`, fetched below — left blank until
+    // that resolves.
     this.patientMRN.set('');
+    this.patientMrnLabel.set('MRN / ID');
     this.clearSelection();
     this.tree.set(null);
     this.details.set(null);
@@ -634,61 +637,50 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
     if (patientOID > 0) {
       this.loadTree(patientOID, { reselect: false });
-      this.refreshPatientMRN(patientOID);
       // AB#1764032 (reopened, 3rd time): this lookup is opened with `FormLevel: 'Patient'` (`:464`), under
       // which `okButtonDisabled()` only requires `selectedPatient` — the user is never required to pick a
       // specific encounter to confirm. Any `SelectedEncounter` the modal resolves anyway (its own
       // Recent/search row matching, `patientlookup.component.ts:1498-1501`) is therefore incidental, not a
       // deliberate choice made here, and registering it leaked an unrelated encounter into every other
       // PDM tab's Recent list via the shared cache. Always register patient-only.
-      this.registerRecentPatientAccess(patientOID);
+      this.refreshPatientMRN(patientOID);
     }
   }
 
   /**
-   * AB#1763182 (reopened): a patient picked here never showed up in the patient-lookup modal's own
-   * "Recent Patients" list on a later open — while picks made from patient-context modules did.
-   * `ModuleComponent.beforeOnInit()` calls `patientService.getPatDemo(patientOID, encounterOID)`
-   * (`GET /api/Patient/patientdemographics/{oid}/{oid}`) for every navigating module — this shell is
-   * `FeatureLevel.System` and deliberately skips `beforeOnInit()` entirely (no patient context of its
-   * own), so that call, which the server-side "recent" cache is keyed off, never fires for a patient
-   * picked here. Fired as a side effect only, mirroring `move-encounter-tab.component.ts`'s identical
-   * fix — the response is not needed and a failure must not block the pick itself.
-   */
-  private registerRecentPatientAccess(patientOID: number, encounterOID: number = 0): void {
-    if (!(patientOID > 0)) {
-      return;
-    }
-    this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
-      error: (err) => console.error('Unable to register recent patient access', err),
-    });
-  }
-
-  /**
-   * Fetches the patient's real MRN — `EncMoveController.GetDestinationPatient` (`GET
-   * /api/EncMove/patient/{patientOID}`, legacy `EncMoveGetPatData`), the same call and the same
-   * `MRNTo` field Move Encounter's source-patient card uses for the identical AB#1763182 fix. Takes no
-   * lock, so browsing here has no side effect on the shared merge/delete lock.
+   * Fetches the info card's MRN/ID label + value from `patientdemographics`' `PrivacyProfileInfo` — always the
+   * whole-patient `PatientID1Label`/`PatientID1` pair (see `resolveMrnIdDisplay`): this screen's browse
+   * surface is the whole patient's record tree, never a specific encounter, so there is no
+   * Encounter-level pair to switch to here. Takes no lock, so browsing here has no side effect on the
+   * shared merge/delete lock.
    *
-   * Re-emits state once the response lands (AB#1763182 reopened): `applyPatient` above already emitted
-   * with a blank MRN before this async call resolves, so a pill saved in that window would otherwise
-   * persist the pre-fetch blank instead of the real value.
+   * The same call also doubles as AB#1763182 (reopened)'s "recent patients" cache registration — a
+   * patient picked here never showed up in the patient-lookup modal's own "Recent Patients" list on a
+   * later open, since this shell is `FeatureLevel.System` and deliberately skips
+   * `ModuleComponent.beforeOnInit()`'s own `getPatDemo` call entirely. Always registered patient-only
+   * (`encounterOID` 0) — see `applyPatient`'s own comment on why `SelectedEncounter` is never read here.
+   *
+   * Re-emits state once the response lands: `applyPatient` above already emitted with a blank MRN/ID
+   * before this async call resolves, so a pill saved in that window would otherwise persist the
+   * pre-fetch blank instead of the real value.
    *
    * Any still-armed subscription from a previous pick is dropped first — see {@link mrnSubscription}.
    */
   private refreshPatientMRN(patientOID: number): void {
     this.mrnSubscription?.unsubscribe();
-    this.mrnSubscription = this.encMove.getDestinationPatient(patientOID).subscribe({
+    this.mrnSubscription = this.patientService.getPatDemo(patientOID, 0).subscribe({
       next: (payload) => {
-        this.patientMRN.set(payload?.MRNTo ?? '');
+        const { label, value } = resolveMrnIdDisplay(payload?.PrivacyProfileInfo);
+        this.patientMrnLabel.set(label);
+        this.patientMRN.set(value);
         this.emitState();
         this.cd.detectChanges();
       },
-      // No `err` in the log: `GetDestinationPatient`'s error body/URL can carry PHI (patient name, MRN,
-      // OID), and logging it verbatim would put that in front of browser dev-tools and any
-      // log-scraping infrastructure. This is a display-only fetch failure, not a delete failure, so
-      // there is nothing else to surface to the user either — the MRN simply stays blank.
-      error: () => console.error('Unable to load the patient MRN'),
+      // No `err` in the log: the demographics response/URL can carry PHI (patient name, MRN, OID), and
+      // logging it verbatim would put that in front of browser dev-tools and any log-scraping
+      // infrastructure. This is a display-only fetch failure, not a delete failure, so there is nothing
+      // else to surface to the user either — the MRN/ID simply stays blank.
+      error: () => console.error('Unable to load the patient MRN/ID'),
     });
     this.subSink.sink = this.mrnSubscription;
   }
@@ -1611,6 +1603,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       patientLabel: this.patientLabel(),
       patientDOB: this.patientDOB(),
       patientMRN: this.patientMRN(),
+      patientMrnLabel: this.patientMrnLabel(),
       selectedNodeKey: this.selectedNodeKey(),
       // Read fresh off the tree every time rather than cached: `expandAll`/`collapseAll`/an individual
       // node's own chevron never touch a signal on this component, only `PdmRecordTreeComponent`'s own
@@ -1647,6 +1640,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.patientLabel.set(`${state?.patientLabel ?? ''}`);
     this.patientDOB.set(`${state?.patientDOB ?? ''}`);
     this.patientMRN.set(`${state?.patientMRN ?? ''}`);
+    this.patientMrnLabel.set(`${state?.patientMrnLabel || 'MRN / ID'}`);
     this.selectedNodeKey.set(`${state?.selectedNodeKey ?? ''}`);
     this.restoredExpandedKeys = Array.isArray(state?.expandedNodeKeys)
       ? state.expandedNodeKeys.map((key) => `${key}`)
@@ -1670,5 +1664,28 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
   private emitState(): void {
     this.stateChange.emit(this.currentState());
+  }
+
+  // ---------------------------------------------------------------------------
+  // Display helpers
+  // ---------------------------------------------------------------------------
+
+  /**
+   * True when the server substituted the `'<Blocked>'` sentinel for a demographic this user may not see
+   * under their privacy profile (CF-025) — same check the sibling tabs' encounter-grid cells use, here
+   * for the info card's MRN/ID field. The marker text itself is never rendered.
+   */
+  isBlocked(value: string | null | undefined): boolean {
+    return value === BLOCKED_FIELD_VALUE;
+  }
+
+  /** Cell text: blank for a blocked value (the `.private` class supplies the lock glyph), an em dash for a genuinely empty one. */
+  cellText(value: string | null | undefined): string {
+    return this.isBlocked(value) ? '' : value || '—';
+  }
+
+  /** Tooltip: `'Private'` when blocked, otherwise the full value (CF-022 truncation tooltip). */
+  cellTooltip(value: string | null | undefined): string {
+    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : value || '';
   }
 }

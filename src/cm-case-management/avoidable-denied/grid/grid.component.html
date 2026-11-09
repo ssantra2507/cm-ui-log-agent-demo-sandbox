@@ -270,7 +270,7 @@
                     <header class="padding-left-header heading-xsmall d-flex align-items-center document-name-header">
                       <span [ngClass]="pTableParam?.actionsButton ? 'text-wrap-document' : ''">
                         @if(expandedGrid?.get('isNew')?.value){
-                        {{ this.pTableParam?.addText }}
+                        {{ this.pTableParam?.addTitle ?? this.pTableParam?.addText }}
                         }@else{
                         {{ this.pTableParam?.editText }}
                         } @if(expandedGrid?.get('DocumentName')?.value) {

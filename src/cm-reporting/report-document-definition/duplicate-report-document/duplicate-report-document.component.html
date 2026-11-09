@@ -1,0 +1,72 @@
+<section id="duplicateReportDocumentScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <!-- Scoped by name so `spinner.show(spinnerName)` only lights up THIS overlay, nested inside the
+       bs-modal's own DOM — the parent list page's unnamed `<ngx-spinner>` sits behind the modal. -->
+  <ngx-spinner [name]="spinnerName" [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">{{ title() }}</p>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      aria-label="Close"
+      class="cursor-pointer"
+      [attr.data-testid]="testIds.close"
+      (click)="close()"
+    ></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <!-- No inline "are you sure" copy here — that question is asked once, by the stacked Yes/No popup
+         `goToConfirm` opens; repeating it in this pane too would ask it twice. -->
+    <!-- `sympl-text-field`: one free-text field with no dictionary, validation set or secure-comment behaviour.
+         `errorMessage` deliberately not bound — the CF-001 span below already carries `testIds.nameError`
+         and is the single rendered error; binding both would show the same message twice. The red border is
+         wired separately via `.is-invalid` (see the component's `.scss`), matching the same wrapper-class
+         convention `report-selection-criteria`/`user-report-processing` already use for `sympl-input`-backed
+         fields, rather than routing it through `errorMessage`. `maxchar` is left unbound — its "x/N
+         characters" counter is not wanted here. `(keydown)` is the HARD stop at `maxNameLength`
+         (`onNameKeydown`) — it blocks the keystroke before it ever reaches the DOM, so it can't lose the
+         race with `sympl-text-field`'s own re-render. `(input)`, not `(symplvalue)` — the native `input`
+         event bubbles up from the unshadowed inner input, and `onNameInput` re-clamps the DOM value as a
+         second line of defense (paste, IME). -->
+    <div [class.is-invalid]="!!nameFieldError">
+      <sympl-text-field
+        label="Name"
+        [value]="newName()"
+        [attr.data-testid]="testIds.nameInput"
+        (keydown)="onNameKeydown($event)"
+        (input)="onNameInput($event)"
+        (keyup.enter)="goToConfirm()"
+      ></sympl-text-field>
+    </div>
+    @if (checkingName()) {
+      <span class="field-hint">Checking name…</span>
+    }
+    <!-- CF-001 — the error is rendered next to the field, not merely wired; a blank field reads as
+         `nameFieldError`'s `'Required'` rather than only blocking Save silently. -->
+    @if (nameFieldError) {
+      <span class="text-invalid field-error" [attr.data-testid]="testIds.nameError">{{ nameFieldError }}</span>
+    }
+
+    @if (errorMessage()) {
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button
+      text="Cancel"
+      size="sm"
+      [attr.data-testid]="testIds.cancel"
+      (click)="close()"
+    ></sympl-secondary-button>
+    <!-- Never gated on name validity — a blank/invalid name is reported by `nameFieldError` on click,
+         not by disabling the button. Only `busy` (a duplicate already submitting) disables it. -->
+    <sympl-primary-button
+      text="Duplicate"
+      size="sm"
+      [attr.disabled]="busy() ? '' : null"
+      [attr.data-testid]="testIds.confirm"
+      (click)="goToConfirm()"
+    ></sympl-primary-button>
+  </footer>
+</section>

@@ -44,7 +44,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
-import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
+import { CareManagementFunctions, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListStorageEntity, DocumentListUtility } from 'src/cm-model/document-list-storage-entity';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
@@ -53,6 +53,7 @@ import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { MenuService } from 'src/cm-services/core/menu.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
@@ -60,6 +61,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { ExtendedFormlyFieldConfig, RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReportService } from 'src/cm-services/reporting/report.service';
+import { indicatorPromptValues } from 'src/cm-services/reporting/month-format';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
 import { DocumentDetailsComponent } from 'src/cm-core/modal/dictlookup/document-details/document-details.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -74,8 +76,12 @@ import {
 import { StandardReportCompileRequest } from 'projects/cm-midas-api/model/standardReportCompileRequest';
 import {
   GroupItemDefinition,
+  isSameEpisode,
+  SelectionCriteriaEpisode,
   SelectionCriteriaSnapshot,
+  toSelectionCriteriaEpisode,
 } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
+import { episodeLabelFor, reportLookupFunction } from 'src/cm-services/reporting/report-lookup';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { CommonModule } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -89,13 +95,7 @@ enum ReportType {
   WordListing = 5,
 }
 
-interface EpisodeEntry {
-  patientName: string;
-  patientOID: number;
-  encounterOID?: number;
-  encounterStartDate?: string;
-  episodeOID?: number;
-}
+type EpisodeEntry = SelectionCriteriaEpisode;
 
 interface GroupItemData {
   item: ReporTrackGroupItem;
@@ -317,6 +317,23 @@ export class UserReportProcessComponent
   public hasUserReportsAccess = signal<boolean>(true);
   public hasScheduledReportsAccess = signal<boolean>(true);
   public hasStandardReportsAccess = signal<boolean>(true);
+  /**
+   * Cross-connection to User Report Definition (`RPD`), the screen that DEFINES the user reports this one
+   * executes (CF-026, both directions).
+   *
+   * Gated on the **target's** function code, not this screen's: a user who can run reports may well not be
+   * allowed to maintain their definitions, and an affordance that navigates into a screen the user cannot
+   * open is the defect this guards against.
+   */
+  public hasDefinitionMaintenanceAccess = signal<boolean>(false);
+
+  /**
+   * Used only for the `RPD` cross-connection below. `MenuService.openDefaultRouteFunction` is the same
+   * dispatcher the mega menu and the Favorites rail use, so the traverse goes through one code path
+   * (pill reuse, `FeatureLevel.System` lock check, development-status gating) instead of a bare
+   * `router.navigate` that would bypass all three.
+   */
+  private readonly menuService = inject(MenuService);
 
   // Schedule sidebar
   public showScheduleSidebar = signal<boolean>(false);
@@ -426,6 +443,22 @@ export class UserReportProcessComponent
       });
   }
 
+  /**
+   * Traverse to User Report Definition (`RPD`) — the definition side of this screen (CF-026 direction 1 of 2;
+   * the return leg is the `Reports` button on that screen's header).
+   *
+   * No save-before-traverse gate is needed here: this screen's own work is a report *run*, not an edit of
+   * persisted data, and the pill it leaves behind restores its selection criteria. The definition screen
+   * owns its own dirty guard for the other direction.
+   */
+  public openDefinitionMaintenance(): void {
+    this.menuService.openDefaultRouteFunction({
+      DisplayName: 'User Report Definition',
+      FunctionCode: 'RPD' as MidasFunctions,
+      ClickAction: 'openDefaultRouteFunction',
+    });
+  }
+
   private setTabAccess(): void {
     const userReportsAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       'GRPT' as MidasFunctions,
@@ -453,6 +486,9 @@ export class UserReportProcessComponent
     this.hasUserReportsAccess.set(userReportsAccess);
     this.hasScheduledReportsAccess.set(scheduledReportsAccess);
     this.hasStandardReportsAccess.set(standardReportsAccess);
+    this.hasDefinitionMaintenanceAccess.set(
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity('RPD' as MidasFunctions, true, false, false, false)
+    );
 
     // Default to the first visible tab
     if (userReportsAccess) {
@@ -1155,19 +1191,8 @@ export class UserReportProcessComponent
       if (this.showScheduleSidebar()) {
         return;
       }
-      const entry: EpisodeEntry = {
-        patientName: details.Name,
-        patientOID: details.OID,
-        encounterOID: details.SelectedEncounter?.OID,
-        encounterStartDate: details.SelectedEncounter?.StartDate,
-        episodeOID: details.SelectedEpisodeOID ?? 0,
-      };
-      const isDuplicate = this.selectedEpisodes().some(
-        (e) =>
-          e.patientOID === entry.patientOID &&
-          e.encounterOID === entry.encounterOID &&
-          e.episodeOID === entry.episodeOID
-      );
+      const entry = toSelectionCriteriaEpisode(details);
+      const isDuplicate = this.selectedEpisodes().some((e) => isSameEpisode(e, entry));
       if (!isDuplicate) {
         this.selectedEpisodes.update((list) => [...list, entry]);
       }
@@ -1199,16 +1224,13 @@ export class UserReportProcessComponent
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
     const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
     const isPatientLevel = featureLevel === FeatureLevel.Patient;
-    const cmFunction: CMFunction = {
-      FunctionCode: functionCode,
-      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
-      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
-      LookupOptions: {
-        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
+    const cmFunction = reportLookupFunction({
+      functionCode,
+      isEpisodeLevel,
+      isPatientLevel,
+      host: 'User Report Processing',
+      allowNonPatient: true,
+    });
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
     this.lookupFieldActive = '__episode__';
     const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
@@ -1230,25 +1252,27 @@ export class UserReportProcessComponent
         if (this.lookupFieldActive !== '__episode__') return;
         sub?.unsubscribe();
         this.lookupFieldActive = null;
-        const entry: EpisodeEntry = {
-          patientName: details.Name,
-          patientOID: details.OID,
-          encounterOID: details.SelectedEncounter?.OID,
-          encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID ?? 0,
-        };
+        const entry = toSelectionCriteriaEpisode(details);
         const criteria = this.userReportForm.controls.ReportCreteria.controls;
-        const isDuplicate = this.selectedEpisodes().some(
-          (e) =>
-            e.patientOID === entry.patientOID &&
-            e.encounterOID === entry.encounterOID &&
-            e.episodeOID === entry.episodeOID
-        );
+        const isDuplicate = this.selectedEpisodes().some((e) => isSameEpisode(e, entry));
         if (!isDuplicate) {
           this.selectedEpisodes.update((list) => [...list, entry]);
         }
         criteria.episodeEntry.setValue(this.selectedEpisodes());
       });
+  }
+
+  /** Legacy "Choose <function> Episodes" label for the chosen document function (`LetterEpisodes.vb:196`, `:1260`). */
+  public episodeLabel(): string {
+    const code =
+      this.userReportForm.controls.ReportCreteria.controls.documentFunction.value ||
+      this.functionList()[0]?.key?.toString() ||
+      '';
+    return episodeLabelFor(code, this.functionList(), this.currentDocumentFunctions);
+  }
+
+  public groupEpisodeLabel(): string {
+    return episodeLabelFor(this.groupFunctionCode());
   }
 
   removeEpisode(index: number): void {
@@ -1498,6 +1522,7 @@ export class UserReportProcessComponent
       PatientOID: ep.patientOID,
       EncounterOID: ep.encounterOID,
       EpisodeOID: ep.episodeOID,
+      ...(ep.isNonPatient && { IsNonPatient: true, NonPatientName: ep.nonPatientName }),
     }));
 
     if (reportType === 'ReporTrack Report') {
@@ -1702,6 +1727,7 @@ export class UserReportProcessComponent
         PatientOID: episode.patientOID,
         EncounterOID: episode.encounterOID,
         EpisodeOID: episode.episodeOID,
+        ...(episode.isNonPatient && { IsNonPatient: true, NonPatientName: episode.nonPatientName }),
       }));
     }
 
@@ -1892,6 +1918,11 @@ export class UserReportProcessComponent
       if ((this.isDateField(field) || this.isDateRangeField(field)) && (this.isDateBeforeMinimum(field) || this.isDateAfterMaximum(field))) return true;
     }
 
+    // Check indicator Start/End month errors set by the month hooks (Invalid date, Must be before 2700, order)
+    for (const field of this.selectionCriteriaFields()) {
+      if (this.isIndicatorField(field) && this.isIndicatorRangeHasErrors(field)) return true;
+    }
+
     return false;
   }
 
@@ -1937,6 +1968,7 @@ export class UserReportProcessComponent
         if (!allFacilities && (!gItem.multiDictEntries[paramKey] || gItem.multiDictEntries[paramKey].length === 0)) return true;
       }
       for (const field of gItem.selectionCriteriaFields) {
+        if (this.isIndicatorField(field) && this.isIndicatorRangeHasErrors(field)) return true;
         if (this.isTextFieldEmpty(field, gItem.selectionCriteriaModel)) return true;
         if (this.isDateField(field) || this.isDateRangeField(field)) {
           if (this.isDateFieldEmpty(field, gItem.selectionCriteriaModel)) return true;
@@ -1963,6 +1995,19 @@ export class UserReportProcessComponent
       .map((param) => {
         const paramKey = param.OID?.toString() || param.DisplayName;
         const { PredicateValues, ...rest } = param;
+
+        // Indicator — Start/End month (legacy M/yyyy) and the facility scope, never the facilities as values.
+        if (this.parameterProcessor.isIndicatorParam(param)) {
+          return {
+            ...rest,
+            ...indicatorPromptValues(
+              param,
+              this.selectionCriteriaModel,
+              this.multiDictEntries[paramKey],
+              !!(this.allFacilitiesMap || {})[paramKey]
+            ),
+          };
+        }
 
         if (this.resolvedDictionaryKeys.has(paramKey)) {
           const multiEntries = this.multiDictEntries[paramKey];
@@ -2048,6 +2093,19 @@ export class UserReportProcessComponent
       .map((param) => {
         const paramKey = param.OID?.toString() || param.DisplayName;
         const { PredicateValues, ...rest } = param;
+
+        // Indicator — Start/End month (legacy M/yyyy) and the facility scope, never the facilities as values.
+        if (this.parameterProcessor.isIndicatorParam(param)) {
+          return {
+            ...rest,
+            ...indicatorPromptValues(
+              param,
+              gItem.selectionCriteriaModel,
+              gItem.multiDictEntries[paramKey],
+              !!(gItem.allFacilitiesMap || {})[paramKey]
+            ),
+          };
+        }
 
         if (gItem.resolvedDictionaryKeys.has(paramKey)) {
           const multiEntries = gItem.multiDictEntries[paramKey];
@@ -2347,16 +2405,12 @@ export class UserReportProcessComponent
     if (lookupType === 'Patient' || lookupType === 'Encounter') {
       this.lookupFieldActive = fieldKey;
       const isEncounterLookup = lookupType === 'Encounter';
-      const cmFunction: CMFunction = {
-        FunctionCode: 'CMDL' as MidasFunctions,
-        ClickAction: 'reportEncounterLookup',
-        DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
-        LookupOptions: {
-          FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
-          ReadOnly: true,
-          HideOptionOnlyFieldsWithData: true,
-        },
-      };
+      const cmFunction = reportLookupFunction({
+        functionCode: 'CMDL' as MidasFunctions,
+        isEpisodeLevel: false,
+        isPatientLevel: !isEncounterLookup,
+        host: 'User Report Processing',
+      });
       const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
       this.modalService.show(PatientlookupComponent, modalOptions);
 
@@ -2513,23 +2567,38 @@ export class UserReportProcessComponent
   private readonly MIN_DATE = new Date(1800, 0, 1);
   private readonly MAX_DATE = new Date(2700, 0, 1);
 
+  private readonly dateSyntax = this.customValidators.dateSyntaxValidator();
+
+  /** Full-date fields checked against the bounds/syntax. Moment is checked like Date when filled (legacy
+   *  `ParameterAsk.vb:348-372`); month pickers (MM/YYYY) are not full dates. */
+  private isBoundsCheckedDate(field: FormlyFieldConfig): boolean {
+    return field.type === 'cm-formly-date' && field.props?.dpConfig?.minMode !== 'month';
+  }
+
+  /** "Invalid date": unparseable, before 1800, or an impossible M/D/YYYY (02/30/2021, 13/45/2021) that new Date would roll over. */
+  private isInvalidOrBeforeMinimum(val: string): boolean {
+    const isMdy = typeof val === 'string' && /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val);
+    if (isMdy && 'dateSyntax' in (this.dateSyntax(new FormControl(val)) ?? {})) return true;
+    const d = new Date(val);
+    // NaN compares false either way, so an unparseable value would otherwise pass
+    return isNaN(d.getTime()) || d < this.MIN_DATE;
+  }
+
   isDateBeforeMinimum(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
     const m = model || this.selectionCriteriaModel;
     if (field.type === 'cm-formly-date') {
-      if ((field as ExtendedFormlyFieldConfig).data?.isMoment) return false;
+      if (!this.isBoundsCheckedDate(field)) return false;
       const val = m[field.key?.toString()] as string;
       if (!val) return false;
-      const d = new Date(val);
-      return d < this.MIN_DATE;
+      return this.isInvalidOrBeforeMinimum(val);
     }
     if (field.fieldGroup) {
       return field.fieldGroup
-        .filter(f => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment)
+        .filter(f => this.isBoundsCheckedDate(f))
         .some(f => {
           const val = m[f.key?.toString()] as string;
           if (!val) return false;
-          const d = new Date(val);
-          return d < this.MIN_DATE;
+          return this.isInvalidOrBeforeMinimum(val);
         });
     }
     return false;
@@ -2538,7 +2607,7 @@ export class UserReportProcessComponent
   isDateAfterMaximum(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
     const m = model || this.selectionCriteriaModel;
     if (field.type === 'cm-formly-date') {
-      if ((field as ExtendedFormlyFieldConfig).data?.isMoment) return false;
+      if (!this.isBoundsCheckedDate(field)) return false;
       const val = m[field.key?.toString()] as string;
       if (!val) return false;
       const d = new Date(val);
@@ -2546,7 +2615,7 @@ export class UserReportProcessComponent
     }
     if (field.fieldGroup) {
       return field.fieldGroup
-        .filter(f => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment)
+        .filter(f => this.isBoundsCheckedDate(f))
         .some(f => {
           const val = m[f.key?.toString()] as string;
           if (!val) return false;
@@ -2589,6 +2658,8 @@ export class UserReportProcessComponent
     if (parts.length === 2) {
       const month = parseInt(parts[0], 10) - 1;
       const year = parseInt(parts[1], 10);
+      // new Date would roll 13/2026 over to 01/2027
+      if (month < 0 || month > 11) return null;
       if (!isNaN(month) && !isNaN(year)) return new Date(year, month, 1);
     }
     const d = new Date(val);
@@ -2601,14 +2672,14 @@ export class UserReportProcessComponent
     for (const field of fields) {
       if (!field.fieldGroup) continue;
       const startSub = field.fieldGroup.find(
-        f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_start') && !(f as ExtendedFormlyFieldConfig).data?.isMoment
+        f => this.isBoundsCheckedDate(f) && f.key?.toString().endsWith('_start')
       );
       const endSub = field.fieldGroup.find(
-        f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_end') && !(f as ExtendedFormlyFieldConfig).data?.isMoment
+        f => this.isBoundsCheckedDate(f) && f.key?.toString().endsWith('_end')
       );
 
-      const getDateError = (d: Date): string | null => {
-        if (d < minDate) return 'Invalid date';
+      const getDateError = (d: Date, text: string): string | null => {
+        if (this.isInvalidOrBeforeMinimum(text)) return 'Invalid date';
         if (d >= maxDate) return 'Must be before 2700';
         return null;
       };
@@ -2628,7 +2699,7 @@ export class UserReportProcessComponent
                 // keep required error if already set, will be re-evaluated on compile
               } else {
                 const cur = new Date(val);
-                const dateErr = getDateError(cur);
+                const dateErr = getDateError(cur, val);
                 if (dateErr) {
                   errs.message = dateErr;
                 } else if (sibVal) {
@@ -2644,10 +2715,10 @@ export class UserReportProcessComponent
                 const sibErrs: Record<string, unknown> = { ...sibling.formControl.errors };
                 delete sibErrs.message;
                 const sibDate = new Date(sibVal);
-                const sibDateErr = getDateError(sibDate);
+                const sibDateErr = getDateError(sibDate, sibVal);
                 if (sibDateErr) {
                   sibErrs.message = sibDateErr;
-                } else if (val && !getDateError(new Date(val))) {
+                } else if (val && !getDateError(new Date(val), val)) {
                   const cur = new Date(val);
                   if (!isStart && sibDate > cur) sibErrs.message = 'Start cannot be after End';
                   if (isStart && sibDate < cur) sibErrs.message = 'End cannot be before Start';
@@ -3117,16 +3188,13 @@ export class UserReportProcessComponent
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
     const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
     const isPatientLevel = featureLevel === FeatureLevel.Patient;
-    const cmFunction: CMFunction = {
-      FunctionCode: functionCode,
-      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
-      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
-      LookupOptions: {
-        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
+    const cmFunction = reportLookupFunction({
+      functionCode,
+      isEpisodeLevel,
+      isPatientLevel,
+      host: 'User Report Processing',
+      allowNonPatient: true,
+    });
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
     this.lookupFieldActive = '__group_item__';
@@ -3145,19 +3213,8 @@ export class UserReportProcessComponent
         if (this.lookupFieldActive !== '__group_item__') return;
         sub?.unsubscribe();
         this.lookupFieldActive = null;
-        const entry: EpisodeEntry = {
-          patientName: details.Name,
-          patientOID: details.OID,
-          encounterOID: details.SelectedEncounter?.OID,
-          encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID ?? 0,
-        };
-        const isDuplicate = gItem.selectedEpisodes.some(
-          (e) =>
-            e.patientOID === entry.patientOID &&
-            e.encounterOID === entry.encounterOID &&
-            e.episodeOID === entry.episodeOID
-        );
+        const entry = toSelectionCriteriaEpisode(details);
+        const isDuplicate = gItem.selectedEpisodes.some((e) => isSameEpisode(e, entry));
         if (!isDuplicate) {
           gItem.selectedEpisodes = [...gItem.selectedEpisodes, entry];
           this.groupItems.update((items) => items.map((item) => (item === gItem ? { ...item } : item)));
@@ -3178,16 +3235,13 @@ export class UserReportProcessComponent
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
     const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
     const isPatientLevel = featureLevel === FeatureLevel.Patient;
-    const cmFunction: CMFunction = {
-      FunctionCode: functionCode,
-      ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',
-      DisplayName: isPatientLevel ? 'Patient' : 'Encounter',
-      LookupOptions: {
-        FormLevel: isPatientLevel ? 'Patient' : 'Encounter',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
+    const cmFunction = reportLookupFunction({
+      functionCode,
+      isEpisodeLevel,
+      isPatientLevel,
+      host: 'User Report Processing',
+      allowNonPatient: true,
+    });
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
 
     this.lookupFieldActive = '__group__';
@@ -3208,19 +3262,8 @@ export class UserReportProcessComponent
         if (!details?.OID && !details?.Name) return;
         if (this.lookupFieldActive !== '__group__') return;
         sub?.unsubscribe();
-        const entry: EpisodeEntry = {
-          patientName: details.Name,
-          patientOID: details.OID,
-          encounterOID: details.SelectedEncounter?.OID,
-          encounterStartDate: details.SelectedEncounter?.StartDate,
-          episodeOID: details.SelectedEpisodeOID ?? 0,
-        };
-        const isDuplicate = this.groupSelectedEpisodes().some(
-          (e) =>
-            e.patientOID === entry.patientOID &&
-            e.encounterOID === entry.encounterOID &&
-            e.episodeOID === entry.episodeOID
-        );
+        const entry = toSelectionCriteriaEpisode(details);
+        const isDuplicate = this.groupSelectedEpisodes().some((e) => isSameEpisode(e, entry));
         if (!isDuplicate) {
           this.groupSelectedEpisodes.update((episodes) => [...episodes, entry]);
         }
@@ -3387,16 +3430,12 @@ export class UserReportProcessComponent
     if (lookupType === 'Patient' || lookupType === 'Encounter') {
       this.lookupFieldActive = fieldKey;
       const isEncounterLookup = lookupType === 'Encounter';
-      const cmFunction: CMFunction = {
-        FunctionCode: 'CMDL' as MidasFunctions,
-        ClickAction: 'reportEncounterLookup',
-        DisplayName: isEncounterLookup ? 'Encounter' : 'Patient',
-        LookupOptions: {
-          FormLevel: isEncounterLookup ? 'Encounter' : 'Patient',
-          ReadOnly: true,
-          HideOptionOnlyFieldsWithData: true,
-        },
-      };
+      const cmFunction = reportLookupFunction({
+        functionCode: 'CMDL' as MidasFunctions,
+        isEpisodeLevel: false,
+        isPatientLevel: !isEncounterLookup,
+        host: 'User Report Processing',
+      });
       const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
       this.modalService.show(PatientlookupComponent, modalOptions);
 

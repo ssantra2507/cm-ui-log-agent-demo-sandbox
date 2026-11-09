@@ -1,0 +1,72 @@
+<div class="source-field-picker d-flex" [attr.data-testid]="testIds.picker">
+  <div class="sources-pane">
+    @if (!roots().length) {
+      <p class="picker-empty" [attr.data-testid]="testIds.empty">No sources added.</p>
+    } @else {
+      <ul class="sympl-tree-list" role="tree" aria-label="Data sources">
+        @for (root of roots(); track sourceKey(root)) {
+          <ng-container [ngTemplateOutlet]="sourceNode" [ngTemplateOutletContext]="{ $implicit: root, level: 0, path: [] }"></ng-container>
+        }
+      </ul>
+    }
+  </div>
+
+  <div class="fields-pane d-flex flex-column">
+    <sympl-search-box
+      class="fields-search"
+      placeholder="Search fields…"
+      [value]="term()"
+      [attr.data-testid]="testIds.search"
+      (symplvalue)="onSearch($event)"
+      (clear)="onSearchCleared()"
+    ></sympl-search-box>
+    <ul class="field-list" role="listbox" aria-label="Fields">
+      @for (field of fields(); track key(field); let i = $index) {
+        <li role="none">
+          <sympl-tree-list-item
+            [text]="field.DisplayName"
+            [dataKey]="key(field)"
+            [level]="0"
+            [selected]="selectedKey() === key(field)"
+            [icon]="traversable(field) ? 'si-link' : ''"
+            [attr.data-testid]="testIds.field + '-' + i"
+            (select)="onFieldClicked(field)"
+            (deselect)="onFieldClicked(field)"
+          ></sympl-tree-list-item>
+        </li>
+      } @empty {
+        <li class="picker-empty">No fields found</li>
+      }
+    </ul>
+  </div>
+</div>
+
+<!-- One source row and, when open, its subtables. Fields show in the right pane. -->
+<ng-template #sourceNode let-ds let-level="level" let-path="path">
+  <li role="none">
+    <sympl-tree-list-item
+      [text]="ds.DisplayName"
+      [dataKey]="sourceKey(ds)"
+      [level]="level"
+      [hasSubLinks]="hasChildSources(ds)"
+      [opened]="isOpen(ds)"
+      [selected]="isCurrent(ds)"
+      [icon]="level === 0 ? 'si-layout-grid' : ''"
+      [attr.data-testid]="testIds.source + '-' + sourceKey(ds)"
+      (itemExpanded)="toggleSource(ds, true)"
+      (itemCollapsed)="toggleSource(ds, false)"
+      (select)="selectSource(ds, path.concat([ds]), level)"
+      (deselect)="selectSource(ds, path.concat([ds]), level)"
+    ></sympl-tree-list-item>
+    @if (isOpen(ds) && hasChildSources(ds)) {
+      <ul class="sympl-tree-list" role="group">
+        @for (child of ds.ChildDataSources; track sourceKey(child)) {
+          <ng-container
+            [ngTemplateOutlet]="sourceNode"
+            [ngTemplateOutletContext]="{ $implicit: child, level: level + 1, path: path.concat([ds]) }"
+          ></ng-container>
+        }
+      </ul>
+    }
+  </li>
+</ng-template>

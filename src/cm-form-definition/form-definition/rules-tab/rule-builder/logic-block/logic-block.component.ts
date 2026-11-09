@@ -509,7 +509,14 @@ export class LogicBlockComponent implements OnChanges {
       return stored;
     }
     const id = Number(stored?.OID) || Number(group?.get('FieldID')?.value) || 0;
-    return this.rulesTabService.fieldTermForId(id, this.valueFieldOptions);
+    const term = this.rulesTabService.fieldTermForId(id, this.valueFieldOptions);
+    // `valueFieldOptions` omits a field still in error on the Fields tab (AB#1794506); a value that already
+    // points at one must keep showing it. Only that case falls back to the full criteria — any other miss
+    // (e.g. the response-type filter) resolves exactly as before.
+    if (term?.Name || !this.rulesTabService.isInvalidField(id)) {
+      return term;
+    }
+    return this.rulesTabService.fieldTermForId(id, this.toFieldOptions(this.criteria));
   }
 
   public get valuesArray(): FormArray {

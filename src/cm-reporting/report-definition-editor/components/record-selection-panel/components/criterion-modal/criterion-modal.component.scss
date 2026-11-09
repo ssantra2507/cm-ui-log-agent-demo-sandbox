@@ -1,0 +1,200 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Fill the modal (its `.modal-content` is a flex column with a 490px floor, modal.scss:64-74), as selectcase.component.scss:1-20.
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#rdeCriterionScreen {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  // Title row; the edge-to-edge divider under it is a sympl-separator (.edge-separator).
+  .popup-header {
+    padding-bottom: 1rem;
+  }
+
+  .popup-header .mainTitle {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  // The chooser (field navigator / formula list) takes the spare height; footer stays at the bottom.
+  // Cancel the section's 1rem side padding so the line runs edge to edge.
+  .edge-separator {
+    margin: 0 -1rem;
+  }
+
+  .dialog-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 1rem 0 1.5rem;
+  }
+
+  // Basis 0: fill spare height only, never the list's full length (which pushed the popup off screen).
+  cm-app-rde-source-field-picker {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 12.5rem;
+    max-height: 50vh;
+  }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    margin: 0;
+  }
+
+  .selected-field {
+    @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+    margin: 0 0 0.75rem;
+    word-break: break-word;
+  }
+
+  .field-hint {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin: 0.25rem 0 0;
+  }
+
+  .value-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 12rem;
+    overflow-y: auto;
+  }
+
+  .value-row {
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  // Searchable formula list, same 200px box as the field navigator (prototype ReportDefinitionPage.tsx:1008).
+  .formula-list-box {
+    flex: 1 1 0;
+    min-height: 12.5rem;
+    max-height: 50vh;
+    border: 1px solid var(--alloy-alias-color-border-subtle);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .formula-search {
+    display: block;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  // Basis 0 so the list never sizes the box to its full length; it scrolls inside (same as source-field-picker).
+  .formula-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  // Captioned Fixed / Ask radios (prototype :1273-1293); padding-top 0 undoes controls.scss:515.
+  .value-mode {
+    gap: 2rem;
+  }
+
+  .value-mode-option {
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding-top: 0;
+    margin: 0;
+    cursor: pointer;
+
+    &:has(input:disabled) {
+      cursor: default;
+    }
+
+    input[type='radio'] {
+      margin-top: 0.125rem;
+      flex-shrink: 0;
+    }
+  }
+
+  .value-mode-text {
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+  }
+
+  .value-mode-caption {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  }
+
+
+  // Global label padding and checkbox input leak into sympl-check-box; same fix as infection-ctrl/general/general.component.scss:20-35.
+  ::ng-deep sympl-check-box .sympl-checkbox__label {
+    padding-top: 0;
+  }
+
+  ::ng-deep sympl-check-box .sympl-checkbox--hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin-right: 0 !important;
+  }
+
+  // Joined Field / Formula segment; same rule as record-selection-panel.component.scss .segmented.
+  .segmented {
+    > :first-child ::ng-deep button {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+
+    > :last-child {
+      margin-left: -1px;
+
+      ::ng-deep button {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+      }
+    }
+  }
+
+  .field-error {
+    display: block;
+    padding-top: 0.25rem;
+  }
+
+  .dialog-error {
+    display: block;
+    margin-top: 0.75rem;
+    white-space: pre-line;
+  }
+
+  // Error display matching Concurrent Review pattern
+  .form-icon-wrapper {
+    position: relative;
+
+    .prompt-required-error {
+      @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
+      display: block;
+      margin-top: 0.25rem;
+      margin-left: 0;
+      margin-right: 0;
+    }
+  }
+}
+
+// Alloy states a required field with an asterisk after its label; the module leads with it, so the marker is
+// moved in front of the label text (as shared-assignment-configuration.component.scss). `required` stays on the
+// field, keeping the native required state on its inner input.
+:host ::ng-deep .sympl-label__text--required::after {
+  content: none;
+}
+
+:host ::ng-deep .sympl-label__text--required::before {
+  content: '* ';
+  color: var(--alloy-alias-color-status-critical-strong);
+}

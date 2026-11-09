@@ -150,6 +150,44 @@ modal-container .document-details {
 }
 
 /*
+ * AB#1794539: same problem as `.duplicate-focus-study-modal` above — the shared `.modal-content`
+ * reserves a 490px min-height and stays user-resizable, but the Duplicate/Import dialogs' content
+ * (title + one Name field + hint/error) is far shorter, leaving a block of empty space below the
+ * Cancel/Duplicate (or Cancel/Import) footer instead of the buttons sitting flush at the bottom.
+ */
+.duplicate-report-document-dialog .modal-content,
+.import-report-document-dialog .modal-content {
+  min-height: auto;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
+/*
+ * Document Episodes ("ReporTrack Document - <name>" / "Selection criteria") — same shared
+ * `.modal-content` 490px min-height problem, scoped down to 20vh for this dialog only since its
+ * single criteria field + checkbox is shorter still than the Duplicate/Import dialogs above.
+ */
+.dde-document-episodes-dialog .modal-content {
+  min-height: 20vh;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
+/*
+ * New/Edit Collection (Formula Library) — same shared `.modal-content` 490px min-height problem,
+ * scoped down to 50vh for this dialog only: Name/Description/Parent/Child plus the collection-fields
+ * list is taller than the Document Episodes dialog above but still shorter than the 490px floor.
+ */
+.rde-collection-dialog .modal-content {
+  min-height: 50vh;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
+/*
  * Same problem as `.duplicate-focus-study-modal` above: the shared `.modal-content` reserves a
  * 500px min-width / 490px min-height and stays user-resizable, which is sized for larger dialogs.
  * Figma `18440:23760` (Modal) is a fixed 754x258 frame, not this app's 500px Bootstrap default —
@@ -181,6 +219,34 @@ modal-container .document-details {
      * un-clipping this box is the only lever the call site has.
      */
     overflow: visible;
+  }
+}
+
+.indicator-details-dialog,
+.worklist-rule-details-dialog,
+.worklist-rule-process-dialog,
+.smartrack-active-dialog {
+  max-width: min(480px, 95vw);
+
+  .modal-content {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    height: auto;
+    resize: none;
+    border-bottom-right-radius: 10px;
+  }
+}
+
+/* Activate/Deactivate confirm: the prototype's 440px card with a uniform 4px radius. */
+.smartrack-active-dialog {
+  max-width: min(440px, 95vw);
+
+  .modal-content {
+    border-radius: 4px;
+    box-shadow:
+      0 20px 25px -5px rgb(0 0 0 / 10%),
+      0 8px 10px -6px rgb(0 0 0 / 10%);
   }
 }
 
@@ -510,6 +576,21 @@ modal-container .form-preview-modal {
   min-height: 300px;
   min-width: 600px;
   resize: none;
+}
+
+// Indicator info popup opened from the ⓘ icon on the Rate indicator page.
+// Sizing only — vertical centering uses Bootstrap's modal-dialog-centered class.
+.rate-info-dialog {
+  max-width: min(580px, 95vw);
+}
+
+.rate-info-dialog .modal-content {
+  min-height: 0;
+  height: auto;
+  max-height: 85vh;
+  overflow-y: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
 }
 
 .dictionary-lookup-modal .modal-content {

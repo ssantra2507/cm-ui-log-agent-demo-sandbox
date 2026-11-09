@@ -1,4 +1,12 @@
-import { AccessLog, AccessLogAction, DictFilter, DictTerm, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
+import {
+  AccessLog,
+  AccessLogAction,
+  DictFilter,
+  DictTerm,
+  FocusCriteriaDefnCheckName,
+  MidasFunctions,
+  UserFieldItem,
+} from 'projects/cm-midas-api';
 import { Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, NgModel, Validators, FormGroup, FormControl, FormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -300,7 +308,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     this.subSink.sink = this.rdeDefinitionService.isRdeFormExist(this.theForm.value.rdeName).subscribe(
       (responce) => {
         if (responce.IsDuplicate) {
-          this.duplicatevaluemodel(this.theForm.value.rdeName);
+          this.duplicatevaluemodel(this.theForm.value.rdeName, responce);
         } else {
           this.modalRef.hide();
           this.nv.navigate(
@@ -348,14 +356,11 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     }
   }
 
-  public duplicatevaluemodel(name): void {
+  public duplicatevaluemodel(name, check?: FocusCriteriaDefnCheckName): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        message: `${name} ${
-          this.cmFunction?.FunctionCode === MidasFunctions.FD
-            ? constantFocusDefinition.duplicateFocusDefinitionEntryMsg
-            : constantRDE.DuplicateMessage
-        }`,
+        // AB#1794480: the noun names the existing definition's origin, as legacy does.
+        message: FormDefinitionService.duplicateNameMessage(name, check),
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },

@@ -26,6 +26,7 @@ import { FooterComponent } from './footer/footer.component';
 import { DocumentListComponent } from './document-list/document-list.component';
 import { SystemRuleDefinitionSideBarComponent } from './system-rule-definition/system-rule-definition';
 import { CommentTemplateDefnComponent } from './sidebar/comment-template-defn/comment-template-defn.component';
+import { SmarTrackDefinitionSidebarComponent } from './sidebar/smartrack-definition-sidebar/smartrack-definition-sidebar.component';
 
 @NgModule({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -59,6 +60,8 @@ import { CommentTemplateDefnComponent } from './sidebar/comment-template-defn/co
     MessageBoardEntryPanelComponent,
     SystemRuleDefinitionSideBarComponent,
     CommentTemplateDefnComponent,
+    SmarTrackDefinitionSidebarComponent,
+
   ],
   providers: [...BS_MODAL_PROVIDERS],
   exports: [LayoutComponent],

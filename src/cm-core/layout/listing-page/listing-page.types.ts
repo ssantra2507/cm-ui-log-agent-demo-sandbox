@@ -21,6 +21,8 @@ export interface ListingColumn {
   icon?: string;
   /** for type: 'status-tag' — maps a cell value to a sympl-tag severity */
   tagSeverity?: (value: unknown, row: unknown) => ListingTagSeverity;
+  /** for type: 'status-tag' — plain text shown instead of a tag when the value is blank (default: empty cell) */
+  emptyText?: string;
   /** projected template name for type: 'template' */
   templateName?: string;
 }

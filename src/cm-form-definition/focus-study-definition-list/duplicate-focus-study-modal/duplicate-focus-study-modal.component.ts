@@ -11,7 +11,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormControl, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -76,8 +76,6 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   public titleOverride = '';
   public showType = true;
   public showOptions = true;
-  /** Overrides the FD/RDE duplicate-name suffix after `<NAME> `. */
-  public duplicateNameMessage = '';
   public authentication = false;
   public displayDeactivatedItems = false;
   public preview = false;
@@ -281,12 +279,7 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
       next: (response) => {
         this.isCheckingName = false;
         this.isDuplicateName = !!response?.IsDuplicate;
-        this.duplicateMessage = this.isDuplicateName
-          ? `${candidate} ${
-              this.duplicateNameMessage ||
-              (this.isRDE ? constantRDE.DuplicateMessage.trim() : constantFocusDefinition.duplicateFocusDefinitionEntryMsg)
-            }`
-          : '';
+        this.duplicateMessage = this.isDuplicateName ? FormDefinitionService.duplicateNameMessage(candidate, response) : '';
         this.replayQueuedConfirm();
       },
       error: () => {

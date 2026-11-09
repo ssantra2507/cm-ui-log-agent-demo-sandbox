@@ -12,12 +12,12 @@ import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleRepo
 import { CoreService } from 'src/cm-services/core/core.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FocusService } from 'src/cm-services/core/focus.service';
-import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FocusDefnType, FocusStdRptType } from 'projects/cm-midas-api';
@@ -79,7 +79,7 @@ describe('StandardReportTabComponent', () => {
     ]);
     reportSpy.getStandardReportList.and.returnValue(ret(REPORT_LIST));
     reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] }));
-    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: { Code: '' } }));
 
     const authServiceSpy = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getSessionId']);
     authServiceSpy.getUser.and.returnValue({ OID: 1829, Code: 'TEST' } as any);
@@ -107,6 +107,8 @@ describe('StandardReportTabComponent', () => {
     scheduledReportServiceSpy.getServerUtcOffset.and.returnValue(ret(null));
     const dictionaryServiceSpy = jasmine.createSpyObj('DictionaryService', ['getDictionaryItems']);
     dictionaryServiceSpy.getDictionaryItems.and.returnValue(ret([]));
+    const formDefinitionServiceSpy = jasmine.createSpyObj('FormDefinitionService', ['getRdeUserFormData']);
+    formDefinitionServiceSpy.getRdeUserFormData.and.returnValue(ret(null));
     toastServiceSpy = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast']);
     focusServiceSpy = jasmine.createSpyObj('FocusService', ['findFocusID']);
     patientServiceSpy = jasmine.createSpyObj('PatientService', ['getPatDemo']);
@@ -124,10 +126,10 @@ describe('StandardReportTabComponent', () => {
         { provide: CoreService, useValue: coreServiceSpy },
         { provide: ScheduledReportService, useValue: scheduledReportServiceSpy },
         { provide: DictionaryService, useValue: dictionaryServiceSpy },
+        { provide: FormDefinitionService, useValue: formDefinitionServiceSpy },
         { provide: ToastNotificationService, useValue: toastServiceSpy },
         // Focus panel deps (FocusReportOptionsService / focus definitions) — the real ones need generated APIs.
         { provide: FocusService, useValue: focusServiceSpy },
-        { provide: FormDefinitionService, useValue: jasmine.createSpyObj('FormDefinitionService', ['getRdeUserFormData']) },
         { provide: PatientService, useValue: patientServiceSpy },
         { provide: BsModalService, useValue: bsModalServiceSpy },
         CMValidators,
@@ -161,7 +163,7 @@ describe('StandardReportTabComponent', () => {
     reportSpy.getSubReportDefinitionRaw.calls.reset();
     reportSpy.getStandardReportList.and.returnValue(ret(REPORT_LIST));
     reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] }));
-    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+    reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: { Code: '' } }));
 
     fixture = TestBed.createComponent(StandardReportTabComponent);
     component = fixture.componentInstance;
@@ -433,7 +435,7 @@ describe('StandardReportTabComponent', () => {
     }));
 
     it('should set definitionLoaded to true even when field list is empty', fakeAsync(() => {
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: { Code: '' } }));
       component.onSubReportSelect('1');
       tick();
       expect(component.definitionLoaded()).toBeTrue();
@@ -589,7 +591,7 @@ describe('StandardReportTabComponent', () => {
     }));
 
     it('should produce empty selectionCriteriaFields for an empty field list', fakeAsync(() => {
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: { Code: '' } }));
       component.onSubReportSelect('1');
       tick();
       expect(component.selectionCriteriaFields()).toEqual([]);
@@ -1479,6 +1481,24 @@ describe('StandardReportTabComponent', () => {
         const cfg = applyOne(makeField({ fieldType: 'MonthField', label: 'Report Month' }));
         const field = getFirstField(cfg);
         expect(field.fieldGroup[1].props?.label).toBe('Report Month');
+      });
+
+      it('should reject a month outside 1-12 and years outside 1800-2699', () => {
+        const cfg = applyOne(makeField({ fieldType: 'MonthField', label: 'Month' }));
+        const field = getFirstField(cfg);
+        const control = component['fb'].control('');
+        field.fieldGroup[1].hooks?.onInit?.({ formControl: control } as FormlyFieldConfig);
+
+        control.setValue('13/2026');
+        expect(control.errors?.dateSyntax).toBeTrue();
+        control.setValue('00/2026');
+        expect(control.errors?.dateSyntax).toBeTrue();
+        control.setValue('01/1700');
+        expect(control.errors?.dateSyntax).toBeTrue();
+        control.setValue('01/2700');
+        expect(control.errors?.yearTooHigh).toBeTrue();
+        control.setValue('12/2026');
+        expect(control.errors).toBeNull();
       });
     });
 
@@ -2817,7 +2837,7 @@ describe('StandardReportTabComponent', () => {
     it('should return sub-report suffixed topic when sub-report selected', fakeAsync(() => {
       component.selectedReport.set('508');
       component.subReportList.set([{ key: '1', text: 'User Access' }]);
-      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: { Code: '' } }));
       component.onSubReportSelect('1');
       tick();
       expect(component.helpTopic()).toBe('User_Access_Sub-report');
@@ -4003,6 +4023,38 @@ describe('StandardReportTabComponent', () => {
         ctrl.setErrors({ required: true });
         expect((component as any).validateDateFields()).toBe(true);
       }
+    });
+  });
+
+  describe('FOCUS SUMMARY date check (compileFocusReport / scheduleFocusReport)', () => {
+    let focusOptions: { firstMissingMandatory: jasmine.Spy; buildPayload: jasmine.Spy };
+
+    beforeEach(() => {
+      component['focusInput'] = {} as any;
+      component['focusSet'] = {} as any;
+      component['rawStdReport'] = { Name: 'FOCUS SUMMARY', Fields: [], OID: 1 } as any;
+      focusOptions = component['focusOptionsService'] as any;
+      spyOn(focusOptions as any, 'firstMissingMandatory').and.returnValue(null);
+      spyOn(focusOptions as any, 'buildPayload').and.returnValue({ CrystalReportName: 'focus.rpt' });
+      toastServiceSpy.ErrorToast.calls.reset();
+    });
+
+    it('compile stops on an invalid From/To date', () => {
+      component.criteriaForm.get('output')?.setErrors({ dateSyntax: true });
+
+      (component as any).compileFocusReport();
+
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fix all invalid fields');
+      expect(focusOptions.buildPayload).not.toHaveBeenCalled();
+    });
+
+    it('schedule stops on an invalid From/To date', () => {
+      component.criteriaForm.get('output')?.setErrors({ yearTooHigh: true });
+
+      (component as any).scheduleFocusReport();
+
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fix all invalid fields');
+      expect(focusOptions.buildPayload).not.toHaveBeenCalled();
     });
   });
 

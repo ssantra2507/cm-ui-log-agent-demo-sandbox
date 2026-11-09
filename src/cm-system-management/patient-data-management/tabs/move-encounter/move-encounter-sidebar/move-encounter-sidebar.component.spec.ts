@@ -347,6 +347,27 @@ describe('MoveEncounterSidebarComponent', () => {
       expect(card?.textContent).toContain('—');
     });
 
+    // CF-025: the value can arrive as the `'<Blocked>'` sentinel under the user's privacy profile — the
+    // same `.private` treatment the Diagnosis line above and the encounters grid's own cells use.
+    it('should never render the literal "<Blocked>" sentinel for the MRN/ID value', () => {
+      component.destinationPatientOID = 42;
+      component.destinationPatientLabel = 'Dee, Laura';
+      component.destinationPatientMRN = '<Blocked>';
+      fixture.detectChanges();
+
+      const card = byTestId(MoveEncounterTestIds.destinationCard);
+      const mrnCell = card?.querySelector('.destination-card-cell--mrn') as HTMLElement;
+      const valueEl = mrnCell?.querySelector('.destination-card-value') as HTMLElement;
+
+      expect(valueEl?.textContent?.trim()).toBe('');
+      expect(valueEl?.classList).toContain('private');
+
+      const tooltipDirective = fixture.debugElement
+        .query(By.css('.destination-card-cell--mrn .destination-card-value'))
+        ?.injector.get(TooltipDirective);
+      expect(tooltipDirective?.tooltip).toBe('Private');
+    });
+
     // The trigger button emits `selectDestination` when clicked.
     it('should emit selectDestination when the trigger button is clicked', () => {
       component.destinationPatientOID = 0;

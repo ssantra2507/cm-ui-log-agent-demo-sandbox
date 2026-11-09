@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, OnDestroy, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { interval, Subscription } from 'rxjs';
 import { ModalResponseButton } from '../../classes/utilities';
@@ -22,6 +22,8 @@ export enum MessageButtonType {
 export enum MessageAction {
   save = 'save',
   close = 'close',
+  /** Fires `actionClicked` with the button's `value` without hiding the modal — for buttons like "Copy as text" that shouldn't dismiss the dialog. */
+  action = 'action',
 }
 
 /** component declaration for the message component */
@@ -59,6 +61,8 @@ export class MessageComponent implements OnInit, OnDestroy {
   responseButtons: ModalResponseButton[] = [
     { text: 'Save', value: 'save', buttonType: MessageButtonType.primary, action: MessageAction.save },
   ];
+  /** emits a response button's `value` when it's clicked with `action: MessageAction.action` — the modal stays open */
+  @Output() actionClicked = new EventEmitter<string>();
   /** value is the value returned from the dialog upon a save event (one of the response buttons getting clicked) */
   value = '';
   /** formsaved is set whenever a response button is clicked.  True indicates a response button was clicked */
@@ -118,6 +122,8 @@ export class MessageComponent implements OnInit, OnDestroy {
   public clickAction(index: number, action: MessageAction): void {
     if (action === MessageAction.save) {
       this.save(index);
+    } else if (action === MessageAction.action) {
+      this.actionClicked.emit(this.responseButtons[index].value);
     } else {
       this.close();
     }

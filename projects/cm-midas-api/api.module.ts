@@ -22,6 +22,7 @@ import { HCMService } from './api/hCM.service';
 import { HelpService } from './api/help.service';
 import { HomeService } from './api/home.service';
 import { InfectionControlService } from './api/infectionControl.service';
+import { IndicatorDefinitionService } from './api/indicatorDefinition.service';
 import { IndicatorProfileService } from './api/indicatorProfile.service';
 import { InfectionService } from './api/infection.service';
 import { IntegrationService } from './api/integration.service';
@@ -45,6 +46,7 @@ import { SystemManagerService } from './api/systemManager.service';
 import { SystemSecurityService } from './api/systemSecurity.service';
 import { UserDefinitionService } from './api/userDefinition.service';
 import { WorklistService } from './api/worklist.service';
+import { WorklistRuleDefinitionService } from './api/worklistRuleDefinition.service';
 
 @NgModule({
   imports:      [],
@@ -70,6 +72,7 @@ import { WorklistService } from './api/worklist.service';
     HelpService,
     HomeService,
     InfectionControlService,
+    IndicatorDefinitionService,
     IndicatorProfileService,
     InfectionService,
     IntegrationService,
@@ -92,7 +95,8 @@ import { WorklistService } from './api/worklist.service';
     SystemManagerService,
     SystemSecurityService,
     UserDefinitionService,
-    WorklistService ]
+    WorklistService,
+    WorklistRuleDefinitionService ]
 })
 export class ApiModule {
     public static forRoot(configurationFactory: () => Configuration): ModuleWithProviders<ApiModule> {

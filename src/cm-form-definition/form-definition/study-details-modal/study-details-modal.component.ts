@@ -11,7 +11,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormControl, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -82,8 +82,6 @@ export class StudyDetailsModalComponent implements OnInit {
    * `false` — every `MRS` definition is `Encounter`, so the modal asks for the name only.
    */
   public showType = true;
-  /** Overrides the duplicate-name suffix after `<NAME> ` (Medical Records Definition wording, D-17). */
-  public duplicateNameMessage = '';
   /** Overrides the modal title (Medical Records Definition: `Medical Records Definition details`, AB#1788195). */
   public headerTitle = '';
 
@@ -375,14 +373,7 @@ export class StudyDetailsModalComponent implements OnInit {
       next: (response) => {
         this.isCheckingName = false;
         this.isDuplicateName = !!response?.IsDuplicate;
-        this.duplicateMessage = this.isDuplicateName
-          ? `${candidate} ${
-              this.duplicateNameMessage ||
-              (this.isFocusDefinition
-                ? constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
-                : constantRDE?.DuplicateMessage)
-            }`
-          : '';
+        this.duplicateMessage = this.isDuplicateName ? FormDefinitionService.duplicateNameMessage(candidate, response) : '';
         this.replayQueuedSave();
       },
       error: () => {

@@ -509,6 +509,7 @@ export class FormDefinitionComponent
       // tell the tab to remeasure. See `RulesTabComponent.repaintGrid`.
       if (this.activeIndex === 'Rules') {
         this.rulesTab?.repaintGrid();
+        this.rulesTab?.refreshFieldDomain();
         this.stageRulesConditionFields();
         // R-4(b): RDE rebuilds the condition dictionary from the live Fields grid on entering Rules.
         this.rebuildRdeCondDict();
@@ -789,24 +790,30 @@ export class FormDefinitionComponent
   private condDictBody(definition: FocusCriteriaDefn): FocusCriteriaDefn {
     const defined = <T extends object>(value: T): T =>
       Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+    // The condition Field-name lookup reads this staged dictionary, not the local picker list, so a field
+    // the Fields tab still flags as invalid (duplicate name, no Response Type, …) is left out here too —
+    // it appears once fixed. The body doubles as the restage key, so a validity change restages (AB#1794506).
+    const invalidFieldIds = this.rulesTabService.invalidFieldIdsIn(this.theForm?.get('fieldsTab'));
     return defined({
       WorkID: definition?.WorkID,
       Origin: definition?.Origin,
       Type: definition?.Type,
       Name: definition?.Name,
       StandardFileNumber: definition?.StandardFileNumber,
-      Criteria: (definition?.Criteria ?? []).map((crit) =>
-        defined({
-          FieldID: crit?.FieldID,
-          Criteria: crit?.Criteria,
-          ResponseValidation: crit?.ResponseValidation
-            ? defined({ OID: crit.ResponseValidation.OID, Name: crit.ResponseValidation.Name })
-            : undefined,
-          MemberOf: crit?.MemberOf ? defined({ OID: crit.MemberOf.OID }) : undefined,
-          DictionaryNumber: crit?.DictionaryNumber,
-          MidicDictionary: crit?.MidicDictionary ? defined({ OID: crit.MidicDictionary.OID }) : undefined,
-        })
-      ),
+      Criteria: (definition?.Criteria ?? [])
+        .filter((crit) => !invalidFieldIds.has(Number(crit?.FieldID)))
+        .map((crit) =>
+          defined({
+            FieldID: crit?.FieldID,
+            Criteria: crit?.Criteria,
+            ResponseValidation: crit?.ResponseValidation
+              ? defined({ OID: crit.ResponseValidation.OID, Name: crit.ResponseValidation.Name })
+              : undefined,
+            MemberOf: crit?.MemberOf ? defined({ OID: crit.MemberOf.OID }) : undefined,
+            DictionaryNumber: crit?.DictionaryNumber,
+            MidicDictionary: crit?.MidicDictionary ? defined({ OID: crit.MidicDictionary.OID }) : undefined,
+          })
+        ),
     } as FocusCriteriaDefn);
   }
 
@@ -1133,7 +1140,7 @@ export class FormDefinitionComponent
     if (!this.draft) {
       if (this.formDefinitionService?.validateGrid(this.theForm?.getRawValue())) {
         this.subSink.sink = this.formDefinitionService
-          ?.userResponseModal(this.formDefinitionService?.errorMessage, false)
+          ?.userResponseModal(this.formDefinitionService?.errorMessage, false, true)
           .pipe(
             switchMap(() => this.formDefinitionService?.userResponseModal(validationMessage?.RDE_Change_Msg, false))
           )
@@ -1615,8 +1622,13 @@ export class FormDefinitionComponent
       // reached Cache as an `^MPLOG` subscript and rewrote piece 15 of an unrelated audit row
       // (`src/mac/mmAccessLog.MAC:139-140`).
       this.logSaveAccess();
-      this.formDefinitionService.formNameRef = this.name;
-      this.NotDuplicateFormName = this.name;
+      // AB#1795551: re-baseline the rename check on the name that was just saved — the form control,
+      // not `this.name`. Activate/Deactivate (`toggleActivation`) flips the `@` on the control only and
+      // `this.name` is not refreshed until `loadData` below, so seeding from it left `formNameRef` on the
+      // pre-save name and the next Save & close raised the Form Rename Caution a second time.
+      const savedName = this.theForm?.getRawValue()?.name ?? this.name;
+      this.formDefinitionService.formNameRef = savedName;
+      this.NotDuplicateFormName = savedName;
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -1719,14 +1731,11 @@ export class FormDefinitionComponent
             this.enableEditBInfo();
             const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
             if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
-            this.DuplicateErrorMessage =
-              this.functionCode === MidasFunctions.FD
-                ? this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
-                : this.isMrs
-                ? this.theForm?.value?.name + ' ' + constantMedicalRecordsDefinition.duplicateEntryMsg
-                : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
+            this.DuplicateErrorMessage = FormDefinitionService.duplicateNameMessage(this.theForm?.value?.name, response);
           } else {
             this.isDuplicateName = false;
+            // The message is per-response (owner origin, system flag), so a stale one must not outlive its verdict.
+            this.DuplicateErrorMessage = '';
             if (event?.relatedTarget?.innerText) this.updateParentEvent(event?.relatedTarget?.innerText);
           }
         });
@@ -1926,6 +1935,15 @@ export class FormDefinitionComponent
   }
 
   /**
+   * Icon for the `Status options` activation entry — the same pairing as the listing's row menu
+   * (`focus-study-definition-list.component.ts`): `si-power-off` for Deactivate, `si-power` for
+   * Activate (AB#1796516). Keyed off the same conditions as `activationLabel` so the two never disagree.
+   */
+  public get activationIcon(): string {
+    return this.isEsd || this.isDeactivated ? 'si-power' : 'si-power-off';
+  }
+
+  /**
    * Focus: Activate/Deactivate an existing definition. ESD: the one-way `Activate` while Draft (new or
    * after a delete) — `draft` is the live control value, so the entry disappears the moment it is
    * clicked and reappears if the user cancels without saving.
@@ -2009,12 +2027,11 @@ export class FormDefinitionComponent
             : ((this.fdList ?? []) as unknown as Array<{ type: string }>),
         nameMaxLength: this.isEsd ? 41 : 35,
         // Medical Records Definition (D-14): name only — every MRS definition is Encounter — with its own
-        // duplicate-name wording (D-17) and title (AB#1788195). Absent for every other code, which keeps the
-        // modal as before.
+        // title (AB#1788195). The duplicate-name wording follows the existing definition's origin like every
+        // other code (AB#1794480). Absent for every other code, which keeps the modal as before.
         ...(this.isMrs
           ? {
               showType: false,
-              duplicateNameMessage: constantMedicalRecordsDefinition.duplicateEntryMsg,
               headerTitle: 'Medical Record Definition details',
             }
           : {}),
@@ -2065,6 +2082,9 @@ export class FormDefinitionComponent
       this.applyRdeEntryCode(rdeCode);
     }
     this.theForm?.get('name')?.markAsDirty();
+    // AB#1796732: flag the pill here, as `activateUserFields` does — `ngDoCheck` sets it too late for
+    // the footer to draw the unsaved-changes icon on the first rename.
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
     this.isExistingFormName = true;
     this.applyChange();
     this.logNewDefinitionAccess();
