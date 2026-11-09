@@ -2086,6 +2086,9 @@ export class FormDefinitionComponent
       this.applyRdeEntryCode(rdeCode);
     }
     this.theForm?.get('name')?.markAsDirty();
+    // AB#1796732: flag the pill here, as `activateUserFields` does — `ngDoCheck` sets it too late for
+    // the footer to draw the unsaved-changes icon on the first rename.
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
     this.isExistingFormName = true;
     this.applyChange();
     this.logNewDefinitionAccess();
