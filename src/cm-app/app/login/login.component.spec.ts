@@ -465,6 +465,19 @@ describe('LoginComponent', () => {
       expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
     });
 
+    it('should display the username error on the password form when Invalid LoginID is returned', () => {
+      component.authType = 'EUM' as any;
+      component.notSSOLogin = true; // password form is showing
+      component.loginForm.patchValue({ username: 'test123', password: 'abc' });
+      mockEumService.validateEUMUser.and.returnValue(of('Invalid LoginID'));
+
+      component.login();
+
+      // The TestBed overrides the template with '', so assert on the message the template binds to
+      expect(component.loginErrorSSO).toBeTrue();
+      expect(component.ssoErrorMessage()).toContain('Your username is incorrect');
+    });
+
     it('should show the organization not set up error when the user domain is not configured', () => {
       component.authType = 'EUM' as any;
       mockEumService.validateEUMUser.and.returnValue(of('User domain is not configured'));
@@ -827,6 +840,35 @@ describe('LoginComponent', () => {
       component.login();
 
       expect(mockApiAuthService.validateSSOUser).not.toHaveBeenCalled();
+    });
+
+    it('should clear a stale password error when a new SSO attempt fails', () => {
+      component.guestUser = false;
+      component.authType = 'SSO' as any;
+      component.loginError = true;
+      mockApiAuthService.validateSSOUser.and.returnValue(throwError(() => ({ status: 400 })));
+
+      component.login();
+
+      expect(component.loginError).toBeFalse();
+      expect(component.ssoSignInError).toBeTrue();
+    });
+
+    it('should clear stale SSO errors when a password login starts', async () => {
+      component.guestUser = false;
+      component.authType = 'Midas' as any;
+      component.ssoSignInError = true;
+      component.loginErrorSSO = true;
+      component.orgErrorMessage = 'previous error';
+      spyOn<any>(component, 'processLogin');
+
+      component.login();
+      await fixture.whenStable();
+
+      expect(component.ssoSignInError).toBeFalse();
+      expect(component.loginErrorSSO).toBeFalse();
+      expect(component.orgErrorMessage).toBeNull();
+      expect(component.ssoErrorMessage()).toBeNull();
     });
   });
 

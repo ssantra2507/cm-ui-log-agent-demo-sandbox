@@ -428,6 +428,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
 
   /** Login user and handle all of the complex verification logic that occurs. */
   public login(appMode: MidasAppMode = MidasAppMode.CM): void {
+    this.clearLoginErrors();
     if (this.guestUser || !this.isSsoLike()) {
       this.loggingIn = true;
       this.loginUserWithPassword(this.loginForm.value?.username, this.loginForm.value?.password, appMode).finally(
@@ -440,9 +441,6 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       const fullUrl = window?.location?.href;
       const baseUrl = fullUrl?.split('?')[0];
       if (this.loginForm?.value?.username) {
-        this.ssoSignInError = false;
-        this.loginErrorSSO = false;
-        this.orgErrorMessage = null;
         const isEum = this.authType === 'EUM';
         const username = this.loginForm.value.username;
         // EUM sites use the EUM controller; SAML sites keep the existing call. Both answer in the same shape.
@@ -491,6 +489,14 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         });
       }
     }
+  }
+
+  /** Clears every login error flag (password and SSO) so only the result of the new attempt is shown */
+  private clearLoginErrors(): void {
+    this.loginError = false;
+    this.loginErrorSSO = false;
+    this.ssoSignInError = false;
+    this.orgErrorMessage = null;
   }
 
   /** function for logging in as guest using default RDE or FOCUS user/password */
@@ -953,6 +959,17 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       this.modalService.hide(i);
     }
     return of(true);
+  }
+
+  /** The sign-in validation error to display (username, generic or organization), or null when there is none */
+  public ssoErrorMessage(): string | null {
+    if (this.loginErrorSSO) {
+      return 'Your username is incorrect. Try again or contact your System Administrator.';
+    }
+    if (this.ssoSignInError) {
+      return 'Sign-in failed. Try again or contact your System Administrator.';
+    }
+    return this.orgErrorMessage || null;
   }
 
   public anyError(): boolean {
