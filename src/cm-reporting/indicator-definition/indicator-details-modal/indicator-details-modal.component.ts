@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -16,6 +16,7 @@ import { IndicatorDetailsModalTestIds } from './indicator-details-modal.testids'
   templateUrl: './indicator-details-modal.component.html',
   styleUrl: './indicator-details-modal.component.scss',
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, SelectFirstInvalidDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class IndicatorDetailsModalComponent implements OnInit {

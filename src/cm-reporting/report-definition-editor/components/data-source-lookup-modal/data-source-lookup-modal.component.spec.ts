@@ -1,4 +1,4 @@
-import { Component, forwardRef, Input } from '@angular/core';
+import { Component, forwardRef, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { of, throwError } from 'rxjs';
@@ -15,6 +15,7 @@ import { DataSourceLookupModalComponent, DataSourceLookupResult } from './data-s
 @Component({
   selector: 'cm-dictionary',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubDictionaryComponent), multi: true }],
 })
 class StubDictionaryComponent implements ControlValueAccessor {

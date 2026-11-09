@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, ElementRef, OnDestroy, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
@@ -33,6 +33,7 @@ import { SubSink } from 'subsink';
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './smartrack-definition-sidebar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './smartrack-definition-sidebar.component.scss',
 })
 export class SmarTrackDefinitionSidebarComponent implements OnInit, OnDestroy {

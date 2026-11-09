@@ -365,7 +365,7 @@ describe('MoveEncounterSidebarComponent', () => {
       const tooltipDirective = fixture.debugElement
         .query(By.css('.destination-card-cell--mrn .destination-card-value'))
         ?.injector.get(TooltipDirective);
-      expect(tooltipDirective?.tooltip).toBe('Private');
+      expect(tooltipDirective?.tooltip()).toBe('Private');
     });
 
     // The trigger button emits `selectDestination` when clicked.
