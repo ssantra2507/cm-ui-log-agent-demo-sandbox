@@ -64,6 +64,20 @@ describe('AccessGridComponent', () => {
       component.selectedOIDs = null as unknown as number[];
       expect((component as any).isChecked(1)).toBeFalse();
     });
+
+    // disabledOIDs setter populates lockedOIDs signal
+    it('should populate lockedOIDs from the disabledOIDs setter', () => {
+      component.disabledOIDs = [1, 2];
+      expect((component as any).isRowDisabled(1)).toBeTrue();
+      expect((component as any).isRowDisabled(2)).toBeTrue();
+      expect((component as any).isRowDisabled(3)).toBeFalse();
+    });
+
+    // disabledOIDs setter with null defaults to empty set
+    it('should default disabledOIDs to an empty set when given null', () => {
+      component.disabledOIDs = null as unknown as number[];
+      expect((component as any).isRowDisabled(1)).toBeFalse();
+    });
   });
 
   describe('COMPUTED SIGNALS', () => {
@@ -176,6 +190,22 @@ describe('AccessGridComponent', () => {
       component.selectedOIDs = [1];
       (component as any).toggleRow(1, { detail: false } as unknown as CustomEvent);
       expect((component as any).isChecked(1)).toBeFalse();
+    });
+
+    // locked row guard returns early, no emit, even though disabled is false
+    it('should do nothing when the oid is in disabledOIDs', () => {
+      component.disabledOIDs = [1];
+      spyOn(component.selectedOIDsChange, 'emit');
+      (component as any).toggleRow(1, { detail: true } as unknown as CustomEvent);
+      expect(component.selectedOIDsChange.emit).not.toHaveBeenCalled();
+    });
+
+    // a locked row does not block toggling other rows
+    it('should still toggle other rows when only one oid is locked', () => {
+      component.disabledOIDs = [1];
+      spyOn(component.selectedOIDsChange, 'emit');
+      (component as any).toggleRow(2, { detail: true } as unknown as CustomEvent);
+      expect(component.selectedOIDsChange.emit).toHaveBeenCalledWith([2]);
     });
 
     // unchecking a row while allSelected is true drops the flag and emits allSelectedChange(false)

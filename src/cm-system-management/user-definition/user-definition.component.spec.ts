@@ -1172,6 +1172,25 @@ describe('UserDefinitionComponent (shell)', () => {
       component['sortCheckboxListsBySelection'](loadedUser({ WorklistReviewerRestrictions: [] }));
       expect((component as any).reviewers()).toBe(original);
     });
+
+    // AB#1778217 — the distributed EA Role is excluded from the pickable catalog but still present on
+    // the record; it must be appended to the grid's items and flagged in disabledRoleOIDs so the row
+    // renders checked and locked instead of disappearing.
+    it('should append a selected role missing from the catalog and flag it in disabledRoleOIDs', () => {
+      (component as any).roles.set([{ OID: 1, Name: 'A', Code: '' }]);
+      component['sortCheckboxListsBySelection'](
+        loadedUser({ Roles: [{ Role: { OID: 99, Name: 'Midas+ Emergency Access', Code: '' } }] })
+      );
+      expect((component as any).roles().map((r: UserDefinitionLookupItem) => r.OID)).toEqual([99, 1]);
+      expect((component as any).disabledRoleOIDs()).toEqual([99]);
+    });
+
+    // every selected role already in the catalog -> disabledRoleOIDs stays empty
+    it('should leave disabledRoleOIDs empty when every selected role is already in the catalog', () => {
+      (component as any).roles.set([{ OID: 1, Name: 'A', Code: '' }]);
+      component['sortCheckboxListsBySelection'](loadedUser({ Roles: [{ Role: { OID: 1, Name: 'A', Code: '' } }] }));
+      expect((component as any).disabledRoleOIDs()).toEqual([]);
+    });
   });
 
   describe('showLockModal (via handleLockInfo)', () => {
