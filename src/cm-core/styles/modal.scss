@@ -164,6 +164,22 @@ modal-container .document-details {
 }
 
 /*
+ * AB#1794539 (reopened) — Runtime criteria prompt ("Selection Criteria - <name>", the "Ask when
+ * running" prompt opened from both the Document and Report Definition editors) has the same
+ * shared `.modal-content` 490px min-height problem: its content (one field per prompt) is usually
+ * far shorter, leaving a block of empty space below the Cancel/Run footer instead of the buttons
+ * sitting flush at the bottom. No fixed vh (unlike Document Episodes/Collection below) since the
+ * prompt count — and so the content height — varies per report/document.
+ */
+.dde-runtime-criteria-dialog .modal-content,
+.rde-runtime-criteria-dialog .modal-content {
+  min-height: auto;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
+/*
  * Document Episodes ("ReporTrack Document - <name>" / "Selection criteria") — same shared
  * `.modal-content` 490px min-height problem, scoped down to 20vh for this dialog only since its
  * single criteria field + checkbox is shorter still than the Duplicate/Import dialogs above.
