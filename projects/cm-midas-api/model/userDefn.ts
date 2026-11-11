@@ -94,4 +94,5 @@ export interface UserDefn {
     SSOLogin?: string;
     SSOID?: string;
     Provider?: DictTerm;
+    EUMEmail?: string;
 }

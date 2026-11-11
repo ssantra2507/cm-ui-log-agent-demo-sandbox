@@ -8,6 +8,8 @@ import { DeviceDetectorService } from 'ngx-device-detector';
 import { ToastrService } from 'ngx-toastr';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { MfaFlowService } from 'src/cm-services/core/mfa-flow.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { LoginComponent } from '../../../login/login.component';
 
 /** RDE component for RDE login flow. */
@@ -47,7 +49,9 @@ export class RdeLoginComponent extends LoginComponent implements OnInit {
     public deviceService: DeviceDetectorService,
     public commonPropertiesService: CommonPropertiesService,
     public sanitizer: DomSanitizer,
-    public authservice: AuthService
+    public authservice: AuthService,
+    sessionStorage: SessionStorageService,
+    mfaFlowService: MfaFlowService
   ) {
     super(
       fb,
@@ -59,7 +63,9 @@ export class RdeLoginComponent extends LoginComponent implements OnInit {
       deviceService,
       commonPropertiesService,
       sanitizer,
-      authservice
+      authservice,
+      sessionStorage,
+      mfaFlowService
     );
     this.returnURL = '/rde/home';
     this.primaryRoute = this.returnURL;

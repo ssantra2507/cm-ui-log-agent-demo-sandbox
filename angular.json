@@ -203,6 +203,7 @@
               "../cm-services/claims-mgmt/**/*.spec.ts",
               "../cm-services/reporting/file-structure-explorer.service.spec.ts",
               "../cm-services/reporting/indicator-profile-defn.service.spec.ts",
+              "../cm-services/core/mfa-flow.service.spec.ts",
               "../cm-registration/medical-history/**/*.spec.ts",
               "../cm-registration/member-relations/**/*.spec.ts",
               "../cm-services/registration/member-relations.service.spec.ts",

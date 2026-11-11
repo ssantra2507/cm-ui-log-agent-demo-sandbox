@@ -37,6 +37,7 @@ export const UserDefinitionTestIds = {
     provider: 'user-definition-provider',
     lockedOut: 'user-definition-locked-out',
     ssoLogin: 'user-definition-sso-login',
+    eumLogin: 'user-definition-eum-login',
   },
   userTab: {
     root: 'user-definition-user-tab',
