@@ -292,7 +292,9 @@ export class DictionaryService {
     const cached = DictionaryService.lookupCache.get(key);
     // The response is plain JSON straight off the wire, so a JSON round-trip is a complete deep copy
     // (and, unlike `structuredClone`, works on every browser in the support matrix).
-    const copyPerSubscriber = map((response: DictLookupResults) => JSON.parse(JSON.stringify(response)) as DictLookupResults);
+    const copyPerSubscriber = map(
+      (response: DictLookupResults) => JSON.parse(JSON.stringify(response)) as DictLookupResults
+    );
     if (cached && cached.expiresAt > now) {
       return cached.response$.pipe(copyPerSubscriber);
     }
@@ -388,8 +390,7 @@ export class DictionaryService {
         // lookup keeps only the first per-type row, captioned with all three legacy types.
         if (code === 'Code' && this.isRdeDefinitionFunction(item[code])) {
           const firstSupported = data.find(
-            (i) =>
-              this.isRdeDefinitionFunction(i?.[code]) && this.authenticationService.isFunctionSupported(i?.[code])
+            (i) => this.isRdeDefinitionFunction(i?.[code]) && this.authenticationService.isFunctionSupported(i?.[code])
           );
           if (firstSupported !== item) {
             return false;
@@ -398,11 +399,7 @@ export class DictionaryService {
           return true;
         }
         // The server returns a saved per-type RDE favorite with its own caption; show the combined one.
-        if (
-          code === 'FunctionCode' &&
-          item[code] !== MidasFunctions.RDED &&
-          this.isRdeDefinitionFunction(item[code])
-        ) {
+        if (code === 'FunctionCode' && item[code] !== MidasFunctions.RDED && this.isRdeDefinitionFunction(item[code])) {
           item[label] = DictionaryService.RDE_DEFINITION_FAVORITE_TEXT;
         }
         // If this method was invoked from a Dictionary Lookup, do not update Focus items
@@ -442,11 +439,18 @@ export class DictionaryService {
             if (item[code] === MidasFunctions.BBRT) {
               item[label] = 'Blood Review Templates';
             }
+            // Cache's FunctionList caption predates the Report/Document Definition migration (AB#1744250).
+            if (item[code] === MidasFunctions.RTGD) {
+              item[label] = 'Report Group definition';
+            }
+            if (item[code] === MidasFunctions.RPTRK) {
+              item[label] = 'Report & Document Definition';
+            }
             // Cache's FunctionList row for SD still carries the older, module-qualified caption
             // ("System Security Parameters"); the tab itself is labelled 'Security Parameters'
             // (system-security-tab.ts) and the two are otherwise never reconciled.
             if (item[code] === MidasFunctions.SD) {
-              item[label] = 'Security Parameters';
+              item[label] = 'Security Parameters (System Security Parameters)'; // 'Security Parameters';
             }
             // Same reconciliation for the Files and Interfaces tabs (files-and-interfaces.
             // component.ts:45-51, FILES_AND_INTERFACES_TABS) and CPMS Mapping (cpms-mapping.
@@ -473,7 +477,7 @@ export class DictionaryService {
             // caption is to the tab label is a no-op when Cache already agrees and the fix when it does
             // not. Note MVENC needs no override — its Cache caption already matches its tab.
             if (item[code] === MidasFunctions.PTDEL) {
-              item[label] = 'Record Delete';
+              item[label] = 'Record Delete (Patient Delete)'; // 'Record Delete';
             }
             // Same reconciliation for Merge (task 18.26a). Cache's FunctionList caption for `MG`
             // is the legacy menu's "Patient/Encounter Merge" — one form that handled both halves — while
@@ -481,7 +485,7 @@ export class DictionaryService {
             // (patient-data-management-tab.ts). Without this, a favourited MG opens a tab labelled
             // 'Merge' from a Favorites entry labelled 'Patient/Encounter Merge'.
             if (item[code] === MidasFunctions.MG) {
-              item[label] = 'Merge';
+              item[label] = 'Merge (Merge Patient/Encounter)'; // 'Merge';
             }
             // Same reconciliation for Change Encounter Facility (task 18.28). Cache's FunctionList caption
             // for `CFAC` predates this tab and could not be read while implementing the task (no live Cache
@@ -490,7 +494,7 @@ export class DictionaryService {
             // tab is labelled 'Change Encounter Facility' (patient-data-management-tab.ts,
             // PATIENT_DATA_MANAGEMENT_TABS), so the Favorites entry and the tab it opens now read the same.
             if (item[code] === MidasFunctions.CFAC) {
-              item[label] = 'Change Encounter Facility';
+              item[label] = 'Change Encounter Facility (Change Facility)'; //'Change Encounter Facility';
             }
             // NHSN Recomputation (task 18.31, CF-037). The legacy form's caption is the pre-rename
             // "NNIS Recomputation", and the live Cache FunctionList caption for `NHSN` could not be read
@@ -529,7 +533,10 @@ export class DictionaryService {
               // pattern as RIND/MIND -> GIND just below: drop the STP one once a true STPW sibling is
               // confirmed present (an original STPW item is never itself rewritten, so this is safe
               // regardless of which item this `.filter` visits first).
-              if (item[code] === MidasFunctions.STP && data.find((i) => i !== item && i[code] === MidasFunctions.STPW)) {
+              if (
+                item[code] === MidasFunctions.STP &&
+                data.find((i) => i !== item && i[code] === MidasFunctions.STPW)
+              ) {
                 return false;
               }
               // User feedback: the Edit Favorites search list's label spells out both legacy functions
@@ -766,20 +773,28 @@ export class DictionaryService {
    */
   public saveDictMaintAgency(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintAgencySet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintAgencySet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   /** dictMaintProviderGet loads the structured maintenance payload for one Provider dictionary term.
    * @param oid the Provider term OID
    */
   public dictMaintProviderGet(oid: number): Observable<StructuredDictResponse> {
-    return this.apiDictionaryService.dictMaintProviderGet(oid).pipe(map((provider) => provider as StructuredDictResponse));
+    return this.apiDictionaryService
+      .dictMaintProviderGet(oid)
+      .pipe(map((provider) => provider as StructuredDictResponse));
   }
 
   /** saveDictMaintProvider writes the structured Provider payload back after an edit. */
   public saveDictMaintProvider(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintProviderSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintProviderSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   /*
@@ -795,12 +810,17 @@ export class DictionaryService {
    */
 
   public dictMaintPrivacyProfileGet(oid: number): Observable<StructuredDictResponse> {
-    return this.apiDictionaryService.dictMaintPrivacyProfileGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
+    return this.apiDictionaryService
+      .dictMaintPrivacyProfileGet(oid)
+      .pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintPrivacyProfile(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintPrivacyProfileSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintPrivacyProfileSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   public dictMaintHCMRuleGet(oid: number): Observable<StructuredDictResponse> {
@@ -809,52 +829,80 @@ export class DictionaryService {
 
   public saveDictMaintHCMRule(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintHCMRuleSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintHCMRuleSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   public dictMaintAttendeesOthersGet(oid: number): Observable<StructuredDictResponse> {
-    return this.apiDictionaryService.dictMaintAttendeesOthersGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
+    return this.apiDictionaryService
+      .dictMaintAttendeesOthersGet(oid)
+      .pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintAttendeesOthers(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintAttendeesOthersSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintAttendeesOthersSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   public dictMaintPracticeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
-    return this.apiDictionaryService.dictMaintPracticeGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+    return this.apiDictionaryService
+      .dictMaintPracticeGet(oid, inquiryMode)
+      .pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintPractice(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintPracticeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintPracticeSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   public dictMaintMajorPrivilegeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
-    return this.apiDictionaryService.dictMaintMajorPrivilegeGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+    return this.apiDictionaryService
+      .dictMaintMajorPrivilegeGet(oid, inquiryMode)
+      .pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintMajorPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintMajorPrivilegeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintMajorPrivilegeSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   public dictMaintIndividualPrivilegeGet(oid: number): Observable<StructuredDictResponse> {
-    return this.apiDictionaryService.dictMaintIndividualPrivilegeGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
+    return this.apiDictionaryService
+      .dictMaintIndividualPrivilegeGet(oid)
+      .pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintIndividualPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintIndividualPrivilegeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintIndividualPrivilegeSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   public dictMaintPayerGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
-    return this.apiDictionaryService.dictMaintPayerGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+    return this.apiDictionaryService
+      .dictMaintPayerGet(oid, inquiryMode)
+      .pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintPayer(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintPayerSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintPayerSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   public dictMaintFacilityGet(oid: number): Observable<StructuredDictResponse> {
@@ -863,25 +911,38 @@ export class DictionaryService {
 
   public saveDictMaintFacility(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintFacilityObjSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintFacilityObjSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   public dictMaintOrganizationGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
-    return this.apiDictionaryService.dictMaintOrganizationGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+    return this.apiDictionaryService
+      .dictMaintOrganizationGet(oid, inquiryMode)
+      .pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintOrganization(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintOrganizationSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintOrganizationSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   public dictMaintSpecialtiesGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
-    return this.apiDictionaryService.dictMaintSpecialtiesGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+    return this.apiDictionaryService
+      .dictMaintSpecialtiesGet(oid, inquiryMode)
+      .pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintSpecialties(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintSpecialtiesSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintSpecialtiesSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   public dictMaintContractTypeGet(oid: number): Observable<StructuredDictResponse> {
@@ -890,29 +951,42 @@ export class DictionaryService {
 
   public saveDictMaintContractType(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintContractTypeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.dictMaintContractTypeSet(data as any).pipe(
+      map((oid) => ({ ...data, OID: oid })),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   /** getPayerVersions loads Payer's "Dictionary Versions" tab — a separate endpoint from
    * `dictMaintPayerGet`, paired with `savePayerVersions` below rather than `saveDictMaintPayer`. */
   public getPayerVersions(oid: number): Observable<PayerVersionsResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintPayerVersionsGet({ PayerOID: oid }).pipe(map((resp) => resp as PayerVersionsResponse));
+    return this.apiDictionaryService
+      .dictMaintPayerVersionsGet({ PayerOID: oid })
+      .pipe(map((resp) => resp as PayerVersionsResponse));
   }
 
   /** savePayerVersions writes Payer's "Dictionary Versions" tab back — `payerVersionDataSet`. */
   public savePayerVersions(payload: PayerVersionSaveRequest): Observable<PayerVersionSaveResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.payerVersionDataSet(payload as any).pipe(map((resp) => resp as any as PayerVersionSaveResponse), DictionaryService.clearsLookupCache());
+    return this.apiDictionaryService.payerVersionDataSet(payload as any).pipe(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      map((resp) => resp as any as PayerVersionSaveResponse),
+      DictionaryService.clearsLookupCache()
+    );
   }
 
   /** getPrivacyProfTreeDefs loads the "Block the following:" tree's own definition for one term —
    * turns out to be term-specific after all, keyed by `DictOID` (the term's own OID). */
   public getPrivacyProfTreeDefs(oid: number): Observable<PrivacyProfTreeDefsResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.privacyProfTreeDefsGet(oid).pipe(map((resp) => resp as any as PrivacyProfTreeDefsResponse));
+    return (
+      this.apiDictionaryService
+        .privacyProfTreeDefsGet(oid)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .pipe(map((resp) => resp as any as PrivacyProfTreeDefsResponse))
+    );
   }
-
 
   /**
    * AB#1774799. `updateFavoriteList` (above) only relabels whatever the "Favorites" dictionary
@@ -959,5 +1033,8 @@ export class DictionaryService {
     // module as "Change Facility" — 'Encounter'/'Encounter Facility' have no substring match against
     // the legacy caption, so they returned empty despite 'Change'/'Facility' already working.
     { newLabel: 'Change Encounter Facility', legacyTerm: 'Change Facility' },
+    // AB#1744250. RTGD/RPTRK's FunctionList caption predates the Report/Document Definition migration.
+    { newLabel: 'Report Group definition', legacyTerm: 'ReporTrack Group Definition' },
+    { newLabel: 'Report & Document Definition', legacyTerm: 'ReporTrack' },
   ];
 }

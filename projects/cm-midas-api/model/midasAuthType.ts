@@ -10,11 +10,12 @@
  * Do not edit the class manually.
  */
 
-export type MidasAuthType = 'CMU' | 'AD' | 'CWUC' | 'SSO';
+export type MidasAuthType = 'CMU' | 'AD' | 'CWUC' | 'SSO' | 'EUM';
 
 export const MidasAuthType = {
     CMU: 'CMU' as MidasAuthType,
     AD: 'AD' as MidasAuthType,
     CWUC: 'CWUC' as MidasAuthType,
-    SSO: 'SSO' as MidasAuthType
+    SSO: 'SSO' as MidasAuthType,
+    EUM: 'EUM' as MidasAuthType
 };

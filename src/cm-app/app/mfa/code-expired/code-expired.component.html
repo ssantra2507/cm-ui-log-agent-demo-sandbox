@@ -1,0 +1,37 @@
+<div class="mfa-logo-above">
+  <img src="assets/SymplrLogo.svg" alt="symplr" class="mfa-logo" />
+</div>
+<div class="mfa-dialog mfa-dialog--card">
+  <div>
+    <div class="mfa-title">Your code has expired</div>
+  </div>
+  <div class="pt-2">
+    <p class="mfa-description">
+      The verification code you entered has expired. For your security, codes are only valid for a
+      limited time.
+    </p>
+    @if (canResend()) {
+      <p class="mfa-description">Please request a new code to continue.</p>
+    } @else {
+      <p class="mfa-description">Maximum resend attempts reached. Please contact your admin.</p>
+    }
+  </div>
+  <hr class="mfa-separator mt-3" />
+  <div class="pt-2 pb-3 d-flex justify-content-end gap-3">
+    <sympl-secondary-button
+      type="button"
+      text="Cancel"
+      size="sm"
+      (click)="close()"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      type="button"
+      text="Resend code"
+      size="sm"
+      [disabled]="!canResend()"
+      (click)="onResendCode()"
+    ></sympl-primary-button>
+  </div>
+</div>
+
+<cm-mfa-cancel-sign-in-confirm #cancelDialog (confirmed)="onCancelConfirmed()"></cm-mfa-cancel-sign-in-confirm>

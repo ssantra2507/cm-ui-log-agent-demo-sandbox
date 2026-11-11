@@ -1,0 +1,11 @@
+<span
+  class="cm-lt-pill"
+  [ngClass]="treatment === 'field' ? 'cm-lt-pill-field' : 'cm-lt-pill-value'"
+  [tooltip]="showTooltip ? text : ''"
+  container="body"
+>
+  @if (icon) {
+    <i class="cm-lt-pill-icon" [ngClass]="icon"></i>
+  }
+  <span class="cm-lt-pill-text">{{ text }}</span>
+</span>

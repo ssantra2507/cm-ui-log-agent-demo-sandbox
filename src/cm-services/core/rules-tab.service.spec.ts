@@ -1537,6 +1537,63 @@ describe('RulesTabService', () => {
     });
   });
 
+  // =========================================================================
+  // AB#1794506 — invalid Fields-tab rows are kept out of the rule field pickers
+  // =========================================================================
+
+  describe('invalid Fields-tab rows (AB#1794506)', () => {
+    const row = (fieldId: number, name: string, valid: boolean): FormGroup =>
+      new FormGroup({
+        FieldID: new FormControl(fieldId),
+        Criteria: new FormControl(name, valid ? [] : [() => ({ duplicateName: true })]),
+      });
+
+    it('invalidFieldIdsIn returns only the FieldIDs of invalid rows', () => {
+      const fieldsTab = new FormArray([row(1, 'Ok', true), row(2, 'Dup', false), row(3, 'Dup', false)]);
+      expect([...service.invalidFieldIdsIn(fieldsTab)].sort()).toEqual([2, 3]);
+    });
+
+    it('invalidFieldIdsIn treats a disabled (locked) row as pickable', () => {
+      const locked = row(4, 'Locked', false);
+      locked.disable();
+      expect(service.invalidFieldIdsIn(new FormArray([locked])).size).toBe(0);
+    });
+
+    it('invalidFieldIdsIn tolerates a missing FormArray', () => {
+      expect(service.invalidFieldIdsIn(null).size).toBe(0);
+    });
+
+    it('drops invalid fields from the condition domain and action options, but keeps criteria intact', () => {
+      const criteria = [makeCriteria(1, 'Ok', 'TEXT'), makeCriteria(2, 'Dup', 'TEXT')];
+      service.setCriteria(criteria, new Set([2]));
+      expect(service.getConditionFieldDomain(criteria).map((c) => c.FieldID)).toEqual([1] as never);
+      expect(service.getActionFieldOptions(RuleAction.Visible, criteria).map((o) => o.key)).toEqual(['1']);
+      expect(service.criteria().length).toBe(2);
+      expect(service.isInvalidField(2)).toBeTrue();
+      expect(service.isInvalidField(1)).toBeFalse();
+    });
+
+    it('offers every field when none is invalid (unchanged behaviour)', () => {
+      const criteria = [makeCriteria(1, 'A', 'TEXT'), makeCriteria(2, 'B', 'TEXT')];
+      service.setCriteria(criteria);
+      expect(service.getConditionFieldDomain(criteria).length).toBe(2);
+      expect(service.getActionFieldOptions(RuleAction.Visible, criteria).length).toBe(2);
+    });
+
+    it('hasSameInvalidFieldIds compares against the set the pickers were built with', () => {
+      service.setCriteria([], new Set([2, 3]));
+      expect(service.hasSameInvalidFieldIds(new Set([3, 2]))).toBeTrue();
+      expect(service.hasSameInvalidFieldIds(new Set([2]))).toBeFalse();
+      expect(service.hasSameInvalidFieldIds(new Set())).toBeFalse();
+    });
+
+    it('resetState clears the invalid set', () => {
+      service.setCriteria([], new Set([2]));
+      service.resetState();
+      expect(service.isInvalidField(2)).toBeFalse();
+    });
+  });
+
   describe('isGridMember', () => {
     it('should return true when MemberOf parent is a GRID', () => {
       const parent = makeCriteria(1, 'Grid', 'GRID');

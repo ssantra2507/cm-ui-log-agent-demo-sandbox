@@ -17,4 +17,7 @@ export interface AuthResult {
     User?: User;
     LoginStatus?: UserLoginStatus;
     SystemUnavailable?: boolean;
+    MfaChallengeToken?: string;
+    Email?: string;
+    LoginStatusMFA?:UserLoginStatus;
 }

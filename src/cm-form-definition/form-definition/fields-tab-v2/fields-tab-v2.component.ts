@@ -2830,11 +2830,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           return;
         }
         row.patchValue(data);
+        const rowFieldId = ++fieldId;
+        row.get('FieldID')?.setValue(rowFieldId);
         // Same heal as `applyStoredValues`: the definition being copied from can be as old as any other.
         this.fieldTabService?.applyDefaultDictionary(row);
         this.fieldTabService?.normalizeCommentLineEndings(row);
-        fieldId++;
-        row.get('FieldID')?.setValue(fieldId);
         this.clearSavedIdentity(row);
         row.get('isCustomize')?.setValue(false);
         if (this.isMrsForm) {
@@ -2852,7 +2852,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       // Still detached, so re-pointing a member at its copied container emits nothing either.
       copied.forEach((row) => {
         const memberOfOID = row.get('MemberOf')?.get('OID');
-        const remapped = newIdBySourceId.get(Number(memberOfOID?.value));
+       const remapped = newIdBySourceId.get(Number(memberOfOID?.value));
         if (remapped) {
           memberOfOID.setValue(remapped);
         }

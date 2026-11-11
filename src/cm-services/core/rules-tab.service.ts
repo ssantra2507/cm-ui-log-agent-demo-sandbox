@@ -600,6 +600,12 @@ export class RulesTabService {
   private readonly _criteria = signal<FocusCriteriaDefnCriteria[]>([]);
   readonly criteria: Signal<FocusCriteriaDefnCriteria[]> = this._criteria.asReadonly();
 
+  /** `FieldID`s of the Fields-tab rows that are currently invalid (duplicate name, no Response Type, a
+   * disallowed character, …). They stay in {@link criteria} — an existing rule that already points at one
+   * must still resolve its response type / lock state — but are kept out of the field *pickers* until the
+   * row is fixed. Replaced together with `criteria` in {@link setCriteria}. */
+  private invalidFieldIds: ReadonlySet<number> = new Set<number>();
+
   /** Emits after {@link appendCopiedRules} has pushed rows into the Rules FormArray from outside the Rules
    * tab (the Fields tab's `Copy fields from`). The FormArray isn't reactive, so the Rules tab listens for
    * this to re-key its grid, re-apply lock states and pick up a selection. */
@@ -620,8 +626,40 @@ export class RulesTabService {
     this._tabValid.set(valid);
   }
 
-  setCriteria(criteria: FocusCriteriaDefnCriteria[]): void {
+  setCriteria(criteria: FocusCriteriaDefnCriteria[], invalidFieldIds: ReadonlySet<number> = new Set<number>()): void {
+    // Set before the signal so the pickers rebuilt off the new `criteria` already see the matching set.
+    this.invalidFieldIds = invalidFieldIds;
     this._criteria.set(criteria);
+  }
+
+  /** `FieldID`s of the Fields-tab rows that are currently invalid (duplicate name, missing Response Type, a
+   * disallowed character, …) — such a field must not be offered to a rule until it is fixed (AB#1794506).
+   * Read off the row FormGroups so it is exactly the Fields tab's own verdict (including its RDE per-type
+   * duplicate key) rather than a re-derivation. A disabled (locked) row reports `DISABLED`, not `INVALID`,
+   * so it stays pickable. Feeds both the local pickers ({@link setCriteria}) and the server-staged
+   * `FocusDefnConditions` dictionary the condition Field-name lookup reads. */
+  public invalidFieldIdsIn(fieldsTab: AbstractControl | null | undefined): Set<number> {
+    return new Set<number>(
+      (((fieldsTab as FormArray)?.controls ?? []) as AbstractControl[])
+        .filter((row) => row?.invalid)
+        .map((row) => Number(row.get('FieldID')?.value))
+        .filter((id) => !!id)
+    );
+  }
+
+  /** Whether a Fields-tab row may be offered in a rule field picker — see {@link invalidFieldIds}. */
+  private isPickableField(c: FocusCriteriaDefnCriteria): boolean {
+    return !this.isInvalidField(c?.FieldID);
+  }
+
+  /** Whether `fieldId` is a Fields-tab row currently held back from the pickers — see {@link invalidFieldIds}. */
+  public isInvalidField(fieldId: number | string | null | undefined): boolean {
+    return this.invalidFieldIds.has(Number(fieldId));
+  }
+
+  /** Whether `ids` is the same set of invalid fields the pickers were last built with. */
+  public hasSameInvalidFieldIds(ids: ReadonlySet<number>): boolean {
+    return ids.size === this.invalidFieldIds.size && [...ids].every((id) => this.invalidFieldIds.has(id));
   }
 
   /** Resets all coordination state — called when loading a new definition so stale state from a
@@ -631,6 +669,7 @@ export class RulesTabService {
     this._builderMode.set('empty');
     this._tabValid.set(true);
     this._criteria.set([]);
+    this.invalidFieldIds = new Set<number>();
     this.clearSupplementalFields();
     this.rdeMandatoryLocs = new Set<string>();
   }
@@ -1115,6 +1154,8 @@ export class RulesTabService {
     const isMandatoryAction = action === RuleAction.Mandatory || action === RuleAction.NotMandatory;
     const criteriaOptions = (criteria ?? [])
       .filter((c) => !!c?.FieldID && !!c?.Criteria)
+      // A field still in error on the Fields tab is not offered until it is fixed (AB#1794506).
+      .filter((c) => this.isPickableField(c))
       // Legacy's `AddActionToFieldsLists` excludes system fields when the whole focus is a system focus.
       .filter((c) => !(systemFocus && c?.SystemField))
       .filter((c) => !filter.includes((c?.ResponseValidation?.Name ?? '').toUpperCase()))
@@ -1168,6 +1209,9 @@ export class RulesTabService {
   ): FocusCriteriaDefnCriteria[] {
     const eligibleCriteria = (criteria ?? [])
       .filter((c) => !!c?.FieldID && !!c?.Criteria)
+      // A field still in error on the Fields tab (duplicate name, no Response Type, …) is not offered until
+      // it is fixed (AB#1794506); a condition already on it keeps it via logic-block's `selectedFieldRow`.
+      .filter((c) => this.isPickableField(c))
       .filter((c) => !CONDITION_INELIGIBLE_RESPONSE_TYPES.includes((c?.ResponseValidation?.Name ?? '').toUpperCase()))
       .filter((c) => eventType !== RULE_EVENT_ON_SAVE || !this.isGridMember(c, criteria));
     const dbFields = (this.condComparisonFields() ?? []).filter((c) => !!c?.FieldID && !!c?.Criteria);

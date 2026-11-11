@@ -42,14 +42,6 @@ body {
   );
 }
 
-.document-list-modal .modal-content {
-  width: 55rem !important;
-  resize: none;
-  border: none;
-  left: -11.375rem;
-  border-radius: 0px 0px 0 / 0px 0px 0px;
-}
-
 /* set footer width depends on sidebar favorites*/
 
 body.sidebar-is-open .lower-button-bar {
@@ -69,23 +61,6 @@ body .sidebar-section-visible .lower-button-bar {
   left: 0 !important;
   right: 0 !important;
   width: 100% !important;
-}
-
-/* DocumentViewer Select Document list popup modal adjustment for iPad Air - portrait */
-@media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
-  .document-list-modal .modal-content {
-    width: calc(100% - -15rem) !important;
-    resize: none;
-    border: none;
-    left: -7.5rem;
-    border-radius: 0px 0px 0 / 0px 0px 0px;
-  }
-  #documentListPopupScreen .p-datatable-scrollable > .p-datatable-wrapper {
-    position: relative;
-    top: 0.625rem;
-    left: -1.813rem;
-    width: calc(100% - -3.5rem) !important;
-  }
 }
 
 .hidden-field {
@@ -519,7 +494,6 @@ button.sympl-tab__header .si-alert-triangle::before {
 sympl-accordion-item.hydrated.midastab-invalid > button > span {
   @include waring-icon;
 }
-
 .card {
   border-radius: 0.625rem;
   box-shadow: 0 0.375rem 1.875rem rgba(85, 89, 90, 0.3);
@@ -2136,4 +2110,108 @@ body.timeline-sidebar-open .left-container {
 // one bar appears per row instead of one per cell. Global — shared invalid-row containment contract.
 .invalid-row > td:first-child {
   box-shadow: inset 0.1875rem 0 0 0 var(--alloy-alias-color-status-critical-strong);
+}
+
+.mfa-delivery-method-modal,
+.mfa-registration-modal,
+.enter-verification-code-modal,
+.sign-in-cancelled-modal,
+.new-verification-code-modal,
+.code-expired-modal,
+.code-expired-dialog,
+.mfa-registration-complete-modal {
+  .modal-content {
+    resize: none !important;
+    overflow: hidden !important;
+    border-radius: 0.625rem !important;
+  }
+
+  &.fade .modal-dialog,
+  &.show .modal-dialog {
+    transform: none;
+  }
+}
+
+// Logo-above-card layout: modal shell is transparent, the card styles live on .mfa-dialog--card.
+// Selectors use .modal ancestor for specificity (0,3,0) to beat any Alloy/Bootstrap overrides.
+.modal {
+  .mfa-delivery-method-modal,
+  .enter-verification-code-modal,
+  .new-verification-code-modal,
+  .mfa-registration-modal,
+  .mfa-registration-complete-modal,
+  .code-expired-modal,
+  .code-expired-dialog,
+  .sign-in-cancelled-modal {
+    overflow: visible !important;
+
+    .modal-content {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      overflow: visible !important;
+    }
+  }
+}
+
+// Alloy's sympl-dialog renders a native <dialog> block even when closed.
+// Hide it in MFA modals so it doesn't appear as a second white box below the card.
+.mfa-delivery-method-modal,
+.enter-verification-code-modal,
+.new-verification-code-modal,
+.mfa-registration-modal,
+.mfa-registration-complete-modal,
+.code-expired-modal,
+.code-expired-dialog,
+.sign-in-cancelled-modal {
+  sympl-dialog dialog:not([open]) {
+    display: none !important;
+  }
+}
+
+// Full-screen backdrop shown on the login page during inter-modal MFA transitions.
+// z-index 1039 sits just below ngx-bootstrap's modal backdrop (1040) so active
+// modals always render on top, but the bare login page is never exposed mid-flow.
+.mfa-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// Layout settings page report definition editor styles
+
+#rdeLayoutSettingsScreen {
+  .sympl-number-field--wrapper {
+    input {
+      line-height: 1.525rem;
+      border-radius: 0.375rem;
+      align-items: center;
+    }
+  }
+
+  .sympl-checkbox,
+  .sympl-radio {
+    label {
+      padding-top: 0;
+    }
+  }
+
+  .sympl-radio-group .sympl-radio__label {
+    max-width: fit-content;
+  }
+
+  input[type=radio]:not(:checked) {
+    background: var(--alloy-comp-color-action-aiprimarycta-graphic-default);
+  }
+
+  .sympl-checkbox--hidden {
+    position: absolute;
+  }
+
+  .sympl-dropdown, .sympl-dropdown-input {
+    cursor: pointer;
+  }
 }

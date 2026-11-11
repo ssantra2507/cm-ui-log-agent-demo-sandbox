@@ -3,7 +3,7 @@
   class="sidenav-section py-0 pe-0 mb-2"
   id="sideBarSection"
   [ngClass]="!showDocument ? 'sidenav-section' : 'sidenav-section-Document'"
-  [class.sidenav-section-full-height]="showCommentTemplate"
+  [class.sidenav-section-full-height]="showCommentTemplate || showSmarTrackDefinition"
 >
   <!-- Favorites and Reminder Notes sections-->
   <div
@@ -22,7 +22,8 @@
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
-      showRescheduleReview
+      showRescheduleReview ||
+      showSmarTrackDefinition
     "
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
@@ -62,7 +63,8 @@
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
-      showRescheduleReview
+      showRescheduleReview ||
+      showSmarTrackDefinition
     "
     id="collapseFavorites"
     class="collapse show"
@@ -115,7 +117,8 @@
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
-      showRescheduleReview
+      showRescheduleReview ||
+      showSmarTrackDefinition
     "
     class="sidebar-item"
     id="notesHeader"
@@ -200,7 +203,8 @@
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
-      showRescheduleReview
+      showRescheduleReview ||
+      showSmarTrackDefinition
     "
     id="collapseNotes"
     class="collapse show"
@@ -248,7 +252,7 @@
 
   <!-- Notifications section-->
   @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showMessageBoard &&
-  !showInterQual && !showReassignedReviews && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview) {
+  !showInterQual && !showReassignedReviews && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview && !showSmarTrackDefinition) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -283,7 +287,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled() && !showDashboards && !showComments && !showDocument && !showMessageBoard && !showInterQual && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview) {
+  @if (checkRSSFeedEnabled() && !showDashboards && !showComments && !showDocument && !showMessageBoard && !showInterQual && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview && !showSmarTrackDefinition) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -312,7 +316,7 @@
       <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
         <div class="col px-0 pb-1">
           <div class="body-lg--bold mb-0 review-comments" [class.required]="commentsDetails?.isMandatory">
-            {{ commentsDetails.label ? commentsDetails.label : 'Review Comments' }}
+            {{ commentsDetails?.label || 'Review Comments' }}
           </div>
         </div>
         <div class="col-auto pe-0 pb-1 popout-section">
@@ -1120,6 +1124,11 @@
     (popOutRequested)="popOutCommentSection()"
     (closed)="closeCommentTemplate()"
   ></cm-app-comment-template-defn>
+  }
+
+  <!-- Indicator Definition section-->
+  @if (showSmarTrackDefinition) {
+  <cm-app-smartrack-definition-sidebar></cm-app-smartrack-definition-sidebar>
   }
 
   <!-- Reschedule Details section-->

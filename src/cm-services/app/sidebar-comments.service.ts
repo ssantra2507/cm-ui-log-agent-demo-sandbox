@@ -3,6 +3,7 @@ import { Inject, Injectable, signal } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj, MessageBoardEntryObj, MessageBoardFormSnapshot, InterQualObj } from 'src/cm-model/sidebarComments';
+import { SmarTrackDefinitionSidebarAction, SmarTrackDefinitionSidebarDetails } from 'src/cm-model/smartrack-definition';
 import { Dictionary, DictTerm, HCMAssignMethByRulesRule } from 'projects/cm-midas-api';
 import { AssignmentFieldOption } from 'src/cm-model/staff-assign-method';
 
@@ -349,6 +350,15 @@ export class SidebarCommentsService {
 
   readonly #rescheduleReviewDraft = new Subject<RescheduleReviewSaveRequest>();
   readonly rescheduleReviewDraft$ = this.#rescheduleReviewDraft.asObservable();
+
+  readonly #showSmarTrackDefinitionSidebar = new BehaviorSubject<boolean>(false);
+
+  #smartrackDefinitionCloseBlocked = false;
+
+  readonly #smartrackDefinitionDetails = new BehaviorSubject<SmarTrackDefinitionSidebarDetails | null>(null);
+
+  readonly #smartrackDefinitionAction = new Subject<SmarTrackDefinitionSidebarAction>();
+  readonly smartrackDefinitionAction$ = this.#smartrackDefinitionAction.asObservable();
 
   readonly #assignmentRuleAdd = new Subject<void>();
   readonly assignmentRuleAdd$ = this.#assignmentRuleAdd.asObservable();
@@ -770,6 +780,38 @@ export class SidebarCommentsService {
   updateRescheduleReviewDraft(draft: RescheduleReviewSaveRequest): void {
     this.#rescheduleReviewDraft.next(draft);
   }
+
+  getSmarTrackDefinitionSidebarStatus(): Observable<boolean> {
+    return this.#showSmarTrackDefinitionSidebar.asObservable();
+  }
+
+  setSmarTrackDefinitionSidebarStatus(state: boolean): void {
+    this.#showSmarTrackDefinitionSidebar.next(state);
+  }
+
+  getSmarTrackDefinitionDetails(): Observable<SmarTrackDefinitionSidebarDetails | null> {
+    return this.#smartrackDefinitionDetails.asObservable();
+  }
+
+  /** True while the Indicator Definition Settings panel is open with an error showing. Lets callers outside the
+   * editor (the header's Favorites/Notifications toggler) refuse to swap the panel away, the same way the
+   * panel's own close is refused. */
+  isSmarTrackDefinitionSettingsBlocked(): boolean {
+    return this.#showSmarTrackDefinitionSidebar.value && this.#smartrackDefinitionCloseBlocked;
+  }
+
+  setSmarTrackDefinitionCloseBlocked(blocked: boolean): void {
+    this.#smartrackDefinitionCloseBlocked = blocked;
+  }
+
+  setSmarTrackDefinitionDetails(details: SmarTrackDefinitionSidebarDetails | null): void {
+    this.#smartrackDefinitionDetails.next(details);
+  }
+
+  requestSmarTrackDefinitionAction(action: SmarTrackDefinitionSidebarAction): void {
+    this.#smartrackDefinitionAction.next(action);
+  }
+
 
   getCrossTabSidebarStatus(): Observable<boolean> {
     return this.showCrossTabSidebar.asObservable();

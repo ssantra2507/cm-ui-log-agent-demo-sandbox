@@ -1,12 +1,51 @@
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { EncMove } from 'projects/cm-midas-api/model/encMove';
+import { PatDemographicInfo } from 'projects/cm-midas-api/model/patDemographicInfo';
 import { PatExplorerNode } from 'projects/cm-midas-api/model/patExplorerNode';
 import { PatLUResultsEncounter } from 'projects/cm-midas-api/model/patLUResultsEncounter';
 import { SuspectDuplicateMergeRequest } from 'projects/cm-midas-api/model/suspectDuplicateMergeRequest';
 import { SuspectDuplicateRemoveRequest } from 'projects/cm-midas-api/model/suspectDuplicateRemoveRequest';
+import { removeMarkup } from 'src/cm-core/classes/utilities';
 import { IDEntity, PillEntity } from 'src/cm-model/core';
 
 import { DeleteScope, DeleteScopeSource } from '../tabs/record-delete/delete-scope';
+
+/**
+ * Resolves the Patient Data Management tabs' dynamic "MRN / ID" label + value pair from a
+ * `patientdemographics` response's `PrivacyProfileInfo`, mirroring `patheader.component.html`'s own
+ * `isPrivate`/`fieldMarkup` pair: `patheader` reads every displayed demographic — including
+ * `PatientID1` — off `patientService.getPatient()?.PrivacyProfileInfo`, never off `.Info`, because
+ * `.Info` is not privacy-filtered and `.PrivacyProfileInfo` is the one view that substitutes the
+ * `'<Blocked>'` sentinel for a field the current user's privacy profile hides (CF-025). Callers must pass
+ * `payload?.PrivacyProfileInfo`, not `payload?.Info` — passing the latter would risk showing a blocked
+ * patient's real MRN/ID.
+ *
+ * Always the whole-patient `PatientID1Label`/`PatientID1` pair — the same pair patheader's own "Patient
+ * version" header uses — never `EncLevelIDLabel`/`EncLevelID`. Every place this screen shows an MRN/ID is
+ * showing *patient* information, not a per-encounter one, even on a tab whose pick flow ends on a
+ * specific encounter (Change Encounter Facility, Move Encounter): the identifier being displayed is
+ * still the patient's.
+ *
+ * Supersedes the tabs' previous `EncMoveDataService.getDestinationPatient`/`MRNTo`-sourced value (the
+ * AB#1763182 fix): that approach showed a fixed "MRN / ID" caption next to a value that was always
+ * genuinely an MRN, but never surfaced what a site had actually configured that identifier slot to be.
+ * Reading both the label and the value from the same `patientdemographics` field keeps the caption and
+ * the data it names in sync, at the cost of showing whatever a site configured for that slot (which may
+ * not literally be an MRN) — the same trade-off patheader's own header has always made. The caller's own
+ * `isBlocked`/`cellText`/`cellTooltip` (or the sidebar's local `isBlocked`) then keep the `'<Blocked>'`
+ * sentinel this may carry off the screen, the same way they already do for every other field.
+ *
+ * @param privacyProfileInfo the `PrivacyProfileInfo` object from a `patientdemographics` response
+ *                           (`payload?.PrivacyProfileInfo`, never `payload?.Info`), or `undefined`/`null`
+ *                           before one has landed
+ */
+export const resolveMrnIdDisplay = (
+  privacyProfileInfo: PatDemographicInfo | null | undefined
+): { label: string; value: string } => {
+  const label = removeMarkup(privacyProfileInfo?.PatientID1Label);
+  const value = privacyProfileInfo?.PatientID1 ?? '';
+  return { label: label || 'MRN / ID', value };
+};
 
 /**
  * Tabs of the **Patient / Encounter Data** shell (System Management), one per legacy System Manager
@@ -280,8 +319,13 @@ export interface MergePatientCard {
    * `Prompt`-text filter over `Items` can never find one.
    */
   dob: string;
-  /** `PatientLookupDetails.IDNumber1` — same lookup-payload source as {@link dob}, same reason. */
+  /**
+   * MRN/ID value, from `patientdemographics`' `Info.PatientID1` — always the whole-patient pair, since
+   * neither side of a patient merge is ever a specific encounter. See {@link resolveMrnIdDisplay}.
+   */
   mrn: string;
+  /** The card's dynamic MRN/ID label, paired with {@link mrn}. */
+  mrnLabel: string;
   /** `PatMergeInfo.Items`, in server order. */
   items: MergePatientCardItem[];
   /**
@@ -342,15 +386,12 @@ export interface EncFacilityChangeState {
   /** Source patient date of birth, as the info card's `DOB:` field. */
   sourcePatientDOB: string;
   /**
-   * Source patient MRN/ID, as the info card's `MRN / ID:` field.
-   *
-   * Sourced from `EncMoveGetPatData`'s `MRNTo` (`EncMoveDataService.getDestinationPatient`), the same
-   * real, unambiguous MRN Move Encounter's and Record Delete's own cards use — never from the
-   * patient-lookup payload's `IDNumber1`/demographics' `PatientID1`, either of which is whatever a site
-   * configured as its first id slot (SSN on some environments) — AB#1763182's lesson, reused here rather
-   * than reintroduced a third time.
+   * Source patient (or, once an encounter is selected, that encounter's) MRN/ID value, as the info
+   * card's `{@link sourcePatientMrnLabel}:` field. See {@link resolveMrnIdDisplay}.
    */
   sourcePatientMRN: string;
+  /** The info card's dynamic MRN/ID label, paired with {@link sourcePatientMRN}. See {@link resolveMrnIdDisplay}. */
+  sourcePatientMrnLabel: string;
   /** The source patient's encounters, exactly as the lookup payload returned them. */
   encounters: EncFacilityChangeRow[];
   /** The encounter the user picked, 0 when none. */
@@ -399,8 +440,13 @@ export interface MoveEncounterState {
   sourcePatientLabel: string;
   /** Source patient date of birth, as the info card's `DOB:` field. */
   sourcePatientDOB: string;
-  /** Source patient MRN/ID, as the info card's `MRN/ID:` field. */
+  /**
+   * Source patient (or, once an encounter is selected, that encounter's) MRN/ID value, as the info
+   * card's `{@link sourcePatientMrnLabel}:` field. See {@link resolveMrnIdDisplay}.
+   */
   sourcePatientMRN: string;
+  /** The source card's dynamic MRN/ID label, paired with {@link sourcePatientMRN}. See {@link resolveMrnIdDisplay}. */
+  sourcePatientMrnLabel: string;
   /** The source patient's encounters, exactly as the lookup modal returned them. */
   encounters: MoveEncounterRow[];
   /** The encounter the user picked, 0 when none. */
@@ -417,8 +463,14 @@ export interface MoveEncounterState {
   destinationPatientLabel: string;
   /** Destination patient date of birth, as the "Moving to" card's `DOB` field. */
   destinationPatientDOB: string;
-  /** Destination patient MRN/ID, as the "Moving to" card's `MRN / ID` field. */
+  /**
+   * Destination patient MRN/ID value, as the "Moving to" card's `{@link destinationPatientMrnLabel}`
+   * field. Always the whole-patient pair — no encounter is ever in context for this card. See
+   * {@link resolveMrnIdDisplay}.
+   */
   destinationPatientMRN: string;
+  /** The "Moving to" card's dynamic MRN/ID label, paired with {@link destinationPatientMRN}. */
+  destinationPatientMrnLabel: string;
   /** True while the side panel is open. */
   panelOpen: boolean;
 }
@@ -477,10 +529,13 @@ export interface MergeEncounterState {
    */
   pickedPatientDOB: string;
   /**
-   * MRN / ID from the patient lookup payload (`PatientLookupDetails.IDNumber1`).
-   * Same reason as {@link pickedPatientDOB}.
+   * MRN / ID value for the patient chip, from `patientdemographics`' `Info.PatientID1`. Must be
+   * persisted for the same reason as {@link pickedPatientDOB} — there is nowhere else to recompute it
+   * from on restore without re-issuing the fetch. See {@link resolveMrnIdDisplay}.
    */
   pickedPatientMRN: string;
+  /** The patient chip's dynamic MRN/ID label, paired with {@link pickedPatientMRN}. */
+  pickedPatientMrnLabel: string;
   /**
    * The lookup payload for the duplicate encounter. Provides StartDate / EncounterType / FacilityName /
    * Diagnosis for card display — `PatMergeEncInfoGet` does not expose these as named fields. `null`
@@ -537,14 +592,13 @@ export interface RecordDeleteState {
   /** Patient date of birth, as the info card's `DOB:` field. */
   patientDOB: string;
   /**
-   * Patient MRN/ID, as the info card's `MRN/ID:` field.
-   *
-   * Sourced from `EncMoveGetPatData`'s `MRNTo` (`EncMoveDataService.getDestinationPatient`), the same
-   * real, unambiguous MRN Move Encounter's own card uses — never from the patient-lookup payload's
-   * `IDNumber1`, which is whatever a site configured as its first id slot (AB#1763182). Persisted so a
-   * pill round-trip does not need to re-fetch it.
+   * Patient MRN/ID value, as the info card's `{@link patientMrnLabel}:` field — always the
+   * whole-patient `PatientID1` from `patientdemographics` (see {@link resolveMrnIdDisplay}). Persisted
+   * so a pill round-trip does not need to re-fetch it.
    */
   patientMRN: string;
+  /** The info card's dynamic MRN/ID label, paired with {@link patientMRN}. */
+  patientMrnLabel: string;
   /**
    * The `p-tree` key of the selected node (`'n-0-3-1'`), `''` when none.
    *

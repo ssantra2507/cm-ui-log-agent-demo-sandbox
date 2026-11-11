@@ -142,6 +142,30 @@ describe('DictLookupComponent', () => {
     });
   });
 
+  describe('showActionsColumn', () => {
+    beforeEach(() => {
+      component.selectionMode = 'single';
+      component.ngOnInit();
+    });
+
+    it('should show the Actions column for a SmarTrackRules lookup by default', () => {
+      component.dictionary = DictionaryEnum.SmarTrackRules as any;
+      expect(component.hideActions).toBeFalse();
+      expect(component.showActionsColumn).toBeTrue();
+    });
+
+    it('should hide the Actions column for a SmarTrackRules lookup when hideActions is set', () => {
+      component.dictionary = DictionaryEnum.SmarTrackRules as any;
+      component.hideActions = true;
+      expect(component.showActionsColumn).toBeFalse();
+    });
+
+    it('should not show the Actions column for any other dictionary', () => {
+      component.dictionary = DictionaryEnum.Country as any;
+      expect(component.showActionsColumn).toBeFalse();
+    });
+  });
+
   describe('ngAfterContentInit', () => {
     it('should call searchDictionary and updateGridHeight', fakeAsync(() => {
       spyOn(component, 'searchDictionary');
@@ -1228,6 +1252,29 @@ describe('DictLookupComponent', () => {
       expect(component.rowData.length).toBe(1);
       expect(component.rowData[0].Name).toContain('quoted');
     }));
+
+    it('should use DisplayValue for the Report Name column instead of the raw OID-echoing field', fakeAsync(() => {
+      const response = {
+        Title: 'ReporTrack Document Groups',
+        ColumnHeaders: ['Report Name', 'Function Name', 'Report Count'],
+        ColumnWidths: [250, 9999, 80],
+        Results: {
+          Dict: [{ OID: '305', DisplayValue: '1234', 'Report Name': '305', 'Function Name': '', 'Report Count': '0' }],
+        },
+        PageCount: 1,
+        NumResults: 1,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      mockDictionaryService.getDictionary.and.returnValue(of(response));
+      component.localDataSearch = false;
+      component.columnDefs = null;
+
+      component.loadDictionaryData({});
+      tick();
+
+      expect((component.rowData[0] as any).ReportName).toBe('1234');
+    }));
   });
 
   describe('onRowSelect - multiple mode with shift and non-ignored item', () => {
@@ -1412,6 +1459,15 @@ describe('DictLookupComponent', () => {
       expect(component.rowData.length).toBe(5);
       expect(component.paging.BatchNumber).toBe(3);
       expect(mockDictionaryService.getBatch).not.toHaveBeenCalled();
+    }));
+
+    it('should give every paged local row its own stable RowKey (the OID) so one click selects one row', fakeAsync(() => {
+      component.localPageSize = 10;
+      component.loadDictionaryData();
+      const keys = component.rowData.map((r: any) => r.RowKey);
+      expect(keys).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      component.loadBatch('page', 3);
+      expect(component.rowData.map((r: any) => r.RowKey)).toEqual([21, 22, 23, 24, 25]);
     }));
 
     it('should filter local rows by Module when Search By is Module', fakeAsync(() => {

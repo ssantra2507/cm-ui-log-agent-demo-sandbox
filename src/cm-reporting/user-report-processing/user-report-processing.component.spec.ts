@@ -11068,6 +11068,32 @@ describe('UserReportProcessComponent', () => {
   });
 
   // ── hasEmptyRequiredSelectionCriteria - Moment DataType is never required ─────
+  describe('hasEmptyRequiredSelectionCriteria - indicator month errors', () => {
+    const indicator = (startErrors: Record<string, unknown> | null): any => {
+      const start = new FormControl('01/1700');
+      start.setErrors(startErrors);
+      return {
+        key: 'ind',
+        data: {
+          fieldType: 'IndicatorFacilities',
+          rangeConfig: { fieldGroup: [{ key: 'ind_start', formControl: start }, { key: 'ind_end', formControl: new FormControl('01/2026') }] },
+        },
+      };
+    };
+
+    it('should return true while an indicator Start/End month holds an error', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([indicator({ message: 'Invalid date' })]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false once the indicator months are valid', () => {
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([indicator(null)]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+  });
+
   describe('hasEmptyRequiredSelectionCriteria - Moment DataType skipped', () => {
     it('should return false for a Moment EqualTo param even when model value is null', () => {
       component['currentParameters'] = [
@@ -11125,9 +11151,31 @@ describe('UserReportProcessComponent', () => {
       expect(component.isDateBeforeMinimum(field)).toBeFalse();
     });
 
-    it('should return false for a cm-formly-date field with isMoment=true', () => {
+    it('should check a Moment cm-formly-date field like Date (legacy ParameterAsk.vb:348-372)', () => {
       const field: any = { type: 'cm-formly-date', key: 'f1', data: { isMoment: true } };
-      component.selectionCriteriaModel = { f1: '1700-01-01' };
+      component.selectionCriteriaModel = { f1: '10/01/1700' };
+      expect(component.isDateBeforeMinimum(field)).toBeTrue();
+    });
+
+    it('should return true for an impossible M/D/YYYY date that new Date would roll over', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '02/30/2021' };
+      expect(component.isDateBeforeMinimum(field)).toBeTrue();
+      component.selectionCriteriaModel = { f1: '13/45/2021' };
+      expect(component.isDateBeforeMinimum(field)).toBeTrue();
+      component.selectionCriteriaModel = { f1: '02/28/2021' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should return true for an unparseable date value', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: 'not-a-date' };
+      expect(component.isDateBeforeMinimum(field)).toBeTrue();
+    });
+
+    it('should skip month-picker (MM/YYYY) date fields', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', props: { dpConfig: { minMode: 'month' } } };
+      component.selectionCriteriaModel = { f1: '01/1700' };
       expect(component.isDateBeforeMinimum(field)).toBeFalse();
     });
 
@@ -11177,7 +11225,7 @@ describe('UserReportProcessComponent', () => {
       expect(component.isDateBeforeMinimum(field)).toBeFalse();
     });
 
-    it('should skip Moment sub-fields in fieldGroup', () => {
+    it('should check Moment sub-fields in fieldGroup like Date', () => {
       const field: any = {
         fieldGroup: [
           { type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true } },
@@ -11185,7 +11233,7 @@ describe('UserReportProcessComponent', () => {
         ],
       };
       component.selectionCriteriaModel = { f1_start: '1700-01-01', f1_end: '2024-01-01' };
-      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+      expect(component.isDateBeforeMinimum(field)).toBeTrue();
     });
 
     it('should use the provided model parameter instead of component model', () => {
@@ -11204,10 +11252,10 @@ describe('UserReportProcessComponent', () => {
       expect(component.isDateAfterMaximum(field)).toBeFalse();
     });
 
-    it('should return false for a cm-formly-date field with isMoment=true', () => {
+    it('should check a Moment cm-formly-date field like Date', () => {
       const field: any = { type: 'cm-formly-date', key: 'f1', data: { isMoment: true } };
       component.selectionCriteriaModel = { f1: '2700-01-01' };
-      expect(component.isDateAfterMaximum(field)).toBeFalse();
+      expect(component.isDateAfterMaximum(field)).toBeTrue();
     });
 
     it('should return true for a cm-formly-date field with date on 2700-01-01', () => {
@@ -11262,7 +11310,7 @@ describe('UserReportProcessComponent', () => {
       expect(component.isDateAfterMaximum(field)).toBeFalse();
     });
 
-    it('should skip Moment sub-fields in fieldGroup', () => {
+    it('should check Moment sub-fields in fieldGroup like Date', () => {
       const field: any = {
         fieldGroup: [
           { type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true } },
@@ -11270,7 +11318,7 @@ describe('UserReportProcessComponent', () => {
         ],
       };
       component.selectionCriteriaModel = { f1_start: '2700-01-01', f1_end: '2024-01-01' };
-      expect(component.isDateAfterMaximum(field)).toBeFalse();
+      expect(component.isDateAfterMaximum(field)).toBeTrue();
     });
 
     it('should use the provided model parameter instead of component model', () => {
@@ -11416,6 +11464,11 @@ describe('UserReportProcessComponent', () => {
     it('should handle single-digit month in MM/YYYY format', () => {
       const result = component['parseMonthDate']('3/2024');
       expect(result).toEqual(new Date(2024, 2, 1));
+    });
+
+    it('should return null for a month outside 1-12 instead of rolling it over', () => {
+      expect(component['parseMonthDate']('13/2026')).toBeNull();
+      expect(component['parseMonthDate']('0/2026')).toBeNull();
     });
   });
 

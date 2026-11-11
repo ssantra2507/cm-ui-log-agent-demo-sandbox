@@ -15,11 +15,12 @@
       <cm-text
         id="ipdName"
         formControlName="Name"
-        [maxlength]="50"
+        [maxlength]="nameMaxLength"
         [cmclass]="showError('Name') ? 'form-icon-field-invalid' : 'form-icon-field'"
         (onblur)="onNameBlur()"
       ></cm-text>
-      @if (showError('Name')) {
+      <!-- Too long: only cm-text's own "Cannot exceed N characters." shows — not a second "Exceeds max length.". -->
+      @if (showError('Name') && !form.get('Name')?.hasError('maxlength')) {
       <span class="text-invalid pt-1">{{ errorText('Name') }}</span>
       }
     </div>

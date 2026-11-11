@@ -1,0 +1,144 @@
+@import 'src/cm-app/commonmixins.scss';
+
+:host {
+  display: block;
+  height: 100%;
+  overflow-x: hidden;
+}
+
+.file-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.drawer-close-row {
+  padding: 0.5rem 1rem 0;
+}
+
+// Title and the Import/Export pair share this row (design), so no bottom border — the row reads as one
+// header block with the search box beneath it.
+.drawer-header {
+  gap: 1rem;
+  padding: 0.25rem 1.25rem 0.75rem;
+}
+
+.drawer-title {
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
+}
+
+// `min-height: 0` is load-bearing: without it a flex item refuses to shrink below its content height, so
+// the grid pushes the footer (and its paginator) out of the drawer instead of scrolling.
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.25rem;
+}
+
+// The scroll lives here, not on `.drawer-body`, so the paginator stays pinned in the footer.
+// `overflow-x: hidden` is required: setting only `overflow-y: auto` implicitly promotes `overflow-x`
+// to `auto` per the CSS spec, causing an unwanted horizontal scrollbar.
+.grid-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.drawer-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.5rem;
+}
+
+// The search box spans the drawer: it is the only thing on its row now.
+.drawer-toolbar {
+  margin-bottom: 1rem;
+
+  .search-box-full {
+    display: block;
+    width: 100%;
+  }
+}
+
+// The native picker is the only way to read a file off the user's disk; it is driven by the Import
+// button and never shown.
+.hidden-file-input {
+  display: none;
+}
+
+.drawer-truncated {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  margin-bottom: 0.5rem;
+}
+
+.drawer-footer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 0.5rem 0.5rem 1rem;
+  border-top: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+
+  // Prevent the compact paginator's internal text from wrapping.
+  sympl-paginator {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+:host ::ng-deep .sympl-page-navigator__page-content {
+  padding: 0 0.5rem;
+}
+
+:host ::ng-deep .sympl-paginator__page-total {
+  padding-left: 1rem;
+}
+
+// `vertical-align: middle` needs a real table-cell box to center against the row's full height — a
+// flex td sizes to its own content and top-aligns in a tall row instead (visible on the 3-line body row).
+.select-col {
+  width: 3rem;
+  vertical-align: middle;
+}
+
+td.select-col sympl-check-box, th.select-col sympl-check-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// ::ng-deep: .sympl-icon is Stencil-rendered, so emulated encapsulation never scopes it to match here.
+::ng-deep td.select-col .sympl-virtual-checkbox__box .sympl-icon {
+  height: 1.125rem;
+  width: 1.125rem;
+}
+
+.actions-col {
+  width: 4rem;
+  text-align: right;
+}
+
+th.actions-col {
+  text-align: left;
+}
+
+.file-name {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+}
+
+.file-meta {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+}
+
+// CF-022 — the truncation half of the truncate+tooltip pair. `.text-ellipsis` is not global, so it is
+// declared locally. `max-width: 100%` (not 0) because this cell is not percentage-width.
+.text-ellipsis {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

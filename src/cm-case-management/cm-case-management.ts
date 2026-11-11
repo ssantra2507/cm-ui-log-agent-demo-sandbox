@@ -54,7 +54,8 @@ export interface pTableParameters {
   expandableRows?: boolean;
   emptyGridMessage?: string; // Text to be displayed when no data is present for the table
   actionsRowFrozen?: boolean; // Action column need to be frozen
-  addText?: string; // Layout header when new entry is made
+  addText?: string; // Button label and fallback dialog header for new entries
+  addTitle?: string; // Dialog header override for new entries (falls back to addText when absent)
   editText?: string; // Layout header when entry is being edited
   tableHeight?: string; // Max height for the table (remove scroll bar on Add/Edit/Expand)
   heightPro?: string; // height of the table (remove scroll bar on Add/Edit/Expand)

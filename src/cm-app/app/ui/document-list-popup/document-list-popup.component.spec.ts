@@ -1,7 +1,9 @@
 import { NO_ERRORS_SCHEMA, ChangeDetectorRef } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { DocumentListPopupComponent } from './document-list-popup.component';
+import { DocumentSelectColumn } from './document-select-columns';
 
 describe('DocumentListPopupComponent', () => {
   let component: DocumentListPopupComponent;
@@ -9,6 +11,10 @@ describe('DocumentListPopupComponent', () => {
 
   const modalRefMock = {
     hide: jasmine.createSpy('hide'),
+  };
+
+  const helpServiceMock = {
+    loadHelpDocument: jasmine.createSpy('loadHelpDocument'),
   };
 
   const cdMock = {
@@ -25,12 +31,14 @@ describe('DocumentListPopupComponent', () => {
   beforeEach(async () => {
     modalRefMock.hide.calls.reset();
     cdMock.markForCheck.calls.reset();
+    helpServiceMock.loadHelpDocument.calls.reset();
 
     await TestBed.configureTestingModule({
       imports: [DocumentListPopupComponent],
       providers: [
         { provide: BsModalRef, useValue: modalRefMock },
         { provide: ChangeDetectorRef, useValue: cdMock },
+        { provide: HelpService, useValue: helpServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -115,6 +123,37 @@ describe('DocumentListPopupComponent', () => {
       component.ngOnInit();
       expect(component.cols).toEqual([]);
     });
+
+    it('should use the supplied columns instead of generating them from the rows', () => {
+      const columns: DocumentSelectColumn[] = [
+        { field: 'f1', header: 'Admit Date', width: 120, style: 'date' },
+        { field: 'f0', header: 'Patient', width: null, style: 'text' },
+      ];
+      component.modalData.documents = [{ id: 1, f0: 'Smith', f1: '01/02/2026', extra: 'x' }];
+      component.modalData.columns = columns;
+      component.ngOnInit();
+      expect(component.cols).toEqual(columns);
+    });
+
+    it('should preselect the first row in single mode', () => {
+      component.modalData.documents = [...sampleDocs];
+      component.modalData.selectionMode = 'single';
+      component.ngOnInit();
+      expect(component.chosenDocument).toBe(sampleDocs[0]);
+    });
+
+    it('should leave nothing chosen in single mode when there are no rows', () => {
+      component.modalData.documents = [];
+      component.modalData.selectionMode = 'single';
+      component.ngOnInit();
+      expect(component.chosenDocument).toBeNull();
+    });
+
+    it('should not preselect a row in multiple mode', () => {
+      component.modalData.documents = [...sampleDocs];
+      component.ngOnInit();
+      expect(component.chosenDocument).toBeNull();
+    });
   });
 
   describe('generateColumnsFromData (private)', () => {
@@ -161,7 +200,7 @@ describe('DocumentListPopupComponent', () => {
 
     it('should map keys to field and header', () => {
       component['generateColumnsFromData']([{ title: 'Test' }]);
-      expect(component.cols[0]).toEqual({ field: 'title', header: 'title' });
+      expect(component.cols[0]).toEqual({ field: 'title', header: 'title', width: null, style: 'text' });
     });
 
     it('should exclude id field from columns', () => {
@@ -555,6 +594,275 @@ describe('DocumentListPopupComponent', () => {
     it('should handle large page numbers', () => {
       component.onPageChange({ detail: { page: 100 } });
       expect(component.currentPage).toBe(99);
+    });
+  });
+
+  describe('isSingle', () => {
+    it('should be true only for single selection mode', () => {
+      expect(component.isSingle).toBeFalse();
+      component.modalData.selectionMode = 'multiple';
+      expect(component.isSingle).toBeFalse();
+      component.modalData.selectionMode = 'single';
+      expect(component.isSingle).toBeTrue();
+    });
+  });
+
+  describe('orderedDocuments', () => {
+    it('should return the documents as given before any sort', () => {
+      component.modalData.documents = [...sampleDocs];
+      expect(component.orderedDocuments.map((d) => d.id)).toEqual([1, 2, 3]);
+    });
+
+    it('should reflect documents replaced after init while unsorted', () => {
+      component.ngOnInit();
+      component.modalData.documents = [...sampleDocs];
+      expect(component.orderedDocuments.length).toBe(3);
+    });
+
+    it('should return an empty list when documents are missing', () => {
+      component.modalData.documents = undefined;
+      expect(component.orderedDocuments).toEqual([]);
+    });
+  });
+
+  describe('sortBy', () => {
+    const rows = [
+      { id: 1, name: 'Charlie', admitted: '03/15/2026' },
+      { id: 2, name: 'alpha', admitted: '' },
+      { id: 3, name: 'Bravo', admitted: '01/02/2025' },
+    ];
+
+    beforeEach(() => {
+      component.modalData.documents = [...rows];
+      cdMock.markForCheck.calls.reset();
+    });
+
+    it('should sort text ascending, case-insensitive, on first click', () => {
+      component.sortBy('name');
+      expect(component.orderedDocuments.map((d) => d.id)).toEqual([2, 3, 1]);
+      expect(component.sortField).toBe('name');
+      expect(component.sortOrder).toBe(1);
+    });
+
+    it('should reverse the order on a second click of the same column', () => {
+      component.sortBy('name');
+      component.sortBy('name');
+      expect(component.sortOrder).toBe(-1);
+      expect(component.orderedDocuments.map((d) => d.id)).toEqual([1, 3, 2]);
+    });
+
+    it('should restart ascending when a different column is clicked', () => {
+      component.sortBy('name');
+      component.sortBy('name');
+      component.sortBy('id');
+      expect(component.sortOrder).toBe(1);
+      expect(component.orderedDocuments.map((d) => d.id)).toEqual([1, 2, 3]);
+    });
+
+    it('should sort dates chronologically with blanks first', () => {
+      component.sortBy('admitted', 'date');
+      expect(component.orderedDocuments.map((d) => d.id)).toEqual([2, 3, 1]);
+    });
+
+    it('should reset to the first page and mark for check', () => {
+      component.currentPage = 3;
+      component.sortBy('name');
+      expect(component.currentPage).toBe(0);
+      expect(cdMock.markForCheck).toHaveBeenCalled();
+    });
+
+    it('should page through the sorted order', () => {
+      component.pageSize = 2;
+      component.sortBy('name');
+      expect(component.pagedDocuments.map((d) => d.id)).toEqual([2, 3]);
+    });
+
+    it('should not reorder the source documents', () => {
+      component.sortBy('name');
+      expect(component.modalData.documents.map((d) => d.id)).toEqual([1, 2, 3]);
+    });
+  });
+
+  describe('sortIcon', () => {
+    it('should show the neutral icon for an unsorted column', () => {
+      expect(component.sortIcon('name')).toBe('si-arrow-up-down');
+    });
+
+    it('should show up for ascending and down for descending', () => {
+      component.modalData.documents = [...sampleDocs];
+      component.sortBy('name');
+      expect(component.sortIcon('name')).toBe('si-arrow-up');
+      expect(component.sortIcon('type')).toBe('si-arrow-up-down');
+      component.sortBy('name');
+      expect(component.sortIcon('name')).toBe('si-arrow-down');
+    });
+  });
+
+  describe('columnWidth', () => {
+    it('should return pixels when a width is stored', () => {
+      expect(component.columnWidth({ field: 'f0', header: 'A', width: 150, style: 'text' })).toBe('150px');
+    });
+
+    it('should return null when no width is stored', () => {
+      expect(component.columnWidth({ field: 'f0', header: 'A', width: null, style: 'text' })).toBeNull();
+      expect(component.columnWidth({ field: 'f0', header: 'A', width: 0, style: 'text' })).toBeNull();
+    });
+  });
+
+  describe('single selection mode', () => {
+    beforeEach(() => {
+      component.modalData.documents = [...sampleDocs];
+      component.modalData.selectionMode = 'single';
+      component.ngOnInit();
+      cdMock.markForCheck.calls.reset();
+    });
+
+    it('should select a clicked row', () => {
+      component.selectRow(sampleDocs[2]);
+      expect(component.chosenDocument).toBe(sampleDocs[2]);
+      expect(component.isChosen(sampleDocs[2])).toBeTrue();
+      expect(component.isChosen(sampleDocs[0])).toBeFalse();
+      expect(cdMock.markForCheck).toHaveBeenCalled();
+    });
+
+    it('should keep a row selected when it is clicked again', () => {
+      component.selectRow(sampleDocs[1]);
+      component.selectRow(sampleDocs[1]);
+      expect(component.isChosen(sampleDocs[1])).toBeTrue();
+    });
+
+    it('should match the chosen row by document number', () => {
+      component.selectRow(sampleDocs[1]);
+      expect(component.isChosen({ id: 2, name: 'copy' })).toBeTrue();
+    });
+
+    it('should emit the chosen document number and hide on OK', () => {
+      const emitSpy = spyOn(component.documentChosen, 'emit');
+      component.selectRow(sampleDocs[1]);
+      component.confirmChosen();
+      expect(emitSpy).toHaveBeenCalledWith(2);
+      expect(modalRefMock.hide).toHaveBeenCalledTimes(1);
+    });
+
+    it('should do nothing on OK when no row is chosen', () => {
+      const emitSpy = spyOn(component.documentChosen, 'emit');
+      component.chosenDocument = null;
+      component.confirmChosen();
+      expect(emitSpy).not.toHaveBeenCalled();
+      expect(modalRefMock.hide).not.toHaveBeenCalled();
+    });
+
+    it('should select and confirm on double-click', () => {
+      const emitSpy = spyOn(component.documentChosen, 'emit');
+      component.confirmRow(sampleDocs[2]);
+      expect(component.chosenDocument).toBe(sampleDocs[2]);
+      expect(emitSpy).toHaveBeenCalledWith(3);
+      expect(modalRefMock.hide).toHaveBeenCalled();
+    });
+
+    it('should emit nothing on Close', () => {
+      const emitSpy = spyOn(component.documentChosen, 'emit');
+      component.close();
+      expect(emitSpy).not.toHaveBeenCalled();
+      expect(modalRefMock.hide).toHaveBeenCalled();
+    });
+
+    it('should not emit submitClicked when a document is chosen', () => {
+      const submitSpy = spyOn(component.submitClicked, 'emit');
+      component.confirmChosen();
+      expect(submitSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('onSingleKeydown', () => {
+    const key = (k: string) => new KeyboardEvent('keydown', { key: k, cancelable: true });
+
+    beforeEach(() => {
+      component.modalData.documents = [...sampleDocs];
+      component.modalData.selectionMode = 'single';
+      component.ngOnInit();
+    });
+
+    it('should move down and up through the rows', () => {
+      component.onSingleKeydown(key('ArrowDown'));
+      expect(component.chosenDocument.id).toBe(2);
+      component.onSingleKeydown(key('ArrowUp'));
+      expect(component.chosenDocument.id).toBe(1);
+    });
+
+    it('should stop at the first and last rows', () => {
+      component.onSingleKeydown(key('ArrowUp'));
+      expect(component.chosenDocument.id).toBe(1);
+      component.selectRow(sampleDocs[2]);
+      component.onSingleKeydown(key('ArrowDown'));
+      expect(component.chosenDocument.id).toBe(3);
+    });
+
+    it('should follow the sorted order', () => {
+      component.sortBy('id');
+      component.sortBy('id'); // descending: 3, 2, 1
+      component.selectRow(sampleDocs[2]);
+      component.onSingleKeydown(key('ArrowDown'));
+      expect(component.chosenDocument.id).toBe(2);
+    });
+
+    it('should start from the top when nothing is chosen', () => {
+      component.chosenDocument = null;
+      component.onSingleKeydown(key('ArrowDown'));
+      expect(component.chosenDocument.id).toBe(1);
+    });
+
+    it('should prevent the default scroll for arrow keys', () => {
+      const event = key('ArrowDown');
+      component.onSingleKeydown(event);
+      expect(event.defaultPrevented).toBeTrue();
+    });
+
+    it('should confirm the chosen row on Enter', () => {
+      const emitSpy = spyOn(component.documentChosen, 'emit');
+      component.onSingleKeydown(key('Enter'));
+      expect(emitSpy).toHaveBeenCalledWith(1);
+      expect(modalRefMock.hide).toHaveBeenCalled();
+    });
+
+    it('should ignore other keys', () => {
+      const event = key('a');
+      component.onSingleKeydown(event);
+      expect(component.chosenDocument.id).toBe(1);
+      expect(event.defaultPrevented).toBeFalse();
+    });
+
+    it('should ignore keys when there are no rows', () => {
+      component.modalData.documents = [];
+      component.chosenDocument = null;
+      const emitSpy = spyOn(component.documentChosen, 'emit');
+      component.onSingleKeydown(key('Enter'));
+      component.onSingleKeydown(key('ArrowDown'));
+      expect(emitSpy).not.toHaveBeenCalled();
+      expect(component.chosenDocument).toBeNull();
+    });
+
+    it('should scroll the new row into view', fakeAsync(() => {
+      const rowEl = jasmine.createSpyObj('row', ['scrollIntoView']);
+      const host = { querySelector: jasmine.createSpy('querySelector').and.returnValue(rowEl) };
+      component.singleTable = { nativeElement: host } as any;
+      component.onSingleKeydown(key('ArrowDown'));
+      tick();
+      expect(host.querySelector).toHaveBeenCalledWith('[data-document-no="2"]');
+      expect(rowEl.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    }));
+  });
+
+  describe('loadHelp', () => {
+    it('should open the configured help topic', () => {
+      component.modalData.helpTopic = 'ReporTrack_WordDocumentChoose';
+      component.loadHelp();
+      expect(helpServiceMock.loadHelpDocument).toHaveBeenCalledWith('ReporTrack_WordDocumentChoose');
+    });
+
+    it('should do nothing without a help topic', () => {
+      component.loadHelp();
+      expect(helpServiceMock.loadHelpDocument).not.toHaveBeenCalled();
     });
   });
 

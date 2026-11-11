@@ -116,9 +116,11 @@
           <ng-template pTemplate="header">
             <tr>
               <th pResizableColumn class="dictionary-lookup-header px-2 th-head-text text-center">Select</th>
-              <th pResizableColumn class="dictionary-lookup-header px-2 th-head-text" [pSortableColumn]="'Code'">
-                Code
-              </th>
+              @if (showCodeColumn) {
+                <th pResizableColumn class="dictionary-lookup-header px-2 th-head-text" [pSortableColumn]="'Code'">
+                  Code
+                </th>
+              }
               <th pResizableColumn class="dictionary-lookup-header px-2 th-head-text" [pSortableColumn]="'Name'">
                 Description
               </th>
@@ -134,9 +136,11 @@
                   class="form-check-input"
                 />
               </td>
-              <td [style.width.px]="150" [ngClass]="dictionary - lookup - data">
-                {{ dict.Code }}
-              </td>
+              @if (showCodeColumn) {
+                <td [style.width.px]="150" [ngClass]="dictionary - lookup - data">
+                  {{ dict.Code }}
+                </td>
+              }
               <td [ngClass]="dictionary - lookup - data">
                 {{ dict.Name }}
               </td>

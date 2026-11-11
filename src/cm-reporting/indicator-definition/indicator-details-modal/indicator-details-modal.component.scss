@@ -1,0 +1,13 @@
+.indicator-details-modal {
+  .idm-header {
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  .idm-footer {
+    border-top: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  .required {
+    padding-left: 0.625rem;
+  }
+}

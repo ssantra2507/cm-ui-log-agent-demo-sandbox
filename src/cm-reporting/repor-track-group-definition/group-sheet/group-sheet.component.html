@@ -1,0 +1,141 @@
+<!--
+  Sheet body. Structure mirrors indicator-landing/schedule-report (sidebar-header / -content /
+  -body / -footer) — the open/closed panel chrome itself lives in the parent template + SCSS.
+-->
+<div class="schedule-sidebar-container" [formGroup]="theForm">
+  <div class="sidebar-header">
+    <div class="d-flex justify-content-between align-items-center">
+      <h3 class="sidebar-title">{{ sheetTitle() }}</h3>
+      <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" (click)="onCancel()"></sympl-icon>
+    </div>
+
+    <!-- Figma 1554:35196 / 1554:35729 — two standing lines under the Sheet title.
+         Line 1 is the repo-wide required-fields legend, read from constantRDE.asterisksMessage
+         (constant.ts:31) with the same `.required.asterisk-text` pair every other screen uses
+         (certifications-tab.component.html:11). Shown in BOTH modes: edit mode drops `required` from
+         Name but the document collection stays mandatory and carries an asterisk, so the legend is
+         accurate either way.
+         Line 2 is a standing advisory, NOT the Change Function confirm modal — the modal fires on
+         the change, this text warns before it. Wording is Figma's; the note at 550:6466 states the
+         same behaviour. Shown in both modes since Function stays editable when editing. -->
+    <p class="required asterisk-text mb-1">{{ asterisksMessage }}</p>
+    <p class="sheet-advisory mb-0">Modifying the selected Function will clear the document list</p>
+
+    <sympl-separator type="horizontal"></sympl-separator>
+  </div>
+
+  <div class="sidebar-content">
+    <div class="sidebar-body">
+      <!-- Name. Mandatory on a new group; display-only once the group exists (see D-7 note in the .ts). -->
+      <!-- CF-012 factor 1: `form-icon-wrapper` is what reveals `cm-text`'s clear-X. The button
+           (`text.component.html`:44-52) carries `.form-icon.fa-times`, which `controls.scss`:377 hides
+           outright; the only rule that shows it is `controls.scss`:392
+           `.form-icon-wrapper:focus-within button.fa-times`. Without the wrapper the X is permanently
+           display:none (AB#1723150 issue 2). Same class the Function/Focus fields below already carry. -->
+      <div class="mb-3 form-icon-wrapper">
+        <label class="field-label" [class.required]="mode() === 'create'">Name</label>
+        @if (nameReadOnly()) {
+          <div class="readonly-value">{{ theForm.get('groupName')?.value }}</div>
+        } @else {
+          <cm-text
+            formControlName="groupName"
+            [maxlength]="60"
+            placeholder="Enter a group name"
+            [cmclass]="nameHasError() ? 'form-icon-field-invalid' : ''"
+            (focusout)="onNameBlur()"
+            (cleared)="onNameBlur()"
+          ></cm-text>
+          <!-- AB#1735799: `nameHasError`/`nameError` rather than the generic `hasError`/`validationError`
+               pair the other fields use, because the duplicate-Name message is held in a signal outside
+               the control (see `nameDuplicateError` in the .ts) — the generic accessors read only the
+               control's own `errors`, which `updateFormValidity` recomputes from the validators alone. -->
+          @if (nameHasError()) {
+            <span class="text-invalid pt-1 d-block mt-1">{{ nameError() }}</span>
+          }
+        }
+      </div>
+
+      <!-- Function. Runtime term set is DocumentGroupFunctions (CF-015 — NOT the designer's
+           ReporTrackDataSources, which would list the wrong terms). -->
+      <!-- CF-012 factor 1: form-icon-wrapper gives the clear-X / search icon their positioning context.
+           CF-011: fieldLabelText is a SEPARATE input from lookuptitle (commondictionary.component.ts:77 vs :80)
+           and is what the lookup modal header reads — setting only lookuptitle leaves the popup header wrong. -->
+      <div class="mb-3 form-icon-wrapper">
+        <label class="field-label">Function</label>
+        <cm-dictionary
+          formControlName="functionTerm"
+          [dictionary]="functionDictionary"
+          lookuptitle="Function"
+          fieldLabelText="Function"
+          container="body"
+          [functionCode]="rtgdFunctionCode"
+          [dictDisplayFields]="functionDisplayFields"
+          (changed)="onFunctionChanged()"
+        ></cm-dictionary>
+        @if (hasError(theForm.get('functionTerm'))) {
+          <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('functionTerm')) }}</span>
+        }
+      </div>
+
+      <!-- Focus, only for the five Focus-type function codes. -->
+      @if (showFocus()) {
+        <div class="mb-3 form-icon-wrapper">
+          <label class="field-label">Focus</label>
+          <cm-dictionary
+            formControlName="focusTerm"
+            [dictionary]="focusDictionary"
+            [filter]="focusFilter"
+            [searchIndices]="focusSearchIndices"
+            [filterParameter]="focusFilterParameter()"
+            lookuptitle="Focus"
+            fieldLabelText="Focus"
+            container="body"
+            [functionCode]="rtgdFunctionCode"
+            (changed)="onFocusChanged()"
+          ></cm-dictionary>
+        </div>
+      }
+
+      <sympl-separator type="horizontal"></sympl-separator>
+
+      <!-- Document rows — cm-dictionarymultr, the app's shared multi-select dictionary control
+           (AB#1733726 / AB#1721696): per-row typeahead search plus a magnifying-glass bulk-add modal. -->
+      <div class="mt-3 form-icon-wrapper">
+        <div class="border-rounded multiline-frame documents-frame">
+          <label class="field-label required">{{ documentSectionTitle() }}</label>
+          <cm-dictionarymultr
+            [dictionary]="documentDictionary()"
+            fgName="documents"
+            [templateItem]="documentTemplate"
+            [parentArray]="documentsSeed()"
+            [lookuptitle]="documentSectionTitle()"
+            [fieldLabelText]="documentSectionTitle()"
+            [dictDisplayFields]="documentDisplayFields"
+            [functionCode]="rtgdFunctionCode"
+            [maxToReturn]="documentMaxToReturn"
+            (changed)="onDocumentsChanged()"
+          ></cm-dictionarymultr>
+        </div>
+        @if (documentsError()) {
+          <span class="text-invalid pt-1 d-block mt-1">{{ documentsError() }}</span>
+        }
+        @if (theForm.get('documents')?.hasError('duplicates')) {
+          <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
+        }
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
+      <div class="footer-actions">
+        <sympl-tertiary-button text="Cancel" size="sm" (click)="onCancel()"></sympl-tertiary-button>
+        <sympl-primary-button
+          [text]="primaryButtonText()"
+          size="sm"
+          [attr.disabled]="isSaving() ? '' : null"
+          (click)="saveForm()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+  </div>
+</div>

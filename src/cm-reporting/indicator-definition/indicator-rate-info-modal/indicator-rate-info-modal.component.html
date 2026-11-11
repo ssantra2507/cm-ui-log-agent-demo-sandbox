@@ -1,0 +1,59 @@
+<div class="rate-info-modal" [attr.data-testid]="testIds.modal">
+  <div class="rate-info-header">
+    <h4 class="rate-info-title" [attr.data-testid]="testIds.name">{{ indicatorName }}</h4>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      class="rate-info-close"
+      role="button"
+      tabindex="0"
+      aria-label="Close"
+      [attr.data-testid]="testIds.close"
+      (click)="close()"
+      (keydown.enter)="close()"
+      (keydown.space)="$event.preventDefault(); close()"
+    ></sympl-icon>
+  </div>
+
+  <div class="rate-info-body">
+    @if (!hasDetails) {
+      <p class="rate-info-empty" [attr.data-testid]="testIds.empty">No details available for this indicator.</p>
+    } @else {
+      <div class="rate-info-fields">
+        <div class="rate-info-field">
+          <label>Code</label>
+          <input type="text" class="rate-info-input" [value]="code" disabled readonly [attr.data-testid]="testIds.code" />
+        </div>
+        <div class="rate-info-field rate-info-field--type">
+          <label>Type</label>
+          <input type="text" class="rate-info-input" [value]="ruleType" disabled readonly [attr.data-testid]="testIds.type" />
+        </div>
+        <div class="rate-info-field rate-info-field--status">
+          <label>Status</label>
+          <div class="rate-info-status" [class.rate-info-status--active]="isActive" [attr.data-testid]="testIds.status">
+            {{ isActive ? 'Active' : 'Inactive' }}
+          </div>
+        </div>
+      </div>
+
+      <div class="rate-info-conditions" [attr.data-testid]="testIds.conditions">
+        <div class="rate-info-conditions-title">Conditions — If:</div>
+        @for (cond of conditions; track $index; let i = $index, isLast = $last) {
+          <div class="rate-info-condition-row" [attr.data-testid]="testIds.condition + '-' + i">
+            <cm-logic-pill [text]="cond.variable" treatment="field" [attr.data-testid]="testIds.variable + '-' + i"></cm-logic-pill>
+            @for (badge of cond.badges; track $index; let j = $index) {
+              <cm-logic-pill [text]="badge" treatment="value" [attr.data-testid]="testIds.badge + '-' + i + '-' + j"></cm-logic-pill>
+            }
+          </div>
+          @if (!isLast && cond.logicalOperator) {
+            <div class="rate-info-operator" [attr.data-testid]="testIds.operator + '-' + i">{{ cond.logicalOperator }}</div>
+          }
+        }
+      </div>
+    }
+  </div>
+
+  <div class="rate-info-footer">
+    <sympl-secondary-button type="button" text="Close" [attr.data-testid]="testIds.closeButton" (click)="close()"></sympl-secondary-button>
+  </div>
+</div>

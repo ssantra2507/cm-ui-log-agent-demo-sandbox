@@ -158,4 +158,9 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
   public pillNeedsWrapLabel(componentKey: string): boolean {
     return PILL_WRAP_LABEL_FUNCTION_CODES.some((code) => componentKey === code);
   }
+
+  /** Full second-line text of a pill, for its tooltip when the row is cut with an ellipsis. */
+  public pillDescriptionText(item: CMComponent): string {
+    return [item?.description, item?.descriptionMod, item?.descriptionType].filter(Boolean).join(' ');
+  }
 }
