@@ -4124,6 +4124,47 @@ describe('ScheduleReportComponent', () => {
       expect(component.currentView()).toBe('criteria');
       expect(component.criteriaSubmitted()).toBeTrue();
     });
+
+    it('raises the app-wide blocked-submit toast instead of returning silently', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', {
+        Parameters: [{ OID: 1, DisplayName: 'P1', PromptForValues: true }],
+      });
+      fixture.detectChanges();
+      component.currentView.set('criteria');
+      (component as any).selectionCriteriaRef = () => ({
+        isValid: () => false,
+        buildPayload: () => ({ parameters: [], predefined: [] }),
+        buildSnapshot: () => ({}),
+      });
+
+      component.onCriteriaContinue();
+
+      expect(mockToastService.genericToast).toHaveBeenCalledOnceWith(
+        'Cannot Save Form',
+        'One or more problems found',
+        'error'
+      );
+    });
+
+    it('does not raise the toast when the criteria are valid', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', {
+        Parameters: [{ OID: 1, DisplayName: 'P1', PromptForValues: true }],
+      });
+      fixture.detectChanges();
+      component.currentView.set('criteria');
+      (component as any).selectionCriteriaRef = () => ({
+        isValid: () => true,
+        buildPayload: () => ({ parameters: [], predefined: [] }),
+        buildSnapshot: () => ({}),
+      });
+
+      component.onCriteriaContinue();
+
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+      expect(component.currentView()).toBe('settings');
+    });
   });
 
   // ─── onScheduleGraph for graph: chains insertIndicatorGraphData ───────────
