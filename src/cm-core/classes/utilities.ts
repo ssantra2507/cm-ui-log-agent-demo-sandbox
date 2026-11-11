@@ -59,6 +59,22 @@ export class Utilities {
       }
     }
   }
+
+  /**
+   * Base web path that relative User Fields images (`../clientimages/...`) resolve onto, derived from the
+   * `FOCUS STUDY WEB PATH` site parameter by dropping its last two segments - e.g.
+   * `https://host/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx` -> `https://host/MidasWeb/SITE/FQA/FocusStudy`.
+   * @param focusStudyWebPath - the `FOCUS STUDY WEB PATH` site parameter value
+   * @returns the base path, or `undefined` when the parameter is empty
+   */
+  public static getFocusStudyBasePath(focusStudyWebPath: string): string | undefined {
+    if (!focusStudyWebPath?.length) {
+      return undefined;
+    }
+    const lastTwoSegments = focusStudyWebPath.split('/').slice(-2).join('/');
+    return focusStudyWebPath.substring(0, focusStudyWebPath.indexOf(lastTwoSegments) - 1);
+  }
+
   public static getModalOptions<T = never>(
     modalInitialState: NullableOptional<T>,
     modalClass: string,
