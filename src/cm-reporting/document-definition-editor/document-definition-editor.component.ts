@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -349,12 +349,6 @@ export class DocumentDefinitionEditorComponent
   // ---- Name gate (S1)
   readonly nameValue = signal('');
   readonly nameGateError = signal('');
-  /** AB#1786994 — `normalizeReportDocumentName` silently drops `^ ~ \` as the user types (legacy's own
-   *  `KeyPress` behaviour), so the FormControl never actually holds the offending character and
-   *  `noInvalidCacheCharacters()` never fires. Captured from the RAW keystroke in `onNameChanged`, before
-   *  that drop erases the evidence, purely to surface the same "Cannot contain …" message every other
-   *  cache-bound text field shows. Does not change the drop/normalize behavior. */
-  readonly rawNameInvalidMessage = signal('');
   readonly checkingName = signal(false);
   readonly typeValue = signal('2');
   readonly nameRemaining = computed(() => REPORT_DEFINITION_NAME_MAX_LENGTH - this.nameValue().length);
@@ -1249,26 +1243,26 @@ export class DocumentDefinitionEditorComponent
   // S1 — name gate + type (legacy `ReportName`, Mode = AddNewWordDocument)
   // -------------------------------------------------------------------------------------------------------------
 
+  /**
+   * Legacy's live substitution (`ReportName.vb:315-336`), same as the Report Definition name gate and
+   * `more-report-data-modal.component.ts`'s Title/Tracer fields. Skipped while the raw value holds a
+   * Cache-invalid character (`~^\`) so `noInvalidCacheCharacters()` — already on the `Name` control in
+   * `getReactiveForm()` — can flag it via the normal `Utilities.validationError` path (`nameFieldError()`)
+   * instead of the substitution silently stripping it before the validator ever sees it (CF-001 parity).
+   */
   private onNameChanged(value: string): void {
     const raw = value ?? '';
-    const invalidMessage = this.invalidCharsMessage(raw) ?? '';
+    if (/[~^\\]/.test(raw)) {
+      this.nameValue.set(raw);
+      this.nameGateError.set('');
+      return;
+    }
     const normalized = normalizeReportDocumentName(raw, REPORT_DEFINITION_NAME_MAX_LENGTH);
-    if (normalized !== value) {
-      // `cm-text`'s `writeValue` re-fires `runChange` on any value difference, so this `setValue` re-enters
-      // `onNameChanged` synchronously (with the already-stripped value) before this call returns. Setting
-      // `rawNameInvalidMessage` only AFTER `setValue` — not before — means this outer, correct message wins
-      // over that inner call's premature clear.
+    if (normalized !== raw) {
       this.theForm.controls.Name.setValue(normalized, { emitEvent: false });
     }
-    this.rawNameInvalidMessage.set(invalidMessage);
     this.nameValue.set(normalized);
     this.nameGateError.set('');
-  }
-
-  /** `^ ~ \` reused from `CMValidators.noInvalidCacheCharacters` — see `rawNameInvalidMessage`. */
-  private invalidCharsMessage(text: string): string | null {
-    const result = this.customValidators.noInvalidCacheCharacters()({ value: text } as AbstractControl);
-    return result ? CMValidators.noInvalidCacheCharactersErrMsg(result.invalidCacheCharacters) : null;
   }
 
   onTypeChanged(event: Event): void {
@@ -1285,17 +1279,19 @@ export class DocumentDefinitionEditorComponent
     if (this.nameGateError()) {
       return this.nameGateError();
     }
-    if (this.rawNameInvalidMessage()) {
-      return this.rawNameInvalidMessage();
-    }
     const control = this.theForm.controls.Name;
+    // Shown as soon as it fires, unlike the `touched`-gated fallback below — matches
+    // `more-report-data-modal.component.ts`'s Title/Tracer fields (CF-001).
+    if (control.hasError('invalidCacheCharacters')) {
+      return CMValidators.noInvalidCacheCharactersErrMsg(control.errors.invalidCacheCharacters);
+    }
     const message = Utilities.validationError(control, '', control.touched);
     return control.touched && typeof message === 'string' ? message : '';
   }
 
   /** Uniqueness before the empty check (`ReportName.vb:337`, `:346-349`); reports and documents share one namespace. */
   confirmName(): void {
-    if (this.checkingName() || this.confirmed() || this.rawNameInvalidMessage()) {
+    if (this.checkingName() || this.confirmed() || this.theForm.controls.Name.hasError('invalidCacheCharacters')) {
       return;
     }
     const name = stripTrailingUnderscores(this.nameValue());

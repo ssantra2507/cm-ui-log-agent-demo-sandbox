@@ -197,7 +197,7 @@
                 <sympl-primary-button
                   class="name-gate-confirm"
                   text="Confirm"
-                  [attr.disabled]="!nameValue().trim() || checkingName() || rawNameInvalidMessage() ? '' : null"
+                  [attr.disabled]="!nameValue().trim() || checkingName() || theForm.controls.Name.hasError('invalidCacheCharacters') ? '' : null"
                   [attr.data-testid]="testIds.nameConfirm"
                   (click)="confirmName()"
                 ></sympl-primary-button>
