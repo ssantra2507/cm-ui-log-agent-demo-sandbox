@@ -18,7 +18,6 @@ export class DocumentService {
   constructor(private apiCoreService: ApiCoreService, private documentListService: DocumentListService) {}
 
   public uiAllCMDocsLUSet(WordDocsOnly: boolean, bInclInquiry: boolean): Observable<boolean> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.documentListService.allCMDocsLUSet(WordDocsOnly, bInclInquiry);
   }
 
@@ -27,11 +26,9 @@ export class DocumentService {
   }
 
   public uIReporTrackLetterModuleLUBuild(bInclInquiry: boolean): Observable<boolean> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.documentListService.reporTrackLetterModuleLUBuild(bInclInquiry);
   }
   public uIDocumentGroupLUSet(bInclInquiry: boolean): Observable<boolean> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.documentListService.documentGroupLUSet(bInclInquiry);
   }
 
@@ -50,7 +47,6 @@ export class DocumentService {
     return this.apiCoreService.documentCMDocListGetCount(Item);
   }
   public documentgroupCount(Item: ReporTrackDocumentListQuery): Observable<number> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.documentListService.documentListFromGroupCount(Item);
   }
   public documentGenerateList(Item: ReporTrackDocumentListQuery): Observable<ReporTrackDocumentList> {
@@ -62,7 +58,6 @@ export class DocumentService {
   }
 
   public documentGenerateGroupList(Item: ReporTrackDocumentListQuery): Observable<ReporTrackDocumentList> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.documentListService.documentSeekerListFromGroup(Item);
   }
 

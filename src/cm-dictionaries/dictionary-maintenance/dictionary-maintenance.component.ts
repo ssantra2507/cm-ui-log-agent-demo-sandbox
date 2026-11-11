@@ -3232,7 +3232,7 @@ export class DictionaryMaintenanceComponent
   /** Log term edit/add action */
   private logTermAction(termName: string, termOID: number, action: AccessLogAction): void {
     const logData = this.accessLogService.setAccessLogAction(action, termOID, this.accessLog);
-    logData.DictionaryOID = Number(this.dictDefn?.DictNum) ?? 0;
+    logData.DictionaryOID = Number(this.dictDefn?.DictNum) || 0;
     logData.GenericID = termName ?? '0';
     logData.FunctionCode = MidasFunctions.DE;
     this.accessLogService.addAuditLog(logData).subscribe({
@@ -3245,7 +3245,7 @@ export class DictionaryMaintenanceComponent
   /** Log term save action */
   private logTermSave(termName: string, termOID: number): void {
     const logData = this.accessLogService.setAccessLogAction(AccessLogAction.Modify, termOID, this.accessLog);
-    logData.DictionaryOID = Number(this.dictDefn?.DictNum) ?? 0;
+    logData.DictionaryOID = Number(this.dictDefn?.DictNum) || 0;
     logData.GenericID = termName ?? '0';
     logData.FunctionCode = MidasFunctions.DE;
     logData.DataSaved = true;

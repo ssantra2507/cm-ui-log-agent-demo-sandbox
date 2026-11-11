@@ -264,7 +264,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             if (promptItems.length > 0) {
               return this.openPrompt$<{ [key: string]: string }>(promptItems).pipe(
                 switchMap((userPrompts) => {
-                  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
                   return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
                     SchedReportResults: schedReportResults,
                     userPrompts: userPrompts ?? {},
@@ -274,7 +273,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               );
             }
 
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             return this.scheduleReportingService.schedReportPreviewAsyncDocuments({
               SchedReportResults: schedReportResults,
               ...(capturedItemIndex != null && { ItemIndex: capturedItemIndex }),
@@ -414,7 +412,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             }
           }),
           switchMap(([val, promptItems]: [ReporTrackDocument, { [key: string]: string }]) =>
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             this.documentViewerService.workerStatus().pipe(
               switchMap((status) => {
                 if (!status?.isWorkerRunning) {
@@ -1148,7 +1145,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       'message-dialog'
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    // eslint-disable-next-line @typescript-eslint/no-misused-promises
     const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
@@ -1186,7 +1182,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
           } else {
             this.documentList = false;
             const message = 'Item already added to document list';
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             this.openMessage(
               message,
               '',
@@ -1368,7 +1363,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
 
   createZip(requests) {
     forkJoin(requests).subscribe(
-      // eslint-disable-next-line @typescript-eslint/no-misused-promises
       async (blobs: Blob[]) => {
         const zip = new JSZip();
 
@@ -1516,7 +1510,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       'message-dialog'
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    // eslint-disable-next-line @typescript-eslint/no-misused-promises
     const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {
@@ -1698,7 +1691,6 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       'message-dialog'
     );
     const saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    // eslint-disable-next-line @typescript-eslint/no-misused-promises
     const closePillSubscription = saveWarningRef.onHide.subscribe(() => {
       closePillSubscription.unsubscribe();
       if (saveWarningRef.content.value === 'Yes') {

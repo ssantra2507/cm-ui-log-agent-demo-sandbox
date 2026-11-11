@@ -5,7 +5,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 /** Token Authentication Component for .Net Integration */
 @Component({
   standalone: false,
-  selector: 'cm-app-token-authentication', // eslint-disable-line
+  selector: 'cm-app-token-authentication',
   templateUrl: './token-authentication.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./token-authentication.component.css'],

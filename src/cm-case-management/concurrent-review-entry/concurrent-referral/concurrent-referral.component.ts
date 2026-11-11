@@ -85,7 +85,6 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
 
     const paDate = this.referralForm?.get('DateToPA')?.value;
     const paTime = this.referralForm?.get('PATime')?.value;
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     const dispoDate = this.referralForm?.get('DispositionDate')?.value;
     const dispoTime = this.referralForm?.get('DispositionTime')?.value;
     const dispositionField = this.referralForm?.get('HCMDisposition')?.value?.Name;

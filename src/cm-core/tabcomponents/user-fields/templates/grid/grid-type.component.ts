@@ -628,7 +628,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   clearItemFields(item, fields) {
     // eslint-disable-next-line guard-for-in
     for (const o in item.value) {
-      // eslint-disable-next-line guard-for-in
       for (const f in fields) {
         if (fields[f] === o) {
           item.get(o).setValue('');
@@ -848,7 +847,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           if (index && this.ruleService.getGridFieldsState(this.fieldId, 0, field) !== undefined) {
             this.ruleService.setGridFieldsState(this.fieldId, index, field, 'mandatory', true);
           } else {
-            // eslint-disable-next-line @typescript-eslint/prefer-for-of
             for (let rowIndex = 0; rowIndex < this.formControl.controls.length; rowIndex++) {
               this.ruleService.setGridFieldsState(this.fieldId, rowIndex, field, 'mandatory', true);
             }

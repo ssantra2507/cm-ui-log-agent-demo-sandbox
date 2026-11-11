@@ -20,7 +20,6 @@ import { UIControlComponent } from '../uicontrol.component';
 /** Component declarator for the date component */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-date',
   providers: [
     {

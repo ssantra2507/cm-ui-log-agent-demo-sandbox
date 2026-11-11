@@ -292,7 +292,6 @@ export class EmployeeHealthComponent
   }
 
   /** Override to handle Alloy sympl-tabs event format and User Fields deferred rendering. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   override onTabSelect(event: any): void {
     super.onTabSelect(event);
     this.selectedTabIndex = (event?.detail?.index ?? 0) + 1;

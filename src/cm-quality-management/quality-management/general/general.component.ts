@@ -1195,7 +1195,7 @@ export class GeneralComponent
           this.setCurrentRow(index, gridName);
         }
       } catch (_err) {
-        // eslint-disable-next-line no-empty
+        // Intentionally ignored
       }
       this.fillLastItem(item, itemTemplate);
     }

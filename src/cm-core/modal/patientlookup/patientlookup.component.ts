@@ -1027,13 +1027,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.resetSelectedPatient();
 
       const tPayload: PatLUParams = {
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         FunctionCode: this.entryFunctionCode,
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         MaxToReturn: 50,
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         PatientOID: patientOIDToLoad,
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
       };
       const viewFunction = this.inquiryFunctionCode;
@@ -1404,27 +1400,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         }
       } else {
         this.params = {
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           LastName: lastname,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           FirstName: firstname,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           MaxToReturn: 50,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           ExistingDataOnly: this.existingdataonly,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           BirthDate: dob,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           FacilityOID: facility,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           IDTypeOID: idtype,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           IDNumber: idnumber,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           IsReportFunction: false,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           FunctionCode: this.entryFunctionCode,
           PatientOID: 0,
         };
@@ -2378,15 +2363,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.resetSelectedPatient();
 
     const tPayload: PatLUParams = {
-      // eslint-disable-next-line @typescript-eslint/naming-convention
       FunctionCode: functionCode ? functionCode : this.entryFunctionCode,
-      // eslint-disable-next-line @typescript-eslint/naming-convention
       MaxToReturn: 50,
-      // eslint-disable-next-line @typescript-eslint/naming-convention
       PatientOID: this.selectedRecent?.PatOID,
       // Carry IncorrectEncounterOID so the server excludes the already-selected duplicate
       // encounter from the keeper lookup results when selecting via recents.
-      // eslint-disable-next-line @typescript-eslint/naming-convention
       IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
     };
 
@@ -2456,7 +2437,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.setDefaultIdType(muser);
     this.eventnumber = '';
     this.resetSelectedPatient();
-    // eslint-disable-next-line @typescript-eslint/naming-convention
     this.facility = { OID: 0, Name: '', Code: '' };
     this.results = {};
     this.searchStatusMessage = 'Search for a patient using the search criteria above';
@@ -2736,7 +2716,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                 } else {
                   this.closeAllToasts();
                   // Need to give closeAllToasts time to finish.
-                  // eslint-disable-next-line @typescript-eslint/no-unused-vars
                   let text = this.functionDefn?.FunctionText
                     ? this.functionDefn?.FunctionText.replace('Inquiry', '').replace('Entry', '').trim()
                     : this.cmFunction?.LookupOptions?.LookupTitle.split(' ')
@@ -2832,7 +2811,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               return this.coreService.userHasSecurityForFacility('Inquiry', facilityOID).pipe(
                 map((inquiryResponse) => {
                   this.inquiryResponse = inquiryResponse;
-                  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
                   return inquiryResponse;
                 })
               );
@@ -3036,15 +3014,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * @param FunctionCodeOverride - string - Code for when the function code for opening a form is different from what opened the lookup.
    */
   openModuleForm(
-    // eslint-disable-next-line @typescript-eslint/naming-convention
     EncounterOID: number,
-    // eslint-disable-next-line @typescript-eslint/naming-convention
     PatientOID: number,
-    // eslint-disable-next-line @typescript-eslint/naming-convention
     EpisodeOID: number,
-    // eslint-disable-next-line @typescript-eslint/naming-convention
     NonPatientName: string,
-    // eslint-disable-next-line @typescript-eslint/naming-convention
     FunctionCodeOverride: MidasFunctions = null
   ): void {
     // this is a selected existing episode.
@@ -3087,21 +3060,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     if (this.focusDefn) {
       // Need to initialize Focus Form prior to navigation.
       const initParams = {
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         PatientOID: Number(this.patientOID),
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         EncounterOID: Number(this.encounterOID),
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         FormOID: this.focusDefn.OID,
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         EpisodeOID: Number(this.episodeOID),
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         ProviderOID: 0,
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         OrganizationOID: 0,
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         WorkID: 0,
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         InquiryMode: fc === 'FCI',
       };
 
@@ -3327,7 +3292,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.hasSecurityForEncounter = true;
       return this.coreService
         .getEpisodes(this.cmFunction.FunctionCode, 0, 0, userOID, 0, false, {
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           NonPatientName: this.existingNPName.NonPatientName,
         })
         .pipe(
@@ -3382,7 +3346,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.newPatientName = null;
       }
     } else if (this.existingNPName?.OID !== 0) {
-      // eslint-disable-next-line @typescript-eslint/naming-convention
       this.existingNPName = { OID: 0, Name: '', Code: '' };
     }
   }

@@ -327,7 +327,6 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param item is the form control being cleared
    */
   clearItem(item) {
-    // eslint-disable-next-line guard-for-in
     for (const o in item.value) {
       if (!Array.isArray(item.value[o])) {
         item.get(o).setValue('');
@@ -342,7 +341,6 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
   clearItemFields(item, fields) {
     // eslint-disable-next-line guard-for-in
     for (const o in item.value) {
-      // eslint-disable-next-line guard-for-in
       for (const f in fields) {
         if (fields[f] === o) {
           item.get(o).setValue('');

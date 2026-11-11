@@ -85,7 +85,6 @@ export class CriticalErrorComponent implements OnInit {
    * @returns string - The set of names for the icon.
    */
   public getIcon(): string {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return MessageComponent.getIconName(this.icon);
   }
 

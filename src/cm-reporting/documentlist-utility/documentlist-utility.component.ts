@@ -342,7 +342,6 @@ export class DocumentlistUtilityComponent
         }
         const [failedDocs, successfulDocs] = response.Results.reduce(
           ([failed, success], item) =>
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             item.ReturnType === true ? [failed, [...success, item]] : [[...failed, item], success],
           [[], []] as [typeof response.Results, typeof response.Results]
         );

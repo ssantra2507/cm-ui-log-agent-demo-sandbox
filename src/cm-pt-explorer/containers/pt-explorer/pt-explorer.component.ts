@@ -58,7 +58,6 @@ interface PtExplorerCol {
 /** component declarator for the patient explorer component */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'pt-explorer',
   templateUrl: './pt-explorer.component.html',
   styleUrls: ['./pt-explorer.component.scss'],

@@ -270,7 +270,6 @@ export class AvoidableDeniedComponent
 
   ngAfterViewInit() {
     this.checkPendingCancel();
-    // eslint-disable-next-line @typescript-eslint/require-await
     setTimeout(() => {
       this.setActiveTab();
       if (this.sidebarEnabled) {
@@ -650,7 +649,6 @@ export class AvoidableDeniedComponent
     return newIndex + 1;
   }
   protected getTabReferences(): { ByField; ByTab? } {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return getAvoidableTabReferences();
   }
 

@@ -1663,12 +1663,10 @@ export class ScheduleReportComponent {
       DataFontSize: reportDef.DataFontSize,
       DataFontStyle: reportDef.DataFontStyle,
       DataFontColor: reportDef.DataFontColor,
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       DataSources: (reportDef.DataSources || []).map(
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         ({ Fields, ChildDataSources, SQLMultiTable, ReferencesFacility, ...ds }) => ({
           ...ds,
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           ChildDataSources: ChildDataSources?.map(
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             ({ Fields: _f, SQLMultiTable: _s, ReferencesFacility: _r, ...child }) => child

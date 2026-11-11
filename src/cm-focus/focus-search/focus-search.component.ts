@@ -580,7 +580,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   openFocusForm(
     focusParams: { functioncode: MidasFunctions; focusDefn; focusType: FunctionLevel },
     selectedPatient: PatLUResultsPatient,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     selectedEncounter: any = {}
   ) {
     const UserOID = this.authservice.getUser().OID;

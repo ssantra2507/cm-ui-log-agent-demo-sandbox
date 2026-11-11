@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/prefer-for-of */
 
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';

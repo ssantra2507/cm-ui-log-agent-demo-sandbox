@@ -1036,7 +1036,6 @@ export class RiskEventComponent
         }),
         tap((res: boolean) => {
           this.duplicateEventNo = !res;
-          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           this.riskEventForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo || this.byPassEventDuplicate) {
             this.finishSave(saveAndClose);
@@ -1113,7 +1112,6 @@ export class RiskEventComponent
               this.router.navigate([this.getReturnRoute()]);
               this.toastService.successToast();
             } else {
-              // eslint-disable-next-line @typescript-eslint/no-unused-expressions
               if (this.CopytoComplianceClicked) {
                 this.sendData();
               } else {
@@ -1790,9 +1788,7 @@ export class RiskEventComponent
       },
     ];
 
-    /* eslint-disable object-shorthand */
     const payloader: BEERequestData = {
-      // eslint-disable-next-line quote-props
       Payload: payloadee,
       EpisodeOID: this.respRequiredAfterSent ?? this.episodeOID,
       UserOID: midasUser.OID, //need for backend audit logs purpose

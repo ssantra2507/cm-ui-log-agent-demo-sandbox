@@ -711,7 +711,6 @@ export class DashboardComponent
 
   // Get array of color values used in given palette
   getPaletteColors(themeName: string = ''): unknown {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return getPalette(themeName).simpleSet;
   }
 

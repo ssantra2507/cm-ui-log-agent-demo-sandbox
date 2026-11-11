@@ -413,13 +413,11 @@ export class ConcurrentReviewEntryComponent
   protected assignArrayTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
     if (this.theData?.ConcurrentReviews) {
       if (!this.theData?.ConcurrentReviews[0][propertyName]) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         this.theData[propertyName as string] = [];
       }
       // Remove any pre-existing form array data from previously accessed review entries
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
       formArray.clear();
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i <= this.theData[propertyName]?.length; i++) {
         formArray.push(this.fb.group(propertyTemplate));
       }
@@ -429,7 +427,6 @@ export class ConcurrentReviewEntryComponent
     if (this.theData) {
       (this.theForm?.get(propertyName) as UntypedFormArray).clear();
       const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
         formArray.push(this.fb.group(propertyTemplate));
       }
@@ -988,7 +985,7 @@ export class ConcurrentReviewEntryComponent
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
     this.isAccordionExpanded['seriesDetailsAccordion'] ? '' : this.toggleExpandCollapseBtn('seriesDetailsAccordion');
     this.symplrAccordionState = this.subtabInvalidTabID;
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
+    // eslint-disable-next-line @typescript-eslint/dot-notation
     if (!this.theForm?.valid && !this.isAccordionExpanded['detailsAccordion']) {
       this.toggleExpandCollapseBtn('detailsAccordion');
     }

@@ -34,7 +34,6 @@ type LookupRow = DictTerm & { OriginalName?: string; RowKey?: number };
  */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-dictlookup',
   templateUrl: './dictlookup.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,

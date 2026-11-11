@@ -724,7 +724,6 @@ export class EncounterComponent
     // make enough placeholders for the Files!
     const files = this.theForm?.get('Files') as UntypedFormArray;
     if (this.encounter?.Files) {
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter?.Files?.length; i++) {
         files.push(
           this.fb.control({
@@ -737,7 +736,6 @@ export class EncounterComponent
     // make enough placeholders for the Diagnoses!
     const diag = this.theForm?.get('DiagnosesTab')?.get('Diagnoses') as UntypedFormArray;
     if (this.encounter.Diagnoses) {
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter?.Diagnoses?.length; i++) {
         diag.push(
           this.fb.group({
@@ -754,7 +752,6 @@ export class EncounterComponent
     // make enough placeholders for the APC!
     const apc = this.theForm?.get('ProceduresDRGsTab')?.get('APC') as UntypedFormArray;
     if (this.encounter?.APC) {
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter?.APC?.length; i++) {
         apc.push(
           this.fb.group({
@@ -820,7 +817,6 @@ export class EncounterComponent
     // make enough placeholders for the Providers!
     const provs = this.theForm?.get('GeneralTab')?.get('Providers') as UntypedFormArray;
     if (this.encounter?.Providers) {
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter?.Providers?.length; i++) {
         provs.push(
           this.fb.group({

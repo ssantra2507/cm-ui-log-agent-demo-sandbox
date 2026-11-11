@@ -513,7 +513,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (savedData) {
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         Object.entries(documentData)
           .filter(([docOID]) => docOID !== 'expandedDocumentOID')
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2000,7 +1999,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
   public subTabValidation(subTabConfig, skipFocus = false) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     this.subtabInvalidTabID = null;
     let inValidField: HTMLElement;
     subTabConfig.some((config) => {
@@ -2010,9 +2008,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       tab.classList?.contains('midastab-invalid') ? tab?.classList?.remove(`midastab-invalid`) : '';
       if (!config.isUserField) {
         if (this.getinvalidField(config)) {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           tab.classList?.add('midastab-invalid');
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
           inValidField = tab?.children[1]?.querySelector(
             '[formControlName="' + this.InvalidFormControlName + '"] input'
           );
@@ -2071,7 +2067,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       if (this.theForm?.controls[fields]?.status === 'INVALID') {
         this.addInvalidTab(tabDetails.tabName, fields);
         this.InvalidFormControlName = fields;
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return true;
       }
     });
@@ -2272,12 +2267,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected assignArrayTemplate(propertyName: keyof T & string, propertyTemplate, nestedTemplate = false): void {
     if (this.theData) {
       if (!this.theData[propertyName]) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         this.theData[propertyName as string] = [];
       }
 
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string].length + 1; i++) {
         if (nestedTemplate) {
           //for nested template the 2nd level array template is pass by refrence, thus clone object is used
@@ -2309,7 +2302,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
       for (let i = 0; i < this.theData[parentPropertyName].length; i++) {
         let formArray = formArrayParent?.at(i);
-        // eslint-disable-next-line @typescript-eslint/prefer-for-of
         for (let ii = 0; ii < this.theData[parentPropertyName][i][propertyName]?.length; ii++) {
           (formArray.get(propertyName) as UntypedFormArray).push(this.fb.group(propertyTemplate));
         }

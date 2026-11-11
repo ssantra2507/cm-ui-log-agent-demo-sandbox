@@ -213,7 +213,6 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   @HostListener('window:resize')
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onResize() {
     this.breakpointObserver.observe(['(max-width: 1024px)']).subscribe((state: BreakpointState) => {
       this.isPortrait = state.matches ? true : false;

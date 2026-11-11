@@ -616,7 +616,7 @@ export class DrugTherapyComponent
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
 
     this.ngZone.runOutsideAngular(() => {
-      // eslint-disable-next-line @typescript-eslint/no-misused-promises, @typescript-eslint/require-await
+      // eslint-disable-next-line @typescript-eslint/require-await
       setTimeout(async () => {
         this.ngZone.run(async () => {
           await this.performSaveValidation();

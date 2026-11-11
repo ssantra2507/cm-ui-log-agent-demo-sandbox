@@ -11,7 +11,6 @@ type col = { field: string; header: string; height: number; class?: string };
 /** component declarator for the readmissionhistory component */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'readmissionhistory',
   templateUrl: './readmissionhistory.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,

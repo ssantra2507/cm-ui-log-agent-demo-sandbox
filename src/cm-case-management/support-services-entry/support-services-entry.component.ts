@@ -552,7 +552,6 @@ export class SupportServicesEntryComponent
   protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
     if (this.theData) {
       const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
         formArray.push(this.fb.group(propertyTemplate));
       }
@@ -737,7 +736,6 @@ export class SupportServicesEntryComponent
         ? item?.nativeElement?.querySelector(`.midastab-invalid`)?.classList?.remove('midastab-invalid')
         : '';
     });
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.multipleUserfields?._results?.some((fileds) => {
       if (fileds?.theForm?.status === 'INVALID') {
         return true;
@@ -745,12 +743,10 @@ export class SupportServicesEntryComponent
     });
   }
   protected getinvalidField(tabDetails): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return tabDetails?.tabDetails?.some((fields) => {
       if (this.theForm?.controls[fields]?.status === 'INVALID') {
         this.addInvalidTab(tabDetails.tabName, fields);
         this.InvalidFormControlName = fields;
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return true;
       }
     });
@@ -1088,7 +1084,7 @@ export class SupportServicesEntryComponent
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
     this.isAccordionExpanded['seriesDetailsAccordion'] ? '' : this.toggleExpandCollapseBtn('seriesDetailsAccordion');
     this.symplrAccordionState = this.subtabInvalidTabID;
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
+    // eslint-disable-next-line @typescript-eslint/dot-notation
     if (!this.theForm?.valid && !this.isAccordionExpanded['detailsAccordion']) {
       this.toggleExpandCollapseBtn('detailsAccordion');
     }
@@ -1471,7 +1467,6 @@ export class SupportServicesEntryComponent
 
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
   public shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return future.routeConfig === curr.routeConfig || future.data.reuseComponent;
   }
 }

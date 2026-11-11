@@ -135,7 +135,6 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   }
 
   /** value input variable for the typeahead control */
-  // eslint-disable-next-line @angular-eslint/no-input-rename, @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
   private _value: DictTermItem = null;
 
   /** value getter */

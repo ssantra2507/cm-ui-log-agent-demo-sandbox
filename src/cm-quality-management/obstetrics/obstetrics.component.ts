@@ -887,7 +887,6 @@ export class ObstetricsComponent
 
     // Defer heavy operations to the next tick to prevent UI blocking (QM :901-908).
     this.ngZone.runOutsideAngular(() => {
-      // eslint-disable-next-line @typescript-eslint/no-misused-promises
       setTimeout(() => {
         this.ngZone.run(async () => {
           await this.performSaveValidation(saveAndClose);

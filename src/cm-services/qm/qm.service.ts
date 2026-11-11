@@ -156,7 +156,6 @@ export class QMService {
    * @returns the Default Significance mapped to a outcome
    */
   public getDefaultSignificance(dictionary: Dictionary, outcomeOID: number): Observable<DictItem> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiQMService.getDefaultSignificance(dictionary, outcomeOID);
   }
 

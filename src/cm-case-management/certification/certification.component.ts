@@ -312,9 +312,7 @@ export class CertificationComponent
     this.hasDuplicatePayer = hasDuplicate;
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await
 
-  // eslint-disable-next-line @typescript-eslint/require-await
   ngAfterViewInit() {
     this.checkPendingCancel();
     this.loadLastSelectedPayer();
@@ -479,7 +477,6 @@ export class CertificationComponent
     if (this.theData) {
       (this.theForm?.get(propertyName) as UntypedFormArray).clear();
       const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
         formArray.push(this.fb.group(propertyTemplate));
       }

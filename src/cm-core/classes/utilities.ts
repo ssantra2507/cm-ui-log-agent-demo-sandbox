@@ -771,7 +771,6 @@ export class Utilities {
   stateAbbreviator(stateDictObject: DictTerm) {
     if (stateDictObject) {
       if (stateDictObject.Code !== stateDictObject.Name) {
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         return { OID: stateDictObject.OID, Code: stateDictObject.Code, Name: stateDictObject.Code };
       }
     }
@@ -1008,7 +1007,6 @@ export class Utilities {
       if (!anyWindow.rs_AYT) {
         anyWindow.rsw_onRSTextBoxesInit();
       }
-      // eslint-disable-next-line @typescript-eslint/no-use-before-define
       if (user?.Preferences?.CheckSpellingAsYouType) {
         timer(200).subscribe(() => {
           anyWindow.rapidSpell.ayt_aytEnabled = true;
@@ -1442,14 +1440,12 @@ export class Utilities {
  * @return boolean value true if the object is empty.
  */
 export const isEmpty = (obj): boolean => {
-  // eslint-disable-next-line guard-for-in
   for (const o in obj) {
     if (typeof obj[o] === 'object') {
       // a FormArray is returned when the item's value for a higher level form group is investigated,
       // so need to loop over the FormArray and treat it special.
       if (obj[o] !== null) {
         if (obj[o].controls !== undefined && obj[o].value !== undefined) {
-          // eslint-disable-next-line guard-for-in
           if (!isEmpty(obj[o].value)) {
             return false;
           }
@@ -1742,7 +1738,6 @@ export function deepCloneObj(fromObject: any, toObject?) {
   toObject = toObject || new fromObject.constructor();
   // eslint-disable-next-line guard-for-in
   for (let item in fromObject) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     toObject[item] = typeof toObject[item] === 'undefined' ? deepCloneObj(fromObject[item], null) : toObject[item];
   }
   // eslint-disable-next-line @typescript-eslint/no-unsafe-return

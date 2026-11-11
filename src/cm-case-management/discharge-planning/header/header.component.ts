@@ -95,7 +95,6 @@ export class HeaderComponent extends CleanUpComponent implements OnInit {
     this.isTabDevice = isIOSDevice();
   }
   @HostListener('window:resize')
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onResize() {
     this.breakpointObserver.observe(['(max-width: 1024px)']).subscribe((state: BreakpointState) => {
       this.isPortrait = state.matches ? true : false;

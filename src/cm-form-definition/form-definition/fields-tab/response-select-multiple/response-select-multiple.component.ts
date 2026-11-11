@@ -267,7 +267,6 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
     // A failure resolves to no key, never the previous one: that belongs to the dictionary picked before, and
     // the Subcriteria were just cleared for this one. The interceptor toasts the HTTP error; the panel's own
     // message (`dictionaryUnresolved`) says what it means for the lookups.
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.getDictionaryEnumByOID(oid).pipe(
         map((dictionary) => this.toDictionaryKey(dictionary)),
         catchError(() => of(undefined))

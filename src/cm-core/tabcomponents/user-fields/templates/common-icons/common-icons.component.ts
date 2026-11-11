@@ -55,7 +55,6 @@ export class CommonIconsComponent implements OnInit {
       });
   }
   public isRadioButton(): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return (
       this.field?.data?.fieldType === BaseFieldTypes.RadioGroup ||
       this.field?.data?.fieldType === BaseFieldTypes.YesNo ||

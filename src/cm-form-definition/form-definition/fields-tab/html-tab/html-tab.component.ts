@@ -22,7 +22,6 @@ export class HtmlTabComponent implements OnInit, OnDestroy {
   public charCounter: string = `0/${this.maxlen} characters`;
   @Input() definitionGridData: FormGroup;
   private subSink = new SubSink();
-  // eslint-disable-next-line no-undef
   constructor(public fieldTabService: FieldTabService, private commonProperties: CommonPropertiesService) {}
   ngOnInit(): void {}
 

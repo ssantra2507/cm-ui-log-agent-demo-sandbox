@@ -2709,7 +2709,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * @param gridKey gridKey to find the model
    */
   public objectHasAnyValue(gridKey: string): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-shadow
     let hasValue = false;
     if (
       gridKey &&

@@ -7,7 +7,6 @@ import { BsModalRef } from 'ngx-bootstrap/modal';
  */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'specialinstructions',
   templateUrl: './specialinstructions.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,

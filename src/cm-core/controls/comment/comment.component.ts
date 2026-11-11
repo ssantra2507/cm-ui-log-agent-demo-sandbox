@@ -52,7 +52,6 @@ export interface secureOldComment {
 /** component declaration for the dictionary common control */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-comment',
   providers: [
     {
@@ -629,7 +628,6 @@ export class CommentComponent
     (window as unknown)['angularComponentReference'] = {
       component: this,
       zone: this.ngZone,
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       updateTBModel: (tb: HTMLTextAreaElement) => this.commonProperties.setCommentTextArea(tb),
     };
     if (this.inSidebar && !(this.viewonly || this.disabled)) this.adjustResize();
@@ -835,7 +833,6 @@ export class CommentComponent
     this.maximumCharacters(-1);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private updateOldCommentFormGroup(
     formarrayref: FormArray,
     header: string,

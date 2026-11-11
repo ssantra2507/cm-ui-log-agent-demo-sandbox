@@ -2,7 +2,6 @@ import { Directive, OnDestroy, Optional } from '@angular/core';
 import { BsDatepickerDirective } from 'ngx-bootstrap/datepicker';
 import { Subscription } from 'rxjs';
 
-// eslint-disable-next-line @angular-eslint/directive-selector
 @Directive({
   standalone: false, selector: '[iosFixes]' })
 export class IosFixesDirective implements OnDestroy {

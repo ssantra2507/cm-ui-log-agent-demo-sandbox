@@ -101,7 +101,6 @@ interface statusOptions {
 /** component declarator for the worklist component */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-worklist',
   templateUrl: './worklist.component.html',
   styleUrls: ['./worklist.component.scss'],
@@ -2582,7 +2581,6 @@ export class WorklistComponent
    * @returns JSON object with batch payload
    */
   getBatchPayload(): BatchPayload {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     let worklistsclonecopy: SmarTrackWorklist[] = structuredClone(this.worklists);
     worklistsclonecopy.forEach((worklist) => {
       worklist.Notes = !worklist.Notes && worklist.WorklistChanged ? '#Null#' : worklist.Notes;
@@ -2664,7 +2662,6 @@ export class WorklistComponent
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getDefaultFunctionCode(oid: number): any {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.worklistService.isHCM(this.activeRulesObject[oid])
       ? MidasFunctions.URE
       : this.activeRulesObject[oid]?.DefaultFunction?.Code;
