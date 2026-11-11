@@ -234,7 +234,7 @@
           </fieldset>
         } @else if (isIndicatorField(field)) {
           @let rangeConfig = getIndicatorRangeConfig(field);
-          @let rangeError = compileAttempted() ? indicatorRangeError(field) : '';
+          @let rangeError = indicatorRangeOrderError(field) || (compileAttempted() ? indicatorRangeRequiredError(field) : '');
           @let facilityError = compileAttempted() ? indicatorFacilityError(field) : '';
           <fieldset class="col-lg-12 col-md-12 mb-3">
             <legend class="form-label mb-1">Indicator: {{ getIndicatorName(field) }}</legend>
@@ -299,6 +299,9 @@
           </div>
           @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)) {
             <span class="text-invalid pt-1 d-block">Required</span>
+          }
+          @if (invalidDateErr && dateSyntaxMessage(field); as dateMsg) {
+            <span class="text-invalid pt-1 d-block">{{ dateMsg }}</span>
           }
           @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
             <span class="text-invalid pt-1 d-block">Required</span>
@@ -576,7 +579,7 @@
               </fieldset>
             } @else if (isIndicatorField(field)) {
               @let rangeConfig = getIndicatorRangeConfig(field);
-              @let rangeError = compileAttempted() ? indicatorRangeError(field, gItem.selectionCriteriaModel) : '';
+              @let rangeError = indicatorRangeOrderError(field, gItem.selectionCriteriaModel) || (compileAttempted() ? indicatorRangeRequiredError(field, gItem.selectionCriteriaModel) : '');
               @let facilityError = compileAttempted() ? indicatorFacilityError(field, gItem.allFacilitiesMap, gItem.multiDictEntries) : '';
               <fieldset class="col-lg-12 col-md-12 mb-3">
                 <legend class="form-label mb-1">Indicator: {{ getIndicatorName(field) }}</legend>
@@ -632,14 +635,18 @@
                 <small class="text-muted">{{ field.props?.description }}</small>
               </div>
             } @else {
+              @let groupDateErr = (isDateField(field) || isDateRangeField(field)) ? hasDateSyntaxError(field, gItem.selectionCriteriaModel) : false;
               <div
-                [class.date-error]="(isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field, gItem.selectionCriteriaModel)"
+                [class.date-error]="(isDateField(field) || isDateRangeField(field)) && (groupDateErr || (compileAttempted() && isDateFieldEmpty(field, gItem.selectionCriteriaModel)))"
                 [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries)"
               >
                 <formly-form [form]="criteriaForm" [fields]="[field]" [model]="gItem.selectionCriteriaModel"></formly-form>
               </div>
               @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field, gItem.selectionCriteriaModel)) {
                 <span class="text-invalid pt-1 d-block">Required</span>
+              }
+              @if (groupDateErr && dateSyntaxMessage(field, gItem.selectionCriteriaModel); as dateMsg) {
+                <span class="text-invalid pt-1 d-block">{{ dateMsg }}</span>
               }
               @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries)) {
                 <span class="text-invalid pt-1 d-block">Required</span>
