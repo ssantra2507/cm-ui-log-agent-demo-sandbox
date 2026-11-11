@@ -1,4 +1,4 @@
-import { Component, DoCheck, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, DoCheck, Input, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -19,6 +19,7 @@ import { DictFilter } from 'projects/cm-midas-api/model/dictFilter';
   standalone: false,
   selector: 'cm-quality-review-process-comments',
   templateUrl: './process-comments.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./process-comments.component.scss'],
 })
 export class ProcessComentsComponent extends MidasTabComponent<QREvent> implements OnInit, DoCheck, OnDestroy {

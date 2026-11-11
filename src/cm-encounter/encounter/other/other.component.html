@@ -131,7 +131,7 @@
               fgName="Complaints"
               [templateItem]="complaintTemplate"
               displayField="Complaint"
-              [parentArray]="theModel?.Complaints"
+              [parentArray]="$safeNavigationMigration(theModel?.Complaints)"
               [disabled]="isInquiry"
               maxlength="75"
               (changed)="onUIControlValueChange('Complaints', $event)"

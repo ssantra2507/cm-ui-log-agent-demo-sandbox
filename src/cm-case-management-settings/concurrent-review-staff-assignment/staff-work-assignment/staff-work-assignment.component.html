@@ -17,7 +17,7 @@
         placeholder="Name, employee no., department..."
         show-icon="false"
         [value]="filterText"
-        (symplvalue)="onFilterChange($event?.detail)"
+        (symplvalue)="onFilterChange($safeNavigationMigration($event?.detail))"
       ></sympl-search-box>
     </div>
     @if (filterText) {

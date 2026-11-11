@@ -8,6 +8,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule, AbstractControl, FormArray } from '@angular/forms';
 import { forkJoin, Observable } from 'rxjs';
@@ -41,6 +42,7 @@ export interface IndicatorDto {
   imports: [CommonModule, ReactiveFormsModule, FormsModule, CmCoreModule, NgxSpinnerModule],
   templateUrl: './indicator-graph.component.html',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './indicator-graph.component.scss',
 })
 export class IndicatorGraphComponent implements OnInit, OnChanges {

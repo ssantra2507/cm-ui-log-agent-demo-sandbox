@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FieldType, FormlyFieldConfig } from '@ngx-formly/core';
@@ -35,8 +36,8 @@ import { RulesService } from 'src/cm-services/core/rules.service';
           [ngStyle]="
             f?.data?.fieldHeight
               ? {
-                  'max-height': f?.data?.fieldHeight + 'px',
-                  'overflow-x': enableHScroll(f?.data?.hScroll, isIpad) ? 'auto' : 'hidden'
+                  'max-height': $safeNavigationMigration(f?.data?.fieldHeight) + 'px',
+                  'overflow-x': enableHScroll($safeNavigationMigration(f?.data?.hScroll), isIpad) ? 'auto' : 'hidden'
                 }
               : null
           "
@@ -49,6 +50,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
       }
     </tabset>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./formly-tabs.component.scss'],
 })
 /** tab component for our formly forms */

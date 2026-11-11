@@ -1,4 +1,3 @@
-/* eslint-disable no-debugger */
 import {
   AfterContentInit,
   ChangeDetectorRef,
@@ -15,6 +14,7 @@ import {
   ViewChild,
   ViewContainerRef,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -140,6 +140,7 @@ export interface RuleInfoView {
   standalone: false,
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./sidebar.component.scss'],
 })
 

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { pageNotFound } from 'src/cm-core/classes/constant';
 
 /** PageNotFound component to show when user requests a file or asset which is either Forbidden or not available
@@ -10,6 +10,7 @@ import { pageNotFound } from 'src/cm-core/classes/constant';
   standalone: false,
   selector: 'page-not-found',
   templateUrl: './page-not-found.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./page-not-found.component.scss'],
 })
 /** PageNotFound component to show when user requests a file or asset which is either Forbidden or not available

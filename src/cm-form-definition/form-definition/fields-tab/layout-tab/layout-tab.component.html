@@ -72,7 +72,7 @@
       <div class="col-sm-4">
         @if (definitionGridData?.get('PromptWidth')?.invalid) {
         <span class="d-block hasTexError text-invalid">
-          {{ validationError(definitionGridData?.get('PromptWidth'), '') }}
+          {{ validationError($safeNavigationMigration(definitionGridData?.get('PromptWidth')), '') }}
         </span>
         }
       </div>
@@ -82,7 +82,7 @@
         <div>
           @if (definitionGridData?.get('FieldWidth')?.invalid) {
           <span class="d-block hasTexError text-invalid">
-            {{ validationError(definitionGridData?.get('FieldWidth'), '') }}
+            {{ validationError($safeNavigationMigration(definitionGridData?.get('FieldWidth')), '') }}
           </span>
           }
         </div>
@@ -92,7 +92,7 @@
       <div class="col-sm-4">
         @if (definitionGridData?.get('LayoutRow')?.invalid) {
         <span class="d-block hasTexError text-invalid">
-          {{ validationError(definitionGridData?.get('LayoutRow'), '') }}
+          {{ validationError($safeNavigationMigration(definitionGridData?.get('LayoutRow')), '') }}
         </span>
         }
       </div>
@@ -181,7 +181,7 @@
         <div>
           @if (definitionGridData?.get('FieldWidth')?.invalid) {
           <span class="d-block hasTexError text-invalid">
-            {{ validationError(definitionGridData?.get('FieldWidth'), '') }}
+            {{ validationError($safeNavigationMigration(definitionGridData?.get('FieldWidth')), '') }}
           </span>
           }
         </div>
@@ -193,7 +193,7 @@
         <div>
           @if (definitionGridData?.get('FieldHeight')?.invalid) {
           <span class="d-block hasTexError text-invalid">
-            {{ validationError(definitionGridData?.get('FieldHeight'), '') }}
+            {{ validationError($safeNavigationMigration(definitionGridData?.get('FieldHeight')), '') }}
           </span>
           }
         </div>
@@ -209,7 +209,7 @@
               : 'd-block hasTexError text-invalid'
           "
         >
-          {{ validationError(definitionGridData?.get('LayoutColumn'), '') }}
+          {{ validationError($safeNavigationMigration(definitionGridData?.get('LayoutColumn')), '') }}
         </span>
         }
       </div>
@@ -251,7 +251,7 @@
       <div class="col-sm-4">
         @if (definitionGridData?.get('FieldHeight')?.invalid) {
         <span class="d-block hasTexError text-invalid">
-          {{ validationError(definitionGridData?.get('FieldHeight'), '') }}
+          {{ validationError($safeNavigationMigration(definitionGridData?.get('FieldHeight')), '') }}
         </span>
         }
       </div>

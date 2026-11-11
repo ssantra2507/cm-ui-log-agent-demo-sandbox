@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { revalidateRow } from 'src/cm-core/classes/grid-messages';
@@ -19,6 +19,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   templateUrl: './restrictions-grid.component.html',
   styleUrls: ['./restrictions-grid.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, TooltipModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class RestrictionsGridComponent {

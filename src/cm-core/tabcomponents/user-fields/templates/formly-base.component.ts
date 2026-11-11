@@ -1,4 +1,4 @@
-import { Component, AfterViewInit, OnDestroy } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { ValidatorFn } from '@angular/forms';
 import { FieldType, FormlyFieldConfig } from '@ngx-formly/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
@@ -40,6 +40,7 @@ enum defaultminWidth {
 @Component({
   standalone: false,
   selector: 'cm-formly-base-control',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> implements OnDestroy, AfterViewInit {

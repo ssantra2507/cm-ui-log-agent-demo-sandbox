@@ -10,6 +10,7 @@ import {
   AfterViewInit,
   signal,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -118,6 +119,7 @@ type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'provide
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-landing.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './indicator-landing.component.scss',
 })
 export class IndicatorLandingComponent

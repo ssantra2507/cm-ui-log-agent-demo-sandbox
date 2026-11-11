@@ -1,4 +1,4 @@
-import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy } from '@angular/core';
+import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   ControlContainer,
@@ -32,6 +32,7 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
     },
   ],
   templateUrl: './dictionarymultr.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dictionarymultr.component.scss'],
 })
 
@@ -399,7 +400,6 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
    * @param item is the item in the array being cleared
    */
   public clearItem(item): void {
-    // eslint-disable-next-line guard-for-in
     let change = false;
     for (const o in item.value) {
       if (item) {
@@ -420,7 +420,6 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   public clearItemFields(item, fields): void {
     // eslint-disable-next-line guard-for-in
     for (const o in item.value) {
-      // eslint-disable-next-line guard-for-in
       for (const f in fields) {
         if (fields[f] === o) {
           item.get(o).setValue('');

@@ -35,7 +35,7 @@
         show-icon="true"
         name="dictContains"
         [value]="searchId"
-        (symplvalue)="searchDictionary(this.pageSize, $event?.detail)"
+        (symplvalue)="searchDictionary(this.pageSize, $safeNavigationMigration($event?.detail))"
         class="text-search-box"
       ></sympl-search-box>
     </div>

@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
@@ -14,6 +14,7 @@ import { AuthenticationService, DictionaryService, FavoritesService } from 'src/
   standalone: false,
   selector: 'app-favoritelookup',
   templateUrl: './favoritelookup.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./favoritelookup.component.scss'],
 })
 

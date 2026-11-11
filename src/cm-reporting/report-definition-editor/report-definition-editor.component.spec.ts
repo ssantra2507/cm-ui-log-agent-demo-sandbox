@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, ElementRef, signal, WritableSignal } from '@angular/core';
+import { ChangeDetectorRef, ElementRef, signal, WritableSignal, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
@@ -24,7 +24,8 @@ import { Component } from '@angular/core';
 import { ScheduleReportComponent } from '../indicator-landing/schedule-report/schedule-report.component';
 
 /** Stub for ScheduleReportComponent to avoid its deep ScheduleReportingService/ScheduledReportService/CoreService chain. */
-@Component({ selector: 'cm-app-schedule-report', template: '', standalone: true })
+@Component({ selector: 'cm-app-schedule-report', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class ScheduleReportStubComponent {}
 import { ParameterType } from './services/record-selection-data';
 import { ReportDefinitionEditorService } from './services/report-definition-editor.service';

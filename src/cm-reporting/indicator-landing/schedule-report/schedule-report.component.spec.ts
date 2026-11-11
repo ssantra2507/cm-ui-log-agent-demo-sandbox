@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { of, Subject, throwError } from 'rxjs';
-import { Component, NO_ERRORS_SCHEMA } from '@angular/core';
+import { Component, NO_ERRORS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 
 import { ScheduleReportComponent } from './schedule-report.component';
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
@@ -59,6 +59,7 @@ const mockDictionaryService = {
 @Component({
   selector: 'cm-report-selection-criteria',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 class StubReportSelectionCriteriaComponent {

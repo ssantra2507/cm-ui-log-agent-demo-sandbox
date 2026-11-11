@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 
@@ -6,6 +6,7 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
   selector: 'cm-app-redirection',
   standalone: true,
   imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 export class RedirectionComponent implements OnInit {

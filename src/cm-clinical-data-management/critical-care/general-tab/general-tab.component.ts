@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Output, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -26,6 +26,7 @@ import { GeneralTabTestIds } from './general-tab.testids';
   styleUrls: ['./general-tab.component.scss'],
   // No `encapsulation` key => Emulated (default). Do NOT copy cm-app-grid's ViewEncapsulation.None.
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class GeneralTabComponent extends MidasTabComponent<CriticalCareEvent> {

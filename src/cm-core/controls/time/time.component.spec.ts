@@ -20,7 +20,7 @@ describe('TimeComponent', () => {
           tapToDismiss: true,
         }),
         BrowserAnimationsModule,
-        TooltipModule.forRoot(),
+        TooltipModule,
       ],
     }).compileComponents();
   });

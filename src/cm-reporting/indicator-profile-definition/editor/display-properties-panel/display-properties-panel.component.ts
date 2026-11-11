@@ -10,6 +10,7 @@ import {
   SimpleChanges,
   computed,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -55,6 +56,7 @@ import {
   templateUrl: './display-properties-panel.component.html',
   styleUrls: ['./display-properties-panel.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DisplayPropertiesPanelComponent implements OnChanges, OnDestroy {

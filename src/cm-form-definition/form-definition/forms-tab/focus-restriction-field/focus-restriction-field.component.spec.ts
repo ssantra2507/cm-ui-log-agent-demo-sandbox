@@ -52,7 +52,7 @@ describe('FocusRestrictionFieldComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [FocusRestrictionFieldComponent],
-      imports: [ReactiveFormsModule, HttpClientTestingModule, TooltipModule.forRoot()],
+      imports: [ReactiveFormsModule, HttpClientTestingModule, TooltipModule],
       providers: [
         { provide: DictionaryService, useValue: dictionaryServiceStub },
         { provide: FormDefinitionService, useValue: formDefinitionServiceStub },

@@ -123,7 +123,6 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cdRef.detectChanges();
   }
   public onChange() {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
 
     const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
     checkform.removeControl('DataEntryPrompt');

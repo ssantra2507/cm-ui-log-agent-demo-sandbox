@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 
 import { AbstractControl } from '@angular/forms';
@@ -13,6 +13,7 @@ import { ExplorerTabTestIds } from './explorer-tab.testids';
   standalone: false,
   selector: 'cm-app-explorer-tab',
   templateUrl: './explorer-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./explorer-tab.component.scss'],
 })
 export class ExplorerTabComponent implements OnInit {

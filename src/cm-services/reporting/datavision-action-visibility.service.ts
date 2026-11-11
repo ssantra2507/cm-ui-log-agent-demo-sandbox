@@ -98,7 +98,6 @@ export class DatavisionActionVisibilityService {
       const user = this.authService.getUser();
       if (!user) return false;
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const dvrSublevel = (user.AuthFunctionsObj as Record<string, number>)?.DVR;
 
       // Sublevels 0/1/2 grant access (Full/EntryOnly/EntryView); 3 (or absent) is no access

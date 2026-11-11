@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -8,6 +8,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
   standalone: false,
   selector: 'cm-core-fieldRulesMessage',
   templateUrl: './fieldrulesmessage.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./fieldrulesmessage.component.scss'],
 })
 

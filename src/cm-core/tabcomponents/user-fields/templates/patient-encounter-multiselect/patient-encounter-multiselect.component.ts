@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { PatLUResultsPatient } from 'projects/cm-midas-api';
 import { EncounterMultiSelectRow, PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -23,6 +23,7 @@ interface PatientEncounterRow {
   standalone: false,
   selector: 'cm-formly-patient-encounter-multiselect',
   templateUrl: './patient-encounter-multiselect.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./patient-encounter-multiselect.component.scss'],
 })
 export class PatientEncounterMultiselectComponent extends FormlyBaseComponent {

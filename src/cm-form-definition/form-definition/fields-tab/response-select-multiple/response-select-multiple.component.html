@@ -22,7 +22,7 @@
         <div>
           @if (definitionGridData?.get('MidicDictionary')?.invalid) {
           <span class="d-block hasTexError text-invalid">
-            {{ validationError(definitionGridData?.get('MidicDictionary'), '') }}
+            {{ validationError($safeNavigationMigration(definitionGridData?.get('MidicDictionary')), '') }}
           </span>
           }
         </div>
@@ -117,7 +117,7 @@
       <div>
         @if (definitionGridData?.get('SubCriteria')?.invalid) {
         <span class="d-block hasTexError text-invalid">
-          {{ validationError(definitionGridData?.get('SubCriteria'), '') }}
+          {{ validationError($safeNavigationMigration(definitionGridData?.get('SubCriteria')), '') }}
         </span>
         }
       </div>
@@ -147,7 +147,7 @@
               <div>
                 @if (definitionGridData?.get('SubCriteriaBeginWith')?.invalid) {
                 <span class="d-block hasTexError text-invalid">
-                  {{ validationError(definitionGridData?.get('SubCriteriaBeginWith'), '') }}
+                  {{ validationError($safeNavigationMigration(definitionGridData?.get('SubCriteriaBeginWith')), '') }}
                 </span>
                 }
               </div>
@@ -169,7 +169,7 @@
               <div>
                 @if (definitionGridData?.get('SubCriteriaEndWith')?.invalid) {
                 <span class="d-block hasTexError text-invalid">
-                  {{ validationError(definitionGridData?.get('SubCriteriaEndWith'), '') }}
+                  {{ validationError($safeNavigationMigration(definitionGridData?.get('SubCriteriaEndWith')), '') }}
                 </span>
                 }
               </div>

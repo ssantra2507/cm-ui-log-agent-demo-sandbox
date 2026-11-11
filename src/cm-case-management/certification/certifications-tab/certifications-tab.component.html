@@ -245,7 +245,7 @@
                         icon="si-copy"
                         text="Duplicate"
                         (click)="duplicateHistory(index, $event)"
-                        [disabled]="certificationGrid?.invalid"
+                        [disabled]="$safeNavigationMigration(certificationGrid?.invalid)"
                       >
                       </sympl-tertiary-button>
                       }
@@ -256,7 +256,7 @@
                         type="button"
                         text="Close"
                         (click)="closeRowExpansion(index)"
-                        [disabled]="certificationGrid?.invalid"
+                        [disabled]="$safeNavigationMigration(certificationGrid?.invalid)"
                       ></sympl-secondary-button>
                     </div>
                   </div>
@@ -286,7 +286,7 @@
                         @if( (certificationGrid?.get('DateOfCertBegin' ).invalid &&
                         (certificationGrid?.get('DateOfCertBegin').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('DateOfCertBegin'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('DateOfCertBegin')))
                         }}</span>
                         }
                       </div>
@@ -311,7 +311,7 @@
                         @if( (certificationGrid?.get('DateOfCertEnd' ).invalid &&
                         (certificationGrid?.get('DateOfCertEnd').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('DateOfCertEnd'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('DateOfCertEnd')))
                         }}</span>
                         }
                       </div>
@@ -360,7 +360,7 @@
                         @if( (certificationGrid?.get('AuthorizationNo' ).invalid &&
                         (certificationGrid?.get('AuthorizationNo').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('AuthorizationNo'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('AuthorizationNo')))
                         }}</span>
                         }
                       </div>
@@ -386,7 +386,7 @@
                         @if(( certificationGrid?.get('ReferenceNo' ).invalid &&
                         (certificationGrid?.get('ReferenceNo').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('ReferenceNo'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('ReferenceNo')))
                         }}</span>
                         }
                       </div>
@@ -419,7 +419,7 @@
                         @if( (certificationGrid?.get('DateSubmitted' ).invalid &&
                         (certificationGrid?.get('DateSubmitted').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('DateSubmitted'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('DateSubmitted')))
                         }}</span>
                         }
                       </div>
@@ -439,7 +439,7 @@
                         @if( (certificationGrid?.get('Time' ).invalid && (certificationGrid?.get('Time').touched ||
                         statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('Time'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('Time')))
                         }}</span>
                         }
                       </div>
@@ -473,7 +473,7 @@
                         @if( (certificationGrid?.get('SubmitTo' ).invalid && (certificationGrid?.get('SubmitTo').touched
                         || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('SubmitTo'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('SubmitTo')))
                         }}</span>
                         }
                       </div>
@@ -494,7 +494,7 @@
                         @if( (certificationGrid?.get('Company' ).invalid && (certificationGrid?.get('Company').touched
                         || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('Company'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('Company')))
                         }}</span>
                         }
                       </div>
@@ -518,7 +518,7 @@
                         @if( (certificationGrid?.get('Phone').invalid && ((certificationGrid?.get('Phone').touched ||
                         statusChange)) || statusChange)){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('Phone'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('Phone')))
                         }}</span>
                         }
                       </div>
@@ -542,7 +542,7 @@
                         @if( (certificationGrid?.get('Fax' ).invalid && (certificationGrid?.get('Fax').touched ||
                         statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('Fax'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('Fax')))
                         }}</span>
                         }
                       </div>
@@ -569,7 +569,7 @@
                         @if(( certificationGrid?.get('UnitsAuthorized' ).invalid &&
                         (certificationGrid?.get('UnitsAuthorized').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('UnitsAuthorized'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('UnitsAuthorized')))
                         }}</span>
                         } @if((certificationGrid?.get('UnitsAuthorized').errors?.customError &&
                         (certificationGrid?.get('UnitsAuthorized').touched || statusChange))){
@@ -595,7 +595,7 @@
                         @if(( certificationGrid?.get('UnitsUsed' ).invalid && (
                         certificationGrid?.get('UnitsUsed').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('UnitsUsed'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('UnitsUsed')))
                         }}</span>
                         }
                       </div>
@@ -615,7 +615,7 @@
                         @if(( certificationGrid?.get('UnitsRemaining' ).invalid &&
                         (certificationGrid?.get('UnitsRemaining').touched || statusChange))){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                          validationError(certificationGrid?.get('UnitsRemaining'))
+                          validationError($safeNavigationMigration(certificationGrid?.get('UnitsRemaining')))
                         }}</span>
                         }
                       </div>

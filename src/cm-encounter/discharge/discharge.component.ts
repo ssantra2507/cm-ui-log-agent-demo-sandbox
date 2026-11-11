@@ -8,6 +8,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -64,6 +65,7 @@ type stateNavParams = { navParams: navParams };
   standalone: false,
   selector: 'cm-encounter-discharge',
   templateUrl: './discharge.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./discharge.component.scss'],
 })
 /** Discharge Component used for the Discharge Page from the Encounter menu */
@@ -567,19 +569,16 @@ export class DischargeComponent
 
     // TODO: prepare arrays to have the same number of items in them as the data does before patch Value
     const diagnoses = this.theForm.get('GeneralTab').get('Diagnoses') as UntypedFormArray;
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.theData?.Diagnoses?.length; i++) {
       diagnoses.push(this.fb.group(_cloneDeep(this.formObject).Diagnoses));
     }
 
     const apc = this.theForm.get('GeneralTab').get('APC') as UntypedFormArray;
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.theData?.APC?.length; i++) {
       apc.push(this.fb.group(_cloneDeep(this.formObject).APC));
     }
 
     const procedures = this.theForm.get('ProceduresTab').get('Procedures') as UntypedFormArray;
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.theData?.Procedures?.length; i++) {
       procedures.push(
         this.fb.group({
@@ -590,13 +589,11 @@ export class DischargeComponent
     }
 
     const consultants = this.theForm.get('ProceduresTab').get('Consultants') as UntypedFormArray;
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.theData?.Consultants?.length; i++) {
       consultants.push(this.fb.group(_cloneDeep(this.formObject).Consultants));
     }
 
     const costCenters = this.theForm.get('ChangesTab').get('CostCenters') as UntypedFormArray;
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.theData?.CostCenters?.length; i++) {
       costCenters.push(this.fb.group(_cloneDeep(this.formObject).CostCenters));
     }
@@ -845,7 +842,6 @@ export class DischargeComponent
     this.clearEmpty(this.theData.Procedures);
     this.clearEmpty(this.theData.Consultants);
     this.clearEmpty(this.theData.CostCenters);
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.theData?.Procedures?.length; i++) {
       this.clearEmpty(this.theData.Procedures[i].CPTModifierDetails);
     }

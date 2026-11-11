@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, HostListener, OnInit, Output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, HostListener, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   FormsModule,
@@ -276,6 +276,7 @@ const duplicateHisCodeValidator = (): ((control: AbstractControl) => ValidationE
     SelectFirstInvalidDirective,
     NgxSpinnerModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class InterfaceMappingComponent extends CleanUpComponent implements OnInit {

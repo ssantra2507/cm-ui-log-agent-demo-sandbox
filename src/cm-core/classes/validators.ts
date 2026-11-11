@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-use-before-define */
 import { Injectable } from '@angular/core';
 import {
   AbstractControl,
@@ -702,7 +701,6 @@ export class CMValidators {
       }
       if (ok) {
         date = new Date(control?.value);
-        // eslint-disable-next-line eqeqeq
         ok = !(date === 'Invalid Date');
       }
       return ok ? null : { dateSyntax: true };

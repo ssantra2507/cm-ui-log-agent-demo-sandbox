@@ -1,6 +1,6 @@
 /* File not used or referenced anywhere Can be removed, residual from consolidation
 Marked for deletion */
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, Output, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormArray } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -16,6 +16,7 @@ import { SuitInfoTestIds } from './suit-info.testids';
   standalone: false,
   selector: 'cm-claims-suit-info',
   templateUrl: './suit-info.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./suit-info.component.scss'],
 })
 export class ClaimsSuitInfoComponent extends MidasTabComponent<ClaimsManagementEvent> {

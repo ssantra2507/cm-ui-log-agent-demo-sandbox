@@ -170,7 +170,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
       }
     `,
   ],
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class MultiTextWrapperComponent extends FieldWrapper implements OnInit {
   /** Field data of formly multi-text component */

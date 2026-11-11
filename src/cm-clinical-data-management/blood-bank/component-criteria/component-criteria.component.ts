@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -21,6 +21,7 @@ import { ComponentCriteriaTestIds } from './component-criteria.testids';
   templateUrl: './component-criteria.component.html',
   styleUrls: ['./component-criteria.component.scss'],
   imports: [CommonModule, AlloyFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ComponentCriteriaComponent {

@@ -20,7 +20,7 @@
         </div>
         @if (theForm?.get('DischargeDiagnosis')?.invalid) {
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
-          validationError(theForm?.get('DischargeDiagnosis'))
+          validationError($safeNavigationMigration(theForm?.get('DischargeDiagnosis')))
         }}</span>
         }
       </div>

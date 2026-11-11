@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   ReactiveFormsModule,
@@ -110,6 +110,7 @@ export const FILE_LOAD_MESSAGES = {
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CMValidators],
 })
 export class FileLoadUploadModalComponent extends CleanUpComponent implements OnInit {

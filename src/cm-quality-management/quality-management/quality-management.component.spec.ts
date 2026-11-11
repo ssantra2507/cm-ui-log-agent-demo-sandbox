@@ -4,7 +4,7 @@ import { FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder 
 import { RouterTestingModule } from '@angular/router/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
-import { Component, Input, signal } from '@angular/core';
+import { Component, Input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule } from 'ngx-toastr';
@@ -43,14 +43,16 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
 
 // Stub child components
-@Component({ selector: 'ngx-spinner', template: '', standalone: false })
+@Component({ selector: 'ngx-spinner', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubSpinnerComponent {
   @Input() fullScreen: any;
   @Input() type: any;
   @Input() size: any;
 }
 
-@Component({ selector: 'cm-app-generate-documents', template: '', standalone: false })
+@Component({ selector: 'cm-app-generate-documents', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubGenerateDocumentsComponent {
   @Input() Inquiry: any;
   @Input() moduleInfo: any;
@@ -59,7 +61,8 @@ class StubGenerateDocumentsComponent {
   loadGroupDocument = jasmine.createSpy('loadGroupDocument');
 }
 
-@Component({ selector: 'cm-quality-management-general', template: '', standalone: false })
+@Component({ selector: 'cm-quality-management-general', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubQMGeneralComponent {
   @Input() theForm: any;
   @Input() qmeventsData: any;
@@ -83,7 +86,8 @@ class StubQMGeneralComponent {
   @Input() showInterQualColumn: any;
 }
 
-@Component({ selector: 'cm-tab-user-fields', template: '', standalone: false })
+@Component({ selector: 'cm-tab-user-fields', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubUserFieldsComponent {
   @Input() formRawData: any;
   @Input() isInquiry: any;
@@ -368,7 +372,7 @@ describe('QualityManagementComponent', () => {
         HttpClientTestingModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
-        TabsModule.forRoot(),
+        TabsModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
           preventDuplicates: true,

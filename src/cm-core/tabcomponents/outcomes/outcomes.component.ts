@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -13,6 +13,7 @@ import { hasValue } from '../../classes/utilities';
   standalone: false,
   selector: 'cm-tab-outcomes',
   templateUrl: './outcomes.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./outcomes.component.scss'],
 })
 

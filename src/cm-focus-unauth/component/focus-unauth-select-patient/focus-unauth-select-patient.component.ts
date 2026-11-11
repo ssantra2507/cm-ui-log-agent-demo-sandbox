@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { fieldMarkupText, Utilities } from 'src/cm-core/classes/utilities';
@@ -13,6 +13,7 @@ import { trackByFn } from 'src/cm-core/classes/utilities';
   standalone: false,
   selector: 'lib-cm-focus-unauth-select-patient',
   templateUrl: './focus-unauth-select-patient.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     '../../../../src/cm-core/modal/patientlookup/patientlookup.component.scss',
     '../focus-unauth-home/focus-unauth-home.component.scss',

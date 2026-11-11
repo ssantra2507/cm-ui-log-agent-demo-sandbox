@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { formatDate, NgStyle } from '@angular/common';
 import { UntypedFormBuilder } from '@angular/forms';
@@ -80,6 +81,7 @@ import {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './profile-details.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './profile-details.component.scss',
 })
 export class ProfileDetailsComponent

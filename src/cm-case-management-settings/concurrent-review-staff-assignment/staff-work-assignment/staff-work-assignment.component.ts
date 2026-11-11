@@ -9,6 +9,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -214,6 +215,7 @@ const staffRuleRow = (facilityOID: number): WorkAssignmentRuleRow => ({
   styleUrls: ['./staff-work-assignment.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
 })
 export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWorkByRules> implements OnInit, OnDestroy {

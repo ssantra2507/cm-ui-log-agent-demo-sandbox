@@ -2,7 +2,7 @@
 // intentionally left in place; it will be migrated separately. Do not copy this file into a new module.
 
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input, ViewChild, HostListener } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input, ViewChild, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -28,6 +28,7 @@ import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './header.component.scss',
 })
 export class HeaderComponent {
@@ -79,7 +80,6 @@ export class HeaderComponent {
     this.showEntry = !this.showEntry;
   }
   @HostListener('window:resize')
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onResize() {
     this.breakpointObserver.observe(['(max-width: 1024px)']).subscribe((state: BreakpointState) => {
       this.isPortrait = state.matches ? true : false;

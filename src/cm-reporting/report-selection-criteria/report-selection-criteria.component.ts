@@ -9,6 +9,7 @@ import {
   output,
   signal,
   untracked,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -162,6 +163,7 @@ interface GroupItemRuntime {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [CMValidators],
   templateUrl: './report-selection-criteria.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './report-selection-criteria.component.scss',
 })
 export class ReportSelectionCriteriaComponent {

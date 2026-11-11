@@ -39,7 +39,7 @@
             <td>
               <span
                 [ngClass]="employee?.Name === '<Blocked>' ? 'private' : 'employee-table-data__employee-name'"
-                [tooltip]="employee?.Name === '<Blocked>' ? 'Private' : employee?.Name"
+                [tooltip]="employee?.Name === '<Blocked>' ? 'Private' : $safeNavigationMigration(employee?.Name)"
                 [placement]="+rowIndex === 0 ? 'right' : 'top'"
                 container="body"
                 [adaptivePosition]="false"

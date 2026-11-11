@@ -13,7 +13,7 @@
       nameDictionaryKey="Providers"
       positionDictionaryKey="Positions"
       emptyText="No members have been added."
-      [expandedRowIndex]="customTableSelection?.SurgTeam"
+      [expandedRowIndex]="$safeNavigationMigration(customTableSelection?.SurgTeam)"
       (getExpandedRowIndexFromStore)="onGridExpandedRowChanged($event)"
       [attr.data-testid]="testIds.cmSurgeryStaffGrid"
     ></cm-surgery-staff-grid>
@@ -31,7 +31,7 @@
       nameDictionaryKey="Employees"
       positionDictionaryKey="Positions"
       emptyText="No members have been added."
-      [expandedRowIndex]="customTableSelection?.HospSupport"
+      [expandedRowIndex]="$safeNavigationMigration(customTableSelection?.HospSupport)"
       (getExpandedRowIndexFromStore)="onGridExpandedRowChanged($event)"
       [attr.data-testid]="testIds.cmSurgeryStaffGrid2"
     ></cm-surgery-staff-grid>

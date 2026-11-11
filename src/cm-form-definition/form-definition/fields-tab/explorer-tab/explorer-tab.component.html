@@ -40,7 +40,7 @@
 
       @if (definitionGridData?.get('PatientExplorerColHeader')?.invalid) {
       <span class="d-block hasTexError text-invalid">
-        {{ validationError(definitionGridData?.get('PatientExplorerColHeader'), '') }}
+        {{ validationError($safeNavigationMigration(definitionGridData?.get('PatientExplorerColHeader')), '') }}
       </span>
       }
     </div>

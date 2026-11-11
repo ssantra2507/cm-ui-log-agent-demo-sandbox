@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -25,6 +25,7 @@ import { RestrictionsGridComponent } from '../restrictions-grid/restrictions-gri
   templateUrl: './settings-panel.component.html',
   styleUrls: ['./settings-panel.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule, RestrictionsGridComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SettingsPanelComponent {

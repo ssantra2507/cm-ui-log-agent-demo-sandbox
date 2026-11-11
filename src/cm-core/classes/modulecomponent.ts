@@ -13,6 +13,7 @@ import {
   Optional,
   ViewChild,
   ViewChildren,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormArray, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Event, NavigationStart, Router } from '@angular/router';
@@ -63,10 +64,12 @@ import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.co
 import { OpenComponent } from './opencomponent';
 import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
+import { getTabHeading } from './tab-heading';
 /** A abstract class for ModuleComponents. Must be a superclass for all pages. */
 @Component({
   standalone: false,
   selector: 'module-component',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
@@ -510,7 +513,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (savedData) {
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         Object.entries(documentData)
           .filter(([docOID]) => docOID !== 'expandedDocumentOID')
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -797,7 +799,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   onTabSelect(event) {
     // ngx bootstrap tabs do not track the active tab INDEX, though it can be grabbed through a loop - Instead, we get the heading.
-    this.activeTabHeading = event.heading;
+    this.activeTabHeading = getTabHeading(event);
     // TODO RR - checking for new text areas when all tabs are enabled. We could exclude General/Witness knwon tabs from the function
     this.setupSpellChecking();
   }
@@ -823,7 +825,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   selectTab(tabId: number) {
     if (this.formTabs?.tabs && this.formTabs.tabs[tabId]) {
       this.formTabs.tabs[tabId].active = true;
-      this.activeTabHeading = this.formTabs.tabs[tabId].heading;
+      this.activeTabHeading = getTabHeading(this.formTabs.tabs[tabId]);
     } else if (this.cmAlloyTabs?.nativeElement.querySelectorAll('li button')?.length) {
       const tab: HTMLElement = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button')?.[tabId];
       tab?.click();
@@ -839,7 +841,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     // Try ngx-bootstrap tabs by heading match (normalized to tolerate whitespace differences)
     if (this.formTabs?.tabs?.length) {
-      const index = this.formTabs.tabs.findIndex((tab) => normalizeText(tab.heading) === normalized);
+      const index = this.formTabs.tabs.findIndex((tab) => normalizeText(getTabHeading(tab)) === normalized);
       if (index > -1) {
         this.selectTab(index);
         return true;
@@ -1173,7 +1175,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param tabHeader - String name of the tab to be removed
    */
   removeTab(tabHeader: string) {
-    const deleteIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === tabHeader);
+    const deleteIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === tabHeader);
     this.formTabs.tabs.splice(deleteIndex, 1);
   }
 
@@ -1941,7 +1943,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
        */
       if (this.functionCode === 'RE' || this.functionCode === 'PRE') {
         firstInvalidTab = this.formTabs.tabs.findIndex((elem) => {
-          return elem?.heading === this.tabHeader[tabsEnum[firstInvalidTab]];
+          return getTabHeading(elem) === this.tabHeader[tabsEnum[firstInvalidTab]];
         });
       }
       this.selectTab(firstInvalidTab);
@@ -1997,7 +1999,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
   public subTabValidation(subTabConfig, skipFocus = false) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     this.subtabInvalidTabID = null;
     let inValidField: HTMLElement;
     subTabConfig.some((config) => {
@@ -2007,9 +2008,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       tab.classList?.contains('midastab-invalid') ? tab?.classList?.remove(`midastab-invalid`) : '';
       if (!config.isUserField) {
         if (this.getinvalidField(config)) {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           tab.classList?.add('midastab-invalid');
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
           inValidField = tab?.children[1]?.querySelector(
             '[formControlName="' + this.InvalidFormControlName + '"] input'
           );
@@ -2068,7 +2067,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       if (this.theForm?.controls[fields]?.status === 'INVALID') {
         this.addInvalidTab(tabDetails.tabName, fields);
         this.InvalidFormControlName = fields;
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return true;
       }
     });
@@ -2269,12 +2267,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected assignArrayTemplate(propertyName: keyof T & string, propertyTemplate, nestedTemplate = false): void {
     if (this.theData) {
       if (!this.theData[propertyName]) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         this.theData[propertyName as string] = [];
       }
 
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string].length + 1; i++) {
         if (nestedTemplate) {
           //for nested template the 2nd level array template is pass by refrence, thus clone object is used
@@ -2306,7 +2302,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
       for (let i = 0; i < this.theData[parentPropertyName].length; i++) {
         let formArray = formArrayParent?.at(i);
-        // eslint-disable-next-line @typescript-eslint/prefer-for-of
         for (let ii = 0; ii < this.theData[parentPropertyName][i][propertyName]?.length; ii++) {
           (formArray.get(propertyName) as UntypedFormArray).push(this.fb.group(propertyTemplate));
         }

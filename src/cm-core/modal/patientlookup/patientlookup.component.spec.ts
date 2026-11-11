@@ -5,7 +5,7 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Router } from '@angular/router';
-import { NO_ERRORS_SCHEMA, ComponentFactoryResolver } from '@angular/core';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ToastrModule } from 'ngx-toastr';
@@ -70,7 +70,7 @@ describe('PatientlookupComponent', () => {
       imports: [
         BrowserAnimationsModule,
         HttpClientTestingModule,
-        BsDatepickerModule.forRoot(),
+        BsDatepickerModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
         ToastrModule.forRoot({
@@ -80,8 +80,8 @@ describe('PatientlookupComponent', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
-        TooltipModule.forRoot(),
-        ModalModule.forRoot(),
+        TooltipModule,
+        ModalModule,
         FormsModule,
         TableModule,
       ],

@@ -24,23 +24,23 @@
               formControlName="Followup"
               [maxlength]="75"
               [readonly]="isInquiry"
-              [cmclass]="hasError(row?.get('Followup')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [cmclass]="hasError($safeNavigationMigration(row?.get('Followup'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [attr.data-testid]="testIds.followup + '-' + i"
             ></cm-text>
-            @if (hasError(row?.get('Followup'))) {
-            <span class="text-invalid pt-1">{{ validationError(row?.get('Followup'), 'Follow-up') }}</span>
+            @if (hasError($safeNavigationMigration(row?.get('Followup')))) {
+            <span class="text-invalid pt-1">{{ validationError($safeNavigationMigration(row?.get('Followup')), 'Follow-up') }}</span>
             }
           </td>
           <td class="p-2 form-icon-wrapper">
             <cm-date
               formControlName="DateOfFollowup"
               [readonly]="isInquiry"
-              [currentDateError]="validationError(row?.get('DateOfFollowup'), 'Date')"
-              [cmclass]="hasError(row?.get('DateOfFollowup')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError($safeNavigationMigration(row?.get('DateOfFollowup')), 'Date')"
+              [cmclass]="hasError($safeNavigationMigration(row?.get('DateOfFollowup'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [attr.data-testid]="testIds.dateOfFollowup + '-' + i"
             ></cm-date>
-            @if (hasError(row?.get('DateOfFollowup'))) {
-            <span class="text-invalid pt-1">{{ validationError(row?.get('DateOfFollowup'), 'Date') }}</span>
+            @if (hasError($safeNavigationMigration(row?.get('DateOfFollowup')))) {
+            <span class="text-invalid pt-1">{{ validationError($safeNavigationMigration(row?.get('DateOfFollowup')), 'Date') }}</span>
             }
           </td>
           @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Followup' + i" [items]="getRowMenuItems('Followup')" (selected)="onRowMenuSelected($event.detail, 'Followup', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Followup' + i)"></sympl-quick-menu></td>}

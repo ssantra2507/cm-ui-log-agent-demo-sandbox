@@ -9,6 +9,7 @@ import {
   ViewEncapsulation,
   effect,
   EffectRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -66,6 +67,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
   selector: 'cm-quality-review',
   templateUrl: './quality-review.component.html',
   styleUrls: ['./quality-review.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class QualityReviewComponent

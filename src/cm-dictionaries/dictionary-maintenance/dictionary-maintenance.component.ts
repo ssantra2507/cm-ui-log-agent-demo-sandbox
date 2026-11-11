@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormsModule, ReactiveFormsModule, UntypedFormArray } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -218,6 +218,7 @@ const TERM_GRID_DEFAULT = termGridFor([]);
     DynamicPanelComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CMValidators],
 })
 export class DictionaryMaintenanceComponent
@@ -3231,7 +3232,7 @@ export class DictionaryMaintenanceComponent
   /** Log term edit/add action */
   private logTermAction(termName: string, termOID: number, action: AccessLogAction): void {
     const logData = this.accessLogService.setAccessLogAction(action, termOID, this.accessLog);
-    logData.DictionaryOID = Number(this.dictDefn?.DictNum) ?? 0;
+    logData.DictionaryOID = Number(this.dictDefn?.DictNum) || 0;
     logData.GenericID = termName ?? '0';
     logData.FunctionCode = MidasFunctions.DE;
     this.accessLogService.addAuditLog(logData).subscribe({
@@ -3244,7 +3245,7 @@ export class DictionaryMaintenanceComponent
   /** Log term save action */
   private logTermSave(termName: string, termOID: number): void {
     const logData = this.accessLogService.setAccessLogAction(AccessLogAction.Modify, termOID, this.accessLog);
-    logData.DictionaryOID = Number(this.dictDefn?.DictNum) ?? 0;
+    logData.DictionaryOID = Number(this.dictDefn?.DictNum) || 0;
     logData.GenericID = termName ?? '0';
     logData.FunctionCode = MidasFunctions.DE;
     logData.DataSaved = true;

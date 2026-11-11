@@ -289,7 +289,7 @@
                        its cells up under the right headings. -->
                   @for (column of dynamicTermColumns; track column.field) {
                   <td
-                    [tooltip]="row.dynamic?.[column.dynamicKey]"
+                    [tooltip]="$safeNavigationMigration(row.dynamic?.[column.dynamicKey])"
                     container="body"
                     [adaptivePosition]="false"
                     triggers="mouseenter:mouseleave"

@@ -7,6 +7,7 @@ import {
   OnChanges,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { DictSearchIndices, MidasFunctions } from 'projects/cm-midas-api';
@@ -37,6 +38,7 @@ import { MedicationsTestIds } from './medications.testids';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './medications.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: '../medical-history-grid.scss',
 })
 export class MedicalHistoryMedicationsComponent implements OnChanges {

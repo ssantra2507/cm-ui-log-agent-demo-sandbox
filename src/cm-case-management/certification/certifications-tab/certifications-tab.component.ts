@@ -12,6 +12,7 @@ import {
   ViewChild,
   ViewEncapsulation,
   Renderer2,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { AbstractControl, FormArray, FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
@@ -44,6 +45,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
   imports: [CmCoreModule, CommonModule],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './certifications-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './certifications-tab.component.scss',
 })
 export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnInit {

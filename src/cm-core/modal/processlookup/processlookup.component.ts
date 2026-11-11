@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, NgZone, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormControl } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -39,6 +39,7 @@ import { CMValidators } from '../../classes/validators';
   standalone: false,
   selector: 'cm-core-processlookup',
   templateUrl: './processlookup.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./processlookup.component.scss'],
 })
 /**

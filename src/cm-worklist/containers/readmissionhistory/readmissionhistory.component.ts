@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { AuthenticationService, WorklistService } from 'src/cm-services/public-api';
 import { MidasUser } from 'src/cm-model/public-api';
@@ -11,9 +11,9 @@ type col = { field: string; header: string; height: number; class?: string };
 /** component declarator for the readmissionhistory component */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'readmissionhistory',
   templateUrl: './readmissionhistory.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./readmissionhistory.component.scss'],
 })
 

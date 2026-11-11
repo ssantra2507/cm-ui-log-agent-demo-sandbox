@@ -109,7 +109,7 @@
                         labelName=""
                         [optionList]="refreshIntervals"
                         [value]="refreshSeconds().toString()"
-                        (dropdownValueChanged)="onRefreshIntervalChange($event?.detail)"
+                        (dropdownValueChanged)="onRefreshIntervalChange($safeNavigationMigration($event?.detail))"
                         [attr.data-testid]="testIds.refreshIntervalSelect"
                         [attr.aria-label]="'Refresh Interval'"
                       ></cm-staticdropdown>
@@ -149,7 +149,7 @@
                           labelName="Interface"
                           [optionList]="interfaceOptions()"
                           [value]="controlValue(controls.searchNode)"
-                          (dropdownValueChanged)="onInterfaceChange($event?.detail)"
+                          (dropdownValueChanged)="onInterfaceChange($safeNavigationMigration($event?.detail))"
                           [attr.data-testid]="testIds.interfaceSelect"
                         ></cm-staticdropdown>
                       </div>

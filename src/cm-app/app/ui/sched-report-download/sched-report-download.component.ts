@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, OnDestroy } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -20,6 +20,7 @@ import {
   imports: [CommonModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [BsModalService],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>`,
 })
 export class SchedReportDownloadComponent implements OnInit, OnDestroy {

@@ -9,6 +9,7 @@ import {
   OnInit,
   SimpleChanges,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -38,6 +39,7 @@ import { MCGReviewComponent } from '../mcg/mcgreview.component';
   templateUrl: './mcg-tab.component.html',
   styleUrl: './mcg-tab.component.scss',
   imports: [CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class MCGTabComponent

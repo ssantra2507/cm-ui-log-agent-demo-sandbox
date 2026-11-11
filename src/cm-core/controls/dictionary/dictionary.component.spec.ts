@@ -25,9 +25,9 @@ describe('DictionaryComponent', () => {
       imports: [
         FormsModule,
         HttpClientTestingModule,
-        TypeaheadModule.forRoot(),
-        ModalModule.forRoot(),
-        TooltipModule.forRoot(),
+        TypeaheadModule,
+        ModalModule,
+        TooltipModule,
         RouterTestingModule.withRoutes([]),
         NgIdleKeepaliveModule.forRoot(),
       ],

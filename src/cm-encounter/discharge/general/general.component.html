@@ -287,7 +287,7 @@
               [disabled]="isInquiry"
               fgName="APC"
               [templateItem]="APCTemplate"
-              [parentArray]="theModel?.APC"
+              [parentArray]="$safeNavigationMigration(theModel?.APC)"
               [displayFields]="['Code', 'Name']"
               (changed)="multiDictChanged(theForm, APC, 'APC', 'APC')"
               (blurred)="multiDictChanged(theForm, APC, 'APC', 'APC')"

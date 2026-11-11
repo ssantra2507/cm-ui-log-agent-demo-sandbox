@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-for-in-array */
 
 import { from } from 'linq-to-typescript';
 import { EnvironmentType, MidasFunctions } from 'projects/cm-midas-api';
@@ -3569,7 +3568,6 @@ export class CareManagementFunctions {
    * @return An array of view FunctionCodes
    */
   public getViewFunctions(): MidasFunctions[] {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.viewFunctions;
   }
 

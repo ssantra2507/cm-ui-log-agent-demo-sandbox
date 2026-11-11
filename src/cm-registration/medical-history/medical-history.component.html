@@ -40,7 +40,7 @@
                 <div class="pt-3">
                   <div class="pb-2"><span class="modal-title">Allergy Details</span></div>
                   <cm-mh-allergies
-                    [theForm]="theForm?.get('Allergies')"
+                    [theForm]="$safeNavigationMigration(theForm?.get('Allergies'))"
                     [isInquiry]="isInquiryMode"
                     [expandedRowIndex]="gridState.Allergies"
                     [allergyDict]="allergyDict"
@@ -52,7 +52,7 @@
 
                   <div class="pb-2 pt-4"><span class="modal-title">Immunization History</span></div>
                   <cm-mh-immunizations
-                    [theForm]="theForm?.get('Immunizations')"
+                    [theForm]="$safeNavigationMigration(theForm?.get('Immunizations'))"
                     [isInquiry]="isInquiryMode"
                     [expandedRowIndex]="gridState.Immunizations"
                     [immunizationDict]="immunizationDict"
@@ -63,7 +63,7 @@
 
                   <div class="pb-2 pt-4"><span class="modal-title">Patient Reported Illness</span></div>
                   <cm-mh-patient-illnesses
-                    [theForm]="theForm?.get('PatientIdentifiedIllnesses')"
+                    [theForm]="$safeNavigationMigration(theForm?.get('PatientIdentifiedIllnesses'))"
                     [isInquiry]="isInquiryMode"
                     [expandedRowIndex]="gridState.PatientIdentifiedIllnesses"
                     (expandedRowIndexChange)="setGridState('PatientIdentifiedIllnesses', $event)"
@@ -84,7 +84,7 @@
                 <div class="pt-3">
                   <div class="pb-2"><span class="modal-title">Medications</span></div>
                   <cm-mh-medications
-                    [theForm]="theForm?.get('Medications')"
+                    [theForm]="$safeNavigationMigration(theForm?.get('Medications'))"
                     [isInquiry]="isInquiryMode"
                     [expandedRowIndex]="gridState.Medications"
                     [medicationDict]="medicationDict"
@@ -101,7 +101,7 @@
 
                   <div class="pb-2 pt-4"><span class="modal-title">Diagnostic Test History</span></div>
                   <cm-mh-diagnostic-tests
-                    [theForm]="theForm?.get('DiagnosticTests')"
+                    [theForm]="$safeNavigationMigration(theForm?.get('DiagnosticTests'))"
                     [isInquiry]="isInquiryMode"
                     [expandedRowIndex]="gridState.DiagnosticTests"
                     [diagnosticTestDict]="diagnosticTestDict"

@@ -4,7 +4,7 @@ import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, Validators } from
 import { RouterTestingModule } from '@angular/router/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule } from 'ngx-toastr';
@@ -45,21 +45,24 @@ import { CriticalCareComponent } from './critical-care.component';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // Stub child components — the real ones are exercised by their own specs.
-@Component({ selector: 'ngx-spinner', template: '', standalone: true })
+@Component({ selector: 'ngx-spinner', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class StubSpinnerComponent {
   @Input() fullScreen: any;
   @Input() type: any;
   @Input() size: any;
 }
 
-@Component({ selector: 'cm-app-generate-documents', template: '', standalone: true })
+@Component({ selector: 'cm-app-generate-documents', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class StubGenerateDocumentsComponent {
   @Input() Inquiry: any;
   @Input() moduleInfo: any;
   @Input() GenerateDocument: any;
 }
 
-@Component({ selector: 'cm-cc-general-tab', template: '', standalone: true })
+@Component({ selector: 'cm-cc-general-tab', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class StubGeneralTabComponent {
   @Input() theForm: any;
   @Input() theModel: any;
@@ -68,7 +71,8 @@ class StubGeneralTabComponent {
   @Input() submittedInvalid: any;
 }
 
-@Component({ selector: 'cm-cc-consultants-tab', template: '', standalone: true })
+@Component({ selector: 'cm-cc-consultants-tab', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class StubConsultantsTabComponent {
   @Input() theForm: any;
   @Input() theModel: any;
@@ -77,7 +81,8 @@ class StubConsultantsTabComponent {
   @Input() submittedInvalid: any;
 }
 
-@Component({ selector: 'cm-cc-support-monitors-tab', template: '', standalone: true })
+@Component({ selector: 'cm-cc-support-monitors-tab', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class StubSupportMonitorsTabComponent {
   @Input() theForm: any;
   @Input() theModel: any;
@@ -85,7 +90,8 @@ class StubSupportMonitorsTabComponent {
   @Input() submittedInvalid: any;
 }
 
-@Component({ selector: 'cm-tab-user-fields', template: '', standalone: true })
+@Component({ selector: 'cm-tab-user-fields', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class StubUserFieldsComponent {
   @Input() formRawData: any;
   @Input() isInquiry: any;
@@ -345,7 +351,7 @@ describe('CriticalCareComponent', () => {
         HttpClientTestingModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
-        TabsModule.forRoot(),
+        TabsModule,
         ToastrModule.forRoot(),
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],

@@ -52,7 +52,7 @@
               >
                 <span class="accordion-icon v-align-sub">
                   <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.Entries"></sympl-icon>
-                  <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.Entries"></sympl-icon>
+                  <sympl-icon name="si-chevron-down si-md" [hidden]="$safeNavigationMigration(isAccordionExpanded?.Entries)"></sympl-icon>
                 </span>
                 <span class="pl-1 modal-title">Entries</span>
                 @if (isEntryInValidFlag) {
@@ -74,7 +74,7 @@
               <div class="grid-padding-bottom">
                 @if(theData){
                 <cm-app-entries
-                  [theForm]="theForm?.get('AvoidableDeniedDays')"
+                  [theForm]="$safeNavigationMigration(theForm?.get('AvoidableDeniedDays'))"
                   [isInquiry]="isInquiryMode"
                   [selectedRowIndex]="selectedRowIndex"
                   [expandRow]="expandRow"
@@ -121,7 +121,7 @@
                       <cm-payer-attributions-tab
                         [isInquiry]="isInquiryMode"
                         [isNotEmptyForm]="isNotEmptyForm"
-                        [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                        [theForm]="$safeNavigationMigration(theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex))"
                         [payersDataCount]="payersDataCount"
                       ></cm-payer-attributions-tab>
                       }
@@ -140,7 +140,7 @@
                         [isTabDevice]="isTabDevice"
                         [openModalWindow]="openModalWindow"
                         [theForm]="
-                          theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)?.get('ShippingInformation')
+                          $safeNavigationMigration(theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)?.get('ShippingInformation'))
                         "
                         [isTabSelected]="selectedTabIndex === 2"
                       ></cm-shipping-tab>
@@ -158,7 +158,7 @@
                         tabs-id="'Appeals'"
                         [isInquiry]="isInquiryMode"
                         [isNotEmptyForm]="isNotEmptyForm"
-                        [theForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex)"
+                        [theForm]="$safeNavigationMigration(theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex))"
                         [theAppealForm]="theForm?.get('AvoidableDeniedDays')?.at(selectedRowIndex).get('Appeals')"
                         [isTabSelected]="selectedTabIndex === 3"
                       ></cm-appeal-tab>
@@ -197,7 +197,7 @@
             >
               <span class="cm-twisty-icon accordion-icon">
                 <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.CommonFields"></sympl-icon>
-                <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.CommonFields"></sympl-icon>
+                <sympl-icon name="si-chevron-down si-md" [hidden]="$safeNavigationMigration(isAccordionExpanded?.CommonFields)"></sympl-icon>
               </span>
               <span class="accordion-header pl-1 position-relative modal-title letter-spacing">Common fields</span>
             </div>
@@ -234,14 +234,14 @@
                   <cm-text
                     id="Tracer"
                     formControlName="Tracer"
-                    [tooltip]="isTabDevice ? null : theForm?.get('Tracer')?.value"
+                    [tooltip]="isTabDevice ? null : $safeNavigationMigration(theForm?.get('Tracer')?.value)"
                     [adaptivePosition]="false"
                     [readonly]="isInquiryMode"
                     [maxlength]="100"
                     [cmclass]="theForm?.get('Tracer')?.invalid ? 'form-icon-field-invalid' : ''"
                   ></cm-text>
                   @if (theForm?.get('Tracer')?.invalid) {
-                  <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('Tracer')) }}</span>
+                  <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(theForm?.get('Tracer'))) }}</span>
                   }
                 </div>
               </div>
@@ -264,7 +264,7 @@
                 ></sympl-icon>
                 <sympl-icon
                   name="si-chevron-down si-md"
-                  [hidden]="isAccordionExpanded?.UserFieldsAccordion"
+                  [hidden]="$safeNavigationMigration(isAccordionExpanded?.UserFieldsAccordion)"
                 ></sympl-icon>
               </span>
               <span class="accordion-header pl-1 position-relative modal-title letter-spacing">User fields</span>

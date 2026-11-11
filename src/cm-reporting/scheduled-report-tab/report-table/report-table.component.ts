@@ -11,6 +11,7 @@ import {
   Output,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
@@ -43,6 +44,7 @@ import { RecipientSelectionModalComponent } from '../recipient-selection-modal/r
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [ScheduleReportingService],
   templateUrl: './report-table.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './report-table.component.scss',
 })
 export class ReportTableComponent implements OnDestroy {

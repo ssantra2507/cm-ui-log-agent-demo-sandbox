@@ -15,6 +15,7 @@ import {
   signal,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
@@ -106,6 +107,7 @@ import { WorkersCompensationTestIds } from './workers-compensation.testids';
   // Required: Alloy <sympl-tabs> are web components and need ViewEncapsulation.None
   encapsulation: ViewEncapsulation.None,
   templateUrl: './workers-compensation.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./workers-compensation.component.scss'],
 })
 export class WorkersCompensationComponent

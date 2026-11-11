@@ -316,7 +316,6 @@ export class MfaFlowService {
   }
 
   /** Exchange the challenge token + validated OTP request ID for the full auth token. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   /*private completeMfaLogin(result$: Subject<any>): void {
     this.authService.completeMfaLogin(this.challengeToken, this.currentMfaRequestId)
       .pipe(take(1))

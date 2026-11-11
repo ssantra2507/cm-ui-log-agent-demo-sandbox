@@ -121,7 +121,7 @@
           <cm-dictionary
             [id]="renderField.key"
             [dictionary]="dictionaryName(renderField)"
-            [fieldLabelText]="renderField.field?.Label"
+            [fieldLabelText]="$safeNavigationMigration(renderField.field?.Label)"
             [formControl]="control(renderField)"
             [readonly]="isInquiry || renderField.field?.ReadOnly"
             container="body"
@@ -143,9 +143,9 @@
             <cm-dictionarymultr
               [dictionary]="dictionaryName(renderField)"
               [fgName]="renderField.key"
-              [parentArray]="renderField.multi?.rows"
-              [templateItem]="renderField.multi?.template"
-              [fieldLabelText]="renderField.field?.Label"
+              [parentArray]="$safeNavigationMigration(renderField.multi?.rows)"
+              [templateItem]="$safeNavigationMigration(renderField.multi?.template)"
+              [fieldLabelText]="$safeNavigationMigration(renderField.field?.Label)"
               [disabled]="isInquiry || renderField.field?.ReadOnly"
               [loadfromform]="true"
               (changed)="onMultiLookupChanged(renderField)"
@@ -165,7 +165,7 @@
             <cm-multitext
               [fgName]="renderField.key"
               [parentArray]="multiParentArray(renderField)"
-              [templateItem]="renderField.multi?.template"
+              [templateItem]="$safeNavigationMigration(renderField.multi?.template)"
               [displayField]="renderField.key"
               [maxlength]="renderField.field?.FieldWidth || null"
               [disabled]="isInquiry || renderField.field?.ReadOnly"
@@ -181,7 +181,7 @@
           <cm-staticdropdown
             [Id]="renderField.key"
             [optionList]="renderField.options"
-            [value]="control(renderField)?.value"
+            [value]="$safeNavigationMigration(control(renderField)?.value)"
             [Isdisabled]="isInquiry || renderField.field?.ReadOnly"
             showClear="true"
             (dropdownValueChanged)="onDropdownChange(renderField, $event)"
@@ -249,7 +249,7 @@
             [secure]="isSecure(renderField)"
             [override]="commentOverride"
             [viewonly]="isInquiry || renderField.field?.ReadOnly"
-            [templateText]="renderField.field?.Label"
+            [templateText]="$safeNavigationMigration(renderField.field?.Label)"
           ></cm-comment>
           }
 
@@ -419,7 +419,7 @@
               <cm-staticdropdown
                 [Id]="renderField.key + '-' + i + '-' + itemKey.key"
                 [optionList]="itemKey.options"
-                [value]="gridCellControl(row, itemKey.key)?.value"
+                [value]="$safeNavigationMigration(gridCellControl(row, itemKey.key)?.value)"
                 [Isdisabled]="isInquiry || renderField.field?.ReadOnly"
                 showClear="true"
                 (dropdownValueChanged)="onGridDropdownChange(row, itemKey.key, $event)"
@@ -453,9 +453,9 @@
           <!-- For a `'grid'` this is the FormArray's own error (`GridFieldSpec.gridValidators`); a grid that is
                only invalid through one of its rows has no message of its own here, so no empty span. A message
                tied to a cell shows there instead, while that cell is on screen. -->
-          @if (renderField.hasControl && control(renderField)?.invalid && !gridErrorShownOnCell(renderField) && validationError(control(renderField), renderField.field?.Label)) {
+          @if (renderField.hasControl && control(renderField)?.invalid && !gridErrorShownOnCell(renderField) && validationError(control(renderField), $safeNavigationMigration(renderField.field?.Label))) {
           <span class="d-block hasTexError text-invalid">{{
-            validationError(control(renderField), renderField.field?.Label)
+            validationError(control(renderField), $safeNavigationMigration(renderField.field?.Label))
           }}</span>
           }
         </div>

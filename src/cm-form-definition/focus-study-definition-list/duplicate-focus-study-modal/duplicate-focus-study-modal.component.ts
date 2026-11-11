@@ -55,7 +55,7 @@ export const FOCUS_NAME_MAX_LENGTH = 35;
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './duplicate-focus-study-modal.component.html',
   styleUrl: './duplicate-focus-study-modal.component.scss',
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class DuplicateFocusStudyModalComponent implements OnInit {
   readonly testIds: Readonly<Record<string, string>> = DuplicateFocusStudyModalTestIds;
@@ -65,7 +65,7 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   public sourceName = '';
   /** `COPY OF <DISPLAY NAME>`, in full. Never pre-clipped. */
   public proposedName = '';
-  /** The source's type, rendered as static text. RDE passes the listing's type label (`Risk` / …). */
+  /** The source's type, rendered as static text. RDE passes the listing's type label (`Risk` / â€¦). */
   public sourceType = '';
   /** RDE listing: RDE title and RDE duplicate-name wording (as `study-details-modal`'s RDE mode). */
   public isRDE = false;

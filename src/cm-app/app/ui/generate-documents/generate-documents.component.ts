@@ -8,6 +8,7 @@ import {
   Output,
   ViewChild,
   AfterViewInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
@@ -34,6 +35,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
   imports: [],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './generate-documents.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './generate-documents.component.scss',
 })
 export class GenerateDocumentsComponent implements OnDestroy, AfterViewInit {

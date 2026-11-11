@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ViewEncapsulation, inject } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ViewEncapsulation, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -32,6 +32,7 @@ import { SecurityDefinitionTestIds } from './security-definition.testids';
   // AlloyFormsModule provides BooleanValueAccessorDirective (selector: sympl-check-box) so
   // <sympl-check-box formControlName="..."> binds two-way and marks the control dirty (CF-003).
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule, PopoverModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn> {

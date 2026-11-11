@@ -184,6 +184,10 @@
         "test": {
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
+            "builderMode": "application",
+            "stylePreprocessorOptions": {
+              "includePaths": ["."]
+            },
             "main": "src/cm-app/test.ts",
             "codeCoverage": true,
             "polyfills": ["zone.js"],
@@ -277,7 +281,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "eslintConfig": ".eslintrc.json",
+            "eslintConfig": "eslint.config.mjs",
             "lintFilePatterns": ["src/**/*.ts"]
           }
         }

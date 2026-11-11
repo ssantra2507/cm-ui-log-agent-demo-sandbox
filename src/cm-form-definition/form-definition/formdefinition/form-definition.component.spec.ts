@@ -1,6 +1,6 @@
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import {
   FormArray,
@@ -77,6 +77,7 @@ import { NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
   selector: 'cm-date',
   standalone: false,
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => MockDateComponent), multi: true }],
 })
 class MockDateComponent implements ControlValueAccessor {
@@ -196,8 +197,8 @@ describe('FormDefinitionComponent', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
-        TooltipModule.forRoot(),
-        ModalModule.forRoot(),
+        TooltipModule,
+        ModalModule,
         FormsModule,
       ],
       providers: [

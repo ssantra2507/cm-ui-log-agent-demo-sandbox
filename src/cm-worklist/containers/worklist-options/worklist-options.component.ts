@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -30,10 +30,10 @@ type Rule = {
 /** component declaration for worklist options */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'worklist-options',
   templateUrl: './worklist-options.component.html',
   styleUrls: ['./worklist-options.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DatePipe],
 })
 

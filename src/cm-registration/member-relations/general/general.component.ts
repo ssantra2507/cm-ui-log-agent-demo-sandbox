@@ -1,4 +1,4 @@
-import { Component, HostListener, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, Input, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { constantRDE } from 'src/cm-core/classes/constant';
@@ -14,6 +14,7 @@ import { GeneralTestIds } from './general.testids';
   standalone: false,
   selector: 'cm-member-relations-general',
   templateUrl: './general.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./general.component.scss'],
 })
 

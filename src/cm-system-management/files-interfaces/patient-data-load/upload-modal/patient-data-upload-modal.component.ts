@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   ReactiveFormsModule,
@@ -116,6 +116,7 @@ export const PATIENT_DATA_LOAD_MESSAGES = {
   styleUrls: ['./patient-data-upload-modal.component.scss'],
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PatientDataUploadModalComponent extends CleanUpComponent implements OnInit {

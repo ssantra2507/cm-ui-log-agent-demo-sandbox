@@ -19,7 +19,7 @@
         <div class="col-md-12">
           @if( theForm?.get('CaseWorkers' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('CaseWorkers'))
+            validationError($safeNavigationMigration(theForm?.get('CaseWorkers')))
           }}</span>
           }
         </div>
@@ -63,7 +63,7 @@
         <div class="col-md-12">
           @if( theForm?.get('ADLLimits' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('ADLLimits'))
+            validationError($safeNavigationMigration(theForm?.get('ADLLimits')))
           }}</span>
           }
         </div>
@@ -85,7 +85,7 @@
         <div class="col-md-12">
           @if( theForm?.get('DME' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('DME'))
+            validationError($safeNavigationMigration(theForm?.get('DME')))
           }}</span>
           }
         </div>
@@ -157,7 +157,7 @@
             container="body"
             fieldLabelText="Agency"
             [cmclass]="form - icon - field"
-            [id]="'cm_' + tableDataAgency[0]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableDataAgency[0]?.formControl) + index"
             [attr.tabindex]="0"
           ></cm-dictionary>
         </div>
@@ -168,7 +168,7 @@
             dictionary="ServiceType"
             container="body"
             fieldLabelText="Type"
-            [id]="'cm_' + tableDataAgency[1]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableDataAgency[1]?.formControl) + index"
             [attr.tabindex]="0"
           ></cm-dictionary>
         </div>
@@ -190,7 +190,7 @@
             dictionary="DependentCare"
             container="body"
             fieldLabelText="Dependents being cared for"
-            [id]="'cm_' + tableDataDependentCare[0]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableDataDependentCare[0]?.formControl) + index"
             [cmclass]="form - icon - field"
             [attr.tabindex]="0"
           ></cm-dictionary>
@@ -200,14 +200,14 @@
           <cm-text
             formControlName="DependentCareHours"
             onkeypress="return event.charCode > 47 && event.charCode < 58;"
-            [id]="'cm_' + tableDataDependentCare[1]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableDataDependentCare[1]?.formControl) + index"
             [maxlength]="6"
             [attr.tabindex]="0"
             [cmclass]="grid?.get('DependentCareHours').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-text>
           @if( (grid?.get('DependentCareHours').invalid )){
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('DependentCareHours'))
+            validationError($safeNavigationMigration(grid?.get('DependentCareHours')))
           }}</span>
           }
         </div>
@@ -230,7 +230,7 @@
             container="body"
             fieldLabelText="Patient's caretakers"
             [cmclass]="form - icon - field"
-            [id]="'cm_' + tableDataCaretaker[0]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableDataCaretaker[0]?.formControl) + index"
             [attr.tabindex]="0"
           ></cm-dictionary>
         </div>
@@ -240,12 +240,12 @@
             formControlName="Frequency"
             [maxlength]="25"
             [attr.tabindex]="0"
-            [id]="'cm_' + tableDataCaretaker[1]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableDataCaretaker[1]?.formControl) + index"
             [cmclass]="grid?.get('Frequency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-text>
           @if( (grid?.get('Frequency').invalid )){
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('Frequency'))
+            validationError($safeNavigationMigration(grid?.get('Frequency')))
           }}</span>
           }
         </div>

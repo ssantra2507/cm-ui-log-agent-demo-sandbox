@@ -10,6 +10,7 @@ import {
   SimpleChanges,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
@@ -36,6 +37,7 @@ import { ReviewComponent } from '../interqual/review.component';
   templateUrl: './interqualMRS-tab.component.html',
   styleUrls: ['./interqualMRS-tab.component.scss'],
   imports: [CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class InterqualMRSTabComponent

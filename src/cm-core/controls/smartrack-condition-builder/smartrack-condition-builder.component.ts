@@ -14,6 +14,7 @@ import {
   signal,
   untracked,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -59,6 +60,7 @@ const LEAVE_CUSTOM_CANCEL = 'cancel';
   templateUrl: './smartrack-condition-builder.component.html',
   styleUrls: ['./smartrack-condition-builder.component.scss'],
   // A field is marked touched on blur: re-read the touched state once the blur handlers have run.
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { '(focusout)': 'onFocusOut()' },
 })
 export class SmartrackConditionBuilderComponent {

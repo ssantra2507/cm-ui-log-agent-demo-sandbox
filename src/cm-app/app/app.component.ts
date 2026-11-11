@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { TooltipConfig } from 'ngx-bootstrap/tooltip';
 import { filter } from 'rxjs/operators';
@@ -25,6 +25,7 @@ config({
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [TooltipConfig],
 })
 

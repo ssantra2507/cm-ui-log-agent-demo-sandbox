@@ -5,6 +5,7 @@ import {
   inject,
   input,
   output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -48,6 +49,7 @@ export interface AttributionToggleEvent extends GridRowEvent {
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './physician.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './physician.component.scss',
 })
 export class InfectionPhysicianComponent extends MidasTabComponent<InfectionControl> {

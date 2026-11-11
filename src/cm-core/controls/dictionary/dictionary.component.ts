@@ -8,6 +8,7 @@ import {
   Input,
   Output,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import $ from 'jquery';
@@ -33,6 +34,7 @@ import { DictionaryEnum } from '../../classes/dictionaries';
     },
   ],
   templateUrl: './dictionary.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dictionary.component.scss'],
 })
 
@@ -133,7 +135,6 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   }
 
   /** value input variable for the typeahead control */
-  // eslint-disable-next-line @angular-eslint/no-input-rename, @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
   private _value: DictTermItem = null;
 
   /** value getter */

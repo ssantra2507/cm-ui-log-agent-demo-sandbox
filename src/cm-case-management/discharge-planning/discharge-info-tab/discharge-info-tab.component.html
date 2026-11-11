@@ -33,7 +33,7 @@
           <div class="col-md-12">
             @if( theForm?.get('DischargeRisks' ).invalid){
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
-              validationError(theForm?.get('DischargeRisks'))
+              validationError($safeNavigationMigration(theForm?.get('DischargeRisks')))
             }}</span>
             }
           </div>
@@ -63,7 +63,7 @@
         <div class="col-md-12">
           @if( theForm?.get('DischargeScreens' ).invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
-            validationError(theForm?.get('DischargeScreens'))
+            validationError($safeNavigationMigration(theForm?.get('DischargeScreens')))
           }}</span>
           }
         </div>
@@ -128,7 +128,7 @@
         <div class="col-md-12">
           @if( theForm?.get('AttributionDelays' ).invalid){
           <span class="text-invalid text-inline-message pt-0 ps-0 prompt-required-error position-relative pb-0">{{
-            validationError(theForm?.get('AttributionDelays'))
+            validationError($safeNavigationMigration(theForm?.get('AttributionDelays')))
           }}</span>
           }
         </div>

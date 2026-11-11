@@ -298,7 +298,6 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   @ViewChild('typeahead') typeahead: ElementRef;
 
   /** value input variable for the typeahead control */
-  // eslint-disable-next-line @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
   _value: DictTermItem = null;
 
   /** value getter */

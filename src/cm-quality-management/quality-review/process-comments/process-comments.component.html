@@ -71,7 +71,7 @@
                               [readonly]="isInquiry"
                               (changed)="dateValidation()"
                               [cmclass]="
-                                hasError(review?.get('DateOfReview')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                                hasError($safeNavigationMigration(review?.get('DateOfReview'))) ? 'form-icon-field-invalid' : 'form-icon-field'
                               "
                             ></cm-date>
                             @if (errorMessage) {
@@ -173,7 +173,7 @@
                           class="w-100"
                           [readonly]="isInquiry || item?.get('ReviewExists')?.value"
                           (changed)="errorCheck(item); fillLastItem(item, attributeGridTemplate)"
-                          [cmclass]="hasError(item?.get('RoutingDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                          [cmclass]="hasError($safeNavigationMigration(item?.get('RoutingDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
                         ></cm-date>
                       </div>
                       <div

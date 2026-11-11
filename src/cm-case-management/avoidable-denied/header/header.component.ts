@@ -1,7 +1,7 @@
 // NOTE: a shared replacement now exists at src/cm-core/layout/form-header (cm-form-header). This copy is
 // intentionally left in place; it will be migrated separately. Do not copy this file into a new module.
 
-import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -15,6 +15,7 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
   imports: [CmCoreModule, OutSideClickDirective, GenerateDocumentsComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './header.component.scss',
 })
 export class HeaderComponent {

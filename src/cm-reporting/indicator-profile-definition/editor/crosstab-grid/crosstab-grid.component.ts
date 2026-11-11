@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnChanges, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DictTerm } from 'projects/cm-midas-api';
@@ -33,6 +33,7 @@ const TEXT_VALUE_MAX_LENGTH = 40;
   templateUrl: './crosstab-grid.component.html',
   styleUrls: ['./crosstab-grid.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, TooltipModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class CrosstabGridComponent implements OnChanges {

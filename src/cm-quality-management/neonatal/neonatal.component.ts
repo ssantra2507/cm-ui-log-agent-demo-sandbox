@@ -13,6 +13,7 @@ import {
   computed,
   effect,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormBuilder, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -54,6 +55,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 import { NeonatalTestIds } from './neonatal.testids';
 
 /** Router-state channel used to carry the linked mother's Obstetrics OID into the form.
@@ -85,6 +87,7 @@ type stateNavParams = { navParams: neonatalNavParams };
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './neonatal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './neonatal.component.scss',
 })
 export class NeonatalComponent
@@ -397,9 +400,9 @@ export class NeonatalComponent
 
   /** Capture the selected tab when user clicks on a tab */
   public onTabSelect(event: { heading?: string }): void {
-    if (event?.heading && !this.isRestoringTab) {
-      this.selectedTab = event.heading;
-      this.activeTabHeading = event.heading;
+    if (getTabHeading(event) && !this.isRestoringTab) {
+      this.selectedTab = getTabHeading(event);
+      this.activeTabHeading = getTabHeading(event);
     }
   }
 
@@ -411,10 +414,10 @@ export class NeonatalComponent
         tab.active = false;
       });
 
-      const tabToActivate = this.formTabs.tabs.find(tab => tab.heading === this.selectedTab);
+      const tabToActivate = this.formTabs.tabs.find(tab => getTabHeading(tab) === this.selectedTab);
       if (tabToActivate) {
         tabToActivate.active = true;
-        this.activeTabHeading = tabToActivate.heading;
+        this.activeTabHeading = getTabHeading(tabToActivate);
         this.cd.detectChanges();
       }
     }
@@ -430,7 +433,7 @@ export class NeonatalComponent
     if (this.formTabs?.tabs) {
       const activeTab = this.formTabs.tabs.find(tab => tab.active);
       if (activeTab) {
-        this.selectedTab = activeTab.heading;
+        this.selectedTab = getTabHeading(activeTab);
       }
     }
     this.sidebarCommentService.setDocumentSidebarStatus(false);
@@ -1198,7 +1201,7 @@ export class NeonatalComponent
     if (!this.formTabs) {
       return;
     }
-    const index = this.formTabs.tabs.findIndex((tab) => tab.heading === 'User Fields');
+    const index = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === 'User Fields');
     if (index >= 0) {
       this.formTabs.tabs[index].active = true;
       // Enum KEY string, matching isTabValid('UserFields') — see checkInvalidSave.

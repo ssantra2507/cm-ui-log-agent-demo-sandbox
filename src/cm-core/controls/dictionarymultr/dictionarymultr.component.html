@@ -48,7 +48,7 @@
             triggers="pointerenter:pointerout:click hover"
             container="body"
             [placeholder]="(placeholder$ | async) ?? ''"
-            [adaptivePosition]="false"
+            [adaptivePosition]="true"
             [ngClass]="
               (duplicateValue && duplicateValue[i]) || (fa?.invalid && clikedsaveForm) || applyInvalidClass
                 ? 'form-icon-field-invalid'

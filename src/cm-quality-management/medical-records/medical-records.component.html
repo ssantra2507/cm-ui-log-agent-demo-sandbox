@@ -216,7 +216,7 @@
           class="mirror-sympl-toggle"
           read-only="false"
           [disabled]="isInquiry() || awaitingStructure()"
-          [value]="medicalRecordsForm.get('Completed')?.value"
+          [value]="$safeNavigationMigration(medicalRecordsForm.get('Completed')?.value)"
           text-on="Completed"
           text-off="Completed"
           (symplvalue)="onCompletedToggled($event)"></sympl-toggle>

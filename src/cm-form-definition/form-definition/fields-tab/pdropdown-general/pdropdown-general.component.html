@@ -8,7 +8,7 @@
       optionLabel="DisplayValue"
       [placeholder]="
         lbldropdownData?.get(lblGroupName)?.get('Name')?.value
-          ? lbldropdownData?.get(lblGroupName)?.get('Name')?.value
+          ? $safeNavigationMigration(lbldropdownData?.get(lblGroupName)?.get('Name')?.value)
           : ''
       "
       (onChange)="dropdownOnChange(lbldropdownData, lblGroupName, lblSelect)"

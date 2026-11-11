@@ -1,5 +1,5 @@
 import { FunctionLinksPanelComponent } from './components/function-links-panel/function-links-panel.component';
-import { ChangeDetectorRef, Component, ElementRef, signal, WritableSignal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, signal, WritableSignal, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, fakeAsync, flush, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
@@ -48,7 +48,8 @@ import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrac
 /** Stub for ScheduleReportComponent to avoid its deep service chain.
  *  Selector must match the real component's selector ('schedule-report') so that
  *  viewChild<ScheduleReportComponent>('scheduleReport') resolves to this instance. */
-@Component({ selector: 'schedule-report', template: '', standalone: true })
+@Component({ selector: 'schedule-report', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class ScheduleReportStubComponent {
   public isSchedulePanelValid(): boolean { return true; }
   public markScheduleTouched(): void {}

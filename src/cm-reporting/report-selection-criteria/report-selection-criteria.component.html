@@ -105,7 +105,7 @@
                   text="Add"
                   size="sm"
                   [attr.aria-label]="'Add entry to ' + field.props?.label"
-                  [disabled]="field.props?.disabled"
+                  [disabled]="$safeNavigationMigration(field.props?.disabled)"
                   (click)="addMultiTextEntry(field.key.toString())"
                 ></sympl-secondary-button>
               </div>
@@ -150,7 +150,7 @@
                   text="Add"
                   size="sm"
                   [attr.aria-label]="'Add date to ' + field.props?.label"
-                  [disabled]="field.props?.disabled"
+                  [disabled]="$safeNavigationMigration(field.props?.disabled)"
                   (click)="addMultiDateEntry(field.key.toString())"
                 ></sympl-secondary-button>
               </div>
@@ -204,7 +204,7 @@
                   text="Add"
                   size="sm"
                   [attr.aria-label]="'Add number to ' + field.props?.label"
-                  [disabled]="field.props?.disabled"
+                  [disabled]="$safeNavigationMigration(field.props?.disabled)"
                   (click)="addMultiNumericEntry(field.key.toString())"
                 ></sympl-secondary-button>
               </div>
@@ -450,7 +450,7 @@
                       text="Add"
                       size="sm"
                       [attr.aria-label]="'Add entry to ' + field.props?.label"
-                      [disabled]="field.props?.disabled"
+                      [disabled]="$safeNavigationMigration(field.props?.disabled)"
                       (click)="addGroupItemMultiTextEntry(gItem, field.key.toString())"
                     ></sympl-secondary-button>
                   </div>
@@ -495,7 +495,7 @@
                       text="Add"
                       size="sm"
                       [attr.aria-label]="'Add date to ' + field.props?.label"
-                      [disabled]="field.props?.disabled"
+                      [disabled]="$safeNavigationMigration(field.props?.disabled)"
                       (click)="addGroupItemMultiDateEntry(gItem, field.key.toString())"
                     ></sympl-secondary-button>
                   </div>
@@ -549,7 +549,7 @@
                       text="Add"
                       size="sm"
                       [attr.aria-label]="'Add number to ' + field.props?.label"
-                      [disabled]="field.props?.disabled"
+                      [disabled]="$safeNavigationMigration(field.props?.disabled)"
                       (click)="addGroupItemMultiNumericEntry(gItem, field.key.toString())"
                     ></sympl-secondary-button>
                   </div>

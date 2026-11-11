@@ -11,6 +11,7 @@ import {
   computed,
   effect,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -153,6 +154,7 @@ const EXCLUDED_TREE_BRANCHES = ['seeker'];
     UserDefinitionWorklistTabComponent,
     UserDefinitionEmailGroupsTabComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class UserDefinitionComponent

@@ -6,6 +6,7 @@ import {
   OnInit,
   signal,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { saveAs } from 'file-saver';
@@ -247,6 +248,7 @@ const FILE_MANAGER_MESSAGES = {
   styleUrls: ['./file-manager.component.scss'],
   standalone: true,
   imports: [CommonModule, TableModule, ContextMenuModule, TooltipModule, AlloyFormsModule, NgxSpinnerModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class FileManagerComponent extends CleanUpComponent implements OnInit {

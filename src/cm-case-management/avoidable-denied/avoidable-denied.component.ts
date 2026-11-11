@@ -10,6 +10,7 @@ import {
   OnInit,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
@@ -109,6 +110,7 @@ import { CausesComponent } from './causes/causes.component';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './avoidable-denied.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './avoidable-denied.component.scss',
 })
 export class AvoidableDeniedComponent
@@ -268,7 +270,6 @@ export class AvoidableDeniedComponent
 
   ngAfterViewInit() {
     this.checkPendingCancel();
-    // eslint-disable-next-line @typescript-eslint/require-await
     setTimeout(() => {
       this.setActiveTab();
       if (this.sidebarEnabled) {
@@ -648,7 +649,6 @@ export class AvoidableDeniedComponent
     return newIndex + 1;
   }
   protected getTabReferences(): { ByField; ByTab? } {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return getAvoidableTabReferences();
   }
 

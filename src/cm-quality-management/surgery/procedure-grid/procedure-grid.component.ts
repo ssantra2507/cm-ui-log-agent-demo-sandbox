@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ViewChild, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
@@ -28,6 +28,7 @@ import { ProcedureGridTestIds } from './procedure-grid.testids';
   selector: 'cm-surgery-procedure-grid',
   templateUrl: './procedure-grid.component.html',
   styleUrls: ['./procedure-grid.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class ProcedureGridComponent extends MidasTabComponent<Surgery> {

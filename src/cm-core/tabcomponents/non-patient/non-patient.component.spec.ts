@@ -30,7 +30,7 @@ describe('NonPatientComponent', () => {
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
         ToastrModule.forRoot(),
-        TooltipModule.forRoot(),
+        TooltipModule,
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [

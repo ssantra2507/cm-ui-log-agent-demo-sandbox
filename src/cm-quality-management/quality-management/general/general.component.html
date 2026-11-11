@@ -80,7 +80,7 @@
               aria-label="Procedure Criteria"
               container="body"
               [adaptivePosition]="false"
-              (click)="showProcedureInfo(theForm.get('SurgicalProcedure'), theForm.get('SurgicalProcedure').value?.OID)"
+              (click)="showProcedureInfo(theForm.get('SurgicalProcedure'), $safeNavigationMigration(theForm.get('SurgicalProcedure').value?.OID))"
               [attr.data-testid]="testIds.procedureCriteriaBtn"
             ></sympl-icon-button>
           </div>
@@ -222,7 +222,7 @@
                   class="pt-1"
                   container="body"
                   aria-label="Open Attachments Modal"
-                  (click)="AttachFile(item, bsModalRef, isInquiry, 'Events: ' + item.value?.DateOfEvent, ['Files'])"
+                  (click)="AttachFile(item, bsModalRef, isInquiry, 'Events: ' + $safeNavigationMigration(item.value?.DateOfEvent), ['Files'])"
                   [disabled]="!hasValue(item)"
                   [adaptivePosition]="false"
                   [attr.data-testid]="testIds.openAttachmentsModalBtn + '-' + $index"

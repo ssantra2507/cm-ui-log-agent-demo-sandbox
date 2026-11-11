@@ -42,7 +42,6 @@ export class NeonatalService {
     momObstetricsOID: number,
     inquiryMode?: boolean
   ): Observable<NeonatalExtendedScreenTuple> {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiNeonatalService.getNeonatal(encounterOID, momObstetricsOID, inquiryMode);
   }
 
@@ -53,7 +52,6 @@ export class NeonatalService {
    * @param encounterOID the encounter being opened in Neonatal
    */
   public neonatalEncounterInOB(encounterOID: number): Observable<string> {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiNeonatalService.neonatalEncounterInOB(encounterOID);
   }
 
@@ -68,7 +66,6 @@ export class NeonatalService {
    * @param encounterOID the encounter whose Neonatal record lock is being checked
    */
   public getNeonatalLockStatus(encounterOID: number): Observable<UIUXLockStatus> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiNeonatalService.getNeonatalLockStatus(encounterOID);
   }
 
@@ -78,7 +75,6 @@ export class NeonatalService {
    * @param obstetricsOID the linked mother's Obstetrics OID
    */
   public neonatalIsMom(obstetricsOID: number): Observable<boolean> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiNeonatalService.neonatalIsMom(obstetricsOID);
   }
 
@@ -89,7 +85,6 @@ export class NeonatalService {
    * @param babyPatientOID the baby's patient OID, so the server can reject self-linking
    */
   public neonatalLookupMom(momEncounterOID: number, babyPatientOID: number): Observable<NeonatalLookupMom> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiNeonatalService.neonatalLookupMom(momEncounterOID, babyPatientOID);
   }
 
@@ -99,7 +94,6 @@ export class NeonatalService {
    * @param neonatal the record plus extended screen data
    */
   public setNeonatal(neonatal: NeonatalExtendedScreenTuple): Observable<number> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiNeonatalService.setNeonatal(neonatal);
   }
 

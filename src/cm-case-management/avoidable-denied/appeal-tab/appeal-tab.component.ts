@@ -7,6 +7,7 @@ import {
   OnInit,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
@@ -29,6 +30,7 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './appeal-tab.component.html',
   styleUrl: './appeal-tab.component.scss',
   imports: [CmCoreModule, GridComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {

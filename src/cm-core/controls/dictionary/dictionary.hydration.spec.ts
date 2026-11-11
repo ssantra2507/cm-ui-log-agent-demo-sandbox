@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
@@ -17,6 +17,7 @@ import { DictionaryComponent } from './dictionary.component';
 // freshly created (readOnly false). Tests whether [value] vs formControlName renders the input text.
 @Component({
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (!readOnly) {
       <cm-dictionary id="viaValue" [displayFields]="['Name']" [value]="term" [readonly]="false"></cm-dictionary>
@@ -42,9 +43,9 @@ describe('cm-dictionary hydration ([value] vs formControlName)', () => {
         FormsModule,
         ReactiveFormsModule,
         HttpClientTestingModule,
-        TypeaheadModule.forRoot(),
-        ModalModule.forRoot(),
-        TooltipModule.forRoot(),
+        TypeaheadModule,
+        ModalModule,
+        TooltipModule,
         RouterTestingModule.withRoutes([]),
         NgIdleKeepaliveModule.forRoot(),
       ],

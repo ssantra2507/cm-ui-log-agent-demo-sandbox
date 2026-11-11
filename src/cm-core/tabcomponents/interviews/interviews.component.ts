@@ -8,6 +8,7 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -31,6 +32,7 @@ import { disableControl, hasValue, updateFormValidity, Utilities, trackByFnByIte
   standalone: false,
   selector: 'cm-tab-interviews',
   templateUrl: './interviews.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./interviews.component.scss'],
 })
 

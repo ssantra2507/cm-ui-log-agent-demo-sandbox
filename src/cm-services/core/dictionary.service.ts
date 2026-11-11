@@ -248,7 +248,6 @@ export class DictionaryService {
    * @return HTTP get unique code generated for dictionary
    */
   public getAutoAssignCode(dictionary: Dictionary, fileManNo: number = 0): Observable<string> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.nextDictionaryCode(dictionary, fileManNo);
   }
 
@@ -256,7 +255,6 @@ export class DictionaryService {
    * @return HTTP get unique code generated for dictionary
    */
   public cancelAutoAssignCode(dictionary: Dictionary, code: string, fileManNo: number = 0): Observable<string> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.cancelDictionaryCode(dictionary, code, fileManNo);
   }
 
@@ -264,7 +262,6 @@ export class DictionaryService {
    * @return HTTP get unique code generated for dictionary
    */
   public saveDictionaryEntry(dictionary: DictMaint, fileManNo: number = 0): Observable<number> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.saveDictionaryEntry(dictionary, fileManNo).pipe(DictionaryService.clearsLookupCache());
   }
 
@@ -346,7 +343,6 @@ export class DictionaryService {
    * @param dictNum is dictionary code for which permission needs checking
    */
   public hasAddOrEditPermission(dictNum: Dictionary): Observable<boolean> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.hasAddOrEditPermission(dictNum);
   }
 
@@ -960,7 +956,6 @@ export class DictionaryService {
   /** getPayerVersions loads Payer's "Dictionary Versions" tab — a separate endpoint from
    * `dictMaintPayerGet`, paired with `savePayerVersions` below rather than `saveDictMaintPayer`. */
   public getPayerVersions(oid: number): Observable<PayerVersionsResponse> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return this.apiDictionaryService
       .dictMaintPayerVersionsGet({ PayerOID: oid })
       .pipe(map((resp) => resp as PayerVersionsResponse));
@@ -979,7 +974,6 @@ export class DictionaryService {
   /** getPrivacyProfTreeDefs loads the "Block the following:" tree's own definition for one term —
    * turns out to be term-specific after all, keyed by `DictOID` (the term's own OID). */
   public getPrivacyProfTreeDefs(oid: number): Observable<PrivacyProfTreeDefsResponse> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return (
       this.apiDictionaryService
         .privacyProfTreeDefsGet(oid)

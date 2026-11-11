@@ -3,7 +3,7 @@
     <p-table
       class="color-table computed-tab-row-width"
       [id]="'tblComputedtab'"
-      [value]="computedTab?.controls"
+      [value]="$safeNavigationMigration(computedTab?.controls)"
       [columnResizeMode]="'expand'"
       responsiveLayout="scroll"
       [scrollable]="true"
@@ -33,7 +33,7 @@
               class="d-block hasTexError text-invalid"
               [class.invisible]="!ComputedGridData?.get('ReferenceField')?.invalid"
             >
-              {{ validationError(ComputedGridData?.get('ReferenceField')) }}
+              {{ validationError($safeNavigationMigration(ComputedGridData?.get('ReferenceField'))) }}
             </span>
           </td>
           <td class="computed-tab-col-width">
@@ -55,7 +55,7 @@
               class="d-block hasTexError text-invalid"
               [class.invisible]="!ComputedGridData?.get('Weight')?.invalid"
             >
-              {{ validationError(ComputedGridData?.get('Weight')) }}
+              {{ validationError($safeNavigationMigration(ComputedGridData?.get('Weight'))) }}
             </span>
           </td>
           <td class="computed-tab-actions-column">

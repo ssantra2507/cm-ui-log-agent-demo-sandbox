@@ -984,7 +984,6 @@ export class FocusEntryComponent
       const normalizedOriginal = this.originalFocusID?.toUpperCase() || '';
 
       if (normalizedValue === normalizedOriginal) {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return of(null);
       } else {
         // Send uppercased value for case-insensitive duplicate check

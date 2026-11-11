@@ -180,7 +180,6 @@ export class LogicBlockComponent implements OnChanges {
     this.fieldPickSubject
       .pipe(
         switchMap(({ fieldId, workId, responseTypeName, pickedRow }) =>
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           this.formDefinitionService.getUserFormDefnConditionNew(fieldId, workId).pipe(
             switchMap((ruleCondition) => {
               if (ruleCondition) {

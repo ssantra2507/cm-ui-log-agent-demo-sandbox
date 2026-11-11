@@ -21,7 +21,7 @@
                 <span class="accordion-icon">
                   <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.detailsAccordion"></sympl-icon>
                   <sympl-icon name="si-chevron-down si-md"
-                    [hidden]="isAccordionExpanded?.detailsAccordion"></sympl-icon>
+                    [hidden]="$safeNavigationMigration(isAccordionExpanded?.detailsAccordion)"></sympl-icon>
                 </span>
                 <span class="modal-title pl-1">Details </span>
               </div>
@@ -96,7 +96,7 @@
                 <sympl-icon name="si-chevron-up si-md align-middle"
                   [hidden]="!isAccordionExpanded?.seriesDetailsAccordion"></sympl-icon>
                 <sympl-icon name="si-chevron-down si-md align-middle"
-                  [hidden]="isAccordionExpanded?.seriesDetailsAccordion"></sympl-icon>
+                  [hidden]="$safeNavigationMigration(isAccordionExpanded?.seriesDetailsAccordion)"></sympl-icon>
               </span>
               <span class="pl-1 modal-title">Series user fields</span>
               @if (issubtabUserFieldTabInvalid) {

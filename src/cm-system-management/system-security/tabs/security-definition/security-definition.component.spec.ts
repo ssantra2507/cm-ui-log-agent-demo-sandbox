@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, forwardRef, Input } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, forwardRef, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   ControlValueAccessor,
@@ -27,6 +27,7 @@ import { SECURITY_DEFINITION_CONTROLS, securityDefinitionGroupValidators } from 
   selector: 'cm-text',
   standalone: true,
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubCmTextComponent), multi: true }],
 })
 class StubCmTextComponent implements ControlValueAccessor {
@@ -49,6 +50,7 @@ class StubCmTextComponent implements ControlValueAccessor {
   selector: 'sympl-check-box',
   standalone: true,
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubCheckBoxComponent), multi: true }],
 })
 class StubCheckBoxComponent implements ControlValueAccessor {

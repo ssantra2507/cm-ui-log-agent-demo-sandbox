@@ -92,7 +92,6 @@ export class CoreService {
    * @returns Delete result
    */
   public documentListDelete(itemOID: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.documentListDelete(itemOID);
   }
 
@@ -101,7 +100,6 @@ export class CoreService {
    * @returns Save result
    */
   public documentCMDocListSet(item: ReporTrackDocumentListItem) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.documentCMDocListSet(item);
   }
   public closePill = new BehaviorSubject<boolean>(null);
@@ -891,7 +889,6 @@ export class CoreService {
     if (CoreService.commentsCache.has(commentName)) {
       return of(CoreService.commentsCache.get(commentName));
     } else {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       return this.apiCoreService.getSecureCommentInfo(commentName).pipe(
         tap((param) => {
           CoreService.commentsCache.set(commentName, param);
@@ -995,7 +992,6 @@ export class CoreService {
   }
 
   public getCommentTemplateData(templateName: CommentTemplateFunction, OID: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService?.getCommentTemplateInfo(templateName, OID);
   }
 

@@ -295,7 +295,6 @@ export class FormDefinitionService {
    * @returns the WorkID the condition dictionary was staged under
    */
   public buildUserFormDefnCondDict(body: FocusCriteriaDefn): Observable<number> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.focusService.buildUserFormDefnCondDict(body);
   }
 
@@ -324,7 +323,6 @@ export class FormDefinitionService {
    * `UserFormDefinition.vb:12101`). Cached by `FieldTabService.loadLayoutDefaults`.
    */
   public getUserFormDefnLayoutDefaults(): Observable<UserFormDefnLayoutDefaults> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.rdeDefinitionService.getUserFormDefnLayoutDefaults();
   }
 

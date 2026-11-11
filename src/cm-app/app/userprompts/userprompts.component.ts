@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, SecurityContext, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, OnDestroy, SecurityContext, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -13,6 +13,7 @@ export const USER_PROMPT_VALUE_MAX_LENGTH = 80;
   // tslint:disable-next-line: component-selector
   selector: 'cm-userprompts',
   templateUrl: './userprompts.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./userprompts.component.scss'],
 })
 

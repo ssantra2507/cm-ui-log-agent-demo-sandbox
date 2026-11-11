@@ -8,6 +8,7 @@ import {
   Output,
   SimpleChanges,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormGroup, Validators } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -25,6 +26,7 @@ import { GridComponent } from '../grid/grid.component';
   imports: [CommonModule, CmCoreModule, GridComponent, DropdownModule],
   templateUrl: './causes.component.html',
   styleUrl: './causes.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class CausesComponent implements OnChanges, OnDestroy {
