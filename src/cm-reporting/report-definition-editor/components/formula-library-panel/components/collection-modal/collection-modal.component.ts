@@ -35,8 +35,11 @@ import {
   buildCollectionPayload,
   collectionNameStartsWithLetter,
   collectionRebuildMessage,
+  COLLECTION_CHILD_REQUIRED_MESSAGE,
   COLLECTION_NAME_INVALID_MESSAGE,
   COLLECTION_NAME_MAX_LENGTH,
+  COLLECTION_NAME_REQUIRED_MESSAGE,
+  COLLECTION_PARENT_REQUIRED_MESSAGE,
   collectionSaveFailedMessage,
   duplicateColumnMessage,
   isLinkColumn,
@@ -130,11 +133,23 @@ export class CollectionModalComponent implements OnInit {
     if (this.rawNameInvalidMessage()) {
       return this.rawNameInvalidMessage();
     }
-    return this.name().trim() && !collectionNameStartsWithLetter(this.name()) ? COLLECTION_NAME_INVALID_MESSAGE : '';
+    if (!this.name().trim()) {
+      return this.submittedInvalid() ? 'Required' : '';
+    }
+    return !collectionNameStartsWithLetter(this.name()) ? COLLECTION_NAME_INVALID_MESSAGE : '';
   });
   readonly parent = signal<SqlccLookupTerm | null>(null);
   readonly child = signal<SqlccLookupTerm | null>(null);
   readonly chosen = signal<ChosenColumn[]>([]);
+
+  /** AB#1786994 — Parent/Child were only ever flagged through the generic bottom `errorMessage()`
+   *  banner on Save; every other required field (`Name`) gets its own inline message under the
+   *  control (`common-validator-pattern.md` §3). Set once a Save attempt fails on either, same
+   *  submit-gated timing `nameError()`'s sibling required checks would use (§4: required-class
+   *  messages only after a save attempt). */
+  readonly submittedInvalid = signal(false);
+  readonly parentError = computed(() => (this.submittedInvalid() && !this.parent()?.name ? 'Required' : ''));
+  readonly childError = computed(() => (this.submittedInvalid() && !this.child()?.name ? 'Required' : ''));
 
   readonly parentOptions = signal<SqlccLookupTerm[]>([]);
   readonly childOptions = signal<SqlccLookupTerm[]>([]);
@@ -434,6 +449,14 @@ export class CollectionModalComponent implements OnInit {
       return;
     }
     const error = validateCollection({ name: this.name(), parent: this.parent(), child: this.child() });
+    if (
+      error === COLLECTION_PARENT_REQUIRED_MESSAGE ||
+      error === COLLECTION_CHILD_REQUIRED_MESSAGE ||
+      error === COLLECTION_NAME_REQUIRED_MESSAGE
+    ) {
+      this.submittedInvalid.set(true);
+      return;
+    }
     if (error) {
       this.errorMessage.set(error);
       return;

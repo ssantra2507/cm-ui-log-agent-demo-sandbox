@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -349,6 +349,12 @@ export class DocumentDefinitionEditorComponent
   // ---- Name gate (S1)
   readonly nameValue = signal('');
   readonly nameGateError = signal('');
+  /** AB#1786994 — `normalizeReportDocumentName` silently drops `^ ~ \` as the user types (legacy's own
+   *  `KeyPress` behaviour), so the FormControl never actually holds the offending character and
+   *  `noInvalidCacheCharacters()` never fires. Captured from the RAW keystroke in `onNameChanged`, before
+   *  that drop erases the evidence, purely to surface the same "Cannot contain …" message every other
+   *  cache-bound text field shows. Does not change the drop/normalize behavior. */
+  readonly rawNameInvalidMessage = signal('');
   readonly checkingName = signal(false);
   readonly typeValue = signal('2');
   readonly nameRemaining = computed(() => REPORT_DEFINITION_NAME_MAX_LENGTH - this.nameValue().length);
@@ -1244,12 +1250,25 @@ export class DocumentDefinitionEditorComponent
   // -------------------------------------------------------------------------------------------------------------
 
   private onNameChanged(value: string): void {
-    const normalized = normalizeReportDocumentName(value ?? '', REPORT_DEFINITION_NAME_MAX_LENGTH);
+    const raw = value ?? '';
+    const invalidMessage = this.invalidCharsMessage(raw) ?? '';
+    const normalized = normalizeReportDocumentName(raw, REPORT_DEFINITION_NAME_MAX_LENGTH);
     if (normalized !== value) {
+      // `cm-text`'s `writeValue` re-fires `runChange` on any value difference, so this `setValue` re-enters
+      // `onNameChanged` synchronously (with the already-stripped value) before this call returns. Setting
+      // `rawNameInvalidMessage` only AFTER `setValue` — not before — means this outer, correct message wins
+      // over that inner call's premature clear.
       this.theForm.controls.Name.setValue(normalized, { emitEvent: false });
     }
+    this.rawNameInvalidMessage.set(invalidMessage);
     this.nameValue.set(normalized);
     this.nameGateError.set('');
+  }
+
+  /** `^ ~ \` reused from `CMValidators.noInvalidCacheCharacters` — see `rawNameInvalidMessage`. */
+  private invalidCharsMessage(text: string): string | null {
+    const result = this.customValidators.noInvalidCacheCharacters()({ value: text } as AbstractControl);
+    return result ? CMValidators.noInvalidCacheCharactersErrMsg(result.invalidCacheCharacters) : null;
   }
 
   onTypeChanged(event: Event): void {
@@ -1266,6 +1285,9 @@ export class DocumentDefinitionEditorComponent
     if (this.nameGateError()) {
       return this.nameGateError();
     }
+    if (this.rawNameInvalidMessage()) {
+      return this.rawNameInvalidMessage();
+    }
     const control = this.theForm.controls.Name;
     const message = Utilities.validationError(control, '', control.touched);
     return control.touched && typeof message === 'string' ? message : '';
@@ -1273,7 +1295,7 @@ export class DocumentDefinitionEditorComponent
 
   /** Uniqueness before the empty check (`ReportName.vb:337`, `:346-349`); reports and documents share one namespace. */
   confirmName(): void {
-    if (this.checkingName() || this.confirmed()) {
+    if (this.checkingName() || this.confirmed() || this.rawNameInvalidMessage()) {
       return;
     }
     const name = stripTrailingUnderscores(this.nameValue());
@@ -1281,7 +1303,7 @@ export class DocumentDefinitionEditorComponent
     this.nameValue.set(name);
     if (!name) {
       this.submittedInvalid = true;
-      this.nameGateError.set('You must make an entry in the Document Name field.');
+      this.nameGateError.set('Required');
       return;
     }
     this.checkingName.set(true);
@@ -3110,7 +3132,7 @@ export class DocumentDefinitionEditorComponent
   private async guardSavable(): Promise<boolean> {
     if (!this.confirmed()) {
       this.submittedInvalid = true;
-      this.nameGateError.set(this.nameValue() ? 'Confirm the document name before saving.' : 'You must make an entry in the Document Name field.');
+      this.nameGateError.set(this.nameValue() ? 'Confirm the document name before saving.' : 'Required');
       this.toastService.genericToast('Cannot Save Document Definition', 'Confirm the document name first.', 'error');
       return false;
     }
