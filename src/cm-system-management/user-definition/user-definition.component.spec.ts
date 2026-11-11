@@ -1261,6 +1261,24 @@ describe('UserDefinitionComponent (shell)', () => {
       expect((component as any).roles().map((r: UserDefinitionLookupItem) => r.OID)).toEqual([99, 1]);
       expect((component as any).disabledRoleOIDs()).toEqual([99]);
     });
+
+    // AB#1778217 — stale EA role retained bug: once a missing role (e.g. EA) is merged into roles(),
+    // a later call with NO roles selected (roleOIDs empty) must still reset roles() back to the pristine
+    // catalog instead of leaving the earlier merge in place, since roles.set(...) used to be skipped
+    // entirely whenever roleOIDs was empty.
+    it('should reset roles() to the pristine catalog when a later call has no selected roles', () => {
+      (component as any).roles.set([{ OID: 1, Name: 'A', Code: '' }]);
+      (component as any).rolesCatalog = [{ OID: 1, Name: 'A', Code: '' }];
+      component['sortCheckboxListsBySelection'](
+        loadedUser({ Roles: [{ Role: { OID: 99, Name: 'Midas+ Emergency Access', Code: '' } }] })
+      );
+      expect((component as any).roles().map((r: UserDefinitionLookupItem) => r.OID)).toEqual([99, 1]);
+      expect((component as any).disabledRoleOIDs()).toEqual([99]);
+
+      component['sortCheckboxListsBySelection'](loadedUser({ Roles: [] }));
+      expect((component as any).roles().map((r: UserDefinitionLookupItem) => r.OID)).toEqual([1]);
+      expect((component as any).disabledRoleOIDs()).toEqual([]);
+    });
   });
 
   describe('showLockModal (via handleLockInfo)', () => {

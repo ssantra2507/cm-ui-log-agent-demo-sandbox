@@ -1418,11 +1418,8 @@ export class UserDefinitionComponent
       .filter((role): role is UserDefinitionLookupItem => !!role?.OID && !catalogOIDs.has(role.OID));
     this.disabledRoleOIDs.set(missingRoles.map((role) => role.OID));
 
-    if (roleOIDs.length > 0) {
-      const catalogWithMissing = missingRoles.length > 0 ? [...this.rolesCatalog, ...missingRoles] : this.rolesCatalog;
-      const sorted = sortBySelection(catalogWithMissing, roleOIDs);
-      this.roles.set(sorted);
-    }
+    const catalogWithMissing = missingRoles.length > 0 ? [...this.rolesCatalog, ...missingRoles] : this.rolesCatalog;
+    this.roles.set(roleOIDs.length > 0 ? sortBySelection(catalogWithMissing, roleOIDs) : catalogWithMissing);
 
     // Role context: Users assigned to this role
     const userOIDs = oids(user.RoleUsers, (row) => row.User);
