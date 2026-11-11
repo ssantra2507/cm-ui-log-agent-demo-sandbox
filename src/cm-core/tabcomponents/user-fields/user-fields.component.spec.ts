@@ -25,7 +25,7 @@ import { HomeService } from 'src/cm-services/app/home.service';
 import { HomeService as ApiHomeService } from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { BehaviorSubject, of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { signal, WritableSignal } from '@angular/core';
 
@@ -4572,6 +4572,94 @@ describe('UserFieldsComponent', () => {
       expect(mockCoreService.getSiteParameter).toHaveBeenCalledWith('FOCUS STUDY WEB PATH');
       tick(1000);
     }));
+  });
+
+  describe('image web path on every init path (AB#1797671)', () => {
+    const focusStudyParam = 'https://host/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx';
+    const imageHtml = '<img src="../clientimages/midas.GIF">';
+
+    it('should load FOCUS STUDY WEB PATH on the GenericUF path without getFields and rewrite the image src', fakeAsync(() => {
+      mockUiControlService.GenericUF = new BehaviorSubject(true);
+      mockUiControlService.saveOrTabDeferGeneric = new BehaviorSubject(null);
+      mockCoreService.getSiteParameter.and.returnValue(of(focusStudyParam));
+      spyOn(component as any, 'finishInit');
+      spyOn(component as any, 'checkAndTriggerFinishInit');
+      spyOn(component, 'getFields');
+      spyOn((component as any).cd, 'detectChanges');
+
+      component.ngOnInit();
+      tick();
+
+      expect(component.getFields).not.toHaveBeenCalled();
+      expect(mockCoreService.getSiteParameter).toHaveBeenCalledWith('FOCUS STUDY WEB PATH');
+      expect((component as any).focusStudyWebPath).toBe('https://host/MidasWeb/SITE/FQA/FocusStudy');
+      expect(component.buildLiteral({ HTML: imageHtml } as any)).toContain(
+        'src="https://host/MidasWeb/SITE/FQA/FocusStudy/clientimages/midas.GIF"'
+      );
+      (component as any).subSink?.unsubscribe();
+    }));
+
+    it('should load RDE WEB PATH when the route is an RDE route', fakeAsync(() => {
+      spyOnProperty((component as any).router, 'url', 'get').and.returnValue('/rde/entry');
+      mockCoreService.getSiteParameter.and.returnValue(of('https://host/RDE'));
+
+      (component as any).loadImageWebPaths();
+      tick();
+
+      expect(mockCoreService.getSiteParameter).toHaveBeenCalledWith('RDE WEB PATH');
+      expect((component as any).webPathRDE).toBe('https://host/RDE');
+    }));
+
+    it('should reuse the ngOnInit lookup in getFields instead of looking it up again', fakeAsync(() => {
+      mockUiControlService.GenericUF = new BehaviorSubject(null);
+      mockUiControlService.saveOrTabDeferGeneric = new BehaviorSubject(null);
+      mockCoreService.getSiteParameter.and.returnValue(of(focusStudyParam));
+      component.formRawData = { Name: 'testForm', RootField: { Fields: [] }, Data: [], Rules: [] } as any;
+      spyOn(component as any, 'finishInit');
+      spyOn(component as any, 'checkAndTriggerFinishInit');
+      spyOn((component as any).cd, 'detectChanges');
+
+      component.ngOnInit(); // preview path: ngOnInit also calls getFields()
+      tick(100);
+      component.getFields(); // e.g. a later retrigger
+      tick(100);
+
+      expect(mockCoreService.getSiteParameter).toHaveBeenCalledTimes(1);
+      expect((component as any).finishInit).toHaveBeenCalled();
+      (component as any).subSink?.unsubscribe();
+    }));
+
+    it('should retry the lookup on the next call after a failure', async () => {
+      mockCoreService.getSiteParameter.and.returnValues(
+        throwError(() => new Error('site parameter failed')),
+        of(focusStudyParam)
+      );
+
+      await expectAsync((component as any).loadImageWebPaths()).toBeRejectedWithError('site parameter failed');
+      await (component as any).loadImageWebPaths();
+
+      expect(mockCoreService.getSiteParameter).toHaveBeenCalledTimes(2);
+      expect((component as any).focusStudyWebPath).toBe('https://host/MidasWeb/SITE/FQA/FocusStudy');
+    });
+
+    it('should swallow a failed lookup in ngOnInit and still let getFields surface it', async () => {
+      mockUiControlService.GenericUF = new BehaviorSubject(true);
+      mockUiControlService.saveOrTabDeferGeneric = new BehaviorSubject(null);
+      mockCoreService.getSiteParameter.and.returnValue(throwError(() => new Error('site parameter failed')));
+      spyOn(component as any, 'finishInit');
+      spyOn(component as any, 'checkAndTriggerFinishInit');
+      spyOn((component as any).cd, 'detectChanges');
+
+      expect(() => component.ngOnInit()).not.toThrow();
+      await expectAsync(component.getFields()).toBeRejectedWithError('site parameter failed');
+      expect((component as any).finishInit).not.toHaveBeenCalled();
+      (component as any).subSink?.unsubscribe();
+    });
+
+    it('should leave a relative image src unchanged when no web path is loaded', () => {
+      const result = component.buildLiteral({ HTML: imageHtml } as any);
+      expect(result).toContain('src="../clientimages/midas.GIF"');
+    });
   });
 
   describe('ngOnInit - combineLatest branches', () => {
