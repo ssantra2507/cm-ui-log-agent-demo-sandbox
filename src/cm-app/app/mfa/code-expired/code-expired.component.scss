@@ -1,0 +1,10 @@
+@use 'src/cm-app/app/mfa/mfa-shared' as *;
+
+// Description needs breathing room when multiple paragraphs stack.
+.mfa-description {
+  margin-bottom: 0.5rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}

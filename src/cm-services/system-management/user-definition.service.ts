@@ -168,6 +168,28 @@ export class UserDefinitionService {
     );
   }
 
+  /** `ValEUMEmail`'s own argument guards, returned in the same slot as a user name — not duplicates. */
+  private static readonly EUM_EMAIL_GUARD_ANSWERS = ['EUM EMAIL IS NULL', 'INVALID USER LFN'];
+
+  /**
+   * Is this EUM Email/UPN already used by another user? Returns the other user's name, or `''` when the
+   * address is free. Caché: `$$ValEUMEmail^mmEUMUtil`.
+   *
+   * Routed through the generated client (`checkEUMEmailDuplicate`).
+   *
+   * @param eumEmail The address to check (case-insensitive).
+   * @param excludeOID OID of the record being edited, so it does not match itself. 0 for a new user.
+   */
+  checkEUMEmailDuplicate(eumEmail: string, excludeOID: number = 0): Observable<string> {
+    return (this.api.checkEUMEmailDuplicate(eumEmail ?? '', excludeOID) as Observable<{ duplicateUserName: string }>)
+      .pipe(
+        map(response => `${response?.duplicateUserName ?? ''}`.trim()),
+        map(answer =>
+          UserDefinitionService.EUM_EMAIL_GUARD_ANSWERS.includes(answer.toUpperCase()) ? '' : answer
+        )
+      );
+  }
+
   /** Every security the site defines, with each one's loaded `SubLevelSecurity`. */
   getSecurities(): Observable<UserDefnSystemSecuritiesResult> {
     return (this.api.getUserDefinitionSecurities() as Observable<UserDefnSystemSecurities>).pipe(
@@ -510,6 +532,7 @@ export class UserDefinitionService {
       EntryFacilities: this.mapTermList(response?.EntryFacilities, 'EntryFacilities'),
       EntryOrganizations: this.mapTermList(response?.EntryOrganizations, 'EntryOrganizations'),
       EntryPayers: this.mapTermList(response?.EntryPayers, 'EntryPayers'),
+      EUMEmail: response?.EUMEmail ?? '',
       FailedLoginAttempts: response?.FailedLoginAttempts ?? '',
       FocusRestrictions: this.mapTermList(response?.FocusRestrictions, 'FocusRestrictions'),
       GraceLoginsUsed: response?.GraceLoginsUsed ?? '',

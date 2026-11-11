@@ -5669,4 +5669,40 @@ describe('ScheduleReportComponent', () => {
       expect(payload.MOption).toBe(6);
     });
   });
+
+  // ─── isSchedulePanelValid / markScheduleTouched (AB#1789014) ─────────────
+
+  describe('isSchedulePanelValid (AB#1789014)', () => {
+    it('returns true when start date and time are valid (no recurrence)', () => {
+      component.startDateCtrl.setValue('06/09/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      expect(component.isSchedulePanelValid()).toBeTrue();
+    });
+
+    it('returns false when start date is empty', () => {
+      component.startTimeCtrl.setValue('08:00 AM');
+      expect(component.isSchedulePanelValid()).toBeFalse();
+    });
+
+    it('returns false when start time is empty', () => {
+      component.startDateCtrl.setValue('06/09/2026');
+      expect(component.isSchedulePanelValid()).toBeFalse();
+    });
+  });
+
+  describe('markScheduleTouched (AB#1789014)', () => {
+    it('sets settingsSubmitted to true', () => {
+      expect(component.settingsSubmitted()).toBeFalse();
+      component.markScheduleTouched();
+      expect(component.settingsSubmitted()).toBeTrue();
+    });
+
+    it('marks startDateCtrl and startTimeCtrl as touched', () => {
+      expect(component.startDateCtrl.touched).toBeFalse();
+      expect(component.startTimeCtrl.touched).toBeFalse();
+      component.markScheduleTouched();
+      expect(component.startDateCtrl.touched).toBeTrue();
+      expect(component.startTimeCtrl.touched).toBeTrue();
+    });
+  });
 });

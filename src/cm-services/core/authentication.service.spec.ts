@@ -10,6 +10,7 @@ import {
   AuthResult,
   AuthService,
   EnvironmentType,
+  EUMService,
   FocusDefnType,
   MidasAppMode,
   MidasFunctions,
@@ -172,8 +173,11 @@ describe('AuthenticationService', () => {
   let service: AuthenticationService;
   let mocks: ReturnType<typeof buildMocks>;
 
+  const eumServiceMock = { eumSignOut: jasmine.createSpy('eumSignOut') };
+
   beforeEach(() => {
     mocks = buildMocks();
+    eumServiceMock.eumSignOut.calls.reset();
 
     TestBed.configureTestingModule({
       providers: [
@@ -187,6 +191,7 @@ describe('AuthenticationService', () => {
         { provide: ToastrService, useValue: mocks.toastrMock },
         { provide: CoreService, useValue: mocks.coreServiceMock },
         { provide: AuthService, useValue: mocks.authServiceMock },
+        { provide: EUMService, useValue: eumServiceMock },
         { provide: EnvironmentService, useValue: mocks.environmentServiceMock },
         { provide: SessionStorageService, useValue: mocks.sessionStorageMock },
         { provide: CommonPropertiesService, useValue: mocks.commonPropertiesMock },
@@ -204,6 +209,46 @@ describe('AuthenticationService', () => {
     // safe, resolved non-SSO value so a test with no reason to care about auth mode doesn't throw on
     // an unconfigured spy; tests that DO care override this locally.
     mocks.authServiceMock.getAuthType.and.returnValue(of('AD'));
+  });
+
+  // ─── EUM LOGOUT ─────────────────────────────────────────────────────────────
+  describe('logout for EUM users', () => {
+    beforeEach(() => {
+      service['midasUser'] = { ...mockMidasUser, Code: 'TESTUSER' } as MidasUser;
+      mocks.sessionStorageMock.getItemAsString.and.callFake((key: string) => (key === 'ssoProvider' ? 'eum' : null));
+      mocks.authServiceMock.logout.and.returnValue(of(null));
+    });
+
+    afterEach(() => {
+      mocks.sessionStorageMock.getItemAsString.and.returnValue(null);
+    });
+
+    it('should sign out with a single EumSignOut call and skip the SAML flow', () => {
+      eumServiceMock.eumSignOut.and.returnValue(of({ url: null }));
+
+      service.logout();
+
+      expect(eumServiceMock.eumSignOut).toHaveBeenCalledTimes(1);
+      expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
+      expect(mocks.authServiceMock.getIsLoggedInFlag).not.toHaveBeenCalled();
+    });
+
+    it('should route to the login page when EumSignOut returns no url', () => {
+      eumServiceMock.eumSignOut.and.returnValue(of({}));
+
+      service.logout();
+
+      expect(mocks.routerMock.navigate).toHaveBeenCalledWith(['/login'], jasmine.anything());
+    });
+
+    it('should route to the login page when EumSignOut fails', () => {
+      eumServiceMock.eumSignOut.and.returnValue(throwError(() => new Error('unauthorized')));
+
+      service.logout();
+
+      expect(eumServiceMock.eumSignOut).toHaveBeenCalledTimes(1);
+      expect(mocks.routerMock.navigate).toHaveBeenCalledWith(['/login'], jasmine.anything());
+    });
   });
 
   // ─── INITIAL STATE ──────────────────────────────────────────────────────────
@@ -1378,7 +1423,7 @@ describe('AuthenticationService', () => {
       expect(service.logout).toHaveBeenCalledWith(LogoutReason.Manual);
     });
 
-    it('should toast and idleReset when dirtyItemsCount > 1', () => {
+    it('should idleReset (but NOT toast — toast only fires at exactly 1 dirty item) when dirtyItemsCount > 1', () => {
       mocks.openItemsMock.getDirtyItemsCount.and.returnValue(2);
       service.logoutCheck();
       expect(mocks.toastServiceMock.genericToast).not.toHaveBeenCalled();

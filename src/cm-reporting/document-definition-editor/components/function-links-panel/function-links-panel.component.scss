@@ -1,0 +1,109 @@
+@import 'src/cm-app/commonmixins.scss';
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+// Same rail chrome as data-sources-panel.component.scss.
+.rail-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.rail-panel-header {
+  gap: 1rem;
+  padding: 1.5rem 1.25rem 1rem;
+}
+
+.rail-panel-title {
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
+  margin: 0;
+}
+
+.rail-count {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  margin: 0;
+  padding: 0 1.25rem 1rem;
+}
+
+.rail-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.75rem 1.25rem;
+}
+
+.rail-panel-empty,
+.rail-hint {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  margin: 0 0 0.75rem;
+}
+
+.field-label {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  display: block;
+  padding-bottom: 0.25rem;
+}
+
+.function-list {
+  list-style: none;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+}
+
+.function-row {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 4px;
+}
+
+.function-name {
+  @include typography-content('bodysm', --alloy-alias-color-text-strong);
+}
+
+.function-focus {
+  @include typography-content('bodyxs', --alloy-alias-color-text-subtle);
+}
+
+// "No results found." popups: the generic .dictionary-multi-no-results / .dictionary-no-results (controls.scss)
+// are absolute with left/width taken from the nearest positioned ancestor, and nothing in the rail is positioned.
+// Anchor them to their own row and size them to the field here, leaving the shared classes alone.
+:host ::ng-deep .multiline-row,
+.focus-rows .form-icon-wrapper {
+  position: relative;
+}
+
+:host ::ng-deep .multiline-row .dictionary-multi-no-results,
+:host ::ng-deep .focus-rows .dictionary-no-results {
+  left: 0;
+  width: 100%;
+}
+
+// cm-core's .form-icon-field:focus/:active resets padding-right to 1.25rem (room for one icon),
+// clobbering .doubleicon's 2.5rem the instant a row with a value gets focus and the clear (x)
+// icon appears — the input's text area resizes ("dances"). Keep doubleicon's padding fixed.
+::ng-deep .form-icon-field.doubleicon:focus,
+::ng-deep .form-icon-field.doubleicon:active {
+  padding-right: 2.5rem !important;
+}
+
+// Same treatment as the Group Definition sheet (group-sheet.component.scss:135-149) and the User Report Definition
+// detail: the clear (x) stays in the flex flow via visibility, so every row reserves its width and the x clears the search icon.
+::ng-deep .form-icon-mult-x {
+  display: inline-block !important;
+  right: 2.125rem !important;
+}
+
+::ng-deep .form-icon-mult-x[hidden] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+::ng-deep .form-icon-mult-select {
+  right: 1.75rem;
+}

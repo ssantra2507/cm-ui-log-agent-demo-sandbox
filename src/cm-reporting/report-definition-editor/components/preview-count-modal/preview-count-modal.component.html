@@ -1,0 +1,27 @@
+<section class="modal-container p-3" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle headingsm m-0">Preview</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="py-3">
+    <sympl-number-field
+      label="Number of entries"
+      required
+      [min]="min"
+      [max]="max"
+      [value]="count()"
+      [attr.data-testid]="testIds.count"
+      (symplvalue)="onCount($event)"
+    ></sympl-number-field>
+    <p class="field-hint pt-1 m-0">Zero = No Limit. Saved with the definition as its preview sample size.</p>
+    @if (submitted() && error()) {
+      <p class="text-invalid pt-2 m-0" [attr.data-testid]="testIds.error">{{ error() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button text="Cancel" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    <sympl-primary-button text="Preview" size="sm" [attr.data-testid]="testIds.preview" (click)="preview()"></sympl-primary-button>
+  </footer>
+</section>

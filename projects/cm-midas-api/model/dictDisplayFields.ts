@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-export type DictDisplayFields = 'DefaultValue' | 'CodeName'| 'Description' | 'NameCode' | 'Name' | 'Code' | 'CCMReferralProblem' | 'GMELookup' | 'HCMAssignWorkByRulesRuleDef' | 'IncidentNoNonPatName' | 'IndicatorProfiles' | 'ProviderLookup' | 'ReporTrackNameTracer' | 'SeekerInstitution' | 'SeekerTaxonomyCodes' | 'TypeName';
+export type DictDisplayFields = 'DefaultValue' | 'CodeName'| 'Description' | 'NameCode' | 'Name' | 'Code' | 'CCMReferralProblem' | 'GMELookup' | 'HCMAssignWorkByRulesRuleDef' | 'IncidentNoNonPatName' | 'IndicatorProfiles' | 'ProviderLookup' | 'ReporTrackNameTracer' | 'SeekerInstitution' | 'SeekerTaxonomyCodes' | 'TypeName' | 'IndicatorDefnList' | 'WorklistAssignee' | 'WorklistDefnList';
 
 export const DictDisplayFields = {
     DefaultValue: 'DefaultValue' as DictDisplayFields,
@@ -23,10 +23,13 @@ export const DictDisplayFields = {
     GMELookup: 'GMELookup' as DictDisplayFields,
     HCMAssignWorkByRulesRuleDef: 'HCMAssignWorkByRulesRuleDef' as DictDisplayFields,
     IncidentNoNonPatName: 'IncidentNoNonPatName' as DictDisplayFields,
+    IndicatorDefnList: 'IndicatorDefnList' as DictDisplayFields,
     IndicatorProfiles: 'IndicatorProfiles' as DictDisplayFields,
     ProviderLookup: 'ProviderLookup' as DictDisplayFields,
     ReporTrackNameTracer: 'ReporTrackNameTracer' as DictDisplayFields,
     SeekerInstitution: 'SeekerInstitution' as DictDisplayFields,
     SeekerTaxonomyCodes: 'SeekerTaxonomyCodes' as DictDisplayFields,
-    TypeName: 'TypeName' as DictDisplayFields
+    TypeName: 'TypeName' as DictDisplayFields,
+    WorklistAssignee: 'WorklistAssignee' as DictDisplayFields,
+    WorklistDefnList: 'WorklistDefnList' as DictDisplayFields
 };

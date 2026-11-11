@@ -307,6 +307,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
+  public showSmarTrackDefinition: boolean = false;
   lookupID: number;
 
   get sysRuleFunctionsPagedRows(): import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionRow[] {
@@ -421,6 +422,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarRescheduleDetails();
     this.registerSidebarSysRuleFunctions();
     this.registerSidebarRescheduleReview();
+    this.registerSidebarSmarTrackDefinition();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -863,6 +865,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         // SRF force-opened the sidebar container when a facility row was clicked.
         // Collapse it on close so the Favorites section doesn't appear underneath.
         this.authenticationService?.setSideBarState(false, false);
+      }
+      if (this.showSmarTrackDefinition) {
+        this.sidebarCommentStatus?.requestSmarTrackDefinitionAction({ type: 'close' });
       }
     }
   }
@@ -2263,6 +2268,13 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         }
         this.sidebarState = false;
       }
+      this.toggleSidebarVisibility(status);
+    });
+  }
+
+  public registerSidebarSmarTrackDefinition(): void {
+    this.subSink.sink = this.sidebarCommentStatus.getSmarTrackDefinitionSidebarStatus().subscribe((status: boolean) => {
+      this.showSmarTrackDefinition = status;
       this.toggleSidebarVisibility(status);
     });
   }

@@ -106,7 +106,13 @@ describe('PdfViewerComponent', () => {
   });
 
   describe('ngOnInit', () => {
-    it('should show spinner and set loading to true', () => {
+    /**
+     * The spinner must outlast the DOWNLOAD and come down only once a page is PAINTED. Rendering is the
+     * slow half (pdf.js fetches and starts its worker, parses, paints), so clearing `loading` when the
+     * blob arrived left the spinner gone and the canvas still empty — a blank page that reads as hung,
+     * and only on the first open, because the worker is cached afterwards.
+     */
+    it('should show the spinner and KEEP loading true until a page has rendered', () => {
       const fakeBlob = new Blob(['test'], { type: 'application/pdf' });
       mockDocumentService.getFileByOID.and.returnValue(of(fakeBlob));
       spyOn(URL, 'createObjectURL').and.returnValue('blob:http://dummy/blob123');
@@ -116,7 +122,9 @@ describe('PdfViewerComponent', () => {
       expect(mockSpinner.show).toHaveBeenCalledWith(undefined, {
         color: 'var(--alloy-alias-color-graphic-brand)',
       });
-      expect(component.loading).toBeFalse();
+      // Blob in hand, nothing painted yet.
+      expect(component.loading).toBeTrue();
+      expect(mockSpinner.hide).not.toHaveBeenCalled();
     });
 
     it('should extract fileId and fileName from route query params', () => {
@@ -141,7 +149,7 @@ describe('PdfViewerComponent', () => {
         expect(mockDocumentService.getFileByOID).toHaveBeenCalledWith('123');
       });
 
-      it('should set pdfSrc, pdfBlob, loading=false and hide spinner on success', () => {
+      it('should set pdfSrc/pdfBlob and mount the viewer, without yet calling the load finished', () => {
         const fakeBlob = new Blob(['test'], { type: 'application/pdf' });
         mockDocumentService.getFileByOID.and.returnValue(of(fakeBlob));
         spyOn(URL, 'createObjectURL').and.returnValue('blob:http://dummy/blob123');
@@ -152,6 +160,13 @@ describe('PdfViewerComponent', () => {
         expect(mockSanitizer.bypassSecurityTrustResourceUrl).toHaveBeenCalledWith('blob:http://dummy/blob123');
         expect(component.pdfSrc).toBe('blob:http://dummy/blob123');
         expect(component.pdfBlob).toBe(fakeBlob);
+        // `hasPdf` mounts the viewer so it can start rendering; the spinner stays until it reports a paint.
+        expect(component.hasPdf).toBeTrue();
+        expect(component.loading).toBeTrue();
+        expect(mockSpinner.hide).not.toHaveBeenCalled();
+
+        component.onPageRendered();
+
         expect(component.loading).toBeFalse();
         expect(mockSpinner.hide).toHaveBeenCalled();
       });
@@ -195,7 +210,7 @@ describe('PdfViewerComponent', () => {
         expect(mockScheduledReportService.openSchedReport).toHaveBeenCalledWith('6667||35986');
       });
 
-      it('should set pdfSrc and pdfBlob on success', () => {
+      it('should set pdfSrc and pdfBlob on success, and finish only once rendered', () => {
         const fakeBlob = new Blob(['pdf'], { type: 'application/pdf' });
         mockScheduledReportService.openSchedReport.and.returnValue(of(fakeBlob));
         spyOn(URL, 'createObjectURL').and.returnValue('blob:http://dummy/sched');
@@ -204,6 +219,10 @@ describe('PdfViewerComponent', () => {
 
         expect(component.pdfBlob).toBe(fakeBlob);
         expect(component.pdfSrc).toBeTruthy();
+        expect(component.loading).toBeTrue();
+
+        component.onPageRendered();
+
         expect(component.loading).toBeFalse();
         expect(mockSpinner.hide).toHaveBeenCalled();
       });
@@ -268,6 +287,26 @@ describe('PdfViewerComponent', () => {
         expect(mockDocumentService.downloadDocumentViewer).not.toHaveBeenCalled();
         expect(mockScheduledReportService.openSchedReport).not.toHaveBeenCalled();
       });
+
+      /** Nothing will ever arrive to render, so the spinner must not be left sitting over a blank page. */
+      it('should hide the spinner and report it rather than spinning forever', () => {
+        (component as any).route = {
+          queryParamMap: of({ get: (_key: string) => null }),
+        };
+        spyOn(component, 'openMessage');
+
+        component.ngOnInit();
+
+        expect(component.loading).toBeFalse();
+        expect(mockSpinner.hide).toHaveBeenCalled();
+        expect(component.openMessage).toHaveBeenCalledWith(
+          '',
+          'No report was supplied to preview.',
+          MessageIcon.error,
+          jasmine.any(Array),
+          true
+        );
+      });
     });
 
     describe('error handling', () => {
@@ -319,6 +358,62 @@ describe('PdfViewerComponent', () => {
     it('should handle single page document', () => {
       component.onPagesLoaded({ pagesCount: 1 });
       expect(component.numOfDocuments).toBe(1);
+    });
+
+    /** Pages loaded is NOT painted — the spinner belongs to the paint, so this must not clear it. */
+    it('should leave the spinner up, because loaded is not yet rendered', () => {
+      component.loading = true;
+      component.onPagesLoaded({ pagesCount: 3 });
+      expect(component.loading).toBeTrue();
+      expect(mockSpinner.hide).not.toHaveBeenCalled();
+    });
+
+    /** No pages means `pageRendered` will never fire, so waiting for it would hang the spinner forever. */
+    it('should stop waiting when the document reports no pages at all', () => {
+      component.loading = true;
+      component.onPagesLoaded({ pagesCount: 0 });
+      expect(component.loading).toBeFalse();
+      expect(mockSpinner.hide).toHaveBeenCalled();
+    });
+  });
+
+  describe('finishing the render', () => {
+    it('should clear loading and hide the spinner on the first painted page', () => {
+      component.loading = true;
+      component.onPageRendered();
+      expect(component.loading).toBeFalse();
+      expect(mockSpinner.hide).toHaveBeenCalledTimes(1);
+    });
+
+    /** `pageRendered` fires per page; only the first ends the load. */
+    it('should ignore later painted pages', () => {
+      component.loading = true;
+      component.onPageRendered();
+      component.onPageRendered();
+      component.onPageRendered();
+      expect(mockSpinner.hide).toHaveBeenCalledTimes(1);
+    });
+
+    /**
+     * The blob downloaded fine, so the HTTP `catchError` never ran — a render failure is the only thing
+     * left that can stop the paint, and without this the spinner would cover a blank page indefinitely.
+     */
+    it('should surface a render failure instead of spinning forever', () => {
+      component.loading = true;
+      spyOn(console, 'error');
+      spyOn(component, 'openMessage');
+
+      component.onPdfLoadingFailed(new Error('bad xref'));
+
+      expect(component.loading).toBeFalse();
+      expect(mockSpinner.hide).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        '',
+        'Unable to display the report preview.',
+        MessageIcon.error,
+        jasmine.any(Array),
+        true
+      );
     });
   });
 

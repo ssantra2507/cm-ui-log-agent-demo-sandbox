@@ -1,0 +1,105 @@
+<!-- Brand-coloured overlay loader — same control and options as 17.15 and user-report-processing. -->
+<ngx-spinner [fullScreen]="false" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<!-- The compressing-drawer shell, identical to 17.15 and scheduled-report-maintenance: the content area
+     narrows to 70% while the sidebar is visible rather than the drawer overlaying it. Here the drawer holds
+     Crystal File Maintenance (D-11), which is page chrome and so belongs to the host, not to the form. -->
+<div class="maintenance-layout-container">
+  <div class="maintenance-content-area" [class.with-sidebar]="drawerOpen()">
+    <div class="container-fluid no-padding alloybody form-background maintenance-container">
+      <div class="d-flex flex-column pb-1">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="form-header page-title">User Report Definition</div>
+          <div class="d-flex align-items-center">
+            <!-- No `Reports` traverse button here, by instruction. The CF-026 cross-connection to User
+                 Report Processing (GRPT) survives one-directionally: that screen's header still carries the
+                 `Report definitions` button INTO here. -->
+            <!-- Crystal File Maintenance and Preview live in the PAGE HEADER, per Figma, not inline in the
+                 form. Their visibility differs and the difference is deliberate: file maintenance manages
+                 the `.rpt` folder, which is not scoped to one definition, so it shows on BOTH surfaces;
+                 Preview renders the open definition's question rows, so it is Crystal-mode only. That state
+                 is read straight off the child's own signals, keeping one mode engine (3.4) rather than
+                 mirroring it up here. -->
+            <sympl-tertiary-button
+              icon="si-folder"
+              text="Crystal File Maintenance"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Crystal File Maintenance"
+              [attr.data-testid]="testIds.detailFileMaintenance"
+              (click)="onFileMaintenanceRequested()"
+            ></sympl-tertiary-button>
+            @if (viewMode() === 'detail' && detail()?.isCrystal()) {
+              <sympl-tertiary-button
+                icon="si-eye"
+                text="Preview"
+                class="mirror-sympl-tools-menu -mx-1"
+                aria-label="Preview question fields"
+                [attr.disabled]="detail()?.canPreview() ? null : ''"
+                [attr.data-testid]="testIds.detailPreview"
+                (click)="onPreview()"
+              ></sympl-tertiary-button>
+            }
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu -mx-1 help-action"
+              aria-label="Open Help Document"
+              [attr.data-testid]="testIds.helpButton"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
+        <!-- D-1 — the two surfaces swap IN PLACE, full width, on one route. The list is destroyed while the
+             detail form is showing, which is why its search/page position is pushed up to the host and
+             persisted rather than held in the child. -->
+        @if (viewMode() === 'list') {
+          <cm-definition-list
+            [rows]="rows()"
+            [loadFailed]="loadFailed()"
+            [initialSearchTerm]="listSearchTerm()"
+            [initialPage]="listPage()"
+            (rowSelected)="onRowSelected($event)"
+            (newDefinition)="onNewDefinition()"
+            (deleteRequested)="onRowMenu($event)"
+            (viewStateChanged)="onListViewStateChanged($event)"
+          ></cm-definition-list>
+        } @else {
+          <div class="px-3 py-3">
+            <cm-definition-detail
+              [data]="detailData()"
+              [existingRows]="rows()"
+              (closed)="onDetailClosed()"
+              (saved)="onDetailSaved($event)"
+              (dirtyChanged)="onDetailDirtyChanged($event)"
+              (stateChanged)="onDetailStateChanged($event)"
+            ></cm-definition-detail>
+          </div>
+        }
+      </div>
+
+      <!-- D-7 — Cancel → Save → Save & close. D-6 — no Delete (list row kebab only).
+           Shared `cm-form-footer`, the sanctioned replacement for the per-module `cm-app-footer` copies.
+           Sits after `.form-area`, not inside it: Figma puts the strip on the page background with a divider
+           above, directly below the white card. Drives the child via its public `onSave` / `onCancel`. -->
+      @if (viewMode() === 'detail') {
+        <cm-form-footer
+          mode="edit"
+          [disabled]="detail()?.isSaving() ?? false"
+          [testIds]="footerTestIds"
+          (save)="onFooterSave($event)"
+          (cancelled)="detail()?.onCancel()"
+        ></cm-form-footer>
+      }
+    </div>
+  </div>
+
+  <div class="edit-sidebar-area" [class.visible]="drawerOpen()">
+    @if (drawerOpen()) {
+      <cm-crystal-file-maintenance (closed)="onDrawerClosed()"></cm-crystal-file-maintenance>
+    }
+  </div>
+</div>

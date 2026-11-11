@@ -242,6 +242,7 @@ describe('ProfileTabComponent', () => {
         checked: true,
         tab: 'ProfileTab',
         type: 'provider',
+        enablefacility: true,
       });
     });
 
@@ -255,6 +256,7 @@ describe('ProfileTabComponent', () => {
         checked: false,
         tab: 'ProfileTab',
         type: 'specialty',
+        enablefacility: true,
       });
     });
 
@@ -268,6 +270,7 @@ describe('ProfileTabComponent', () => {
         checked: true,
         tab: 'ProfileTab',
         type: 'service',
+        enablefacility: true,
       });
     });
 
@@ -281,6 +284,7 @@ describe('ProfileTabComponent', () => {
         checked: true,
         tab: 'ProfileTab',
         type: 'providerGroup',
+        enablefacility: true,
       });
     });
 
@@ -294,6 +298,7 @@ describe('ProfileTabComponent', () => {
         checked: true,
         tab: 'ProfileTab',
         type: 'facility',
+        enablefacility: true,
       });
     });
 

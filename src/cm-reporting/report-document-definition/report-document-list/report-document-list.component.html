@@ -1,0 +1,172 @@
+<!-- The grid surface (17.13). Sorting + paging only; the toolbar, the filter predicate and the "N results"
+     line belong to the host, so the count and this row set can never disagree. Chrome mirrors 17.1's
+     `definition-list.component.html` so the Reporting list pages read identically. -->
+<div [attr.data-testid]="testIds.list">
+  <div class="common-grid">
+    <p-table class="color-table" [value]="pagedRows()" [attr.data-testid]="testIds.table">
+      <ng-template pTemplate="header">
+        <tr>
+          @for (col of columns(); track col.field) {
+            <th
+              class="border-gap position-relative cursor-pointer"
+              [style.width]="col.width"
+              (click)="onHeaderClick(col.field)"
+            >
+              {{ col.header }}
+              <!-- Ascending renders an UP chevron. The walkthrough prototype inverts this deliberately;
+                   that inversion is rejected — this is 17.1's icon triple unchanged. -->
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField !== col.field,
+                  'si-arrow-up': sortField === col.field && sortOrder === 1,
+                  'si-arrow-down': sortField === col.field && sortOrder === -1
+                }"
+              ></i>
+              <span class="border-space-between"></span>
+            </th>
+          }
+          <!-- Not sortable, same as 17.1's Actions column. Hidden outright for a user with no permitted
+               action, rather than rendered as an empty column. -->
+          @if (showActionsColumn()) {
+            <th class="actions-col position-relative" style="width: 18%">
+              Actions
+              <span class="border-space-between"></span>
+            </th>
+          }
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-row>
+        <tr>
+          <!-- CF-022 — truncation and the tooltip that reveals the full value are added together, on the
+               same element; `container="body"` so the tooltip escapes the table's overflow. -->
+          <!-- Name click = Open, gated on canOpen(); same cell pattern as definition-list.component.html:73-81. -->
+          <td
+            style="width: 38%"
+            class="text-ellipsis"
+            [class.cursor-pointer]="canOpen()"
+            [tooltip]="row.name"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+            [attr.data-testid]="testIds.rowName"
+            (click)="canOpen() && onAction('open', row)"
+          >
+            {{ row.name }}
+          </td>
+          <td
+            style="width: 15%"
+            class="text-ellipsis"
+            [tooltip]="row.tracer"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+            [attr.data-testid]="testIds.rowTracer"
+          >
+            {{ row.tracer }}
+          </td>
+          <td
+            style="width: 14%"
+            class="text-ellipsis"
+            [tooltip]="row.reportType"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+            [attr.data-testid]="testIds.rowType"
+          >
+            {{ row.reportType }}
+          </td>
+          <td style="width: 15%" class="text-ellipsis" [tooltip]="row.lastModified" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave" [attr.data-testid]="testIds.rowLastModified">
+            {{ row.lastModified }}
+          </td>
+          @if (showActionsColumn()) {
+            <td class="actions-col" style="width: 18%">
+              <!-- Four INLINE actions, not a kebab flyout: the React reference drops the "…" overlay menu
+                   and Rename entirely. Each is HIDDEN, not disabled, when its own function code is absent
+                   (permission asymmetry is real here — a user can hold `RPTRK` without `RPD`/`RTKE`/`RTKD`). -->
+              @if (canOpen()) {
+                <sympl-tertiary-button
+                  type="button"
+                  icon="si-folder-open"
+                  size="sm"
+                  aria-label="Open"
+                  tooltip="Open"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
+                  [attr.data-testid]="testIds.rowOpen"
+                  (click)="onAction('open', row)"
+                ></sympl-tertiary-button>
+              }
+              @if (canDuplicate()) {
+                <sympl-tertiary-button
+                  type="button"
+                  icon="si-copy-plus"
+                  size="sm"
+                  aria-label="Duplicate"
+                  tooltip="Duplicate"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
+                  [attr.data-testid]="testIds.rowDuplicate"
+                  (click)="onAction('duplicate', row)"
+                ></sympl-tertiary-button>
+              }
+              @if (canExport()) {
+                <sympl-tertiary-button
+                  type="button"
+                  icon="si-upload"
+                  size="sm"
+                  aria-label="Export"
+                  tooltip="Export"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
+                  [attr.data-testid]="testIds.rowExport"
+                  (click)="onAction('export', row)"
+                ></sympl-tertiary-button>
+              }
+              @if (canDelete()) {
+                <sympl-tertiary-button
+                  type="button"
+                  icon="si-trash-2"
+                  size="sm"
+                  aria-label="Delete"
+                  tooltip="Delete"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
+                  [attr.data-testid]="testIds.rowDelete"
+                  (click)="onAction('delete', row)"
+                ></sympl-tertiary-button>
+              }
+            </td>
+          }
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <!-- D-17 — three load states, three messages. A 401 from the prime must never read as
+               "No results found."; see `emptyMessage`. -->
+          <td [attr.colspan]="columnCount()" class="text-center" [attr.data-testid]="testIds.empty">
+            {{ emptyMessage() }}
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  @if (pageCount() > 0) {
+    <div class="pt-2">
+      <!-- Numbered page selector plus the "1-10 of N" record range, not the compact page-jumper: `compact`
+           swaps sympl-page-selector for sympl-page-jumper and `showTotal` gates sympl-page-total, so both
+           are set explicitly (same as 17.1). -->
+      <sympl-paginator
+        [current]="currentPage()"
+        [pageSize]="pageSize()"
+        [total]="totalCount()"
+        [showTotal]="true"
+        [attr.data-testid]="testIds.paginator"
+        (paginate)="onPageChange($event)"
+      ></sympl-paginator>
+    </div>
+  }
+</div>

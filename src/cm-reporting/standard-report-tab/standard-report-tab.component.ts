@@ -919,7 +919,7 @@ export class StandardReportTabComponent implements OnInit {
       this.toastService.ErrorToast('Please fill all required fields');
       return;
     }
-    if (!this.validateEncounterTypesFields()) {
+    if (!this.validateDateFields() || !this.validateEncounterTypesFields()) {
       this.toastService.ErrorToast('Please fix all invalid fields');
       return;
     }
@@ -1260,8 +1260,8 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   private labelTemplate(label: string, mandatory: boolean, displayStar?: boolean): ExtendedFormlyFieldConfig {
-    const star = (mandatory || displayStar) ? ' <span class="text-danger">*</span>' : '';
-    return { template: `<label class="form-label mb-1">${label}${star}</label>` } as ExtendedFormlyFieldConfig;
+    const star = (mandatory || displayStar) ? '<span class="text-danger">*</span> ' : '';
+    return { template: `<label class="form-label mb-1">${star}${label}</label>` } as ExtendedFormlyFieldConfig;
   }
 
   private inputField(config: ExtendedFormlyFieldConfig): FormlyFieldConfig {
@@ -1518,6 +1518,8 @@ export class StandardReportTabComponent implements OnInit {
                       d = val;
                     } else {
                       const mmYyyy = String(val).match(/^(\d{1,2})\/(\d{4})$/);
+                      // new Date would roll 13/2026 over to 01/2027
+                      if (mmYyyy && (+mmYyyy[1] < 1 || +mmYyyy[1] > 12)) return { dateSyntax: true };
                       d = mmYyyy ? new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1) : new Date(val);
                     }
                     if (isNaN(d.getTime())) return { dateSyntax: true };
@@ -2402,7 +2404,7 @@ export class StandardReportTabComponent implements OnInit {
       this.toastService.ErrorToast('Please fill all required fields');
       return;
     }
-    if (!this.validateEncounterTypesFields()) {
+    if (!this.validateDateFields() || !this.validateEncounterTypesFields()) {
       this.toastService.ErrorToast('Please fix all invalid fields');
       return;
     }

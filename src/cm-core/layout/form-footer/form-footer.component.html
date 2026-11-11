@@ -10,6 +10,7 @@
         class="text-nowrap float-end"
         [menuOptions]="saveMenuOptions()"
         [disabled]="disabled()"
+        [attr.data-testid]="testIds()?.saveClose"
         (selected)="onSaveOptionSelected($event)"
         (defaultButtonClick)="saveForm(true)"
       ></sympl-split-button>
@@ -19,15 +20,22 @@
         [text]="labels().saveClose"
         class="text-nowrap button-pad float-end"
         [disabled]="disabled()"
+        [attr.data-testid]="testIds()?.saveClose"
         (click)="saveForm(true)"
       ></sympl-primary-button>
       } }
+      <!-- Optional actions rendered BETWEEN Save and Save & close (e.g. the Report/Document Definition
+           editors' "Save as"). Every button here is `float-end`, so DOM order is right-to-left: projected
+           content placed after Save & close and before Save lands visually between them. Give projected
+           buttons `float-end`. -->
+      <ng-content select="[actionsBeforeSaveClose]"></ng-content>
       @if (showSave()) {
       <sympl-secondary-button
         type="button"
         [text]="labels().save"
         class="text-nowrap button-pad float-end"
         [disabled]="disabled()"
+        [attr.data-testid]="testIds()?.save"
         (click)="saveForm(false)"
       ></sympl-secondary-button>
       }
@@ -36,6 +44,7 @@
         type="button"
         [text]="labels().cancel"
         class="text-nowrap button-pad float-end"
+        [attr.data-testid]="testIds()?.cancel"
         (click)="cancelForm()"
       ></sympl-tertiary-button>
       } } @else {
@@ -43,6 +52,7 @@
         type="button"
         [text]="labels().close"
         class="text-nowrap button-pad float-end"
+        [attr.data-testid]="testIds()?.close"
         (click)="cancelForm()"
       ></sympl-secondary-button>
       }

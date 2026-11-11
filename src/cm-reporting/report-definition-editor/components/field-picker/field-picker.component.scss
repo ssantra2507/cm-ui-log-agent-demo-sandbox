@@ -1,0 +1,88 @@
+@import 'src/cm-app/commonmixins.scss';
+
+:host {
+  display: block;
+}
+
+.field-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tree-root,
+.result-list,
+.field-picker ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tree-root,
+.result-list {
+  max-height: 22rem;
+  overflow-y: auto;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 4px;
+}
+
+.picker-empty {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  margin: 0;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Two-pane mode only (`[twoPane]="true"`). Everything below is scoped under `.picker-panes`, so the
+// single-tree hosts render exactly as before.
+// ---------------------------------------------------------------------------------------------------
+// The design's own ratio is Module/Dict 189px : Fields 394px, but its sample names are short ("Patient",
+// "Encounter"). Real source names — "HCM Concurrent Review" — wrapped their icon onto a separate line at
+// that width, so Module/Dict gets more room here than the design's proportion.
+.picker-panes {
+  display: flex;
+  gap: 1rem;
+
+  > .picker-pane {
+    min-width: 0;
+
+    &:first-child {
+      flex: 1 1 52%;
+    }
+
+    &:last-child {
+      flex: 1 1 48%;
+    }
+  }
+
+  // The pane body owns the frame here; the tree would otherwise draw a second one inside it.
+  .tree-root {
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+// Grey header band above each list (design).
+.pane-header {
+  @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--alloy-alias-color-background-subtle);
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-bottom: 0;
+  border-radius: 0.25rem 0.25rem 0 0;
+}
+
+.pane-body {
+  height: 9rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.25rem 0;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0 0 0.25rem 0.25rem;
+
+  .picker-empty {
+    padding: 0.5rem 0.75rem;
+  }
+}

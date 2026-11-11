@@ -11,5 +11,5 @@
   //window._distEnv.apiUrl = 'https://q97mdhidbcm29.midasnet.local/MidasWeb/Q97MDHIDBCM29.MIDASNET.LOCAL/FQA/WebAPI';
   // Review Templates
   //window._distEnv.apiUrl = 'https://q97mdhidbcm32.midasnet.local/MidasWeb/Q97MDHIDBCM32.MIDASNET.LOCAL/CMDEV2/WebAPI';
-  window._distEnv.apiUrl = 'https://q97mdhidbcm33.midasnet.local/MidasWeb/Q97MDHIDBCM33.MIDASNET.LOCAL/CMQA2/WebAPI';
+  window._distEnv.apiUrl = 'https://q97mdhidbcm33.midasnet.local/MidasWeb/Q97MDHIDBCM33.MIDASNET.LOCAL/CMQA1/WebAPI';
 })(this);

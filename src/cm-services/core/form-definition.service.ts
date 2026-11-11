@@ -149,6 +149,33 @@ export class FormDefinitionService {
   }
 
   /**
+   * The duplicate-name message for an `isRdeFormExist` hit. FD, RDE, User Fields and Medical Records share one
+   * name namespace, so the noun names the definition that already owns the name (`check.FocusOrigin`), not the
+   * screen the user is on — legacy `UserFormDefinition.vb:8105-8121` (AB#1794480). Legacy's `CCMAssessment` case
+   * is omitted: the CCM module is out of migration scope, so that origin falls back to "Focus".
+   */
+  public static duplicateNameMessage(name: string, check: FocusCriteriaDefnCheckName): string {
+    let type = 'Focus';
+    switch (check?.FocusOrigin) {
+      case FocusDefnCriteriaOrigin.ExtendedScreen:
+        type = 'User Fields';
+        break;
+      case FocusDefnCriteriaOrigin.MedicalRecordsQM:
+        type = 'Medical Records QM';
+        break;
+      // `RemoteDataEntry` is not in the legacy enum; it is the combined RDE origin, so it reads as RDE too.
+      case FocusDefnCriteriaOrigin.PatientRelations:
+      case FocusDefnCriteriaOrigin.RiskManagement:
+      case FocusDefnCriteriaOrigin.RiskRdeEmphealth:
+      case FocusDefnCriteriaOrigin.RemoteDataEntry:
+        type = 'Remote Data Entry';
+        break;
+    }
+    const system = check?.IsSystem ? 'system ' : '';
+    return `${name} is an existing ${system}${type} name. Use another name.`;
+  }
+
+  /**
    * getRdeUserFormData this methode is to get form details based on form id
    * @param focusOID  form id
    * @param inquiryMode read the definition without taking an edit lock on it. The server's
@@ -864,10 +891,19 @@ export class FormDefinitionService {
    * @param isCancelRequired show cancel and ok button status
    * @returns modal service observable
    */
-  public userResponseModal(ErrorMessage: String = 'Error!', isCancelRequired: boolean = true): Observable<boolean> {
+  public userResponseModal(
+    ErrorMessage: String = 'Error!',
+    isCancelRequired: boolean = true,
+    scrollable: boolean = false
+  ): Observable<boolean> {
     const message = ErrorMessage;
     const modalOptions = this.modalWindowConfig(message, isCancelRequired);
     modalOptions.ignoreBackdropClick = true;
+    // For unbounded lists (e.g. one line per empty grid): cap the dialog to the viewport and scroll
+    // only the message so the title and buttons stay in view.
+    if (scrollable) {
+      modalOptions.class += ' message-dialog-scroll';
+    }
     this.validateSaveModal = this.modalService?.show(MessageComponent, modalOptions);
     const resultSubject = new Subject<boolean>();
     this.subSink.sink = this.modalService?.onHide?.subscribe(() => {

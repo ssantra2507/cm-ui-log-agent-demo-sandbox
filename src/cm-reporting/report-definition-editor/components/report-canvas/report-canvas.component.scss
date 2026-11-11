@@ -1,0 +1,546 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Fills the host's canvas card (editor `.editor-body-canvas`), so the band area scrolls inside it.
+:host {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.report-canvas {
+  height: 100%;
+  min-height: 18rem;
+  outline: none;
+
+  // Full screen (§6 Phase 7): the canvas takes the viewport; Escape exits.
+  &.canvas-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    height: auto;
+    background: var(--alloy-alias-color-background-light, #fff);
+  }
+}
+
+// Section nav (prototype SectionNav): 136px, white, divided from the band by a rule — not a padded column.
+.section-nav {
+  flex: 0 0 136px;
+  overflow-y: auto;
+  border-right: 1px solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-light, #fff);
+
+  &.collapsed {
+    flex-basis: 48px;
+
+    .nav-header {
+      justify-content: center !important;
+      padding: 0.75rem 0;
+    }
+
+    // Icon-only rows: centred, subtle; the active band keeps its left rule + tint and turns brand-coloured.
+    .nav-item {
+      align-items: center;
+      padding: 0.625rem 0;
+      color: var(--alloy-alias-color-text-subtle);
+
+      &.group {
+        padding-left: 0;
+      }
+
+      &.active {
+        color: var(--alloy-comp-color-action-primarycta-background-default);
+      }
+    }
+  }
+}
+
+.nav-header {
+  padding: 0.75rem 0.5rem 0.75rem 0.75rem;
+}
+
+.nav-title {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-subtle);
+  text-transform: uppercase;
+}
+
+.band-title {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-strong);
+  margin: 0;
+}
+
+.nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// Active row: brand-tinted fill + a 2px brand rule on the left, brand-coloured name (prototype SectionNav).
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--alloy-alias-color-background-subtle);
+  }
+
+  &.active {
+    border-left-color: var(--alloy-comp-color-action-primarycta-background-default);
+    background: var(--alloy-alias-color-background-secondary-subtle);
+
+    .nav-name {
+      color: var(--alloy-comp-color-action-primarycta-background-default) !important;
+    }
+  }
+
+  &.group {
+    padding-left: 1.25rem;
+  }
+}
+
+.nav-name {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  word-break: break-word;
+}
+
+.nav-count {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+}
+
+.band-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+// Section header (prototype CanvasBody: px-6 py-3, bottom rule, white).
+.band-header {
+  flex: 0 0 auto;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-light, #fff);
+}
+
+// Text formatter floating just above the selected column / card (prototype CardToolbar: white, bordered, shadowed).
+.card-toolbar {
+  position: absolute;
+  bottom: calc(100% + 0.375rem);
+  left: 0;
+  z-index: 30;
+  gap: 1px;
+  padding: 0.25rem;
+  border: 1px solid var(--alloy-alias-color-border-default);
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-light, #fff);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
+  cursor: default;
+
+  // A card against the top of the band shows it underneath instead.
+  &.below {
+    top: calc(100% + 0.375rem);
+    bottom: auto;
+  }
+
+  .pressed {
+    border-radius: 3px;
+    background: var(--alloy-alias-color-background-secondary-subtle);
+  }
+}
+
+// Compact icon buttons (toolbar, nav toggle, full screen, drawer close) — the prototype's borderless 26px targets with
+// a 14px glyph. sympl-icon-button always draws an `sm` (18px) icon in a 1px inset-bordered box; it renders unencapsulated,
+// so the box and glyph are resized here, scoped to this class. Hover tints; keyboard focus keeps a visible ring.
+:host ::ng-deep sympl-icon-button.compact-icon-button {
+  .sympl-icon-button__icon {
+    padding: 0.375rem;
+    border-radius: 3px;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .sympl-icon-button__icon i,
+  .sympl-icon-button__icon i::before {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .sympl-icon-button:hover .sympl-icon-button__icon {
+    background: var(--alloy-alias-color-background-subtle);
+  }
+
+  .sympl-icon-button:focus-visible .sympl-icon-button__icon {
+    box-shadow: inset 0 0 0 2px var(--alloy-comp-color-action-iconcta-border-focus);
+  }
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 1rem;
+  margin: 0 0.125rem;
+  background: var(--alloy-alias-color-border-subtle);
+}
+
+// Dropdown menu for Total Type / Excel Data Type toolbar buttons
+.toolbar-menu-wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.toolbar-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 160px;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: var(--alloy-alias-color-background-elevated, #fff);
+  border: 1px solid var(--alloy-alias-color-border-subtle, #ddd);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  z-index: 1000;
+
+  li {
+    display: block;
+  }
+}
+
+.toolbar-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  border: none;
+  text-align: left;
+  // Explicitly use Lato (the app's default font) — bodymd tokens may inherit monospace from the
+  // parent band's field preview, so pin the font explicitly to match Excel Data Type dropdown.
+  font-family: 'Lato', sans-serif !important;
+  font-size: var(--alloy-alias-type-bodymd-size, 0.875rem);
+  line-height: var(--alloy-alias-type-bodymd-line-height, 1.5);
+  color: var(--alloy-alias-color-text-default);
+  cursor: pointer;
+  white-space: nowrap;
+
+  // Light-green hover/focus — matches the toolbar's pressed state and action-active elsewhere.
+  &:hover,
+  &:focus {
+    background: var(--alloy-alias-color-background-secondary-subtle);
+    color: var(--alloy-alias-color-text-default);
+    outline: none;
+  }
+
+  &.selected {
+    font-weight: 600;
+    background: var(--alloy-alias-color-background-secondary-subtle);
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  .dropdown-item-spacer {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+// While the field navigator is open, Add field reads as pressed (prototype: tinted fill, brand border).
+.band-header sympl-secondary-button.add-field-active {
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-secondary-subtle);
+}
+
+// Page-band Add field menu at the field navigator's density. sympl-contextual-menu renders unencapsulated in place, so
+// its items take bodysm by re-pointing the bodymd token they read, and its group headers (a hard-coded 1rem) get the
+// navigator's uppercase caption — scoped to this one menu.
+:host ::ng-deep sympl-contextual-menu.add-field-menu {
+  --alloy-alias-type-bodymd-size: var(--alloy-alias-type-bodysm-size);
+
+  .sympl-contextual-menu__item__button {
+    padding: 0.375rem 0.75rem;
+  }
+
+  .sympl-contextual-menu__item--header {
+    @include typography-content('supportlabelsm', --alloy-alias-color-text-subtle);
+    padding: 0.5rem 0.75rem 0.25rem;
+    text-transform: uppercase;
+  }
+}
+
+// Canvas + Add field drawer: a row that fills the rest of the band area.
+.band-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+// The canvas background — dot matrix, 20px pitch — fills the whole area, not just the page.
+.band-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--alloy-alias-color-background-default);
+  background-image: radial-gradient(circle, #d0d0d0 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.fullscreen-toggle {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 20;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-light, #fff);
+}
+
+// Column so the page stretches to the viewport height (its min-height binding still wins when taller).
+.band-scroll {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+  overflow: auto;
+}
+
+// The page: transparent over the dots, a solid page edge on the right; room is left beyond it for the caption.
+.band {
+  position: relative;
+  flex: 1 0 auto;
+  margin-right: 9rem;
+  border-right: 1px solid var(--alloy-alias-color-border-strong);
+  user-select: none;
+}
+
+.margin-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--alloy-alias-color-border-default);
+  pointer-events: none;
+}
+
+.page-edge-label {
+  position: absolute;
+  top: 0.5rem;
+  left: calc(100% + 0.5rem);
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.page-edge-caption {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-subtle);
+  text-transform: uppercase;
+}
+
+.page-edge-size {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+}
+
+// Canvas text sits on the Alloy type scale, not the item's report Font / FontSize (those print; Field properties edits
+// them). Family / size / line-height only — the mixin's `color !important` would override the item's own FontColor.
+@mixin canvas-type($size) {
+  font-family: var(--alloy-alias-type-#{$size}-font);
+  font-size: var(--alloy-alias-type-#{$size}-size);
+  line-height: var(--alloy-alias-type-#{$size}-height);
+}
+
+// Free-form card: a white rectangle (prototype FloatingCardCanvas). Named `.canvas-card`, never `.card` — the global
+// `.card` (styles.scss:523, module-form.scss:66) rounds and shadows it into a pill. Not overflow-clipped, since its
+// toolbar floats outside it; the text span clips instead.
+.canvas-card {
+  @include canvas-type('bodysm');
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0;
+  background: var(--alloy-alias-color-background-light, #fff);
+  box-shadow: none;
+  cursor: move;
+
+  &:hover {
+    border-color: var(--alloy-alias-color-border-default);
+  }
+
+  &.selected {
+    z-index: 20;
+    border-style: solid;
+    border-color: var(--alloy-comp-color-action-primarycta-background-default);
+    background: var(--alloy-alias-color-background-light, #fff);
+  }
+}
+
+// Card / cell text: takes the item's own alignment and wrap (cardStyle on the parent); clips when truncating.
+.cell-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: inherit;
+}
+
+// Pencil — appears on hover of an editable label / text, as in the prototype.
+.edit-label {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: 0.25rem;
+  padding: 0.125rem;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--alloy-alias-color-background-default);
+    opacity: 1;
+  }
+}
+
+.canvas-card:hover .edit-label,
+.canvas-card.selected .edit-label,
+.column:hover .edit-label,
+.column-label.selected .edit-label {
+  opacity: 0.7;
+}
+
+.label-input {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 1.5rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--alloy-comp-color-action-primarycta-background-default);
+  border-radius: 2px;
+  background: var(--alloy-alias-color-background-light, #fff);
+  outline: none;
+  cursor: text;
+}
+
+.resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 5px;
+  height: 100%;
+  cursor: ew-resize;
+}
+
+// Room above the columns for the floating text formatter (prototype: pt-14).
+.columns {
+  position: relative;
+  padding-top: 3.5rem;
+}
+
+.column {
+  position: relative;
+  flex: 0 0 auto;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-light, #fff);
+
+  &:hover {
+    border-color: var(--alloy-alias-color-border-default);
+  }
+
+  &.selected {
+    z-index: 10;
+    border-color: var(--alloy-comp-color-action-primarycta-background-default);
+  }
+
+  &.dragging {
+    opacity: 0.4;
+  }
+}
+
+// Grip on the column's left edge, across label and data — the reorder handle (faint until hovered).
+.drag-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 1.125rem;
+  padding-top: 0.375rem;
+  cursor: grab;
+  opacity: 0.25;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.column:hover .drag-handle {
+  opacity: 0.6;
+}
+
+.column-label,
+.column-data {
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem 0 1.25rem;
+  cursor: pointer;
+}
+
+// Label row: gray, divided from the data row (prototype DetailsBandRow); tinted while selected.
+.column-label {
+  @include canvas-type('bodysm');
+  min-height: 32px;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-subtle);
+
+  &.selected {
+    background: var(--alloy-alias-color-background-secondary-subtle);
+  }
+}
+
+.column-data {
+  @include canvas-type('bodysm');
+  min-height: 40px;
+
+  &:hover {
+    background: var(--alloy-alias-color-background-subtle);
+  }
+
+  &.selected {
+    background: var(--alloy-alias-color-background-secondary-subtle);
+  }
+}
+
+.insert-line {
+  flex: 0 0 3px;
+  background: var(--alloy-alias-color-graphic-brand);
+}
+
+.band-empty {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  padding: 1rem;
+  margin: 0;
+  text-align: center;
+}
+
+// Format Painter armed: the next field clicked takes the copied format (legacy `tbtnFormatPainter`).
+.band.painting {
+  .canvas-card,
+  .column-label,
+  .column-data {
+    cursor: copy;
+  }
+}

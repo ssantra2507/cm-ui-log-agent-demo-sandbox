@@ -19,8 +19,8 @@
       <div class="modal-body px-1 py-0">
         @for (field of prompts; track field) {
         <div class="w-100">
-          <label>{{ field }}</label>
-          <cm-text [formControlName]="field" [placeholder]="field" [id]="field"></cm-text>
+          <label class="prompt-label">{{ field }}</label>
+          <cm-text [formControlName]="field" [placeholder]="field" [id]="field" [maxlength]="maxLength"></cm-text>
         </div>
         @if (userPromptForm?.get(field)?.hasError('invalidCacheCharacters')) {
         <span class="text-invalid pt-1 error--spl-char">

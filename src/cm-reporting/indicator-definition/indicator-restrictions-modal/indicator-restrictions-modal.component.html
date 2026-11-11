@@ -1,0 +1,70 @@
+<div class="restriction-modal" [attr.data-testid]="testIds.modal">
+  <!-- Header -->
+  <div class="restriction-modal__header">
+    <h2 class="restriction-modal__title" [attr.data-testid]="testIds.title">Select restrictions</h2>
+    <sympl-icon-button
+      icon="si-x"
+      size="sm"
+      type="button"
+      aria-label="Close"
+      [attr.data-testid]="testIds.close"
+      (click)="close()"
+    ></sympl-icon-button>
+  </div>
+
+  <!-- Search -->
+  <div class="restriction-modal__search">
+    <div class="restriction-search-box">
+      <sympl-icon icon="si-search" size="sm"></sympl-icon>
+      <input
+        type="text"
+        placeholder="Search…"
+        [(ngModel)]="searchText"
+        (ngModelChange)="applyFilters()"
+        [attr.data-testid]="testIds.search"
+        #searchInput
+      />
+    </div>
+  </div>
+
+  <!-- List -->
+  <div class="restriction-modal__body">
+    @for (item of filteredItems; track item.OID) {
+      <div
+        class="restriction-item"
+        (click)="toggleItem(item)"
+        [attr.data-testid]="testIds.item + '-' + item.OID"
+      >
+        <input
+          type="checkbox"
+          [checked]="isSelected(item.OID)"
+          (click)="$event.stopPropagation(); toggleItem(item)"
+          [attr.data-testid]="testIds.checkbox + '-' + item.OID"
+        />
+        <div class="restriction-item__content">
+          <div class="restriction-item__name" [attr.data-testid]="testIds.name + '-' + item.OID">{{ item.Name }}</div>
+          <div class="restriction-item__category" [attr.data-testid]="testIds.category + '-' + item.OID">{{ item.Category }}</div>
+        </div>
+      </div>
+    } @empty {
+      <div class="restriction-empty" [attr.data-testid]="testIds.empty">No restrictions found</div>
+    }
+  </div>
+
+  <!-- Footer -->
+  <div class="restriction-modal__footer">
+    <sympl-secondary-button
+      type="button"
+      text="Cancel"
+      [attr.data-testid]="testIds.cancel"
+      (click)="close()"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      type="button"
+      text="Add restrictions"
+      [attr.disabled]="readOnly ? true : null"
+      [attr.data-testid]="testIds.select"
+      (click)="ok()"
+    ></sympl-primary-button>
+  </div>
+</div>

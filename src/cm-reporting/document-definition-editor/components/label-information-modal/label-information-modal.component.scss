@@ -1,0 +1,60 @@
+@import 'src/cm-app/commonmixins.scss';
+
+#ddeLabelInformationScreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header .mainTitle {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .dialog-body {
+    margin: 1rem 0 1.5rem;
+  }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+  }
+
+  .group-title {
+    @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+    margin: 0 0 0.5rem;
+  }
+
+  .read-only-value {
+    @include typography-content('bodysm', --alloy-alias-color-text-strong);
+    min-height: 1.5rem;
+  }
+
+  .field-error {
+    display: block;
+  }
+
+  // Red border on an invalid field after a submit attempt (CF-001).
+  sympl-text-field.field-invalid ::ng-deep input {
+    border-color: var(--alloy-alias-color-status-error-strong, #c62828);
+  }
+
+  .preview-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 12rem;
+    padding: 0.5rem;
+    border: 1px solid var(--alloy-alias-color-border-subtle);
+    border-radius: 4px;
+  }
+
+  .sheet {
+    fill: var(--alloy-alias-color-background-light, #fff);
+    stroke: var(--alloy-alias-color-border-strong, #333);
+  }
+
+  .cell {
+    fill: var(--alloy-alias-color-background-primary-light, #fffde7);
+    stroke: var(--alloy-alias-color-border-subtle, #999);
+  }
+}

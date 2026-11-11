@@ -1,0 +1,69 @@
+<section id="rdeOrderByScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">Order by</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body row g-3">
+    @if (!readOnly) {
+      <div class="col-md-5">
+        <p class="group-title">Add fields</p>
+        <cm-app-rde-field-picker [trees]="treesSignal()" (picked)="onFieldPicked($event)"></cm-app-rde-field-picker>
+      </div>
+    }
+    <div [class.col-md-7]="!readOnly" [class.col-md-12]="readOnly">
+      <p class="group-title">Ordered fields</p>
+      @if (!sortOnly) {
+        <p class="field-hint">Each ordered field becomes a group section in the canvas.</p>
+      }
+      <ol class="ordered-list">
+        @for (section of ordered(); track section.OID; let i = $index; let last = $last) {
+          <li class="ordered-row" [attr.data-testid]="testIds.row + '-' + i">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <span class="ordered-name">{{ i + 1 }}. {{ fieldName(section) }} @if (!sortOnly) {<span class="field-hint">({{ itemCount(section) }} field(s) in its section)</span>}</span>
+              @if (!readOnly) {
+                <span class="d-flex gap-1">
+                  <sympl-tertiary-button type="button" size="xs" aria-label="Move up" [attr.disabled]="i === 0 ? '' : null" [attr.data-testid]="testIds.up + '-' + i" (click)="move(i, -1)"><sympl-icon name="si-arrow-up" size="xs"></sympl-icon></sympl-tertiary-button>
+                  <sympl-tertiary-button type="button" size="xs" aria-label="Move down" [attr.disabled]="last ? '' : null" [attr.data-testid]="testIds.down + '-' + i" (click)="move(i, 1)"><sympl-icon name="si-arrow-down" size="xs"></sympl-icon></sympl-tertiary-button>
+                  <!-- Row-action treatment as record-selection-panel.component.html:221-223. -->
+                  <button type="button" class="icon-action" [attr.aria-label]="'Remove ' + fieldName(section)" [attr.data-testid]="testIds.remove + '-' + i" (click)="remove(section)">
+                    <sympl-icon name="si-trash-2" color="critical" size="xs" aria-hidden="true"><sympl-tooltip text="Remove"></sympl-tooltip></sympl-icon>
+                  </button>
+                </span>
+              }
+            </div>
+            <div class="d-flex align-items-center  pt-1">
+              <sympl-radio-group
+                [inline]="true"
+                [options]="directionOptions"
+                [value]="'' + (section.OrderBy === 2 ? 2 : 1)"
+                [disabled]="readOnly"
+                [attr.aria-label]="'Order type for ' + fieldName(section)"
+                [attr.data-testid]="testIds.direction + '-' + i"
+                (symplvalue)="onDirection(section, $event)"
+              ></sympl-radio-group>
+              @if (canShowYYNumberFormat(section)) {
+                <sympl-check-box
+                  label="Use YY-#### ordering"
+                  [value]="!!section.SortAsYYNbr"
+                  [disabled]="readOnly"
+                  [attr.data-testid]="testIds.yyNumber + '-' + i"
+                  (symplvalue)="onYyNumber(section, $event)"
+                ></sympl-check-box>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="field-hint" [attr.data-testid]="testIds.empty">No fields added yet — select fields to order by them.</li>
+        }
+      </ol>
+    </div>
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button [text]="readOnly ? 'Close' : 'Cancel'" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    @if (!readOnly) {
+      <sympl-primary-button text="Apply" size="sm" [attr.disabled]="dirty() ? null : ''" [attr.data-testid]="testIds.apply" (click)="apply()"></sympl-primary-button>
+    }
+  </footer>
+</section>

@@ -119,6 +119,68 @@ describe('TokenInterceptorService', () => {
     });
   });
 
+  // ─── intercept — withCredentials for the remembered-device cookie ─────────
+
+  describe('intercept — withCredentials for remembered-device endpoints', () => {
+    ['Login', 'CompleteMfaLogin'].forEach((endpoint) => {
+      it(`should set withCredentials for an ApiUrl request to /api/Auth/${endpoint}`, () => {
+        const next = makeNext();
+        service.intercept(makeRequest(`${API_URL}/api/Auth/${endpoint}`), next);
+        const captured = next.handle.calls.mostRecent().args[0] as HttpRequest<unknown>;
+        expect(captured.withCredentials).toBeTrue();
+      });
+    });
+
+    it('should set withCredentials for an ApiUrl request to /api/EUM/ValidateEUMUser (login binding cookie)', () => {
+      const next = makeNext();
+      service.intercept(makeRequest(`${API_URL}/api/EUM/ValidateEUMUser`), next);
+      const captured = next.handle.calls.mostRecent().args[0] as HttpRequest<unknown>;
+      expect(captured.withCredentials).toBeTrue();
+    });
+
+    it('should set withCredentials for /api/EUM/EumSignOut (symplr-session-id cookie)', () => {
+      const next = makeNext();
+      service.intercept(makeRequest(`${API_URL}/api/EUM/EumSignOut?baseUrl=https://ui/%23/login`), next);
+      const captured = next.handle.calls.mostRecent().args[0] as HttpRequest<unknown>;
+      expect(captured.withCredentials).toBeTrue();
+    });
+
+    it('should NOT set withCredentials for other /api/EUM/ endpoints', () => {
+      const next = makeNext();
+      service.intercept(makeRequest(`${API_URL}/api/EUM/SomethingElse`), next);
+      const captured = next.handle.calls.mostRecent().args[0] as HttpRequest<unknown>;
+      expect(captured.withCredentials).toBeFalse();
+    });
+
+    it('should NOT set withCredentials for other /api/Auth/ endpoints', () => {
+      const next = makeNext();
+      service.intercept(makeRequest(`${API_URL}/api/Auth/ChangePassword`), next);
+      const captured = next.handle.calls.mostRecent().args[0] as HttpRequest<unknown>;
+      expect(captured.withCredentials).toBeFalse();
+    });
+
+    it('should NOT set withCredentials for other ApiUrl requests', () => {
+      const next = makeNext();
+      service.intercept(makeRequest(`${API_URL}/api/Patients/1`), next);
+      const captured = next.handle.calls.mostRecent().args[0] as HttpRequest<unknown>;
+      expect(captured.withCredentials).toBeFalse();
+    });
+
+    it('should NOT set withCredentials for a request outside ApiUrl even if it contains /api/Auth/', () => {
+      const next = makeNext();
+      service.intercept(makeRequest('https://other-server.com/api/Auth/Login'), next);
+      const captured = next.handle.calls.mostRecent().args[0] as HttpRequest<unknown>;
+      expect(captured.withCredentials).toBeFalse();
+    });
+
+    it('should still add the Authorization header on /api/Auth/ calls', () => {
+      const next = makeNext();
+      service.intercept(makeRequest(`${API_URL}/api/Auth/CompleteMfaLogin`), next);
+      const captured = next.handle.calls.mostRecent().args[0] as HttpRequest<unknown>;
+      expect(captured.headers.get('Authorization')).toBe('Bearer test-bearer-token');
+    });
+  });
+
   // ─── intercept — locking token swap ──────────────────────────────────────
 
   describe('intercept — locking token swap (!ApiToken && LockingApiToken)', () => {

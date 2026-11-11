@@ -25,3 +25,12 @@
 .min-h-4-rem {
   min-height: 4rem;
 }
+
+// AB#1791161 (#2) — a long prompt label (legacy wraps/grows the dialog instead of clipping it) must wrap
+// rather than be clipped by a fixed-width/no-wrap default.
+.prompt-label {
+  display: block;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}

@@ -115,6 +115,10 @@ export class DeleteEntriesTabComponent implements OnInit {
   readonly busy = signal(false);
   private readonly revision = signal(0);
   private readonly arrays = new Map<WorklistOption, TermRowArray>();
+  /** Set only by `onDelete()`/`submitDirect()`'s own validation-failure branch — parity with
+   * Process/Modify Job Queue's own `errorsRevealed`, so an inline error already showing before a pill
+   * round-trip (Home and back) stays visible instead of resetting silently. */
+  private readonly errorsRevealed = signal(false);
 
   readonly spec = computed(() => DELETE_GRIDS[this.selectedOption()]);
   readonly callout = computed(() => DELETE_CALLOUTS[this.selectedOption()]);
@@ -122,12 +126,15 @@ export class DeleteEntriesTabComponent implements OnInit {
     this.revision();
     return this.arrays.get(this.selectedOption())?.length ?? 0;
   });
-  /** Drives the shell's tab warning icon (`hasTabWarning()`). A Delete Entries row is just a term with no
-   * mandatory sub-fields (`selectOption()` above), so this reads false today — kept for parity with the
-   * other three tabs rather than because this tab currently has anything invalid to show. */
+  /** Drives the shell's tab warning icon (`hasTabWarning()`): true while any grid row of any option — not
+   * just the one on screen — is currently showing its own inline error, and only once Delete has actually
+   * been attempted (or the shell's Cancel) — see `errorsRevealed`. Parity with Process/Modify Job Queue's
+   * own `hasValidationError` gate (user feedback: merely blanking a term cell, or a restore that reveals
+   * one on its own — `buildTermArray()`'s own "already blanked" sweep — must not raise the icon by
+   * itself; only an actual Delete/Process/Modify attempt should). */
   readonly hasValidationError = computed(() => {
     this.revision();
-    return [...this.arrays.values()].some(arrayHasVisibleError);
+    return this.errorsRevealed() && [...this.arrays.values()].some(arrayHasVisibleError);
   });
 
   ngOnInit(): void {
@@ -144,6 +151,13 @@ export class DeleteEntriesTabComponent implements OnInit {
         this.revision.update((n) => n + 1);
         this.emitState();
       });
+
+    // A pill round-trip (Home and back) re-creates this component from scratch; restore inline errors
+    // revealed by an earlier Delete attempt instead of letting them silently disappear.
+    if (state.errorsRevealed) {
+      this.revealErrors();
+    }
+
     this.emitState();
   }
 
@@ -151,21 +165,36 @@ export class DeleteEntriesTabComponent implements OnInit {
     return this.arrays.get(option);
   }
 
-  /** Nothing on this tab can be incomplete (a row is just a term), so the option switch has no gate. */
-  selectOption(option: WorklistOption): void {
-    if (option !== this.selectedOption()) {
-      this.selectedOption.set(option);
-      this.emitState();
+  /**
+   * Legacy `BeforeSelectionChanged` gate (T12), mirroring Process/Modify Job Queue's own `selectOption()`:
+   * an incomplete row on the option being left — this tab's only mandatory column is the term, since a
+   * Delete Entries row carries no date/Months Back cells — blocks the rail switch instead of silently
+   * carrying it across. Deliberately does **not** set `errorsRevealed` itself (parity with Process/Modify
+   * Job Queue — user feedback: a rail switch surfacing the same inline error must not raise the tab
+   * warning icon; only an actual Delete/Save-Changes attempt should, see `hasValidationError`).
+   */
+  selectOption(option: WorklistOption, skipGate = false): boolean {
+    if (option === this.selectedOption()) {
+      return true;
     }
+    if (!skipGate && !this.readOnly()) {
+      const result = this.validateOption(this.selectedOption());
+      if (isSelectionFailure(result)) {
+        this.surfaceFailure(this.selectedOption(), result);
+        return false;
+      }
+    }
+    this.selectedOption.set(option);
+    this.emitState();
+    return true;
   }
 
   submitPending(): void {
     if (!this.rowCount()) {
       const withRows = WORKLIST_OPTIONS.find((option) => (this.arrays.get(option)?.length ?? 0) > 0);
-      if (!withRows) {
+      if (!withRows || !this.selectOption(withRows, true)) {
         return;
       }
-      this.selectOption(withRows);
     }
     this.onDelete();
   }
@@ -246,6 +275,7 @@ export class DeleteEntriesTabComponent implements OnInit {
     }
     const failure = this.validateOption(option);
     if (isSelectionFailure(failure)) {
+      this.errorsRevealed.set(true);
       this.surfaceFailure(option, failure);
       return;
     }
@@ -301,6 +331,7 @@ export class DeleteEntriesTabComponent implements OnInit {
     }
     const failure = this.validateOption(option);
     if (isSelectionFailure(failure)) {
+      this.errorsRevealed.set(true);
       this.surfaceFailure(option, failure);
       this.settled.emit();
       return;
@@ -339,6 +370,7 @@ export class DeleteEntriesTabComponent implements OnInit {
    * once, kept so the shell's multi-tab Cancel path (`closeShell()`) can call it on every dirty tab
    * uniformly without special-casing this one. */
   revealErrors(): void {
+    this.errorsRevealed.set(true);
     for (const option of WORKLIST_OPTIONS) {
       touchAllRows([this.gridArray(option)]);
     }
@@ -385,6 +417,7 @@ export class DeleteEntriesTabComponent implements OnInit {
     for (const option of WORKLIST_OPTIONS) {
       state.rowsByOption[option] = rowsFromArray(this.gridArray(option)).map((row) => row.term);
     }
+    state.errorsRevealed = this.errorsRevealed();
     return state;
   }
 

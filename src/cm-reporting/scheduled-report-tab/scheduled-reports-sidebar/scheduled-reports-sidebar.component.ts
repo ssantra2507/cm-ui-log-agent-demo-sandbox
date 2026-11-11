@@ -321,7 +321,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     };
 
     const modalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
-    const subscription = modalRef.content?.submitClicked.subscribe((selectedOids: string[]) => {
+    let subscription: Subscription | undefined;
+    subscription = modalRef.content?.submitClicked.subscribe((selectedOids: string[]) => {
       subscription?.unsubscribe();
       if (selectedOids.length > 0) {
         this.proceedWithEdit(report, selectedOids);
@@ -638,8 +639,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     const recipientModalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
 
     // Subscribe immediately, unsubscribe after first emission, call continuation synchronously
-    const subscription = recipientModalRef.content.submitClicked.subscribe((selectedOids: string[]) => {
-      subscription.unsubscribe();
+    let subscription: Subscription | undefined;
+    subscription = recipientModalRef.content.submitClicked.subscribe((selectedOids: string[]) => {
+      subscription?.unsubscribe();
       if (selectedOids.length > 0) {
         this.continueDeleteForRecipients(report, selectedOids);
       }

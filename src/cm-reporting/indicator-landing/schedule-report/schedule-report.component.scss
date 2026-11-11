@@ -288,3 +288,15 @@
     margin-left: -1.6rem !important;
   }
 }
+
+// No icon on field errors app-wide; sympl-error hardcodes one (as staticdropdown.component.scss:1-10).
+:host ::ng-deep sympl-number-field sympl-error {
+  sympl-icon {
+    display: none;
+  }
+
+  .sympl-error__message {
+    @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
+    padding-left: 0;
+  }
+}

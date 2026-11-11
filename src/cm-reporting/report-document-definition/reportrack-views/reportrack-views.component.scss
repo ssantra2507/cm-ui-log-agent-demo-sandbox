@@ -1,0 +1,69 @@
+@import 'src/cm-app/commonmixins.scss';
+
+#reporTrackViewsScreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+  max-height: 85vh;
+
+  .popup-header {
+    gap: 0.5rem;
+
+    .mainTitle {
+      @include typography-content('headingsm', --alloy-alias-color-text-strong);
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    sympl-icon {
+      flex: 0 0 auto;
+    }
+  }
+
+  // `min-height: 0` lets the grid scroll instead of pushing the paginator out of the dialog.
+  .dialog-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    margin: 1rem 0 1.5rem;
+  }
+
+  .dialog-toolbar {
+    margin-bottom: 1rem;
+
+    .search-box-full {
+      display: block;
+      width: 100%;
+    }
+  }
+
+  .grid-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .dialog-paging {
+    padding-top: 0.5rem;
+
+    sympl-paginator {
+      white-space: nowrap;
+    }
+  }
+
+  .actions-col {
+    width: 6rem;
+    text-align: center;
+  }
+
+  .text-ellipsis {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
