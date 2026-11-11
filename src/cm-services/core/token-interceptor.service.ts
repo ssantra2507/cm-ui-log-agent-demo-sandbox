@@ -27,6 +27,15 @@ export class TokenInterceptorService implements HttpInterceptor {
       request = request.clone({
         headers: request.headers.set('Authorization', 'Bearer ' + this.environmentService.Config.ApiToken),
       });
+      // the remembered-device cookie (skips the MFA code) is read by Login and set by CompleteMfaLogin,
+      // and the EUM login binding cookie (login CSRF protection) is set by ValidateEUMUser,
+      // and EumSignOut reads the symplr-session-id cookie to end the EUM session and then removes it,
+      // so only these endpoints need to send/store cookies
+      const cookieEndpoints = ['/api/Auth/CompleteMfaLogin', '/api/Auth/Login', '/api/EUM/ValidateEUMUser'];
+      const isEumSignOut = /\/api\/EUM\/EumSignOut(\?|$)/.test(request.url);
+      if (isEumSignOut || cookieEndpoints.some((e) => request.url.includes(e))) {
+        request = request.clone({ withCredentials: true });
+      }
       // if there is no token, and we are trying to unlock, this is a dispose call after user has been logged out
       // Its not an ideal, to say lightly, but we need it handled on interceptor level, as there are many ways to logout
       // May be in a future we can handle it inside common page/component

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, Injector, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -15,6 +15,7 @@ import {
 import {
   AuthResult,
   AuthService,
+  EUMService,
   MidasAppMode,
   MidasAuthType,
   MidasPlusProduct,
@@ -25,13 +26,20 @@ import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/public-api';
 import { iif, Observable, of, Subscription, throwError } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { catchError, filter, switchMap, take, tap } from 'rxjs/operators';
+import { catchError, filter, finalize, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/SymplFooterLink.model';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { MfaFlowService } from 'src/cm-services/core/mfa-flow.service';
 import { ChangepasswordComponent } from '../changepassword/changepassword.component';
 import { LinkMidasToADComponent } from '../link-midas-to-ad/link-midas-to-ad.component';
 import { SubmitusernameComponent } from '../submitusername/submitusername.component';
+
+/** ValidateEUMUser answers for an organization that is not set up in TCM, and the message to show for each */
+const ORG_ERROR_MESSAGES = new Map<string, string>([
+  ['User domain is not configured', 'Your organization is not set up for this application. Contact your System Administrator.'],
+  ['Product is not configured', 'Your organization does not have access to this application. Contact your System Administrator.'],
+]);
 
 /** component declarator for the login control. */
 @Component({
@@ -58,6 +66,16 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   loginError = false;
   /** Flag indicating whether an error occurred during the login attempt for SSO login */
   loginErrorSSO = false;
+  /** Flag indicating the SSO/EUM sign-in came back from the API with an error (the cause is only logged server-side) */
+  ssoSignInError = false;
+  /** Message shown when the EUM user's organization is not set up in TCM (domain/tenant or product); null when there is none */
+  orgErrorMessage: string | null = null;
+  /** Injector field (not a constructor parameter), so the LoginComponent subclasses need no change */
+  private injector = inject(Injector);
+  /** EUM client, resolved only when an EUM site signs in */
+  private get eumService(): EUMService {
+    return this.injector.get(EUMService);
+  }
   /** Status of login attempt (success, account locked, account (almost) expired) */
   loginStatus: string;
   /** Object containing password parameters (min/max length, complexity, expiration) */
@@ -123,6 +141,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   guestUser: boolean = false;
   token: string;
   notSSOLogin: boolean = false;
+  /** True while an MFA modal is open � hides the login page and footer */
+  mfaModalOpen = false;
   userID: string;
 
   /** Construct current instance
@@ -147,7 +167,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     public commonPropertiesService: CommonPropertiesService,
     public sanitizer: DomSanitizer,
     public authservice: AuthService,
-    public sessionStorage: SessionStorageService = new SessionStorageService()
+    public sessionStorage: SessionStorageService = new SessionStorageService(),
+    private mfaFlowService: MfaFlowService
   ) {
     super();
     this.extras = this.router.getCurrentNavigation()?.extras;
@@ -195,6 +216,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       `Unable to start Midas: Midas system is unavailable.<br/>Server = ${this.server}, Namespace = ${this.namespace}.`,
       MessageIcon.error,
       [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+      true,
       () => (window.location.href = 'about:blank')
     );
   }
@@ -238,6 +260,16 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         const queryparams = new URLSearchParams(params);
         this.token = queryparams.get('token');
         this.primaryRoute = queryparams.get('redirectURL') ?? this.returnURL;
+        if (queryparams.has('ssoError')) {
+          // The API sends a generic code only; the real cause is in the server log.
+          this.ssoSignInError = true;
+          this.sessionStorage.removeItem('ssoProvider');
+        }
+        if (this.token && this.sessionStorage.getItemAsString('ssoProvider') === 'eum') {
+          // EUM returns only the token (no NameID/SessionIndex like SAML)
+          localStorage.setItem('isLoggedInTab', 'y');
+          this.sessionStorage.setItem('userType', 'ssouser');
+        }
         if (queryparams.has('NameID')) {
           this.NameID = queryparams.get('NameID');
           localStorage.setItem('isLoggedInTab', 'y');
@@ -269,8 +301,13 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     });
   }
 
+  /** True when the site signs users in through an identity provider (SAML SSO or EUM) instead of a password only */
+  public isSsoLike(): boolean {
+    return this.authType === 'SSO' || this.authType === 'EUM';
+  }
+
   public disableSSOLogin(): boolean {
-    if (this.authType !== 'SSO') {
+    if (!this.isSsoLike()) {
       return false;
     } else {
       if (this.loginForm?.value?.username || this.notSSOLogin) {
@@ -392,7 +429,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
 
   /** Login user and handle all of the complex verification logic that occurs. */
   public login(appMode: MidasAppMode = MidasAppMode.CM): void {
-    if (this.guestUser || this.authType !== 'SSO') {
+    this.clearLoginErrors();
+    if (this.guestUser || !this.isSsoLike()) {
       this.loggingIn = true;
       this.loginUserWithPassword(this.loginForm.value?.username, this.loginForm.value?.password, appMode).finally(
         () => {
@@ -404,13 +442,19 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       const fullUrl = window?.location?.href;
       const baseUrl = fullUrl?.split('?')[0];
       if (this.loginForm?.value?.username) {
-        this.authservice
-          .validateSSOUser(this.loginForm?.value?.username, this.returnURL, baseUrl, MidasPlusProduct.CareMgmt, appMode)
-          .subscribe((response) => {
+        const isEum = this.authType === 'EUM';
+        const username = this.loginForm.value.username;
+        // EUM sites use the EUM controller; SAML sites keep the existing call. Both answer in the same shape.
+        const validateUser$ = isEum
+          ? this.eumService.validateEUMUser(username, this.returnURL, baseUrl, MidasPlusProduct.CareMgmt, appMode)
+          : this.authservice.validateSSOUser(username, this.returnURL, baseUrl, MidasPlusProduct.CareMgmt, appMode);
+        validateUser$.subscribe({
+          next: (response) => {
             if (response === 'Valid' || response === 'SSO is not Configured') {
               this.notSSOLogin = true;
               this.sessionStorage.setItem('userType', 'cmuser');
               this.sessionStorage.removeItem('NameID');
+              this.sessionStorage.removeItem('ssoProvider');
               if (this.loginForm?.value?.password) {
                 this.loggingIn = true;
                 this.loginUserWithPassword(
@@ -421,6 +465,11 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
                   this.loggingIn = false;
                 });
               }
+            } else if (ORG_ERROR_MESSAGES.has(response)) {
+              this.orgErrorMessage = ORG_ERROR_MESSAGES.get(response);
+            } else if (!response?.url) {
+              // e.g. "LoginID is Null": do not navigate to "undefined"
+              this.loginErrorSSO = true;
             } else {
               if (this.returnURL === '/home') {
                 localStorage.setItem('isCMLogin', 'y');
@@ -428,12 +477,27 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
               if (this.returnURL === '/rde/home') {
                 localStorage.setItem('isRDELogin', 'y');
               }
-              this.sessionStorage.setItem('signonurl', response?.url);
-              window.location.href = response?.url;
+              // EUM users have no NameID, so remember how they signed in to pick the right logout later.
+              this.sessionStorage.setItem('ssoProvider', isEum ? 'eum' : 'saml');
+              this.sessionStorage.setItem('signonurl', response.url);
+              window.location.href = response.url;
             }
-          });
+          },
+          // The API answers 400 with no detail (the cause is logged server-side), so show the generic sign-in error.
+          error: () => {
+            this.ssoSignInError = true;
+          }
+        });
       }
     }
+  }
+
+  /** Clears every login error flag (password and SSO) so only the result of the new attempt is shown */
+  private clearLoginErrors(): void {
+    this.loginError = false;
+    this.loginErrorSSO = false;
+    this.ssoSignInError = false;
+    this.orgErrorMessage = null;
   }
 
   /** function for logging in as guest using default RDE or FOCUS user/password */
@@ -496,6 +560,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       case 'ExpiredOKToLogin': {
         this.loginError = false;
         this.authenticationService.setUser(loginResult.User as MidasUser);
+        this.hideMenuUntilPasswordPromptAnswered();
 
         const howOften =
           loginResult.User.GraceLoginsRemaining === 1
@@ -518,7 +583,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
               buttonType: MessageButtonType.primary,
               action: MessageAction.save,
             },
-          ]
+          ],
+          false
         );
         break;
       }
@@ -533,6 +599,80 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       }
       case 'NoMatch': {
         this.openLinkMidasAccount();
+        break;
+      }
+      case 'ProceedToMFARegistrationForNonSSO': {
+        this.loginError = false;
+        this.mfaModalOpen = true;
+        this.subSink.sink = this.mfaFlowService.runRegistration(loginResult, this.loginForm.value?.username ?? '')
+          .pipe(finalize(() => { this.mfaModalOpen = false; }))
+          .subscribe((authResult) => {
+            if (!authResult) { return; }
+            if (authResult.LoginStatusMFA === UserLoginStatus.OK) {
+              this.loadAuthenticatedUser(authResult.User as MidasUser);
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredOKToLogin) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              this.hideMenuUntilPasswordPromptAnswered();
+              const howOften = authResult.User.GraceLoginsRemaining === 1
+                ? 'one more time'
+                : authResult.User.GraceLoginsRemaining + ' more times';
+              this.openMessage(
+                'Password About to Expire.',
+                'You can log in ' + howOften + ' before your<br/>password expires.',
+                MessageIcon.warning,
+                [
+                  { text: 'Continue to Site', value: 'Continue', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+                  { text: 'Change Password', value: 'chpwok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+                ],
+                false
+              );
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredMustChangePassword) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              this.loginStatus = 'Failed';
+              this.loginError = false;
+              this.openMessage('Expired Password', 'Your password has expired and must be changed.', MessageIcon.warning, [
+                { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+                { text: 'Change Password', value: 'chpw', buttonType: MessageButtonType.primary, action: MessageAction.save },
+              ]);
+            }
+          });
+        break;
+      }
+      case 'ProceedToMFAForNonSSO': {
+        this.loginError = false;
+        this.mfaModalOpen = true;
+        this.subSink.sink = this.mfaFlowService.run(loginResult)
+          .pipe(finalize(() => { this.mfaModalOpen = false; }))
+          .subscribe((authResult) => {
+            if (!authResult) { return; }
+            if (authResult.LoginStatusMFA === UserLoginStatus.OK) {
+              this.loadAuthenticatedUser(authResult.User as MidasUser);
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredOKToLogin) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              this.hideMenuUntilPasswordPromptAnswered();
+              const howOften = authResult.User.GraceLoginsRemaining === 1
+                ? 'one more time'
+                : authResult.User.GraceLoginsRemaining + ' more times';
+              this.openMessage(
+                'Password About to Expire.',
+                'You can log in ' + howOften + ' before your<br/>password expires.',
+                MessageIcon.warning,
+                [
+                  { text: 'Continue to Site', value: 'Continue', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+                  { text: 'Change Password', value: 'chpwok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+                ],
+                false
+              );
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredMustChangePassword) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              this.loginStatus = 'Failed';
+              this.loginError = false;
+              this.openMessage('Expired Password', 'Your password has expired and must be changed.', MessageIcon.warning, [
+                { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+                { text: 'Change Password', value: 'chpw', buttonType: MessageButtonType.primary, action: MessageAction.save },
+              ]);
+            }
+          });
         break;
       }
       default: {
@@ -575,7 +715,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           this.primaryRoute = '/worklist';
           destination = '/worklist';
         }
-        if (this.canChangePrimaryRoute && this.authType !== 'SSO') {
+        if (this.canChangePrimaryRoute && !this.isSsoLike()) {
           this.primaryRoute = destination;
         }
         this.returnURL = params.returnUrl ? params.returnUrl : this.primaryRoute;
@@ -583,6 +723,13 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         this.router.navigate([this.returnURL]);
       });
     }
+  }
+
+  /** The MFA flow marks the user as logged in before the 'Password About to Expire' prompt is shown,
+   * which renders the app header. Un-flag it here; loadAuthenticatedUser() sets it again once the user responds.
+   */
+  private hideMenuUntilPasswordPromptAnswered(): void {
+    this.authenticationService.loggedIn = false;
   }
 
   /** Load User Information
@@ -612,12 +759,15 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    * @param messageText is the message text for the box
    * @param iconType is the type of icon (success, info, warning or error)
    * @param buttons is the JSON object for the buttons on the message form.
+   * @param dismissible false forces the user to click a button (no Escape or backdrop dismissal)
+   * @param onDismiss runs when the box is closed without a save action
    */
   private openMessage(
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
     buttons: ModalResponseButton[],
+    dismissible = true,
     onDismiss?: () => void
   ): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
@@ -629,6 +779,11 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       },
       'message-dialog'
     );
+    if (!dismissible) {
+      // Escape / backdrop click would skip the response handler below, so the user must pick a button
+      modalOptions.keyboard = false;
+      modalOptions.ignoreBackdropClick = true;
+    }
     this.messageRef = this.modalService.show(MessageComponent, modalOptions);
 
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
@@ -805,6 +960,17 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       this.modalService.hide(i);
     }
     return of(true);
+  }
+
+  /** The sign-in validation error to display (username, generic or organization), or null when there is none */
+  public ssoErrorMessage(): string | null {
+    if (this.loginErrorSSO) {
+      return 'Your username is incorrect. Try again or contact your System Administrator.';
+    }
+    if (this.ssoSignInError) {
+      return 'Sign-in failed. Try again or contact your System Administrator.';
+    }
+    return this.orgErrorMessage || null;
   }
 
   public anyError(): boolean {

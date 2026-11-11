@@ -1,0 +1,34 @@
+@use 'src/cm-app/app/mfa/mfa-shared' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+.mfa-link {
+  color: var(--Comp-Action-Link-Text-default, #007793);
+}
+
+.mfa-countdown {
+  @include typography-content('headlinemd', --alloy-alias-color-text-default);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 35.408px;
+  color: var(--Alias-Text-default, #292E35);
+  padding-top: 0.5rem;
+}
+
+.mfa-error-message {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--alloy-alias-color-feedback-danger-default);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.mfa-input--error {
+  // ::ng-deep is required here to reach the inner <input> rendered by cm-text (CmCore component)
+  ::ng-deep {
+    input {
+      border-color: var(--alloy-alias-color-feedback-danger-default) !important;
+    }
+  }
+}

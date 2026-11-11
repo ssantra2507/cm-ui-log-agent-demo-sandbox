@@ -1,0 +1,48 @@
+<div class="mfa-logo-above">
+  <img src="assets/SymplrLogo.svg" alt="symplr" class="mfa-logo" />
+</div>
+<div class="mfa-dialog mfa-dialog--card">
+  <div>
+    <div class="mfa-title">Complete multifactor authentication registration</div>
+  </div>
+  <div class="pt-2">
+    <p class="mfa-description">
+      Select <strong>Send code</strong> to receive your verification code.
+    </p>
+  </div>
+  <div class="pt-4 mfa-factor-row">
+    <div class="mfa-factor-method">
+      <sympl-icon name="si-mail" size="md"></sympl-icon>
+      <div class="mfa-ro-field">
+        <span class="mfa-ro-label">Email <span class="mfa-required">*</span></span>
+        <span class="mfa-ro-value">{{ email }}</span>
+      </div>
+    </div>
+    <sympl-tag text="Default" severity="primary" size="md" variant="default"></sympl-tag>
+  </div>
+  <hr class="mfa-separator mt-3">
+  <div class="pt-2 pb-3 d-flex justify-content-end gap-3">
+    <sympl-tertiary-button
+      type="button"
+      text="Cancel"
+      size="sm"
+      (click)="onCancel()"
+    ></sympl-tertiary-button>
+    <sympl-secondary-button
+      type="button"
+      text="Edit"
+      size="sm"
+      [disabled]="editDisabled"
+      (click)="onEdit()"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      type="button"
+      [text]="isSending() ? 'Sending...' : 'Send code'"
+      size="sm"
+      [disabled]="isSending()"
+      (click)="onSendCode()"
+    ></sympl-primary-button>
+  </div>
+</div>
+
+<cm-mfa-cancel-sign-in-confirm #cancelDialog (confirmed)="onCancelConfirmed()"></cm-mfa-cancel-sign-in-confirm>

@@ -10,12 +10,14 @@ import { of, Subject, throwError, BehaviorSubject } from 'rxjs';
 import {
   AuthResult,
   AuthService,
+  EUMService,
   MidasAppMode,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { MfaFlowService } from 'src/cm-services/core/mfa-flow.service';
 import { LoginComponent } from './login.component';
 import { MidasUser } from 'src/cm-model/public-api';
 import * as testData from '../test-data/variables';
@@ -75,6 +77,11 @@ describe('LoginComponent', () => {
     getSystemStatus: jasmine.createSpy('getSystemStatus').and.returnValue(of(false)),
   };
 
+  const mockMfaFlowService = {
+    run: jasmine.createSpy('run'),
+    runRegistration: jasmine.createSpy('runRegistration'),
+  };
+
   const mockCommonPropertiesService = {
     getLoginCPTCopyrightNotice: jasmine.createSpy('getLoginCPTCopyrightNotice').and.returnValue(of('')),
   };
@@ -92,7 +99,12 @@ describe('LoginComponent', () => {
   const mockSessionStorage = {
     setItem: jasmine.createSpy('setItem'),
     getItem: jasmine.createSpy('getItem'),
+    getItemAsString: jasmine.createSpy('getItemAsString').and.returnValue(null),
     removeItem: jasmine.createSpy('removeItem'),
+  };
+
+  const mockEumService = {
+    validateEUMUser: jasmine.createSpy('validateEUMUser').and.returnValue(of('Valid')),
   };
 
   let mockRouter: any;
@@ -130,11 +142,15 @@ describe('LoginComponent', () => {
     mockModalService.hide.calls.reset();
     mockRouter.navigate.calls.reset();
     mockRouter.getCurrentNavigation.calls.reset();
+    mockMfaFlowService.run.calls.reset();
+    mockMfaFlowService.runRegistration.calls.reset();
     mockSessionStorage.setItem.calls.reset();
     mockSessionStorage.removeItem.calls.reset();
     mockApiAuthService.getSamlResult.calls.reset();
     mockApiAuthService.validateSSOUser.calls.reset();
     mockApiAuthService.validateSSOUser.and.returnValue(of('Valid'));
+    mockEumService.validateEUMUser.calls.reset();
+    mockEumService.validateEUMUser.and.returnValue(of('Valid'));
     mockApiAuthService.getSystemStatus.and.returnValue(of(false));
   }
 
@@ -182,6 +198,8 @@ describe('LoginComponent', () => {
         { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
         { provide: DomSanitizer, useValue: mockSanitizer },
         { provide: AuthService, useValue: mockApiAuthService },
+        { provide: EUMService, useValue: mockEumService },
+        { provide: MfaFlowService, useValue: mockMfaFlowService },
         { provide: SessionStorageService, useValue: mockSessionStorage },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -398,6 +416,136 @@ describe('LoginComponent', () => {
       component.loginAsSSOUser();
 
       expect(consoleSpy).toHaveBeenCalledWith('Error decoding or parsing JSON:', jasmine.any(Error));
+    });
+  });
+
+  describe('EUM sign-in', () => {
+    beforeEach(() => {
+      component.loginForm.patchValue({ username: 'testuser', password: 'testpass' });
+      component.guestUser = false;
+    });
+
+    it('isSsoLike should be true for SSO and EUM only', () => {
+      component.authType = 'SSO' as any;
+      expect(component.isSsoLike()).toBeTrue();
+      component.authType = 'EUM' as any;
+      expect(component.isSsoLike()).toBeTrue();
+      component.authType = 'CMU' as any;
+      expect(component.isSsoLike()).toBeFalse();
+    });
+
+    it('should call validateEUMUser (not validateSSOUser) when authType is EUM', () => {
+      component.authType = 'EUM' as any;
+
+      component.login();
+
+      expect(mockEumService.validateEUMUser).toHaveBeenCalled();
+      expect(mockApiAuthService.validateSSOUser).not.toHaveBeenCalled();
+    });
+
+    it('should fall back to password login when validateEUMUser returns Valid', async () => {
+      component.authType = 'EUM' as any;
+      spyOn<any>(component, 'processLogin');
+
+      component.login();
+      await fixture.whenStable();
+
+      expect(component.notSSOLogin).toBeTrue();
+      expect(mockSessionStorage.removeItem).toHaveBeenCalledWith('ssoProvider');
+      expect(mockAuthService.userLogin).toHaveBeenCalled();
+    });
+
+    it('should show an error and not navigate when the response has no url', () => {
+      component.authType = 'EUM' as any;
+      mockEumService.validateEUMUser.and.returnValue(of('LoginID is Null'));
+
+      component.login();
+
+      expect(component.loginErrorSSO).toBeTrue();
+      expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
+    });
+
+    it('should display the username error on the password form when Invalid LoginID is returned', () => {
+      component.authType = 'EUM' as any;
+      component.notSSOLogin = true; // password form is showing
+      component.loginForm.patchValue({ username: 'test123', password: 'abc' });
+      mockEumService.validateEUMUser.and.returnValue(of('Invalid LoginID'));
+
+      component.login();
+
+      // The TestBed overrides the template with '', so assert on the message the template binds to
+      expect(component.loginErrorSSO).toBeTrue();
+      expect(component.ssoErrorMessage()).toContain('Your username is incorrect');
+    });
+
+    it('should show the organization not set up error when the user domain is not configured', () => {
+      component.authType = 'EUM' as any;
+      mockEumService.validateEUMUser.and.returnValue(of('User domain is not configured'));
+
+      component.login();
+
+      expect(component.orgErrorMessage).toBe(
+        'Your organization is not set up for this application. Contact your System Administrator.'
+      );
+      expect(component.loginErrorSSO).toBeFalse();
+      expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
+    });
+
+    it('should show the no access error when the product is not configured for the tenant', () => {
+      component.authType = 'EUM' as any;
+      mockEumService.validateEUMUser.and.returnValue(of('Product is not configured'));
+
+      component.login();
+
+      expect(component.orgErrorMessage).toBe(
+        'Your organization does not have access to this application. Contact your System Administrator.'
+      );
+      expect(component.loginErrorSSO).toBeFalse();
+      expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
+    });
+
+    it('should clear the organization error on the next sign-in attempt', () => {
+      component.authType = 'EUM' as any;
+      component.orgErrorMessage = 'previous error';
+      mockEumService.validateEUMUser.and.returnValue(of('LoginID is Null'));
+
+      component.login();
+
+      expect(component.orgErrorMessage).toBeNull();
+    });
+
+    it('should show a generic sign-in error and not navigate when validateEUMUser fails', () => {
+      component.authType = 'EUM' as any;
+      mockEumService.validateEUMUser.and.returnValue(throwError(() => ({ status: 400 })));
+
+      component.login();
+
+      expect(component.ssoSignInError).toBeTrue();
+      expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
+    });
+
+    it('should show a generic sign-in error when the API returns ssoError', () => {
+      queryParamsSubject.next({ ssoError: 'invalid_user' });
+      component.loginAsSSOUser();
+
+      expect(component.ssoSignInError).toBeTrue();
+      expect(mockSessionStorage.removeItem).toHaveBeenCalledWith('ssoProvider');
+    });
+
+    it('should accept a token-only return (no NameID) for EUM users', () => {
+      const authResult = { LoginStatus: 'OK', Token: 'abc', User: mockUser };
+      const encoded = btoa(JSON.stringify(authResult));
+      mockApiAuthService.getSamlResult.and.returnValue(of({ payload: encoded }));
+      mockSessionStorage.getItemAsString.and.returnValue('eum');
+      const processLoginSpy = spyOn<any>(component, 'processLogin');
+
+      queryParamsSubject.next({ token: encoded });
+      component.loginAsSSOUser();
+
+      expect(mockSessionStorage.setItem).toHaveBeenCalledWith('userType', 'ssouser');
+      expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('NameID', jasmine.anything());
+      expect(processLoginSpy).toHaveBeenCalled();
+      mockSessionStorage.getItemAsString.and.returnValue(null);
     });
   });
 
@@ -693,6 +841,35 @@ describe('LoginComponent', () => {
 
       expect(mockApiAuthService.validateSSOUser).not.toHaveBeenCalled();
     });
+
+    it('should clear a stale password error when a new SSO attempt fails', () => {
+      component.guestUser = false;
+      component.authType = 'SSO' as any;
+      component.loginError = true;
+      mockApiAuthService.validateSSOUser.and.returnValue(throwError(() => ({ status: 400 })));
+
+      component.login();
+
+      expect(component.loginError).toBeFalse();
+      expect(component.ssoSignInError).toBeTrue();
+    });
+
+    it('should clear stale SSO errors when a password login starts', async () => {
+      component.guestUser = false;
+      component.authType = 'Midas' as any;
+      component.ssoSignInError = true;
+      component.loginErrorSSO = true;
+      component.orgErrorMessage = 'previous error';
+      spyOn<any>(component, 'processLogin');
+
+      component.login();
+      await fixture.whenStable();
+
+      expect(component.ssoSignInError).toBeFalse();
+      expect(component.loginErrorSSO).toBeFalse();
+      expect(component.orgErrorMessage).toBeNull();
+      expect(component.ssoErrorMessage()).toBeNull();
+    });
   });
 
   describe('loginAsGuest', () => {
@@ -839,6 +1016,119 @@ describe('LoginComponent', () => {
     });
   });
 
+  describe('processLogin - MFA statuses (via login)', () => {
+    const flows = [
+      { status: 'ProceedToMFAForNonSSO', method: 'run' },
+      { status: 'ProceedToMFARegistrationForNonSSO', method: 'runRegistration' },
+    ] as const;
+
+    flows.forEach(({ status, method }) => {
+      describe(status, () => {
+        let mfaResult$: Subject<AuthResult | null>;
+        const loginResult = { LoginStatus: status, User: null, Token: '' } as unknown as AuthResult;
+
+        const startFlow = async (): Promise<void> => {
+          mockAuthService.userLogin.and.returnValue(Promise.resolve(loginResult));
+          component.login();
+          await fixture.whenStable();
+        };
+
+        beforeEach(() => {
+          mfaResult$ = new Subject<AuthResult | null>();
+          mockMfaFlowService[method].and.returnValue(mfaResult$.asObservable());
+          component.loginForm.patchValue({ username: 'user', password: 'pass' });
+          component.guestUser = true;
+          spyOn<any>(component, 'loadAuthenticatedUser');
+        });
+
+        it('should start the MFA flow and hide the login page while it is open', async () => {
+          await startFlow();
+          expect(mockMfaFlowService[method]).toHaveBeenCalledTimes(1);
+          expect(mockMfaFlowService[method].calls.mostRecent().args[0]).toBe(loginResult);
+          expect(component.loginError).toBeFalse();
+          expect(component.mfaModalOpen).toBeTrue();
+        });
+
+        it('should show the login page again once the flow completes', async () => {
+          await startFlow();
+          mfaResult$.complete();
+          expect(component.mfaModalOpen).toBeFalse();
+        });
+
+        it('should do nothing further when the flow is cancelled (null result)', async () => {
+          await startFlow();
+          mfaResult$.next(null);
+          expect((component as any).loadAuthenticatedUser).not.toHaveBeenCalled();
+          expect(mockAuthService.setUser).not.toHaveBeenCalled();
+          expect(mockModalService.show).not.toHaveBeenCalled();
+        });
+
+        it('should load the authenticated user when MFA login is OK', async () => {
+          await startFlow();
+          mfaResult$.next({ LoginStatusMFA: UserLoginStatus.OK, User: mockUser } as AuthResult);
+          expect((component as any).loadAuthenticatedUser).toHaveBeenCalledWith(mockUser);
+        });
+
+        it('should warn that the password is about to expire (one grace login left)', async () => {
+          const user = { ...mockUser, GraceLoginsRemaining: 1 };
+          await startFlow();
+          mfaResult$.next({ LoginStatusMFA: UserLoginStatus.ExpiredOKToLogin, User: user } as AuthResult);
+          expect(mockAuthService.setUser).toHaveBeenCalledWith(user);
+          expect(mockModalService.show).toHaveBeenCalled();
+          expect(JSON.stringify(mockModalService.show.calls.mostRecent().args[1])).toContain('one more time');
+        });
+
+        it('should warn that the password is about to expire (several grace logins left)', async () => {
+          const user = { ...mockUser, GraceLoginsRemaining: 3 };
+          await startFlow();
+          mfaResult$.next({ LoginStatusMFA: UserLoginStatus.ExpiredOKToLogin, User: user } as AuthResult);
+          expect(mockAuthService.setUser).toHaveBeenCalledWith(user);
+          expect(JSON.stringify(mockModalService.show.calls.mostRecent().args[1])).toContain('3 more times');
+        });
+
+        it('should ask the user to change an expired password', async () => {
+          await startFlow();
+          mfaResult$.next({ LoginStatusMFA: UserLoginStatus.ExpiredMustChangePassword, User: mockUser } as AuthResult);
+          expect(mockAuthService.setUser).toHaveBeenCalledWith(mockUser);
+          expect(component.loginStatus).toBe('Failed');
+          expect(component.loginError).toBeFalse();
+          expect(mockModalService.show).toHaveBeenCalled();
+        });
+
+        it('should ignore any other MFA login status', async () => {
+          await startFlow();
+          mfaResult$.next({ LoginStatusMFA: UserLoginStatus.Failed, User: null } as AuthResult);
+          expect((component as any).loadAuthenticatedUser).not.toHaveBeenCalled();
+          expect(mockAuthService.setUser).not.toHaveBeenCalled();
+          expect(mockModalService.show).not.toHaveBeenCalled();
+        });
+      });
+    });
+
+    it('should pass the typed username to the registration flow', async () => {
+      const mfaResult$ = new Subject<AuthResult | null>();
+      mockMfaFlowService.runRegistration.and.returnValue(mfaResult$.asObservable());
+      component.loginForm.patchValue({ username: 'user', password: 'pass' });
+      component.guestUser = true;
+      mockAuthService.userLogin.and.returnValue(
+        Promise.resolve({ LoginStatus: 'ProceedToMFARegistrationForNonSSO' } as unknown as AuthResult)
+      );
+      component.login();
+      await fixture.whenStable();
+      expect(mockMfaFlowService.runRegistration.calls.mostRecent().args[1]).toBe('user');
+    });
+
+    it('should pass an empty username to the registration flow when none is entered', async () => {
+      const mfaResult$ = new Subject<AuthResult | null>();
+      mockMfaFlowService.runRegistration.and.returnValue(mfaResult$.asObservable());
+      mockAuthService.userLogin.and.returnValue(
+        Promise.resolve({ LoginStatus: 'ProceedToMFARegistrationForNonSSO' } as unknown as AuthResult)
+      );
+      (component as any).processLogin({ LoginStatus: 'ProceedToMFARegistrationForNonSSO' } as unknown as AuthResult);
+      expect(mockMfaFlowService.runRegistration.calls.mostRecent().args[1]).toBe('');
+    });
+  });
+
   describe('resetPassword', () => {
     it('should show SubmitusernameComponent modal', () => {
       component.resetPassword();
@@ -851,6 +1141,36 @@ describe('LoginComponent', () => {
     beforeEach(() => {
       component.loginForm.patchValue({ username: 'user', password: 'pass' });
       component.guestUser = true;
+    });
+
+    it('should block Escape and backdrop dismissal of the password-expiry prompt', async () => {
+      mockAuthService.userLogin.and.returnValue(
+        Promise.resolve({
+          LoginStatus: 'ExpiredOKToLogin',
+          User: { ...mockUser, GraceLoginsRemaining: 3 },
+          Token: '',
+        } as AuthResult)
+      );
+      mockModalService.show.and.returnValue({ content: {}, hide: jasmine.createSpy('hide') });
+
+      component.login();
+      await fixture.whenStable();
+
+      const options = mockModalService.show.calls.mostRecent().args[1];
+      expect(options.keyboard).toBeFalse();
+      expect(options.ignoreBackdropClick).toBeTrue();
+    });
+
+    it('should still allow Escape dismissal of the expired-password prompt, which has a Cancel button', async () => {
+      mockAuthService.userLogin.and.returnValue(
+        Promise.resolve({ LoginStatus: 'ExpiredMustChangePassword', User: null, Token: '' } as AuthResult)
+      );
+      mockModalService.show.and.returnValue({ content: {}, hide: jasmine.createSpy('hide') });
+
+      component.login();
+      await fixture.whenStable();
+
+      expect(mockModalService.show.calls.mostRecent().args[1].keyboard).toBeTrue();
     });
 
     it('should call loadUser when Continue value is selected', async () => {
