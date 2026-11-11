@@ -3,6 +3,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { UserFieldsComponent } from './user-fields.component';
 import { CMValidators } from '../../classes/validators';
+import { Utilities } from '../../classes/utilities';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { CoreService } from 'src/cm-services/public-api';
@@ -4597,6 +4598,40 @@ describe('UserFieldsComponent', () => {
         'src="https://host/MidasWeb/SITE/FQA/FocusStudy/clientimages/midas.GIF"'
       );
       (component as any).subSink?.unsubscribe();
+    }));
+
+    it('should derive focusStudyWebPath through Utilities.getFocusStudyBasePath', fakeAsync(() => {
+      mockCoreService.getSiteParameter.and.returnValue(of(focusStudyParam));
+      spyOn(Utilities, 'getFocusStudyBasePath').and.callThrough();
+
+      (component as any).loadImageWebPaths();
+      tick();
+
+      expect(Utilities.getFocusStudyBasePath).toHaveBeenCalledOnceWith(focusStudyParam);
+      expect((component as any).focusStudyWebPath).toBe('https://host/MidasWeb/SITE/FQA/FocusStudy');
+    }));
+
+    it('should not call the utility or set focusStudyWebPath when the parameter is empty', fakeAsync(() => {
+      mockCoreService.getSiteParameter.and.returnValue(of(''));
+      spyOn(Utilities, 'getFocusStudyBasePath').and.callThrough();
+
+      (component as any).loadImageWebPaths();
+      tick();
+
+      expect(Utilities.getFocusStudyBasePath).not.toHaveBeenCalled();
+      expect((component as any).focusStudyWebPath).toBeUndefined();
+    }));
+
+    it('should not use the Focus Study utility on an RDE route', fakeAsync(() => {
+      spyOnProperty((component as any).router, 'url', 'get').and.returnValue('/rde/entry');
+      mockCoreService.getSiteParameter.and.returnValue(of('https://host/RDE'));
+      spyOn(Utilities, 'getFocusStudyBasePath').and.callThrough();
+
+      (component as any).loadImageWebPaths();
+      tick();
+
+      expect(Utilities.getFocusStudyBasePath).not.toHaveBeenCalled();
+      expect((component as any).webPathRDE).toBe('https://host/RDE');
     }));
 
     it('should load RDE WEB PATH when the route is an RDE route', fakeAsync(() => {

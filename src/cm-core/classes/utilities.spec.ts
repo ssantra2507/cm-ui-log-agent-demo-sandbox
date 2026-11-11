@@ -2176,3 +2176,50 @@ describe('touchedControlPaths / markControlPathsTouched', () => {
     expect(() => markControlPathsTouched(form, undefined)).not.toThrow();
   });
 });
+
+describe('Utilities.getFocusStudyBasePath (AB#1797671)', () => {
+  it('should drop the last two segments of the FOCUS STUDY WEB PATH', () => {
+    expect(
+      Utilities.getFocusStudyBasePath('https://host/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx')
+    ).toBe('https://host/MidasWeb/SITE/FQA/FocusStudy');
+  });
+
+  it('should produce the base the relative image src resolves onto', () => {
+    const base = Utilities.getFocusStudyBasePath('/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx');
+    expect(base + '../clientimages/midas.GIF'.slice(2)).toBe('/MidasWeb/SITE/FQA/FocusStudy/clientimages/midas.GIF');
+  });
+
+  it('should return undefined for an empty, null or undefined parameter', () => {
+    expect(Utilities.getFocusStudyBasePath('')).toBeUndefined();
+    expect(Utilities.getFocusStudyBasePath(null)).toBeUndefined();
+    expect(Utilities.getFocusStudyBasePath(undefined)).toBeUndefined();
+  });
+
+  it('should handle a site-relative parameter without protocol or host', () => {
+    expect(Utilities.getFocusStudyBasePath('/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx')).toBe(
+      '/MidasWeb/SITE/FQA/FocusStudy'
+    );
+  });
+
+  it('should treat a trailing slash as the last (empty) segment', () => {
+    expect(Utilities.getFocusStudyBasePath('https://host/MidasWeb/FocusStudy/Framework/')).toBe(
+      'https://host/MidasWeb/FocusStudy'
+    );
+  });
+
+  it('should return an empty string when the parameter has only two segments', () => {
+    expect(Utilities.getFocusStudyBasePath('Framework/WinAppEntryPoint.aspx')).toBe('');
+  });
+
+  it('should match the inline calculation it replaced in UserFieldsComponent', () => {
+    const inline = (parameter: string): string => {
+      const seperator = parameter.split('/').slice(-2).join('/');
+      return parameter.substring(0, parameter.indexOf(seperator) - 1);
+    };
+    [
+      'https://host/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx',
+      'http://WEBDEV4/MIDASWEB/PROVCMQIDB2/T11-1/FOCUSSTUDY/FRAMEWORK/WINAPPENTRYPOINT.ASPX',
+      '/MidasWeb/FocusStudy/Framework/',
+    ].forEach((parameter) => expect(Utilities.getFocusStudyBasePath(parameter)).toBe(inline(parameter)));
+  });
+});

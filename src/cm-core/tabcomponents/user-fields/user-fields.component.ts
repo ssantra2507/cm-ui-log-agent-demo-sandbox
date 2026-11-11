@@ -263,12 +263,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       } else {
         const parameter = await firstValueFrom(this.coreService?.getSiteParameter('FOCUS STUDY WEB PATH'));
         if (parameter?.length > 0) {
-          const seperator = parameter
-            .split('/') // Split to an array
-            .slice(-2) // Take the two last elements
-            .join('/'); // Join back to a string;
-          // Remove last two labels from the Focus Study Web Path Site Parameter.
-          this.focusStudyWebPath = parameter?.substring(0, parameter.indexOf(seperator) - 1);
+          this.focusStudyWebPath = Utilities.getFocusStudyBasePath(parameter);
         }
       }
     })().catch((error) => {
