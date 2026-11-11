@@ -13,13 +13,14 @@ import {
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { take } from 'rxjs';
+import { firstValueFrom, take } from 'rxjs';
 import { saveAs } from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { AccessLogAction } from 'projects/cm-midas-api/model/accessLogAction';
 import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
+import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -32,6 +33,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ReportDocumentRow, ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { PasswordEntryModalComponent } from '../document-definition-editor/components/password-entry-modal/password-entry-modal.component';
 import { ReportDocumentDefinitionTestIds } from './report-document-definition.testids';
 import {
   ImportReportDocumentComponent,
@@ -634,15 +636,177 @@ export class ReportDocumentDefinitionComponent
         );
         break;
       case 'duplicate':
-        this.onDuplicate(event.row);
+        this.guardProtectedDocument(event.row, () => this.onDuplicate(event.row));
         break;
       case 'export':
         this.exportRow(event.row);
         break;
       case 'delete':
-        this.confirmDelete(event.row);
+        this.guardProtectedDocument(event.row, () => this.confirmDelete(event.row));
         break;
     }
+  }
+
+  /**
+   * One row's protected/encrypted check at a time, PER ROW — a rapid double-click on the same row's
+   * Duplicate/Delete must not queue a second status check (and so a second password modal, and on success
+   * a second Duplicate dialog / delete-confirm) stacked behind the first.
+   */
+  private readonly guardedRowsInFlight = new Set<string>();
+
+  /**
+   * AB#1794499 — Duplicate and Delete must not run against a protected or encrypted document without the
+   * user re-entering its password first (legacy never checked either for delete, `ReporTrackUtilities.vb:1312`,
+   * but duplicating/deleting sensitive content silently is the defect here).
+   *
+   * Reports have no Word body, so neither concept applies to them — `proceed` runs SYNCHRONOUSLY and
+   * immediately for a report row, deliberately not routed through the async check below at all: a report
+   * can never be protected or encrypted, so the two extra round trips the check needs would be pure waste
+   * on every single report Duplicate/Delete.
+   */
+  private guardProtectedDocument(row: ReportDocumentRow, proceed: () => void): void {
+    if (row.reportType !== 'ReporTrack Document') {
+      proceed();
+      return;
+    }
+    if (this.guardedRowsInFlight.has(row.name)) {
+      return;
+    }
+    this.guardedRowsInFlight.add(row.name);
+    void this.verifyProtectedDocumentAccess(row)
+      .then((allowed) => {
+        if (allowed) {
+          proceed();
+        }
+      })
+      .finally(() => this.guardedRowsInFlight.delete(row.name));
+  }
+
+  /**
+   * `getDocumentDefinition(name, true)` — INQUIRY MODE: without it this call IS the edit-lock acquisition
+   * (`ReporTrackDocumentDefinitionGet`'s own contract), which would leave a stray lock on every single
+   * Duplicate/Delete click, never released, since this path never reaches the editor's own lock-release
+   * lifecycle.
+   *
+   * FAILS CLOSED on an error from either call: this check exists specifically to require a password before
+   * a protected/encrypted document is duplicated or deleted, so answering "proceed" when we could not even
+   * determine whether it IS protected/encrypted would silently defeat the entire guard on every network
+   * hiccup — exactly the kind of gap AB#1794499 is about closing, not a corner case to shrug off. A
+   * genuinely plain, unprotected, unencrypted document (the common case) still needs no prompt at all.
+   */
+  private async verifyProtectedDocumentAccess(row: ReportDocumentRow): Promise<boolean> {
+    let report: ReporTrackReport | null;
+    try {
+      const loaded = await firstValueFrom(this.reportingService.getDocumentDefinition(row.name, true));
+      report = loaded?.Document?.Report ?? null;
+    } catch {
+      this.toastService.ErrorToast(`Unable to verify whether ${row.name} is protected or encrypted. Please try again.`);
+      return false;
+    }
+    if (!report) {
+      // No such document any more — let the real Duplicate/Delete call surface that properly.
+      return true;
+    }
+    const isProtected = !!report.IsProtected;
+    let isEncrypted: boolean;
+    try {
+      const body = await firstValueFrom(this.reportingService.getDocumentBody(row.name, report.ReportStyle ?? 2));
+      isEncrypted = !!body?.IsEncrypted;
+    } catch {
+      if (isProtected) {
+        // Already know enough to act on regardless of encryption status — proceed with what IS known.
+        return this.verifyProtectionPassword(report);
+      }
+      this.toastService.ErrorToast(`Unable to verify whether ${row.name} is encrypted. Please try again.`);
+      return false;
+    }
+    if (!isProtected && !isEncrypted) {
+      return true;
+    }
+    if (isEncrypted) {
+      return this.verifyEncryptionPassword(row.name, report.ReportStyle ?? 2);
+    }
+    return this.verifyProtectionPassword(report);
+  }
+
+  /**
+   * The real, server-verified check (D2b) — the same "Enter its password to open it" round trip the
+   * document editor runs when opening an encrypted body, just without mounting the editor to show it.
+   * A failed check (network error) is treated as an unverifiable attempt, not a wrong password, so it gets
+   * the "unable to verify" wording rather than "Password is not correct." on retry.
+   */
+  private verifyEncryptionPassword(name: string, style: number): Promise<boolean> {
+    return this.askPasswordUntilVerified(
+      'Password',
+      `This document is password-encrypted. Enter its password to continue:\n${name}`,
+      async (password) => {
+        const result = await firstValueFrom(this.reportingService.openEncryptedDocumentBody(name, style, password));
+        return !(result?.IsEncrypted && !result.DocxBase64);
+      },
+      'Unable to verify the password. Please try again.'
+    );
+  }
+
+  /**
+   * Word's edit-protection password is a property of the live DOCX, checked by the document editor's own
+   * iframe (`rtd:checkProtectionPassword`) — not reachable from this list, which never loads a document
+   * body. Verified here against the stored `ProtectPassword` instead, the best available check outside the
+   * editor. A document whose protection was set somewhere its metadata was never updated to match would not
+   * be caught by this — opening it in the editor remains the authoritative check.
+   */
+  private verifyProtectionPassword(report: ReporTrackReport): Promise<boolean> {
+    const expected = (report.ProtectPassword ?? '').trim();
+    return this.askPasswordUntilVerified(
+      'Password',
+      `This document is protected. Enter its password to continue:\n${report.Name ?? ''}`,
+      (password) => Promise.resolve(password.trim() === expected)
+    );
+  }
+
+  /**
+   * One modal instance for the whole attempt, however many tries it takes — `verifyBeforeClose` on
+   * `PasswordEntryModalComponent` is what keeps it open: a wrong password shows the error INLINE in the
+   * same dialog (`showError`) instead of closing it and opening a fresh one just to display the same
+   * message, which read as the whole dialog flickering shut and reappearing for one continuous attempt.
+   * `entered` fires once per OK click here — deliberately not `take(1)`, since this one instance can submit
+   * more than once — manually torn down once `onHidden` settles this method's own Promise.
+   */
+  private askPasswordUntilVerified(
+    title: string,
+    prompt: string,
+    verify: (password: string) => Promise<boolean>,
+    verifyErrorText = 'Unable to verify the password. Please try again.'
+  ): Promise<boolean> {
+    return new Promise((resolve) => {
+      let verified = false;
+      const ref = this.modalService.show(
+        PasswordEntryModalComponent,
+        Utilities.getModalOptions<PasswordEntryModalComponent>(
+          { title, prompt, verifyBeforeClose: true },
+          'modal-dialog-centered dde-password-dialog'
+        )
+      );
+      const content = ref.content;
+      const enteredSub = content?.entered
+        ?.pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((password: string) =>
+          verify(password).then(
+            (ok) => {
+              if (ok) {
+                verified = true;
+                content.close();
+              } else {
+                content.showError('Password is not correct.');
+              }
+            },
+            () => content.showError(verifyErrorText)
+          )
+        );
+      ref.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        enteredSub?.unsubscribe();
+        resolve(verified);
+      });
+    });
   }
 
   /**

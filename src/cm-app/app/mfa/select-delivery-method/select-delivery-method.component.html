@@ -1,0 +1,55 @@
+<div class="mfa-logo-above">
+  <img src="assets/SymplrLogo.svg" alt="symplr" class="mfa-logo" />
+</div>
+<div class="mfa-dialog mfa-dialog--card" [class.mfa-dialog--transitioning]="isTransitioning">
+  @if (isTransitioning) {
+    <div class="mfa-transitioning-overlay">
+      <sympl-spinner aria-label="Loading"></sympl-spinner>
+    </div>
+  }
+  <div>
+    <div class="mfa-title">Select delivery method</div>
+  </div>
+  <div class="pt-2">
+    <p class="mfa-description">We'll send you a verification code. Choose where to receive it.</p><br>
+    <p class="mfa-description">You'll need to enter your code within [{{ codeValidityMinutes }} minutes].</p>
+  </div>
+  <div class="pt-4 vertical-radio-group">
+    @if (deliveryOptions.length === 1) {
+      <!-- sympl-radio-group requires ≥2 options; render a native radio for the single-option case -->
+      <label class="mfa-single-option mfa-description">
+        <input
+          type="radio"
+          [value]="deliveryOptions[0].key"
+          [checked]="true"
+          (change)="onDeliveryMethodChange($event)"
+        />
+        {{ deliveryOptions[0].text }}
+      </label>
+    } @else {
+      <sympl-radio-group
+        [options]="deliveryOptions"
+        [value]="selectedMethod"
+        (symplvalue)="onDeliveryMethodChange($event)"
+      ></sympl-radio-group>
+    }
+  </div>
+  <hr class="mfa-separator mt-3">
+  <div class="pt-2 pb-3 d-flex justify-content-end gap-3">
+    <sympl-secondary-button
+      type="button"
+      text="Cancel"
+      size="sm"
+      (click)="close()"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      type="button"
+      [text]="isSending ? 'Sending...' : 'Send code'"
+      size="sm"
+      [disabled]="!selectedMethod || isSending"
+      (click)="sendCode()"
+    ></sympl-primary-button>
+  </div>
+</div>
+
+<cm-mfa-cancel-sign-in-confirm #cancelDialog (confirmed)="onCancelConfirmed()"></cm-mfa-cancel-sign-in-confirm>

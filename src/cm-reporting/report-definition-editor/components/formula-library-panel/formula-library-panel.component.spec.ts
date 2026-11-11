@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
 import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
 import { SqlccCollSummary } from 'src/cm-services/reporting/reporting.service';
 import { FormulaLibraryPanelComponent } from './formula-library-panel.component';
@@ -18,6 +19,12 @@ describe('FormulaLibraryPanelComponent (§6 Phase 10, legacy FormulaLibrary.vb)'
     CollectionOID: oid,
     CollectionName: `Collection ${oid}`,
     ...overrides,
+  });
+
+  const source = (schema: string, table: string, displayName?: string): ReporTrackDataSource => ({
+    SQLSchema: schema,
+    SQLTableName: table,
+    DisplayName: displayName,
   });
 
   const create = (
@@ -136,6 +143,91 @@ describe('FormulaLibraryPanelComponent (§6 Phase 10, legacy FormulaLibrary.vb)'
     expect(component.deletableCollection(collection(1, { CollectionName: 'FOO_COL' }))).toBeFalse();
     expect(component.deletableCollection(collection(2, { CollectionName: 'BAR_COL', CollectionUsedBy: 'Report A' }))).toBeFalse();
     expect(component.deletableCollection(collection(3, { CollectionName: 'BAZ_COL' }))).toBeTrue();
+  });
+
+  describe('sourceNameMap (AB#1795395 — schema.table → display-name lookup)', () => {
+    /** Default: no sources loaded — map is empty. */
+    it('returns an empty map when the sources input is not set', () => {
+      component = create();
+      expect(component.sourceNameMap().size).toBe(0);
+    });
+
+    /** Happy path: a source with a DisplayName is mapped under its "SCHEMA.TABLE" key. */
+    it('maps each source to its display name using the schema.table key', () => {
+      component = create();
+      fixture.componentRef.setInput('sources', [
+        source('CSQL_QualityManagement', 'QMEvent', 'Quality Management'),
+      ]);
+      fixture.detectChanges();
+      expect(component.sourceNameMap().get('CSQL_QualityManagement.QMEvent')).toBe('Quality Management');
+    });
+
+    /** Fallback: when DisplayName is absent the raw schema.table key is used as the value. */
+    it('falls back to the raw schema.table key when DisplayName is absent', () => {
+      component = create();
+      fixture.componentRef.setInput('sources', [source('CSQL_Risk', 'RiskEvent', undefined)]);
+      fixture.detectChanges();
+      expect(component.sourceNameMap().get('CSQL_Risk.RiskEvent')).toBe('CSQL_Risk.RiskEvent');
+    });
+
+    /** Multiple sources all land in the same map. */
+    it('includes all loaded sources in the map', () => {
+      component = create();
+      fixture.componentRef.setInput('sources', [
+        source('CSQL_QualityManagement', 'QMEvent', 'Quality Management'),
+        source('CSQL_QualityManagement', 'QMEventDetails', 'Quality Mgmt Events'),
+      ]);
+      fixture.detectChanges();
+      expect(component.sourceNameMap().size).toBe(2);
+      expect(component.sourceNameMap().get('CSQL_QualityManagement.QMEventDetails')).toBe('Quality Mgmt Events');
+    });
+  });
+
+  describe('uses() (AB#1795395 — resolves formula DataSources to display names)', () => {
+    /** Primary path from legacy SetFormulaDetails (:1215-1218): keys resolved to display names. */
+    it('returns display names for DataSources keys present in the sources map', () => {
+      component = create();
+      fixture.componentRef.setInput('sources', [
+        source('CSQL_QualityManagement', 'QMEvent', 'Quality Management'),
+        source('CSQL_QualityManagement', 'QMEventDetails', 'Quality Mgmt Events'),
+      ]);
+      fixture.detectChanges();
+      expect(
+        component.uses(formula(1, { DataSources: ['CSQL_QualityManagement.QMEvent', 'CSQL_QualityManagement.QMEventDetails'] }))
+      ).toEqual(['Quality Management', 'Quality Mgmt Events']);
+    });
+
+    /** Fallback: key not in the map — raw SCHEMA.TABLE string is returned. */
+    it('falls back to the raw key when a DataSource key is not in the sources map', () => {
+      component = create(); // no sources loaded
+      expect(component.uses(formula(1, { DataSources: ['CSQL_RiskManagement.Risk'] }))).toEqual(['CSQL_RiskManagement.Risk']);
+    });
+
+    /** Empty DataSources array → empty result (no "Uses" entries). */
+    it('returns an empty array when the formula has an empty DataSources list', () => {
+      component = create();
+      expect(component.uses(formula(1, { DataSources: [] }))).toEqual([]);
+    });
+
+    /** DataSources undefined (legacy field absent from the API response) → same as empty. */
+    it('returns an empty array when DataSources is undefined', () => {
+      component = create();
+      expect(component.uses(formula(1))).toEqual([]);
+    });
+
+    /** Null formula guard — same as usedBy(null) and other helpers. */
+    it('returns an empty array for a null formula', () => {
+      component = create();
+      expect(component.uses(null)).toEqual([]);
+    });
+
+    /** filter(!!) removes any empty-string entries produced after key resolution. */
+    it('filters out empty-string DataSources keys', () => {
+      component = create();
+      fixture.componentRef.setInput('sources', [source('CSQL_Risk', 'Risk', 'Risk Management')]);
+      fixture.detectChanges();
+      expect(component.uses(formula(1, { DataSources: ['', 'CSQL_Risk.Risk'] }))).toEqual(['Risk Management']);
+    });
   });
 
   describe('branch coverage (missing values)', () => {

@@ -24,6 +24,7 @@
         <sympl-primary-button
           type="button"
           text="{{ item.text }}"
+          [icon]="item.icon"
           class="m-2"
           (click)="clickAction(i, item.action)"
         ></sympl-primary-button>
@@ -31,6 +32,7 @@
         <sympl-secondary-button
           type="button"
           text="{{ item.text }}"
+          [icon]="item.icon"
           class="m-2"
           (click)="clickAction(i, item.action)"
         ></sympl-secondary-button>
@@ -38,6 +40,7 @@
         <sympl-tertiary-button
           type="button"
           text="{{ item.text }}"
+          [icon]="item.icon"
           class="m-2"
           (click)="clickAction(i, item.action)"
         ></sympl-tertiary-button>

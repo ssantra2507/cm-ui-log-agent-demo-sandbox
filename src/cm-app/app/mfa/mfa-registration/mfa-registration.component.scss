@@ -1,0 +1,31 @@
+@use 'src/cm-app/app/mfa/mfa-shared' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+.mfa-factor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mfa-factor-method {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.mfa-factor-default {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+// Alloy's `sympl-error` renders a critical icon before the message. Show the message as text only,
+// and drop the leading padding that only existed to clear the icon. The screen-reader copy is kept.
+:host ::ng-deep sympl-error .sympl-icon {
+  display: none;
+}
+
+:host ::ng-deep sympl-error .sympl-error__message {
+  padding-left: 0;
+}

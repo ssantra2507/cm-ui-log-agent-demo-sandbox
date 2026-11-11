@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders, HttpRequest } from '@angular/common/http';
-import { EventEmitter, Injectable, Output } from '@angular/core';
+import { EventEmitter, inject, Injectable, Injector, Output } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DEFAULT_INTERRUPTSOURCES, Idle } from '@ng-idle/core';
@@ -11,6 +11,7 @@ import {
   AuthService,
   EmailHyperlinkNavigation,
   EnvironmentType,
+  EUMService,
   FocusDefnType,
   MidasAppMode,
   MidasAuthType,
@@ -55,6 +56,12 @@ export enum LogoutReason {
 export class AuthenticationService {
   /** Broadcast logout event  */
   @Output() logoutEvent = new EventEmitter();
+  /** Injector used to resolve the EUM client only when an EUM user logs out */
+  private injector = inject(Injector);
+  /** EUM client, used to build the EUM Logout URL for EUM sign-in users */
+  private get eumService(): EUMService {
+    return this.injector.get(EUMService);
+  }
   /**
    * AB#1780622. Broadcast once per session when {@link cacheSiteAuthType} resolves, for anything that
    * rendered before that HTTP round trip finished and read {@link isSiteSSO} too early — the sidebar's
@@ -723,6 +730,12 @@ export class AuthenticationService {
 
     this.appMode = null;
 
+    // EUM users have no SAML NameID, so they sign out through the EUM Logout URL instead.
+    if (this.midasUser && this.sessionStorage.getItemAsString('ssoProvider') === 'eum') {
+      this.logoutEum();
+      return;
+    }
+
     // Logout the user
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
@@ -781,6 +794,49 @@ export class AuthenticationService {
       });
     }
   }
+  /**
+   * Signs an EUM user out with a single EumSignOut call (EUM session, CM session and session cookie)
+   * and then opens the application's login page.
+   */
+  private logoutEum(): void {
+    const [base, hash] = window.location.href.split('#/');
+    const firstSegment = hash?.split('/')[0];
+    const baseUrl = firstSegment === 'rde' ? `${base}#/rde` : `${base}#/login`;
+
+    // One call ends the EUM session, ends the CM session, removes the session cookie and returns the login page.
+    // If it fails (for example the CM token already expired) there is nothing left to end, so just show the login page.
+    this.eumService.eumSignOut(baseUrl).subscribe(
+      (response) => this.completeEumLogout(response?.url),
+      () => {
+        // Best-effort: EumSignOut failed, so end the CM session ourselves. This must be issued before
+        // completeEumLogout clears ApiToken, otherwise the request goes out unauthenticated.
+        this.authService.logout().subscribe(
+          () => {},
+          () => {} // we do not care if it fails (session may already be invalid)
+        );
+        this.completeEumLogout(null);
+      }
+    );
+  }
+
+  /** Cleans up local state and opens the login page returned by EumSignOut (or routes to it when the call failed). */
+  private completeEumLogout(loginUrl: string): void {
+    this.logoutEvent.emit();
+    this.loggedIn = false;
+    this.midasUser = null;
+    this.environmentService.ApiToken = null;
+    this.CMCleanup(true);
+    this.loggingOut = false;
+    // Lets other tabs know the user signed out
+    localStorage.setItem('logout-event', Date.now().toString());
+
+    if (loginUrl) {
+      window.location.href = loginUrl;
+    } else {
+      this.router.navigate(['/login'], { state: { reason: this.logoutReason } });
+    }
+  }
+
   LogoutSSO() {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
@@ -1002,7 +1058,9 @@ export class AuthenticationService {
           // any one of the three — not just SD itself.
           if (
             fc === 'SD' &&
-            ['SD', 'SCM', 'CS'].some((systemSecuritySubMenu) => this.midasUser.AuthFunctionsObj[systemSecuritySubMenu] >= 0)
+            ['SD', 'SCM', 'CS'].some(
+              (systemSecuritySubMenu) => this.midasUser.AuthFunctionsObj[systemSecuritySubMenu] >= 0
+            )
           ) {
             hasAccess = true;
           }
@@ -1184,7 +1242,7 @@ export class AuthenticationService {
    * a failed check, only once SSO is positively confirmed.
    */
   public isSiteSSO(): boolean {
-    return this.siteAuthType === MidasAuthType.SSO;
+    return this.siteAuthType === MidasAuthType.SSO || this.siteAuthType === MidasAuthType.EUM;
   }
 
   /** Verifies the midas user credentials
@@ -1254,7 +1312,12 @@ export class AuthenticationService {
    * @return true if guest user
    */
   public isGuestUser(): boolean {
-    return this.midasUser?.Code === 'RRDE' || this.midasUser?.Code === 'FOCUSRDE' || this.midasUser?.Code === 'PRDE' || this.midasUser?.Code === 'RDEEHE';
+    return (
+      this.midasUser?.Code === 'RRDE' ||
+      this.midasUser?.Code === 'FOCUSRDE' ||
+      this.midasUser?.Code === 'PRDE' ||
+      this.midasUser?.Code === 'RDEEHE'
+    );
   }
 
   /** loginCurrentWindowsUser attempts to log the user in using the current windows user credentials */

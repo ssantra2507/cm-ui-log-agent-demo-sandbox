@@ -40,6 +40,7 @@ import { QualifyingCreteriaModalComponent } from '../form-definition/qualifying-
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { allocateNewDefinitionSlot } from './new-definition-slot';
 import { ListingPageComponent } from 'src/cm-core/layout/listing-page/listing-page.component';
+import { quickMenu } from 'src/cm-core/classes/constant';
 
 describe('FocusStudyDefinitionListComponent', () => {
   let component: FocusStudyDefinitionListComponent;
@@ -787,6 +788,27 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(toggle.disabled(activeRow())).toBe(false);
     });
 
+    // AB#1793203: Duplicate carries the same `SystemFocus` data rule as Deactivate.
+    it('disables Duplicate for a system focus, which is a data rule not a permission', () => {
+      init();
+      const duplicate = component.rowMenu().find((i) => i.id === 'duplicate');
+      expect(duplicate.disabled(activeRow({ SystemFocus: true }))).toBe(true);
+      expect(duplicate.disabled(activeRow())).toBe(false);
+    });
+
+    it('still shows Duplicate on a system focus row for a user with FD (disabled, not hidden)', () => {
+      init();
+      const duplicate = component.rowMenu().find((i) => i.id === 'duplicate');
+      expect(duplicate.hidden(activeRow({ SystemFocus: true }))).toBe(false);
+    });
+
+    it('treats a row with no SystemFocus flag as duplicable', () => {
+      init();
+      const duplicate = component.rowMenu().find((i) => i.id === 'duplicate');
+      expect(duplicate.disabled(activeRow({ SystemFocus: undefined }))).toBe(false);
+      expect(duplicate.disabled(undefined)).toBe(false);
+    });
+
     it('labels the toggle from the active flag, not from the displayed status', () => {
       init();
       const toggle = component.rowMenu().find((i) => i.id === 'toggle-active');
@@ -1047,6 +1069,20 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(initial['preview']).toBe(false);
       // the computed/elapsed-fields flag is deliberately read nowhere
       expect(Object.keys(initial)).not.toContain('hasComputedOrElapsedFields');
+    });
+
+    // AB#1793203: `onRowMenuSelect` does not re-check `disabled`, so `duplicate()` guards on its own.
+    it('opens no modal and requests nothing for a system focus', () => {
+      openDuplicate(activeRow({ SystemFocus: true }));
+      expect(shownModals.length).toBe(0);
+      expect(focusService.userFormDefnCopy).not.toHaveBeenCalled();
+      expect(focusService.setUserFormDefinition).not.toHaveBeenCalled();
+    });
+
+    it('still opens the modal for a non-system focus', () => {
+      openDuplicate(activeRow({ SystemFocus: false }));
+      expect(shownModals.length).toBe(1);
+      expect(shownModals[0].component).toBe(DuplicateFocusStudyModalComponent);
     });
 
     it('is in Focus mode for the FD listing', () => {
@@ -1765,13 +1801,19 @@ describe('FocusStudyDefinitionListComponent', () => {
   describe('qualifying criteria and help (cases 25, 26)', () => {
     beforeEach(() => init());
 
-    it('opens the existing qualifying-criteria modal with the stripped name and the OID', () => {
+    // AB#1796516 — the title carries the stored name verbatim, `@` included, matching the Name column.
+    it('opens the existing qualifying-criteria modal with the listing name and the OID', () => {
       component.onRowMenu({ id: 'view-criteria', row: activeRow({ OID: 11, Name: 'ALPHA@' }) });
       expect(shownModals[0].component).toBe(QualifyingCreteriaModalComponent);
       const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
       expect(initial['FocusID']).toBe(11);
-      expect(initial['title']).toContain('ALPHA');
-      expect(initial['title']).not.toContain('@');
+      expect(initial['title']).toBe(quickMenu.qcDisplay + 'ALPHA@');
+    });
+
+    it('titles an active definition with its plain name', () => {
+      component.onRowMenu({ id: 'view-criteria', row: activeRow({ OID: 12, Name: 'BETA' }) });
+      const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
+      expect(initial['title']).toBe(quickMenu.qcDisplay + 'BETA');
     });
 
     it('does not open the criteria modal for a non-positive OID', () => {

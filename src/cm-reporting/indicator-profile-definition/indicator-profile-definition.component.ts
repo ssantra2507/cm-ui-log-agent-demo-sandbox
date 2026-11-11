@@ -120,7 +120,9 @@ export class IndicatorProfileDefinitionComponent
       const result =
         field === 'LastModified'
           ? (Date.parse(a.LastModified ?? '') || 0) - (Date.parse(b.LastModified ?? '') || 0)
-          : `${a[field] ?? ''}`.localeCompare(`${b[field] ?? ''}`, undefined, { sensitivity: 'base' });
+          : // `numeric`: natural order for codes/names with numbers — "DV-2-1-2" before "DV-11-1-2" (plain text
+            // order put "DV-11…" first because "1" < "2"). `sensitivity: 'base'` keeps it case-insensitive.
+            `${a[field] ?? ''}`.localeCompare(`${b[field] ?? ''}`, undefined, { numeric: true, sensitivity: 'base' });
       return order === -1 ? -result : result;
     });
   });

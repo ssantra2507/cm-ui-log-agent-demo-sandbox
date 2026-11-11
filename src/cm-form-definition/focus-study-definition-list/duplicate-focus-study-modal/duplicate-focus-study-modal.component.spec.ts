@@ -2,7 +2,8 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject, of, throwError } from 'rxjs';
-import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
+import { FocusCriteriaDefnCheckName, FocusDefnCriteriaOrigin } from 'projects/cm-midas-api';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { DuplicateFocusStudyModalComponent } from './duplicate-focus-study-modal.component';
@@ -12,10 +13,10 @@ describe('DuplicateFocusStudyModalComponent', () => {
   let fixture: ComponentFixture<DuplicateFocusStudyModalComponent>;
   let formDefinitionService: jasmine.SpyObj<FormDefinitionService>;
   let modalRef: jasmine.SpyObj<BsModalRef>;
-  let duplicate$: Subject<{ IsDuplicate: boolean }>;
+  let duplicate$: Subject<FocusCriteriaDefnCheckName>;
 
   beforeEach(async () => {
-    duplicate$ = new Subject<{ IsDuplicate: boolean }>();
+    duplicate$ = new Subject<FocusCriteriaDefnCheckName>();
     formDefinitionService = jasmine.createSpyObj<FormDefinitionService>('FormDefinitionService', [
       'isRdeFormExist',
     ]);
@@ -535,33 +536,39 @@ describe('DuplicateFocusStudyModalComponent', () => {
 
       expect(component.isCheckingName).toBe(false);
       expect(component.isDuplicateName).toBe(true);
-      expect(component.duplicateMessage).toBe(`ALPHA ${constantFocusDefinition.duplicateFocusDefinitionEntryMsg}`);
+      // No origin on the response: legacy's "Focus" default.
+      expect(component.duplicateMessage).toBe('ALPHA is an existing Focus name. Use another name.');
     });
 
-    it('uses the RDE duplicate-name message in RDE mode', () => {
-      component.isRDE = true;
-      component.nameControl.setValue('ALPHA');
-      component.onNameBlur();
-      settle(true);
-      expect(component.duplicateMessage).toBe(`ALPHA ${constantRDE.DuplicateMessage.trim()}`);
-    });
+    // AB#1794480: the noun names the definition that already owns the name, not this listing's mode.
+    describe('duplicate wording follows the existing definition (AB#1794480)', () => {
+      const blurAndSettle = (check: FocusCriteriaDefnCheckName): void => {
+        component.nameControl.setValue('ALPHA');
+        component.onNameBlur();
+        duplicate$.next({ IsDuplicate: true, ...check });
+      };
 
-    // Medical Records Definition (MRS, task 11.12): custom duplicate-name wording.
-    it('uses duplicateNameMessage when supplied, overriding Focus wording', () => {
-      component.duplicateNameMessage = 'already exists. Please enter a different name.';
-      component.nameControl.setValue('ALPHA');
-      component.onNameBlur();
-      settle(true);
-      expect(component.duplicateMessage).toBe('ALPHA already exists. Please enter a different name.');
-    });
+      it('says "Remote Data Entry" in Focus mode when an RDE definition owns the name', () => {
+        component.isRDE = false;
+        blurAndSettle({ FocusOrigin: FocusDefnCriteriaOrigin.PatientRelations });
+        expect(component.duplicateMessage).toBe('ALPHA is an existing Remote Data Entry name. Use another name.');
+      });
 
-    it('uses duplicateNameMessage when supplied, overriding RDE wording', () => {
-      component.isRDE = true;
-      component.duplicateNameMessage = 'already exists. Please enter a different name.';
-      component.nameControl.setValue('ALPHA');
-      component.onNameBlur();
-      settle(true);
-      expect(component.duplicateMessage).toBe('ALPHA already exists. Please enter a different name.');
+      it('says "Focus" in RDE mode when a Focus definition owns the name', () => {
+        component.isRDE = true;
+        blurAndSettle({ FocusOrigin: FocusDefnCriteriaOrigin.Focus });
+        expect(component.duplicateMessage).toBe('ALPHA is an existing Focus name. Use another name.');
+      });
+
+      it('says "Medical Records QM" when a Medical Records definition owns the name', () => {
+        blurAndSettle({ FocusOrigin: FocusDefnCriteriaOrigin.MedicalRecordsQM });
+        expect(component.duplicateMessage).toBe('ALPHA is an existing Medical Records QM name. Use another name.');
+      });
+
+      it('adds "system " for a system definition', () => {
+        blurAndSettle({ FocusOrigin: FocusDefnCriteriaOrigin.RiskRdeEmphealth, IsSystem: true });
+        expect(component.duplicateMessage).toBe('ALPHA is an existing system Remote Data Entry name. Use another name.');
+      });
     });
 
     it('clears the duplicate message when the response says not-a-duplicate', () => {

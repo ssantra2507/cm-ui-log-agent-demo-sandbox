@@ -29,6 +29,7 @@ describe('UserDefinitionService', () => {
       'deactivateUserDefinition',
       'releaseUserDefinitionLock',
       'checkUserDefinitionNameExists',
+      'checkEUMEmailDuplicate',
       'getUserDefinitionSecurities',
       'getUserDefinitionTreeDefinitions',
       'getUserDefinitionHasPasswordSecurityOnly',
@@ -254,6 +255,56 @@ describe('UserDefinitionService', () => {
       service.checkUserIdExists('JDOE').subscribe((r) => (result = r));
       httpMock.expectOne((r) => r.url.endsWith('/check-userid')).flush({});
       expect(result).toBeFalse();
+    });
+  });
+
+  describe('checkEUMEmailDuplicate', () => {
+    const answer = (duplicateUserName?: string) =>
+      api.checkEUMEmailDuplicate.and.returnValue(emit(duplicateUserName === undefined ? {} : { duplicateUserName }));
+
+    // sends the address and defaults excludeOID to 0 (ValEUMEmail's new-user UsrLFN)
+    it('should send eumEmail and default excludeOID to 0', () => {
+      answer('');
+      service.checkEUMEmailDuplicate('cgouda@symplr.com').subscribe();
+      expect(api.checkEUMEmailDuplicate).toHaveBeenCalledWith('cgouda@symplr.com', 0);
+    });
+
+    // an explicit excludeOID rides along, so editing a record never flags its own address
+    it('should send an explicit excludeOID', () => {
+      answer('');
+      service.checkEUMEmailDuplicate('cgouda@symplr.com', 42).subscribe();
+      expect(api.checkEUMEmailDuplicate).toHaveBeenCalledWith('cgouda@symplr.com', 42);
+    });
+
+    // the colliding user's name comes through intact — a non-empty answer is the "duplicate" signal
+    it('should return the duplicate user name', () => {
+      answer('allien,kumar');
+      let result: string | undefined;
+      service.checkEUMEmailDuplicate('cgouda@symplr.com').subscribe((r) => (result = r));
+      expect(result).toBe('allien,kumar');
+    });
+
+    // whitespace-only and absent answers are both "no duplicate"
+    it('should normalize an empty or missing answer to an empty string', () => {
+      answer('   ');
+      let result: string | undefined;
+      service.checkEUMEmailDuplicate('cgouda@symplr.com').subscribe((r) => (result = r));
+      expect(result).toBe('');
+
+      answer();
+      let missing: string | undefined;
+      service.checkEUMEmailDuplicate('cgouda@symplr.com').subscribe((r) => (missing = r));
+      expect(missing).toBe('');
+    });
+
+    // ValEUMEmail's own argument guards share the user-name slot; they must not read as a duplicate
+    it('should map ValEUMEmail guard answers to "" rather than treat them as a user name', () => {
+      ['EUM Email is Null', 'Invalid User LFN', 'INVALID USER LFN'].forEach((guard) => {
+        answer(guard);
+        let result: string | undefined;
+        service.checkEUMEmailDuplicate('cgouda@symplr.com').subscribe((r) => (result = r));
+        expect(result).toBe('');
+      });
     });
   });
 

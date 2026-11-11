@@ -1,3 +1,4 @@
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
@@ -452,6 +453,7 @@ describe('FormDefinitionComponent', () => {
     component.functionCode = MidasFunctions.FD;
     const response = {
       IsDuplicate: true,
+      FocusOrigin: FocusDefnCriteriaOrigin.Focus,
     };
     spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
     component.onFormNameChange();
@@ -460,9 +462,48 @@ describe('FormDefinitionComponent', () => {
     component.ValidateFormName();
     // Assert
     expect(component.isDuplicateName).toBe(true);
-    expect(component.DuplicateErrorMessage).toEqual(
-      'TEST ' + component.constantFocusDefinition.duplicateFocusDefinitionEntryMsg
+    expect(component.DuplicateErrorMessage).toEqual('TEST is an existing Focus name. Use another name.');
+  });
+
+  // AB#1794480: on the FD screen, a name owned by an RDE definition reads "Remote Data Entry", as legacy does.
+  it('ValidateFormName names the existing RDE owner on the FD screen (AB#1794480)', () => {
+    component.theForm.get('name').setValue('AMOGHA_FQA_TESTING');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.FD;
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(
+      of({ IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.RiskManagement })
     );
+    component.onFormNameChange();
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+    component.ValidateFormName();
+    expect(component.DuplicateErrorMessage).toEqual(
+      'AMOGHA_FQA_TESTING is an existing Remote Data Entry name. Use another name.'
+    );
+  });
+
+  it('ValidateFormName clears a previous duplicate message when the next check is not a duplicate', () => {
+    component.theForm.get('name').setValue('TEST');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.FD;
+    component.isDuplicateName = true;
+    component.DuplicateErrorMessage = 'TEST is an existing system Remote Data Entry name. Use another name.';
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: false }));
+    component.ValidateFormName();
+    expect(component.isDuplicateName).toBe(false);
+    expect(component.DuplicateErrorMessage).toBe('');
+  });
+
+  it('ValidateFormName adds "system " for an existing system definition (AB#1794480)', () => {
+    component.theForm.get('name').setValue('TEST');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.FD;
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(
+      of({ IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.Focus, IsSystem: true })
+    );
+    component.onFormNameChange();
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+    component.ValidateFormName();
+    expect(component.DuplicateErrorMessage).toEqual('TEST is an existing system Focus name. Use another name.');
   });
 
   it(`should call applyChange only when the IsDuplicate is true`, () => {
@@ -905,7 +946,7 @@ describe('FormDefinitionComponent', () => {
     component['validateGrid']();
 
     expect(formDefinitionService.validateGrid).toHaveBeenCalledWith(component.theForm.getRawValue());
-    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false);
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false, true);
     expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.RDE_Change_Msg, false);
   });
 
@@ -1562,7 +1603,7 @@ describe('FormDefinitionComponent', () => {
     spyOn(component as any, 'validateComputed');
     component['validateGrid']();
     expect(formDefinitionService.validateGrid).toHaveBeenCalledWith(component.theForm.getRawValue());
-    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false);
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false, true);
     expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.RDE_Change_Msg, false);
     expect((component as any).validateComputed).not.toHaveBeenCalled();
     expect(component.saveDefinition).not.toHaveBeenCalled();
@@ -2711,7 +2752,10 @@ describe('FormDefinitionComponent', () => {
   describe('saveAndContinueMessage', () => {
     it('should handle save and continue when saveAnCancelStatus is true', async () => {
       component['saveAnCancelStatus'] = true;
-      component.name = 'Test';
+      // AB#1795551: the rename baseline follows the saved control value, not a stale `this.name`
+      // (Activate/Deactivate patches only the control).
+      component.name = 'Stale';
+      component.theForm.get('name').setValue('Test');
       component.formOID = 100;
       component.fieldsTabComponent = { getFieldsData: jasmine.createSpy() } as any;
       spyOn(component['openItemsService'], 'setItemIsDirty');
@@ -2730,6 +2774,22 @@ describe('FormDefinitionComponent', () => {
       await settle();
 
       expect(component.fieldsTabComponent.getFieldsData).toHaveBeenCalledWith(true);
+    });
+
+    it('clears the cached dictionary lookups, since the save re-stages the session lookup dictionaries', async () => {
+      component['saveAnCancelStatus'] = true;
+      component.name = 'Test';
+      component.formOID = 100;
+      component.fieldsTabComponent = undefined as any;
+      spyOn(component['openItemsService'], 'setItemIsDirty');
+      spyOn(component as any, 'loadData').and.resolveTo();
+      spyOn(component['toastService'], 'successToast');
+      spyOn(DictionaryService, 'clearLookupCache');
+
+      component['saveAndContinueMessage']({ OID: 100 });
+      await settle();
+
+      expect(DictionaryService.clearLookupCache).toHaveBeenCalled();
     });
 
     it('does not blow up on save and continue when the Fields tab is not rendered', async () => {
@@ -3767,16 +3827,46 @@ describe('FormDefinitionComponent', () => {
   });
 
   // ====== ValidateFormName RDE duplicate message ======
-  it('should set RDE duplicate message when functionCode is not FD', () => {
+  // AB#1794480: the noun comes from the existing definition's origin, not from the screen's function code.
+  it('should set RDE duplicate message when an RDE definition owns the name', () => {
     component.theForm.get('name').setValue('TEST');
     component.NotDuplicateFormName = 'DIFFERENT';
     component.functionCode = MidasFunctions.RDEDR;
-    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: true }));
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(
+      of({ IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.RiskManagement })
+    );
     component.onFormNameChange();
     spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
     component.ValidateFormName();
     expect(component.isDuplicateName).toBe(true);
-    expect(component.DuplicateErrorMessage).toEqual('TEST ' + component.constantRDE.DuplicateMessage);
+    expect(component.DuplicateErrorMessage).toEqual('TEST is an existing Remote Data Entry name. Use another name.');
+  });
+
+  it('should name a Focus owner "Focus" on an RDE screen (AB#1794480)', () => {
+    component.theForm.get('name').setValue('TEST');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.RDEDR;
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(
+      of({ IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.Focus })
+    );
+    component.onFormNameChange();
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+    component.ValidateFormName();
+    expect(component.DuplicateErrorMessage).toEqual('TEST is an existing Focus name. Use another name.');
+  });
+
+  it('should name a Medical Records owner "Medical Records QM" on the MRS screen (AB#1794480)', () => {
+    component.theForm.get('name').setValue('TEST');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.MRS;
+    component.isMrs = true;
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(
+      of({ IsDuplicate: true, FocusOrigin: FocusDefnCriteriaOrigin.MedicalRecordsQM })
+    );
+    component.onFormNameChange();
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+    component.ValidateFormName();
+    expect(component.DuplicateErrorMessage).toEqual('TEST is an existing Medical Records QM name. Use another name.');
   });
 
   // The spec above stubs `querySelector` to null, so the focus call is never reached. When the input
@@ -4324,6 +4414,25 @@ describe('FormDefinitionComponent', () => {
       expect(component.activationLabel).toBe('Deactivate');
     });
 
+    // AB#1796516 — same icon pairing as the listing row menu.
+    it('activationIcon should return "si-power-off" when active', () => {
+      component.isEsd = false;
+      component.theForm.get('name').setValue('TEST');
+      expect(component.activationIcon).toBe('si-power-off');
+    });
+
+    it('activationIcon should return "si-power" when deactivated', () => {
+      component.isEsd = false;
+      component.theForm.get('name').setValue('TEST@');
+      expect(component.activationIcon).toBe('si-power');
+    });
+
+    it('activationIcon should return "si-power" for ESD (Activate only)', () => {
+      component.isEsd = true;
+      component.theForm.get('name').setValue('TEST');
+      expect(component.activationIcon).toBe('si-power');
+    });
+
     // User Fields: the one-way `Activate` shows only while the definition is Draft (11.4 U-3).
     it('canToggleActivation should return true for ESD while Draft', () => {
       component.isEsd = true;
@@ -4382,14 +4491,15 @@ describe('FormDefinitionComponent', () => {
       expect(openItemsService.setItemDescription).toHaveBeenCalledWith(3, 'MyForm - Process');
     });
 
-    it('should strip @ from name in pill description', () => {
+    // AB#1796516 — the pill shows the stored name, `@` included, matching the page header.
+    it('should keep the @ deactivation marker in the pill description', () => {
       const openItemsService = TestBed.inject(OpenitemsService);
       component.footerItemIndex = 2;
       component.theForm.get('name').setValue('TEST@');
       component.theForm.get('focusDefnType').setValue('Patient');
       spyOn(openItemsService, 'setItemDescription');
       component['syncPillDescription']();
-      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(2, 'TEST - Patient');
+      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(2, 'TEST@ - Patient');
     });
 
     it('should use deftype when focusDefnType is empty', () => {
@@ -4727,6 +4837,27 @@ describe('FormDefinitionComponent', () => {
       expect(component.applyChange).toHaveBeenCalled();
     });
 
+    // AB#1796732: the pill's unsaved-changes icon reads the open-item flag, not the form, so the save
+    // handler must set it itself rather than leave it to the base class's `ngDoCheck`.
+    it('should flag the pill as dirty so the unsaved-changes icon shows on the first rename', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.footerItemIndex = 3;
+      component.theForm.get('name').setValue('Test');
+      spyOn(component, 'applyChange');
+      const setDirty = spyOn(openItemsService, 'setItemIsDirty');
+      component['onStudyDetailsSaved']({ name: 'RENAMED', type: null });
+      expect(setDirty).toHaveBeenCalledWith(3, true);
+    });
+
+    it('should flag the pill as dirty before applyChange runs', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.theForm.get('name').setValue('Test');
+      const setDirty = spyOn(openItemsService, 'setItemIsDirty');
+      const applyChange = spyOn(component, 'applyChange');
+      component['onStudyDetailsSaved']({ name: 'RENAMED', type: null });
+      expect(setDirty).toHaveBeenCalledBefore(applyChange);
+    });
+
     it('should set maxcount to 36 when @ present', () => {
       component.theForm.get('name').setValue('Test@');
       spyOn(component, 'applyChange');
@@ -4802,6 +4933,13 @@ describe('FormDefinitionComponent', () => {
       spyOn(openItemsService, 'closePill');
       component['onStudyDetailsCancelled'](false);
       expect(openItemsService.closePill).not.toHaveBeenCalled();
+    });
+
+    it('should not flag the pill as dirty when the details edit is cancelled (AB#1796732)', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      const setDirty = spyOn(openItemsService, 'setItemIsDirty');
+      component['onStudyDetailsCancelled'](false);
+      expect(setDirty).not.toHaveBeenCalled();
     });
 
     it('should call detectChanges', () => {
@@ -5125,6 +5263,21 @@ describe('FormDefinitionComponent', () => {
       expect(component['nameFieldValue']).toHaveBeenCalledWith('Deactivate form');
     });
 
+    // AB#1796516 (PO-directed) — the pill follows the page title live, `@` included, before Save.
+    it('should update the pill description with the toggled title', () => {
+      component['isInquiryMode'] = false;
+      component.isEsd = false;
+      component.isMrs = false;
+      component.formOID = 100;
+      component.footerItemIndex = 1;
+      component.theForm.get('name').setValue('TEST');
+      component.theForm.get('focusDefnType').setValue('Encounter');
+      const setDescription = spyOn(TestBed.inject(OpenitemsService), 'setItemDescription');
+      component.toggleActivation();
+      expect(component.theForm.get('name').value).toBe('TEST@');
+      expect(setDescription).toHaveBeenCalledWith(1, 'TEST@ - Encounter');
+    });
+
     it('should mark name as dirty', () => {
       component['isInquiryMode'] = false;
       component.isEsd = false;
@@ -5136,17 +5289,6 @@ describe('FormDefinitionComponent', () => {
       expect(component.theForm.get('name').dirty).toBe(true);
     });
 
-    it('should call syncPillDescription', () => {
-      component['isInquiryMode'] = false;
-      component.isEsd = false;
-      component.formOID = 100;
-      component.theForm.get('name').setValue('TEST');
-      spyOn(component as any, 'nameFieldValue');
-      spyOn(component as any, 'syncPillDescription');
-      component.toggleActivation();
-      expect(component['syncPillDescription']).toHaveBeenCalled();
-    });
-
     it('should call detectChanges', () => {
       component['isInquiryMode'] = false;
       component.isEsd = false;
@@ -5156,6 +5298,133 @@ describe('FormDefinitionComponent', () => {
       spyOn(component as any, 'syncPillDescription');
       component.toggleActivation();
       expect(component.cdRef.detectChanges).toHaveBeenCalled();
+    });
+  });
+
+  // ====== system focus gate (AB#1793203) ======
+  // Legacy `UserFormDefinition.vb:8237-8240`: a system focus can be neither deactivated nor deleted.
+  describe('system focus gate (AB#1793203)', () => {
+    let getIndicatorMsg: jasmine.Spy;
+
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      component['isInquiryMode'] = false;
+      component.isEsd = false;
+      component.formOID = 100;
+      component.functionCode = MidasFunctions.FD;
+      component.theData = { StandardFileNumber: '2' } as any;
+      component.theForm.get('name').setValue('TEST');
+      const fs = fixture.debugElement.injector.get(FS);
+      getIndicatorMsg = spyOn(fs, 'getIndicatorMsg').and.returnValue(
+        of({ DeleteFlag: 'NoDefinition', Message: '' } as FocusCriteriaDefnDeleteIndicators)
+      );
+    });
+
+    describe('toggleActivation', () => {
+      it('does nothing for a system focus', () => {
+        component.systemFocus = true;
+        const nameFieldValue = spyOn(component as any, 'nameFieldValue');
+        const syncPill = spyOn(component as any, 'syncPillDescription');
+        component.toggleActivation();
+        expect(nameFieldValue).not.toHaveBeenCalled();
+        expect(syncPill).not.toHaveBeenCalled();
+        expect(component.theForm.get('name').dirty).toBeFalse();
+        expect(component.theForm.get('name').value).toBe('TEST');
+      });
+
+      it('still toggles a non-system focus', () => {
+        component.systemFocus = false;
+        const nameFieldValue = spyOn(component as any, 'nameFieldValue');
+        spyOn(component as any, 'syncPillDescription');
+        component.toggleActivation();
+        expect(nameFieldValue).toHaveBeenCalledWith('Deactivate form');
+      });
+
+      it('is blocked from the Settings Status options entry too', () => {
+        component.systemFocus = true;
+        const nameFieldValue = spyOn(component as any, 'nameFieldValue');
+        component.onActivationFromSettings();
+        expect(nameFieldValue).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('deleteForm', () => {
+      it('makes no server call for a system focus', () => {
+        component.systemFocus = true;
+        const handleCaseCount = spyOn(component, 'handleCaseCount');
+        component.deleteForm();
+        expect(getIndicatorMsg).not.toHaveBeenCalled();
+        expect(handleCaseCount).not.toHaveBeenCalled();
+      });
+
+      it('leaves StandardFileNumber untouched for a system focus', () => {
+        component.systemFocus = true;
+        component.theData = { StandardFileNumber: '' } as any;
+        component.deleteForm();
+        expect(component.theData.StandardFileNumber).toBe('');
+      });
+
+      it('still runs the indicator check for a non-system focus', () => {
+        component.systemFocus = false;
+        component.deleteForm();
+        expect(getIndicatorMsg).toHaveBeenCalledWith(100, 2, MidasFunctions.FD);
+      });
+
+      it('is blocked from the Settings Status options entry too', () => {
+        component.systemFocus = true;
+        component.onDeleteFromSettings();
+        expect(getIndicatorMsg).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('carried through pill storage (a restore skips loadData)', () => {
+      it('writes systemFocus into getDataToStore', () => {
+        component.systemFocus = true;
+        expect(component['getDataToStore']().systemFocus).toBeTrue();
+        component.systemFocus = false;
+        expect(component['getDataToStore']().systemFocus).toBeFalse();
+      });
+
+      it('writes systemFocus into getSessionData', () => {
+        component.systemFocus = true;
+        expect(component.getSessionData().systemFocus).toBeTrue();
+        component.systemFocus = false;
+        expect(component.getSessionData().systemFocus).toBeFalse();
+      });
+
+      it('re-seats systemFocus from the stored data on restore', fakeAsync(() => {
+        component.systemFocus = false;
+        component['restoreRulesFromStorage']({ systemFocus: true });
+        flush();
+        expect(component.systemFocus).toBeTrue();
+      }));
+
+      it('clears a stale systemFocus when the stored data has none', fakeAsync(() => {
+        component.systemFocus = true;
+        component['restoreRulesFromStorage']({});
+        flush();
+        expect(component.systemFocus).toBeFalse();
+      }));
+
+      it('tolerates missing stored data', fakeAsync(() => {
+        component.systemFocus = true;
+        component['restoreRulesFromStorage'](undefined);
+        flush();
+        expect(component.systemFocus).toBeFalse();
+      }));
+
+      it('round-trips: a stored system focus blocks Delete and Deactivate after restore', fakeAsync(() => {
+        component.systemFocus = true;
+        const stored = component['getDataToStore']();
+        component.systemFocus = false;
+        component['restoreRulesFromStorage'](stored);
+        flush();
+        const nameFieldValue = spyOn(component as any, 'nameFieldValue');
+        component.toggleActivation();
+        component.deleteForm();
+        expect(nameFieldValue).not.toHaveBeenCalled();
+        expect(getIndicatorMsg).not.toHaveBeenCalled();
+      }));
     });
   });
 
@@ -6013,9 +6282,12 @@ describe('FormDefinitionComponent', () => {
 
     it('repaints the Rules grid when the Rules tab becomes active', () => {
       const repaintGrid = jasmine.createSpy('repaintGrid');
-      component.rulesTab = { repaintGrid } as never;
+      const refreshFieldDomain = jasmine.createSpy('refreshFieldDomain');
+      component.rulesTab = { repaintGrid, refreshFieldDomain } as never;
       component.tabSelect({ detail: { name: 'Rules' } });
       expect(repaintGrid).toHaveBeenCalled();
+      // AB#1794506: entering Rules re-snapshots the field domain so newly invalid fields drop out.
+      expect(refreshFieldDomain).toHaveBeenCalled();
     });
 
     it('seeds a new definition with an empty name when none is set', () => {
@@ -6979,7 +7251,10 @@ describe('FormDefinitionComponent', () => {
       });
 
       it('rebuilds on entering the Rules tab', () => {
-        component.rulesTab = { repaintGrid: jasmine.createSpy('repaintGrid') } as never;
+        component.rulesTab = {
+          repaintGrid: jasmine.createSpy('repaintGrid'),
+          refreshFieldDomain: jasmine.createSpy('refreshFieldDomain'),
+        } as never;
         component.tabSelect({ detail: { name: 'Rules' } });
         expect(build).toHaveBeenCalled();
       });
@@ -7597,11 +7872,12 @@ describe('FormDefinitionComponent', () => {
         expect(initialState.showType).toBeFalse();
       });
 
-      it('passes MRS duplicate message', () => {
+      // AB#1794480: MRS no longer overrides the wording — it follows the existing definition's origin.
+      it('passes no MRS duplicate-message override', () => {
         component.isMrs = true;
         component.enableEditBInfo();
         const initialState = (modalService.show as jasmine.Spy).calls.mostRecent().args[1].initialState;
-        expect(initialState.duplicateNameMessage).toBeDefined();
+        expect(initialState.duplicateNameMessage).toBeUndefined();
       });
 
       it('does not pass showType for FD', () => {

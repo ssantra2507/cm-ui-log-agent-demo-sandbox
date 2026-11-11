@@ -272,8 +272,8 @@
                       <div
                         [class.date-error]="
                           (isDateField(field) || isDateRangeField(field)) &&
-                          compileAttempted() &&
-                          (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field) || isDateAfterMaximum(field))
+                          (isDateBeforeMinimum(field) || isDateAfterMaximum(field) ||
+                            (compileAttempted() && (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field))))
                         "
                         [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
                                  [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)"
@@ -288,10 +288,10 @@
                       isDateFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>
                             }
-                            @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
+                            @if ((isDateField(field) || isDateRangeField(field)) && isDateBeforeMinimum(field)) {
                               <div class="text-invalid">Invalid date</div>
                             }
-                            @if (isDateField(field) && compileAttempted() && isDateAfterMaximum(field)) {
+                            @if ((isDateField(field) || isDateRangeField(field)) && isDateAfterMaximum(field)) {
                               <div class="text-invalid">Must be before 2700</div>
                       } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>
@@ -675,8 +675,8 @@
                       <div
                         [class.date-error]="
                           (isDateField(field) || isDateRangeField(field)) &&
-                          compileAttempted() &&
-                          (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field) || isDateAfterMaximum(field))
+                          (isDateBeforeMinimum(field) || isDateAfterMaximum(field) ||
+                            (compileAttempted() && (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field))))
                         "
                         [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
                                [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)"
@@ -691,10 +691,10 @@
                       isDateFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>
                           }
-                          @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
+                          @if ((isDateField(field) || isDateRangeField(field)) && isDateBeforeMinimum(field)) {
                             <div class="text-invalid">Invalid date</div>
                           }
-                          @if (isDateField(field) && compileAttempted() && isDateAfterMaximum(field)) {
+                          @if ((isDateField(field) || isDateRangeField(field)) && isDateAfterMaximum(field)) {
                             <div class="text-invalid">Must be before 2700</div>
                       } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>

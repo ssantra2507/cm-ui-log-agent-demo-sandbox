@@ -66,15 +66,21 @@ describe('DataSourceLookupModalComponent ("Add data source", legacy ReporTrack.v
   });
 
   it('primes the lookup on init with the initial Modules/Dictionaries flags', () => {
-    expect(reporting.primeDataSourceLookup).toHaveBeenCalledWith(true, false);
+    expect(reporting.primeDataSourceLookup).toHaveBeenCalledWith(true, false, '');
     expect(component.priming()).toBeFalse();
+  });
+
+  it('passes the report name so the server primes the list for the report SQL type', () => {
+    reporting.primeDataSourceLookup.calls.reset();
+    create({ reportName: 'RPT_KB' });
+    expect(reporting.primeDataSourceLookup).toHaveBeenCalledWith(true, false, 'RPT_KB');
   });
 
   it('onModulesChanged / onDictionariesChanged re-prime and clear the current pick', () => {
     component.dataSource.setValue({ OID: 5, Code: '', Name: 'X' });
     reporting.primeDataSourceLookup.calls.reset();
     component.onDictionariesChanged(new CustomEvent('x', { detail: true }));
-    expect(reporting.primeDataSourceLookup).toHaveBeenCalledWith(true, true);
+    expect(reporting.primeDataSourceLookup).toHaveBeenCalledWith(true, true, '');
     expect(component.dataSource.value?.OID).toBe(0);
   });
 
@@ -143,14 +149,14 @@ describe('DataSourceLookupModalComponent ("Add data source", legacy ReporTrack.v
       component = create({ includeModules: undefined, includeDictionaries: true });
       expect(component.modules()).toBeFalse();
       expect(component.dictionaries()).toBeTrue();
-      expect(reporting.primeDataSourceLookup).toHaveBeenCalledWith(false, true);
+      expect(reporting.primeDataSourceLookup).toHaveBeenCalledWith(false, true, '');
     });
 
     it('unticking a checkbox re-primes with the flag off', () => {
       reporting.primeDataSourceLookup.calls.reset();
       component.onModulesChanged(new CustomEvent('x', { detail: false }));
       expect(component.modules()).toBeFalse();
-      expect(reporting.primeDataSourceLookup).toHaveBeenCalledWith(false, false);
+      expect(reporting.primeDataSourceLookup).toHaveBeenCalledWith(false, false, '');
       component.onDictionariesChanged(new CustomEvent('x', { detail: undefined }));
       expect(component.dictionaries()).toBeFalse();
     });

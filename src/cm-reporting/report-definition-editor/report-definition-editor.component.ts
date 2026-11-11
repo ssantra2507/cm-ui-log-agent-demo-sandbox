@@ -1711,7 +1711,11 @@ export class ReportDefinitionEditorComponent
     const modalRef = this.modalService.show(
       DataSourceLookupModalComponent,
       Utilities.getModalOptions<DataSourceLookupModalComponent>(
-        { includeModules: this.includeModules, includeDictionaries: this.includeDictionaries },
+        {
+          includeModules: this.includeModules,
+          includeDictionaries: this.includeDictionaries,
+          reportName: this.theData?.Name ?? '',
+        },
         'modal-lg modal-dialog-centered rde-data-source-lookup-dialog'
       )
     );

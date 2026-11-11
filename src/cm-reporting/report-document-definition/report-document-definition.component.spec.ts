@@ -7,7 +7,8 @@ import { of, Subject, throwError } from 'rxjs';
 import * as fileSaver from 'file-saver';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { ReportDocumentRow, ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -23,6 +24,7 @@ import {
   DuplicateReportDocumentComponent,
   DuplicateReportDocumentOutcome,
 } from './duplicate-report-document/duplicate-report-document.component';
+import { PasswordEntryModalComponent } from '../document-definition-editor/components/password-entry-modal/password-entry-modal.component';
 
 describe('ReportDocumentDefinitionComponent', () => {
   let component: ReportDocumentDefinitionComponent;
@@ -72,6 +74,9 @@ describe('ReportDocumentDefinitionComponent', () => {
       'reportDocumentHasAssociatedView',
       'deleteReportDocument',
       'exportReportDocument',
+      'getDocumentDefinition',
+      'getDocumentBody',
+      'openEncryptedDocumentBody',
     ]);
     (mockReportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     // The complete (non-partial) emission — the default for every test that is not about the
@@ -79,6 +84,13 @@ describe('ReportDocumentDefinitionComponent', () => {
     mockReportingService.loadReportDocumentListProgressive.and.returnValue(of({ rows, partial: false }));
     mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(false));
     mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
+    // AB#1794499 default: a plain, unprotected, unencrypted document — the common case, so every existing
+    // Duplicate/Delete test on a document row still proceeds straight through with no password prompt.
+    // See the dedicated 'protected/encrypted document guard' describe for the gated cases.
+    mockReportingService.getDocumentDefinition.and.returnValue(
+      of({ Document: { Report: { Name: 'Alpha document', IsProtected: false, ReportStyle: 2 } }, ConcurrencyToken: '' })
+    );
+    mockReportingService.getDocumentBody.and.returnValue(of({ Exists: true, DocxBase64: 'QUJD', IsEncrypted: false }));
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast']);
     mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
     mockAuthService = jasmine.createSpyObj('AuthenticationService', [
@@ -681,8 +693,9 @@ describe('ReportDocumentDefinitionComponent', () => {
       expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalled();
     });
 
-    it('should warn with the unresolved elements and still refresh', () => {
+    it('should warn with the unresolved elements and still refresh', fakeAsync(() => {
       component.onRowAction({ action: 'duplicate', row: rows[1] });
+      tick(); // AB#1794499: a document row's Duplicate now awaits the protected/encrypted status check first.
 
       duplicated.emit({
         duplicatedAs: 'ALPHA_DOCUMENT_COPY',
@@ -698,7 +711,7 @@ describe('ReportDocumentDefinitionComponent', () => {
         'warning'
       );
       expect(mockReportingService.loadReportDocumentListProgressive).toHaveBeenCalled();
-    });
+    }));
 
     /** `take(1)` — a second emission must not queue a second refresh. */
     it('should react to the first emission only', () => {
@@ -826,16 +839,17 @@ describe('ReportDocumentDefinitionComponent', () => {
     });
 
     /** Every other delete spec uses a Report row — the 'document' half of the entity-label ternary needs its own row. */
-    it('should word the confirm message for a Document row', () => {
+    it('should word the confirm message for a Document row', fakeAsync(() => {
       mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(false));
       modalRefWith(undefined);
 
       component.onRowAction({ action: 'delete', row: rows[1] });
+      tick(); // AB#1794499: a document row's Delete now awaits the protected/encrypted status check first.
 
       const options = mockModalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
       expect(options.initialState.message).toContain('this document');
       expect(options.initialState.message).not.toContain('this report');
-    });
+    }));
 
     it('should fall back to the NO-VIEW message when the associated-view check itself fails', () => {
       mockReportingService.reportDocumentHasAssociatedView.and.returnValue(throwError(() => new Error('500')));
@@ -920,6 +934,245 @@ describe('ReportDocumentDefinitionComponent', () => {
 
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith(`${rows[0].name} has NOT been deleted.`);
     });
+  });
+
+  /**
+   * AB#1794499 — Duplicate and Delete must ask for a document's password before running if it is protected
+   * or encrypted, instead of silently proceeding.
+   */
+  describe('protected/encrypted document guard (AB#1794499)', () => {
+    const protectedDoc: ReportDocumentRow = {
+      oid: 9,
+      name: 'Secret Document',
+      reportType: 'ReporTrack Document' as const,
+      tracer: '',
+      lastModified: '',
+    };
+
+    const defined = (overrides: Partial<ReporTrackReport> = {}) =>
+      of({
+        Document: { Report: { Name: protectedDoc.name, IsProtected: false, ReportStyle: 2, ...overrides } },
+        ConcurrencyToken: '',
+      } as never);
+
+    /**
+     * The password modal's own mock ref. `close` fires `hidden` itself (as the real `bsModalRef.hide()`
+     * eventually does), so a test only needs to assert `close`/`showError` were called the right way — it
+     * never has to fake a SECOND `modalService.show()` for a retry, because there never is one: one
+     * instance stays open across every attempt (`verifyBeforeClose`).
+     */
+    const passwordRef = () => {
+      const entered = new EventEmitter<string>();
+      const hidden = new Subject<unknown>();
+      const close = jasmine.createSpy('close').and.callFake(() => hidden.next(null));
+      const showError = jasmine.createSpy('showError');
+      return { entered, hidden, close, showError, ref: { content: { entered, close, showError }, onHidden: hidden } as any };
+    };
+
+    beforeEach(() => fixture.detectChanges());
+
+    it('prompts before the duplicate dialog for a protected document, then proceeds on the correct password', fakeAsync(() => {
+      mockReportingService.getDocumentDefinition.and.returnValue(defined({ IsProtected: true, ProtectPassword: 'sekrit' }));
+      const password = passwordRef();
+      mockModalService.show.and.returnValue(password.ref);
+
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+      tick();
+
+      expect(mockModalService.show).toHaveBeenCalledWith(
+        PasswordEntryModalComponent,
+        jasmine.objectContaining({ initialState: jasmine.objectContaining({ title: 'Password', verifyBeforeClose: true }) })
+      );
+      // The duplicate dialog must not have opened yet — only the password prompt has.
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+
+      mockModalService.show.and.returnValue({ content: {} } as any);
+      password.entered.emit('sekrit');
+      tick();
+
+      expect(password.close).toHaveBeenCalled();
+      expect(mockModalService.show).toHaveBeenCalledWith(DuplicateReportDocumentComponent, jasmine.any(Object));
+    }));
+
+    /**
+     * SUP follow-up: a wrong password must show the error INLINE in the same open dialog, not close it and
+     * reopen a fresh one just to display the same message — asserted here as "no second `show()` call".
+     */
+    it('shows the error inline in the same dialog on a wrong password, then accepts a later correct one', fakeAsync(() => {
+      mockReportingService.getDocumentDefinition.and.returnValue(defined({ IsProtected: true, ProtectPassword: 'sekrit' }));
+      const password = passwordRef();
+      mockModalService.show.and.returnValue(password.ref);
+
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+      tick();
+
+      password.entered.emit('wrong');
+      tick();
+
+      expect(password.showError).toHaveBeenCalledWith('Password is not correct.');
+      expect(password.close).not.toHaveBeenCalled();
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+
+      mockModalService.show.and.returnValue({ content: {} } as any);
+      password.entered.emit('sekrit');
+      tick();
+
+      expect(password.close).toHaveBeenCalled();
+      expect(mockModalService.show).toHaveBeenCalledWith(DuplicateReportDocumentComponent, jasmine.any(Object));
+    }));
+
+    it('aborts the action when the password prompt is cancelled', fakeAsync(() => {
+      mockReportingService.getDocumentDefinition.and.returnValue(defined({ IsProtected: true, ProtectPassword: 'sekrit' }));
+      const password = passwordRef();
+      mockModalService.show.and.returnValue(password.ref);
+
+      component.onRowAction({ action: 'delete', row: protectedDoc });
+      tick();
+      // No password entered before onHidden — a cancel/close.
+      password.hidden.next(null);
+      tick();
+
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+      expect(mockReportingService.reportDocumentHasAssociatedView).not.toHaveBeenCalled();
+    }));
+
+    it('prompts with the encryption wording for an encrypted document and verifies against the server', fakeAsync(() => {
+      mockReportingService.getDocumentDefinition.and.returnValue(defined());
+      mockReportingService.getDocumentBody.and.returnValue(of({ Exists: true, DocxBase64: '', IsEncrypted: true }));
+      const password = passwordRef();
+      mockModalService.show.and.returnValue(password.ref);
+
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+      tick();
+
+      expect(mockModalService.show).toHaveBeenCalledWith(
+        PasswordEntryModalComponent,
+        jasmine.objectContaining({
+          initialState: jasmine.objectContaining({ prompt: jasmine.stringContaining('password-encrypted'), verifyBeforeClose: true }),
+        })
+      );
+
+      mockReportingService.openEncryptedDocumentBody.and.returnValue(
+        of({ Exists: true, DocxBase64: 'QUJD', IsEncrypted: false })
+      );
+      mockModalService.show.and.returnValue({ content: {} } as any);
+      password.entered.emit('correct');
+      tick();
+
+      expect(mockReportingService.openEncryptedDocumentBody).toHaveBeenCalledWith(protectedDoc.name, 2, 'correct');
+      expect(password.close).toHaveBeenCalled();
+      expect(mockModalService.show).toHaveBeenCalledWith(DuplicateReportDocumentComponent, jasmine.any(Object));
+    }));
+
+    it('shows the error inline when the server rejects the encryption password, without closing the dialog', fakeAsync(() => {
+      mockReportingService.getDocumentDefinition.and.returnValue(defined());
+      mockReportingService.getDocumentBody.and.returnValue(of({ Exists: true, DocxBase64: '', IsEncrypted: true }));
+      mockReportingService.openEncryptedDocumentBody.and.returnValue(of({ Exists: true, DocxBase64: '', IsEncrypted: true }));
+      const password = passwordRef();
+      mockModalService.show.and.returnValue(password.ref);
+
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+      tick();
+
+      password.entered.emit('wrong');
+      tick();
+
+      expect(password.showError).toHaveBeenCalledWith('Password is not correct.');
+      expect(password.close).not.toHaveBeenCalled();
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+    }));
+
+    /** A network failure WHILE verifying is not "wrong password" — it gets its own wording and stays open to retry. */
+    it('shows the unable-to-verify wording, not wrong-password, when the encryption check itself fails', fakeAsync(() => {
+      mockReportingService.getDocumentDefinition.and.returnValue(defined());
+      mockReportingService.getDocumentBody.and.returnValue(of({ Exists: true, DocxBase64: '', IsEncrypted: true }));
+      mockReportingService.openEncryptedDocumentBody.and.returnValue(throwError(() => new Error('500')));
+      const password = passwordRef();
+      mockModalService.show.and.returnValue(password.ref);
+
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+      tick();
+
+      password.entered.emit('whatever');
+      tick();
+
+      expect(password.showError).toHaveBeenCalledWith('Unable to verify the password. Please try again.');
+      expect(password.close).not.toHaveBeenCalled();
+    }));
+
+    it('never prompts for a plain document — neither protected nor encrypted', fakeAsync(() => {
+      mockReportingService.getDocumentDefinition.and.returnValue(defined());
+      mockReportingService.getDocumentBody.and.returnValue(of({ Exists: true, DocxBase64: 'QUJD', IsEncrypted: false }));
+      mockModalService.show.and.returnValue({ content: {} } as any);
+
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+      tick();
+
+      expect(mockModalService.show).toHaveBeenCalledWith(DuplicateReportDocumentComponent, jasmine.any(Object));
+      expect(mockModalService.show).not.toHaveBeenCalledWith(PasswordEntryModalComponent, jasmine.any(Object));
+    }));
+
+    /** FAILS CLOSED: an error checking status must not silently let the action through. */
+    it('blocks the action and toasts an error when the protection/encryption status cannot be read', fakeAsync(() => {
+      mockReportingService.getDocumentDefinition.and.returnValue(throwError(() => new Error('500')));
+
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+      tick();
+
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
+        `Unable to verify whether ${protectedDoc.name} is protected or encrypted. Please try again.`
+      );
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    }));
+
+    /** Still fails closed when only the (unrelated) encryption check errors and protection is unknown either way. */
+    it('blocks the action when the document is not protected but its encryption status cannot be read', fakeAsync(() => {
+      mockReportingService.getDocumentDefinition.and.returnValue(defined({ IsProtected: false }));
+      mockReportingService.getDocumentBody.and.returnValue(throwError(() => new Error('500')));
+
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+      tick();
+
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
+        `Unable to verify whether ${protectedDoc.name} is encrypted. Please try again.`
+      );
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    }));
+
+    /** A KNOWN-protected document still gets its password prompt even when the (separate) encryption read fails. */
+    it('still prompts for the known protection password when only the encryption check errors', fakeAsync(() => {
+      mockReportingService.getDocumentDefinition.and.returnValue(defined({ IsProtected: true, ProtectPassword: 'sekrit' }));
+      mockReportingService.getDocumentBody.and.returnValue(throwError(() => new Error('500')));
+      const password = passwordRef();
+      mockModalService.show.and.returnValue(password.ref);
+
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+      tick();
+
+      expect(mockModalService.show).toHaveBeenCalledWith(PasswordEntryModalComponent, jasmine.any(Object));
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalled();
+    }));
+
+    /** Re-entrancy: a rapid second click on the SAME row while the first check is still in flight must be ignored. */
+    it('ignores a second click on the same row while its status check is still in flight', fakeAsync(() => {
+      const pending = new Subject<unknown>();
+      mockReportingService.getDocumentDefinition.and.returnValue(pending as never);
+
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+
+      expect(mockReportingService.getDocumentDefinition).toHaveBeenCalledTimes(1);
+
+      pending.next({ Document: { Report: { Name: protectedDoc.name, IsProtected: false, ReportStyle: 2 } }, ConcurrencyToken: '' });
+      pending.complete();
+      tick();
+
+      // The guard is released once the first check settles — a later click works again.
+      mockModalService.show.and.returnValue({ content: {} } as any);
+      component.onRowAction({ action: 'duplicate', row: protectedDoc });
+      tick();
+      expect(mockReportingService.getDocumentDefinition).toHaveBeenCalledTimes(2);
+    }));
   });
 
   // AB#1770391 — Import / Duplicate / Delete each post an Access/Audit log entry+exit pair under RPTRK.

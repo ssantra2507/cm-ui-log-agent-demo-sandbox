@@ -453,7 +453,14 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     const { showViewCriteria } = this.config();
     const items: ListingRowMenuItem[] = [
     // The one row action that is not an immediate write — it opens the §3a modal first.
-    { id: 'duplicate', text: 'Duplicate', icon: 'si-copy', hidden: (row: unknown) => !this.canWriteRow(row as FocusDefnRow) },
+    // AB#1793203: a system focus cannot be duplicated, same `SystemFocus` gate as toggle-active below.
+    {
+      id: 'duplicate',
+      text: 'Duplicate',
+      icon: 'si-copy',
+      hidden: (row: unknown) => !this.canWriteRow(row as FocusDefnRow),
+      disabled: (row: unknown) => !!(row as FocusDefnRow)?.SystemFocus,
+    },
 
     // The label flips on the ACTIVE flag, not on the displayed status: a Draft row still carries
     // an underlying active/deactivated state, so binding to the status would show the wrong verb.
@@ -811,7 +818,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     }
     const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
       {
-        title: quickMenu.qcDisplay + this.displayName(row),
+        // Verbatim stored name, trailing `@` included — the same text the Name column shows, so a
+        // Deactivated definition's popup names the row the user clicked (AB#1796516).
+        title: quickMenu.qcDisplay + (row.Name ?? ''),
         FocusID: row.OID,
       },
       'qualifying-criteria-modal modal-dialog-centered'
@@ -907,7 +916,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
 
   /** Duplicate is modal-first: nothing is requested until the user confirms. */
   private duplicate(row: FocusDefnRow): void {
-    if (!row?.OID || row.OID <= 0) {
+    // `onRowMenuSelect` does not re-check `disabled`, so the system-focus gate is repeated here (AB#1793203).
+    if (!row?.OID || row.OID <= 0 || row.SystemFocus) {
       return;
     }
     const modalRef = this.modalService.show(
@@ -929,7 +939,6 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
                 titleOverride: this.config().duplicate.title,
                 showType: this.config().duplicate.showType,
                 showOptions: this.config().duplicate.showOptions,
-                duplicateNameMessage: this.config().duplicate.duplicateNameMessage,
               }
             : {}),
           authentication: !!row.AuthenticationRequired,

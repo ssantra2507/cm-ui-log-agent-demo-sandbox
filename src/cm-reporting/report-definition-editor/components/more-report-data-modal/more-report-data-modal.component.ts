@@ -171,11 +171,15 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
     if (!this.canRename) {
       Name.disable({ emitEvent: false });
     }
-    // Legacy's live substitution (`ReportName.vb:315-336`), as the editor's name gate.
+    // Legacy's live substitution (`ReportName.vb:315-336`), as the editor's name gate. Skipped while the value
+    // holds a Cache-invalid character (`~^\`) so `noInvalidCacheCharacters()` can flag it instead of the
+    // substitution silently eating it before the validator ever sees it (CF-001 parity with Title/Tracer).
     Name.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value: string) => {
-      const normalized = normalizeReportDocumentName(value ?? '', REPORT_DEFINITION_NAME_MAX_LENGTH);
-      if (normalized !== value) {
-        Name.setValue(normalized, { emitEvent: false });
+      if (!/[~^\\]/.test(value ?? '')) {
+        const normalized = normalizeReportDocumentName(value ?? '', REPORT_DEFINITION_NAME_MAX_LENGTH);
+        if (normalized !== value) {
+          Name.setValue(normalized, { emitEvent: false });
+        }
       }
       this.nameUniqueError.set('');
     });

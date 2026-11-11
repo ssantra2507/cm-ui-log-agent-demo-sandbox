@@ -418,6 +418,27 @@ describe('DictionaryComponent', () => {
       expect(modalService.show).toHaveBeenCalled();
     });
 
+    it('should pass hideActions: false to the lookup modal by default', () => {
+      spyOn(modalService, 'show').and.returnValue(makeModalRef([]));
+
+      component['typeahead'] = { nativeElement: { value: '' } } as any;
+      component.openDictionarySearch();
+
+      const options = (modalService.show as jasmine.Spy).calls.mostRecent().args[1];
+      expect(options.initialState.hideActions).toBeFalse();
+    });
+
+    it('should forward hideLookupActions to the lookup modal as hideActions', () => {
+      component.hideLookupActions = true;
+      spyOn(modalService, 'show').and.returnValue(makeModalRef([]));
+
+      component['typeahead'] = { nativeElement: { value: '' } } as any;
+      component.openDictionarySearch();
+
+      const options = (modalService.show as jasmine.Spy).calls.mostRecent().args[1];
+      expect(options.initialState.hideActions).toBeTrue();
+    });
+
     // ── Regression tests for AB#1666936 (GUI_TIMEOUTs) ──────────────────────
 
     it('should subscribe to bsModalRef.onHide rather than the global modalService.onHide', () => {
@@ -1103,6 +1124,43 @@ describe('DictionaryComponent', () => {
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
       const modalService = TestBed.inject(BsModalService);
       spyOn(modalService, 'show').and.returnValue(mockModalRefWithOnHide());
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Description');
+    });
+
+    it('should default searchSelectors to Code and Description', () => {
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.searchSelectors).toEqual(['Code', 'Description']);
+    });
+
+    it('should pass a caller-supplied Description-only searchSelectors to the modal', () => {
+      component.searchSelectors = ['Description'];
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.searchSelectors).toEqual(['Description']);
+      expect(callArgs.dictSearchBy).toBe('Description');
+    });
+
+    it('should fall back to the first offered selector when the code-first default is not offered', () => {
+      component.searchIndices = 'Code' as any;
+      component.searchSelectors = ['Description'];
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
 
       component.openDictionarySearch();
 

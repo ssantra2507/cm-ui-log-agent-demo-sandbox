@@ -1,6 +1,18 @@
 @import 'src/cm-app/commonmixins.scss';
 
-// Fill the resizable .modal-content (height set in cm-core/styles/modal.scss); only .dialog-body scrolls.
+// AB#1793640: base .modal-content (cm-core/styles/modal.scss) forces min-height: 490px with no max-height,
+// so it grows to fit the tallest tab's content (Default font, two stacked settings-cards) rather than the
+// 92vh the modal-dialog-centered wrapper is given — the oversized box then centers past the viewport top
+// and bottom. Pin header/footer and scroll only .dialog-body instead (same fix as order-by-modal.component.scss).
+::ng-deep .rde-layout-settings-dialog .modal-content {
+  min-height: unset;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+// Fill the resizable .modal-content (height set above); only .dialog-body scrolls.
 :host-context(.rde-layout-settings-dialog) {
   display: flex;
   flex-direction: column;

@@ -17,9 +17,6 @@ export const REPORT_DOCUMENT_NAME_MAX_LENGTH = 20;
  */
 export const REPORT_DEFINITION_NAME_MAX_LENGTH = 25;
 
-/** Punctuation/symbols `CheckReport()` substitutes to `_` (`ReportName.vb:322`). */
-const SUBSTITUTED_CHARS = new Set('~`@#$%^&*()-{};\':"/<>,.=|\\!?[]'.split(''));
-
 /**
  * Legacy uppercases and restricts to letters/digits/underscore in real time via `txtReportName`'s
  * `KeyPress` handler (`ReportName.vb:791-834`), then re-applies the same substitution on Save in

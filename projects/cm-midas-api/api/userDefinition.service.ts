@@ -60,6 +60,56 @@ export class UserDefinitionService {
         return false;
     }
 
+    /**
+     * @param eumEmail 
+     * @param excludeOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public checkEUMEmailDuplicate(eumEmail?: string, excludeOID?: number, observe?: 'body', reportProgress?: boolean): Observable<any>;
+    public checkEUMEmailDuplicate(eumEmail?: string, excludeOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
+    public checkEUMEmailDuplicate(eumEmail?: string, excludeOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public checkEUMEmailDuplicate(eumEmail?: string, excludeOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (eumEmail !== undefined && eumEmail !== null) {
+            queryParameters = queryParameters.set('eumEmail', <any>eumEmail);
+        }
+        if (excludeOID !== undefined && excludeOID !== null) {
+            queryParameters = queryParameters.set('excludeOID', <any>excludeOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<any>('get',`${this.basePath}/api/UserDefinition/check-eum-email`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
 
     /**
      *

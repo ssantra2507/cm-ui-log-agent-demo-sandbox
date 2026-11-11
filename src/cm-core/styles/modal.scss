@@ -238,6 +238,34 @@ modal-container .document-details {
   }
 }
 
+.indicator-details-dialog,
+.worklist-rule-details-dialog,
+.worklist-rule-process-dialog,
+.smartrack-active-dialog {
+  max-width: min(480px, 95vw);
+
+  .modal-content {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    height: auto;
+    resize: none;
+    border-bottom-right-radius: 10px;
+  }
+}
+
+/* Activate/Deactivate confirm: the prototype's 440px card with a uniform 4px radius. */
+.smartrack-active-dialog {
+  max-width: min(440px, 95vw);
+
+  .modal-content {
+    border-radius: 4px;
+    box-shadow:
+      0 20px 25px -5px rgb(0 0 0 / 10%),
+      0 8px 10px -6px rgb(0 0 0 / 10%);
+  }
+}
+
 /*
  * Form definition preview. Legacy opens this as its own full window over the designer
  * (`Focus/ExtScreenDefnPreview.vb`), so the modal is sized to fill the viewport rather than to a
@@ -564,6 +592,21 @@ modal-container .form-preview-modal {
   min-height: 300px;
   min-width: 600px;
   resize: none;
+}
+
+// Indicator info popup opened from the ⓘ icon on the Rate indicator page.
+// Sizing only — vertical centering uses Bootstrap's modal-dialog-centered class.
+.rate-info-dialog {
+  max-width: min(580px, 95vw);
+}
+
+.rate-info-dialog .modal-content {
+  min-height: 0;
+  height: auto;
+  max-height: 85vh;
+  overflow-y: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
 }
 
 .dictionary-lookup-modal .modal-content {

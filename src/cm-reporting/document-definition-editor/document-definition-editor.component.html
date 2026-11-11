@@ -18,7 +18,7 @@
           @if (layoutIndicator()) {
             <sympl-tag size="sm" [text]="layoutIndicator()" [attr.data-testid]="testIds.layoutTag"></sympl-tag>
           }
-          @if (bridge.isProtected()) {
+          @if (bridge.isProtected() || isProtectedFromMetadata()) {
             <sympl-tag icon="si-lock" size="sm" severity="warning" text="Protected" [attr.data-testid]="testIds.protectedTag"></sympl-tag>
           }
           @if (isEncrypted()) {
@@ -26,10 +26,10 @@
           }
         }
         @if (titleChip()) {
-          <span class="identity-chip" [attr.data-testid]="testIds.titleChip">Title: {{ titleChip() }}</span>
+          <span class="identity-chip text-ellipsis" [title]="'Title: ' + titleChip()" [attr.data-testid]="testIds.titleChip">Title: {{ titleChip() }}</span>
         }
         @if (tracerChip()) {
-          <span class="identity-chip" [attr.data-testid]="testIds.tracerChip">Tracer: {{ tracerChip() }}</span>
+          <span class="identity-chip text-ellipsis" [title]="'Tracer: ' + tracerChip()" [attr.data-testid]="testIds.tracerChip">Tracer: {{ tracerChip() }}</span>
         }
       </div>
       @if (canOpenFileStructureExplorer()) {
@@ -197,7 +197,7 @@
                 <sympl-primary-button
                   class="name-gate-confirm"
                   text="Confirm"
-                  [attr.disabled]="!nameValue().trim() || checkingName() ? '' : null"
+                  [attr.disabled]="!nameValue().trim() || checkingName() || rawNameInvalidMessage() ? '' : null"
                   [attr.data-testid]="testIds.nameConfirm"
                   (click)="confirmName()"
                 ></sympl-primary-button>
@@ -332,6 +332,7 @@
             [loading]="libraryLoading()"
             [readOnly]="readOnly()"
             [collections]="libraryCollections()"
+            [sources]="sources()"
             [usedOids]="usedFormulaOids()"
             [usedCollectionNames]="usedCollectionNames()"
             (addFormula)="onAddFormulaToCanvas($event)"

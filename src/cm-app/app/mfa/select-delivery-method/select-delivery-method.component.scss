@@ -1,0 +1,35 @@
+@use 'src/cm-app/app/mfa/mfa-shared' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+.vertical-radio-group {
+  display: block;
+  width: 100%;
+
+  // Alloy hardcodes max-width: fit-content on .sympl-radio and max-width: 9.375rem on .sympl-radio__label.
+  // Override both so the option label spans the full dialog width.
+  ::ng-deep .sympl-radio__label {
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+    max-width: 100% !important;
+    width: 100%;
+    padding-top: .05rem;
+  }
+  
+}
+
+.mfa-single-option {
+  display: flex;
+  align-items: center;
+
+  input[type='radio'] {
+    margin-right: 5px;
+    flex-shrink: 0;
+  }
+}
+
+// Description needs breathing room when multiple paragraphs stack.
+.mfa-description {
+  
+  &:last-child {
+    margin-bottom: 0;
+  }
+}

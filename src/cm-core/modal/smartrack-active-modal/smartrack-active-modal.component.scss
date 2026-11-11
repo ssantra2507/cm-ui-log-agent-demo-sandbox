@@ -1,0 +1,16 @@
+@use 'src/cm-app/commonmixins' as *;
+
+// Same shell as the other confirmation modals (e.g. Duplicate Focus Study): borderless header, 1.5rem sides,
+// rule above a right-aligned Cancel (secondary) / action (primary) footer.
+.smartrack-active-modal {
+  padding: 0 1.5rem 0.5rem;
+
+  .modal-header {
+    border: 0;
+    padding-left: 0;
+  }
+
+  .iam-message {
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+  }
+}
