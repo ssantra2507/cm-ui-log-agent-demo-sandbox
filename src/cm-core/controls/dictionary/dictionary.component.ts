@@ -193,8 +193,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     }
 
     if (tChanged && this.onChangeFn) {
-      // Emit true null for the empty sentinel so Validators.required catches a cleared mandatory field.
-      this.onChangeFn(val.OID === 0 && !val.Name ? null : val);
+      this.onChangeFn(val);
     }
 
     if (!this.hasBeenInitialized && !this._value) {

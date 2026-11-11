@@ -192,15 +192,6 @@ describe('DictionaryComponent', () => {
       expect(changeFn).toHaveBeenCalled();
     });
 
-    it('should emit true null (not the empty sentinel) when a mandatory bare-text term is cleared', () => {
-      const changeFn = jasmine.createSpy('changeFn');
-      component.registerOnChange(changeFn);
-      component.value = { OID: 0, Name: 'DocumentA', Code: '' };
-      changeFn.calls.reset();
-      component.value = { OID: 0, Name: '', Code: '' };
-      expect(changeFn).toHaveBeenCalledWith(null);
-    });
-
     it('should not report a change when the same bare-text term is set twice', () => {
       const changeFn = jasmine.createSpy('changeFn');
       component.registerOnChange(changeFn);
