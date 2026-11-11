@@ -20,7 +20,7 @@ import {
   ReporTrackDocument,
   ReporTrackGroupItemList,
 } from 'projects/cm-midas-api';
-import { catchError, EMPTY, switchMap, tap } from 'rxjs';
+import { catchError, defer, EMPTY, switchMap, tap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GenerateDocumentDictlookupComponent } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
@@ -70,16 +70,17 @@ export class GenerateDocumentsComponent implements AfterViewInit {
     }
   }
   /**
-   * Neither flow below primes the ReporTrack data-source dictionary (`ReporTrackDataSourceDictCreate`): that builds the
-   * per-session "RPTRK DATASOURCES" set read only by the Report Definition editor's "Add data source" lookup — never by
-   * the document lookups (`ReporTrackGroups` / `CareManagementDocuments`) or document generation. Rebuilding it (all
-   * modules + all dictionaries) on every click was pure server load and drove the Load_Document SLA breaches in the
-   * endurance run.
+   * Neither flow below primes the ReporTrack data-source dictionary (`ReporTrackDataSourceDictCreate`). The document
+   * lookups read their own session nodes ("CAREMGMT DOCS" / "REPORTRACK FUNC GROUPS", built by the LUSet calls), and
+   * GetDocument (`Get^mmReporTrackWordDocs`) kills and rebuilds the per-session "RPTRK DATASOURCES" set itself before
+   * the report is loaded or compiled — so priming it here (all modules + all dictionaries) on every click was redundant
+   * server load and drove the Load_Document SLA breaches in the endurance run.
+   *
+   * Both flows start with `defer()` so the request (which reads `moduleInfo`) is built inside the pipeline: a missing
+   * `moduleInfo` lands in `catchError` and shows the toast instead of throwing out of the click handler.
    */
   loadGroupDocument() {
-    const functionCode = this.resolveFunctionCode();
-    this.documentReport
-      .documentGroupsExist(functionCode)
+    defer(() => this.documentReport.documentGroupsExist(this.resolveFunctionCode()))
       .pipe(
         switchMap((exists) => {
           if (!exists) {
@@ -90,7 +91,9 @@ export class GenerateDocumentsComponent implements AfterViewInit {
             );
             return EMPTY;
           }
-          return this.documentReport.documentGroupFncLUSet(this.buildDocsLUSetRequest(functionCode)) as Observable<unknown>;
+          return this.documentReport.documentGroupFncLUSet(
+            this.buildDocsLUSetRequest(this.resolveFunctionCode())
+          ) as Observable<unknown>;
         }),
         tap(() => {
           const config = {
@@ -114,8 +117,7 @@ export class GenerateDocumentsComponent implements AfterViewInit {
 
   public loadSingleDocument(): void {
     // TODO: Add form validation here before proceeding
-    this.documentReport
-      .getCareManagementDocsLUSet(this.buildDocsLUSetRequest(this.resolveFunctionCode()))
+    defer(() => this.documentReport.getCareManagementDocsLUSet(this.buildDocsLUSetRequest(this.resolveFunctionCode())))
       .pipe(
         tap((status) => {
           if (status) {
