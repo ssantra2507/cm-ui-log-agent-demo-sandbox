@@ -83,6 +83,9 @@
             [attr.data-testid]="testIds.parent"
             (symplvalue)="onParent($event)"
           ></sympl-dropdown>
+          @if (parentError()) {
+            <span class="text-invalid field-error" [attr.data-testid]="testIds.error + '-parent'">{{ parentError() }}</span>
+          }
         </div>
         <div class="col-md-6">
           <!-- Disabled until a parent is chosen, because the child list is PRIMED from the parent — an empty
@@ -99,6 +102,9 @@
             [attr.data-testid]="testIds.child"
             (symplvalue)="onChild($event)"
           ></sympl-dropdown>
+          @if (childError()) {
+            <span class="text-invalid field-error" [attr.data-testid]="testIds.error + '-child'">{{ childError() }}</span>
+          }
         </div>
       }
     </div>

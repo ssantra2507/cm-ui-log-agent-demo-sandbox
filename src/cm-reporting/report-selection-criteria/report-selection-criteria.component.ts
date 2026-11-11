@@ -12,7 +12,15 @@ import {
   ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { filter, skip, take, takeUntil } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -691,6 +699,7 @@ export class ReportSelectionCriteriaComponent {
         }
       });
     this.attachDateValidators(fields);
+    this.attachIndicatorMonthValidators(fields);
     this.addSelectionCriteriaControls();
     const snap = this.initialSnapshot();
     if (snap?.allFacilitiesMap) this.allFacilitiesMap = { ...snap.allFacilitiesMap };
@@ -763,6 +772,7 @@ export class ReportSelectionCriteriaComponent {
               }
             });
           this.attachDateValidators(fields);
+          this.attachIndicatorMonthValidators(fields);
           this.groupItems.update((items) =>
             items.map((item) =>
               item.reportOID === g.reportOID
@@ -1270,27 +1280,59 @@ export class ReportSelectionCriteriaComponent {
   }
 
   /**
-   * Start/End month error for an indicator prompt, or '' — messages as the design-time indicator criterion
-   * (`indicator-criterion-modal.component.ts`, legacy `ReportDataTsfrBaseForm.vb:400-449`).
+   * Start/End month error for an indicator prompt, or '' — the full check, so the compile/Run gate
+   * refuses anything either display half below can show. Messages as the design-time indicator
+   * criterion (`indicator-criterion-modal.component.ts`, legacy `ReportDataTsfrBaseForm.vb:400-449`).
    */
   public indicatorRangeError(field: FormlyFieldConfig, model?: Record<string, unknown>): string {
     if (!this.getIndicatorRangeConfig(field)) return '';
-    const key = field.key?.toString();
-    const read = (suffix: string): string => {
-      const k = `${key}_${suffix}`;
-      const value = model ? model[k] : (this.criteriaForm.get(k)?.value ?? this.selectionCriteriaModel[k]);
-      return ((value as string) ?? '').toString().trim();
-    };
-    const start = read('start');
-    const end = read('end');
-    if (!start) return 'Start month is required';
-    if (!end) return 'End month is required';
+    const required = this.indicatorRangeRequiredError(field, model);
+    if (required) return required;
+    const start = this.readIndicatorMonth(field, 'start', model);
+    const end = this.readIndicatorMonth(field, 'end', model);
     // Year bounds 1800-2699 as the design-time indicator criterion (`indicator-criterion-modal.component.ts:123`).
     if (this.monthSyntax(new FormControl(start)) || this.monthSyntax(new FormControl(end))) return 'Invalid date';
+    if (monthValue(start) === null || monthValue(end) === null) return 'Invalid date';
+    return this.indicatorRangeOrderError(field, model);
+  }
+
+  /**
+   * The emptiness half of the fieldset message, held back for the compile attempt as every other
+   * "is required" message on this panel is.
+   */
+  public indicatorRangeRequiredError(field: FormlyFieldConfig, model?: Record<string, unknown>): string {
+    if (!this.getIndicatorRangeConfig(field)) return '';
+    if (!this.readIndicatorMonth(field, 'start', model)) return 'Start month is required';
+    if (!this.readIndicatorMonth(field, 'end', model)) return 'End month is required';
+    return '';
+  }
+
+  /**
+   * The ordering half, shown the moment both months are present and individually valid rather than
+   * waiting for the compile attempt — matching the Indicators landing page, which reports a reversed
+   * range as soon as it is entered (`profile-tab.component.html:64`, same wording). Borders both
+   * months, since neither one on its own is the wrong value.
+   *
+   * Per-month syntax is excluded here and from the required half alike: each month field renders its
+   * own message now (see attachIndicatorMonthValidators), and one message under the pair could not
+   * say which of the two is at fault.
+   */
+  public indicatorRangeOrderError(field: FormlyFieldConfig, model?: Record<string, unknown>): string {
+    if (!this.getIndicatorRangeConfig(field)) return '';
+    const start = this.readIndicatorMonth(field, 'start', model);
+    const end = this.readIndicatorMonth(field, 'end', model);
+    if (!start || !end) return '';
+    if (this.monthSyntax(new FormControl(start)) || this.monthSyntax(new FormControl(end))) return '';
     const startValue = monthValue(start);
     const endValue = monthValue(end);
-    if (startValue === null || endValue === null) return 'Invalid date';
-    return endValue < startValue ? 'The End month must be after the Start month.' : '';
+    if (startValue === null || endValue === null) return '';
+    return endValue < startValue ? 'End month cannot be earlier than Start month.' : '';
+  }
+
+  private readIndicatorMonth(field: FormlyFieldConfig, suffix: string, model?: Record<string, unknown>): string {
+    const key = `${field.key?.toString()}_${suffix}`;
+    const value = model ? model[key] : (this.criteriaForm.get(key)?.value ?? this.selectionCriteriaModel[key]);
+    return ((value as string) ?? '').toString().trim();
   }
 
   /** Facility error for an indicator prompt, or '' — at least one facility unless "All facilities". */
@@ -1417,29 +1459,104 @@ export class ReportSelectionCriteriaComponent {
     return fields.flatMap((f) => [f, ...(f.fieldGroup ?? [])]).filter((f) => f.type === 'cm-formly-date');
   }
 
-  private hasInvalidDate(fields: FormlyFieldConfig[]): boolean {
-    return this.dateSubFields(fields).some((f) => f.formControl?.invalid && !!f.formControl.value);
+  /**
+   * Month syntax/bounds for an indicator Start/End month, reported under the two keys cm-formly-date
+   * already renders text for (`Utilities.validationError`). `monthYearSyntaxValidator`'s own
+   * `invalidDate` key has no message registered there, so reporting it verbatim would give the field
+   * a red border and no text.
+   */
+  private readonly indicatorMonthSyntax: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+    const errors = this.monthSyntax(control);
+    if (!errors) return null;
+    return 'yearTooHigh' in errors ? { yearTooHigh: true } : { dateSyntax: true };
+  };
+
+  /**
+   * The indicator Start/End month controls, which attachDateValidators cannot reach: they hang off
+   * `field.data.rangeConfig.fieldGroup`, not `field.fieldGroup`, so dateSubFields never walks them.
+   * Without a validator the pair carried no per-field border or message at all, which left the
+   * fieldset-level range message as the only signal — and that one cannot say which of the two
+   * months is wrong. The generic `dateSyntax` validator is deliberately NOT reused here: it rejects
+   * a perfectly good MM/YYYY month such as 01/2026.
+   */
+  private attachIndicatorMonthValidators(fields: FormlyFieldConfig[]): void {
+    fields.forEach((field) => {
+      (this.getIndicatorRangeConfig(field)?.fieldGroup ?? [])
+        .filter((f) => f.type === 'cm-formly-date')
+        .forEach((f) => {
+          // Declared on the config as well as in onInit, as attachDateValidators explains (Bug 1792114).
+          const validation = (f.validators?.validation ?? []) as ValidatorFn[];
+          if (!validation.includes(this.indicatorMonthSyntax)) {
+            f.validators = { ...f.validators, validation: [...validation, this.indicatorMonthSyntax] };
+          }
+          const onInit = f.hooks?.onInit;
+          f.hooks = {
+            ...f.hooks,
+            onInit: (sub) => {
+              onInit?.(sub);
+              if (!sub.formControl.hasValidator(this.indicatorMonthSyntax)) {
+                sub.formControl.addValidators(this.indicatorMonthSyntax);
+              }
+              sub.formControl.updateValueAndValidity({ emitEvent: false });
+              sub.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.emitValidity());
+            },
+          };
+        });
+    });
+  }
+
+  /**
+   * The live control is not enough on its own: the validator's low-year branch never reaches it (the
+   * same asymmetry invalidDateSubFields exists for), so a date like 11/16/1100 showed its "Invalid
+   * date" message while still passing this gate and letting Schedule settings through.
+   */
+  private hasInvalidDate(fields: FormlyFieldConfig[], model?: Record<string, unknown>): boolean {
+    return this.dateSubFields(fields).some(
+      (f) => (f.formControl?.invalid && !!f.formControl.value) || this.invalidDateSubFields(f, model).length > 0
+    );
+  }
+
+  /**
+   * cm-formly-date sub-fields of `field` whose current value fails the date syntax/bounds check.
+   *
+   * Pure-function calls against throwaway controls — `f.formControl?.hasError('dateSyntax')` does
+   * not reliably reflect the validator's low-year branch on the live, formly-managed control, even
+   * though the identical mechanism works for yearTooHigh.
+   */
+  private invalidDateSubFields(field: FormlyFieldConfig, model?: Record<string, unknown>): FormlyFieldConfig[] {
+    const subFields = field.type === 'cm-formly-date' ? [field] : (field.fieldGroup ?? []).filter((f) => f.type === 'cm-formly-date');
+    return subFields.filter((f) => {
+      const key = f.key?.toString();
+      // Live control first — it is the freshest value and, for a formly-rendered field, the very
+      // control criteriaForm holds. The model is the fallback a group item needs, since its values
+      // live on its own model rather than under a plain key in criteriaForm (as isDateFieldEmpty reads them).
+      const raw = (f.formControl?.value ??
+        (key ? (this.criteriaForm.get(key)?.value ?? (model ?? this.selectionCriteriaModel)[key]) : undefined)) as string;
+      if (!raw) return false;
+      const errors = this.dateSyntax(new FormControl(raw));
+      return !!errors && 'dateSyntax' in errors;
+    });
   }
 
   /**
    * Returns true when any cm-formly-date sub-field has a `dateSyntax` error — used for the
    * red `date-error` border on the wrapper div. The error message itself is rendered by Formly's
-   * registered `dateSyntax` validation message (cm-core.module.ts:197). AB#1795674: the previous
-   * implementation also rendered a manual "Invalid date" span alongside Formly's own message,
-   * producing a duplicate; that span was removed — only this border-state check remains.
+   * registered `dateSyntax` validation message (cm-core.module.ts:197), except in the low-year
+   * case — see dateSyntaxMessage. AB#1795674: the previous implementation rendered a manual
+   * "Invalid date" span alongside Formly's own message unconditionally, producing a duplicate.
    */
-  public hasDateSyntaxError(field: FormlyFieldConfig): boolean {
-    const subFields = field.type === 'cm-formly-date' ? [field] : (field.fieldGroup ?? []).filter((f) => f.type === 'cm-formly-date');
-    return subFields.some((f) => {
-      const key = f.key?.toString();
-      const raw = (key ? (this.criteriaForm.get(key)?.value ?? this.selectionCriteriaModel[key]) : f.formControl?.value) as string;
-      if (!raw) return false;
-      // Pure-function call against a throwaway control — f.formControl?.hasError('dateSyntax')
-      // does not reliably reflect this specific low-year branch on the live, formly-managed
-      // control, even though the identical mechanism works for yearTooHigh.
-      const errors = this.dateSyntax(new FormControl(raw));
-      return !!errors && 'dateSyntax' in errors;
-    });
+  public hasDateSyntaxError(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    return this.invalidDateSubFields(field, model).length > 0;
+  }
+
+  /**
+   * "Invalid date" for a low-year date, which cm-formly-date never renders itself: it drives its own
+   * message span off the live control, and the validator's low-year branch does not reach that
+   * control (yearTooHigh does, and renders normally). Stays empty whenever the sub-field's live
+   * control is already invalid, so the field's own message is never duplicated.
+   */
+  public dateSyntaxMessage(field: FormlyFieldConfig, model?: Record<string, unknown>): string {
+    return this.invalidDateSubFields(field, model).some((f) => !f.formControl?.invalid) ? 'Invalid date' : '';
   }
 
   public addDictEntryFromField(field: FormlyFieldConfig): void {
@@ -1496,7 +1613,7 @@ export class ReportSelectionCriteriaComponent {
     if (!this.groupCriteriaVisible()) return false;
     for (const g of this.groupItems()) {
       if (!g.showSelectionCriteria) continue;
-      if (this.hasInvalidDate(g.selectionCriteriaFields)) return true;
+      if (this.hasInvalidDate(g.selectionCriteriaFields, g.selectionCriteriaModel)) return true;
       for (const field of g.selectionCriteriaFields) {
         if (this.isIndicatorField(field)) {
           if (

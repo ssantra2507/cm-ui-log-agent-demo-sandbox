@@ -1488,7 +1488,12 @@ export class ScheduleReportComponent {
     }
 
     this.criteriaSubmitted.set(true);
-    if (!this.selectionCriteriaRef()?.isValid()) return;
+    if (!this.selectionCriteriaRef()?.isValid()) {
+      // Previously a silent return, which read as a dead button once criteriaSubmitted had already
+      // painted the offending field — the app-wide wording for a blocked submit (Bug 1765555).
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      return;
+    }
     this.captureEnteredDateRange();
     // Crystal: the host rebuilds crystalParams from these answers before we save.
     const snapshot = this.cachedCriteriaSnapshot();
