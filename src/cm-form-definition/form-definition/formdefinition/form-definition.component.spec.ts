@@ -4363,6 +4363,27 @@ describe('FormDefinitionComponent', () => {
       expect(component.displayName).toBe('');
     });
 
+    // AB#1797485: these back template getters read on every change-detection pass, so they must not copy
+    // the whole form (`getRawValue()`) to read one control.
+    it('isDeactivated and displayName read the name control without copying the whole form', () => {
+      component.theForm.get('name').setValue('TEST@');
+      const rawValue = spyOn(component.theForm, 'getRawValue').and.callThrough();
+
+      expect(component.isDeactivated).toBe(true);
+      expect(component.displayName).toBe('TEST');
+      expect(component.activationLabel).toBeDefined();
+      expect(component.activationIcon).toBeDefined();
+      expect(rawValue).not.toHaveBeenCalled();
+    });
+
+    it('isDeactivated and displayName still read a disabled name control', () => {
+      component.theForm.get('name').setValue('TEST@');
+      component.theForm.get('name').disable();
+
+      expect(component.isDeactivated).toBe(true);
+      expect(component.displayName).toBe('TEST');
+    });
+
     it('detailsToolLabel should return "Focus study details" for FD', () => {
       component.isFD = true;
       expect(component.detailsToolLabel).toBe('Focus study details');
