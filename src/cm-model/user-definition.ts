@@ -382,6 +382,9 @@ export interface UserDefinitionStorageEntity extends PillEntity {
   /** Reference data arrays - stored so pill restoration is instant without re-fetching from API. */
   referenceData?: {
     roles: UserDefinitionLookupItem[]; // For User context: list of available roles
+    // Pristine roles catalog, before the EA Role gets merged into `roles` — see
+    // user-definition.component.ts's `rolesCatalog` field for why this must be kept separate.
+    rolesCatalog?: UserDefinitionLookupItem[];
     users: UserDefinitionLookupItem[]; // For Role context: list of available users
     dashboards: UserDefinitionLookupItem[];
     facilities: UserDefinitionLookupItem[];

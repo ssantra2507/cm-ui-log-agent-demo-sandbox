@@ -196,6 +196,16 @@ export class UserDefinitionComponent
    */
   protected readonly disabledRoleOIDs = signal<number[]>([]);
 
+  /**
+   * The pristine Roles catalog as returned by the server lookup, before the EA Role (and
+   * `disabledRoleOIDs`) is merged into {@link roles} by {@link sortCheckboxListsBySelection}. Kept
+   * separately because that method must stay idempotent: diffing against `roles()` itself would
+   * compare the EA role against a catalog that already contains it (after the first call, or after
+   * a pill-restore round-trip persists the merged list), making it look like it was never missing
+   * and silently dropping its `disabledRoleOIDs` lock.
+   */
+  private rolesCatalog: UserDefinitionLookupItem[] = [];
+
   /** Selected OIDs for reactive binding to OnPush child components. Updated when form is patched. */
   protected readonly selectedRoleOIDs = signal<number[]>([]);
   protected readonly selectedUserOIDs = signal<number[]>([]); // For Role context (Users tab)
@@ -992,6 +1002,7 @@ export class UserDefinitionComponent
           this.users.set(data.rolesOrUsers);
         } else {
           this.roles.set(data.rolesOrUsers);
+          this.rolesCatalog = data.rolesOrUsers;
         }
         // Dashboards used in BOTH contexts (User context and Role context per legacy UserDefinition.vb:3092)
         this.dashboards.set(data.dashboards);
@@ -1401,14 +1412,14 @@ export class UserDefinitionComponent
     // excluded from `UserDefinitionLookup.Roles` — see AB#1778217). Append it from the data already on
     // `user.Roles` rather than a second lookup call, and track it separately so the grid can lock just
     // that row instead of either dropping it silently or disabling the whole grid.
-    const catalogOIDs = new Set(this.roles().map((role) => role.OID));
+    const catalogOIDs = new Set(this.rolesCatalog.map((role) => role.OID));
     const missingRoles = (user.Roles ?? [])
       .map((row) => row.Role)
       .filter((role): role is UserDefinitionLookupItem => !!role?.OID && !catalogOIDs.has(role.OID));
     this.disabledRoleOIDs.set(missingRoles.map((role) => role.OID));
 
     if (roleOIDs.length > 0) {
-      const catalogWithMissing = missingRoles.length > 0 ? [...this.roles(), ...missingRoles] : this.roles();
+      const catalogWithMissing = missingRoles.length > 0 ? [...this.rolesCatalog, ...missingRoles] : this.rolesCatalog;
       const sorted = sortBySelection(catalogWithMissing, roleOIDs);
       this.roles.set(sorted);
     }
@@ -2690,6 +2701,7 @@ export class UserDefinitionComponent
       selectedTab: this.selectedTab,
       referenceData: {
         roles: this.roles(),
+        rolesCatalog: this.rolesCatalog,
         users: this.users(),
         dashboards: this.dashboards(),
         facilities: this.facilities(),
@@ -2743,6 +2755,7 @@ export class UserDefinitionComponent
     // Restore reference data if available - avoids re-fetching from API on pill round-trip
     if (stored.referenceData) {
       this.roles.set(stored.referenceData.roles ?? []);
+      this.rolesCatalog = stored.referenceData.rolesCatalog ?? stored.referenceData.roles ?? [];
       this.users.set(stored.referenceData.users ?? []);
       this.dashboards.set(stored.referenceData.dashboards ?? []);
       this.facilities.set(stored.referenceData.facilities ?? []);
