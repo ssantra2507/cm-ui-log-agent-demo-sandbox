@@ -78,6 +78,15 @@ export class CommentComponent
 
   private resizeOb;
 
+  /** Watches this control's host subtree for RapidSpell's overlay iframe appearing/reappearing, so the
+   * Alloy color token patch (`Utilities.patchKeyotiIframeColorToken`, AB#1765552/AB#1776081) can be
+   * reapplied the moment it's needed instead of guessing a delay with setTimeout/setInterval. */
+  private keyotiHostObserver?: MutationObserver;
+
+  /** RapidSpell iframes with a `load` listener already attached — avoids attaching a duplicate one every
+   * time the host observer re-scans. */
+  private readonly keyotiWatchedIframes = new WeakSet<HTMLIFrameElement>();
+
   /** Override may change as viewonly changes */
   public originalOverride: boolean;
 
@@ -371,6 +380,7 @@ export class CommentComponent
   ngOnDestroy(): void {
     if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb?.disconnect();
     this.subSink.unsubscribe();
+    this.keyotiHostObserver?.disconnect();
   }
 
   ngOnInit() {
@@ -530,7 +540,7 @@ export class CommentComponent
         Utilities.refreshKeyotiControls();
         this.spellCheckerInit = true;
         timer(700).subscribe(() => {
-          const iframe = this.elementRef?.nativeElement.querySelector('.new-comment > iframe');
+          const iframe = this.elementRef?.nativeElement.querySelector('.new-comment > iframe') as HTMLIFrameElement;
           const iframeDoc = iframe?.contentDocument || iframe?.contentWindow?.document;
           const editable = iframeDoc?.body;
 
@@ -631,6 +641,62 @@ export class CommentComponent
       updateTBModel: (tb: HTMLTextAreaElement) => this.commonProperties.setCommentTextArea(tb),
     };
     if (this.inSidebar && !(this.viewonly || this.disabled)) this.adjustResize();
+    this.watchKeyotiIframes();
+  }
+
+  /**
+   * Starts watching this control's own host subtree for RapidSpell's overlay iframe, re-applying the
+   * Alloy color token patch (AB#1765552/AB#1776081) whenever that iframe (re)appears, instead of polling
+   * on a timer. A `MutationObserver` childList/subtree watch reacts the moment the iframe element itself
+   * is (re)created — which is how RapidSpell swaps it, e.g. on focus/blur or when a saved comment's text
+   * is cleared — and is disconnected in `ngOnDestroy`.
+   */
+  private watchKeyotiIframes(): void {
+    if (this.keyotiHostObserver || !this.elementRef?.nativeElement) {
+      return;
+    }
+    const scanForIframe = () => {
+      const iframe = this.elementRef.nativeElement.querySelector('iframe') as HTMLIFrameElement;
+      if (iframe) {
+        this.watchKeyotiIframe(iframe);
+      }
+    };
+    this.keyotiHostObserver = new MutationObserver(scanForIframe);
+    this.keyotiHostObserver.observe(this.elementRef.nativeElement, { childList: true, subtree: true });
+    scanForIframe();
+  }
+
+  /**
+   * Patches a single RapidSpell iframe immediately, then watches it for any later content rebuild —
+   * e.g. switching an emptied (previously saved) field over to showing its placeholder on blur — so the
+   * patch is reapplied the moment that happens, with no setTimeout/setInterval guesswork. Two layers,
+   * since RapidSpell doesn't consistently rebuild the same way:
+   * - A `MutationObserver` on the iframe's own `documentElement` (`subtree: true`) catches any in-place
+   *   DOM change inside that same document — a `<head>`/`<body>` rebuild that never fires `load` at all.
+   * - A `load` listener (not `{ once: true }`) catches a full `document.open()/write()/close()` rewrite
+   *   or real navigation, which replaces `documentElement` outright — anything the observer above, now
+   *   watching a detached node, can no longer see — and re-attaches a fresh observer on the new document.
+   * Each iframe instance is only wired once.
+   */
+  private watchKeyotiIframe(iframe: HTMLIFrameElement): void {
+    Utilities.patchKeyotiIframeColorToken(iframe);
+    const attachDocObserver = () => {
+      const doc = iframe.contentDocument;
+      if (!doc?.documentElement) {
+        return;
+      }
+      const docObserver = new MutationObserver(() => Utilities.patchKeyotiIframeColorToken(iframe));
+      docObserver.observe(doc.documentElement, { childList: true, subtree: true });
+    };
+    attachDocObserver();
+    if (this.keyotiWatchedIframes.has(iframe)) {
+      return;
+    }
+    this.keyotiWatchedIframes.add(iframe);
+    iframe.addEventListener('load', () => {
+      Utilities.patchKeyotiIframeColorToken(iframe);
+      attachDocObserver();
+    });
   }
 
   adjustCommentHeight() {
