@@ -9,6 +9,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import moment from 'moment';
@@ -27,6 +28,7 @@ import { GeneralTestIds } from './general.testids';
   standalone: false,
   selector: 'cm-encounter-discharge-general',
   templateUrl: './general.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./general.component.scss'],
 })
 

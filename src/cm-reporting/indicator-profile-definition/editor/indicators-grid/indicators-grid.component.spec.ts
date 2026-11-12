@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Directive, forwardRef, Input, NO_ERRORS_SCHEMA } from '@angular/core';
+import { Component, Directive, forwardRef, Input, NO_ERRORS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   ControlValueAccessor,
@@ -28,7 +28,8 @@ class StubValueAccessor implements ControlValueAccessor {
 }
 
 /** Stand-in cm-text exposing the inputs the grid binds, so tests can read them off componentInstance. */
-@Component({ selector: 'cm-text', standalone: true, template: '' })
+@Component({ selector: 'cm-text', standalone: true, changeDetection: ChangeDetectionStrategy.Eager,
+ template: '' })
 class StubCmTextComponent {
   @Input() maxlength: number;
   @Input() readonly: boolean;

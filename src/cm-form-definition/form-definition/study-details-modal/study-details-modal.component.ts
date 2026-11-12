@@ -50,7 +50,7 @@ export interface StudyDetailsResult {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './study-details-modal.component.html',
   styleUrl: './study-details-modal.component.scss',
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class StudyDetailsModalComponent implements OnInit {
   readonly testIds: Readonly<Record<string, string>> = StudyDetailsModalTestIds;

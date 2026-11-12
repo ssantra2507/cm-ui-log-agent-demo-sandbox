@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -6,13 +6,14 @@ import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DictLookupAndLookupResults } from '../../classes/dictionaries';
 import { MidasTabComponent } from '../../classes/tab-component';
-import { hasValue } from '../../classes/utilities';
+import { hasValue, Utilities } from '../../classes/utilities';
 
 /** component declarator for the Outcomes Tab on the Risk Event form */
 @Component({
   standalone: false,
   selector: 'cm-tab-outcomes',
   templateUrl: './outcomes.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./outcomes.component.scss'],
 })
 
@@ -78,14 +79,15 @@ export class OutcomesComponent
    * @returns boolean Return Value indicates whether or not there is an error.
    */
   interventionDateValidationError(index: number) {
-    let ret = true;
-    if (this.getControls(this.theForm, 'Interventions')[index].get('InterventionDate').hasError('dateSyntax')) {
-      this.interventionError = 'Invalid date';
+    const control = this.getControls(this.theForm, 'Interventions')[index].get('InterventionDate');
+    const errorMsg = Utilities.validationError(control);
+    if (errorMsg) {
+      this.interventionError = errorMsg as string;
+      return true;
     } else {
       this.interventionError = '';
-      ret = false;
+      return false;
     }
-    return ret;
   }
 
   /** error Check for Intervention Data */

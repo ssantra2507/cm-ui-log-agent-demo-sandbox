@@ -474,7 +474,7 @@ describe('ReportSelectionCriteriaComponent', () => {
       expect(component.indicatorRangeError(field)).toBe('End month is required');
 
       (component as unknown as Internal).selectionCriteriaModel = { '7_start': '10/2026', '7_end': '09/2026' };
-      expect(component.indicatorRangeError(field)).toBe('The End month must be after the Start month.');
+      expect(component.indicatorRangeError(field)).toBe('End month cannot be earlier than Start month.');
 
       (component as unknown as Internal).selectionCriteriaModel = { '7_start': '10/2026', '7_end': 'abc' };
       expect(component.indicatorRangeError(field)).toBe('Invalid date');
@@ -496,6 +496,28 @@ describe('ReportSelectionCriteriaComponent', () => {
       component.allFacilitiesMap = { '7': true };
       expect(component.indicatorFacilityError(field)).toBe('');
       expect(component.isValid()).toBeTrue();
+    });
+
+    // A reversed range is wrong the moment it is entered, so it must not wait for the compile
+    // attempt the way the "is required" half does — as the Indicators landing page behaves.
+    it('reports a reversed month range before any compile attempt, but not emptiness', () => {
+      const field = arrange({ '7_start': '10/2026', '7_end': '09/2026' });
+      expect(component.compileAttempted()).toBeFalse();
+      expect(component.indicatorRangeOrderError(field)).toBe('End month cannot be earlier than Start month.');
+      expect(component.indicatorRangeRequiredError(field)).toBe('');
+    });
+
+    it('holds the month "is required" messages for the compile attempt', () => {
+      const field = arrange({ '7_start': '10/2026' });
+      expect(component.indicatorRangeRequiredError(field)).toBe('End month is required');
+      expect(component.indicatorRangeOrderError(field)).toBe('');
+    });
+
+    // Each month field renders its own syntax message, so the pair-level message stays silent.
+    it('leaves an individually invalid month to its own field', () => {
+      const field = arrange({ '7_start': '10/2026', '7_end': '09/5000' });
+      expect(component.indicatorRangeOrderError(field)).toBe('');
+      expect(component.indicatorRangeError(field)).toBe('Invalid date');
     });
 
     it('posts legacy M/yyyy months and the picked facilities, never the facilities as values', () => {
@@ -1098,7 +1120,7 @@ describe('ReportSelectionCriteriaComponent', () => {
         expect(component.indicatorRangeError(field, { ind_start: '01/2026' })).toBe('End month is required');
         expect(component.indicatorRangeError(field, { ind_start: 'abc', ind_end: '01/2026' })).toBe('Invalid date');
         expect(component.indicatorRangeError(field, { ind_start: '03/2026', ind_end: '01/2026' })).toBe(
-          'The End month must be after the Start month.'
+          'End month cannot be earlier than Start month.'
         );
         expect(component.indicatorRangeError(field, { ind_start: '01/2026', ind_end: '03/2026' })).toBe('');
       });
@@ -1404,6 +1426,19 @@ describe('ReportSelectionCriteriaComponent', () => {
 
         control.setValue('');
         control.setErrors(null);
+        expect(component.isValid()).toBeTrue();
+      });
+
+      // The validator's low-year branch never lands on the live control, so this value looks valid
+      // to the control while still being wrong — isValid must not let Schedule settings through.
+      it('isValid fails for a low-year date even though its live control reports valid', () => {
+        const control = new FormControl<unknown>('11/16/1100');
+        component.showSelectionCriteria.set(true);
+        component.selectionCriteriaFields.set([{ key: '7', type: 'cm-formly-date', formControl: control } as FormlyFieldConfig]);
+        expect(control.valid).toBeTrue();
+        expect(component.isValid()).toBeFalse();
+
+        control.setValue('11/16/2026');
         expect(component.isValid()).toBeTrue();
       });
 

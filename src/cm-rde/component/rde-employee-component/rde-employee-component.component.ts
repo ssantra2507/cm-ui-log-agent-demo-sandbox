@@ -1,4 +1,4 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, OnInit, Input, ChangeDetectionStrategy } from '@angular/core';
 import { RDEEmpLUResults } from 'projects/cm-midas-api';
 import { fieldMarkupText, isIOSDevice } from 'src/cm-core/classes/utilities';
 
@@ -16,6 +16,7 @@ export interface EmployeeLUResult {
   standalone: false,
   selector: 'lib-rde-employee-component',
   templateUrl: './rde-employee-component.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./rde-employee-component.component.scss'],
 })
 

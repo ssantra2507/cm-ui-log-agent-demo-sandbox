@@ -21,7 +21,7 @@
             type="checkbox"
             name="chkPotentialLiability"
             id="chkPotentialLiability"
-            [checked]="payers?.CertificationRequired"
+            [checked]="$safeNavigationMigration(payers?.CertificationRequired)"
             [attr.disabled]="true"
           />
         </td>

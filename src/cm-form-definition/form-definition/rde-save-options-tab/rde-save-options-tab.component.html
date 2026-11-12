@@ -30,7 +30,7 @@
           <div class="ControlLabel pb-1">Custom Link - URL</div>
           <cm-text
             class="customLinkWidth"
-            [cmclass]="validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true ? 'form-icon-field-invalid' : ''"
+            [cmclass]="validationError($safeNavigationMigration(saveOptionForm?.get('RDESaveLinkUrl'))) && showError === true ? 'form-icon-field-invalid' : ''"
             formControlName="RDESaveLinkUrl"
             (input)="onUrlInput()"
             label="RDESaveLinkUrl"
@@ -49,9 +49,9 @@
             [isDisabled]="this.urlTooltip"
             [attr.data-testid]="testIds.rdeSaveLinkUrl"
           ></cm-text>
-          @if (validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true) {
+          @if (validationError($safeNavigationMigration(saveOptionForm?.get('RDESaveLinkUrl'))) && showError === true) {
           <span class="text-invalid d-flex">
-            {{ validationError(saveOptionForm?.get('RDESaveLinkUrl')) }}
+            {{ validationError($safeNavigationMigration(saveOptionForm?.get('RDESaveLinkUrl'))) }}
           </span>
           }
           <div class="rde-save-append">
@@ -60,7 +60,7 @@
               id="Append-Pt.name"
               label="Append Pt. Name"
               [value]="!!saveOptionForm?.get('RDESaveLinkPtName')?.value"
-              [disabled]="saveOptionForm?.get('RDESaveLinkPtName')?.disabled"
+              [disabled]="$safeNavigationMigration(saveOptionForm?.get('RDESaveLinkPtName')?.disabled)"
               (symplvalue)="checkbox($event)"
               data-testid="rde-save-options-append-pt-name"
             ></sympl-check-box>
@@ -79,7 +79,7 @@
             placeholder=""
             class="customLinkLabel"
             [cmclass]="
-              validationError(saveOptionForm?.get('RDESaveLinkLabel'))
+              validationError($safeNavigationMigration(saveOptionForm?.get('RDESaveLinkLabel')))
                 ? 'form-icon-field-invalid'
                 : isIOSDevice()
                 ? 'customLinkLabelIpad'
@@ -98,9 +98,9 @@
             [container]="'.customLinkLabel'"
             [attr.data-testid]="testIds.rdeSaveLinkLabel"
           ></cm-text>
-          @if (validationError(saveOptionForm?.get('RDESaveLinkLabel'))) {
+          @if (validationError($safeNavigationMigration(saveOptionForm?.get('RDESaveLinkLabel')))) {
           <span class="text-invalid d-flex">
-            <div>{{ validationError(saveOptionForm?.get('RDESaveLinkLabel'), 'invalidCacheCharacters') }}</div>
+            <div>{{ validationError($safeNavigationMigration(saveOptionForm?.get('RDESaveLinkLabel')), 'invalidCacheCharacters') }}</div>
           </span>
           }
         </div>
@@ -113,8 +113,8 @@
           <cm-staticdropdown
             [labelName]="'Buttons'"
             [optionList]="searchSelectors"
-            [value]="saveOptionForm?.get('RDESaveButtonDisplay')?.value"
-            [Isdisabled]="saveOptionForm?.get('RDESaveButtonDisplay')?.disabled"
+            [value]="$safeNavigationMigration(saveOptionForm?.get('RDESaveButtonDisplay')?.value)"
+            [Isdisabled]="$safeNavigationMigration(saveOptionForm?.get('RDESaveButtonDisplay')?.disabled)"
             (dropdownValueChanged)="saveOptionsSelected($event, 'RDESaveButtonDisplay')"
             [attr.data-testid]="testIds.cmStaticdropdown"
           ></cm-staticdropdown>

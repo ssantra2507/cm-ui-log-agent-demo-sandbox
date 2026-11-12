@@ -56,9 +56,9 @@
               <div class="rip-term-grid__term-input flex-grow-1">
                 <cm-dictionary
                   formControlName="term"
-                  [dictionary]="dictionaryBinding()?.dictionaryKey"
-                  [filter]="dictionaryBinding()?.filter"
-                  [functionCode]="dictionaryBinding()?.functionCode"
+                  [dictionary]="$safeNavigationMigration(dictionaryBinding()?.dictionaryKey)"
+                  [filter]="$safeNavigationMigration(dictionaryBinding()?.filter)"
+                  [functionCode]="$safeNavigationMigration(dictionaryBinding()?.functionCode)"
                   [dictionaryFilter]="otherTerms(i)"
                   [cmclass]="termClass(row)"
                   [readonly]="readOnly()"

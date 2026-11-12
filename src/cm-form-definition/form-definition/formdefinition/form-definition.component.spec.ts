@@ -1,6 +1,6 @@
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import {
   FormArray,
@@ -77,6 +77,7 @@ import { NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
   selector: 'cm-date',
   standalone: false,
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => MockDateComponent), multi: true }],
 })
 class MockDateComponent implements ControlValueAccessor {
@@ -196,8 +197,8 @@ describe('FormDefinitionComponent', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
-        TooltipModule.forRoot(),
-        ModalModule.forRoot(),
+        TooltipModule,
+        ModalModule,
         FormsModule,
       ],
       providers: [
@@ -4361,6 +4362,27 @@ describe('FormDefinitionComponent', () => {
     it('displayName should return empty string when name is undefined', () => {
       component.theForm.get('name').setValue(undefined);
       expect(component.displayName).toBe('');
+    });
+
+    // AB#1797485: these back template getters read on every change-detection pass, so they must not copy
+    // the whole form (`getRawValue()`) to read one control.
+    it('isDeactivated and displayName read the name control without copying the whole form', () => {
+      component.theForm.get('name').setValue('TEST@');
+      const rawValue = spyOn(component.theForm, 'getRawValue').and.callThrough();
+
+      expect(component.isDeactivated).toBe(true);
+      expect(component.displayName).toBe('TEST');
+      expect(component.activationLabel).toBeDefined();
+      expect(component.activationIcon).toBeDefined();
+      expect(rawValue).not.toHaveBeenCalled();
+    });
+
+    it('isDeactivated and displayName still read a disabled name control', () => {
+      component.theForm.get('name').setValue('TEST@');
+      component.theForm.get('name').disable();
+
+      expect(component.isDeactivated).toBe(true);
+      expect(component.displayName).toBe('TEST');
     });
 
     it('detailsToolLabel should return "Focus study details" for FD', () => {

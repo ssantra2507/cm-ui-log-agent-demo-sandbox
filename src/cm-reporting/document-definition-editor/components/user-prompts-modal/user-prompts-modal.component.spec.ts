@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
@@ -18,6 +18,7 @@ import { UserPromptsModalTestIds } from './user-prompts-modal.testids';
  */
 @Component({
   selector: 'cm-text',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 class StubTextComponent {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -24,6 +24,7 @@ import { TreatmentTabTestIds } from './treatment-tab.testids';
   imports: [CommonModule, CmCoreModule, EhExpandableGridComponent, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './treatment-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./treatment-tab.component.scss'],
 })
 export class TreatmentTabComponent extends MidasTabPushComponent<WorkersCompensationEvent> implements OnInit {

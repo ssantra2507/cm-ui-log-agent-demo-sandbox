@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { startWith } from 'rxjs/operators';
@@ -17,6 +17,7 @@ import { ClaimReservesTabTestIds } from './claim-reserves-tab.testids';
   imports: [CommonModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './claim-reserves-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./claim-reserves-tab.component.scss'],
 })
 export class ClaimReservesTabComponent extends MidasTabPushComponent<WorkersCompensationEvent> implements OnInit {

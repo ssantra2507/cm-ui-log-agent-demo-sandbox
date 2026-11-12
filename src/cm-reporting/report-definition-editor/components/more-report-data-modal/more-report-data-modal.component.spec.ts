@@ -1,4 +1,4 @@
-import { Component, forwardRef, Input } from '@angular/core';
+import { Component, forwardRef, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { of, Subject, throwError } from 'rxjs';
@@ -15,6 +15,7 @@ import { MoreReportDataModalComponent, MoreReportDataValues } from './more-repor
 @Component({
   selector: 'cm-text, cm-comment',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubFieldComponent), multi: true }],
 })
 class StubFieldComponent implements ControlValueAccessor {

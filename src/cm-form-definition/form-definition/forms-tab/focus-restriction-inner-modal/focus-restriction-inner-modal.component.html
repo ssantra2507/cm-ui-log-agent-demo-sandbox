@@ -39,7 +39,7 @@
             [showMaxLengthError]="false"
             triggers="mouseenter:mouseleave"
             class="add-focus-input focus-restriction add-focus-description"
-            [tooltip]="this.restricionInnerForm?.get('description')?.getRawValue()"
+            [tooltip]="$safeNavigationMigration(this.restricionInnerForm?.get('description')?.getRawValue())"
             [tooltipAppendToBody]="true"
             triggers="mouseenter:mouseleave"
             (mouseenter)="disableTooltip('description', 'add-focus-description input')"
@@ -50,7 +50,7 @@
             [cmclass]="
               (restricionInnerForm?.get('description')?.value === '' &&
                 restricionInnerForm?.get('description')?.touched) ||
-              (validationError(restricionInnerForm?.get('description'), 'invalidCacheCharacters') &&
+              (validationError($safeNavigationMigration(restricionInnerForm?.get('description')), 'invalidCacheCharacters') &&
                 restricionInnerForm?.get('description')?.value !== '')
                 ? 'form-icon-field-invalid'
                 : ''
@@ -88,7 +88,7 @@
             (onblur)="verifyDetailsExists(true)"
             [showMaxLengthError]="false"
             class="add-focus-input focus-restriction add-focus-code"
-            [tooltip]="this.restricionInnerForm.get('code')?.getRawValue()"
+            [tooltip]="$safeNavigationMigration(this.restricionInnerForm.get('code')?.getRawValue())"
             triggers="mouseenter:mouseleave"
             (mouseenter)="disableTooltip('code', 'add-focus-code input')"
             containerClass="focusTooltip"

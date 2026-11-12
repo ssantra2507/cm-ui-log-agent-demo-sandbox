@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, input, output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
@@ -22,6 +22,7 @@ export interface EditScheduleData {
   providers: [ScheduleReportingService],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './edit-schedule-sidebar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './edit-schedule-sidebar.component.scss',
 })
 export class EditScheduleSidebarComponent {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -51,6 +51,7 @@ import { DynamicPanelComponent } from '../dynamic-panel/dynamic-panel.component'
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, DynamicPanelComponent, FormHeaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CMValidators],
 })
 export class TermEditComponent implements OnChanges, OnDestroy {

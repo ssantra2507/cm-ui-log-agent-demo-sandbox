@@ -1,7 +1,7 @@
 // NOTE: a shared replacement now exists at src/cm-core/layout/form-footer (cm-form-footer). This copy is
 // intentionally left in place; it will be migrated separately. Do not copy this file into a new module.
 
-import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Output } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Output, ChangeDetectionStrategy } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 
@@ -11,6 +11,7 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './footer.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './footer.component.scss',
 })
 export class FooterComponent {

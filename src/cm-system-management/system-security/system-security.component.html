@@ -57,7 +57,7 @@
               >
                 <cm-security-definition
                   [theForm]="tabForm(TabId.SecurityDefinition)"
-                  [theModel]="theData?.SecurityDefinition"
+                  [theModel]="$safeNavigationMigration(theData?.SecurityDefinition)"
                   [submittedInvalid]="submittedInvalid"
                   [functionCode]="allTabs[0].functionCode"
                   [isInquiry]="isTabInquiry(TabId.SecurityDefinition)"
@@ -77,7 +77,7 @@
               >
                 <cm-secure-comments
                   [theForm]="tabForm(TabId.SecureComments)"
-                  [theModel]="theData?.SecureComments"
+                  [theModel]="$safeNavigationMigration(theData?.SecureComments)"
                   [submittedInvalid]="submittedInvalid"
                   [functionCode]="allTabs[1].functionCode"
                   [isInquiry]="isTabInquiry(TabId.SecureComments)"
@@ -101,7 +101,7 @@
               >
                 <cm-confidentiality-statement
                   [theForm]="tabForm(TabId.ConfidentialityStatement)"
-                  [theModel]="theData?.ConfidentialityStatement"
+                  [theModel]="$safeNavigationMigration(theData?.ConfidentialityStatement)"
                   [submittedInvalid]="submittedInvalid"
                   [functionCode]="allTabs[2].functionCode"
                   [isInquiry]="isTabInquiry(TabId.ConfidentialityStatement)"

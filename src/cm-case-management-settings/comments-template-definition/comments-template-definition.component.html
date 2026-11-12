@@ -25,7 +25,7 @@
               pre-filter=""
               placeholder="Search templates..."
               [value]="search()"
-              (symplvalue)="onSearchChange($event?.detail)"
+              (symplvalue)="onSearchChange($safeNavigationMigration($event?.detail))"
             ></sympl-search-box>
           </div>
           <!-- Status filter chips -->

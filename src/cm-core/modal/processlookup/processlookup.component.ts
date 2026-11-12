@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, NgZone, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormControl } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -39,6 +39,7 @@ import { CMValidators } from '../../classes/validators';
   standalone: false,
   selector: 'cm-core-processlookup',
   templateUrl: './processlookup.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./processlookup.component.scss'],
 })
 /**
@@ -575,10 +576,19 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
     if (this.lookupForm.value === '') {
       this.dateFromErrorText = this.dateToErrorText = '';
     } else {
-      this.dateFromErrorText = this.lookupForm.get('dateFrom')?.hasError('dateSyntax') ? 'Invalid date' : '';
-      this.dateToErrorText = this.lookupForm.get('dateTo')?.hasError('dateBeforeEvent')
+      const dateFrom = this.lookupForm.get('dateFrom');
+      this.dateFromErrorText = dateFrom?.hasError('yearTooLow')
+        ? 'Date cannot be before 1/1/1800.'
+        : dateFrom?.hasError('dateSyntax')
+        ? 'Invalid date'
+        : '';
+
+      const dateTo = this.lookupForm.get('dateTo');
+      this.dateToErrorText = dateTo?.hasError('dateBeforeEvent')
         ? 'Must be after From date'
-        : this.lookupForm.get('dateTo')?.hasError('dateSyntax')
+        : dateTo?.hasError('yearTooLow')
+        ? 'Date cannot be before 1/1/1800.'
+        : dateTo?.hasError('dateSyntax')
         ? 'Invalid date'
         : '';
     }

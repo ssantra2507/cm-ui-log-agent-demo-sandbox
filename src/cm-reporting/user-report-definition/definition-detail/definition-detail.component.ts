@@ -549,7 +549,10 @@ export class DefinitionDetailComponent {
       // `Users[].User` (:694), which persists by OID. So the whole DictTerm is held here and both members
       // are sent. `cm-app-grid`'s `duplicateRow` clones `control.value` wholesale, which is exactly what
       // makes a duplicated row carry the Name as well as the OID (D-5) rather than an empty prompt type.
-      PromptType: [question?.PromptType ?? null, [Validators.required]],
+      PromptType: [
+        question?.PromptType ?? null,
+        [Validators.required, this.customValidators.dictionaryRequiredValidator()],
+      ],
       // These two are `cm-dictionary` controls, so their value must be a DictTermItem, NOT the bare name
       // string the DTO carries — `DictionaryComponent.value` reads `val.Name` to decide what to display and
       // renders NOTHING for a string, which is why a saved row showed its values in the collapsed summary
@@ -939,12 +942,14 @@ export class DefinitionDetailComponent {
     const groupControl = this.theForm.get('group');
 
     if (this.isReporTrackItem()) {
-      reportNameControl?.setValidators([Validators.required]);
+      reportNameControl?.setValidators([Validators.required, this.customValidators.dictionaryRequiredValidator()]);
     } else {
       reportNameControl?.setValidators(null);
     }
     // D-15 — required in Group mode is legacy (`UserReportDefn.vb`:1712), not an added rule.
-    groupControl?.setValidators(this.isGroup() ? [Validators.required] : null);
+    groupControl?.setValidators(
+      this.isGroup() ? [Validators.required, this.customValidators.dictionaryRequiredValidator()] : null
+    );
 
     reportNameControl?.updateValueAndValidity({ emitEvent: false });
     groupControl?.updateValueAndValidity({ emitEvent: false });

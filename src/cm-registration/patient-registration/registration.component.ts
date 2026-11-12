@@ -9,6 +9,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -55,6 +56,7 @@ import { tap } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 
 type navParams = { firstName: string; lastName: string };
 type stateNavParams = { navParams: navParams };
@@ -64,6 +66,7 @@ type stateNavParams = { navParams: navParams };
   standalone: false,
   selector: 'cm-registration',
   templateUrl: 'registration.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['registration.component.scss'],
 })
 /** Export class for the Registration component */
@@ -589,7 +592,6 @@ export class RegistrationComponent
   protected afterUserFieldsLoaded(fromStorage?: boolean): void {
     this.setPatReg();
     const patId = this.patRegForm.get('PatientIDNumbers') as UntypedFormArray;
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.patientData?.PatientIDNumbers?.length; i++) {
       patId.push(
         this.fb.group({
@@ -612,7 +614,6 @@ export class RegistrationComponent
       .setValidators(this.customValidators.ptRegFacilityConditionallyRequired(this.hasFacility));
 
     const phy = this.patRegForm.get('Physicians') as UntypedFormArray;
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.patientData?.Physicians?.length; i++) {
       phy.push(
         this.fb.group({
@@ -622,7 +623,6 @@ export class RegistrationComponent
       );
     }
     const advdir = this.patRegForm.get('AdvanceDirective') as UntypedFormArray;
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.patientData?.AdvanceDirective?.length; i++) {
       advdir.push(
         this.fb.group({
@@ -634,7 +634,6 @@ export class RegistrationComponent
     }
 
     const contacts = this.patRegForm.get('Contacts') as UntypedFormArray;
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.patientData?.Contacts?.length; i++) {
       contacts.push(
         this.fb.group({
@@ -659,7 +658,6 @@ export class RegistrationComponent
     }
 
     const payer = this.patRegForm.get('Payer') as UntypedFormArray;
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.patientData?.Payer?.length; i++) {
       payer.push(
         this.fb.group({
@@ -1127,7 +1125,6 @@ export class RegistrationComponent
     if (savedData) {
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         Object.entries(documentData)
           .filter(([docOID]) => docOID !== 'expandedDocumentOID')
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1557,7 +1554,7 @@ export class RegistrationComponent
   /** Navigate to user fields tab when mandatory fields are detected */
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === TabHeaders.UserFields);
       if (userFieldsTabIndex >= 0) {
         this.formTabs.tabs[userFieldsTabIndex].active = true;
         this.invalidTabAndFields.set(PatRegTabs.UserFields.toString(), new Set(['UserFields']));

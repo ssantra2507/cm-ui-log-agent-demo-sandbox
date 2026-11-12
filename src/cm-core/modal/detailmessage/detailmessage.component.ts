@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -11,6 +11,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
   standalone: false,
   selector: 'cm-core-detailmessage',
   templateUrl: './detailmessage.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./detailmessage.component.scss'],
 })
 

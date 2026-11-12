@@ -1,4 +1,4 @@
-import { Component, NO_ERRORS_SCHEMA } from '@angular/core';
+import { Component, NO_ERRORS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -8,7 +8,8 @@ import { DictionaryService } from 'src/cm-services/public-api';
 import { Dictionaries } from '../classes/dictionaries';
 import { CommonDictionaryComponent } from './commondictionary.component';
 
-@Component({ standalone: false, selector: 'test-dictionary', template: '' })
+@Component({ standalone: false, selector: 'test-dictionary', changeDetection: ChangeDetectionStrategy.Eager,
+ template: '' })
 class TestDictionaryComponent extends CommonDictionaryComponent {
   onSelect(event: { item: DictTerm }, control?: AbstractControl): void {}
   openDictionarySearch(index?, item?, seed?): void {}

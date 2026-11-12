@@ -6,6 +6,7 @@ import {
   OnInit,
   ChangeDetectorRef,
   ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { NgxSpinnerService } from 'ngx-spinner';
 import {
@@ -63,6 +64,7 @@ import { SortEvent } from 'primeng/api';
   imports: [TableModule, CommonModule, TooltipModule, FormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './focus-search.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './focus-search.component.scss',
 })
 export class FocusSearchComponent extends OpenComponent<FocusSearch> implements OnInit, OnDestroy {
@@ -578,7 +580,6 @@ export class FocusSearchComponent extends OpenComponent<FocusSearch> implements 
   openFocusForm(
     focusParams: { functioncode: MidasFunctions; focusDefn; focusType: FunctionLevel },
     selectedPatient: PatLUResultsPatient,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     selectedEncounter: any = {}
   ) {
     const UserOID = this.authservice.getUser().OID;

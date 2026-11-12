@@ -32,7 +32,7 @@
           </div>
           @if (theForm?.get('RiskFactors')?.invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(theForm?.get('RiskFactors'))
+            validationError($safeNavigationMigration(theForm?.get('RiskFactors')))
           }}</span>
           }
         </div>
@@ -52,7 +52,7 @@
           </div>
           @if (theForm?.get('Diagnostics')?.invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(theForm?.get('Diagnostics'))
+            validationError($safeNavigationMigration(theForm?.get('Diagnostics')))
           }}</span>
           }
         </div>
@@ -75,7 +75,7 @@
           </div>
           @if (theForm?.get('Implants')?.invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(theForm?.get('Implants'))
+            validationError($safeNavigationMigration(theForm?.get('Implants')))
           }}</span>
           }
         </div>
@@ -120,7 +120,7 @@
           <cm-text formControlName="Tracer" id="cm_Tracer" [maxlength]="100" [readonly]="isInquiry"></cm-text>
           @if (theForm?.get('Tracer')?.invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(theForm?.get('Tracer'))
+            validationError($safeNavigationMigration(theForm?.get('Tracer')))
           }}</span>
           }
         </div>
@@ -148,7 +148,7 @@
           ></cm-dictionary>
           @if (grid?.get('PreopAntimicrobial').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('PreopAntimicrobial'))
+            validationError($safeNavigationMigration(grid?.get('PreopAntimicrobial')))
           }}</span>
           }
         </div>
@@ -162,7 +162,7 @@
           ></cm-text>
           @if (grid?.get('PreopAntimicrobialDose').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('PreopAntimicrobialDose'))
+            validationError($safeNavigationMigration(grid?.get('PreopAntimicrobialDose')))
           }}</span>
           }
         </div>
@@ -188,7 +188,7 @@
           ></cm-date>
           @if (grid?.get('PreopAntimicrobialDateGiven').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('PreopAntimicrobialDateGiven'))
+            validationError($safeNavigationMigration(grid?.get('PreopAntimicrobialDateGiven')))
           }}</span>
           }
         </div>
@@ -204,7 +204,7 @@
           ></cm-time>
           @if (grid?.get('PreopAntimicrobialTimeGiven').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('PreopAntimicrobialTimeGiven'))
+            validationError($safeNavigationMigration(grid?.get('PreopAntimicrobialTimeGiven')))
           }}</span>
           }
         </div>

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, ViewEncapsulation } from '@angular/core';
+import { Component, EventEmitter, Output, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
@@ -18,6 +18,7 @@ import { NewbornGridTestIds } from './newborn-grid.testids';
   selector: 'cm-obstetrics-newborn-grid',
   templateUrl: './newborn-grid.component.html',
   styleUrls: ['./newborn-grid.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class NewbornGridComponent extends MidasTabComponent<Obstetrics> {

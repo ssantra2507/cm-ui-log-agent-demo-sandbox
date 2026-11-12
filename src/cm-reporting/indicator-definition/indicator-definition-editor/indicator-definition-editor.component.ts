@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -258,6 +259,7 @@ const toTerm = (term: DictTerm | null | undefined): DictTerm | null =>
       deps: [IndicatorDefinitionService],
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class IndicatorDefinitionEditorComponent

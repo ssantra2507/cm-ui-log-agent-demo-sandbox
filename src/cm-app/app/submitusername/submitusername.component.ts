@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Renderer2 } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Renderer2, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -14,6 +14,7 @@ import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first
   imports: [CmCoreModule, ReactiveFormsModule, SelectFirstInvalidDirective],
   templateUrl: './submitusername.component.html',
   styleUrl: './submitusername.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SubmitusernameComponent extends CleanUpComponent {

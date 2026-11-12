@@ -9,6 +9,7 @@ import {
   OnInit,
   signal,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -207,6 +208,7 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-processing.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './user-report-processing.component.scss',
 })
 export class UserReportProcessComponent

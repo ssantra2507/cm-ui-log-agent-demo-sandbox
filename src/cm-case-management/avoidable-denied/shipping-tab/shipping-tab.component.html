@@ -25,7 +25,7 @@
             fieldLabelText="Carrier"
             [cmclass]="'form-icon-field'"
             [readonly]="isInquiry"
-            [id]="'cm_' + tableData[0]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[0]?.formControl) + index"
             formControlName="Carrier"
           ></cm-dictionary>
         </div>
@@ -35,12 +35,12 @@
             [readonly]="isInquiry"
             [cmclass]="grid?.get('TrackingNumber')?.invalid ? 'form-icon-field-invalid' : ''"
             formControlName="TrackingNumber"
-            [id]="'cm_' + tableData[1]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[1]?.formControl) + index"
             maxlength="60"
             [showMaxLengthError]="false"
           ></cm-text>
           @if (grid?.get('TrackingNumber')?.invalid) {
-          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('TrackingNumber')) }}</span>
+          <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('TrackingNumber'))) }}</span>
           }
         </div>
         <div class="form-group form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
@@ -54,10 +54,10 @@
             "
             (changed)="onUIControlDateChange(grid)"
             formControlName="DateShipmentSent"
-            [id]="'cm_' + tableData[2]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[2]?.formControl) + index"
           ></cm-date>
           @if (grid?.get('DateShipmentSent')?.invalid) {
-          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateShipmentSent')) }}</span>
+          <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('DateShipmentSent'))) }}</span>
           }
         </div>
         <div class="form-group form-icon-wrapper" [ngClass]="isTabDevice ? 'col-md-3' : 'col-md-2'">
@@ -71,10 +71,10 @@
             "
             (changed)="onUIControlDateChange(grid)"
             formControlName="DateShipmentReceived"
-            [id]="'cm_' + tableData[3]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[3]?.formControl) + index"
           ></cm-date>
           @if (grid?.get('DateShipmentReceived')?.invalid) {
-          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateShipmentReceived')) }}</span>
+          <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('DateShipmentReceived'))) }}</span>
           }
         </div>
       </div>
@@ -89,7 +89,7 @@
             [cmclass]="'form-icon-field'"
             formControlName="ShippedBy"
             [readonly]="isInquiry"
-            [id]="'cm_' + tableData[4]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[4]?.formControl) + index"
           ></cm-dictionary>
         </div>
         <div class="form-group form-icon-wrapper col-md-6">
@@ -98,11 +98,11 @@
             [readonly]="isInquiry"
             [cmclass]="grid?.get('ShippedTo')?.invalid ? 'form-icon-field-invalid' : ''"
             formControlName="ShippedTo"
-            [id]="'cm_' + tableData[5]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[5]?.formControl) + index"
             maxlength="80"
           ></cm-text>
           @if (grid?.get('ShippedTo')?.invalid) {
-          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('ShippedTo')) }}</span>
+          <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('ShippedTo'))) }}</span>
           }
         </div>
       </div>
@@ -118,7 +118,7 @@
             id="ShippingComments"
             (changed)="checkSpelling()"
             [viewonly]="isInquiry"
-            [id]="'cm_' + tableData[6]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[6]?.formControl) + index"
             commentsCSS="shipping-comment-height text-break"
           ></cm-comment>
         </div>

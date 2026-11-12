@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, ViewEncapsulation } from '@angular/core';
+import { Component, EventEmitter, Output, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -21,6 +21,7 @@ import { TimesTabTestIds } from './times-tab.testids';
   selector: 'cm-surgery-times-tab',
   templateUrl: './times-tab.component.html',
   styleUrls: ['./times-tab.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class TimesTabComponent extends MidasTabComponent<Surgery> {

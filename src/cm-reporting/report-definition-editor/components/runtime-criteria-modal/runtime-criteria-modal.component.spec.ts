@@ -1,4 +1,4 @@
-import { Component, forwardRef, input } from '@angular/core';
+import { Component, forwardRef, input, ChangeDetectionStrategy } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -10,6 +10,7 @@ import { RuntimeCriteriaModalComponent, RuntimeCriteriaModalTestIds } from './ru
 @Component({
   selector: 'cm-report-selection-criteria',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: ReportSelectionCriteriaComponent, useExisting: forwardRef(() => CriteriaStubComponent) }],
 })
 class CriteriaStubComponent {

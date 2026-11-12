@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
 import { BLOCKED_FIELD_TOOLTIP, BLOCKED_FIELD_VALUE } from '../move-encounter.constants';
@@ -41,6 +41,7 @@ export interface MoveEncounterSourceSummary {
   templateUrl: './move-encounter-sidebar.component.html',
   styleUrls: ['./move-encounter-sidebar.component.scss'],
   imports: [CommonModule, TooltipModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class MoveEncounterSidebarComponent {

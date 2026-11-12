@@ -3,7 +3,6 @@ import { Directive, ElementRef, HostListener, AfterViewInit } from '@angular/cor
 /** Draggable directive allows an element to be dragged for positioning changes. */
 @Directive({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/directive-selector
   selector: '[appDraggable]',
 })
 export class DraggableDirective implements AfterViewInit {

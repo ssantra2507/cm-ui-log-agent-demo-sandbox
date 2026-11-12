@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -8,6 +8,7 @@ import { TextTabTestIds } from './text-tab.testids';
   standalone: false,
   selector: 'cm-app-text-tab',
   templateUrl: './text-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./text-tab.component.scss'],
 })
 export class TextTabComponent {

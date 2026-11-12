@@ -9,6 +9,7 @@ import {
   ViewChild,
   effect,
   EffectRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -79,12 +80,14 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 /** Component declarator for the risk event component. */
 @Component({
   standalone: false,
   selector: 'app-risk-event',
   templateUrl: './risk-event.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./risk-event.component.scss'],
 })
 
@@ -1033,7 +1036,6 @@ export class RiskEventComponent
         }),
         tap((res: boolean) => {
           this.duplicateEventNo = !res;
-          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           this.riskEventForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo || this.byPassEventDuplicate) {
             this.finishSave(saveAndClose);
@@ -1110,7 +1112,6 @@ export class RiskEventComponent
               this.router.navigate([this.getReturnRoute()]);
               this.toastService.successToast();
             } else {
-              // eslint-disable-next-line @typescript-eslint/no-unused-expressions
               if (this.CopytoComplianceClicked) {
                 this.sendData();
               } else {
@@ -1787,9 +1788,7 @@ export class RiskEventComponent
       },
     ];
 
-    /* eslint-disable object-shorthand */
     const payloader: BEERequestData = {
-      // eslint-disable-next-line quote-props
       Payload: payloadee,
       EpisodeOID: this.respRequiredAfterSent ?? this.episodeOID,
       UserOID: midasUser.OID, //need for backend audit logs purpose
@@ -2473,7 +2472,7 @@ export class RiskEventComponent
 
   removeNonPatientTab() {
     if (this.formTabs && this.hideNonPatientTab) {
-      const npINdex = this.formTabs.tabs.findIndex((tab) => tab.heading === RiskTabHeaders.NonPatient);
+      const npINdex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === RiskTabHeaders.NonPatient);
       if (npINdex > 0) {
         this.formTabs.tabs.splice(npINdex, 1);
       }
@@ -2516,7 +2515,7 @@ export class RiskEventComponent
   /** Navigate to user fields tab when mandatory fields are detected */
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === RiskTabHeaders.UserFields);
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === RiskTabHeaders.UserFields);
       if (userFieldsTabIndex >= 0) {
         this.formTabs.tabs[userFieldsTabIndex].active = true;
         this.invalidTabAndFields.set(RiskEventTabs.UserFields.toString(), new Set(['UserFields']));

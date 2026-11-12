@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -17,6 +17,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
   standalone: false,
   selector: 'lib-cm-focus-unauth-select-encounter',
   templateUrl: './focus-unauth-select-encounter.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     '../../../../src/cm-core/modal/patientlookup/patientlookup.component.scss',
     '../focus-unauth-home/focus-unauth-home.component.scss',

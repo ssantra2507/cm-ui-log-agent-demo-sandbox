@@ -1,4 +1,4 @@
-import { SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA } from '@angular/core';
+import { SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Component, Input } from '@angular/core';
@@ -9,7 +9,8 @@ import { RuleAction, RuleOperator } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { LogicContainerComponent } from './logic-container/logic-container.component';
 
-@Component({ selector: 'cm-fd-logic-container', standalone: true, template: '' })
+@Component({ selector: 'cm-fd-logic-container', standalone: true, changeDetection: ChangeDetectionStrategy.Eager,
+ template: '' })
 class StubLogicContainerComponent {
   @Input() rule: any;
   @Input() criteria: any;

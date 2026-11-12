@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { FieldWrapper } from '@ngx-formly/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -114,6 +114,7 @@ enum defaultminWidth {
     </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       .col-form-label {

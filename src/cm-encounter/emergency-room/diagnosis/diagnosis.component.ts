@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -24,6 +25,7 @@ import { DiagnosisTestIds } from './diagnosis.testids';
   templateUrl: './diagnosis.component.html',
   styleUrls: ['./diagnosis.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class EmergencyRoomDiagnosisComponent extends MidasTabComponent<EmergencyRoom> {

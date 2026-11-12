@@ -6,6 +6,7 @@ import {
   OnDestroy,
   OnChanges,
   SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -24,6 +25,7 @@ import { QualifyingCreteriaModalComponent } from 'src/cm-form-definition/form-de
   encapsulation: ViewEncapsulation.None,
   imports: [CmCoreModule, CheckboxModule, ListboxModule, RadioButtonModule],
   templateUrl: './payer-information.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './payer-information.component.scss',
 })
 export class PayerInformationComponent implements OnDestroy, OnChanges {

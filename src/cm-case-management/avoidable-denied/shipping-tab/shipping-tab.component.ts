@@ -10,6 +10,7 @@ import {
   ViewEncapsulation,
   OnChanges,
   OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
@@ -31,6 +32,7 @@ import { GridComponent } from '../grid/grid.component';
   imports: [CmCoreModule, CommonModule, GridComponent],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './shipping-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './shipping-tab.component.scss',
 })
 export class ShippingTabComponent implements AfterViewInit, OnChanges, OnInit {

@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, inject, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, inject, OnDestroy, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { ReportSelectionCriteriaComponent } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
@@ -24,6 +24,7 @@ export const RuntimeCriteriaModalTestIds = {
   selector: 'cm-app-rde-runtime-criteria-modal',
   imports: [ReportSelectionCriteriaComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './runtime-criteria-modal.component.html',
 })
 export class RuntimeCriteriaModalComponent implements OnDestroy {

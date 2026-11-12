@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { EventEmitter } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -68,7 +68,7 @@ describe('DictionaryService', () => {
     TestBed.configureTestingModule({
       providers: [
         DictionaryService,
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         { provide: ApiCoreService, useValue: apiCoreMock },
         { provide: AuthenticationService, useValue: authServiceMock },

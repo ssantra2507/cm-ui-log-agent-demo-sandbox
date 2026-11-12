@@ -1,4 +1,4 @@
-import { Component, HostBinding, Input, OnInit } from '@angular/core';
+import { Component, HostBinding, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
@@ -9,6 +9,7 @@ import { delay } from 'rxjs/operators';
   standalone: false,
   selector: 'cm-common-icons',
   templateUrl: './common-icons.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./common-icons.component.scss'],
 })
 export class CommonIconsComponent implements OnInit {
@@ -54,7 +55,6 @@ export class CommonIconsComponent implements OnInit {
       });
   }
   public isRadioButton(): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return (
       this.field?.data?.fieldType === BaseFieldTypes.RadioGroup ||
       this.field?.data?.fieldType === BaseFieldTypes.YesNo ||

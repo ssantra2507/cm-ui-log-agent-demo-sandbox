@@ -22,10 +22,10 @@
             optionLabel="name"
             class="p-0"
             #causeTypeDrop
-            [placeholder]="grid?.get('causesType')?.value ? grid?.get('causesType')?.value : '  '"
+            [placeholder]="grid?.get('causesType')?.value ? $safeNavigationMigration(grid?.get('causesType')?.value) : '  '"
             [options]="causesTypeOptions"
             panelStyleClass="tabFieldsDropDown"
-            [id]="'cm_' + tableData[0]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[0]?.formControl) + index"
             [disabled]="disabled || isInquiry"
             (onChange)="causeTypeChange($event, grid)"
             [showClear]="true"
@@ -38,13 +38,13 @@
             dictionary="Physicians"
             container="body"
             fieldLabelText="Physician"
-            [id]="'cm_' + tableData[0]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[0]?.formControl) + index"
             [readonly]="grid?.get('causesType')?.value !== 'Physician'"
             [cmclass]="grid?.get('Physician').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
           @if( (grid?.get('Physician').invalid )){
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('Physician'))
+            validationError($safeNavigationMigration(grid?.get('Physician')))
           }}</span>
           }
         </div>
@@ -55,13 +55,13 @@
             dictionary="Departments"
             container="body"
             fieldLabelText="Department"
-            [id]="'cm_' + tableData[0]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[0]?.formControl) + index"
             [readonly]="grid?.get('causesType')?.value !== 'Department'"
             [cmclass]="grid?.get('Department').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
           @if( (grid?.get('Department').invalid ) && !(grid?.get('Department').disabled)){
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('Department'))
+            validationError($safeNavigationMigration(grid?.get('Department')))
           }}</span>
           }
         </div>
@@ -74,14 +74,14 @@
             dictionary="HCMStatusCause"
             container="body"
             fieldLabelText="Cause"
-            [id]="'cm_' + tableData[0]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[0]?.formControl) + index"
             [readonly]="!grid?.get('causesType')?.value"
             [cmclass]="grid?.get('NonAttributedCause').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
 
           @if( (grid?.get('NonAttributedCause' ).invalid )){
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('NonAttributedCause'))
+            validationError($safeNavigationMigration(grid?.get('NonAttributedCause')))
           }}</span>
           }
         </div>

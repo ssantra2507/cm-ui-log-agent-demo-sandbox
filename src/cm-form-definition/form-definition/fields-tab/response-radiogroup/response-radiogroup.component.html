@@ -61,7 +61,7 @@
             ></cm-text>
             @if (RadioGridData?.get('RadioButtonLabel')?.invalid) {
             <span class="d-block hasTexError text-invalid">
-              {{ validationError(RadioGridData?.get('RadioButtonLabel'), '') }}
+              {{ validationError($safeNavigationMigration(RadioGridData?.get('RadioButtonLabel')), '') }}
             </span>
             }
           </td>
@@ -82,7 +82,7 @@
             ></cm-text>
             @if (RadioGridData?.get('RadioButtonValue')?.invalid) {
             <span class="d-block hasTexError text-invalid">
-              {{ validationError(RadioGridData?.get('RadioButtonValue'), '') }}
+              {{ validationError($safeNavigationMigration(RadioGridData?.get('RadioButtonValue')), '') }}
             </span>
             }
           </td>

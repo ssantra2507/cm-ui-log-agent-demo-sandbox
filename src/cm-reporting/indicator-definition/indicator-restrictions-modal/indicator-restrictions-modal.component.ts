@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { MidasFunctions, SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
@@ -27,6 +27,7 @@ export interface RestrictionItem {
   templateUrl: './indicator-restrictions-modal.component.html',
   styleUrl: './indicator-restrictions-modal.component.scss',
   imports: [CommonModule, FormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class IndicatorRestrictionsModalComponent implements OnInit {

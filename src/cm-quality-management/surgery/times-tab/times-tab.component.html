@@ -22,7 +22,7 @@
         ></cm-time>
         @if( theForm?.get('PatientTimeIn' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('PatientTimeIn'))
+          validationError($safeNavigationMigration(theForm?.get('PatientTimeIn')))
         }}</span>
         }
       </div>
@@ -38,7 +38,7 @@
         ></cm-time>
           @if( theForm?.get('PatientTimeOut' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('PatientTimeOut'))
+          validationError($safeNavigationMigration(theForm?.get('PatientTimeOut')))
         }}</span>
         }
       </div>
@@ -65,7 +65,7 @@
         ></cm-time>
                @if( theForm?.get('AnesStartTime' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('AnesStartTime'))
+          validationError($safeNavigationMigration(theForm?.get('AnesStartTime')))
         }}</span>
         }
       </div>
@@ -81,7 +81,7 @@
         ></cm-time>
                @if( theForm?.get('AnesEndTime' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('AnesEndTime'))
+          validationError($safeNavigationMigration(theForm?.get('AnesEndTime')))
         }}</span>
         }
       </div>
@@ -108,7 +108,7 @@
         ></cm-time>
                @if( theForm?.get('SurgStartTime' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('SurgStartTime'))
+          validationError($safeNavigationMigration(theForm?.get('SurgStartTime')))
         }}</span>
         }
       </div>
@@ -124,7 +124,7 @@
         ></cm-time>
                @if( theForm?.get('SurgEndTime' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('SurgEndTime'))
+          validationError($safeNavigationMigration(theForm?.get('SurgEndTime')))
         }}</span>
         }
       </div>

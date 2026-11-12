@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 
 /** component declaration */
@@ -7,6 +7,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
   // tslint:disable-next-line: component-selector
   selector: 'cm-app-progress-spinner',
   templateUrl: './progress-spinner.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./progress-spinner.component.scss'],
 })
 

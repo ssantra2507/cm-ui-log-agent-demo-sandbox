@@ -40,7 +40,7 @@
           ></cm-dictionarylocal>
           @if (grid?.get('DiagnosticTest')?.invalid && grid?.get('DiagnosticTest')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('DiagnosticTest'))
+            validationError($safeNavigationMigration(grid?.get('DiagnosticTest')))
           }}</span>
           }
         </div>
@@ -59,7 +59,7 @@
           ></cm-date>
           @if (grid?.get('DateOfTest')?.invalid && grid?.get('DateOfTest')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('DateOfTest'))
+            validationError($safeNavigationMigration(grid?.get('DateOfTest')))
           }}</span>
           }
         </div>
@@ -80,7 +80,7 @@
           ></cm-text>
           @if (grid?.get('TestResult')?.invalid && grid?.get('TestResult')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('TestResult'))
+            validationError($safeNavigationMigration(grid?.get('TestResult')))
           }}</span>
           }
         </div>

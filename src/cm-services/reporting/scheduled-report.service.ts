@@ -382,7 +382,6 @@ export class ScheduledReportService {
     reportName: string,
     reportType: string
   ): Observable<SmarTrackCompileGetIndGrpProfResult> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.scheduleReportingService.schedIndicatorGraphGet(schedReportOID, reportName, reportType);
   }
 
@@ -395,7 +394,6 @@ export class ScheduledReportService {
     reportName: string,
     reportType: string
   ): Observable<SmarTrackCompileGetIndProfileResults> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.scheduleReportingService.schedIndicatorProfileGet(schedReportOID, reportName, reportType);
   }
 

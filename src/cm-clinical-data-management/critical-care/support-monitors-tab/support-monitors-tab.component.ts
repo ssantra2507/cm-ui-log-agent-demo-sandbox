@@ -8,6 +8,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -59,6 +60,7 @@ import { SupportMonitorsTabTestIds } from './support-monitors-tab.testids';
     GridComponent,
     SelectFirstInvalidDirective,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalCareEvent> implements OnInit {

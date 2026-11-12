@@ -10,7 +10,7 @@
         <cm-dictionarymultr
           dictionary="HCMReason"
           fgName="Reasons"
-          [parentArray]="multiSelect?.Reasons"
+          [parentArray]="$safeNavigationMigration(multiSelect?.Reasons)"
           [templateItem]="{ Reason: [''], ReasonName: '' }"
           displayField="Reasons"
           [disabled]="isInquiry || disableFields"
@@ -19,7 +19,7 @@
         </cm-dictionarymultr>
       </div>
       @if( theForm?.get('Reasons').invalid){
-      <span class="text-invalid pt-0 ps-0 position-absolute">{{ validationError(theForm?.get('Reasons')) }}</span>
+      <span class="text-invalid pt-0 ps-0 position-absolute">{{ validationError($safeNavigationMigration(theForm?.get('Reasons'))) }}</span>
       }
     </div>
   </div>
@@ -74,7 +74,7 @@
       <cm-text
         id="HCMDiagnosis"
         formControlName="HCMDiagnosis"
-        [tooltip]="isTabDevice ? null : theForm?.get('HCMDiagnosis')?.value"
+        [tooltip]="isTabDevice ? null : $safeNavigationMigration(theForm?.get('HCMDiagnosis')?.value)"
         [maxlength]="maxlength"
         [adaptivePosition]="false"
         [cmclass]="!theForm?.controls?.HCMDiagnosis?.valid ? 'form-icon-field-invalid' : ''"
@@ -82,7 +82,7 @@
         [readonly]="disableFields || isInquiry"
       ></cm-text>
       @if(theForm?.get('HCMDiagnosis')?.invalid){
-      <span class="text-invalid text-inline-message">{{ validationError(theForm?.get('HCMDiagnosis')) }}</span>
+      <span class="text-invalid text-inline-message">{{ validationError($safeNavigationMigration(theForm?.get('HCMDiagnosis'))) }}</span>
       }
     </div>
     <div class="flex-fill col-3 form-icon-wrapper">
@@ -90,7 +90,7 @@
       <cm-text
         id="HCMProcedure"
         formControlName="HCMProcedure"
-        [tooltip]="isTabDevice ? null : theForm?.get('HCMProcedure')?.value"
+        [tooltip]="isTabDevice ? null : $safeNavigationMigration(theForm?.get('HCMProcedure')?.value)"
         [maxlength]="maxlength"
         [adaptivePosition]="false"
         [cmclass]="!theForm?.controls?.HCMProcedure?.valid ? 'form-icon-field-invalid' : ''"
@@ -98,7 +98,7 @@
         [readonly]="disableFields || isInquiry"
       ></cm-text>
       @if(theForm?.get('HCMProcedure')?.invalid){
-      <span class="text-invalid text-inline-message">{{ validationError(theForm?.get('HCMProcedure')) }}</span>
+      <span class="text-invalid text-inline-message">{{ validationError($safeNavigationMigration(theForm?.get('HCMProcedure'))) }}</span>
       }
     </div>
   </div>

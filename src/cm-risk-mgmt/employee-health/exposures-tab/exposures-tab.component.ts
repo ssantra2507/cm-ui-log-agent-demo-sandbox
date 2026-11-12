@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -20,6 +20,7 @@ import { ExposuresTabTestIds } from './exposures-tab.testids';
   imports: [CommonModule, CmCoreModule, EhExpandableGridComponent, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './exposures-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./exposures-tab.component.scss'],
 })
 export class ExposuresTabComponent extends MidasTabPushComponent<EmployeeHealthEvent> {

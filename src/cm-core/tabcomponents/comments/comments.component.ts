@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { Utilities } from '../../classes/utilities';
@@ -8,6 +8,7 @@ import { Utilities } from '../../classes/utilities';
   standalone: false,
   selector: 'cm-tab-comments',
   templateUrl: './comments.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./comments.component.scss'],
 })
 

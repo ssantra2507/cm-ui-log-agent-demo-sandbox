@@ -42,7 +42,7 @@
                   <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.detailsAccordion"></sympl-icon>
                   <sympl-icon
                     name="si-chevron-down si-md"
-                    [hidden]="isAccordionExpanded?.detailsAccordion"
+                    [hidden]="$safeNavigationMigration(isAccordionExpanded?.detailsAccordion)"
                   ></sympl-icon>
                 </span>
                 <span class="modal-title"> Details </span>
@@ -216,7 +216,7 @@
                 ></sympl-icon>
                 <sympl-icon
                   name="si-chevron-down si-md"
-                  [hidden]="isAccordionExpanded?.seriesDetailsAccordion"
+                  [hidden]="$safeNavigationMigration(isAccordionExpanded?.seriesDetailsAccordion)"
                 ></sympl-icon>
               </span>
               <span class="pl-1 modal-title">Series details</span>
@@ -273,7 +273,7 @@
                 <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.PayerInfoAccordion"></sympl-icon>
                 <sympl-icon
                   name="si-chevron-down si-md"
-                  [hidden]="isAccordionExpanded?.PayerInfoAccordion"
+                  [hidden]="$safeNavigationMigration(isAccordionExpanded?.PayerInfoAccordion)"
                 ></sympl-icon>
               </span>
               <span class="pl-1 modal-title">Payer information</span>

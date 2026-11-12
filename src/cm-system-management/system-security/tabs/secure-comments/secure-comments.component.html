@@ -66,7 +66,7 @@
         [value]="nodes"
         styleClass="secure-comments-tree color-table"
         selectionMode="checkbox"
-        [selection]="theForm.get(controlName)?.value"
+        [selection]="$safeNavigationMigration(theForm.get(controlName)?.value)"
         (selectionChange)="onSelectionChange($event)"
         (onNodeSelect)="onNodeCheckToggle($event, true)"
         (onNodeUnselect)="onNodeCheckToggle($event, false)"

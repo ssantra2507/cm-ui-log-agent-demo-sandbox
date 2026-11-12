@@ -160,6 +160,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private columnThresholdToFitWindow: number = 4;
   /** Rde page image value */
   private webPathRDE: string;
+  /** Memoized load of the image web-path site parameter (see `loadImageWebPaths`) */
+  private imageWebPathsLoad: Promise<void>;
 
   public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
 
@@ -226,20 +228,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.rulesService.setGridControls('', true);
 
     try {
-      if (this.router?.url?.includes('rde')) {
-        const parameter = await firstValueFrom(this.coreService?.getSiteParameter('RDE WEB PATH'));
-        this.webPathRDE = parameter;
-      } else {
-        const parameter = await firstValueFrom(this.coreService?.getSiteParameter('FOCUS STUDY WEB PATH'));
-        if (parameter?.length > 0) {
-          const seperator = parameter
-            .split('/') // Split to an array
-            .slice(-2) // Take the two last elements
-            .join('/'); // Join back to a string;
-          // Remove last two labels from the Focus Study Web Path Site Parameter.
-          this.focusStudyWebPath = parameter?.substring(0, parameter.indexOf(seperator) - 1);
-        }
-      }
+      await this.loadImageWebPaths();
       await new Promise((resolve) => setTimeout(resolve, 10));
       this.finishInit(fromCheckAndTrigger);
     } finally {
@@ -260,7 +249,36 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.UFloadedReady = false;
   }
 
+  /**
+   * Loads the web path `buildImage()` rewrites relative (`../clientimages/...`) image sources onto.
+   * Memoized per instance (a failed lookup is not kept, so a later call retries). Started from `ngOnInit`
+   * for every init path: the `GenericUF` (module) path builds the form via `finishInit()` without ever calling `getFields()`, so before this the
+   * path stayed unset and images resolved against the SPA base instead of the Focus Study web path (AB#1797671).
+   */
+  private loadImageWebPaths(): Promise<void> {
+    this.imageWebPathsLoad ??= (async () => {
+      if (this.router?.url?.includes('rde')) {
+        const parameter = await firstValueFrom(this.coreService?.getSiteParameter('RDE WEB PATH'));
+        this.webPathRDE = parameter;
+      } else {
+        const parameter = await firstValueFrom(this.coreService?.getSiteParameter('FOCUS STUDY WEB PATH'));
+        if (parameter?.length > 0) {
+          this.focusStudyWebPath = Utilities.getFocusStudyBasePath(parameter);
+        }
+      }
+    })().catch((error) => {
+      // Forget a failed lookup so the next getFields() (e.g. a retrigger) retries it, as before.
+      this.imageWebPathsLoad = undefined;
+      throw error;
+    });
+    return this.imageWebPathsLoad;
+  }
+
   ngOnInit() {
+    // Start the image web-path lookup before any init path can build the form (AB#1797671).
+    // Errors still surface through getFields()'s own await; here only avoid an unhandled rejection.
+    this.loadImageWebPaths().catch(() => undefined);
+
     // Use combineLatest to ensure both observables have initial values
     this.subSink.sink = combineLatest([
       this.uiControlService.GenericUF,
@@ -2709,7 +2727,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * @param gridKey gridKey to find the model
    */
   public objectHasAnyValue(gridKey: string): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-shadow
     let hasValue = false;
     if (
       gridKey &&

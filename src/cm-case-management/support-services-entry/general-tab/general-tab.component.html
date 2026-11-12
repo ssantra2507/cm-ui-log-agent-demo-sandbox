@@ -12,7 +12,7 @@
         ></cm-date>
         @if( hasError(theForm.get('DateEntered'))){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
-          validationError(theForm?.get('DateEntered'))
+          validationError($safeNavigationMigration(theForm?.get('DateEntered')))
         }}</span>
         }
       </div>
@@ -28,7 +28,7 @@
         ></cm-dictionary>
         @if( theForm?.get('CaseWorker' ).invalid && theForm?.get('CaseWorker').touched){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('CaseWorker'))
+          validationError($safeNavigationMigration(theForm?.get('CaseWorker')))
         }}</span>
         }
       </div>
@@ -41,7 +41,7 @@
         ></cm-date>
         @if( theForm?.get('DateOfService' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
-          validationError(theForm?.get('DateOfService'))
+          validationError($safeNavigationMigration(theForm?.get('DateOfService')))
         }}</span>
         }
       </div>
@@ -58,7 +58,7 @@
         ></cm-text>
         @if(theForm?.get('CaseHours').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
-          {{ validationError(theForm?.get('CaseHours')) }}
+          {{ validationError($safeNavigationMigration(theForm?.get('CaseHours'))) }}
         </span>
         }
       </div>
@@ -77,7 +77,7 @@
         ></cm-dictionary>
         @if(hasError(theForm.get('ServiceType'))){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('ServiceType'))
+          validationError($safeNavigationMigration(theForm?.get('ServiceType')))
         }}</span>
         }
       </div>
@@ -87,7 +87,7 @@
           <cm-dictionarymultr
             dictionary="SupportService"
             fgName="SupportServices"
-            [parentArray]="multiSelect?.SupportServices"
+            [parentArray]="$safeNavigationMigration(multiSelect?.SupportServices)"
             [templateItem]="{ SupportService: [''], SupportServiceName: '' }"
             displayField="SupportServices"
             [disabled]="isInquiry || disableFields"
@@ -98,7 +98,7 @@
         </div>
         @if( theForm?.get('SupportServices').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
-          validationError(theForm?.get('SupportServices'))
+          validationError($safeNavigationMigration(theForm?.get('SupportServices')))
         }}</span>
         }
       </div>
@@ -115,7 +115,7 @@
         ></cm-text>
         @if( theForm?.get('FrequencyOfService').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('FrequencyOfService'))
+          validationError($safeNavigationMigration(theForm?.get('FrequencyOfService')))
         }}</span>
         }
       </div>
@@ -132,7 +132,7 @@
         ></cm-time>
         @if(theForm?.get('TimeOfService').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
-          validationError(theForm?.get('TimeOfService'))
+          validationError($safeNavigationMigration(theForm?.get('TimeOfService')))
         }}</span>
         }
       </div>
@@ -149,7 +149,7 @@
           [readonly]="isInquiry || disableFields"
           [cmclass]="theForm?.get('Payer').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           (changed)="ApplyFilterAgency(true)"
-          (changed)="validatePayer(theForm?.get('Payer').value?.OID, theForm?.get('Payer').value?.Name)"
+          (changed)="validatePayer($safeNavigationMigration(theForm?.get('Payer').value?.OID), $safeNavigationMigration(theForm?.get('Payer').value?.Name))"
         ></cm-dictionary>
       </div>
 
@@ -189,7 +189,7 @@
         ></cm-date>
         @if(theForm?.get('ExternalSourceDate').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('ExternalSourceDate'))
+          validationError($safeNavigationMigration(theForm?.get('ExternalSourceDate')))
         }}</span>
         }
       </div>
@@ -207,7 +207,7 @@
         ></cm-time>
         @if(theForm?.get('ExternalSourceTime').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
-          validationError(theForm?.get('ExternalSourceTime'))
+          validationError($safeNavigationMigration(theForm?.get('ExternalSourceTime')))
         }}</span>
         }
       </div>
@@ -340,7 +340,7 @@
                     <label class="pt-0 pb-1">Code</label>
                   </div>
                   <div class="row">
-                    @if(agencyModal?.Code === null || agencyModal?.Code === ''){
+                    @if($safeNavigationMigration(agencyModal?.Code) === null || agencyModal?.Code === ''){
                     <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
                     } @else {
                     <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Code }}</label>
@@ -353,7 +353,7 @@
                     <label class="pt-0 pb-1">External Code</label>
                   </div>
                   <div class="row">
-                    @if(agencyModal?.ExternalCode === null || agencyModal?.ExternalCode === ''){
+                    @if($safeNavigationMigration(agencyModal?.ExternalCode) === null || agencyModal?.ExternalCode === ''){
                     <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
                     } @else {
                     <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.ExternalCode }}</label>
@@ -366,7 +366,7 @@
                     <label class="pt-0 pb-1">Phone</label>
                   </div>
                   <div class="row">
-                    @if(agencyModal?.Phone === null || agencyModal?.Phone === ''){
+                    @if($safeNavigationMigration(agencyModal?.Phone) === null || agencyModal?.Phone === ''){
                     <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
                     } @else {
                     <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Phone }}</label>
@@ -379,7 +379,7 @@
                     <label class="pt-0 pb-1">Fax</label>
                   </div>
                   <div class="row">
-                    @if(agencyModal?.Fax === null || agencyModal?.Fax === ''){
+                    @if($safeNavigationMigration(agencyModal?.Fax) === null || agencyModal?.Fax === ''){
                     <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
                     } @else {
                     <label class="pt-0 pb-0 selected-agency-details-text"> {{ agencyModal?.Fax }}</label>
@@ -393,8 +393,8 @@
                     <label class="pt-0 pb-1">Address</label>
                   </div>
                   <div class="row">
-                    @if((agencyModal?.Adr1 === null || agencyModal?.Adr1 === '') && (agencyModal?.Adr2 === null ||
-                    agencyModal?.Adr2 === '') && (agencyModal?.Adr3 === null || agencyModal?.Adr3 === '')){
+                    @if(($safeNavigationMigration(agencyModal?.Adr1) === null || agencyModal?.Adr1 === '') && ($safeNavigationMigration(agencyModal?.Adr2) === null ||
+                    agencyModal?.Adr2 === '') && ($safeNavigationMigration(agencyModal?.Adr3) === null || agencyModal?.Adr3 === '')){
                     <label class="pt-0 pb-0 selected-agency-details-text"> {{ '--' }}</label>
                     } @else {
                     <label class="pt-0 pb-0 selected-agency-details-text">
@@ -480,7 +480,7 @@
         ></cm-date>
         @if(theForm?.get('AnticipatedStartDate').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('AnticipatedStartDate'))
+          validationError($safeNavigationMigration(theForm?.get('AnticipatedStartDate')))
         }}</span>
         }
       </div>
@@ -493,7 +493,7 @@
         ></cm-date>
         @if(theForm?.get('ActualStartDate').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('ActualStartDate'))
+          validationError($safeNavigationMigration(theForm?.get('ActualStartDate')))
         }}</span>
         }
       </div>

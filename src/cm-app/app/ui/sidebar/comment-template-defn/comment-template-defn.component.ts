@@ -10,6 +10,7 @@ import {
   OnInit,
   Output,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -61,6 +62,7 @@ export const COMMENT_TEMPLATE_LIMITS = {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './comment-template-defn.component.html',
   styleUrl: './comment-template-defn.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CMValidators],
 })
 export class CommentTemplateDefnComponent implements OnInit, OnDestroy {

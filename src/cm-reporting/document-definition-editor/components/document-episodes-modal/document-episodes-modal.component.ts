@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, inject, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, inject, OnDestroy, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -32,6 +32,7 @@ export interface DocumentEpisodesChoice {
   imports: [CommonModule, ReportSelectionCriteriaComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './document-episodes-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './document-episodes-modal.component.scss',
 })
 export class DocumentEpisodesModalComponent implements OnDestroy {

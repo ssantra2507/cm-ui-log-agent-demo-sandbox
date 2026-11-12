@@ -12,7 +12,7 @@ import { CriteriaCell } from './criteria-cell';
       [Id]="'criteriaList' + cell.index"
       [className]="cmClass()"
       [optionList]="optionList"
-      [value]="control?.value"
+      [value]="$safeNavigationMigration(control?.value)"
       [readonly]="isReadonly"
       [showClear]="true"
       (dropdownValueChanged)="onChanged($event)"></cm-staticdropdown>

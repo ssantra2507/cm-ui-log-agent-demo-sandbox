@@ -10,12 +10,12 @@
         [disabled]="isReadOnly()"
         [maxlength]="80"
         placeholder="Enter subject..."
-        [cmclass]="hasError(entryForm()?.get('subject'), submittedInvalid()) ? 'form-icon-field-invalid' : ''"
+        [cmclass]="hasError($safeNavigationMigration(entryForm()?.get('subject')), submittedInvalid()) ? 'form-icon-field-invalid' : ''"
       ></cm-text>
     </div>
     <div class="field-error">
-      @if (hasError(entryForm()?.get('subject'), submittedInvalid())) {
-      <span class="text-invalid">{{ validationError(entryForm()?.get('subject'), '', submittedInvalid()) }}</span>
+      @if (hasError($safeNavigationMigration(entryForm()?.get('subject')), submittedInvalid())) {
+      <span class="text-invalid">{{ validationError($safeNavigationMigration(entryForm()?.get('subject')), '', submittedInvalid()) }}</span>
       }
     </div>
   </div>
@@ -50,12 +50,12 @@
           [disabled]="isReadOnly()"
           [dpConfig]="noPastDatesDpConfig"
           placeholder="MM/DD/YYYY"
-          [cmclass]="hasError(entryForm()?.get('startDate'), submittedInvalid()) || startDatePastError() ? 'form-icon-field-invalid' : ''"
+          [cmclass]="hasError($safeNavigationMigration(entryForm()?.get('startDate')), submittedInvalid()) || startDatePastError() ? 'form-icon-field-invalid' : ''"
         ></cm-date>
       </div>
       <div class="field-error">
-        @if (hasError(entryForm()?.get('startDate'), submittedInvalid())) {
-        <span class="text-invalid">{{ validationError(entryForm()?.get('startDate'), '', submittedInvalid()) }}</span>
+        @if (hasError($safeNavigationMigration(entryForm()?.get('startDate')), submittedInvalid())) {
+        <span class="text-invalid">{{ validationError($safeNavigationMigration(entryForm()?.get('startDate')), '', submittedInvalid()) }}</span>
         } @else if (startDatePastError()) {
         <span class="text-invalid">{{ startDatePastError() }}</span>
         }
@@ -69,12 +69,12 @@
           [required]="true"
           [disabled]="isReadOnly()"
           placeholder="HH:MM AM"
-          [cmclass]="hasError(entryForm()?.get('startTime'), submittedInvalid()) ? 'form-icon-field-invalid' : ''"
+          [cmclass]="hasError($safeNavigationMigration(entryForm()?.get('startTime')), submittedInvalid()) ? 'form-icon-field-invalid' : ''"
         ></cm-time>
       </div>
       <div class="field-error">
-        @if (hasError(entryForm()?.get('startTime'), submittedInvalid())) {
-        <span class="text-invalid">{{ validationError(entryForm()?.get('startTime'), '', submittedInvalid()) }}</span>
+        @if (hasError($safeNavigationMigration(entryForm()?.get('startTime')), submittedInvalid())) {
+        <span class="text-invalid">{{ validationError($safeNavigationMigration(entryForm()?.get('startTime')), '', submittedInvalid()) }}</span>
         }
       </div>
     </div>
@@ -91,12 +91,12 @@
           [disabled]="isReadOnly()"
           [dpConfig]="noPastDatesDpConfig"
           placeholder="MM/DD/YYYY"
-          [cmclass]="hasError(entryForm()?.get('endDate'), submittedInvalid()) || endDatePastError() || dateRangeError() ? 'form-icon-field-invalid' : ''"
+          [cmclass]="hasError($safeNavigationMigration(entryForm()?.get('endDate')), submittedInvalid()) || endDatePastError() || dateRangeError() ? 'form-icon-field-invalid' : ''"
         ></cm-date>
       </div>
       <div class="field-error">
-        @if (hasError(entryForm()?.get('endDate'), submittedInvalid())) {
-        <span class="text-invalid">{{ validationError(entryForm()?.get('endDate'), '', submittedInvalid()) }}</span>
+        @if (hasError($safeNavigationMigration(entryForm()?.get('endDate')), submittedInvalid())) {
+        <span class="text-invalid">{{ validationError($safeNavigationMigration(entryForm()?.get('endDate')), '', submittedInvalid()) }}</span>
         } @else if (endDatePastError()) {
         <span class="text-invalid">{{ endDatePastError() }}</span>
         } @else if (dateRangeError()) {
@@ -112,12 +112,12 @@
           [required]="true"
           [disabled]="isReadOnly()"
           placeholder="HH:MM PM"
-          [cmclass]="hasError(entryForm()?.get('endTime'), submittedInvalid()) || dateRangeError() || endTimePastError() ? 'form-icon-field-invalid' : ''"
+          [cmclass]="hasError($safeNavigationMigration(entryForm()?.get('endTime')), submittedInvalid()) || dateRangeError() || endTimePastError() ? 'form-icon-field-invalid' : ''"
         ></cm-time>
       </div>
       <div class="field-error">
-        @if (hasError(entryForm()?.get('endTime'), submittedInvalid())) {
-        <span class="text-invalid">{{ validationError(entryForm()?.get('endTime'), '', submittedInvalid()) }}</span>
+        @if (hasError($safeNavigationMigration(entryForm()?.get('endTime')), submittedInvalid())) {
+        <span class="text-invalid">{{ validationError($safeNavigationMigration(entryForm()?.get('endTime')), '', submittedInvalid()) }}</span>
         } @else if (endTimePastError()) {
         <span class="text-invalid">{{ endTimePastError() }}</span>
         }
@@ -167,7 +167,7 @@
     <div class="recipients-list">
       @for (recipient of recipientList(); track $index) {
       <div class="recipient-card">
-        <span class="recipient-name">{{ formatName(recipient?.Recipient?.Name) ?? 'Recipient' }}</span>
+        <span class="recipient-name">{{ formatName($safeNavigationMigration(recipient?.Recipient?.Name)) ?? 'Recipient' }}</span>
         @if (!isReadOnly()) {
         <sympl-icon
           name="si-x"

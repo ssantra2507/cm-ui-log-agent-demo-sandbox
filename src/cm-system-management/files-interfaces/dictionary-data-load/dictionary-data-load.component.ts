@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -34,6 +34,7 @@ import { FileLoadUploadModalComponent } from './upload-modal/file-load-upload-mo
   styleUrls: ['./dictionary-data-load.component.scss'],
   standalone: true,
   imports: [CommonModule, FormsModule, TableModule, TooltipModule, AlloyFormsModule, NgxSpinnerModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DictionaryDataLoadComponent extends CleanUpComponent implements OnInit {

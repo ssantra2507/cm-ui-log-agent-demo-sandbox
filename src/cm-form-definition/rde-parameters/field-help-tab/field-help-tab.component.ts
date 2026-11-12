@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -23,6 +23,7 @@ import { FieldHelpTabTestIds } from './field-help-tab.testids';
   templateUrl: './field-help-tab.component.html',
   styleUrls: ['./field-help-tab.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class FieldHelpTabComponent extends MidasTabComponent<RdeParametersData> {

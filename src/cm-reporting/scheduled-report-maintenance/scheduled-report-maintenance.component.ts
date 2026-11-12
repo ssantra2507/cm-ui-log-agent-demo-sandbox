@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, signal, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -29,6 +29,7 @@ export interface ScheduledReportMaintenancePillState extends PillEntity {
   imports: [CommonModule, CmCoreModule, ScheduledReportTabComponent, EditScheduleSidebarComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './scheduled-report-maintenance.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './scheduled-report-maintenance.component.scss',
 })
 export class ScheduledReportMaintenanceComponent

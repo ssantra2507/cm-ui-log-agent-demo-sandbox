@@ -25,7 +25,7 @@ import { PatReg } from 'src/cm-model/public-api';
   selector: 'cm-rg-contacts',
   templateUrl: './contacts.component.html',
   styleUrls: ['./contacts.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 /** Export class for the Registration Contacts component */
 export class RGContactsComponent

@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, inject, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ApplicationRef } from '@angular/core';
 import { ControlContainer, FormGroupDirective } from '@angular/forms';
 import { DictionaryMultRComponent } from 'src/cm-core/controls/dictionarymultr/dictionarymultr.component';
@@ -14,6 +14,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
       useExisting: FormGroupDirective,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <cm-dictionarymultr
       #multr

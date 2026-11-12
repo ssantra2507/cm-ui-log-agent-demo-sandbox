@@ -11,6 +11,7 @@ import {
   SimpleChanges,
   TemplateRef,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -43,6 +44,7 @@ import { EhExpandableGridTestIds } from './eh-expandable-grid.testids';
   imports: [CommonModule, CmCoreModule, NgTemplateOutlet],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './eh-expandable-grid.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./eh-expandable-grid.component.scss'],
 })
 export class EhExpandableGridComponent extends MidasTabPushComponent<unknown> implements AfterViewInit, OnChanges {

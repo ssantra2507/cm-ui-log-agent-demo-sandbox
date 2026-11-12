@@ -126,12 +126,12 @@
             <cm-date
               formControlName="DateOfVisit"
               [readonly]="isInquiry"
-              [currentDateError]="validationError(row?.get('DateOfVisit'), 'Date')"
-              [cmclass]="hasError(row?.get('DateOfVisit')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError($safeNavigationMigration(row?.get('DateOfVisit')), 'Date')"
+              [cmclass]="hasError($safeNavigationMigration(row?.get('DateOfVisit'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [attr.data-testid]="testIds.dateOfVisit + '-' + i"
             ></cm-date>
-            @if (hasError(row?.get('DateOfVisit'))) {
-            <span class="text-invalid pt-1">{{ validationError(row?.get('DateOfVisit'), 'Date') }}</span>
+            @if (hasError($safeNavigationMigration(row?.get('DateOfVisit')))) {
+            <span class="text-invalid pt-1">{{ validationError($safeNavigationMigration(row?.get('DateOfVisit')), 'Date') }}</span>
             }
           </td>
           <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthDisposition" formControlName="Disposition" fieldLabelText="Disposition" [readonly]="isInquiry" [attr.data-testid]="testIds.disposition + '-' + i"></cm-dictionary></td>
@@ -169,27 +169,27 @@
             <cm-date
               formControlName="DateRiskStarts"
               [readonly]="isInquiry"
-              [currentDateError]="validationError(row?.get('DateRiskStarts'), 'Start Date')"
-              [cmclass]="hasError(row?.get('DateRiskStarts')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError($safeNavigationMigration(row?.get('DateRiskStarts')), 'Start Date')"
+              [cmclass]="hasError($safeNavigationMigration(row?.get('DateRiskStarts'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [attr.data-testid]="testIds.dateRiskStarts + '-' + i"
             ></cm-date>
-            @if (hasError(row?.get('DateRiskStarts'))) {
-            <span class="text-invalid pt-1">{{ validationError(row?.get('DateRiskStarts'), 'Start Date') }}</span>
+            @if (hasError($safeNavigationMigration(row?.get('DateRiskStarts')))) {
+            <span class="text-invalid pt-1">{{ validationError($safeNavigationMigration(row?.get('DateRiskStarts')), 'Start Date') }}</span>
             }
           </td>
           <td class="p-2 form-icon-wrapper">
             <cm-date
               formControlName="DateRiskEnds"
               [readonly]="isInquiry"
-              [currentDateError]="validationError(row?.get('DateRiskEnds'), 'End Date')"
-              [cmclass]="hasError(row?.get('DateRiskEnds')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError($safeNavigationMigration(row?.get('DateRiskEnds')), 'End Date')"
+              [cmclass]="hasError($safeNavigationMigration(row?.get('DateRiskEnds'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [attr.data-testid]="testIds.dateRiskEnds + '-' + i"
             ></cm-date>
             @if (row?.hasError('dateRangeInvalid')) {
             <span class="text-invalid pt-1">{{ row.errors['dateRangeInvalid'] }}</span>
             }
-            @if (hasError(row?.get('DateRiskEnds'))) {
-            <span class="text-invalid pt-1">{{ validationError(row?.get('DateRiskEnds'), 'End Date') }}</span>
+            @if (hasError($safeNavigationMigration(row?.get('DateRiskEnds')))) {
+            <span class="text-invalid pt-1">{{ validationError($safeNavigationMigration(row?.get('DateRiskEnds')), 'End Date') }}</span>
             }
           </td>
           @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Risks' + i" [items]="getRowMenuItems('Risks')" (selected)="onRowMenuSelected($event.detail, 'Risks', i)" [attr.data-testid]="testIds.symplQuickMenu5 + '-' + ('contextMenuSelector_Risks' + i)"></sympl-quick-menu></td>}

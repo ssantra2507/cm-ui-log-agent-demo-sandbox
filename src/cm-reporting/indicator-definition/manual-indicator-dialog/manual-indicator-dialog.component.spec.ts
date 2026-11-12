@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Directive, EventEmitter, forwardRef, inject, Input, NO_ERRORS_SCHEMA, Output } from '@angular/core';
+import { Component, Directive, EventEmitter, forwardRef, inject, Input, NO_ERRORS_SCHEMA, Output, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, fakeAsync, flushMicrotasks, TestBed } from '@angular/core/testing';
 import {
   ControlValueAccessor,
@@ -60,6 +60,7 @@ class StubCommentDirective implements ControlValueAccessor {
   selector: 'cm-dictionary',
   standalone: true,
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubDictionaryDirective), multi: true }],
 })
 class StubDictionaryDirective implements ControlValueAccessor {

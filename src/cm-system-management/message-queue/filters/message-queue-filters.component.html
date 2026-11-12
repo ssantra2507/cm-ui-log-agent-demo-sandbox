@@ -94,7 +94,7 @@
 
       <sympl-radio-group
         [options]="containsModeOptions"
-        [value]="theForm().get('ContainsMode')?.value"
+        [value]="$safeNavigationMigration(theForm().get('ContainsMode')?.value)"
         (symplvalue)="onContainsModeChange($event)"
         [attr.data-testid]="'message-queue-contains-mode'"
       ></sympl-radio-group>

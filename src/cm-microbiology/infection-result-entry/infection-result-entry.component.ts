@@ -12,6 +12,7 @@ import {
   inject,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import {
@@ -113,6 +114,7 @@ const MICRO_COMMENTS_SECURE_FIELD = 'MICROBIOLOGYRESULTS.COMMENTS';
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './infection-result-entry.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./infection-result-entry.component.scss'],
 })
 export class InfectionResultEntryComponent

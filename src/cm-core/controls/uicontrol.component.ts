@@ -177,7 +177,7 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
   }
 
   /** value declaration used for storing the password's value */
-  // eslint-disable-next-line @angular-eslint/no-input-rename, @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
+  // eslint-disable-next-line @angular-eslint/no-input-rename
   @Input('value') protected _value: T = null;
 
   /** value getter */

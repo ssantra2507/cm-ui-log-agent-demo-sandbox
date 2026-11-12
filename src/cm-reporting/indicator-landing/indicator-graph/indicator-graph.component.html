@@ -71,7 +71,7 @@
           [labelname]="'Trend'"
           (dropdownValueChanged)="onTrendChange($event.detail)"
           [optionList]="trendOptions"
-          [value]="graphForm.get('trend')?.value"
+          [value]="$safeNavigationMigration(graphForm.get('trend')?.value)"
         ></cm-staticdropdown>
       </div>
     </div>
@@ -112,7 +112,7 @@
           <cm-dictionarymultr
             dictionary="SmarTrackRules"
             fgName="indicators"
-            [parentArray]="multiSelectData?.indicators"
+            [parentArray]="$safeNavigationMigration(multiSelectData?.indicators)"
             [templateItem]="{ SmarTrackRules: [''], SmarTrackRulesName: '' }"
             [disabled]="false"
             [preserveRowsOnReset]="true"
@@ -156,7 +156,7 @@
             <cm-dictionarymultr
               dictionary="Facility"
               fgName="facilities"
-              [parentArray]="multiSelectData?.graphFacilities"
+              [parentArray]="$safeNavigationMigration(multiSelectData?.graphFacilities)"
               [templateItem]="{ facility: [''], facilityName: '' }"
               displayField="facility"
               [disabled]="disableFacilityLookup"

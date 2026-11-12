@@ -103,8 +103,8 @@
             @for (col of encounterColumns(); track col.field) {
             <td>
               @if (getTruncateLimit(col.header) && (encounter.DisplayData?.[col.field]?.DisplayText || '').length > getTruncateLimit(col.header)) {
-                {{ encounter.DisplayData?.[col.field]?.DisplayText | slice:0:getTruncateLimit(col.header) }}...
-                <sympl-tooltip direction="top" [text]="encounter.DisplayData?.[col.field]?.DisplayText"></sympl-tooltip>
+                {{ $safeNavigationMigration(encounter.DisplayData?.[col.field]?.DisplayText) | slice:0:getTruncateLimit(col.header) }}...
+                <sympl-tooltip direction="top" [text]="$safeNavigationMigration(encounter.DisplayData?.[col.field]?.DisplayText)"></sympl-tooltip>
               } @else {
                 {{ encounter.DisplayData?.[col.field]?.DisplayText || '—' }}
               }

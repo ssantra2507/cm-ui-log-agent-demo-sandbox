@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import _trimEnd from 'lodash/trimEnd';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -16,6 +16,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
   standalone: false,
   selector: 'app-user-fields-select',
   templateUrl: './formly-select.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./formly-select.component.scss'],
 })
 

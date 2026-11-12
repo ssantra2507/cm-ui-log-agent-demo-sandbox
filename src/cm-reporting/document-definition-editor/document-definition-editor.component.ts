@@ -1243,9 +1243,22 @@ export class DocumentDefinitionEditorComponent
   // S1 — name gate + type (legacy `ReportName`, Mode = AddNewWordDocument)
   // -------------------------------------------------------------------------------------------------------------
 
+  /**
+   * Legacy's live substitution (`ReportName.vb:315-336`), same as the Report Definition name gate and
+   * `more-report-data-modal.component.ts`'s Title/Tracer fields. Skipped while the raw value holds a
+   * Cache-invalid character (`~^\`) so `noInvalidCacheCharacters()` — already on the `Name` control in
+   * `getReactiveForm()` — can flag it via the normal `Utilities.validationError` path (`nameFieldError()`)
+   * instead of the substitution silently stripping it before the validator ever sees it (CF-001 parity).
+   */
   private onNameChanged(value: string): void {
-    const normalized = normalizeReportDocumentName(value ?? '', REPORT_DEFINITION_NAME_MAX_LENGTH);
-    if (normalized !== value) {
+    const raw = value ?? '';
+    if (/[~^\\]/.test(raw)) {
+      this.nameValue.set(raw);
+      this.nameGateError.set('');
+      return;
+    }
+    const normalized = normalizeReportDocumentName(raw, REPORT_DEFINITION_NAME_MAX_LENGTH);
+    if (normalized !== raw) {
       this.theForm.controls.Name.setValue(normalized, { emitEvent: false });
     }
     this.nameValue.set(normalized);
@@ -1267,13 +1280,18 @@ export class DocumentDefinitionEditorComponent
       return this.nameGateError();
     }
     const control = this.theForm.controls.Name;
+    // Shown as soon as it fires, unlike the `touched`-gated fallback below — matches
+    // `more-report-data-modal.component.ts`'s Title/Tracer fields (CF-001).
+    if (control.hasError('invalidCacheCharacters')) {
+      return CMValidators.noInvalidCacheCharactersErrMsg(control.errors.invalidCacheCharacters);
+    }
     const message = Utilities.validationError(control, '', control.touched);
     return control.touched && typeof message === 'string' ? message : '';
   }
 
   /** Uniqueness before the empty check (`ReportName.vb:337`, `:346-349`); reports and documents share one namespace. */
   confirmName(): void {
-    if (this.checkingName() || this.confirmed()) {
+    if (this.checkingName() || this.confirmed() || this.theForm.controls.Name.hasError('invalidCacheCharacters')) {
       return;
     }
     const name = stripTrailingUnderscores(this.nameValue());
@@ -1281,7 +1299,7 @@ export class DocumentDefinitionEditorComponent
     this.nameValue.set(name);
     if (!name) {
       this.submittedInvalid = true;
-      this.nameGateError.set('You must make an entry in the Document Name field.');
+      this.nameGateError.set('Required');
       return;
     }
     this.checkingName.set(true);
@@ -3110,7 +3128,7 @@ export class DocumentDefinitionEditorComponent
   private async guardSavable(): Promise<boolean> {
     if (!this.confirmed()) {
       this.submittedInvalid = true;
-      this.nameGateError.set(this.nameValue() ? 'Confirm the document name before saving.' : 'You must make an entry in the Document Name field.');
+      this.nameGateError.set(this.nameValue() ? 'Confirm the document name before saving.' : 'Required');
       this.toastService.genericToast('Cannot Save Document Definition', 'Confirm the document name first.', 'error');
       return false;
     }

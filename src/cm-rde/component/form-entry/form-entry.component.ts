@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -53,6 +54,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
   standalone: false,
   selector: 'lib-cm-app-rde-form-entry',
   templateUrl: './form-entry.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./form-entry.component.css'],
 })
 
@@ -490,7 +492,6 @@ export class FormEntryComponent
    * to find out the Risk EventType and Risk Event Parameters dictionary fields in the form to trigger
    * Risk Event Filtering */
   private getRiskTypeAndParamFields(data, dictField) {
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < data?.length; i++) {
       if (data[i]?.Dictionary === dictField) {
         this.filterDataSet?.push(data[i]);

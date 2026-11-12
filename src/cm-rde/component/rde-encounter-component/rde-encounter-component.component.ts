@@ -1,4 +1,4 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, OnInit, Input, ChangeDetectionStrategy } from '@angular/core';
 import { PatLUResults } from 'projects/cm-midas-api';
 import { fieldMarkupText, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { PatientLUResults } from 'src/cm-model/patient';
@@ -8,6 +8,7 @@ import { PatientLUResults } from 'src/cm-model/patient';
   standalone: false,
   selector: 'lib-rde-encounter-component',
   templateUrl: './rde-encounter-component.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./rde-encounter-component.component.scss'],
 })
 

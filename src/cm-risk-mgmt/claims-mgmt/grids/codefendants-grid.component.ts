@@ -1,6 +1,6 @@
 /* File not used or referenced anywhere Can be removed, residual from consolidation
 Marked for deletion */
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { CodefendantsGridTestIds } from './codefendants-grid.testids';
 
@@ -22,6 +22,7 @@ export interface CoDefendantsColumn {
   standalone: false,
   selector: 'cm-claims-codefendants-grid',
   templateUrl: './codefendants-grid.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./grids.scss'],
 })
 export class ClaimsCoDefendantsGridComponent {

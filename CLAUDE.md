@@ -249,7 +249,7 @@ Domain-driven modules organized by business capability:
 
 **UI Framework**: Symplr Alloy design system (`@symplr-ux/alloy-*`), ng-bootstrap, ngx-bootstrap, PrimeNG, DevExtreme, ngx-formly
 
-**Custom Webpack**: Moment.js locale optimization (en-us only) via `@angular-builders/custom-webpack`
+**Build**: esbuild application builder. (`@angular-builders/custom-webpack` and its `webpack.config.js` moment-locale plugin were removed in the Angular 22 upgrade; they were never wired into `angular.json`, so the plugin had no effect.)
 
 ### Build Configurations
 - `production` - Full optimization, no source maps

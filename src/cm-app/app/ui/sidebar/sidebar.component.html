@@ -75,9 +75,9 @@
       <div class="sidenav-item-link">
         @for (functionItem of this.favoriteList; track functionItem) {
         <div>
-          @if (authenticationService.isFunctionSupported(functionItem?.FunctionCode)) {
+          @if (authenticationService.isFunctionSupported($safeNavigationMigration(functionItem?.FunctionCode))) {
           <div
-            (click)="this.clickEventHandler(functionItem?.ClickAction, $event, functionItem)"
+            (click)="this.clickEventHandler($safeNavigationMigration(functionItem?.ClickAction), $event, functionItem)"
             [ngClass]="
               this.functionItemHasSubFields(functionItem) ? 'sidenav-item-favorite-header' : 'sidenav-item-favorite'
             "
@@ -276,7 +276,7 @@
         <div>
           <div class="card-text">
             <div class="msg-subject">{{ BoardMessage?.Subject }}</div>
-            <div class="time-stamp">{{ BoardMessage?.ClientStartDate | date: 'MM/dd/yyyy' }} {{ BoardMessage?.ClientStartTime }}</div>
+            <div class="time-stamp">{{ $safeNavigationMigration(BoardMessage?.ClientStartDate) | date: 'MM/dd/yyyy' }} {{ BoardMessage?.ClientStartTime }}</div>
             <div class="msg-content mt-3 mb-3">{{ BoardMessage?.Message }}</div>
           </div>
         </div>
@@ -655,7 +655,7 @@
         <sympl-secondary-button
           type="button"
           text="Add rule"
-          [disabled]="assignmentRulesDetails?.isReadOnly"
+          [disabled]="$safeNavigationMigration(assignmentRulesDetails?.isReadOnly)"
           (click)="addAssignmentRule()"
         ></sympl-secondary-button>
       </div>
@@ -697,8 +697,8 @@
                 <sympl-toggle
                   lang="en"
                   aria-label="Active"
-                  [disabled]="assignmentRulesDetails?.isReadOnly"
-                  [value]="ruleCtrl.get('Active')?.value"
+                  [disabled]="$safeNavigationMigration(assignmentRulesDetails?.isReadOnly)"
+                  [value]="$safeNavigationMigration(ruleCtrl.get('Active')?.value)"
                   (symplvalue)="onRuleActiveChanged(i, $event)"
                 ></sympl-toggle>
               </span>
@@ -736,7 +736,7 @@
                     type="button"
                     class="rule-card__remove"
                     aria-label="Delete rule"
-                    [disabled]="assignmentRulesDetails?.isReadOnly"
+                    [disabled]="$safeNavigationMigration(assignmentRulesDetails?.isReadOnly)"
                     (click)="deleteAssignmentRule(i)"
                     tooltip="Delete this rule"
                     container="body"
@@ -923,7 +923,7 @@
               <sympl-tertiary-button
                 type="button"
                 [text]="workAssignmentUnassignMode ? 'Done' : 'Unassign facilities'"
-                [disabled]="workAssignmentDetails?.isReadOnly"
+                [disabled]="$safeNavigationMigration(workAssignmentDetails?.isReadOnly)"
                 (click)="toggleWorkAssignmentUnassignMode()"
               ></sympl-tertiary-button>
             }
@@ -932,7 +932,7 @@
                 <sympl-secondary-button
                   type="button"
                   text="Assign facility"
-                  [disabled]="workAssignmentDetails?.isReadOnly"
+                  [disabled]="$safeNavigationMigration(workAssignmentDetails?.isReadOnly)"
                   (click)="toggleWorkAssignmentAssignCallout()"
                 ></sympl-secondary-button>
                 @if (showWorkAssignmentAssignCallout) {
@@ -952,7 +952,7 @@
                             type="checkbox"
                             class="form-check-input"
                             [checked]="isWorkAssignmentFacilitySelected(facility.facilityOID)"
-                            [disabled]="workAssignmentDetails?.isReadOnly"
+                            [disabled]="$safeNavigationMigration(workAssignmentDetails?.isReadOnly)"
                             (change)="toggleWorkAssignmentAssignSelection(facility.facilityOID)"
                           />
                           <span class="wa-callout__name">{{ facility.name }}</span>
@@ -992,7 +992,7 @@
                 aria-label="Unassign facility"
                 tooltip="Unassign this facility"
                 container="body"
-                [disabled]="workAssignmentDetails?.isReadOnly"
+                [disabled]="$safeNavigationMigration(workAssignmentDetails?.isReadOnly)"
                 (click)="unassignWorkAssignmentFacility(facility.facilityOID)"
               >
                 <span class="wa-card__body">
@@ -1060,7 +1060,7 @@
             <sympl-secondary-button
               type="button"
               [text]="'+ Add ' + workAssignmentRootPrompt"
-              [disabled]="workAssignmentDetails?.isReadOnly"
+              [disabled]="$safeNavigationMigration(workAssignmentDetails?.isReadOnly)"
               (click)="addWorkAssignmentValues(null)"
             ></sympl-secondary-button>
           }
@@ -1087,7 +1087,7 @@
                       <button
                         type="button"
                         class="wa-node__add"
-                        [disabled]="workAssignmentDetails?.isReadOnly"
+                        [disabled]="$safeNavigationMigration(workAssignmentDetails?.isReadOnly)"
                         (click)="addWorkAssignmentValues(row.path)"
                       >
                         + Add {{ row.childPrompt }}
@@ -1100,7 +1100,7 @@
                         aria-label="Remove value"
                         tooltip="Remove this value"
                         container="body"
-                        [disabled]="workAssignmentDetails?.isReadOnly"
+                        [disabled]="$safeNavigationMigration(workAssignmentDetails?.isReadOnly)"
                         (click)="removeWorkAssignmentNode(row.path)"
                       >
                         <sympl-icon name="si-x" size="sm"></sympl-icon>

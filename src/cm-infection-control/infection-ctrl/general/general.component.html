@@ -23,9 +23,9 @@
           [cmclass]="isInvalid('InfectionType') ? 'form-icon-field-invalid' : 'form-icon-field'"
           [attr.data-testid]="testIds.infectionType"
         ></cm-dictionary>
-        @if (hasError(theForm?.get('InfectionType'))) {
+        @if (hasError($safeNavigationMigration(theForm?.get('InfectionType')))) {
         <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('InfectionType'))
+          validationError($safeNavigationMigration(theForm?.get('InfectionType')))
         }}</span>
         }
       </div>
@@ -48,9 +48,9 @@
       <div class="form-group col-md-6 form-icon-wrapper ps-2">
         <label class="pb-1" for="cm_CultureSite">Culture site</label>
         <cm-text formControlName="CultureSite" id="cm_CultureSite" [maxlength]="80" [readonly]="isInquiry" [attr.data-testid]="testIds.cultureSite"></cm-text>
-        @if (hasError(theForm?.get('CultureSite'))) {
+        @if (hasError($safeNavigationMigration(theForm?.get('CultureSite')))) {
         <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('CultureSite'))
+          validationError($safeNavigationMigration(theForm?.get('CultureSite')))
         }}</span>
         }
       </div>
@@ -70,9 +70,9 @@
           [cmclass]="isInvalid('Location') ? 'form-icon-field-invalid' : 'form-icon-field'"
           [attr.data-testid]="testIds.location"
         ></cm-dictionary>
-        @if (hasError(theForm?.get('Location'))) {
+        @if (hasError($safeNavigationMigration(theForm?.get('Location')))) {
         <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('Location'))
+          validationError($safeNavigationMigration(theForm?.get('Location')))
         }}</span>
         }
       </div>
@@ -86,9 +86,9 @@
           [cmclass]="isInvalid('Room') ? 'form-icon-field-invalid' : 'form-icon-field'"
           [attr.data-testid]="testIds.room"
         ></cm-text>
-        @if (hasError(theForm?.get('Room'))) {
+        @if (hasError($safeNavigationMigration(theForm?.get('Room')))) {
         <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('Room'))
+          validationError($safeNavigationMigration(theForm?.get('Room')))
         }}</span>
         }
       </div>
@@ -165,7 +165,7 @@
           ></cm-dictionary>
           @if (grid?.get('ReportedAgency').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('ReportedAgency'))
+            validationError($safeNavigationMigration(grid?.get('ReportedAgency')))
           }}</span>
           }
         </div>
@@ -174,7 +174,7 @@
           <cm-date formControlName="ReportedDate" [id]="'cm_ReportedDate' + index" [readonly]="isInquiry" [attr.data-testid]="testIds.agencyDateReported"></cm-date>
           @if (grid?.get('ReportedDate').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('ReportedDate'))
+            validationError($safeNavigationMigration(grid?.get('ReportedDate')))
           }}</span>
           }
         </div>
@@ -204,7 +204,7 @@
           ></cm-dictionary>
           @if (grid?.get('Treatment').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('Treatment'))
+            validationError($safeNavigationMigration(grid?.get('Treatment')))
           }}</span>
           }
         </div>
@@ -219,7 +219,7 @@
           ></cm-date>
           @if (grid?.get('DateTreatmentStarts').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('DateTreatmentStarts'))
+            validationError($safeNavigationMigration(grid?.get('DateTreatmentStarts')))
           }}</span>
           }
         </div>
@@ -234,7 +234,7 @@
           ></cm-date>
           @if (grid?.get('DateTreatmentStops').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('DateTreatmentStops'))
+            validationError($safeNavigationMigration(grid?.get('DateTreatmentStops')))
           }}</span>
           }
         </div>

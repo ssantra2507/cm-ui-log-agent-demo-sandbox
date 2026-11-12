@@ -32,7 +32,7 @@
       <tr>
         <td
           class="text-ellipsis"
-          [tooltip]="row?.Name"
+          [tooltip]="$safeNavigationMigration(row?.Name)"
           container="body"
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"
@@ -45,7 +45,7 @@
         <td>{{ row?.Weight }}</td>
         <td
           class="text-ellipsis pediatrician-cell"
-          [tooltip]="row?.Physician?.Name"
+          [tooltip]="$safeNavigationMigration(row?.Physician?.Name)"
           container="body"
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"

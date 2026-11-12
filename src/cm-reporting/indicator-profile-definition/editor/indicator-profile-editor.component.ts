@@ -10,6 +10,7 @@ import {
   computed,
   effect,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -182,6 +183,7 @@ const DESCRIPTION_MAX_LENGTH = 50;
     DisplayPropertiesPanelComponent,
     CrosstabSidebarComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class IndicatorProfileEditorComponent

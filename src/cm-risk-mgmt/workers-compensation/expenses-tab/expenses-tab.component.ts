@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { startWith } from 'rxjs/operators';
@@ -22,6 +22,7 @@ import { ExpensesTabTestIds } from './expenses-tab.testids';
   imports: [CommonModule, CmCoreModule, EhExpandableGridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './expenses-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./expenses-tab.component.scss'],
 })
 export class ExpensesTabComponent extends MidasTabPushComponent<WorkersCompensationEvent> implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormArray } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -21,6 +21,7 @@ import { GeneralTestIds } from './general.testids';
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ClaimsAccordionGridComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ClaimsGeneralComponent extends MidasTabComponent<ClaimsManagementEvent> {

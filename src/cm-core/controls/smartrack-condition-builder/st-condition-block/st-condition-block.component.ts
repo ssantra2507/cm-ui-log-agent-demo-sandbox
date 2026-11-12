@@ -8,6 +8,7 @@ import {
   Input,
   OnInit,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -50,6 +51,7 @@ type ValuesSortField = 'value' | 'code';
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, TableModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './st-condition-block.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./st-condition-block.component.scss'],
 })
 export class StConditionBlockComponent implements OnInit {

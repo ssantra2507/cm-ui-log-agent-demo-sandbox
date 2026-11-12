@@ -8,7 +8,6 @@ import {
 } from 'projects/cm-midas-api';
 
 /** Patient describes the patient object */
-// eslint-disable-next-line
 export interface Patient extends PatientDemographics {
   FocusName?: string;
 }

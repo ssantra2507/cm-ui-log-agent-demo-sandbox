@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ChangeDetectorRef, EventEmitter, CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';
+import { ChangeDetectorRef, EventEmitter, CUSTOM_ELEMENTS_SCHEMA, Component, ChangeDetectionStrategy } from '@angular/core';
 import { BaseWidgetComponent } from './basewidget.component';
 import { DashboardService, MidasGridsterItem } from 'src/cm-services/app/dashboard.service';
 import { BehaviorSubject } from 'rxjs';
@@ -9,6 +9,7 @@ import { BehaviorSubject } from 'rxjs';
   selector: 'cm-test-widget',
   template: '',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 class TestWidgetComponent extends BaseWidgetComponent<any> {

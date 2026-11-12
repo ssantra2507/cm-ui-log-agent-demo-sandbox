@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -6,7 +6,8 @@ import { ReportSelectionCriteriaComponent } from '../../../report-selection-crit
 import { DocumentEpisodesChoice, DocumentEpisodesModalComponent } from './document-episodes-modal.component';
 import { DocumentEpisodesModalTestIds } from './document-episodes-modal.testids';
 
-@Component({ selector: 'cm-report-selection-criteria', template: '' })
+@Component({ selector: 'cm-report-selection-criteria', changeDetection: ChangeDetectionStrategy.Eager,
+ template: '' })
 class StubCriteriaComponent {
   reportType = input<string>();
   parameters = input<unknown[]>([]);

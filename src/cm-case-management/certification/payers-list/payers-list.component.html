@@ -15,7 +15,7 @@
                 grouped="false"
                 multiselect="false"
                 search-on-header="false"
-                (symplvalue)="openPayerModal($event?.detail)"
+                (symplvalue)="openPayerModal($safeNavigationMigration($event?.detail))"
                 error-message=""
                 max-height="430px"
                 [options]="payers">

@@ -1,4 +1,4 @@
-import { Component, forwardRef, Input } from '@angular/core';
+import { Component, forwardRef, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { of, throwError } from 'rxjs';
@@ -18,6 +18,7 @@ import { IndicatorCriterionModalComponent } from './indicator-criterion-modal.co
 @Component({
   selector: 'cm-dictionary, cm-date',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubValueFieldComponent), multi: true }],
 })
 class StubValueFieldComponent implements ControlValueAccessor {
@@ -29,7 +30,8 @@ class StubValueFieldComponent implements ControlValueAccessor {
   setDisabledState(): void {}
 }
 
-@Component({ selector: 'cm-dictionarymultr', template: '' })
+@Component({ selector: 'cm-dictionarymultr', changeDetection: ChangeDetectionStrategy.Eager,
+ template: '' })
 class StubDictionaryMultiRowComponent {
   @Input() parentArray: unknown;
   @Input() templateItem: unknown;

@@ -79,6 +79,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 import { INTERQUAL_COMMENTS_SECURE_FIELD, interQualFormControls } from './interqual/interqual-form';
 import { QualityManagementTestIds } from './quality-management.testids';
 
@@ -519,7 +520,6 @@ export class QualityManagementComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.qualityManagementForm, this.qmEvent);
-    // eslint-disable-next-line @typescript-eslint/require-await
     setTimeout(() => {
       if (this.commentSidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
@@ -990,7 +990,7 @@ export class QualityManagementComponent
   /** Navigate to user fields tab when mandatory fields are detected */
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === TabHeaders.UserFields);
       if (userFieldsTabIndex >= 0) {
         this.formTabs.tabs[userFieldsTabIndex].active = true;
         this.invalidTabAndFields.set(QMEventTabs.UserFields.toString(), new Set(['UserFields']));
@@ -1021,7 +1021,7 @@ export class QualityManagementComponent
 
     // Defer heavy operations to next tick to prevent UI blocking
     this.ngZone.runOutsideAngular(() => {
-      // eslint-disable-next-line @typescript-eslint/no-misused-promises, @typescript-eslint/require-await
+      // eslint-disable-next-line @typescript-eslint/require-await
       setTimeout(async () => {
         this.ngZone.run(async () => {
           await this.performSaveValidation(qualityReview);

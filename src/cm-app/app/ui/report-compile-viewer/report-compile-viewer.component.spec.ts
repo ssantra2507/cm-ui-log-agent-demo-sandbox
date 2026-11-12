@@ -12,7 +12,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ReportCompileViewerComponent } from './report-compile-viewer.component';
-import * as fileSaver from 'file-saver';
+import fileSaver from 'file-saver';
 
 describe('ReportCompileViewerComponent', () => {
   let component: ReportCompileViewerComponent;

@@ -4110,6 +4110,37 @@ describe('FieldsTabV2Component', () => {
       expect(row.get('Edited')?.value).toBeFalse();
     });
 
+    // AB#1797485: one emitting write per row made the Rules tab's `fieldsTab.valueChanges` re-snapshot
+    // run once per row (O(rows²)) and froze the page on Apply.
+    it('updateApply clears every edited row but notifies fieldsTab only once', () => {
+      const rows = seedRows({ Criteria: 'A' }, { Criteria: 'B' }, { Criteria: 'C' });
+      rows[0].get('Edited')?.setValue(true);
+      rows[2].get('Edited')?.setValue(true);
+      let emissions = 0;
+      const sub = component.fieldsTab.valueChanges.subscribe(() => emissions++);
+
+      component.updateApply();
+      sub.unsubscribe();
+
+      expect(rows.map((row) => row.get('Edited')?.value)).toEqual([false, false, false]);
+      expect(emissions).toBe(1);
+      // The parent value is refreshed too, so a save reads the cleared flags.
+      expect(component.fieldsTab.getRawValue().map((row) => row.Edited)).toEqual([false, false, false]);
+    });
+
+    it('updateApply emits nothing when no row is edited', () => {
+      const rows = seedRows({ Criteria: 'A' }, { Criteria: 'B' });
+      rows.forEach((row) => row.get('Edited')?.setValue(false));
+      let emissions = 0;
+      const sub = component.fieldsTab.valueChanges.subscribe(() => emissions++);
+
+      component.updateApply();
+      sub.unsubscribe();
+
+      expect(emissions).toBe(0);
+      expect(rows.map((row) => row.get('Edited')?.value)).toEqual([false, false]);
+    });
+
     it('publishes tab validity so the shell can gate Apply/Save', () => {
       component.ngOnInit();
       seedRows({ Criteria: 'A' });

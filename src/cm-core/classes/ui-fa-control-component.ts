@@ -1,10 +1,11 @@
-import { Component, Optional, ViewChildren, QueryList, AfterViewInit } from '@angular/core';
+import { Component, Optional, ViewChildren, QueryList, AfterViewInit, ChangeDetectionStrategy } from '@angular/core';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DictionaryMultRComponent } from '../controls/dictionarymultr/dictionarymultr.component';
 import { MultitextComponent } from '../controls/multitext/multitext.component';
 
 @Component({
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 export abstract class UiFaControlComponent implements AfterViewInit {

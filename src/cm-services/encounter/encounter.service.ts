@@ -110,7 +110,6 @@ export class EncounterService {
    * @param providers is array of DictItem where OID is provider type OID
    */
   public bulkAllowMultipleProviders(providers: Array<DictItem>): Observable<Array<Int32BooleanTuple>> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiEncounterService.bulkAllowMultipleProviders(providers);
   }
 

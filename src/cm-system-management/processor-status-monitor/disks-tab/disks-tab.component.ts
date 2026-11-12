@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TableModule } from 'primeng/table';
 import { ProcStatusDrive } from 'projects/cm-midas-api';
 
@@ -34,6 +34,7 @@ import { ProcStatusDrive } from 'projects/cm-midas-api';
   styleUrls: ['./disks-tab.component.scss'],
   standalone: true,
   imports: [CommonModule, TableModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DisksTabComponent {

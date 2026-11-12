@@ -7,6 +7,7 @@ import {
   SimpleChanges,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -18,6 +19,7 @@ import { QualifyingCriteriaTabTestIds } from './qualifying-criteria-tab.testids'
   selector: 'cm-app-qualifying-criteria-tab',
   templateUrl: './qualifying-criteria-tab.component.html',
   styleUrls: ['./qualifying-criteria-tab.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class QualifyingCriteriaTabComponent implements OnInit, AfterViewInit, OnChanges {

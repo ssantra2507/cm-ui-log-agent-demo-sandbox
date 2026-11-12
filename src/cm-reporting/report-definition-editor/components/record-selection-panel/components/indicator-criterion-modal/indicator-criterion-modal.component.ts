@@ -260,6 +260,9 @@ export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
     }
     // Syntax and range show live, required after a save attempt — profile-tab.component.html:26-69.
     const control = field === 'start' ? this.startMonth : this.endMonth;
+    if (control.hasError('yearTooLow')) {
+      return 'Date cannot be before 1/1/1800.';
+    }
     if (control.hasError('yearTooHigh')) {
       return 'Must be before 2700';
     }

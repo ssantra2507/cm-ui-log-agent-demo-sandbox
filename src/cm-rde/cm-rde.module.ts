@@ -34,7 +34,7 @@ import { RdeHomeComponent } from './component/rde-home/rde-home.component';
     RdeRoutingModule,
     CmCoreModule,
     ListboxModule,
-    TooltipModule.forRoot(),
+    TooltipModule,
     TableModule,
     DropdownModule,
   ],

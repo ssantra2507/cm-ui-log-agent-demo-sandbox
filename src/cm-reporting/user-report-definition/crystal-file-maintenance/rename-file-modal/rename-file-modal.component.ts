@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -22,6 +22,7 @@ export interface RenameFileModalData {
   imports: [CommonModule, FormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './rename-file-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './rename-file-modal.component.scss',
 })
 export class RenameFileModalComponent implements OnInit, OnDestroy {

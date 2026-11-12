@@ -1,4 +1,4 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, input, output } from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 /** A single option in the Save split-button menu */
 export interface FormFooterSaveOption {
@@ -54,6 +54,7 @@ export const DEFAULT_FORM_FOOTER_LABELS: FormFooterLabels = {
   imports: [],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './form-footer.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './form-footer.component.scss',
 })
 export class FormFooterComponent {

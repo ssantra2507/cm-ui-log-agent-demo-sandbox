@@ -11,8 +11,8 @@
         <tab
           id="{{ tabItem?.tabTitle?.replace('/', '-').replace(' ', '') }}"
           heading="{{ tabItem?.tabTitle }}"
-          (selectTab)="tabSelect(tabItem?.tabTitle)"
-          [active]="tabItem?.active"
+          (selectTab)="tabSelect($safeNavigationMigration(tabItem?.tabTitle))"
+          [active]="$safeNavigationMigration(tabItem?.active)"
         >
           <div class="form-group px-3 pb-1">
             @switch (tabItem?.tabTitle) { @case ('Instructions') {
@@ -61,15 +61,15 @@
             </div>
             } @case ('Elapsed Combo') {
             <div>
-              <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppElapsed + '-' + $index"></cm-app-elapsed>
+              <cm-app-elapsed [tabName]="$safeNavigationMigration(tabItem?.tabTitle)" [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppElapsed + '-' + $index"></cm-app-elapsed>
             </div>
             } @case ('Elapsed Days') {
             <div>
-              <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppElapsed2 + '-' + $index"></cm-app-elapsed>
+              <cm-app-elapsed [tabName]="$safeNavigationMigration(tabItem?.tabTitle)" [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppElapsed2 + '-' + $index"></cm-app-elapsed>
             </div>
             } @case ('Elapsed Time') {
             <div>
-              <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppElapsed3 + '-' + $index"></cm-app-elapsed>
+              <cm-app-elapsed [tabName]="$safeNavigationMigration(tabItem?.tabTitle)" [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppElapsed3 + '-' + $index"></cm-app-elapsed>
             </div>
             } @case ('Comments') {
             <div>
@@ -86,7 +86,7 @@
             } @case ('Explorer') {
             <div>
               <cm-app-explorer-tab
-                [tabName]="tabItem?.tabTitle"
+                [tabName]="$safeNavigationMigration(tabItem?.tabTitle)"
                 [definitionGridData]="defGridRowData"
                 [attr.data-testid]="testIds.cmAppExplorerTab + '-' + $index"
               ></cm-app-explorer-tab>
@@ -94,7 +94,7 @@
             } @case ('Lookup') {
             <div>
               <cm-app-lookup-tab
-                [tabName]="tabItem?.tabTitle"
+                [tabName]="$safeNavigationMigration(tabItem?.tabTitle)"
                 [definitionGridData]="defGridRowData"
                 [attr.data-testid]="testIds.cmAppLookupTab + '-' + $index"
               ></cm-app-lookup-tab>

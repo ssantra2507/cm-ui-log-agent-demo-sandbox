@@ -1,4 +1,4 @@
-import { Component, OnInit, SecurityContext } from '@angular/core';
+import { Component, OnInit, SecurityContext, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 
@@ -7,9 +7,9 @@ import { BsModalRef } from 'ngx-bootstrap/modal';
  */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'specialinstructions',
   templateUrl: './specialinstructions.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./specialinstructions.component.scss'],
 })
 

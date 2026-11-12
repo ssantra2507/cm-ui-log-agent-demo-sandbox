@@ -441,7 +441,7 @@
                             Id="FeedingMethod"
                             labelName="Feeding Method"
                             [optionList]="feedingMethodOptions"
-                            [value]="theForm?.get('FeedingMethod')?.value"
+                            [value]="$safeNavigationMigration(theForm?.get('FeedingMethod')?.value)"
                             [Isdisabled]="isInquiryMode ? true : null"
                             (dropdownValueChanged)="onFeedingMethodChanged($event)"
                             [attr.data-testid]="testIds.cmStaticdropdown"

@@ -1,10 +1,11 @@
-import { Component, DebugElement } from '@angular/core';
+import { Component, DebugElement, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DraggableDirective } from './draggable.directive';
 
 @Component({
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="modal-content">
       <div class="modal-header" appDraggable>Drag Me</div>
@@ -15,6 +16,7 @@ class TestHostComponent {}
 
 @Component({
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '<div appDraggable>No modal-content parent</div>',
 })
 class TestHostNoModalComponent {}

@@ -548,7 +548,6 @@ export class CriticalCareComponent
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return GetCriticalCareTabReference();
   }
 

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   ReactiveFormsModule,
@@ -54,6 +54,7 @@ export interface ProfileDetailResult {
   templateUrl: './profile-detail-modal.component.html',
   styleUrls: ['./profile-detail-modal.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ProfileDetailModalComponent implements OnInit, OnDestroy {

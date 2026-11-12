@@ -11,7 +11,7 @@ import { CriteriaCell } from './criteria-cell';
     <sympl-check-box
       [attr.name]="'criteriaCheck' + cell.index"
       class="mirror-sympl-check-box"
-      [value]="control?.value"
+      [value]="$safeNavigationMigration(control?.value)"
       [disabled]="isReadonly"
       (symplvalue)="onChanged($event)"></sympl-check-box>
     @if (showMessage && hasError()) {

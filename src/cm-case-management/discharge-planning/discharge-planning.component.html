@@ -43,7 +43,7 @@
                   <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.detailsAccordion"></sympl-icon>
                   <sympl-icon
                     name="si-chevron-down si-md"
-                    [hidden]="isAccordionExpanded?.detailsAccordion"
+                    [hidden]="$safeNavigationMigration(isAccordionExpanded?.detailsAccordion)"
                   ></sympl-icon>
                 </span>
                 <span class="modal-title"> Details </span>
@@ -134,7 +134,7 @@
                 ></sympl-icon>
                 <sympl-icon
                   name="si-chevron-down si-md"
-                  [hidden]="isAccordionExpanded?.UserFieldsAccordion"
+                  [hidden]="$safeNavigationMigration(isAccordionExpanded?.UserFieldsAccordion)"
                 ></sympl-icon>
               </span>
               <span class="pl-1 modal-title">User fields</span>

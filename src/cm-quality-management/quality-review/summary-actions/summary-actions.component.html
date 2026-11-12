@@ -67,7 +67,7 @@
                     class="w-100"
                     [readonly]="isInquiry"
                     (changed)="dateValidation()"
-                    [cmclass]="hasError(item?.get('ActionDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    [cmclass]="hasError($safeNavigationMigration(item?.get('ActionDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
                   ></cm-date>
                 </div>
                 <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">

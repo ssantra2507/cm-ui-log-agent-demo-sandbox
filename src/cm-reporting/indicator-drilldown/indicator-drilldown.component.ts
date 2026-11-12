@@ -1632,7 +1632,7 @@ export class IndicatorDrilldownComponent
       });
 
       const csv = csvRows.join('\r\n');
-      const fileName = `${this.summary().indicatorName}_Encounters` || 'Indicator_Drilldown_Encounters';
+      const fileName = `${this.summary().indicatorName || 'Indicator_Drilldown'}_Encounters`;
       this.downloadCsv(csv, fileName);
     });
   }
@@ -1655,7 +1655,7 @@ export class IndicatorDrilldownComponent
       });
 
       const csv = csvRows.join('\r\n');
-      const fileName = `${this.summary().indicatorName}_Non_Patients` || 'Indicator_Drilldown_Non_Patients';
+      const fileName = `${this.summary().indicatorName || 'Indicator_Drilldown'}_Non_Patients`;
       this.downloadCsv(csv, fileName);
     });
   }

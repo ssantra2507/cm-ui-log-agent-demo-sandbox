@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
 import { ValueList } from 'projects/cm-midas-api';
@@ -42,6 +42,7 @@ export type PdmRecordCardAccent = 'none' | 'critical' | 'success';
   templateUrl: './pdm-record-card.component.html',
   styleUrls: ['./pdm-record-card.component.scss'],
   imports: [CommonModule, TooltipModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PdmRecordCardComponent {

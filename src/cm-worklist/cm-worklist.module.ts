@@ -5,6 +5,7 @@ import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ModalModule } from 'ngx-bootstrap/modal';
+import { BS_MODAL_PROVIDERS } from 'src/cm-core/classes/bs-modal-providers';
 import { ListboxModule } from 'primeng/listbox';
 import { PopoverModule } from 'ngx-bootstrap/popover';
 import { ToastrModule } from 'ngx-toastr';
@@ -31,12 +32,12 @@ import { WorklistComponent } from './containers/worklist/worklist.component';
     CommonModule,
     WorklistRoutingModule,
     FormsModule,
-    TypeaheadModule.forRoot(),
-    TooltipModule.forRoot(),
+    TypeaheadModule,
+    TooltipModule,
     CmCoreModule,
-    ModalModule.forRoot(),
+    ModalModule,
     ListboxModule,
-    PopoverModule.forRoot(),
+    PopoverModule,
     ToastrModule.forRoot({
       positionClass: 'toast-bottom-center',
       preventDuplicates: true,
@@ -49,6 +50,7 @@ import { WorklistComponent } from './containers/worklist/worklist.component';
     NgxSpinnerModule,
     NgSelectModule,
   ],
+  providers: [...BS_MODAL_PROVIDERS],
   exports: [WorklistComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

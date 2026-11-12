@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit, Input, ViewChild, ElementRef, OnDestroy } from '@angular/core';
+import { Component, OnInit, AfterViewInit, Input, ViewChild, ElementRef, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -8,6 +8,7 @@ import { FileService } from 'src/cm-services/core/file.service';
   standalone: false,
   selector: 'file-viewer',
   templateUrl: './fileviewer.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./fileviewer.component.scss'],
 })
 export class FileViewerComponent implements OnInit, AfterViewInit, OnDestroy {
