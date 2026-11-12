@@ -21,6 +21,7 @@
           [value]="name()"
           [maxlength]="nameMaxLength"
           [readOnly]="isEdit() || readOnly()"
+          [class.field-invalid]="!!nameError()"
           [attr.data-testid]="testIds.name"
           (symplvalue)="onName($event)"
         ></sympl-text-field>
@@ -80,6 +81,7 @@
             [value]="parentValue()"
             [disabled]="readOnly() || loadingParents()"
             [searchable]="true"
+            [class.field-invalid]="!!parentError()"
             [attr.data-testid]="testIds.parent"
             (symplvalue)="onParent($event)"
           ></sympl-dropdown>
@@ -99,6 +101,7 @@
             [value]="childValue()"
             [disabled]="childDisabled()"
             [searchable]="true"
+            [class.field-invalid]="!!childError()"
             [attr.data-testid]="testIds.child"
             (symplvalue)="onChild($event)"
           ></sympl-dropdown>

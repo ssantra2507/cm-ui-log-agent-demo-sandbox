@@ -3202,12 +3202,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     if (this.searchForm.control.value === '') {
       this.dobDateErrorText = '';
     } else {
-      const isInvalid = this.searchForm.control.get('dob').hasError('dateSyntax');
-      if (isInvalid) {
-        this.dobDateErrorText = 'Invalid date';
-      } else {
-        this.dobDateErrorText = '';
-      }
+      const control = this.searchForm.control.get('dob');
+      const errorMsg = Utilities.validationError(control);
+      this.dobDateErrorText = errorMsg ? (errorMsg as string) : '';
     }
   }
 

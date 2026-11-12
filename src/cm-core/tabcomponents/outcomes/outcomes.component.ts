@@ -6,7 +6,7 @@ import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DictLookupAndLookupResults } from '../../classes/dictionaries';
 import { MidasTabComponent } from '../../classes/tab-component';
-import { hasValue } from '../../classes/utilities';
+import { hasValue, Utilities } from '../../classes/utilities';
 
 /** component declarator for the Outcomes Tab on the Risk Event form */
 @Component({
@@ -79,14 +79,15 @@ export class OutcomesComponent
    * @returns boolean Return Value indicates whether or not there is an error.
    */
   interventionDateValidationError(index: number) {
-    let ret = true;
-    if (this.getControls(this.theForm, 'Interventions')[index].get('InterventionDate').hasError('dateSyntax')) {
-      this.interventionError = 'Invalid date';
+    const control = this.getControls(this.theForm, 'Interventions')[index].get('InterventionDate');
+    const errorMsg = Utilities.validationError(control);
+    if (errorMsg) {
+      this.interventionError = errorMsg as string;
+      return true;
     } else {
       this.interventionError = '';
-      ret = false;
+      return false;
     }
-    return ret;
   }
 
   /** error Check for Intervention Data */
