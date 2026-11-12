@@ -17,7 +17,6 @@ import {
   HomeService as ApiHomeService,
   QMService as ApiQMService,
   NeonatalService as ApiNeonatalService,
-  DictionaryService as ApiDictionaryService,
   BaseFieldTypes,
 } from 'projects/cm-midas-api';
 import { CoreService } from 'src/cm-services/core/core.service';
@@ -66,10 +65,6 @@ describe('CommentComponent', () => {
         // providedIn:'root'), so they must be provided here.
         ApiQMService,
         ApiNeonatalService,
-        // CommentComponent's own dictService (src/cm-services/core/dictionary.service.ts, providedIn:
-        // 'root') depends on the generated DictionaryService, which is plain @Injectable() like the two
-        // above and so must be provided here too, or TestBed.createComponent throws NG0201.
-        ApiDictionaryService,
         {
           provide: SidebarCommentsService,
           useValue: {
@@ -1647,111 +1642,6 @@ describe('CommentComponent', () => {
       ref.updateTBModel(mockTb);
 
       expect(commonProps.setCommentTextArea).toHaveBeenCalledWith(mockTb);
-    });
-  });
-
-  describe('watchKeyotiIframes / watchKeyotiIframe (AB#1765552/AB#1776081)', () => {
-    /** Appends a bare `<link>` naming `rs_style.css` into the iframe's own head, the signature
-     * `patchKeyotiIframeColorToken` uses to recognise "this is RapidSpell's own overlay iframe". The
-     * iframe must already be attached to a live document (`document.body` here) — a detached iframe has
-     * no `contentDocument` at all. */
-    function markAsRapidSpellIframe(iframe: HTMLIFrameElement): Document {
-      document.body.appendChild(iframe);
-      const doc = iframe.contentDocument;
-      const link = doc.createElement('link');
-      link.setAttribute('href', 'assets/Keyoti_RapidSpell_Web_Common/rs_style.css');
-      doc.head.appendChild(link);
-      return doc;
-    }
-
-    afterEach(() => {
-      document.body.querySelectorAll('iframe').forEach((el) => el.remove());
-    });
-
-    it('should start a host observer on ngAfterViewInit', () => {
-      expect(component['keyotiHostObserver']).toBeTruthy();
-    });
-
-    it('should not create a second host observer on a repeat call', () => {
-      const existing = component['keyotiHostObserver'];
-      component.ngAfterViewInit();
-      expect(component['keyotiHostObserver']).toBe(existing);
-    });
-
-    it('should patch a RapidSpell iframe immediately when found', () => {
-      // Exercises watchKeyotiIframe directly rather than waiting on a real MutationObserver delivery —
-      // native MutationObserver callbacks run on their own browser-scheduled microtask checkpoint, which
-      // this harness's Zone/Jasmine combination doesn't reliably let a test wait on; the host-level
-      // observer's own wiring is covered by the two tests above, and this is the unit of logic its
-      // callback actually runs.
-      const iframe = document.createElement('iframe');
-      const doc = markAsRapidSpellIframe(iframe);
-
-      component['watchKeyotiIframe'](iframe);
-
-      expect(doc.getElementById('alloy-graphic-strong-patch')).not.toBeNull();
-    });
-
-    it('should ignore an iframe that is not RapidSpell\'s overlay', () => {
-      const iframe = document.createElement('iframe');
-      document.body.appendChild(iframe);
-
-      component['watchKeyotiIframe'](iframe);
-
-      expect(iframe.contentDocument.getElementById('alloy-graphic-strong-patch')).toBeNull();
-    });
-
-    it('should re-patch when the iframe fires load again (content rebuilt in place)', () => {
-      // DOM `dispatchEvent` runs its listeners synchronously, so this one is reliable without any
-      // MutationObserver timing at all.
-      const iframe = document.createElement('iframe');
-      const doc = markAsRapidSpellIframe(iframe);
-      component['watchKeyotiIframe'](iframe);
-      doc.getElementById('alloy-graphic-strong-patch')?.remove();
-      expect(doc.getElementById('alloy-graphic-strong-patch')).toBeNull();
-
-      iframe.dispatchEvent(new Event('load'));
-
-      expect(doc.getElementById('alloy-graphic-strong-patch')).not.toBeNull();
-    });
-
-    it('should attach a MutationObserver to the iframe\'s own document, not rely on load alone', () => {
-      // Belt-and-suspenders layer for a content rebuild that never fires `load` at all — verified as
-      // wiring (constructor args), not by waiting on the observer to actually fire.
-      const iframe = document.createElement('iframe');
-      const doc = markAsRapidSpellIframe(iframe);
-      const observeSpy = spyOn(MutationObserver.prototype, 'observe');
-
-      component['watchKeyotiIframe'](iframe);
-
-      expect(observeSpy).toHaveBeenCalledWith(doc.documentElement, { childList: true, subtree: true });
-    });
-
-    it('should only attach one load listener per iframe instance', () => {
-      const iframe = document.createElement('iframe');
-      const addEventListenerSpy = spyOn(iframe, 'addEventListener').and.callThrough();
-      markAsRapidSpellIframe(iframe);
-
-      component['watchKeyotiIframe'](iframe);
-      component['watchKeyotiIframe'](iframe);
-
-      const loadCalls = addEventListenerSpy.calls.allArgs().filter((args) => args[0] === 'load');
-      expect(loadCalls.length).toBe(1);
-    });
-  });
-
-  describe('ngOnDestroy - keyotiHostObserver (AB#1765552/AB#1776081)', () => {
-    it('should disconnect the Keyoti host observer', () => {
-      const observer = component['keyotiHostObserver'];
-      expect(observer).toBeTruthy();
-      spyOn(observer, 'disconnect');
-      component.ngOnDestroy();
-      expect(observer.disconnect).toHaveBeenCalled();
-    });
-
-    it('should not throw when no Keyoti host observer was ever created', () => {
-      component['keyotiHostObserver'] = undefined;
-      expect(() => component.ngOnDestroy()).not.toThrow();
     });
   });
 

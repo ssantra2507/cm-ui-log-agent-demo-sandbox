@@ -1011,52 +1011,6 @@ export class Utilities {
   }
 
   /**
-   * `rs_style.css`'s `.placeholder` rule reads `var(--alloy-alias-color-graphic-strong)`. That custom
-   * property is only ever defined on the main document's `:root` (via `sympl-theme.css`); each RapidSpell
-   * AYT textbox renders into its own iframe/document, which never loads that stylesheet, so the variable
-   * resolves to nothing there and the placeholder falls back to the iframe's default (black) text color
-   * instead of grey — the "placeholder text is getting highlighted" symptom (AB#1765552/AB#1776081).
-   * Defining the same token directly on the iframe's own `:root` fixes it without editing the vendored CSS.
-   *
-   * RapidSpell rebuilds this iframe's document content on its own focus/blur transitions, which wipes
-   * out a previously-injected `<style>` tag — so this re-checks `getElementById` and re-injects every
-   * call instead of trusting a one-time "already patched" flag; a focus/blur toggle that silently loses
-   * the patch (color reverting on blur) is the failure mode of caching that check.
-   */
-  public static patchKeyotiIframeColorToken(iframe: HTMLIFrameElement): void {
-    if (!iframe) {
-      return;
-    }
-    const inject = () => {
-      const doc = iframe.contentDocument;
-      if (!doc?.head || doc.getElementById('alloy-graphic-strong-patch')) {
-        return;
-      }
-      // Only patch RapidSpell's own overlay iframe, identified by the stylesheet it loads — never touch
-      // an unrelated iframe elsewhere on the page (document viewer, report viewer, etc).
-      if (!doc.querySelector('link[href*="rs_style.css"]')) {
-        return;
-      }
-      const style = doc.createElement('style');
-      style.id = 'alloy-graphic-strong-patch';
-      style.textContent = ':root { --alloy-alias-color-graphic-strong: #627388; }';
-      doc.head.appendChild(style);
-    };
-    if (iframe.contentDocument?.head) {
-      inject();
-    } else {
-      iframe.addEventListener('load', inject, { once: true });
-    }
-  }
-
-  /** Scans the page for RapidSpell overlay iframes and patches each one not already patched. */
-  private static patchKeyotiIframeColorTokens(): void {
-    document
-      .querySelectorAll('iframe')
-      .forEach((el) => Utilities.patchKeyotiIframeColorToken(el as HTMLIFrameElement));
-  }
-
-  /**
    * Spell Checker is controlled via a user setting.
    * to enable it when user activates, set ayt_aytEnabled to true
    * to scan and spell check all active text areas use ayt_setupTextBoxes
@@ -1069,9 +1023,6 @@ export class Utilities {
       if (!anyWindow.rs_AYT) {
         anyWindow.rsw_onRSTextBoxesInit();
       }
-      // Patched on every refresh (cheap no-op past the first pass, per iframe) so newly-created RapidSpell
-      // iframes — opened as the user focuses more comments — get the fix too, not just the first one.
-      timer(250).subscribe(() => Utilities.patchKeyotiIframeColorTokens());
       if (user?.Preferences?.CheckSpellingAsYouType) {
         timer(200).subscribe(() => {
           anyWindow.rapidSpell.ayt_aytEnabled = true;
