@@ -1,3 +1,21 @@
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+// Modal titles (Activate/End Emergency Access) — matches MessageComponent's warning-heading
+.modal-title {
+  @include typography-content('headingsm', --alloy-alias-color-text-strong);
+}
+
+// Body text (confirmation messages, instructions) — matches MessageComponent's warning-text
+.modal-body-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+}
+
+// Form labels
+.form-label {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+}
+
 // AB#1778217: same hand-built warning-banner rules as record-delete-tab.component.scss / move-encounter-sidebar.component.scss.
 .warning-banner {
   display: flex;
@@ -15,9 +33,7 @@
 }
 
 .warning-banner-text {
-  font-size: 0.825rem;
-  line-height: 1.25rem;
-  color: var(--alloy-alias-color-text-strong, #2d4460);
+  @include typography-content('bodysm', --alloy-alias-color-text-strong);
 }
 
 // `cm-comment` ships a global (ViewEncapsulation.None) `textarea { height: 80px }` rule that overrides

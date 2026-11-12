@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { AccessLogAction } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService, AuthenticationService } from 'src/cm-services/public-api';
@@ -23,13 +24,14 @@ export type EmergencyAccessModalMode = 'activate' | 'end';
 @Component({
   selector: 'cm-emergency-access-modal',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule, CmCoreModule],
+  providers: [CMValidators],
   templateUrl: './emergency-access-modal.component.html',
   styleUrls: ['./emergency-access-modal.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class EmergencyAccessModalComponent implements OnInit {
+export class EmergencyAccessModalComponent implements OnInit, AfterViewInit, OnDestroy {
   /** `initialState`: whether this instance activates or ends Emergency Access. */
   mode: EmergencyAccessModalMode = 'activate';
 
@@ -40,26 +42,91 @@ export class EmergencyAccessModalComponent implements OnInit {
   /** Read by the opener after `onHidden`. */
   saved = false;
 
+  @ViewChild('reasonField', { read: ElementRef }) reasonFieldRef?: ElementRef;
+
   readonly modalRef = inject(BsModalRef);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly accessLogService = inject(AccessLogService);
   private readonly helpService = inject(HelpService);
   private readonly toastService = inject(ToastNotificationService);
   private readonly menuService = inject(MenuService);
+  private readonly cmValidators = inject(CMValidators);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  private valueChangesSubscription?: Subscription;
+  private nativeInputListener?: () => void;
 
   readonly form = new FormGroup({
-    Reason: new FormControl<string>('', { nonNullable: true }),
+    Reason: new FormControl<string>('', { nonNullable: true, updateOn: 'change' }),
   });
 
   get isActivate(): boolean {
     return this.mode === 'activate';
   }
 
+  /** Whether the OK button should be disabled (mirrors Change Password's NoCanSave pattern).
+   * Checks both emptiness AND form validity (to catch invalid IRIS Cache characters). */
+  get isOkDisabled(): boolean {
+    if (!this.isActivate) {
+      return false;
+    }
+    const reasonValue = this.form.controls.Reason.value?.trim() ?? '';
+    return reasonValue === '' || this.form.controls.Reason.invalid;
+  }
+
   ngOnInit(): void {
     if (this.isActivate) {
-      this.form.controls.Reason.setValidators(Validators.required);
+      this.form.controls.Reason.setValidators([
+        Validators.required,
+        this.cmValidators.noInvalidCacheCharacters()
+      ]);
       this.form.controls.Reason.updateValueAndValidity();
+
+      // Subscribe to value changes to trigger change detection on every keystroke,
+      // since cm-comment might only propagate changes on blur by default.
+      this.valueChangesSubscription = this.form.controls.Reason.valueChanges.subscribe(() => {
+        this.cdr.markForCheck();
+      });
     }
+  }
+
+  ngAfterViewInit(): void {
+    if (this.isActivate && this.reasonFieldRef) {
+      // Get the native textarea element inside the cm-comment component
+      const textarea = this.reasonFieldRef.nativeElement.querySelector('textarea');
+      if (textarea) {
+        // Listen to native 'input' events (fires on every keystroke) to trigger immediate validation
+        this.nativeInputListener = () => {
+          // Update the form control value from the textarea
+          const currentValue = textarea.value;
+          if (this.form.controls.Reason.value !== currentValue) {
+            this.form.controls.Reason.setValue(currentValue);
+            this.form.controls.Reason.updateValueAndValidity();
+            this.cdr.detectChanges();
+          }
+        };
+        textarea.addEventListener('input', this.nativeInputListener);
+      }
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.valueChangesSubscription?.unsubscribe();
+
+    // Clean up the native event listener
+    if (this.nativeInputListener && this.reasonFieldRef) {
+      const textarea = this.reasonFieldRef.nativeElement.querySelector('textarea');
+      if (textarea) {
+        textarea.removeEventListener('input', this.nativeInputListener);
+      }
+    }
+  }
+
+  /** Handles input events from the Reason field to trigger immediate validation and button state updates. */
+  onReasonInput(): void {
+    // Force validation to run immediately on every keystroke
+    this.form.controls.Reason.updateValueAndValidity();
+    this.cdr.markForCheck();
   }
 
   onOk(): void {

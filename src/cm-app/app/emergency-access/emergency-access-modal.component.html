@@ -6,11 +6,11 @@
   </div>
 
   <div class="text-center mb-3">
-    <div class="fw-semibold fs-5">{{ isActivate ? 'Activate Emergency Access' : 'End Emergency Access' }}</div>
+    <div class="modal-title">{{ isActivate ? 'Activate Emergency Access' : 'End Emergency Access' }}</div>
   </div>
 
   <div class="text-center py-3" data-testid="emergency-access-blocked">
-    <p class="mb-0">
+    <p class="modal-body-text mb-0">
       Close any open forms before {{ isActivate ? 'activating' : 'ending' }} Emergency Access.
     </p>
   </div>
@@ -31,7 +31,7 @@
 
   @if (isActivate) {
   <div class="text-center mb-3">
-    <div class="fw-semibold fs-5">Activate Emergency Access</div>
+    <div class="modal-title">Activate Emergency Access</div>
   </div>
 
   <!-- AB#1778217: hand-built, not sympl-message-bar -- that stays hidden until shown imperatively -->
@@ -49,8 +49,9 @@
   </div>
 
   <form [formGroup]="form" class="pt-3">
-    <label for="emergencyAccessReason" class="pb-1 required">Reason for Activation:</label>
+    <label for="emergencyAccessReason" class="form-label pb-1 required">Reason for Activation:</label>
     <cm-comment
+      #reasonField
       id="emergencyAccessReason"
       formControlName="Reason"
       [secure]="false"
@@ -68,7 +69,7 @@
     ></sympl-tertiary-button>
     <sympl-primary-button
       text="OK"
-      [disabled]="form.invalid"
+      [disabled]="isOkDisabled"
       (click)="onOk()"
       data-testid="emergency-access-ok"
     ></sympl-primary-button>
@@ -76,11 +77,11 @@
   } @else {
   <!-- AB#1778217: End mode mirrors the "Terminate session" confirm dialog, header styled like Activate's -->
   <div class="text-center mb-3">
-    <div class="fw-semibold fs-5">End Emergency Access</div>
+    <div class="modal-title">End Emergency Access</div>
   </div>
 
   <div class="text-center py-3" data-testid="emergency-access-end-confirm">
-    <p class="mb-0">Click OK to end Emergency Access. Your normal access will be restored.</p>
+    <p class="modal-body-text mb-0">Click OK to end Emergency Access. Your normal access will be restored.</p>
   </div>
 
   <div class="d-flex justify-content-center align-items-center gap-3 pt-4">
