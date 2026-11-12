@@ -86,4 +86,25 @@
       padding-bottom: 0;
     }
   }
+
+  // Invalid state styling for Alloy components — applies red border when validation errors are present.
+  // Pattern matches the app-wide `.select-field-invalid` from cm-core/styles/controls.scss.
+  ::ng-deep sympl-text-field.field-invalid input {
+    border-color: var(--alloy-alias-color-status-critical-strong);
+    border-radius: 0.485rem;
+
+    &:focus {
+      border-color: var(--alloy-alias-color-status-critical-strong);
+      box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
+    }
+  }
+
+  ::ng-deep sympl-dropdown.field-invalid .sympl-dropdown {
+    border-color: var(--alloy-alias-color-status-critical-strong);
+
+    &:focus {
+      border-color: var(--alloy-alias-color-status-critical-strong);
+      box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
+    }
+  }
 }

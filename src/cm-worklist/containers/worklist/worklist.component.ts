@@ -2444,11 +2444,10 @@ export class WorklistComponent
    * @param event : the change event
    */
   reviewDateCheck(item: string, i: number, event: string) {
-    const isInvalid = this.searchForm.control.get(item + 'date' + i).hasError('dateSyntax');
-    if (isInvalid) {
-      this.reviewDateErrorText[i] = 'Invalid date';
-    } else if (Utilities.validationError(this.searchForm.control.get(item + 'date' + i))) {
-      this.reviewDateErrorText[i] = Utilities.validationError(this.searchForm.control.get(item + 'date' + i)) as string;
+    const control = this.searchForm.control.get(item + 'date' + i);
+    const errorMsg = Utilities.validationError(control);
+    if (errorMsg) {
+      this.reviewDateErrorText[i] = errorMsg as string;
     } else {
       this.reviewDateErrorText[i] = '';
       if (event) {
