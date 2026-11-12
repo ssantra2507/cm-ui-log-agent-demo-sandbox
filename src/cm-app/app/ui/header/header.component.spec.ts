@@ -740,6 +740,25 @@ describe('HeaderComponent', () => {
       const center = component['menuItemsCenter'];
       expect(center.find((m) => m.label === 'Home')).toBeTruthy();
     });
+
+    it('should re-apply disableMegaMenuHover when menuUpdated$ fires', () => {
+      component.ngOnInit();
+      const spy = spyOn<any>(component, 'disableMegaMenuHover');
+      menuUpdatedSubject.next();
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should patch onItemMouseEnter on a MegaMenu ViewChild mounted after ngAfterViewInit, once menuUpdated$ fires', () => {
+      component.ngOnInit();
+      component.functionMegaMenu = undefined;
+      menuUpdatedSubject.next();
+
+      const freshMegaMenu = { onItemMouseEnter: () => 'original' } as any;
+      component.functionMegaMenu = freshMegaMenu;
+      menuUpdatedSubject.next();
+
+      expect(freshMegaMenu.onItemMouseEnter()).toBeUndefined();
+    });
   });
 
   describe('menuItemsRight command callbacks', () => {

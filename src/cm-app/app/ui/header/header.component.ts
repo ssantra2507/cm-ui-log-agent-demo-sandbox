@@ -190,8 +190,17 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** ngAfterViewInit - to perform action after view init */
   public ngAfterViewInit(): void {
-    // Disable hover-to-open behavior on MegaMenu dropdowns (Function, System Management)
-    // PrimeNG 17 opens MegaMenu on hover by default; override to make it click-only
+    this.disableMegaMenuHover();
+  }
+
+  /** Disable hover-to-open behavior on MegaMenu dropdowns (Function, System Management).
+   * PrimeNG opens MegaMenu on hover by default; override to make it click-only.
+   *
+   * Must be re-applied whenever a MegaMenu's `@if` re-renders it (e.g. Function appearing once
+   * Emergency Access grants module access mid-session, AB#1778217) — a ViewChild created after
+   * ngAfterViewInit is a fresh PrimeNG instance with the original hover-open method, so it never got
+   * patched and stays hover-sensitive until a full page refresh reconstructs it from scratch. */
+  private disableMegaMenuHover(): void {
     if (this.functionMegaMenu) {
       this.functionMegaMenu.onItemMouseEnter = () => {};
     }
@@ -319,6 +328,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.megaMenuItems = this.menuService.getMegaMenuItems();
       this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
       this.changeDetector.detectChanges();
+      this.disableMegaMenuHover();
     });
 
     // Right HEADER Menu - Care Management

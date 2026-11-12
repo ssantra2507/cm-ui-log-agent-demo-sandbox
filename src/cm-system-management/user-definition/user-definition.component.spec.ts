@@ -880,6 +880,16 @@ describe('UserDefinitionComponent (shell)', () => {
       create();
       expect(() => component['assignDataFromStorage'](null)).not.toThrow();
     });
+
+    // AB#1778217 — getDataToStore must carry the pristine rolesCatalog alongside the EA-merged roles(),
+    // so a pill restored later can diff against the catalog rather than the already-merged list
+    it('should include rolesCatalog in referenceData', () => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+      (component as any).rolesCatalog = [{ OID: 1, Name: 'Admin', Code: '' }];
+      const stored = component['getDataToStore']();
+      expect(stored.referenceData.rolesCatalog).toEqual([{ OID: 1, Name: 'Admin', Code: '' }]);
+    });
   });
 
   describe('persist (saveForm success path and server-warning retries)', () => {
@@ -1099,6 +1109,35 @@ describe('UserDefinitionComponent (shell)', () => {
     });
   });
 
+  describe('critical-path rolesOrUsers load — rolesCatalog', () => {
+    // AB#1778217 — rolesCatalog must track the pristine Roles lookup (User context) so later diffs
+    // against it (sortCheckboxListsBySelection) aren't fooled by roles() once it's been merged with
+    // the EA role.
+    it('should set rolesCatalog from the Roles lookup for User context', () => {
+      userDefinitionService.getLookup.and.callFake((which: unknown) =>
+        which === UserDefinitionLookup.Roles ? of([{ OID: 1, Name: 'Admin', Code: '' }]) : of([])
+      );
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+
+      expect((component as any).roles()).toEqual([{ OID: 1, Name: 'Admin', Code: '' }]);
+      expect((component as any).rolesCatalog).toEqual([{ OID: 1, Name: 'Admin', Code: '' }]);
+    });
+
+    // Role context loads Users instead, and must not populate rolesCatalog at all
+    it('should leave rolesCatalog empty for Role context and populate users instead', () => {
+      userDefinitionService.getUser.and.returnValue(of(loadedUser({ Context: 'R' })));
+      userDefinitionService.getLookup.and.callFake((which: unknown) =>
+        which === UserDefinitionLookup.Users ? of([{ OID: 5, Name: 'Jo', Code: '' }]) : of([])
+      );
+      routeParamMap = { FunctionCode: MidasFunctions.ROLEDF, UserOID: '10' };
+      create();
+
+      expect((component as any).users()).toEqual([{ OID: 5, Name: 'Jo', Code: '' }]);
+      expect((component as any).rolesCatalog).toEqual([]);
+    });
+  });
+
   describe('onCancel', () => {
     beforeEach(() => {
       routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
@@ -1150,6 +1189,11 @@ describe('UserDefinitionComponent (shell)', () => {
         { OID: 2, Name: 'B', Code: '' },
         { OID: 3, Name: 'C', Code: '' },
       ]);
+      (component as any).rolesCatalog = [
+        { OID: 1, Name: 'A', Code: '' },
+        { OID: 2, Name: 'B', Code: '' },
+        { OID: 3, Name: 'C', Code: '' },
+      ];
       component['sortCheckboxListsBySelection'](
         loadedUser({ Roles: [{ Role: { OID: 2, Name: 'B', Code: '' } }] })
       );
@@ -1184,6 +1228,7 @@ describe('UserDefinitionComponent (shell)', () => {
     // renders checked and locked instead of disappearing.
     it('should append a selected role missing from the catalog and flag it in disabledRoleOIDs', () => {
       (component as any).roles.set([{ OID: 1, Name: 'A', Code: '' }]);
+      (component as any).rolesCatalog = [{ OID: 1, Name: 'A', Code: '' }];
       component['sortCheckboxListsBySelection'](
         loadedUser({ Roles: [{ Role: { OID: 99, Name: 'Midas+ Emergency Access', Code: '' } }] })
       );
@@ -1194,7 +1239,44 @@ describe('UserDefinitionComponent (shell)', () => {
     // every selected role already in the catalog -> disabledRoleOIDs stays empty
     it('should leave disabledRoleOIDs empty when every selected role is already in the catalog', () => {
       (component as any).roles.set([{ OID: 1, Name: 'A', Code: '' }]);
+      (component as any).rolesCatalog = [{ OID: 1, Name: 'A', Code: '' }];
       component['sortCheckboxListsBySelection'](loadedUser({ Roles: [{ Role: { OID: 1, Name: 'A', Code: '' } }] }));
+      expect((component as any).disabledRoleOIDs()).toEqual([]);
+    });
+
+    // the idempotency bug this diff fixes: sortCheckboxListsBySelection may run twice (e.g. form
+    // patch + a later re-sort) — once roles() already contains the merged-in EA role, a diff against
+    // roles() itself would see it as "not missing" and silently drop disabledRoleOIDs. Diffing against
+    // the untouched rolesCatalog instead keeps the missing role (and its locked state) stable.
+    it('should keep a missing role flagged in disabledRoleOIDs across a second, idempotent call', () => {
+      (component as any).roles.set([{ OID: 1, Name: 'A', Code: '' }]);
+      (component as any).rolesCatalog = [{ OID: 1, Name: 'A', Code: '' }];
+      const user = loadedUser({ Roles: [{ Role: { OID: 99, Name: 'Midas+ Emergency Access', Code: '' } }] });
+
+      component['sortCheckboxListsBySelection'](user);
+      expect((component as any).disabledRoleOIDs()).toEqual([99]);
+
+      // roles() now already contains OID 99 merged in; re-running must not lose the flag
+      component['sortCheckboxListsBySelection'](user);
+      expect((component as any).roles().map((r: UserDefinitionLookupItem) => r.OID)).toEqual([99, 1]);
+      expect((component as any).disabledRoleOIDs()).toEqual([99]);
+    });
+
+    // AB#1778217 — stale EA role retained bug: once a missing role (e.g. EA) is merged into roles(),
+    // a later call with NO roles selected (roleOIDs empty) must still reset roles() back to the pristine
+    // catalog instead of leaving the earlier merge in place, since roles.set(...) used to be skipped
+    // entirely whenever roleOIDs was empty.
+    it('should reset roles() to the pristine catalog when a later call has no selected roles', () => {
+      (component as any).roles.set([{ OID: 1, Name: 'A', Code: '' }]);
+      (component as any).rolesCatalog = [{ OID: 1, Name: 'A', Code: '' }];
+      component['sortCheckboxListsBySelection'](
+        loadedUser({ Roles: [{ Role: { OID: 99, Name: 'Midas+ Emergency Access', Code: '' } }] })
+      );
+      expect((component as any).roles().map((r: UserDefinitionLookupItem) => r.OID)).toEqual([99, 1]);
+      expect((component as any).disabledRoleOIDs()).toEqual([99]);
+
+      component['sortCheckboxListsBySelection'](loadedUser({ Roles: [] }));
+      expect((component as any).roles().map((r: UserDefinitionLookupItem) => r.OID)).toEqual([1]);
       expect((component as any).disabledRoleOIDs()).toEqual([]);
     });
   });
@@ -1677,6 +1759,34 @@ describe('UserDefinitionComponent (shell)', () => {
       expect((component as any)['indicatorsTabDataLoaded']()).toBeTrue();
       expect((component as any)['worklistTabDataLoaded']()).toBeTrue();
       expect((component as any)['emailGroupsTabDataLoaded']()).toBeTrue();
+      // older stored pills predate rolesCatalog — falls back to the merged roles list
+      expect((component as any).rolesCatalog).toEqual([{ OID: 1, Name: 'Admin', Code: '' }]);
+    });
+
+    // AB#1778217 — a pill stored after this fix carries the pristine catalog separately from the
+    // EA-merged roles list; restore must take rolesCatalog itself, not fall back to roles
+    it('should restore rolesCatalog from referenceData.rolesCatalog when present, not just roles', () => {
+      component['assignDataFromStorage']({
+        theData: { OID: 10 },
+        loaded: true,
+        referenceData: {
+          roles: [{ OID: 99, Name: 'Midas+ Emergency Access', Code: '' }, { OID: 1, Name: 'Admin', Code: '' }],
+          rolesCatalog: [{ OID: 1, Name: 'Admin', Code: '' }],
+          users: [],
+          dashboards: [],
+          facilities: [],
+          payers: [],
+          indicators: [],
+          focusStudies: [],
+          emailGroups: [],
+          reviewers: [],
+          securities: [],
+          treeDefinitions: [],
+          hasPasswordSecurityOnly: false,
+        },
+      } as never);
+
+      expect((component as any).rolesCatalog).toEqual([{ OID: 1, Name: 'Admin', Code: '' }]);
     });
 
     // with no referenceData block at all, none of those signals/flags are forced — a genuinely fresh
