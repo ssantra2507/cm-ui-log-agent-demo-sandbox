@@ -49,7 +49,7 @@
           >
             {{ displayValue(row, 'Test') }}
           </td>
-          <td>{{ (row.result?.Result?.CollectDate | date: 'MM/dd/yyyy') || '—' }}</td>
+          <td>{{ ($safeNavigationMigration(row.result?.Result?.CollectDate) | date: 'MM/dd/yyyy') || '—' }}</td>
           <td
             class="text-ellipsis"
             [tooltip]="displayValue(row, 'Source')"
@@ -59,8 +59,8 @@
           >
             {{ displayValue(row, 'Source') }}
           </td>
-          <td>{{ row.result?.Result?.LastUpdateDate | dateTimeOrDash: row.result?.Result?.LastUpdateTime }}</td>
-          <td>{{ row.result?.LastImportDate | dateTimeOrDash: row.result?.LastImportTime }}</td>
+          <td>{{ $safeNavigationMigration(row.result?.Result?.LastUpdateDate) | dateTimeOrDash: $safeNavigationMigration(row.result?.Result?.LastUpdateTime) }}</td>
+          <td>{{ $safeNavigationMigration(row.result?.LastImportDate) | dateTimeOrDash: $safeNavigationMigration(row.result?.LastImportTime) }}</td>
           <td
             class="text-ellipsis"
             [tooltip]="displayValue(row, 'ReviewStatus')"

@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges, Output, EventEmitter } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -15,6 +15,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
   standalone: false,
   selector: 'cm-rg-demographics',
   templateUrl: './demographics.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./demographics.component.scss'],
 })
 /** Export class for the Registration Demographics component */

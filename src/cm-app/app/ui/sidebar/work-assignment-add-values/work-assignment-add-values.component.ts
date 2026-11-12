@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictLookupParameters, DictLookupResults, DictTerm, Dictionary } from 'projects/cm-midas-api';
@@ -31,6 +31,7 @@ const PAGE_SIZE = 100;
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [CommonModule, FormsModule],
   templateUrl: './work-assignment-add-values.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './work-assignment-add-values.component.scss',
 })
 export class WorkAssignmentAddValuesComponent implements OnInit, OnDestroy {

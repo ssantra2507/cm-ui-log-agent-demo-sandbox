@@ -108,10 +108,6 @@ describe('GenerateDocumentsComponent', () => {
       expect(component.enableGenerateDocument).toBeTrue();
     });
 
-    it('should initialize subSink', () => {
-      expect(component.subSink).toBeDefined();
-    });
-
     it('should have isFormValid as EventEmitter', () => {
       expect(component.isFormValid).toBeDefined();
     });
@@ -232,25 +228,40 @@ describe('GenerateDocumentsComponent', () => {
         'There are currently no documents associated with this function.',
         'warning'
       );
-      expect(mockDocumentReport.reporTrackDataSourceDictCreate).not.toHaveBeenCalled();
-    });
-
-    it('should call reporTrackDataSourceDictCreate when documents exist', () => {
-      component.loadGroupDocument();
-
-      expect(mockDocumentReport.reporTrackDataSourceDictCreate).toHaveBeenCalledWith({
-        IncludeModules: true,
-        IncludeDictionaries: true,
-      });
-    });
-
-    it('should show error toast and stop when reporTrackDataSourceDictCreate returns falsy', () => {
-      mockDocumentReport.reporTrackDataSourceDictCreate.and.returnValue(of(false));
-
-      component.loadGroupDocument();
-
-      expect(mockToastService.genericToast).toHaveBeenCalledWith('Error!', '', 'warning');
       expect(mockDocumentReport.documentGroupFncLUSet).not.toHaveBeenCalled();
+    });
+
+    it('should NOT prime the ReporTrack data-source dictionary (GetDocument rebuilds it server-side)', () => {
+      component.loadGroupDocument();
+
+      expect(mockDocumentReport.reporTrackDataSourceDictCreate).not.toHaveBeenCalled();
+      expect(mockDocumentReport.documentGroupFncLUSet).toHaveBeenCalledTimes(1);
+    });
+
+    it('should show the error toast (not throw) when moduleInfo is not set', () => {
+      component.moduleInfo = undefined;
+
+      expect(() => component.loadGroupDocument()).not.toThrow();
+
+      expect(mockDocumentReport.documentGroupsExist).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Failed to load document group.',
+        'Failed to load document group.',
+        'warning'
+      );
+    });
+
+    it('should stop the group flow when the component is destroyed mid-request', () => {
+      const exists$ = new Subject<boolean>();
+      mockDocumentReport.documentGroupsExist.and.returnValue(exists$.asObservable());
+      spyOn(component, 'showDictLookup');
+
+      component.loadGroupDocument();
+      fixture.destroy();
+      exists$.next(true);
+
+      expect(mockDocumentReport.documentGroupFncLUSet).not.toHaveBeenCalled();
+      expect(component.showDictLookup).not.toHaveBeenCalled();
     });
 
     it('should call documentGroupFncLUSet with correct request object', () => {
@@ -328,22 +339,32 @@ describe('GenerateDocumentsComponent', () => {
   });
 
   describe('loadSingleDocument', () => {
-    it('should call reporTrackDataSourceDictCreate', () => {
+    it('should NOT prime the ReporTrack data-source dictionary (GetDocument rebuilds it server-side)', () => {
       component.loadSingleDocument();
 
-      expect(mockDocumentReport.reporTrackDataSourceDictCreate).toHaveBeenCalledWith({
-        IncludeModules: true,
-        IncludeDictionaries: true,
-      });
+      expect(mockDocumentReport.reporTrackDataSourceDictCreate).not.toHaveBeenCalled();
+      expect(mockDocumentReport.getCareManagementDocsLUSet).toHaveBeenCalledTimes(1);
     });
 
-    it('should show ErrorToast and stop when data is falsy', () => {
-      mockDocumentReport.reporTrackDataSourceDictCreate.and.returnValue(of(false));
+    it('should show the error toast (not throw) when moduleInfo is not set', () => {
+      component.moduleInfo = undefined;
+
+      expect(() => component.loadSingleDocument()).not.toThrow();
+
+      expect(mockDocumentReport.getCareManagementDocsLUSet).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith('', 'Something went wrong!', 'warning');
+    });
+
+    it('should stop the single flow when the component is destroyed mid-request', () => {
+      const status$ = new Subject<boolean>();
+      mockDocumentReport.getCareManagementDocsLUSet.and.returnValue(status$.asObservable());
+      spyOn(component, 'showDictLookup');
 
       component.loadSingleDocument();
+      fixture.destroy();
+      status$.next(true);
 
-      expect(mockToastService.ErrorToast).toHaveBeenCalled();
-      expect(mockDocumentReport.getCareManagementDocsLUSet).not.toHaveBeenCalled();
+      expect(component.showDictLookup).not.toHaveBeenCalled();
     });
 
     it('should use functionCode EE when moduleInfo functionCode is DC', () => {
@@ -418,7 +439,7 @@ describe('GenerateDocumentsComponent', () => {
     });
 
     it('should handle error in the pipeline and show toast', () => {
-      mockDocumentReport.reporTrackDataSourceDictCreate.and.returnValue(throwError(() => new Error('fail')));
+      mockDocumentReport.getCareManagementDocsLUSet.and.returnValue(throwError(() => new Error('fail')));
 
       component.loadSingleDocument();
 
@@ -552,12 +573,13 @@ describe('GenerateDocumentsComponent', () => {
       expect(mockModalService.show).toHaveBeenCalled();
     });
 
-    it('should subscribe to modalService.onHide when modal is shown', () => {
+    it('should NOT leave a subscription on modalService.onHide when modal is shown', () => {
       mockDictionaryService.getDictionary.and.returnValue(of({ Results: { Dict: [{ id: 1 }] } }));
 
       component.showDictLookup(dictionaryConfig, 5);
 
       expect(mockModalService.show).toHaveBeenCalled();
+      expect(mockModalOnHide.observed).toBeFalse();
     });
   });
 
@@ -692,15 +714,5 @@ describe('GenerateDocumentsComponent', () => {
 
       expect(component.isFormValid.emit).not.toHaveBeenCalled();
     }));
-  });
-
-  describe('ngOnDestroy', () => {
-    it('should call subSink.unsubscribe', () => {
-      spyOn(component.subSink, 'unsubscribe');
-
-      component.ngOnDestroy();
-
-      expect(component.subSink.unsubscribe).toHaveBeenCalled();
-    });
   });
 });

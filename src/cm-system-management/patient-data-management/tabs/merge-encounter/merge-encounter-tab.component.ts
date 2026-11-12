@@ -11,6 +11,7 @@ import {
   Output,
   signal,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -154,6 +155,7 @@ export const emptyMergeEncounterState = (): MergeEncounterState => {
   templateUrl: './merge-encounter-tab.component.html',
   styleUrls: ['./merge-encounter-tab.component.scss'],
   imports: [CommonModule, TooltipModule, PdmRecordCardComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounterState> implements OnInit {

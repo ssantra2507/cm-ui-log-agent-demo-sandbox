@@ -1888,16 +1888,24 @@ export class FormDefinitionComponent
    * A definition is deactivated when its stored name carries a trailing `@` — the legacy Active
    * flag, encoded in the name rather than as a boolean. The listing reads the same marker
    * (`focus-study-definition-list.component.ts` → `isDeactivated`).
+   *
+   * Reads the `name` control directly, never `theForm.getRawValue()` (AB#1797485): this getter backs
+   * `activationLabel` / `activationIcon`, which the template evaluates on every change-detection pass,
+   * and `getRawValue()` copies the whole form — every Fields and Rules row — just to read one string.
+   * `control.value` is the same value `getRawValue()` reports for it, enabled or disabled.
    */
   public get isDeactivated(): boolean {
-    return !!this.theForm?.getRawValue()?.name?.includes('@');
+    return !!this.nameControlValue?.includes('@');
   }
 
   /** The display name, `@` stripped — what the user is allowed to see and edit. */
   public get displayName(): string {
-    /* `getRawValue()` is untyped, so the name is narrowed here rather than returned as `any`. */
-    const name = this.theForm?.getRawValue()?.name as string | undefined;
-    return (name ?? '').replaceAll('@', '');
+    return (this.nameControlValue ?? '').replaceAll('@', '');
+  }
+
+  /** The live `name` control value, narrowed here rather than returned as `any`. See `isDeactivated`. */
+  private get nameControlValue(): string | undefined {
+    return this.theForm?.get('name')?.value as string | undefined;
   }
 
   /**

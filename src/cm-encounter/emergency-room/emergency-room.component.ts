@@ -10,6 +10,7 @@ import {
   signal,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
@@ -79,6 +80,7 @@ import { EmergencyRoomTestIds } from './emergency-room.testids';
     EmergencyRoomGeneralComponent,
     EmergencyRoomDiagnosisComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class EmergencyRoomComponent

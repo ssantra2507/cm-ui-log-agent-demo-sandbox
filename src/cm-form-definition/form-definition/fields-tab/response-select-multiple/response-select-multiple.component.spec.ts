@@ -7,7 +7,7 @@ import {
   NG_VALUE_ACCESSOR,
   ReactiveFormsModule,
 } from '@angular/forms';
-import { ChangeDetectorRef, Component, EventEmitter, forwardRef, Input, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, forwardRef, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -1121,6 +1121,7 @@ describe('ResponseSelectMultipleComponent', () => {
   standalone: false,
   selector: 'cm-dictionary',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DictionaryStubComponent), multi: true }],
 })
 class DictionaryStubComponent implements ControlValueAccessor {
@@ -1138,7 +1139,8 @@ class DictionaryStubComponent implements ControlValueAccessor {
 }
 
 /** Stand-in for `cm-dictionarymultr`, so the test can read what the panel binds into each Subcriteria grid. */
-@Component({ standalone: false, selector: 'cm-dictionarymultr', template: '' })
+@Component({ standalone: false, selector: 'cm-dictionarymultr', changeDetection: ChangeDetectionStrategy.Eager,
+ template: '' })
 class DictionaryMultrStubComponent {
   @Input() dictionary: string;
   @Input() lookuptitle: string;

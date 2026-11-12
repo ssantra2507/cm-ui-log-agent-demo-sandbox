@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -30,7 +30,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             (changed)="onChange()"
             [maxlength]="
               this.fieldData?.field?.MaxLength > 0
-                ? this.fieldData?.field?.MaxLength
+                ? $safeNavigationMigration(this.fieldData?.field?.MaxLength)
                 : gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
                 ? 60
                 : ''
@@ -55,6 +55,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       .required {

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TruncationCheckDirective } from './truncation-check.directive';
 
@@ -7,6 +7,7 @@ const LONG_TEXT = 'Encounter: Injury severity of the patient';
 @Component({
   standalone: true,
   imports: [TruncationCheckDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <span
       #check="truncation"
@@ -26,6 +27,7 @@ class HostComponent {
 @Component({
   standalone: true,
   imports: [TruncationCheckDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <span
       appTruncationCheck

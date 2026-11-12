@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, EventEmitter, Output } from '@angular/core';
+import { Component, OnInit, Input, EventEmitter, Output, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormGroup, UntypedFormArray } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { hasValue } from 'src/cm-core/classes/utilities';
@@ -12,6 +12,7 @@ import { PatReg } from 'src/cm-model/public-api';
   standalone: false,
   selector: 'cm-rg-physicians-directives',
   templateUrl: './physicians-directives.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./physicians-directives.component.scss'],
 })
 /** Export class for the Registration Physicians / Directives component */

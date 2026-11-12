@@ -106,21 +106,21 @@
             <sympl-tertiary-button
               type="button"
               text="Cancel"
-              [disabled]="interfaceMappingComponent?.isSaving"
+              [disabled]="$safeNavigationMigration(interfaceMappingComponent?.isSaving)"
               (click)="cancelForm()"
               [attr.data-testid]="'files-interfaces-cancel-btn'"
             ></sympl-tertiary-button>
             <sympl-secondary-button
               type="button"
               text="Save"
-              [disabled]="interfaceMappingComponent?.isSaving"
+              [disabled]="$safeNavigationMigration(interfaceMappingComponent?.isSaving)"
               (click)="saveInterfaceMapping()"
               [attr.data-testid]="'files-interfaces-save-btn'"
             ></sympl-secondary-button>
             <sympl-primary-button
               type="button"
               text="Save & close"
-              [disabled]="interfaceMappingComponent?.isSaving"
+              [disabled]="$safeNavigationMigration(interfaceMappingComponent?.isSaving)"
               (click)="saveAndCloseInterfaceMapping()"
               [attr.data-testid]="'files-interfaces-save-close-btn'"
             ></sympl-primary-button>

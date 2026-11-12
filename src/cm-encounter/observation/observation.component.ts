@@ -12,6 +12,7 @@ import {
   computed,
   effect,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -81,6 +82,7 @@ import { ObservationTestIds } from './observation.testids';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './observation.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./observation.component.scss'],
 })
 export class ObservationComponent

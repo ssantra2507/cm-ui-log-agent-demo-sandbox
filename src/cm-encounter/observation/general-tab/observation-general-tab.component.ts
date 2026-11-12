@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Observation } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -13,6 +13,7 @@ import { ObservationGeneralTabTestIds } from './observation-general-tab.testids'
   imports: [CommonModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './observation-general-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./observation-general-tab.component.scss'],
 })
 export class ObservationGeneralTabComponent extends MidasTabComponent<Observation> {

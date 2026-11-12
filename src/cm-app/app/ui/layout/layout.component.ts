@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { CoreService } from 'projects/cm-midas-api';
 import { Subscription, distinctUntilChanged, map } from 'rxjs';
@@ -14,6 +14,7 @@ import { AuthenticationService, DictionaryService, PatientService } from 'src/cm
   selector: 'app-layout',
   encapsulation: ViewEncapsulation.None,
   templateUrl: './layout.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./layout.component.scss'],
 })
 

@@ -8,7 +8,7 @@
             [className]="'unauthFocusSearchbydropdown'"
             [labelName]="'Search By'"
             [optionList]="searchOptionList"
-            [value]="focusForm?.get('searchBy')?.value"
+            [value]="$safeNavigationMigration(focusForm?.get('searchBy')?.value)"
             (dropdownValueChanged)="updatedValue($event)"
           ></cm-staticdropdown>
         </div>
@@ -140,12 +140,12 @@
                   <td>
                     <span
                       [ngClass]="patient?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"
-                      [tooltip]="patient?.Name === '<Blocked>' ? 'Private' : patient?.Name"
+                      [tooltip]="patient?.Name === '<Blocked>' ? 'Private' : $safeNavigationMigration(patient?.Name)"
                       [placement]="+rowIndex === 0 ? 'right' : 'top'"
                       container="body"
                       [adaptivePosition]="false"
                     >
-                      {{ fieldMarkupText(patient?.Name).replace(',', ', ') }}
+                      {{ fieldMarkupText($safeNavigationMigration(patient?.Name)).replace(',', ', ') }}
                     </span>
                   </td>
                   <td>

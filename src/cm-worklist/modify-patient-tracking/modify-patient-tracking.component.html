@@ -144,7 +144,7 @@
                            (`QCSPatchTest,SPT20141103_105752_01` in the legacy screenshot). -->
                       <td
                         class="text-ellipsis"
-                        [tooltip]="row?.Name"
+                        [tooltip]="$safeNavigationMigration(row?.Name)"
                         container="body"
                         [adaptivePosition]="false"
                         triggers="mouseenter:mouseleave"
@@ -158,7 +158,7 @@
                            implementation is the one that looks lazy. -->
                       <td
                         class="text-ellipsis"
-                        [tooltip]="row?.DOB"
+                        [tooltip]="$safeNavigationMigration(row?.DOB)"
                         container="body"
                         [adaptivePosition]="false"
                         triggers="mouseenter:mouseleave"

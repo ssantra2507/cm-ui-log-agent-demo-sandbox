@@ -235,7 +235,7 @@
               <div
                 class="form-row row pe-lg-2 m-0"
                 [ngClass]="
-                  i === getCurrentRow(gridNameList?.EncounterIDNumbersGrid) && !isInquiry
+                  i === getCurrentRow($safeNavigationMigration(gridNameList?.EncounterIDNumbersGrid)) && !isInquiry
                     ? 'grid-selected-row-border grid-selected-row-background'
                     : 'grid-row-border'
                 "

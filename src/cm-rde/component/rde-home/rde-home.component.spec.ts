@@ -143,7 +143,7 @@ describe('RdeHomeComponent', () => {
         ListboxModule,
         CmCoreModule,
         FormsModule,
-        TooltipModule.forRoot(),
+        TooltipModule,
         ReactiveFormsModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import _find from 'lodash/find';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -12,6 +12,7 @@ import { SeverityTestIds } from './severity.testids';
   standalone: false,
   selector: 'cm-encounter-discharge-severity',
   templateUrl: './severity.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./severity.component.scss'],
 })
 

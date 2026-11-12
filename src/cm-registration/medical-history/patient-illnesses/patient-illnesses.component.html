@@ -37,7 +37,7 @@
           ></cm-text>
           @if (grid?.get('PatientIdentifiedIllness')?.invalid && grid?.get('PatientIdentifiedIllness')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('PatientIdentifiedIllness'))
+            validationError($safeNavigationMigration(grid?.get('PatientIdentifiedIllness')))
           }}</span>
           }
         </div>
@@ -56,7 +56,7 @@
           ></cm-date>
           @if (grid?.get('DateOfIllness')?.invalid && grid?.get('DateOfIllness')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('DateOfIllness'))
+            validationError($safeNavigationMigration(grid?.get('DateOfIllness')))
           }}</span>
           }
         </div>

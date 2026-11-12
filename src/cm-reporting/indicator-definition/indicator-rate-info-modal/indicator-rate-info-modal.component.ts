@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import {
@@ -23,6 +23,7 @@ export interface ConditionDisplay {
   imports: [CommonModule, LogicPillComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-rate-info-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./indicator-rate-info-modal.component.scss'],
 })
 export class IndicatorRateInfoModalComponent implements OnInit {

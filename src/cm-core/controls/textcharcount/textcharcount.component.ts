@@ -1,10 +1,11 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
   standalone: false,
   selector: 'cm-app-textcharcount',
   templateUrl: './textcharcount.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./textcharcount.component.scss'],
 })
 export class TextcharcountComponent {

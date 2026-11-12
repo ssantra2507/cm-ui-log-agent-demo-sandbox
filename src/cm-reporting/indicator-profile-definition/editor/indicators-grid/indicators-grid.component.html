@@ -33,7 +33,7 @@
   }
 
   <p-table
-    [value]="rows?.controls"
+    [value]="$safeNavigationMigration(rows?.controls)"
     styleClass="p-datatable-sm ipd-grid-table"
     [reorderableColumns]="false"
     (onRowReorder)="onRowReorder($event)"

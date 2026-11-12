@@ -102,7 +102,7 @@
       </header>
       <div class="pe-2">
         <div>
-          <p-table class="wrap-table" #documentsTable [value]="data?.Functions" [resizableColumns]="true" dataKey="id">
+          <p-table class="wrap-table" #documentsTable [value]="$safeNavigationMigration(data?.Functions)" [resizableColumns]="true" dataKey="id">
             <ng-template pTemplate="body" let-document let-rowIndex="rowIndex">
               <tr class="document-table-data-row border-top">
                 <td>{{ document?.FunctionName }} ({{ document?.FunctionCode }})</td>
@@ -122,7 +122,7 @@
       </header>
       <div class="pe-2">
         <div>
-          <p-table class="wrap-table" [value]="data?.Report.DataSources" [resizableColumns]="true" dataKey="id">
+          <p-table class="wrap-table" [value]="$safeNavigationMigration(data?.Report.DataSources)" [resizableColumns]="true" dataKey="id">
             <ng-template pTemplate="body" let-document>
               <tr class="document-table-data-row border-top">
                 <td>
@@ -148,7 +148,7 @@
           <p-table
             class="wrap-table"
             #documentsTable
-            [value]="data?.Report.LinkInfo"
+            [value]="$safeNavigationMigration(data?.Report.LinkInfo)"
             [resizableColumns]="true"
             dataKey="id"
           >
@@ -267,7 +267,7 @@
             type="button"
             class="float-end ms-3"
             text="Generate document"
-            (click)="onDocument(data?.Report?.FriendlyName !== '' ? data?.Report?.FriendlyName : data?.Report.Name)"
+            (click)="onDocument(data?.Report?.FriendlyName !== '' ? $safeNavigationMigration(data?.Report?.FriendlyName) : $safeNavigationMigration(data?.Report.Name))"
           ></sympl-primary-button>
           }
           <sympl-secondary-button

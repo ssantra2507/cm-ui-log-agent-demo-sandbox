@@ -41,7 +41,7 @@
               (changed)="onOrganismChanged(index)"
             ></cm-dictionary>
             @if (grid?.get('Organism')?.invalid) {
-            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Organism')) }}</span>
+            <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('Organism'))) }}</span>
             }
           </div>
         </div>
@@ -95,7 +95,7 @@
               (changed)="onSensitivityChanged()"
             ></cm-dictionary>
             @if (grid?.get('LabAntimicrobial')?.invalid) {
-            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('LabAntimicrobial')) }}</span>
+            <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('LabAntimicrobial'))) }}</span>
             }
           </div>
           <div class="form-group col-md form-icon-wrapper ps-2">
@@ -153,7 +153,7 @@
               [cmclass]="grid?.get('Antimicrobial')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
             @if (grid?.get('Antimicrobial')?.invalid) {
-            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Antimicrobial')) }}</span>
+            <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('Antimicrobial'))) }}</span>
             }
           </div>
           <div class="form-group col-md form-icon-wrapper ps-2 pr-2">
@@ -166,7 +166,7 @@
               [cmclass]="grid?.get('AntimicrobialDose')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-text>
             @if (grid?.get('AntimicrobialDose')?.invalid) {
-            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('AntimicrobialDose')) }}</span>
+            <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('AntimicrobialDose'))) }}</span>
             }
           </div>
           <div class="form-group col-md form-icon-wrapper ps-2">
@@ -193,7 +193,7 @@
             ></cm-date>
             @if (grid?.get('DateAntimicrobialStarts')?.invalid) {
             <span class="d-block hasTexError text-invalid">{{
-              validationError(grid?.get('DateAntimicrobialStarts'))
+              validationError($safeNavigationMigration(grid?.get('DateAntimicrobialStarts')))
             }}</span>
             }
           </div>
@@ -207,7 +207,7 @@
             ></cm-date>
             @if (grid?.get('DateAntimicrobialStops')?.invalid) {
             <span class="d-block hasTexError text-invalid">{{
-              validationError(grid?.get('DateAntimicrobialStops'))
+              validationError($safeNavigationMigration(grid?.get('DateAntimicrobialStops')))
             }}</span>
             }
           </div>
@@ -262,7 +262,7 @@
               [cmclass]="grid?.get('IsolationType')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
             @if (grid?.get('IsolationType')?.invalid) {
-            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('IsolationType')) }}</span>
+            <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('IsolationType'))) }}</span>
             }
           </div>
           <div class="form-group col-md form-icon-wrapper ps-2 pr-2">
@@ -275,7 +275,7 @@
             ></cm-date>
             @if (grid?.get('DateIsolationStarts')?.invalid) {
             <span class="d-block hasTexError text-invalid">{{
-              validationError(grid?.get('DateIsolationStarts'))
+              validationError($safeNavigationMigration(grid?.get('DateIsolationStarts')))
             }}</span>
             }
           </div>
@@ -288,7 +288,7 @@
               [cmclass]="grid?.get('DateIsolationStops')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-date>
             @if (grid?.get('DateIsolationStops')?.invalid) {
-            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateIsolationStops')) }}</span>
+            <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('DateIsolationStops'))) }}</span>
             }
           </div>
         </div>

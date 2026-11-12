@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import {
   DashboardService as DashboardServiceAPI,
@@ -18,6 +18,7 @@ import {
   standalone: false,
   selector: 'cm-app-indicatordetails',
   templateUrl: './indicatordetails.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./indicatordetails.component.scss'],
 })
 export class IndicatordetailsComponent implements OnInit, OnDestroy {

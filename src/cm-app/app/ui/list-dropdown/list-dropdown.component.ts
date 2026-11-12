@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { HCMService, HCMSupportHCMExtendedScreen } from 'projects/cm-midas-api';
@@ -19,6 +19,7 @@ export interface ISymplListOption {
   imports: [],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './list-dropdown.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './list-dropdown.component.scss',
 })
 export class ListDropdownComponent implements OnInit {

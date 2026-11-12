@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-shadow */
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -1899,11 +1898,30 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return true;
   }
 
-  /** Clear the per-row edited flags once the parent has applied the changes. */
+  /**
+   * Clear the per-row edited flags once the parent has applied the changes.
+   *
+   * Silent writes, then one notification (AB#1797485). An emitting `setValue` per row bubbled to
+   * `fieldsTab.valueChanges`, which the Rules tab answers with a full `getRawValue()` re-snapshot plus a
+   * change-detection pass (`RulesTabComponent.refreshCriteria`) — `suppressRowEvents` does not gate it —
+   * so Apply on Study details was O(rows²) and froze the page for seconds on a large definition. Only rows
+   * whose flag is set are written, and the single `updateValueAndValidity()` is the one emission the Rules
+   * tab and the root form get, as `appendCopiedFields` does (AB#1792569).
+   */
   public updateApply(): void {
+    let changed = false;
     this.suppressRowEvents++;
     try {
-      this.fieldsTab?.controls?.forEach((row) => row.get('Edited')?.setValue(false));
+      this.fieldsTab?.controls?.forEach((row) => {
+        const edited = row.get('Edited');
+        if (edited?.value) {
+          edited.setValue(false, { emitEvent: false });
+          changed = true;
+        }
+      });
+      if (changed) {
+        this.fieldsTab?.updateValueAndValidity();
+      }
     } finally {
       this.suppressRowEvents--;
     }

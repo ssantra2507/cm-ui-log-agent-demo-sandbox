@@ -10,6 +10,7 @@ import {
   signal,
   untracked,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -112,6 +113,7 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [ReactiveFormsModule, CmCoreModule, RecipientMultiselectComponent, ReportSelectionCriteriaComponent],
   templateUrl: './schedule-report.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./schedule-report.component.scss'],
 })
 export class ScheduleReportComponent {
@@ -1486,7 +1488,12 @@ export class ScheduleReportComponent {
     }
 
     this.criteriaSubmitted.set(true);
-    if (!this.selectionCriteriaRef()?.isValid()) return;
+    if (!this.selectionCriteriaRef()?.isValid()) {
+      // Previously a silent return, which read as a dead button once criteriaSubmitted had already
+      // painted the offending field — the app-wide wording for a blocked submit (Bug 1765555).
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      return;
+    }
     this.captureEnteredDateRange();
     // Crystal: the host rebuilds crystalParams from these answers before we save.
     const snapshot = this.cachedCriteriaSnapshot();
@@ -1661,12 +1668,10 @@ export class ScheduleReportComponent {
       DataFontSize: reportDef.DataFontSize,
       DataFontStyle: reportDef.DataFontStyle,
       DataFontColor: reportDef.DataFontColor,
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       DataSources: (reportDef.DataSources || []).map(
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         ({ Fields, ChildDataSources, SQLMultiTable, ReferencesFacility, ...ds }) => ({
           ...ds,
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           ChildDataSources: ChildDataSources?.map(
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             ({ Fields: _f, SQLMultiTable: _s, ReferencesFacility: _r, ...child }) => child

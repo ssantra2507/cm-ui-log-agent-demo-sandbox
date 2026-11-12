@@ -9,6 +9,7 @@ import {
   AfterViewInit,
   EventEmitter,
   SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -24,6 +25,7 @@ import { ChangesTestIds } from './changes.testids';
   standalone: false,
   selector: 'cm-encounter-discharge-changes',
   templateUrl: './changes.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./changes.component.scss'],
 })
 /** class definition for the Changes Component which contains all functionality for the Changes tab on the Discharge Event Form */

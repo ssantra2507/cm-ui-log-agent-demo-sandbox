@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormsModule, UntypedFormBuilder, UntypedFormGroup, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MedicalComponent } from './medical.component';
 import { Component, forwardRef } from '@angular/core';
@@ -10,6 +10,7 @@ import { ControlValueAccessor } from '@angular/forms';
   standalone: false,
   selector: 'cm-dictionary',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,

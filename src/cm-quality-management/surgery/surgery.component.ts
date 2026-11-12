@@ -55,6 +55,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { SurgeryService } from 'src/cm-services/qm/surgery.service';
 
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 import { SurgeryRowBuilders } from './surgery-row-builders';
 import { SurgeryTestIds } from './surgery.testids';
 
@@ -357,9 +358,9 @@ export class SurgeryComponent
 
   /** Capture the selected tab when user clicks on a tab */
   public onTabSelect(event: { heading?: string }): void {
-    if (event?.heading && !this.isRestoringTab) {
-      this.selectedTab = event.heading;
-      this.activeTabHeading = event.heading;
+    if (getTabHeading(event) && !this.isRestoringTab) {
+      this.selectedTab = getTabHeading(event);
+      this.activeTabHeading = getTabHeading(event);
     }
   }
 
@@ -371,10 +372,10 @@ export class SurgeryComponent
         tab.active = false;
       });
 
-      const tabToActivate = this.formTabs.tabs.find(tab => tab.heading === this.selectedTab);
+      const tabToActivate = this.formTabs.tabs.find(tab => getTabHeading(tab) === this.selectedTab);
       if (tabToActivate) {
         tabToActivate.active = true;
-        this.activeTabHeading = tabToActivate.heading;
+        this.activeTabHeading = getTabHeading(tabToActivate);
         this.cd.detectChanges();
       }
     }
@@ -394,7 +395,7 @@ export class SurgeryComponent
     if (this.formTabs?.tabs) {
       const activeTab = this.formTabs.tabs.find(tab => tab.active);
       if (activeTab) {
-        this.selectedTab = activeTab.heading;
+        this.selectedTab = getTabHeading(activeTab);
       }
     }
     this.sidebarCommentService.setDocumentSidebarStatus(false);
@@ -1282,7 +1283,7 @@ export class SurgeryComponent
 
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const idx = this.formTabs.tabs.findIndex((tab) => tab.heading === SurgeryTabHeaders.UserFields);
+      const idx = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === SurgeryTabHeaders.UserFields);
       if (idx >= 0) {
         this.formTabs.tabs[idx].active = true;
         this.invalidTabAndFields.set(SurgeryTabs[SurgeryTabs.UserFields], new Set(['UserFields']));

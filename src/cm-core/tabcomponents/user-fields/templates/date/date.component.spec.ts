@@ -1,6 +1,6 @@
 import { waitForAsync, ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormlyDateComponent } from './date.component';
-import { Component, forwardRef, NO_ERRORS_SCHEMA } from '@angular/core';
+import { Component, forwardRef, NO_ERRORS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, NG_VALUE_ACCESSOR, ReactiveFormsModule, ControlValueAccessor } from '@angular/forms';
 import { FormlyModule, FormlyFieldConfig } from '@ngx-formly/core';
 import { BehaviorSubject, Subject } from 'rxjs';
@@ -10,6 +10,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
   standalone: false,
   selector: 'cm-date',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => MockCmDateComponent), multi: true }],
 })
 class MockCmDateComponent implements ControlValueAccessor {

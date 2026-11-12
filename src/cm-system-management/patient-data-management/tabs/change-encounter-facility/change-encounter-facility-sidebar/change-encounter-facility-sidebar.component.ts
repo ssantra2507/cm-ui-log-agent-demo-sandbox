@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
@@ -46,6 +46,7 @@ import { ChangeEncounterFacilityTestIds } from '../change-encounter-facility.tes
   templateUrl: './change-encounter-facility-sidebar.component.html',
   styleUrls: ['./change-encounter-facility-sidebar.component.scss'],
   imports: [CommonModule, CmCoreModule, TooltipModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ChangeEncounterFacilitySidebarComponent {

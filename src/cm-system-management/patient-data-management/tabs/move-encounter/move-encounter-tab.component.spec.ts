@@ -1436,7 +1436,7 @@ describe('MoveEncounterTabComponent', () => {
       return fixture.debugElement
         .queryAll(By.css('tr.encounter-row'))
         .flatMap((row) => row.queryAll(By.directive(TooltipDirective)))
-        .map((cell) => cell.injector.get(TooltipDirective).tooltip as string);
+        .map((cell) => cell.injector.get(TooltipDirective).tooltip() as string);
     }
 
     it('should bind every data cell its own full value as a tooltip', () => {
@@ -1526,7 +1526,7 @@ describe('MoveEncounterTabComponent', () => {
       const tooltipDirective = fixture.debugElement
         .query(By.css('.patient-info-mrn-value'))
         ?.injector.get(TooltipDirective);
-      expect(tooltipDirective?.tooltip).toBe(longMrn);
+      expect(tooltipDirective?.tooltip()).toBe(longMrn);
     });
 
     it('should disable "Change patient" button when isInquiry is true', () => {

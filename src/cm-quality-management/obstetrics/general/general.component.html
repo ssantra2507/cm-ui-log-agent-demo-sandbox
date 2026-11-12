@@ -180,7 +180,7 @@
             fieldLabelText="Maternal Risk Factor"
             fgName="MaternalRiskFactors"
             [templateItem]="maternalRiskTemplate"
-            [parentArray]="theModel?.MaternalRiskFactors"
+            [parentArray]="$safeNavigationMigration(theModel?.MaternalRiskFactors)"
             (changed)="onUIControlValueChange('MaternalRiskFactors', $event)"
             [attr.data-testid]="testIds.cmDictionarymultr"
           ></cm-dictionarymultr>
@@ -198,7 +198,7 @@
             fieldLabelText="Labor Risk Factor"
             fgName="LaborRiskFactors"
             [templateItem]="laborRiskTemplate"
-            [parentArray]="theModel?.LaborRiskFactors"
+            [parentArray]="$safeNavigationMigration(theModel?.LaborRiskFactors)"
             (changed)="onUIControlValueChange('LaborRiskFactors', $event)"
             [attr.data-testid]="testIds.cmDictionarymultr2"
           ></cm-dictionarymultr>
@@ -218,7 +218,7 @@
             fieldLabelText="Anesthesia Type"
             fgName="AnesthesiaTypes"
             [templateItem]="anesthesiaTypeTemplate"
-            [parentArray]="theModel?.AnesthesiaTypes"
+            [parentArray]="$safeNavigationMigration(theModel?.AnesthesiaTypes)"
             (changed)="onUIControlValueChange('AnesthesiaTypes', $event)"
             [attr.data-testid]="testIds.cmDictionarymultr3"
           ></cm-dictionarymultr>
@@ -236,7 +236,7 @@
             fieldLabelText="Delivery Parameter"
             fgName="DeliveryParameters"
             [templateItem]="deliveryParameterTemplate"
-            [parentArray]="theModel?.DeliveryParameters"
+            [parentArray]="$safeNavigationMigration(theModel?.DeliveryParameters)"
             (changed)="onUIControlValueChange('DeliveryParameters', $event)"
             [attr.data-testid]="testIds.cmDictionarymultr4"
           ></cm-dictionarymultr>

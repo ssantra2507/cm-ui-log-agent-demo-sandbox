@@ -21,7 +21,7 @@ describe('RulesService', () => {
 
   beforeEach(() =>
     TestBed.configureTestingModule({
-      imports: [ModalModule.forRoot(), ReactiveFormsModule],
+      imports: [ModalModule, ReactiveFormsModule],
       providers: [BsModalService, { provide: UntypedFormBuilder, useValue: formBuilder }],
     })
   );

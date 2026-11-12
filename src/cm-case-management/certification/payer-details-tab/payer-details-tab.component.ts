@@ -12,6 +12,7 @@ import {
   Output,
   SimpleChanges,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -39,6 +40,7 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
   templateUrl: './payer-details-tab.component.html',
   styleUrl: './payer-details-tab.component.scss',
   imports: [CmCoreModule, CommonModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PayerDetailsTabComponent

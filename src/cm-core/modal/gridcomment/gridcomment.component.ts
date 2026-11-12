@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -9,6 +9,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
   standalone: false,
   selector: 'cm-core-grid-comment',
   templateUrl: './gridcomment.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./gridcomment.component.scss'],
 })
 

@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -54,6 +55,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
   standalone: false,
   selector: 'lib-cm-focus-unauth-form-entry',
   templateUrl: './form-entry.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['../../../cm-focus/focus-entry/focus-entry.component.scss', './form-entry.component.scss'],
 })
 export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDestroy, AfterViewChecked {

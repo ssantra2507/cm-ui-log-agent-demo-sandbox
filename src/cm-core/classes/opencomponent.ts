@@ -248,7 +248,6 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
   }
 
   /** storeData is used to return the data to be saved by the open items service when the user leaves the page */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   protected abstract getDataToStore(): S | string;
 
   /** Base function to get data. Overriden in ModuleComponent to assign common fields */

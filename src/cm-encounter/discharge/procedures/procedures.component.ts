@@ -9,6 +9,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -27,6 +28,7 @@ import { ProceduresTestIds } from './procedures.testids';
   standalone: false,
   selector: 'cm-encounter-discharge-procedures',
   templateUrl: './procedures.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./procedures.component.scss'],
 })
 

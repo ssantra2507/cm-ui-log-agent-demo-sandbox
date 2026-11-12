@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnInit } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue } from 'src/cm-core/classes/utilities';
@@ -13,6 +13,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
   standalone: false,
   selector: 'cm-risk-event-general',
   templateUrl: './general.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./general.component.scss'],
 })
 

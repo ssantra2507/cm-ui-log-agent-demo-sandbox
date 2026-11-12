@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewEncapsulation, Output, EventEmitter, OnDestroy } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, Output, EventEmitter, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
@@ -19,6 +19,7 @@ import { FocusRestrictionModalTestIds } from './focus-restriction-modal.testids'
   selector: 'cm-app-focus-restriction-modal',
   templateUrl: './focus-restriction-modal.component.html',
   styleUrls: ['./focus-restriction-modal.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class FocusRestrictionModalComponent implements OnInit, OnDestroy {

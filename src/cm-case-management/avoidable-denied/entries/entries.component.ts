@@ -7,6 +7,7 @@ import {
   ViewEncapsulation,
   Output,
   EventEmitter,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormGroup, UntypedFormBuilder } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -27,6 +28,7 @@ import { GridComponent } from '../grid/grid.component';
   imports: [CmCoreModule, CommonModule, GridComponent],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './entries.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './entries.component.scss',
 })
 export class EntriesComponent implements OnChanges, OnInit {

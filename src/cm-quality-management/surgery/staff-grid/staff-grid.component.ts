@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ViewChild, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
@@ -25,6 +25,7 @@ import { StaffGridTestIds } from './staff-grid.testids';
   selector: 'cm-surgery-staff-grid',
   templateUrl: './staff-grid.component.html',
   styleUrls: ['./staff-grid.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class StaffGridComponent extends MidasTabComponent<Surgery> {

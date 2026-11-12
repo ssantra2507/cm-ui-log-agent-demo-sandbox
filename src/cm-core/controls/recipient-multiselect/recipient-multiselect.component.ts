@@ -9,6 +9,7 @@ import {
   output,
   signal,
   untracked,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -33,6 +34,7 @@ export interface Recipient {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [ReactiveFormsModule, CmCoreModule],
   templateUrl: './recipient-multiselect.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./recipient-multiselect.component.scss'],
 })
 export class RecipientMultiselectComponent {

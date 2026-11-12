@@ -8,6 +8,7 @@ import {
   OnChanges,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { constantRDE } from 'src/cm-core/classes/constant';
@@ -22,6 +23,7 @@ import { PatientService, WorklistService } from 'src/cm-services/public-api';
   imports: [CmCoreModule],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './general-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './general-tab.component.scss',
 })
 export class GeneralTabComponent implements AfterViewInit, OnChanges {

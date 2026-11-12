@@ -92,11 +92,11 @@
             container="body"
             [id]="'cm_Support' + index"
             [readonly]="isInquiry"
-            [cmclass]="hasError(grid?.get('Support')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('Support'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.support + '-' + index"
           ></cm-dictionary>
-          @if (hasError(grid?.get('Support'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('Support')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('Support')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('Support'))) }}</span>
           }
         </div>
 
@@ -107,11 +107,11 @@
             [id]="'cm_SupportStartDate' + index"
             [readonly]="isInquiry"
             (changed)="onSupportDateChanged(asGroup(grid))"
-            [cmclass]="hasError(grid?.get('SupportStartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('SupportStartDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.supportStartDate + '-' + index"
           ></cm-date>
-          @if (hasError(grid?.get('SupportStartDate'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('SupportStartDate')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('SupportStartDate')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('SupportStartDate'))) }}</span>
           }
         </div>
 
@@ -123,11 +123,11 @@
             [id]="'cm_SupportEndDate' + index"
             [readonly]="isInquiry"
             (changed)="onSupportDateChanged(asGroup(grid))"
-            [cmclass]="hasError(grid?.get('SupportEndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('SupportEndDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.supportEndDate + '-' + index"
           ></cm-date>
-          @if (hasError(grid?.get('SupportEndDate'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('SupportEndDate')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('SupportEndDate')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('SupportEndDate'))) }}</span>
           }
         </div>
 
@@ -160,11 +160,11 @@
             container="body"
             [id]="'cm_Monitor' + index"
             [readonly]="isInquiry"
-            [cmclass]="hasError(grid?.get('Monitor')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('Monitor'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.monitor + '-' + index"
           ></cm-dictionary>
-          @if (hasError(grid?.get('Monitor'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('Monitor')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('Monitor')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('Monitor'))) }}</span>
           }
         </div>
 
@@ -175,11 +175,11 @@
             [id]="'cm_MonitorStartDate' + index"
             [readonly]="isInquiry"
             (changed)="onMonitorDateChanged(asGroup(grid))"
-            [cmclass]="hasError(grid?.get('MonitorStartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('MonitorStartDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.monitorStartDate + '-' + index"
           ></cm-date>
-          @if (hasError(grid?.get('MonitorStartDate'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('MonitorStartDate')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('MonitorStartDate')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('MonitorStartDate'))) }}</span>
           }
         </div>
 
@@ -190,11 +190,11 @@
             [id]="'cm_MonitorEndDate' + index"
             [readonly]="isInquiry"
             (changed)="onMonitorDateChanged(asGroup(grid))"
-            [cmclass]="hasError(grid?.get('MonitorEndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('MonitorEndDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.monitorEndDate + '-' + index"
           ></cm-date>
-          @if (hasError(grid?.get('MonitorEndDate'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('MonitorEndDate')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('MonitorEndDate')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('MonitorEndDate'))) }}</span>
           }
         </div>
 

@@ -116,13 +116,13 @@
                     formControlName="DateOfOnset"
                     id="cm_DateOfOnset"
                     [readonly]="isInquiryMode"
-                    [cmclass]="hasError(theForm?.get('DateOfOnset')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    [cmclass]="hasError($safeNavigationMigration(theForm?.get('DateOfOnset'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
                     (changed)="validateOnsetDate()"
                     [attr.data-testid]="testIds.dateOfOnset"
                   ></cm-date>
-                  @if (hasError(theForm?.get('DateOfOnset'))) {
+                  @if (hasError($safeNavigationMigration(theForm?.get('DateOfOnset')))) {
                   <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-                    validationError(theForm?.get('DateOfOnset'))
+                    validationError($safeNavigationMigration(theForm?.get('DateOfOnset')))
                   }}</span>
                   }
                 </div>

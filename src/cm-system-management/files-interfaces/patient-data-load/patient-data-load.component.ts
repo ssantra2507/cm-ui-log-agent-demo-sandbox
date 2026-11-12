@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -36,6 +36,7 @@ import { PatientDataUploadModalComponent } from './upload-modal/patient-data-upl
   styleUrls: ['./patient-data-load.component.scss'],
   standalone: true,
   imports: [CommonModule, FormsModule, TableModule, TooltipModule, AlloyFormsModule, NgxSpinnerModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PatientDataLoadComponent extends CleanUpComponent implements OnInit {

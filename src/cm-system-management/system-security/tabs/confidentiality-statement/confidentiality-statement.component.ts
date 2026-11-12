@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -43,6 +43,7 @@ export const CONFIDENTIALITY_STATEMENT_MAXLENGTH = 500;
   templateUrl: './confidentiality-statement.component.html',
   styleUrls: ['./confidentiality-statement.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ConfidentialityStatementComponent extends MidasTabComponent<ConfidentialityStatement> {

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -23,6 +23,7 @@ import { CollectionModalComponent } from './collection-modal.component';
   standalone: true,
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-dictionarymultr',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 class StubDictionaryMultrComponent {

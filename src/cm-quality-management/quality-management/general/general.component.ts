@@ -10,6 +10,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -44,6 +45,7 @@ import { GeneralTestIds } from './general.testids';
   standalone: false,
   selector: 'cm-quality-management-general',
   templateUrl: './general.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./general.component.scss'],
 })
 export class GeneralComponent
@@ -1193,7 +1195,7 @@ export class GeneralComponent
           this.setCurrentRow(index, gridName);
         }
       } catch (_err) {
-        // eslint-disable-next-line no-empty
+        // Intentionally ignored
       }
       this.fillLastItem(item, itemTemplate);
     }

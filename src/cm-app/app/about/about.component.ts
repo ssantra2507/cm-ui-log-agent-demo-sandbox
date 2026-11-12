@@ -1,4 +1,4 @@
-import { Component, OnInit, SecurityContext } from '@angular/core';
+import { Component, OnInit, SecurityContext, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { MidasUser, Patient, CMComponent } from 'src/cm-model/public-api';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -14,6 +14,7 @@ import packageJson from '../../../../package.json';
   standalone: false,
   selector: 'app-cm-about',
   templateUrl: './about.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./about.component.scss'],
 })
 /**

@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
@@ -15,7 +15,7 @@ describe('NhsnRecomputationService', () => {
     TestBed.configureTestingModule({
       providers: [
         NhsnRecomputationService,
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         { provide: EnvironmentService, useValue: environmentMock },
       ],

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, forwardRef } from '@angular/core';
+import { ChangeDetectorRef, Component, forwardRef, ChangeDetectionStrategy } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import moment from 'moment';
 import { UIControlComponent } from '../uicontrol.component';
@@ -15,6 +15,7 @@ import { UIControlComponent } from '../uicontrol.component';
     },
   ],
   templateUrl: './time.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./time.component.scss'],
 })
 

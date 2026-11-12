@@ -58,8 +58,8 @@ describe('PtExplorerComponent', () => {
       declarations: [PtExplorerComponent],
       imports: [
         HttpClientTestingModule,
-        PopoverModule.forRoot(),
-        TooltipModule.forRoot(),
+        PopoverModule,
+        TooltipModule,
         NgIdleKeepaliveModule.forRoot(),
         RouterTestingModule.withRoutes([
           { path: 'home', component: TestingComponent },

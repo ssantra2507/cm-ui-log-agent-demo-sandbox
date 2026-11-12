@@ -1,4 +1,4 @@
-import { Component, QueryList } from '@angular/core';
+import { Component, QueryList, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { UiFaControlComponent } from './ui-fa-control-component';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
@@ -9,6 +9,7 @@ import { MultitextComponent } from '../controls/multitext/multitext.component';
 @Component({
   standalone: false,
   selector: 'test-ui-fa-control',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 class TestUiFaControlComponent extends UiFaControlComponent {

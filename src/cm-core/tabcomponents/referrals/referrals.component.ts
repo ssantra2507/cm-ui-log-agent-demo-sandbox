@@ -38,7 +38,7 @@ import { disableControl, hasValue, Utilities } from '../../classes/utilities';
   selector: 'cm-tab-referrals',
   templateUrl: './referrals.component.html',
   styleUrls: ['./referrals.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 
 /** Referrals class component - this extends from the Table Functions class so that it can re-use code for the table management

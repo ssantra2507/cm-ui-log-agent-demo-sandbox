@@ -30,7 +30,7 @@
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
       <div class="row">
         <div class="form-group col-md-6 form-icon-wrapper pr-3">
-          <label class="pb-1" [class.required]="hasValue(grid?.get(positionControl))">Name</label>
+          <label class="pb-1" [class.required]="hasValue($safeNavigationMigration(grid?.get(positionControl)))">Name</label>
           <cm-dictionary
             [formControlName]="nameControl"
             [dictionary]="nameDictionaryKey"
@@ -38,10 +38,10 @@
             fieldLabelText="Name"
             [id]="'cm_' + arrayName + 'Name' + index"
             [readonly]="isInquiry"
-            [cmclass]="hasError(grid?.get(nameControl)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get(nameControl))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.name + '-' + index"
           ></cm-dictionary>
-          @if (hasError(grid?.get(nameControl))) {
+          @if (hasError($safeNavigationMigration(grid?.get(nameControl)))) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
             gridValidationError(grid)
           }}</span>

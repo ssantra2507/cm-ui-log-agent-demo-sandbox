@@ -23,7 +23,7 @@ import { FormPreviewRoutingModule } from './form-preview-routing.module';
     ReactiveFormsModule,
     CmCoreModule,
     ListboxModule,
-    TooltipModule.forRoot(),
+    TooltipModule,
     TableModule,
     DropdownModule,
     // standalone - shared with the Form Definition preview modal

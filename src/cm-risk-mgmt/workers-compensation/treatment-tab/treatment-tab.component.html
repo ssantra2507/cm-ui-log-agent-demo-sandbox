@@ -50,10 +50,10 @@
 </ng-template>
 
 <ng-template #offWorkSummary let-row let-i="i" let-expand="expand">
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('DateFrom')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateFrom')?.value || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('DateTo')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateTo')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="$safeNavigationMigration(row?.get('DateFrom')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateFrom')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="$safeNavigationMigration(row?.get('DateTo')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateTo')?.value || '—' }}</td>
   <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="offWorkDays()[i]" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ offWorkDays()[i] || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('Duration')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('Duration')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="$safeNavigationMigration(row?.get('Duration')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('Duration')?.value || '—' }}</td>
 </ng-template>
 
 <ng-template #offWorkDetail let-row let-i="i">
@@ -65,12 +65,12 @@
           <cm-date
             formControlName="DateFrom"
             [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('DateFrom'), 'Start Date')"
-            [cmclass]="hasError(row?.get('DateFrom')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError($safeNavigationMigration(row?.get('DateFrom')), 'Start Date')"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('DateFrom'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.dateFrom + '-' + i"
           ></cm-date>
-          @if (hasError(row?.get('DateFrom'))) {
-          <span class="text-invalid">{{ validationError(row?.get('DateFrom'), 'Start Date') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('DateFrom')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('DateFrom')), 'Start Date') }}</span>
           }
         </div>
         <div class="form-group col-md-3 form-icon-wrapper">
@@ -78,15 +78,15 @@
           <cm-date
             formControlName="DateTo"
             [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('DateTo'), 'End Date')"
-            [cmclass]="hasError(row?.get('DateTo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError($safeNavigationMigration(row?.get('DateTo')), 'End Date')"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('DateTo'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.dateTo + '-' + i"
           ></cm-date>
           @if (row?.hasError('dateRangeInvalid')) {
           <span class="text-invalid">{{ row.errors['dateRangeInvalid'] }}</span>
           }
-          @if (hasError(row?.get('DateTo'))) {
-          <span class="text-invalid">{{ validationError(row?.get('DateTo'), 'End Date') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('DateTo')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('DateTo')), 'End Date') }}</span>
           }
         </div>
         <div class="form-group col-md-3">
@@ -98,11 +98,11 @@
           <cm-text
             formControlName="Duration"
             [readonly]="isInquiry"
-            [cmclass]="hasError(row?.get('Duration')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('Duration'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.duration + '-' + i"
           ></cm-text>
-          @if (hasError(row?.get('Duration'))) {
-          <span class="text-invalid">{{ validationError(row?.get('Duration'), 'Time Lost') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('Duration')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('Duration')), 'Time Lost') }}</span>
           }
         </div>
       </div>
@@ -136,10 +136,10 @@
 </ng-template>
 
 <ng-template #restrictionSummary let-row let-i="i" let-expand="expand">
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('RestrictionFromDate')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('RestrictionFromDate')?.value || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('RestrictionToDate')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('RestrictionToDate')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="$safeNavigationMigration(row?.get('RestrictionFromDate')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('RestrictionFromDate')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="$safeNavigationMigration(row?.get('RestrictionToDate')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('RestrictionToDate')?.value || '—' }}</td>
   <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="restrictionDays()[i]" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ restrictionDays()[i] || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="row?.get('RestrictionDuration')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('RestrictionDuration')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" [tooltip]="$safeNavigationMigration(row?.get('RestrictionDuration')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('RestrictionDuration')?.value || '—' }}</td>
 </ng-template>
 
 <ng-template #restrictionDetail let-row let-i="i">
@@ -151,12 +151,12 @@
           <cm-date
             formControlName="RestrictionFromDate"
             [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('RestrictionFromDate'), 'Start Date')"
-            [cmclass]="hasError(row?.get('RestrictionFromDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError($safeNavigationMigration(row?.get('RestrictionFromDate')), 'Start Date')"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('RestrictionFromDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.restrictionFromDate + '-' + i"
           ></cm-date>
-          @if (hasError(row?.get('RestrictionFromDate'))) {
-          <span class="text-invalid">{{ validationError(row?.get('RestrictionFromDate'), 'Start Date') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('RestrictionFromDate')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('RestrictionFromDate')), 'Start Date') }}</span>
           }
         </div>
         <div class="form-group col-md-3 form-icon-wrapper">
@@ -164,15 +164,15 @@
           <cm-date
             formControlName="RestrictionToDate"
             [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('RestrictionToDate'), 'End Date')"
-            [cmclass]="hasError(row?.get('RestrictionToDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError($safeNavigationMigration(row?.get('RestrictionToDate')), 'End Date')"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('RestrictionToDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.restrictionToDate + '-' + i"
           ></cm-date>
           @if (row?.hasError('dateRangeInvalid')) {
           <span class="text-invalid">{{ row.errors['dateRangeInvalid'] }}</span>
           }
-          @if (hasError(row?.get('RestrictionToDate'))) {
-          <span class="text-invalid">{{ validationError(row?.get('RestrictionToDate'), 'End Date') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('RestrictionToDate')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('RestrictionToDate')), 'End Date') }}</span>
           }
         </div>
         <div class="form-group col-md-3">
@@ -184,11 +184,11 @@
           <cm-text
             formControlName="RestrictionDuration"
             [readonly]="isInquiry"
-            [cmclass]="hasError(row?.get('RestrictionDuration')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('RestrictionDuration'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.restrictionDuration + '-' + i"
           ></cm-text>
-          @if (hasError(row?.get('RestrictionDuration'))) {
-          <span class="text-invalid">{{ validationError(row?.get('RestrictionDuration'), 'Time Lost') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('RestrictionDuration')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('RestrictionDuration')), 'Time Lost') }}</span>
           }
         </div>
       </div>

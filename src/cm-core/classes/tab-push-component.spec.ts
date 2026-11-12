@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component } from '@angular/core';
+import { ChangeDetectorRef, Component, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabPushComponent } from './tab-push-component';
 
@@ -6,6 +6,7 @@ import { MidasTabPushComponent } from './tab-push-component';
 @Component({
   standalone: false,
   selector: 'test-tab-push',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 class TestTabPushComponent extends MidasTabPushComponent<any> {

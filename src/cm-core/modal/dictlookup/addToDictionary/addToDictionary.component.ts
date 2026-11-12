@@ -1,4 +1,4 @@
-import { Component, OnInit, ElementRef } from '@angular/core';
+import { Component, OnInit, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictMaint_Ext } from 'src/cm-model/form-definition';
@@ -13,6 +13,7 @@ import { DictLookupParameters, DictLookupResults, Dictionary } from 'projects/cm
   standalone: false,
   selector: 'cm-app-focus-restriction-inner-modal',
   templateUrl: './addToDictionary.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./addToDictionary.component.scss'],
 })
 export class AddToDictionaryModalComponent extends CleanUpComponent implements OnInit {

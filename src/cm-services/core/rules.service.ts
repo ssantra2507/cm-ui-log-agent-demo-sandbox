@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-for-in-array */
 import { Injectable, signal } from '@angular/core';
 import {
   AbstractControl,
@@ -812,7 +811,6 @@ export class RulesService {
         return true;
       }
     }
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return value ? Boolean(value) : value;
   }
 
@@ -1041,7 +1039,6 @@ export class RulesService {
       let checkValues = this.processValues(condition.Values);
       if (Array.isArray(value) && value?.length > 0) {
         isInList = _find(checkValues, (val: UserFormRuleConditionValue) =>
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           value?.some((item) => {
             if (+item?.OID) {
               return +item?.OID === +val?.DictionaryTerm?.OID;
@@ -1288,7 +1285,6 @@ export class RulesService {
     } else if (condition.ApplicationVariableOID) {
       fieldValue = this.getAppVarData(condition.ApplicationVariableOID);
     }
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.GenericValue(fieldValue);
   }
   /**
@@ -3098,7 +3094,7 @@ export class RulesService {
           const hasAnyData = gridData.some((rowData) => {
             const value = rowData.DisplayValue || rowData.LogicalValue;
             return value && value !== '' && value !== '0' &&
-              // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-explicit-any
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               !(typeof value === 'object' && value && (value as any).OID === 0);
           });
 
@@ -3116,7 +3112,7 @@ export class RulesService {
 
           const value = fieldData.DisplayValue || fieldData.LogicalValue;
           const isEmpty =
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unnecessary-type-assertion
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
 
           if (isEmpty) return true; // Mandatory field is empty

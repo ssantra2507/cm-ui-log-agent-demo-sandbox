@@ -7,6 +7,7 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { take } from 'rxjs';
@@ -28,6 +29,7 @@ export interface Restriction {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [ReactiveFormsModule, CmCoreModule],
   templateUrl: './restriction-multiselect.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./restriction-multiselect.component.scss'],
 })
 export class RestrictionMultiselectComponent {

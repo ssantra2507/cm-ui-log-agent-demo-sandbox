@@ -9,6 +9,7 @@ import {
   OnInit,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -28,6 +29,7 @@ import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
   templateUrl: './assessment-tab.component.html',
   styleUrl: './assessment-tab.component.scss',
   imports: [CmCoreModule, GridComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class AssessmentTabComponent

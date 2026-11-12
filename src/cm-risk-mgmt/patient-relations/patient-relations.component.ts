@@ -10,6 +10,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -66,12 +67,14 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 
 /** component declaration for the Patient Relations component */
 @Component({
   standalone: false,
   selector: 'cm-risk-mgmt-patient-relations',
   templateUrl: './patient-relations.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./patient-relations.component.scss'],
 })
 
@@ -2133,7 +2136,7 @@ export class PatientRelationsComponent
 
   removeNonPatientTab() {
     if (this.formTabs && this.hideNonPatientTab) {
-      const npINdex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.NonPatient);
+      const npINdex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === TabHeaders.NonPatient);
       if (npINdex > 0) {
         this.formTabs.tabs.splice(npINdex, 1);
       }
@@ -2309,7 +2312,7 @@ export class PatientRelationsComponent
   /** Navigate to user fields tab when mandatory fields are detected */
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === TabHeaders.UserFields);
       if (userFieldsTabIndex >= 0) {
         this.formTabs.tabs[userFieldsTabIndex].active = true;
         this.invalidTabAndFields.set(PatientRelationsTabs.UserFields.toString(), new Set(['UserFields']));

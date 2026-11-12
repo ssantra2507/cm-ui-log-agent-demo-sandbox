@@ -11,6 +11,7 @@ import {
   OnInit,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
@@ -115,6 +116,7 @@ const NO_ROW_EXPANDED: expandRowDetail = { ID: -1, Status: false };
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './infection-ctrl.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./infection-ctrl.component.scss'],
 })
 export class InfectionCtrlComponent
@@ -184,6 +186,9 @@ export class InfectionCtrlComponent
    *  restored pill state, so the tab strip mounts directly on the right tab instead of flashing
    *  General first and then jumping — see getInitialActiveTabIndex() below for the precedence rules. */
   public initialActiveTabIndex = signal(0);
+  /** Index of the tab sympl-tabs last reported as selected — see selectedTabWithInfo. Seeded with the
+   *  tab the strip mounts on (initialActiveTabIndex) so its own initial-load emit is not a "change". */
+  private lastSelectedTabIndex: number = 0;
   /** Expanded-row state for the General tab's Agency / Predisposing Treatment grids and the Prior
    *  Conditions tab's Preop Antimicrobials grid — these three tabs build their FormArrays here
    *  (buildArray(), not a child-owned populate effect like Organisms), so this is where an invalid
@@ -322,6 +327,7 @@ export class InfectionCtrlComponent
     // initializePageTracking's restore branch runs synchronously (no await before it sets
     // selectedTab/invalidTabAndFields), so this reflects the restored pill state already.
     this.initialActiveTabIndex.set(this.getInitialActiveTabIndex());
+    this.lastSelectedTabIndex = this.initialActiveTabIndex();
 
     // Built AFTER initializePageTracking: a restored pill overwrites the identity fields from session
     // storage, so reading them off the route here would point the document lookups at the wrong episode.
@@ -392,9 +398,11 @@ export class InfectionCtrlComponent
   }
 
   /** ngAfterViewInit — reopen the comments side panel the pill was left on.
-   *  Registration itself happens from onAssignedField (i.e. AFTER the comment value is on the form) so
-   *  `hasOldComments` is right; `showCommentSidebar` is a BehaviorSubject, so setting the status here
-   *  and subscribing later still replays this state into the panel. */
+   *  A fresh load registers from onAssignedField (i.e. AFTER the comment value is on the form) so
+   *  `hasOldComments` is right. A restored pill registers HERE, only after the status has been raised:
+   *  `showCommentSidebar` is a BehaviorSubject, so the subscription then replays this `true` rather than
+   *  the outgoing module's `false`. The restore's assignFields (setTimeout 10ms in ngOnInit) has already
+   *  patched the comment by the time this 100ms timer runs. */
   ngAfterViewInit(): void {
     setTimeout(() => {
       if (this.sidebarEnabled) {
@@ -729,8 +737,13 @@ export class InfectionCtrlComponent
 
     // Register the side panel here (not in ngAfterViewInit): the Comments control has just been patched,
     // which is what hasOldComments is read from. Re-entry is a no-op (commentsSidebarRegistered).
-    this.registerForSidebarComments();
+    // NOT on a restored pill: this runs ~10ms in, before ngAfterViewInit re-raises the panel status
+    // (100ms), so subscribing now replays the outgoing module's `false` from the BehaviorSubject and
+    // overwrites the restored `sidebarEnabled` — the panel then never reopens. ngAfterViewInit registers
+    // a restored pill instead, after raising the status (same split as Microbiology:
+    // initializeDetailView registers on load, ngAfterViewInit on restore).
     if (!fromStorage) {
+      this.registerForSidebarComments();
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
     this.spinner.hide();
@@ -1604,6 +1617,15 @@ export class InfectionCtrlComponent
     const saveData: InfectionControl = { ...this.theData };
     delete (saveData as Record<string, unknown>).Results;
 
+    // While a secure comment is being edited, cm-comment prefixes the value with a $C(4) marker so an
+    // unsaved new comment can be told apart from the stored ones. Cache never allows that character in
+    // stored data, so it comes off the payload copy only (same as Microbiology's buildSavePayload()):
+    // theData keeps it, because buildData() also feeds the pill snapshot and without the marker
+    // cm-comment's createArray() restores the draft as a saved, timestamped comment.
+    if (this.secureComments) {
+      saveData.Comments = this.prepCommentForSave(saveData.Comments);
+    }
+
     // The CM document list is a separate store (DocumentCMDocListSet/Get), not part of the episode
     // record — the side panel re-reads it with documentGenerateList every time it opens, so comments and
     // file attachments only survive a reopen if they are pushed there. buildData() strips documentList
@@ -1846,12 +1868,6 @@ export class InfectionCtrlComponent
     this.theData.EncounterOID = this.encounterOID;
     this.theData.SurgeryOID = this.surgeryOID;
     this.theData.SurgeryLockID = this.surgeryLockID;
-
-    // Secured comments arrive from IRIS with a leading $C(4) mask; strip it before posting or the
-    // save fails server-side (see secure-comments-pattern.md).
-    if (this.secureComments) {
-      this.theData.Comments = this.prepCommentForSave(this.theData.Comments);
-    }
 
     // Microbiology Results tab (8.2 track A) — F6 / D-11. `Results` is read-only-in and is NEVER posted
     // back as a mutation (legacy never assigns `InfectionControl.Results` on save); the host↔result
@@ -2203,15 +2219,23 @@ export class InfectionCtrlComponent
     if (!heading) {
       return;
     }
+    // sympl-tabs also emits for the tab that is ALREADY selected — its own initial load, and the base
+    // assignFields() re-clicking the errored tab (selectTabByName) once user fields finish loading on a
+    // restored pill. Only a real move to another tab may close the side panels; otherwise returning to a
+    // pill that has validation errors shut the comments panel it was left open on.
+    // Compared against the last EMITTED index, not initialActiveTabIndex(): navigateToUserFieldsTab()
+    // moves that signal ahead of the emit, which would make a real tab move look like a re-select.
+    const tabChanged = event?.detail?.index == null || event.detail.index !== this.lastSelectedTabIndex;
     if (event?.detail?.index != null) {
+      this.lastSelectedTabIndex = event.detail.index;
       this.initialActiveTabIndex.set(event.detail.index);
     }
 
     // Close sidebars when switching between tabs
-    if (this.sidebarEnabled) {
+    if (tabChanged && this.sidebarEnabled) {
       this.sidebarCommentService.setCommentSidebarStatus(false);
     }
-    if (this.documentSidebarEnabled) {
+    if (tabChanged && this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
     }
 

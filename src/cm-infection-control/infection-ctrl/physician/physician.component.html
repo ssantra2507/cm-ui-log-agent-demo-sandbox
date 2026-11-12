@@ -274,7 +274,7 @@
 
               @if (theForm?.get('SurgStartTime')?.invalid) {
               <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">
-                {{ validationError(theForm?.get('SurgStartTime')) }}
+                {{ validationError($safeNavigationMigration(theForm?.get('SurgStartTime'))) }}
               </span>
               }
             </div>
@@ -312,7 +312,7 @@
 
               @if (theForm?.get('SurgEndTime')?.invalid) {
               <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">
-                {{ validationError(theForm?.get('SurgEndTime')) }}
+                {{ validationError($safeNavigationMigration(theForm?.get('SurgEndTime'))) }}
               </span>
               }
             </div>
@@ -333,7 +333,7 @@
 
               @if (theForm?.get('DateOfSurgery')?.invalid) {
               <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">
-                {{ validationError(theForm?.get('DateOfSurgery')) }}
+                {{ validationError($safeNavigationMigration(theForm?.get('DateOfSurgery'))) }}
               </span>
               }
             </div>

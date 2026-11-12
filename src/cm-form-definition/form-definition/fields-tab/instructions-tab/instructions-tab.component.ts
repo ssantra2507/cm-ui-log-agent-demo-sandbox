@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, Input, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, Input, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
@@ -12,6 +12,7 @@ import { InstructionsTabTestIds } from './instructions-tab.testids';
   standalone: false,
   selector: 'cm-app-instructions-tab',
   templateUrl: './instructions-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./instructions-tab.component.scss'],
 })
 export class InstructionsTabComponent implements OnInit, OnDestroy {

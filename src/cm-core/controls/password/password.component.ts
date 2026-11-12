@@ -1,4 +1,4 @@
-import { Component, forwardRef } from '@angular/core';
+import { Component, forwardRef, ChangeDetectionStrategy } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { UIControlComponent } from '../uicontrol.component';
 
@@ -14,6 +14,7 @@ import { UIControlComponent } from '../uicontrol.component';
     },
   ],
   templateUrl: './password.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./password.component.scss'],
 })
 

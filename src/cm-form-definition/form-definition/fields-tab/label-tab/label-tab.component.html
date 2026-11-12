@@ -5,7 +5,7 @@
 
       <cm-app-pdropdown-general
         [lbldictonaryValue]="FunctionCode.RdedFont2100"
-        [placeholder]="definitionGridData?.get('Font')?.get('Name')?.value"
+        [placeholder]="$safeNavigationMigration(definitionGridData?.get('Font')?.get('Name')?.value)"
         [lblGroupName]="'Font'"
         [lbldropdownData]="definitionGridData"
         [attr.data-testid]="testIds.cmAppPdropdownGeneral"
@@ -18,7 +18,7 @@
 
       <cm-app-pdropdown-general
         [lbldictonaryValue]="FunctionCode.RdedFontStyle2101"
-        [placeholder]="definitionGridData?.get('FontStyle')?.get('Name')?.value"
+        [placeholder]="$safeNavigationMigration(definitionGridData?.get('FontStyle')?.get('Name')?.value)"
         [lblGroupName]="'FontStyle'"
         [lbldropdownData]="definitionGridData"
         [attr.data-testid]="testIds.cmAppPdropdownGeneral2"
@@ -31,7 +31,7 @@
 
       <cm-app-pdropdown-general
         [lbldictonaryValue]="FunctionCode.RdedFontSize2102"
-        [placeholder]="definitionGridData?.get('FontSize')?.get('Name')?.value"
+        [placeholder]="$safeNavigationMigration(definitionGridData?.get('FontSize')?.get('Name')?.value)"
         [lblGroupName]="'FontSize'"
         [lbldropdownData]="definitionGridData"
         [attr.data-testid]="testIds.cmAppPdropdownGeneral3"
@@ -44,7 +44,7 @@
 
       <cm-app-pdropdown-general
         [lbldictonaryValue]="FunctionCode.RdedColor2103"
-        [placeholder]="definitionGridData?.get('LabelColor')?.get('Name')?.value"
+        [placeholder]="$safeNavigationMigration(definitionGridData?.get('LabelColor')?.get('Name')?.value)"
         [lblGroupName]="'LabelColor'"
         [lbldropdownData]="definitionGridData"
         [attr.data-testid]="testIds.cmAppPdropdownGeneral4"

@@ -471,7 +471,7 @@
                   <dxo-common-series-settings
                     argumentField="arg"
                     #seriesSettings
-                    [type]="chartType?.split('_')[1]?.toLowerCase()"
+                    [type]="$safeNavigationMigration(chartType?.split('_')[1]?.toLowerCase())"
                     [ignoreEmptyPoints]="true"
                   ></dxo-common-series-settings>
                   <dxo-export [enabled]="false"></dxo-export>

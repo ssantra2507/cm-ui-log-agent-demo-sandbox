@@ -8,6 +8,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { getLocale, updateLocale } from 'ngx-bootstrap/chronos';
@@ -19,7 +20,6 @@ import { UIControlComponent } from '../uicontrol.component';
 /** Component declarator for the date component */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-date',
   providers: [
     {
@@ -29,6 +29,7 @@ import { UIControlComponent } from '../uicontrol.component';
     },
   ],
   templateUrl: './date.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./date.component.scss'],
 })
 

@@ -4,7 +4,7 @@ import { FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder 
 import { RouterTestingModule } from '@angular/router/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule } from 'ngx-toastr';
@@ -41,20 +41,23 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { DrugTherapyComponent } from './drug-therapy.component';
 
 // ===== Stub child components =====
-@Component({ selector: 'ngx-spinner', template: '', standalone: false })
+@Component({ selector: 'ngx-spinner', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubSpinnerComponent {
   @Input() fullScreen: unknown;
   @Input() type: unknown;
   @Input() size: unknown;
 }
 
-@Component({ selector: 'cm-app-generate-documents', template: '', standalone: false })
+@Component({ selector: 'cm-app-generate-documents', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubGenerateDocumentsComponent {
   @Input() Inquiry: unknown;
   @Input() moduleInfo: unknown;
 }
 
-@Component({ selector: 'cm-drug-therapy-general', template: '', standalone: false })
+@Component({ selector: 'cm-drug-therapy-general', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubDrugTherapyGeneralComponent {
   @Input() theForm: unknown;
   @Input() theModel: unknown;
@@ -66,7 +69,8 @@ class StubDrugTherapyGeneralComponent {
   @Input() drugSnomedParameter: unknown;
 }
 
-@Component({ selector: 'cm-tab-user-fields', template: '', standalone: false })
+@Component({ selector: 'cm-tab-user-fields', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubUserFieldsComponent {
   @Input() formRawData: unknown;
   @Input() isInquiry: unknown;
@@ -293,7 +297,7 @@ describe('DrugTherapyComponent', () => {
         HttpClientTestingModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
-        TabsModule.forRoot(),
+        TabsModule,
         ToastrModule.forRoot(),
       ],
       providers: [

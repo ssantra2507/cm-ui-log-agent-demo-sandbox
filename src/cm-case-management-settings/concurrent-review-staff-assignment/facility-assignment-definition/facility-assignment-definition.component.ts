@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, NgZone, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { forkJoin, Observable, tap } from 'rxjs';
 import { DictTerm, HCMService, HCMStaffAssignMethod, HCMStaffAssignMethodAssignment } from 'projects/cm-midas-api';
@@ -59,6 +59,7 @@ const ASSIGNMENT_SEPARATOR = ' · ';
   styleUrls: ['./facility-assignment-definition.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule],
 })
 export class FacilityAssignmentDefinitionComponent extends CleanUpComponent implements OnInit, OnDestroy {

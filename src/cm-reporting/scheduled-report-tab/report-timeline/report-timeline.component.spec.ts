@@ -1,15 +1,17 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA, Component } from '@angular/core';
+import { NO_ERRORS_SCHEMA, Component, ChangeDetectionStrategy } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { ReportTimelineComponent } from './report-timeline.component';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ReportItem, RowPreparedEvent, CellTemplateOptions, TimelineRow, SidebarStateSnapshot, SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 
 // Stub out DevExtreme and sidebar to prevent load failures
-@Component({ selector: 'dx-tree-list', template: '', standalone: true })
+@Component({ selector: 'dx-tree-list', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class DxTreeListStub {}
 
-@Component({ selector: 'cm-scheduled-reports-sidebar', template: '', standalone: true, inputs: ['viewMode', 'isMaintenanceMode'] })
+@Component({ selector: 'cm-scheduled-reports-sidebar', template: '', standalone: true, changeDetection: ChangeDetectionStrategy.Eager,
+ inputs: ['viewMode', 'isMaintenanceMode'] })
 class ScheduledReportsSidebarStub {
   showSidebar = false;
   sidebarDate: Date | null = null;

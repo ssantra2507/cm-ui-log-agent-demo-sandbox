@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostListener, Input, OnChanges, OnDestroy, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnChanges, OnDestroy, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { tap } from 'rxjs/operators';
@@ -17,6 +17,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
   standalone: false,
   selector: 'cm-patient-relations-general',
   templateUrl: './general.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./general.component.scss'],
 })
 

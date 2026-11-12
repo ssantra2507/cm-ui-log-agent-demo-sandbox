@@ -7,6 +7,7 @@ import {
   OnChanges,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -22,6 +23,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: './status.component.scss',
   encapsulation: ViewEncapsulation.None,
   imports: [CmCoreModule, TooltipModule, ReactiveFormsModule, CommonModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class StatusComponent implements OnChanges {

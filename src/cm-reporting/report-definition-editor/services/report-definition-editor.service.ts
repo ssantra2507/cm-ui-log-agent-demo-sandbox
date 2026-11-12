@@ -92,13 +92,15 @@ export class ReportDefinitionEditorService {
    * dirty state included, under the new name with `OID = 0` and Title / Tracer / Comments cleared to `""` (legacy
    * `String.Empty`, not null). `OID = 0` on the POSTED payload is the only thing that leaves the original record
    * untouched. `LockID` is deliberately kept: legacy's payload carries the original's lock id too, so the save
-   * releases the original's lock exactly as legacy's does.
+   * releases the original's lock exactly as legacy's does. `AssociatedViewName` is cleared (AB#1798452): the copy
+   * has no auto view yet, so Export > Auto view builds its own instead of asking to update the original's.
    */
   static buildSaveAsPayload(payload: ReporTrackReport, newName: string): ReporTrackReport {
     return {
       ...payload,
       Name: newName,
       OID: 0,
+      AssociatedViewName: '',
       FriendlyName: '',
       Tracer: '',
       Comments: '',

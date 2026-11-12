@@ -241,10 +241,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
 
   updateTabConfigs(tabConfigs: TabConfig[], mappings: { [key: string]: string }): TabConfig[] {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return tabConfigs?.map((item) => {
       const updatedTabTitle = mappings[item.tabTitle];
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       return updatedTabTitle ? { ...item, tabTitle: updatedTabTitle } : item;
     });
   }
@@ -279,7 +277,6 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         this.tabElemnt?.nativeElement
           ?.querySelector(`#${tab?.tabTitle?.replace('/', '-')}-link`)
           ?.parentElement?.classList?.add(`midastab-invalid`);
-        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
         if (i === 0 && selectedTab === undefined) {
           this._headingTab.tabs[tab?.id].active = true;
           i++;
@@ -303,11 +300,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     let subCriteria: boolean = false;
     // MRS has no Terms and no required Subcriteria (legacy `FocusDefinition.vb:2556`), so nothing to warn about.
     if (!this.isMrs && selectedTerm === 'Selected') {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       subCriteria = this.subCriteriaNullCkeck('SubCriteria');
     }
     if (!this.isMrs && selectedTerm === 'BeginEnd') {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       subCriteria =
         this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
     }
@@ -341,7 +336,6 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
 
   subCriteriaNullCkeck(selectedValue) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     let hasvalue: boolean = true;
     // eslint-disable-next-line no-unsafe-optional-chaining
     for (const item of this.defGridRowData?.get(selectedValue)?.value) {

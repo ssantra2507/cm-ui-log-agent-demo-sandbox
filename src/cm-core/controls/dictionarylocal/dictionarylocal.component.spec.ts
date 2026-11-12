@@ -23,11 +23,11 @@ describe('DictionaryLocalComponent', () => {
       imports: [
         FormsModule,
         HttpClientTestingModule,
-        TypeaheadModule.forRoot(),
+        TypeaheadModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
-        TooltipModule.forRoot(),
-        ModalModule.forRoot(),
+        TooltipModule,
+        ModalModule,
       ],
       declarations: [DictionaryLocalComponent],
       providers: [

@@ -12,6 +12,7 @@ import {
   signal,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -151,6 +152,7 @@ import { SuspectDuplicateTabComponent } from './tabs/suspect-duplicate/suspect-d
     MergePatientTabComponent,
     SuspectDuplicateTabComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PatientDataManagementComponent

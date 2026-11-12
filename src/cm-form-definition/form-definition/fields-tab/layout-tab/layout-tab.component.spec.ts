@@ -12,6 +12,7 @@ import {
   Output,
   SimpleChange,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
@@ -234,6 +235,7 @@ describe('LayoutTabComponent', () => {
   standalone: false,
   selector: 'cm-text',
   template: '<input #inp />',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => CmTextStubComponent), multi: true }],
 })
 class CmTextStubComponent implements ControlValueAccessor {

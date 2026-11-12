@@ -7,6 +7,7 @@ import {
   Input,
   Output,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
@@ -16,6 +17,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './payers-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './payers-list.component.scss',
 })
 export class HCMPayersListComponent implements AfterViewInit {

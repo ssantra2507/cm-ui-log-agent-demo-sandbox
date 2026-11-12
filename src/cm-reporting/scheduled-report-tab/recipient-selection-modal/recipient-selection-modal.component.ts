@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, OnDestroy } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -27,6 +27,7 @@ export interface RecipientItem {
   imports: [CommonModule, FormsModule, TableModule, CheckboxModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './recipient-selection-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './recipient-selection-modal.component.scss',
 })
 export class RecipientSelectionModalComponent implements OnInit, OnDestroy {

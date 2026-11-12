@@ -183,7 +183,7 @@
                         <sympl-text-field
                           formControlName="MidasDescription"
                           [readOnly]="true"
-                          [tooltip]="row.get('MidasDescription')?.value"
+                          [tooltip]="$safeNavigationMigration(row.get('MidasDescription')?.value)"
                           container="body"
                           [attr.data-testid]="'interface-mapping-description-' + rowIndex"
                         ></sympl-text-field>

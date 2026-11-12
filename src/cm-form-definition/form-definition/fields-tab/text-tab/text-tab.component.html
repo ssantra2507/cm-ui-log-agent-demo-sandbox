@@ -42,7 +42,7 @@
   <div class="col-sm-4">
     @if (definitionGridData?.get('DefaultAreaCode')?.invalid) {
     <span class="d-block hasTexError text-invalid">
-      {{ validationError(definitionGridData?.get('DefaultAreaCode'), '') }}
+      {{ validationError($safeNavigationMigration(definitionGridData?.get('DefaultAreaCode')), '') }}
     </span>
     }
   </div>

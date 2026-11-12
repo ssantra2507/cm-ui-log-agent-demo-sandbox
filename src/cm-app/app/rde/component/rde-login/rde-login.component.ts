@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder } from '@angular/forms';
 import { AuthService } from 'projects/cm-midas-api';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -18,6 +18,7 @@ import { LoginComponent } from '../../../login/login.component';
   // tslint:disable-next-line: component-selector
   selector: 'cm-app-rde-login',
   templateUrl: '../../../login/login.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./rde-login.component.scss', '../../../login/login.component.scss'],
 })
 

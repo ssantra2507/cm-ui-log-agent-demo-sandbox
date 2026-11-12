@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FocusService } from 'src/cm-services/core/focus.service';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -8,6 +8,7 @@ import { QualifyingCreteriaModalTestIds } from './qualifying-creteria-modal.test
   standalone: false,
   selector: 'cm-app-qualifying-creteria-modal',
   templateUrl: './qualifying-creteria-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./qualifying-creteria-modal.component.scss'],
 })
 export class QualifyingCreteriaModalComponent implements OnInit {

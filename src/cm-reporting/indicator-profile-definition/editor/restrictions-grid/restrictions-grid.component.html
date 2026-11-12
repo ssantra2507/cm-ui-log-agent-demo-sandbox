@@ -30,7 +30,7 @@
     <li [formGroup]="asGroup(row)">
       <span
         class="ipd-restrictions__text"
-        [tooltip]="row.get('IndicatorRestrictions')?.value?.Name"
+        [tooltip]="$safeNavigationMigration(row.get('IndicatorRestrictions')?.value?.Name)"
         container="body"
         [adaptivePosition]="false"
         triggers="mouseenter:mouseleave"

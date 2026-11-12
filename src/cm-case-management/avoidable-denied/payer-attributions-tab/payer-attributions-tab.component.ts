@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -24,6 +25,7 @@ import { CausesComponent } from '../causes/causes.component';
   templateUrl: './payer-attributions-tab.component.html',
   styleUrl: './payer-attributions-tab.component.scss',
   imports: [CmCoreModule, CausesComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PayerAttributionsTabComponent

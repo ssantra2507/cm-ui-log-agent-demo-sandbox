@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { EpisodeLUResultsEpisode } from 'projects/cm-midas-api';
 import { ProcesslookupComponent } from 'src/cm-core/modal/processlookup/processlookup.component';
@@ -25,6 +25,7 @@ interface ProcessFocusRow {
   standalone: false,
   selector: 'cm-formly-process-focus-multiselect',
   templateUrl: './process-focus-multiselect.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./process-focus-multiselect.component.scss'],
 })
 export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {

@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { BaseFieldTypes, DictLookupResults } from 'projects/cm-midas-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -18,6 +18,7 @@ interface option {
   standalone: false,
   selector: 'cm-core-select-from-list',
   templateUrl: './select-from-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./select-from-list.component.scss'],
 })
 export class SelectFromListComponent extends FormlyBaseComponent implements OnInit {

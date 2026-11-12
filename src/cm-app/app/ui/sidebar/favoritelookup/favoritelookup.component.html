@@ -129,7 +129,7 @@
             {{ this.getFavoriteText(item, 2) }}
           </div>
         </div>
-        } @if (!this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)) {
+        } @if (!this.authenticationService.isFunctionSupported($safeNavigationMigration(item?.value?.FunctionCode))) {
         <div class="row">
           <div class="col d-flex align-items-center">
             <sympl-icon name="si-alert-circle" size="sm" class="mr-2"></sympl-icon>

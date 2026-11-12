@@ -12,6 +12,7 @@ import {
   signal,
   ViewEncapsulation,
   WritableSignal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -135,6 +136,7 @@ export const emptyMergePatientState = (): MergePatientState => {
   templateUrl: './merge-patient-tab.component.html',
   styleUrls: ['./merge-patient-tab.component.scss'],
   imports: [CommonModule, TooltipModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class MergePatientTabComponent extends MidasTabComponent<MergePatientState> implements OnInit {

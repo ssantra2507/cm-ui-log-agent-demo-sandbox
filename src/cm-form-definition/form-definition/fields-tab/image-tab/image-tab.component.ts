@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -8,6 +8,7 @@ import { ImageTabTestIds } from './image-tab.testids';
   standalone: false,
   selector: 'cm-app-image-tab',
   templateUrl: './image-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./image-tab.component.scss'],
 })
 export class ImageTabComponent implements OnInit {

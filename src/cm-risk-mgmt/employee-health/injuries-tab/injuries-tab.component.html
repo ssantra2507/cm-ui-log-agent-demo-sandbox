@@ -36,8 +36,8 @@
 
 <ng-template #injSummary let-row let-i="i" let-expand="expand">
   <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('Event')?.value?.Name || row?.get('Event')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('Event')?.value?.Name || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('EventDate')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('EventDate')?.value || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('EventNo')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave" [attr.data-testid]="testIds.eventNoSummary + '-' + i">{{ row?.get('EventNo')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="$safeNavigationMigration(row?.get('EventDate')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('EventDate')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="$safeNavigationMigration(row?.get('EventNo')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave" [attr.data-testid]="testIds.eventNoSummary + '-' + i">{{ row?.get('EventNo')?.value || '—' }}</td>
 </ng-template>
 
 <ng-template #injDetail let-row>
@@ -51,13 +51,13 @@
           <cm-date
             formControlName="EventDate"
             [readonly]="isInquiry"
-            [currentDateError]="validationError(row?.get('EventDate'), 'Date')"
-            [cmclass]="hasError(row?.get('EventDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError($safeNavigationMigration(row?.get('EventDate')), 'Date')"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('EventDate'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             (changed)="onInjuryEventDateChanged(row)"
             [attr.data-testid]="testIds.eventDate"
           ></cm-date>
-          @if (hasError(row?.get('EventDate'))) {
-          <span class="text-invalid">{{ validationError(row?.get('EventDate'), 'Date') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('EventDate')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('EventDate')), 'Date') }}</span>
           }
         </div>
         <div class="form-group col-md-4"><label>Event no.</label><cm-text formControlName="EventNo" [readonly]="true" [attr.data-testid]="testIds.eventNo"></cm-text></div>
@@ -74,7 +74,7 @@
         <div class="form-group col-md-4"><label>Witness to event</label>
           <cm-staticdropdown
             [optionList]="triStateOptionList"
-            [value]="row?.get('WitnesstoEvent')?.value"
+            [value]="$safeNavigationMigration(row?.get('WitnesstoEvent')?.value)"
             [Isdisabled]="isInquiry"
             (dropdownValueChanged)="setTriState($event, row, 'WitnesstoEvent')"
             [attr.data-testid]="testIds.cmStaticdropdown"
@@ -83,7 +83,7 @@
         <div class="form-group col-md-4"><label>Manager Notified</label>
           <cm-staticdropdown
             [optionList]="triStateOptionList"
-            [value]="row?.get('ManagerNotified')?.value"
+            [value]="$safeNavigationMigration(row?.get('ManagerNotified')?.value)"
             [Isdisabled]="isInquiry"
             (dropdownValueChanged)="setTriState($event, row, 'ManagerNotified')"
             [attr.data-testid]="testIds.cmStaticdropdown2"
@@ -95,7 +95,7 @@
         <div class="form-group col-md-4"><label>Needed to leave work</label>
           <cm-staticdropdown
             [optionList]="triStateOptionList"
-            [value]="row?.get('NeededToLeaveWork')?.value"
+            [value]="$safeNavigationMigration(row?.get('NeededToLeaveWork')?.value)"
             [Isdisabled]="isInquiry"
             (dropdownValueChanged)="setTriState($event, row, 'NeededToLeaveWork')"
             [attr.data-testid]="testIds.cmStaticdropdown3"
@@ -104,7 +104,7 @@
         <div class="form-group col-md-4"><label>Medical treatment necessary</label>
           <cm-staticdropdown
             [optionList]="triStateOptionList"
-            [value]="row?.get('MedicalTreatmentNecessary')?.value"
+            [value]="$safeNavigationMigration(row?.get('MedicalTreatmentNecessary')?.value)"
             [Isdisabled]="isInquiry"
             (dropdownValueChanged)="setTriState($event, row, 'MedicalTreatmentNecessary')"
             [attr.data-testid]="testIds.cmStaticdropdown4"

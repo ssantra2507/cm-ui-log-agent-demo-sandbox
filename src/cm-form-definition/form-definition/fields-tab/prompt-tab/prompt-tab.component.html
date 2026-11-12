@@ -31,7 +31,7 @@
               optionLabel="DisplayValue"
               [placeholder]="
                 definitionGridData?.get('PromptAlignment')?.get('Name')?.value
-                  ? definitionGridData?.get('PromptAlignment')?.get('Name')?.value
+                  ? $safeNavigationMigration(definitionGridData?.get('PromptAlignment')?.get('Name')?.value)
                   : ''
               "
               formControlName="Name"
@@ -67,7 +67,7 @@
                 ng-true-value="true"
                 ng-false-value="false"
                 formControlName="PromptIsBlank"
-                (change)="promptDisabled($event?.target?.checked)"
+                (change)="promptDisabled($safeNavigationMigration($event?.target?.checked))"
                 [attr.data-testid]="testIds.promptIsBlank"
               />
               <label class="checkboxlabel p-0" for="chkPromptEnabled">No prompt</label>
@@ -82,7 +82,7 @@
         <div class="col-sm-4">
           @if (definitionGridData?.get('PromptID')?.invalid) {
           <span class="d-block hasTexError text-invalid">
-            {{ validationError(definitionGridData?.get('PromptID'), '') }}
+            {{ validationError($safeNavigationMigration(definitionGridData?.get('PromptID')), '') }}
           </span>
           }
         </div>

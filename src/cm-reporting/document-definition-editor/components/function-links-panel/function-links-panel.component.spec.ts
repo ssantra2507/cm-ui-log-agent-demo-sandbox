@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, forwardRef, Input, output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, forwardRef, Input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
@@ -9,7 +9,8 @@ import { FocusRow, FunctionLinksPanelComponent, isFocusFunctionName } from './fu
 import { FunctionLinksPanelTestIds as T } from './function-links-panel.testids';
 
 /* eslint-disable @angular-eslint/component-selector, @angular-eslint/no-input-rename */
-@Component({ selector: 'cm-dictionarymultr', template: '', standalone: true })
+@Component({ selector: 'cm-dictionarymultr', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class DictionaryMultrStubComponent {
   @Input() dictionary: unknown;
   @Input() fgName: unknown;
@@ -27,6 +28,7 @@ class DictionaryMultrStubComponent {
   selector: 'cm-dictionary',
   template: '',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DictionaryStubComponent), multi: true }],
 })
 class DictionaryStubComponent implements ControlValueAccessor {

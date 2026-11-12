@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -27,6 +27,7 @@ import { ParametersTabTestIds } from './parameters-tab.testids';
   styleUrls: ['./parameters-tab.component.scss'],
   // CF-003: AlloyFormsModule supplies the ControlValueAccessor sympl-check-box needs for formControlName.
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ParametersTabComponent extends MidasTabComponent<RdeParametersData> {

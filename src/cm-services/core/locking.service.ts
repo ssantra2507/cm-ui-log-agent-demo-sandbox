@@ -90,7 +90,6 @@ export class LockingService {
    * @return observable (UIUXLockStatus)
    */
   public neonatalLockCheck(encounterOID: number): Observable<UIUXLockStatus> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiNeonatalService.getNeonatalLockStatus(encounterOID);
   }
 

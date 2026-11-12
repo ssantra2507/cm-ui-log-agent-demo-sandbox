@@ -18,7 +18,7 @@
       formArrayName="OldComment"
       class="old-comment"
       [ngClass]="{
-        'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4,
+        'mb-3': getDisplayText($safeNavigationMigration(getOldComment()?.controls[0]))?.charCodeAt(0) !== 4,
         'old-comments-sidebar': inSidebar && showTemplateSelection,
         'old-comments-sidebar-without-template': inSidebar && !showTemplateSelection,
         'full-height-comments': disabled || viewonly

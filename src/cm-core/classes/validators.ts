@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-use-before-define */
 import { Injectable } from '@angular/core';
 import {
   AbstractControl,
@@ -572,7 +571,7 @@ export class CMValidators {
   monthYearSyntaxValidator(fieldDisplayName?: string) {
     return (
       control: AbstractControl
-    ): { invalidDate?: boolean; yearTooHigh?: boolean; fieldDisplayName?: string } | null => {
+    ): { invalidDate?: boolean; yearTooLow?: boolean; yearTooHigh?: boolean; fieldDisplayName?: string } | null => {
       if (!control?.value) {
         return null;
       }
@@ -593,7 +592,10 @@ export class CMValidators {
       if (year >= 2700) {
         return { yearTooHigh: true, fieldDisplayName };
       }
-      if (month < 1 || month > 12 || year < 1800) {
+      if (year < 1800) {
+        return { invalidDate: true, yearTooLow: true, fieldDisplayName };
+      }
+      if (month < 1 || month > 12) {
         return { invalidDate: true, fieldDisplayName };
       }
 
@@ -702,7 +704,6 @@ export class CMValidators {
       }
       if (ok) {
         date = new Date(control?.value);
-        // eslint-disable-next-line eqeqeq
         ok = !(date === 'Invalid Date');
       }
       return ok ? null : { dateSyntax: true };

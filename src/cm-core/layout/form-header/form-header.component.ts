@@ -1,4 +1,4 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, input, output } from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { HelpService } from 'src/cm-help/service/help.service';
 
 /**
@@ -21,6 +21,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
   imports: [],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './form-header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './form-header.component.scss',
 })
 export class FormHeaderComponent {

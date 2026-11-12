@@ -7,6 +7,7 @@ import {
   Output,
   EventEmitter,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -107,6 +108,7 @@ interface TabFormControls {
   imports: [CommonModule, ReactiveFormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './edit-axis-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './edit-axis-modal.component.scss',
 })
 export class EditAxisModalComponent implements OnInit {

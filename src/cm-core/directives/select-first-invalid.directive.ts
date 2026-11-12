@@ -32,7 +32,6 @@ export class SelectFirstInvalidDirective implements OnChanges {
             inputToFocus = parent.querySelector('input, textarea, select');
             parent = parent.parentElement;
           }
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
           if (inputToFocus) (inputToFocus as HTMLElement).focus();
         }
         if (isIFrame) {

@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { MidasUser } from 'src/cm-model/user';
@@ -22,6 +22,7 @@ import { fieldMarkupText } from '../../classes/utilities';
   standalone: false,
   selector: 'cm-core-episodeselect',
   templateUrl: './episodeselect.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./episodeselect.component.scss'],
 })
 
