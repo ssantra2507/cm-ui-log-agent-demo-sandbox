@@ -97,10 +97,30 @@ cm-indicator-definition-editor {
     color: var(--alloy-alias-color-text-default);
   }
 
+  // Same three-row grid as Worklist Rule Definition's `.wrd-field`: equal 1.5rem bands above (label) and
+  // below (error/counter) the input put every input's centre on the row's centre line, which is what the
+  // centred dividers and Confirm/Cancel buttons line up with. The old flex column stacked a ~1.5rem label
+  // over a 1.25rem meta row, so the input sat off-centre and the buttons looked misaligned against it.
   .idd-field {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: 1.5rem auto 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
+
+    > .idd-label {
+      grid-row: 1;
+      align-self: end;
+    }
+
+    > .idd-field-meta {
+      grid-row: 3;
+    }
+
+    // One line, as `.wrd-field > .hasTexError`: the band is a fixed 1.5rem, so a wrapped message would
+    // spill below it instead of growing the row.
+    .idd-field-error {
+      white-space: nowrap;
+    }
 
     &--name {
       flex: 0 1 16rem;
@@ -156,10 +176,11 @@ cm-indicator-definition-editor {
     color: var(--alloy-alias-color-text-subtle);
   }
 
+  // Fixed input-height separator, as `.wrd-divider` — `align-self: stretch` sized it to the whole
+  // label + input + counter column, so it ran well above and below the inputs it separates.
   .idd-divider {
-    align-self: stretch;
     width: 0.063rem;
-    margin: 1.25rem 0 1.5rem;
+    height: 2rem;
     background-color: var(--alloy-alias-color-border-subtle);
   }
 
