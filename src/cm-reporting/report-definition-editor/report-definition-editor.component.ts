@@ -1004,10 +1004,22 @@ export class ReportDefinitionEditorComponent
   // State 1 — the name gate (legacy `ReportName` dialog, `Mode = AddNew`)
   // ---------------------------------------------------------------------------------------------------------------
 
-  /** Legacy's `KeyPress` / `CheckReport` substitution, live (`ReportName.vb:315-336`, `:791-834`). */
+  /**
+   * Legacy's `KeyPress` / `CheckReport` substitution, live (`ReportName.vb:315-336`, `:791-834`) — skipped while
+   * the raw value holds a Cache-invalid character (`~^\`) so `noInvalidCacheCharacters()` (already on the
+   * `Name` control in `getReactiveForm()`) can flag it via `nameFieldError()` instead of the substitution
+   * silently stripping it before the validator ever sees it. Same fix as the Document Definition name gate
+   * (AB#1786994) and `more-report-data-modal.component.ts`'s Title/Tracer fields (CF-001).
+   */
   private onNameChanged(value: string): void {
-    const normalized = normalizeReportDocumentName(value ?? '', REPORT_DEFINITION_NAME_MAX_LENGTH);
-    if (normalized !== value) {
+    const raw = value ?? '';
+    if (/[~^\\]/.test(raw)) {
+      this.nameValue.set(raw);
+      this.nameGateError.set('');
+      return;
+    }
+    const normalized = normalizeReportDocumentName(raw, REPORT_DEFINITION_NAME_MAX_LENGTH);
+    if (normalized !== raw) {
       this.theForm.controls.Name.setValue(normalized, { emitEvent: false });
     }
     this.nameValue.set(normalized);
@@ -1024,6 +1036,10 @@ export class ReportDefinitionEditorComponent
       return this.nameGateError();
     }
     const control = this.theForm.controls.Name;
+    // Shown as soon as it fires, unlike the `touched`-gated fallback below (AB#1786994 parity).
+    if (control.hasError('invalidCacheCharacters')) {
+      return CMValidators.noInvalidCacheCharactersErrMsg(control.errors.invalidCacheCharacters);
+    }
     const message = Utilities.validationError(control, '', control.touched);
     return control.touched && typeof message === 'string' ? message : '';
   }
@@ -1034,7 +1050,7 @@ export class ReportDefinitionEditorComponent
    * editor body appears and the add-new entry access log is written (`btnAddNew_Click`, `ReporTrack.vb:6146-6169`).
    */
   confirmName(): void {
-    if (this.checkingName() || this.confirmed()) {
+    if (this.checkingName() || this.confirmed() || this.theForm.controls.Name.hasError('invalidCacheCharacters')) {
       return;
     }
     const name = stripTrailingUnderscores(this.nameValue());
