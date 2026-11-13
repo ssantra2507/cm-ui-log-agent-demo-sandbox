@@ -43,7 +43,7 @@ const ORG_ERROR_MESSAGES = new Map<string, string>([
   ],
   [
     'Product is not configured',
-    'Your organization/user does not have access to this application. Contact your System Administrator.',
+    'Your organization/user is not set up for this application. Contact your System Administrator.',
   ],
 ]);
 
