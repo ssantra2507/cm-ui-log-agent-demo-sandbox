@@ -286,6 +286,12 @@ export class ReportDefinitionEditorComponent
   readonly reportName = signal('');
   readonly titleChip = signal('');
   readonly tracerChip = signal('');
+  /** `GetRptType(Report.Name)`: `null` until fetched, `''` = CSQL, else KBSQL. */
+  readonly sqlType = signal<string | null>(null);
+  readonly sqlTypeChip = computed(() => {
+    const type = this.sqlType();
+    return type === null ? '' : type ? 'KBSQL' : 'CSQL';
+  });
   readonly dataSourceNames = signal<string[]>([]);
   readonly detailFieldCount = signal(0);
   readonly hasSources = computed(() => this.dataSourceNames().length > 0);
@@ -786,6 +792,7 @@ export class ReportDefinitionEditorComponent
       { emitEvent: false }
     );
     this.refreshDerivedState();
+    this.loadSqlType(report.Name ?? '');
 
     // Clear data source tree cache to force reload for this report
     this.sourceTrees.set(new Map());
@@ -978,6 +985,14 @@ export class ReportDefinitionEditorComponent
     } else if (retries > 0) {
       setTimeout(() => this.applyAddFieldStateToCanvas(shouldOpen, retries - 1), 50);
     }
+  }
+
+  private loadSqlType(reportName: string): void {
+    this.sqlType.set(null);
+    this.reportingService
+      .getReportSqlType(reportName)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((type) => this.sqlType.set(type ?? ''));
   }
 
   /** Keeps the signal-driven header/body in step with `theData` + the surfaced controls. */

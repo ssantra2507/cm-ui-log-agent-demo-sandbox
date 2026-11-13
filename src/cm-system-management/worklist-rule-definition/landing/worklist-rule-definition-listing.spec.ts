@@ -80,6 +80,14 @@ describe('worklist-rule-definition-listing', () => {
     ]);
   });
 
+  it('lets the Monitoring and Status columns sort as text', () => {
+    for (const field of ['Monitoring', 'Status']) {
+      const column = WORKLIST_RULE_LIST_COLUMNS.find((c) => c.field === field);
+      expect(column?.sortable).withContext(field).not.toBe(false);
+      expect(column?.dataType).withContext(field).toBe('string');
+    }
+  });
+
   it('shows the Type column as Worklist Rule / Focus Rule / Patient Tracking List', () => {
     const type = WORKLIST_RULE_LIST_COLUMNS.find((c) => c.field === 'Type');
     expect(['Worklist', 'Focus', 'Patient Tracking', 'WORKLIST', ''].map((t) => type?.value?.({ Type: t }))).toEqual([
