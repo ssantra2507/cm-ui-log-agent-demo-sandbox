@@ -1133,6 +1133,32 @@ describe('DictionaryComponent', () => {
       expect(callArgs.searchSelectors).toEqual(['Code', 'Description']);
     });
 
+    it('should offer only Description when removeCode is set and no searchSelectors are supplied', () => {
+      component.removeCode = true;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.searchSelectors).toEqual(['Description']);
+      expect(callArgs.dictSearchBy).toBe('Description');
+    });
+
+    it('should let an explicit searchSelectors list win over removeCode', () => {
+      component.removeCode = true;
+      component.searchSelectors = ['Code', 'Description'];
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.searchSelectors).toEqual(['Code', 'Description']);
+    });
+
     it('should pass a caller-supplied Description-only searchSelectors to the modal', () => {
       component.searchSelectors = ['Description'];
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
