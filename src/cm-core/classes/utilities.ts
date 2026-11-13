@@ -12,7 +12,7 @@ import {
 } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
 import moment from 'moment';
-import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
+import { BaseFieldTypes, DictTerm, RuleAction, UserFormFieldData, UserFormForm } from 'projects/cm-midas-api';
 import { Subscription, timer } from 'rxjs';
 import { MidasUser } from 'src/cm-model/public-api';
 import { SortEvent } from 'primeng/api';
@@ -1758,4 +1758,35 @@ export function deepCloneObj(fromObject: any, toObject?) {
   }
   // eslint-disable-next-line @typescript-eslint/no-unsafe-return
   return toObject;
+}
+
+/** $C(4) the secure-comment control prefixes onto a new, unsaved comment (comment.component updateValues). */
+const SECURE_COMMENT_MARKER = String.fromCharCode(4);
+
+const hasSecureCommentMarker = (fieldData: UserFormFieldData): boolean =>
+  typeof fieldData?.DisplayValue === 'string' && fieldData.DisplayValue.startsWith(SECURE_COMMENT_MARKER);
+
+/**
+ * User Fields data as a save request must carry it: the leading $C(4) secure-comment marker removed from every
+ * `Data[].DisplayValue` (grid cells included - they are flat `Data` rows). Bug 1737738: posted as-is, it fails the save.
+ *
+ * Non-mutating on purpose - wrap only the outbound payload, never assign the result back to a module's extScreenData:
+ * that object is also the tab's `[formRawData]` and pill snapshot, where comment.component createArray relies on the
+ * marker to restore an unsaved comment as *new*.
+ * @param screenData User Fields data (a module's extScreenData or `UserFieldsComponent.userFieldsData()`)
+ * @returns screenData itself when nothing is marked, otherwise a copy with only the marked rows rewritten
+ */
+export function withoutSecureCommentMarkers<T extends UserFormForm | null | undefined>(screenData: T): T {
+  const data = screenData?.Data;
+  if (!data?.some(hasSecureCommentMarker)) {
+    return screenData;
+  }
+  return {
+    ...screenData,
+    Data: data.map((fieldData) =>
+      hasSecureCommentMarker(fieldData)
+        ? { ...fieldData, DisplayValue: fieldData.DisplayValue.substring(1) }
+        : fieldData
+    ),
+  };
 }

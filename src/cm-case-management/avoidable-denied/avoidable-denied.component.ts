@@ -58,7 +58,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import { UNRESOLVED_ERRORS_MESSAGE, UNRESOLVED_ERRORS_TITLE } from 'src/cm-core/classes/grid-messages';
 import {
   MessageComponent,
@@ -1054,7 +1054,7 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({
         Data: this.theData,
-        ExtScreenData: this.extScreenData,
+        ExtScreenData: withoutSecureCommentMarkers(this.extScreenData),
         SaveOnly: this.saveOnly,
       })
       .subscribe(

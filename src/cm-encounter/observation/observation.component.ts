@@ -33,7 +33,7 @@ import {
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -469,7 +469,8 @@ export class ObservationComponent
   }
 
   private saveData() {
-    this.subSink.sink = this.observationService.setObservation(this.theData, this.extScreenData).subscribe(
+    const extScreenData = withoutSecureCommentMarkers(this.extScreenData);
+    this.subSink.sink = this.observationService.setObservation(this.theData, extScreenData).subscribe(
       (response) => {
         this.isSaving = false;
         if (response !== -1) {

@@ -25,7 +25,7 @@ import { AccessLogAction, EmergencyRoomExtendedScreenTuple, UserFormForm } from 
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -546,7 +546,7 @@ export class EmergencyRoomComponent
     }
     const payload: EmergencyRoomExtendedScreenTuple = {
       Data: this.theData,
-      ExtScreenData: this.extScreenData,
+      ExtScreenData: withoutSecureCommentMarkers(this.extScreenData),
       SaveOnly: saveOnly,
     };
     this.subSink.sink = this.encounterService.setEmergencyRoom(payload).subscribe({

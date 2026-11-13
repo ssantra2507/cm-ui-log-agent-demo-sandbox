@@ -2920,6 +2920,27 @@ describe('CertificationComponent', () => {
 
       expect(component['saveOnly']).toBeNull();
     }));
+
+    it('should strip secure comment markers from posted ExtScreenData but keep them on the component', fakeAsync(() => {
+      const saveSpy = spyOn(hcmSvc, 'setHCMCert').and.returnValue(of(1 as any));
+      component['saveAndCloseStatus'] = false;
+      component.documentGenerateSelected = null;
+      component['extScreenData'] = {
+        RootField: { Fields: [] },
+        Data: [
+          { FieldID: 'SC1', DisplayValue: '\u0004--- hdr ---\nnew text' },
+          { FieldID: 'T1', DisplayValue: 'plain' },
+        ],
+      } as any;
+
+      component['saveData'](false);
+      tick(20);
+
+      const posted = saveSpy.calls.mostRecent().args[0].ExtScreenData as any;
+      expect(posted.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(posted.Data[1].DisplayValue).toBe('plain');
+      expect((component['extScreenData'] as any).Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
+    }));
   });
 
   describe('closeOption', () => {
