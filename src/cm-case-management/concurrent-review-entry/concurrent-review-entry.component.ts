@@ -482,6 +482,12 @@ export class ConcurrentReviewEntryComponent
         this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        // Setup AppVars for Series user fields - assignFields runs before loadTheData completes,
+        // so Series ExtScreenID must be subscribed manually after data loads
+        if (this.theData?.ExtScreenID) {
+          this.userFieldExtraKeys.push(this.theData.ExtScreenID);
+          this.setupAppVarsWithPromise({ ExtScreenID: this.theData.ExtScreenID }, this.theForm).subscribe();
+        }
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed

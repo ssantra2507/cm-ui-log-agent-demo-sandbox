@@ -63,12 +63,12 @@ describe('SeriesGeneralComponent', () => {
     });
   });
 
-  describe('onUIControlValueChange', () => {
+  describe('onDRGValueChange', () => {
     it('should call hcmService and set LOS values when event has OID', () => {
       const mockResponse = { GeometricLengthOfStay: 5.2, AverageLengthOfStay: 4.8 };
       spyOn(hcmService, 'getHCMEntryDRGLOS').and.returnValue(of(mockResponse as any));
 
-      component['onUIControlValueChange']({ OID: 220 });
+      component['onDRGValueChange']({ OID: 220 });
 
       expect(hcmService.getHCMEntryDRGLOS).toHaveBeenCalledWith(220);
       expect(component.theForm.get('LOSGeometric').value).toBe(5.2);
@@ -79,14 +79,14 @@ describe('SeriesGeneralComponent', () => {
       component.theForm.get('LOSGeometric').setValue(5);
       component.theForm.get('LOS').setValue(4);
 
-      component['onUIControlValueChange']({ OID: 0 });
+      component['onDRGValueChange']({ OID: 0 });
 
       expect(component.theForm.get('LOSGeometric').value).toBeNull();
       expect(component.theForm.get('LOS').value).toBeNull();
     });
 
     it('should set LOS values to null when event has no OID (OID is undefined)', () => {
-      component['onUIControlValueChange']({});
+      component['onDRGValueChange']({});
       expect(component.theForm.get('LOSGeometric').value).toBeNull();
       expect(component.theForm.get('LOS').value).toBeNull();
     });
