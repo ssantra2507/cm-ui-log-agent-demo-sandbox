@@ -18,6 +18,10 @@
         @if (reportName()) {
           <span class="report-name text-ellipsis" [title]="reportName()" [attr.data-testid]="testIds.reportName">{{ reportName() }}</span>
         }
+        <!-- Report type (legacy radios KBSQL/CSQL, read-only here) — always the first chip. -->
+        @if (sqlTypeChip()) {
+          <span class="identity-chip text-ellipsis" [title]="'Type: ' + sqlTypeChip()" [attr.data-testid]="testIds.sqlTypeChip">Type: {{ sqlTypeChip() }}</span>
+        }
         <!-- D-4 — FriendlyName is surfaced as "Title". Chips are read-outs; Report details edits them. -->
         @if (titleChip()) {
           <span class="identity-chip text-ellipsis" [title]="'Title: ' + titleChip()" [attr.data-testid]="testIds.titleChip">Title: {{ titleChip() }}</span>
