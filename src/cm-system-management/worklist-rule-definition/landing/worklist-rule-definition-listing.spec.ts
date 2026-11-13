@@ -80,8 +80,8 @@ describe('worklist-rule-definition-listing', () => {
     ]);
   });
 
-  it('lets the Monitoring and Status columns sort as text', () => {
-    for (const field of ['Monitoring', 'Status']) {
+  it('lets the Monitoring, Auto-complete and Status columns sort as text', () => {
+    for (const field of ['Monitoring', 'AutoComplete', 'Status']) {
       const column = WORKLIST_RULE_LIST_COLUMNS.find((c) => c.field === field);
       expect(column?.sortable).withContext(field).not.toBe(false);
       expect(column?.dataType).withContext(field).toBe('string');
