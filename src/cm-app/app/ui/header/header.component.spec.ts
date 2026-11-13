@@ -276,6 +276,27 @@ describe('HeaderComponent', () => {
       expect(component['showChangePassword']).toBeFalse();
     });
 
+    it('should show Change Password for a password (cmuser) login on an EUM site but not for an EUM (ssouser) login', () => {
+      authServiceMock.getAuthType.and.returnValue(of(MidasAuthType.EUM));
+      authServiceMock.getUser.and.returnValue({ ...testData.midasUser, AllowPasswordChange: true });
+      sessionStorage.setItem('userType', 'cmuser');
+      component.ngOnInit();
+      expect(component['showChangePassword']).toBeTrue();
+      sessionStorage.setItem('userType', 'ssouser');
+      component.ngOnInit();
+      expect(component['showChangePassword']).toBeFalse();
+      sessionStorage.removeItem('userType');
+    });
+
+    it('should keep Change Password hidden on a SAML SSO site even for a cmuser login', () => {
+      authServiceMock.getAuthType.and.returnValue(of(MidasAuthType.SSO));
+      authServiceMock.getUser.and.returnValue({ ...testData.midasUser, AllowPasswordChange: true });
+      sessionStorage.setItem('userType', 'cmuser');
+      component.ngOnInit();
+      expect(component['showChangePassword']).toBeFalse();
+      sessionStorage.removeItem('userType');
+    });
+
     it('should set showChangePassword to false when authType is CMU but AllowPasswordChange is false', () => {
       authServiceMock.getAuthType.and.returnValue(of(MidasAuthType.CMU));
       authServiceMock.getUser.and.returnValue({ ...testData.midasUser, AllowPasswordChange: false });
