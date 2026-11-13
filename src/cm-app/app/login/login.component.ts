@@ -37,8 +37,14 @@ import { SubmitusernameComponent } from '../submitusername/submitusername.compon
 
 /** ValidateEUMUser answers for an organization that is not set up in TCM, and the message to show for each */
 const ORG_ERROR_MESSAGES = new Map<string, string>([
-  ['User domain is not configured', 'Your organization is not set up for this application. Contact your System Administrator.'],
-  ['Product is not configured', 'Your organization does not have access to this application. Contact your System Administrator.'],
+  [
+    'User domain is not configured',
+    'Your organization/user is not set up for this application. Contact your System Administrator.',
+  ],
+  [
+    'Product is not configured',
+    'Your organization/user does not have access to this application. Contact your System Administrator.',
+  ],
 ]);
 
 /** component declarator for the login control. */
