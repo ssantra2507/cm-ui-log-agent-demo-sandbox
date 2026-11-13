@@ -485,7 +485,7 @@ describe('LoginComponent', () => {
       component.login();
 
       expect(component.orgErrorMessage).toBe(
-        'Your organization is not set up for this application. Contact your System Administrator.'
+        'Your organization/user is not set up for this application. Contact your System Administrator.'
       );
       expect(component.loginErrorSSO).toBeFalse();
       expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
@@ -498,7 +498,7 @@ describe('LoginComponent', () => {
       component.login();
 
       expect(component.orgErrorMessage).toBe(
-        'Your organization does not have access to this application. Contact your System Administrator.'
+        'Your organization/user is not set up for this application. Contact your System Administrator.'
       );
       expect(component.loginErrorSSO).toBeFalse();
       expect(mockSessionStorage.setItem).not.toHaveBeenCalledWith('signonurl', jasmine.anything());
