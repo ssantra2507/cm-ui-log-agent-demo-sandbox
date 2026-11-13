@@ -15,6 +15,7 @@
           displayField="Reasons"
           [disabled]="isInquiry || disableFields"
           fieldLabelText="Reason for priority"
+          (changed)="onUIControlValueChange('Reasons', $event)"
         >
         </cm-dictionarymultr>
       </div>
@@ -34,7 +35,7 @@
         formControlName="DRGHCM"
         [dictEncounterOID]="encounterOID"
         [readonly]="disableFields || isInquiry"
-        (changed)="onUIControlValueChange($event)"
+        (changed)="onDRGValueChange($event)"
       ></cm-dictionary>
     </div>
     <div class="flex-fill pr-3 col-4 form-icon-wrapper">
