@@ -259,7 +259,7 @@ export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
     header: 'Auto-complete',
     type: 'text',
     width: '8%',
-    sortable: false,
+    dataType: 'string',
     value: (row: unknown) => autoCompleteText((row as WorklistRuleListRow)?.AutoComplete, (row as WorklistRuleListRow)?.Type),
   },
   {

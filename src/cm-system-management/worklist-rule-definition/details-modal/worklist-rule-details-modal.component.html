@@ -23,7 +23,7 @@
     spellcheck="false"
     [(appSelectFirstInvalid)]="selectInvalidField"
   >
-    <div class="col-12 px-0">
+    <div class="col-12 px-0 form-icon-wrapper">
       <label for="wrdDetailsName" class="pb-1 pt-0 d-block required">Rule name</label>
       <cm-text
         formControlName="Name"
@@ -39,7 +39,7 @@
         <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.nameError">{{ err }}</div>
       }
     </div>
-    <div class="col-8 ps-0">
+    <div class="col-8 ps-0 form-icon-wrapper">
       <label for="wrdDetailsCode" class="pb-1 pt-0 d-block required">Code</label>
       <cm-text
         formControlName="Code"
@@ -58,7 +58,7 @@
       <cm-text [formControl]="typeDisplay" [readonly]="true" [attr.data-testid]="testIds.type"></cm-text>
     </div>
     @if (showTitle) {
-      <div class="col-12 px-0">
+      <div class="col-12 px-0 form-icon-wrapper">
         <label for="wrdDetailsTitle" class="pb-1 pt-0 d-block required">Worklist title</label>
         <cm-text
           formControlName="Title"
