@@ -250,7 +250,7 @@ export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
     header: 'Monitoring',
     type: 'text',
     width: '8%',
-    sortable: false,
+    dataType: 'string',
     // Registrant / Encounter / Module / Multiples, or blank (IRIS lists Indicator / Elapsed Time rules blank).
     value: (row: unknown) => dash((row as WorklistRuleListRow)?.Monitoring),
   },
@@ -267,7 +267,7 @@ export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
     header: 'Status',
     type: 'status-tag',
     width: '8%',
-    sortable: false,
+    dataType: 'string',
     tagSeverity: (value: unknown) => smarTrackStatusSeverity(value),
     emptyText: '—',
   },
