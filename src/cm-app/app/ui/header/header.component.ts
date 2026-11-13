@@ -21,6 +21,7 @@ import { DesktopIconService, HostOS } from 'src/cm-integration/service/desktop-i
 import { MidasUser } from 'src/cm-model/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { LocalStorageService } from 'src/cm-services/core/local-storage.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { AuthenticationService, OpenitemsService, HomeService, LogoutReason } from 'src/cm-services/public-api';
@@ -114,7 +115,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     public reminderService: RemindernoteService,
     private toastService: ToastNotificationService,
     private sidebarCommentService: SidebarCommentsService,
-    public dashboardService: DashboardService
+    public dashboardService: DashboardService,
+    private sessionStorage: SessionStorageService
   ) {}
 
   /** initialization routine for the header
@@ -132,7 +134,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       // AllowPasswordChange mirrors legacy's per-user "User Can Change Password" admin flag
       // (UserDefn.AllowUserToChangePassword). Only an explicit false hides it, so a session
       // missing the field doesn't regress against the documented new-user default of true.
-      this.showChangePassword = authType === MidasAuthType.CMU && this.midasUser?.AllowPasswordChange !== false;
+      // On EUM sites, non-EUM users sign in with a CM password (login marks them 'cmuser'), so they still need Change Password.
+      const isPasswordUser =
+        authType === MidasAuthType.CMU ||
+        (authType === MidasAuthType.EUM && this.sessionStorage.getItemAsString('userType') === 'cmuser');
+      this.showChangePassword = isPasswordUser && this.midasUser?.AllowPasswordChange !== false;
       this.changeDetector.detectChanges();
     });
 

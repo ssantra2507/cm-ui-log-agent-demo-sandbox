@@ -163,7 +163,7 @@
                 (click)="login()"
               ></sympl-primary-button>
             </div>
-            @if(!isSsoLike()){
+            @if(!isSsoLike() || (this.authType === 'EUM' && this.notSSOLogin)){
             <div class="row p-0">
               <div class="col text-center p-2">
                 @if (!this.isADConfigured()) {
