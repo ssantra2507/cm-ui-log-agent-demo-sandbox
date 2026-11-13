@@ -63,7 +63,7 @@ import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, 
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
 import { DocumentService } from 'src/cm-services/core/document.service';
-import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isEmpty, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -755,8 +755,8 @@ export class ConcurrentReviewEntryComponent
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
-      SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
-      EpisodeExtendedScreenData: this.child?.userFieldsData(),
+      SeriesExtendedScreenData: withoutSecureCommentMarkers(this.seriesUserFields?.userFieldsData()),
+      EpisodeExtendedScreenData: withoutSecureCommentMarkers(this.child?.userFieldsData()),
       SaveOnly: this.saveOnly,
     };
     this.rulesService.setValidationDisplayStatus(true);
