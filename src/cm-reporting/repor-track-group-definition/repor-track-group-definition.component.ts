@@ -52,6 +52,11 @@ export interface ReporTrackGroupDefinitionPillState extends PillEntity {
   /** Active sort direction: 1 = ascending, -1 = descending (AB#1724181). */
   sortOrder?: number;
   /**
+   * Cached raw groups data to avoid unnecessary API calls when navigating back.
+   * Cleared after delete/save operations so the list reloads fresh data.
+   */
+  cachedGroups?: DocumentGroupRow[];
+  /**
    * Sheet open/closed state and its in-progress edits (AB#1722252 issue 2).
    *
    * The Sheet is destroyed by the template's `@if (sheetOpen())`, so nothing about it survives a
@@ -171,8 +176,8 @@ export class ReporTrackGroupDefinitionComponent
    */
   readonly rowMenuItems = signal([{ text: 'Delete', icon: 'si-trash', key: 'delete' }]);
 
-  sortField = '';
-  sortOrder = 1;
+  readonly sortField = signal('');
+  readonly sortOrder = signal(1);
 
   /** Live reference to the menu element moved to `document.body` while open (see `portalMenu`). */
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
@@ -218,11 +223,17 @@ export class ReporTrackGroupDefinitionComponent
         }
       });
 
-    this.showBusy();
-    this.reportingService
-      .primeGroupLookups()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.loadGroups());
+    // Only fetch data if not already restored from cache
+    if (this.rawGroups().length === 0) {
+      this.showBusy();
+      this.reportingService
+        .primeGroupLookups()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.loadGroups());
+    } else {
+      // Data was restored from cache, just prime the lookups in the background
+      this.reportingService.primeGroupLookups().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    }
   }
 
   /** The one place the overlay spinner's options are set, so every caller masks identically. */
@@ -245,8 +256,19 @@ export class ReporTrackGroupDefinitionComponent
       if (storedData) {
         this.searchTerm.set(storedData.searchTerm ?? '');
         this.currentPage.set(storedData.pageNumber || 1);
-        this.sortField = storedData.sortField ?? '';
-        this.sortOrder = storedData.sortOrder ?? 1;
+        this.sortField.set(storedData.sortField ?? '');
+        this.sortOrder.set(storedData.sortOrder ?? 1);
+        // Restore cached groups if available to avoid unnecessary API call
+        if (storedData.cachedGroups?.length) {
+          this.rawGroups.set(storedData.cachedGroups);
+          const term = this.searchTerm().toLowerCase().trim();
+          this.allGroups.set(
+            term
+              ? this.applySort(this.rawGroups().filter((r) => r.groupName.toLowerCase().includes(term)))
+              : this.applySort(this.rawGroups())
+          );
+          this.updatePageView();
+        }
         this.restoreSheet(storedData);
       }
     }
@@ -433,11 +455,11 @@ export class ReporTrackGroupDefinitionComponent
 
   onHeaderClick(field: string): void {
     // Toggle order when clicking the same column; reset to ascending for a new column.
-    if (this.sortField === field) {
-      this.sortOrder = this.sortOrder === 1 ? -1 : 1;
+    if (this.sortField() === field) {
+      this.sortOrder.set(this.sortOrder() === 1 ? -1 : 1);
     } else {
-      this.sortField = field;
-      this.sortOrder = 1;
+      this.sortField.set(field);
+      this.sortOrder.set(1);
     }
     this.allGroups.set(this.applySort(this.allGroups()));
     this.currentPage.set(1);
@@ -445,14 +467,14 @@ export class ReporTrackGroupDefinitionComponent
   }
 
   private applySort(rows: DocumentGroupRow[]): DocumentGroupRow[] {
-    if (!this.sortField) {
+    if (!this.sortField()) {
       return [...rows];
     }
-    const field = this.sortField as keyof DocumentGroupRow;
+    const field = this.sortField() as keyof DocumentGroupRow;
     return [...rows].sort((a, b) => {
       const va = (a[field] ?? '').toLowerCase();
       const vb = (b[field] ?? '').toLowerCase();
-      return va === vb ? 0 : (va < vb ? -1 : 1) * this.sortOrder;
+      return va === vb ? 0 : (va < vb ? -1 : 1) * this.sortOrder();
     });
   }
 
@@ -729,8 +751,9 @@ export class ReporTrackGroupDefinitionComponent
       functionCode: this.functionCode(),
       searchTerm: this.searchTerm(),
       pageNumber: this.currentPage(),
-      sortField: this.sortField,
-      sortOrder: this.sortOrder,
+      sortField: this.sortField(),
+      sortOrder: this.sortOrder(),
+      cachedGroups: this.rawGroups(),
       sheetOpen,
       sheetMode: this.sheetMode(),
       sheetGroupName: this.sheetData()?.group?.GroupName ?? state?.groupName ?? '',

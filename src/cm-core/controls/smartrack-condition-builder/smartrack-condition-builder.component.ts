@@ -250,10 +250,12 @@ export class SmartrackConditionBuilderComponent {
     if (!root || this.readOnly() || !this.canAddCondition()) {
       return;
     }
-    (root.get('Conditions') as FormArray).push(this.host.newCondition());
+    const rootConditions = root.get('Conditions') as FormArray;
+    rootConditions.push(this.host.newCondition());
     root.markAsDirty();
     this.repaintTree();
     this.emit(true);
+    this.revealAfterRender(rootConditions.length - 1);
   }
 
   /**
@@ -274,10 +276,17 @@ export class SmartrackConditionBuilderComponent {
     }
     const group = this.host.newGroup(this.host.allGroups(root).length, root.get('LogicalOperator')?.value || ST_AND);
     (group.get('Conditions') as FormArray).push(this.host.newCondition());
-    (root.get('Conditions') as FormArray).push(group);
+    const rootConditions = root.get('Conditions') as FormArray;
+    rootConditions.push(group);
     root.markAsDirty();
     this.repaintTree();
     this.emit(true);
+    this.revealAfterRender(rootConditions.length - 1);
+  }
+
+  /** AB#1801061: scroll the newly added root-level condition / group into view once it has rendered. */
+  private revealAfterRender(index: number): void {
+    afterNextRender(() => this.reveal(index), { injector: this.injector });
   }
 
   onTreeChanged(): void {
