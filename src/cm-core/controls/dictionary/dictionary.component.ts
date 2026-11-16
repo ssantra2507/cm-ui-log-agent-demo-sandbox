@@ -71,11 +71,13 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    * Processing's term grid already has its own "View details" button next to this control, so the
    * popup's duplicate Details action is unwanted there; other callers keep the default). */
   @Input() hideActionsColumn: boolean = false;
-  /** Options for the search popup's "Search By" dropdown. Defaults to ['Code', 'Description'] (the
-   * long-standing behaviour); a caller whose dictionary has no meaningful Code (e.g. the Rules-tab
-   * `Field name` picker over the on-the-fly `FocusDefnConditions` dictionary) passes ['Description'].
+  /** Options for the search popup's "Search By" dropdown. When left empty it falls back to
+   * ['Description'] if `removeCode` is set, otherwise ['Code', 'Description'] (the long-standing
+   * behaviour). A caller whose dictionary has no meaningful Code (e.g. the Rules-tab `Field name`
+   * picker over the on-the-fly `FocusDefnConditions` dictionary) can pass ['Description'] explicitly,
+   * and an explicit list always wins over `removeCode`.
    * Mirrors `cm-dictionarylocal`'s same-named input. */
-  @Input() searchSelectors: string[] = ['Code', 'Description'];
+  @Input() searchSelectors: string[] = [];
 
   private elementTODisaplay;
   /** autofocus attribute declaration */
@@ -371,7 +373,11 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     }
 
     const CODE_FIRST_INDICES = new Set(['Code', 'CodeName']);
-    const searchSelectorsList = this.searchSelectors?.length ? [...this.searchSelectors] : ['Code', 'Description'];
+    const searchSelectorsList = this.searchSelectors?.length
+      ? [...this.searchSelectors]
+      : this.removeCode
+        ? ['Description']
+        : ['Code', 'Description'];
     let initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
     // Never preselect a Search By option the dropdown doesn't offer.
     if (!searchSelectorsList.includes(initialSearchBy)) {
