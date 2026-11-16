@@ -1,6 +1,7 @@
 import { fakeAsync, tick } from '@angular/core/testing';
 import { FormlyBaseComponent } from './formly-base.component';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
+import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 
 class TestFormlyBaseComponent extends FormlyBaseComponent {}
 
@@ -208,6 +209,46 @@ describe('FormlyBaseComponent', () => {
 
       expect(unsubscribeSpy).toHaveBeenCalled();
     });
+  });
+
+  describe('ngAfterViewInit - batched validator attach (1000-field preview CPU)', () => {
+    const fieldFor = (control: UntypedFormControl, validation: unknown[]) => {
+      const c = new TestFormlyBaseComponent();
+      (c as any).field = { key: 'k', data: { inGrid: false }, validators: { validation } };
+      Object.defineProperty(c, 'formControl', { value: control, configurable: true });
+      return c;
+    };
+
+    it('should drain every field in one timer and refresh the shared parent once', fakeAsync(() => {
+      const a = new UntypedFormControl('');
+      const b = new UntypedFormControl('');
+      const group = new UntypedFormGroup({ a, b });
+      const root = new UntypedFormGroup({ group });
+      spyOn(group, 'updateValueAndValidity').and.callThrough();
+      spyOn(root, 'updateValueAndValidity').and.callThrough();
+      const setTimeoutSpy = spyOn(window, 'setTimeout').and.callThrough();
+
+      fieldFor(a, [Validators.required]).ngAfterViewInit();
+      fieldFor(b, [Validators.required]).ngAfterViewInit();
+      expect(setTimeoutSpy).toHaveBeenCalledTimes(1);
+      tick();
+
+      expect(a.errors).toEqual({ required: true });
+      expect(b.errors).toEqual({ required: true });
+      expect(group.updateValueAndValidity).toHaveBeenCalledTimes(1);
+      expect(root.updateValueAndValidity).toHaveBeenCalledTimes(1);
+      expect(root.status).toEqual('INVALID');
+    }));
+
+    it('should skip a field destroyed before the batch runs', fakeAsync(() => {
+      const a = new UntypedFormControl('');
+      new UntypedFormGroup({ a });
+      const c = fieldFor(a, [Validators.required]);
+      c.ngAfterViewInit();
+      c.ngOnDestroy();
+      tick();
+      expect(a.hasValidator(Validators.required)).toBeFalse();
+    }));
   });
 
   describe('ngAfterViewInit', () => {

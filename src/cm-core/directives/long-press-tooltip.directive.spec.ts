@@ -74,6 +74,32 @@ describe('LongPressDirective', () => {
       directive.ngAfterViewInit();
       expect(mockRenderer.listen).toHaveBeenCalledWith(window, 'resize', jasmine.any(Function));
     });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('should remove the document click and window resize listeners', () => {
+      const unlisten = jasmine.createSpy('unlisten');
+      mockRenderer.listen.and.returnValue(unlisten);
+      directive.ngAfterViewInit();
+      directive.ngOnDestroy();
+      expect(unlisten).toHaveBeenCalledTimes(2);
+    });
+
+    it('should not unlisten twice when destroyed again', () => {
+      const unlisten = jasmine.createSpy('unlisten');
+      mockRenderer.listen.and.returnValue(unlisten);
+      directive.ngAfterViewInit();
+      directive.ngOnDestroy();
+      directive.ngOnDestroy();
+      expect(unlisten).toHaveBeenCalledTimes(2);
+    });
+
+    it('should cancel the pending title timer', fakeAsync(() => {
+      directive.ngAfterViewInit();
+      directive.ngOnDestroy();
+      tick(1000);
+      expect(mockElementRef.nativeElement.title).toEqual('');
+    }));
 
     it('should register mouseenter and mouseleave event listeners on nativeElement', () => {
       directive.ngAfterViewInit();

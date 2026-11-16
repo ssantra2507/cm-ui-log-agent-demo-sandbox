@@ -1482,8 +1482,14 @@ describe('CommentComponent', () => {
       component.ngAfterViewInit();
       const ref = (window as any)['angularComponentReference'];
       expect(ref).toBeTruthy();
-      expect(ref.component).toBe(component);
       expect(typeof ref.updateTBModel).toEqual('function');
+    });
+
+    it('should not keep the component reachable from the window global', () => {
+      component.ngAfterViewInit();
+      const ref = (window as any)['angularComponentReference'];
+      expect(ref.component).toBeUndefined();
+      expect(Object.values(ref)).not.toContain(component);
     });
   });
 

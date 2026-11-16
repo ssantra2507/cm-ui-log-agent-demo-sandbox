@@ -161,7 +161,9 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
   /** Ng Destory */
   public ngOnDestroy(): void {
     window.removeEventListener('scroll', this.onScroll, true);
-    window.addEventListener('resize', this.onscreenResize, true);
+    // Was `addEventListener`, so the resize handler was never removed: `window` kept every destroyed
+    // cm-date (and, through its view, the whole screen it sat on) alive, one more per destroy.
+    window.removeEventListener('resize', this.onscreenResize, true);
   }
 
   /** Handle Change Event
