@@ -19,6 +19,7 @@
     .grid-scroll-group {
       display: block;
       overflow-x: auto;
+      overflow-y: hidden;
       max-width: 100%;
       // plain overflow-x: auto renders an invisible/overlay scrollbar on some OS/browser settings, making the
       // scroll undiscoverable even though the content is clipped; force it always-visible, same convention as
