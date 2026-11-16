@@ -12,4 +12,5 @@
 
 export interface ActivateEmergencyAccessRequest {
     Reason?: string;
+    ActivatedOn?: string;
 }

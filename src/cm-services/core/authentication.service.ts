@@ -673,7 +673,19 @@ export class AuthenticationService {
    * @returns Observable to the re-login AuthResult (new token/session)
    */
   public activateEmergencyAccess(reason: string): Observable<AuthResult> {
-    return this.authService.activateEmergencyAccess({ Reason: reason });
+    // Format timestamp in user's local timezone (matches legacy's Date.Now which ran on the user's machine).
+    // This ensures the email notification reflects the user's actual local time (e.g., IST), not the server's
+    // timezone (e.g., CST when server is in US). Format matches legacy: "MM/dd/yyyy h:mm tt".
+    const now = new Date();
+    const activatedOn = now.toLocaleString('en-US', {
+      month: '2-digit',
+      day: '2-digit',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+    return this.authService.activateEmergencyAccess({ Reason: reason, ActivatedOn: activatedOn });
   }
 
   /** End Emergency Access for the current user — legacy's Tools > "End Emergency Access" (AB#1778217). Same

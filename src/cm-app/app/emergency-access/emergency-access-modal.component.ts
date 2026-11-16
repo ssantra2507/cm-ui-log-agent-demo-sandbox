@@ -145,7 +145,13 @@ export class EmergencyAccessModalComponent implements OnInit, AfterViewInit, OnD
     // Legacy's trace orders this as AccessLog -> EmergencyAccessActivate/End -> UserLogin (re-login,
     // mints a new SessionID) — reproduced here in the same order, rather than firing the audit log after
     // the activation call, so a failed/aborted activation never logs an activation that didn't happen.
-    this.logEmergencyAccessChange(reason).subscribe(() => {
+    this.logEmergencyAccessChange(reason).subscribe((accessLogID) => {
+      // System Management pattern: store the AccessLogID on activation so ending can update the same
+      // entry's Date/Time Ended field (piece 17 in ^MPLOG), rather than creating a separate exit log.
+      if (this.isActivate && accessLogID) {
+        sessionStorage.setItem('EmergencyAccessLogID', accessLogID.toString());
+      }
+
       const call = this.isActivate
         ? this.authenticationService.activateEmergencyAccess(reason)
         : this.authenticationService.endEmergencyAccess();
@@ -153,6 +159,11 @@ export class EmergencyAccessModalComponent implements OnInit, AfterViewInit, OnD
       call.subscribe({
         next: (authResult) => {
           this.authenticationService.applyEmergencyAccessResult(authResult, this.isActivate);
+
+          // Clear the stored AccessLogID after successfully ending EA
+          if (!this.isActivate) {
+            sessionStorage.removeItem('EmergencyAccessLogID');
+          }
 
           // Refresh menus to reflect new security permissions without full page reload.
           // The new AuthResult.User contains updated AuthFunctions from the re-login with
@@ -194,9 +205,10 @@ export class EmergencyAccessModalComponent implements OnInit, AfterViewInit, OnD
   }
 
   /** Audit the activation/end — legacy's "Activation will be logged" warning text (AB#1778217).
-   * `EntryLog` matches legacy's trace exactly: `true` on Activate (a new access-log entry), `false` on End
-   * (closing it out) — the same convention `AccessLogService`'s own `getAddAccessLog`/`getCloseAccessLog`
-   * helpers use elsewhere in this codebase.
+   * System Management pattern: on Activate, creates a new entry (`EntryLog = true`, `OID = 0`).
+   * On End, updates the existing entry's Date/Time Ended field by passing the stored AccessLogID
+   * as `OID` with `EntryLog = false` — IRIS updates piece 17 of the original entry instead of
+   * creating a separate exit log (mmAccessLog.MAC line 46: `S MPLOGLfn=obj.OID`).
    */
   private logEmergencyAccessChange(reason: string): Observable<number> {
     const accessLog = GetDefaultAccessLog();
@@ -204,6 +216,16 @@ export class EmergencyAccessModalComponent implements OnInit, AfterViewInit, OnD
     accessLog.EmerAccessActivateorEnd = this.isActivate;
     accessLog.EmergencyAccessReason = this.isActivate ? reason : '';
     accessLog.EntryLog = this.isActivate;
+
+    // When ending EA, retrieve the stored AccessLogID and pass it as OID so IRIS updates
+    // the original entry instead of creating a new exit log (System Management pattern).
+    if (!this.isActivate) {
+      const storedID = sessionStorage.getItem('EmergencyAccessLogID');
+      if (storedID) {
+        accessLog.OID = parseInt(storedID, 10);
+      }
+    }
+
     return this.accessLogService.addAuditLog(accessLog);
   }
 }
