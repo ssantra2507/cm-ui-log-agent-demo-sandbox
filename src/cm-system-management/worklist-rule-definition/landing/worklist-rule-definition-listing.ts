@@ -258,7 +258,8 @@ export const WORKLIST_RULE_LIST_COLUMNS: ListingColumn[] = [
     field: 'AutoComplete',
     header: 'Auto-complete',
     type: 'text',
-    width: '8%',
+    // Wider than Monitoring / Status: the longer caption plus the sort icon overflows 8%.
+    width: '10%',
     dataType: 'string',
     value: (row: unknown) => autoCompleteText((row as WorklistRuleListRow)?.AutoComplete, (row as WorklistRuleListRow)?.Type),
   },

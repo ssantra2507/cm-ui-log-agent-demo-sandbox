@@ -28,6 +28,11 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
 
   protected subSink = new SubSink();
 
+  /** Subscriptions made in this constructor. Kept apart from `subSink` because `ModuleComponent` redeclares
+   *  `subSink`, which replaces this class's instance after `super()` returns - anything sunk into it here
+   *  would be orphaned and never unsubscribed (AB#1799473). Released by `unsubscribeBaseSubscriptions()`. */
+  private readonly baseSubSink = new SubSink();
+
   /**
    * When Navigation.renavigate()'s siblingItem branch had to re-navigate here (this shell wasn't
    * mounted) instead of emitting on `pillTabSwitch`, it carries the actually-requested sibling
@@ -57,14 +62,21 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
     this.requestedSiblingFunctionCode = router.currentNavigation?.()?.extras?.state?.navParams
       ?.pillTabSwitchFunctionCode as MidasFunctions | undefined;
     if (this.fieldRulesService) {
-      this.fieldRulesService.showRules$.subscribe((value) => {
+      this.baseSubSink.sink = this.fieldRulesService.showRules$.subscribe((value) => {
         this.isShowRules = value;
       });
     }
   }
 
   ngOnDestroy() {
+    this.unsubscribeBaseSubscriptions();
     this.subSink.unsubscribe();
+  }
+
+  /** Releases the subscriptions this base class made in its constructor. Subclasses that override
+   *  `ngOnDestroy` without calling `super.ngOnDestroy()` (e.g. `ModuleComponent`) must call this. */
+  protected unsubscribeBaseSubscriptions(): void {
+    this.baseSubSink.unsubscribe();
   }
 
   /** getOrInitializePill - Gets the index of the page in question or returns a new instantiated pill index. Note: this.footerItemIndex is set in this method.

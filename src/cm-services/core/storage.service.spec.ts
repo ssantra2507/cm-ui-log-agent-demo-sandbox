@@ -359,4 +359,43 @@ describe('StorageService (via ConcreteStorageService)', () => {
       expect(service['itemSources'].get('liveKey')?.getValue()).toBe('"fromOtherTab"');
     });
   });
+
+  // AB#1799473 - the listener is never removed and components default-construct an instance each, so it is
+  // only registered once something actually observes a key via getItem().
+  describe('lazy StorageEvent listener registration', () => {
+    const storageListenerCalls = (spy: jasmine.Spy): number =>
+      spy.calls.allArgs().filter((args) => args[0] === 'storage').length;
+
+    it('should not register a storage listener on construction', () => {
+      const spy = spyOn(window, 'addEventListener').and.callThrough();
+      new ConcreteStorageService();
+      expect(storageListenerCalls(spy)).toBe(0);
+    });
+
+    it('should not register a storage listener for synchronous reads and writes', () => {
+      const spy = spyOn(window, 'addEventListener').and.callThrough();
+      const fresh = new ConcreteStorageService();
+      fresh.setItem('syncKey', 'v');
+      fresh.getItemAsValue('syncKey');
+      fresh.getItemAsString('syncKey');
+      fresh.removeItem('syncKey');
+      expect(storageListenerCalls(spy)).toBe(0);
+    });
+
+    it('should register the storage listener on the first getItem call', () => {
+      const spy = spyOn(window, 'addEventListener').and.callThrough();
+      const fresh = new ConcreteStorageService();
+      fresh.getItem('k1').subscribe();
+      expect(storageListenerCalls(spy)).toBe(1);
+    });
+
+    it('should register the storage listener only once across multiple getItem calls', () => {
+      const spy = spyOn(window, 'addEventListener').and.callThrough();
+      const fresh = new ConcreteStorageService();
+      fresh.getItem('k1').subscribe();
+      fresh.getItem('k2').subscribe();
+      fresh.getItem('k1').subscribe();
+      expect(storageListenerCalls(spy)).toBe(1);
+    });
+  });
 });
