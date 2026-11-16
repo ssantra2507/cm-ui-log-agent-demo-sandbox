@@ -72,6 +72,7 @@
 // the page grey, per Figma; `.bottom-buttons` (footer scss:15) draws the divider above it.
 cm-form-footer {
   display: block;
+  --cm-form-footer-padding-right: 1.8rem;
   // Cancel the container's 3.5rem side gutters so the divider runs edge to edge, as in Figma.
   margin: 0 -3.5rem 1.5rem;
 

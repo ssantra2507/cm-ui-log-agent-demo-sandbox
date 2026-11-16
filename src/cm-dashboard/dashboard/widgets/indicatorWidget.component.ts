@@ -10,14 +10,9 @@ import {
 
 import DataSource from 'devextreme/data/data_source';
 import CustomStore from 'devextreme/data/custom_store';
-import {
-  DxChartComponent,
-  DxChartModule,
-  DxPieChartComponent,
-  DxPieChartModule,
-  DxPolarChartComponent,
-  DxPolarChartModule,
-} from 'devextreme-angular';
+import { DxChartComponent, DxChartModule } from 'devextreme-angular/ui/chart';
+import { DxPieChartComponent, DxPieChartModule } from 'devextreme-angular/ui/pie-chart';
+import { DxPolarChartComponent, DxPolarChartModule } from 'devextreme-angular/ui/polar-chart';
 import { DictTerm, SmarTrackCompileGINDIndicator } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';

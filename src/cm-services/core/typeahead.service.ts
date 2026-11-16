@@ -6,7 +6,9 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   providedIn: 'root'
 })
 export class TypeaheadService {
-  scrollSubject = new ReplaySubject<void>();
+  // Buffer of 1: fed by wheel/touch HostListeners, so an unbounded ReplaySubject grew for the whole
+  // session and replayed every past wheel event (each with a delayed layout read) to new subscribers.
+  scrollSubject = new ReplaySubject<void>(1);
   delayValue = 800;
   constructor() { }
 

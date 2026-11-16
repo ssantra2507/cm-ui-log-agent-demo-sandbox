@@ -267,6 +267,18 @@ describe('ListingPageComponent', () => {
       expect(component.menuItems(rows[0]).find((i) => i.key === 'locked')?.disabled).toBe(false);
     });
 
+    it('returns the same items array for an unchanged row, and a fresh one once the row changes', () => {
+      setBaseInputs();
+      fixture.componentRef.setInput('rowMenu', rowMenu);
+      const row: TestRow = { ...rows[0] };
+      const first = component.menuItems(row);
+      expect(component.menuItems(row)).toBe(first);
+      row.Status = 'Deactivated';
+      const changed = component.menuItems(row);
+      expect(changed).not.toBe(first);
+      expect(changed.find((i) => i.key === 'toggle')?.text).toBe('Activate');
+    });
+
     it('emits rowMenuInvoke with the id and row, and ignores an empty key', () => {
       setBaseInputs();
       fixture.componentRef.setInput('rowMenu', rowMenu);

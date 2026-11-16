@@ -676,6 +676,19 @@ describe('OpenitemsService', () => {
       expect(service.cmItemList.OpenItems[0].isDirty).toBeTrue();
     });
 
+    it('setItemIsDirty should not re-store open items when the value is unchanged', () => {
+      service.setItemIsDirty(0, true);
+      sessionStorageMock.setItem.calls.reset();
+
+      service.setItemIsDirty(0, true);
+      service.setItemIsDirty(0, true);
+      expect(sessionStorageMock.setItem).not.toHaveBeenCalled();
+
+      service.setItemIsDirty(0, false);
+      expect(service.cmItemList.OpenItems[0].isDirty).toBeFalse();
+      expect(sessionStorageMock.setItem).toHaveBeenCalled();
+    });
+
     it('setItemBlockClose should set blockClose property', () => {
       service.setItemBlockClose(0, true);
       expect(service.cmItemList.OpenItems[0].blockClose).toBeTrue();

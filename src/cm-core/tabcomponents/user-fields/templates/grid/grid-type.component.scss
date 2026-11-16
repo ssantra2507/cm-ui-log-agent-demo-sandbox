@@ -67,18 +67,20 @@
   padding: 0px;
 }
 
-// height pinned to 0 so a validation message doesn't grow the table and shift the next field/grid on the tab;
-// .grids-validation-section below overlays the message via position: absolute instead
+// AB#1780666: fixed one-line height, reserved on every editable grid whether or not a message is showing
+// (a non-mandatory grid never has one), so the grid's height — and the field below it — no longer depends on
+// the grid being Mandatory or on the message appearing/clearing. .grids-validation-section below overlays the
+// message via position: absolute, so a long message still can't grow the table. Inquiry grids hide the
+// footer entirely (.footer-disabled).
 :host ::ng-deep .ngx-datatable .datatable-footer .datatable-footer-inner {
-  height: 0 !important;
+  height: var(--alloy-alias-type-bodysm-height, 1.25rem) !important;
   padding-top: 0;
   position: relative;
   overflow: visible;
 }
 
-// the inner box above collapses to 0 height on purpose, which collapses this outer box too (no
-// explicit height of its own) — its library default overflow: auto then clips the absolutely
-// positioned validation message at that 0px boundary even though the inner box is overflow: visible
+// the outer box has no explicit height of its own — its library default overflow: auto would clip an
+// absolutely positioned message that runs past the inner box even though the inner box is overflow: visible
 :host ::ng-deep .ngx-datatable .datatable-footer {
   overflow: visible;
 }
@@ -135,10 +137,12 @@ span.grid-validation-section {
   }
 }
 
+// AB#1780666: no top margin — on an inline-block it only made the line box (and so a mandatory grid's
+// header) ~3px taller than a non-mandatory one; the asterisk's own position on the text baseline is unchanged
 .grid-header-asterisk {
   color: $error;
   display: inline-block;
-  margin: 3px 5px 0px 0px;
+  margin-right: 5px;
 }
 
 .grid-mandatory-row {

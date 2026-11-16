@@ -1,5 +1,9 @@
 .padding-right {
-  padding-right: 2.35rem !important;
+  padding-right: 1.9rem !important;
+}
+
+:host(.payer-details-tab) .padding-right {
+  padding-right: 2.7rem !important;
 }
 
 .bottom-buttons {
@@ -18,3 +22,4 @@
     padding-bottom: 1.25rem;
   }
 }
+
