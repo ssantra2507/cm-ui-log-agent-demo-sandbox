@@ -22,16 +22,18 @@
           @if (!headerConfirmed()) {
             <div class="wrd-field wrd-field--name">
               <label for="wrdRuleName" class="wrd-label required">Rule name</label>
-              <cm-text
-                formControlName="Name"
-                id="wrdRuleName"
-                placeholder="New rule name"
-                [maxlength]="maxLength.description"
-                [readonly]="readOnly()"
-                [cmclass]="headerErrors().Name ? 'form-icon-field-invalid' : 'form-icon-field'"
-                [attr.data-testid]="testIds.name"
-                (onblur)="onNameBlur()"
-              ></cm-text>
+              <div class="form-icon-wrapper">
+                <cm-text
+                  formControlName="Name"
+                  id="wrdRuleName"
+                  placeholder="New rule name"
+                  [maxlength]="maxLength.description"
+                  [readonly]="readOnly()"
+                  [cmclass]="headerErrors().Name ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.name"
+                  (onblur)="onNameBlur()"
+                ></cm-text>
+              </div>
               @if (headerErrors().Name; as err) {
                 <span class="hasTexError text-invalid" [attr.data-testid]="testIds.nameError">{{ err }}</span>
               }
@@ -43,15 +45,17 @@
 
             <div class="wrd-field wrd-field--code">
               <label for="wrdRuleCode" class="wrd-label required">Code</label>
-              <cm-text
-                formControlName="Code"
-                id="wrdRuleCode"
-                [maxlength]="maxLength.code"
-                [readonly]="readOnly()"
-                [cmclass]="headerErrors().Code ? 'form-icon-field-invalid' : 'form-icon-field'"
-                [attr.data-testid]="testIds.code"
-                (onblur)="onCodeBlur()"
-              ></cm-text>
+              <div class="form-icon-wrapper">
+                <cm-text
+                  formControlName="Code"
+                  id="wrdRuleCode"
+                  [maxlength]="maxLength.code"
+                  [readonly]="readOnly()"
+                  [cmclass]="headerErrors().Code ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.code"
+                  (onblur)="onCodeBlur()"
+                ></cm-text>
+              </div>
               <div class="wrd-field-meta">
                 @if (headerErrors().Code; as err) {
                   <span class="hasTexError text-invalid" [attr.data-testid]="testIds.codeError">{{ err }}</span>
@@ -63,15 +67,17 @@
               <span class="wrd-divider"></span>
               <div class="wrd-field wrd-field--title">
                 <label for="wrdRuleTitle" class="wrd-label required">Worklist title</label>
-                <cm-text
-                  formControlName="Title"
-                  id="wrdRuleTitle"
-                  [maxlength]="maxLength.title"
-                  [readonly]="readOnly()"
-                  [cmclass]="headerErrors().Title ? 'form-icon-field-invalid' : 'form-icon-field'"
-                  [attr.data-testid]="testIds.title"
-                  (onblur)="onTitleBlur()"
-                ></cm-text>
+                <div class="form-icon-wrapper">
+                  <cm-text
+                    formControlName="Title"
+                    id="wrdRuleTitle"
+                    [maxlength]="maxLength.title"
+                    [readonly]="readOnly()"
+                    [cmclass]="headerErrors().Title ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    [attr.data-testid]="testIds.title"
+                    (onblur)="onTitleBlur()"
+                  ></cm-text>
+                </div>
                 @if (headerErrors().Title; as err) {
                   <span class="hasTexError text-invalid" [attr.data-testid]="testIds.titleError">{{ err }}</span>
                 }
