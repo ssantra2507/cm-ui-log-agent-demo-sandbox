@@ -714,16 +714,30 @@ describe('MergeEncounterTabComponent', () => {
     });
 
     it('should post the Modify audit row with both survivors and both folded-in OIDs', () => {
+      // The keeper-pick entry row's id: the Modify closes that row (EntryLog false, OID = its id).
+      component['entryAccessLogId'] = 555;
       component.mergeEncounter();
       confirmMerge();
 
       const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
       expect(logged.EntryLog).toBeFalse();
+      expect(logged.OID).toBe(555);
       expect(logged.PatientEncMerge).toBe('E');
       expect(logged.EncounterOID).toBe(20);
       expect(logged.PatientOID).toBe(100);
       expect(logged.IncorrectEncounterOID).toBe(10);
       expect(logged.IncorrectPatientOID).toBe(100);
+    });
+
+    it('should post the Modify as its own entry row when the keeper-pick entry id never arrived (AB#1778958)', () => {
+      component['entryAccessLogId'] = 0;
+      component.mergeEncounter();
+      confirmMerge();
+
+      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(logged.EntryLog).toBeTrue();
+      expect(logged.OID).toBe(0);
+      expect(logged.PatientEncMerge).toBe('E');
     });
 
     it('should NOT emit mergeSucceeded on the plain path, so the D-13 notice survives', () => {

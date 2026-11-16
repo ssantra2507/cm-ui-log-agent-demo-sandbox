@@ -2124,12 +2124,20 @@ export class IndicatorProfileEditorComponent
     accessLog.NonPatientName = null;
     accessLog.EntryLog = true;
     accessLog.OID = 0;
+    // AB#1778958: a save/delete is a finished row (AccessLogService closes it as it is written); the Access row is
+    // the page's entry row, closed by the base class's close
+    accessLog.DataSaved = action !== AccessLogAction.Access;
 
     if (accessLog.Action === null) {
       return;
     }
 
     this.accesslogService.addAuditLog(accessLog).subscribe({
+      next: (logID: number) => {
+        if (action === AccessLogAction.Access && !this.AccessLogID) {
+          this.AccessLogID = logID;
+        }
+      },
       error: (err) => console.error('Error adding audit log', err),
     });
   }
@@ -2327,9 +2335,6 @@ export class IndicatorProfileEditorComponent
 
   private afterSave(savedOID: number, saveAndClose: boolean, action: AccessLogAction, payload: IndicatorProfiles): void {
     this.afterAccessLoggedSave(action);
-    if (action === AccessLogAction.Create && !this.AccessLogID) {
-      this.postAccessLogUpdate(action, savedOID);
-    }
 
     const wasNew = this.isNewRecord;
     // The server committed the reserved Code inside the save (CodeAutoAssignUpdate) — nothing left to cancel.

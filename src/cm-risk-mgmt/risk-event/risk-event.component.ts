@@ -1099,11 +1099,18 @@ export class RiskEventComponent
       .subscribe(
         (response) => {
           if (response) {
+            // AB#1778958: the first save of a new event is a Create (legacy RiskMgmt.vb bNewEntry), later ones Modify
+            const wasNew = !(this.riskEvent?.OID > 0);
             this.respRequiredAfterSent = response;
             this.riskEventForm.get('OID')?.setValue(response, { emitEvent: false });
             this.riskEvent.OID = response;
             // auditLog
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
+            this.accessLogAdd(
+              wasNew ? AccessLogAction.Create : AccessLogAction.Modify,
+              this.accessLog,
+              this.functionCode,
+              this.riskEvent
+            );
             this.AccessLogSaved = true;
             this.newRiskEvent = this.riskEvent;
             if (this.saveOnly === 0) {

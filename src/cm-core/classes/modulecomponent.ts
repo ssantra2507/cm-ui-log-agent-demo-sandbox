@@ -192,6 +192,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** AccessLogSaved indicates if accesslogs were already created so that destroy event does not call them again or if a route initiated the close event */
   AccessLogSaved = false;
 
+  /** AB#1778958: the page's entry row (AccessLogID) has been closed - by a close, or by the Create/Delete that
+   * consumed it - so no later close may overwrite it. */
+  protected accessLogEntryClosed = false;
+
+  /** AB#1778958: set by logAccessOnSave - the save row is posted before the save request, so the fresh Access
+   * row waits for afterAccessLoggedSave (the save's success) instead of opening straight away. */
+  private accessLogReopenOnSuccess = false;
+
+  /** AB#1778958: the record the last save logged - the fresh Access row opened after it is shaped from it. */
+  private accessLogReopenData: unknown = null;
+
   /** App var linking data of module component */
   appVarLinkingData = {};
 
@@ -418,6 +429,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     // Remove lock
     if (lockOID > 0) {
       this.lockingService.removeLock(lockOID);
+    }
+
+    // AB#1778958: the page is closing - exit its entry row (Access / Data Saved No). A save no longer closes it
+    // (each save is its own row), so a Save & Close would otherwise leave it without a Date/Time Out.
+    if (this.AccessLogID > 0 && !this.accessLogEntryClosed && !this.pageCleanup) {
+      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.functionCode, this.theData);
     }
 
     // Set page cleanup boolean so CanDeactivate doesn't recreate session variables
@@ -1282,7 +1299,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     newRegName?: string,
     postAsNewEntry = false
   ): void {
+    // AB#1778958: a close exits the entry row once; never after a close or the Create/Delete that consumed it
+    if (action === AccessLogAction.Cancel && this.accessLogEntryClosed) {
+      return;
+    }
+    const requestedAction = action;
     if (
+      requestedAction !== AccessLogAction.Cancel &&
       (!theData?.OID || theData?.OID === 0) &&
       this.functionCode === MidasFunctions.REG &&
       this.closeEvent !== 'Save'
@@ -1294,12 +1317,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
     }
     // when openning a registration record for a patient OID is always 0
-    if (functionCode === MidasFunctions.REG) {
+    if (functionCode === MidasFunctions.REG && requestedAction !== AccessLogAction.Cancel) {
       if (!this.AccessLogSaved && theData?.PatientOID > 0 && action !== AccessLogAction.Modify) {
         action = AccessLogAction.Access;
       }
     }
     if (
+      requestedAction !== AccessLogAction.Cancel &&
       (this.functionCode === 'URC' || this.functionCode === 'URE' || this.functionCode === 'URAD') &&
       this.formState === 'New'
     ) {
@@ -1320,11 +1344,31 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     // Shape mirrors Member Relations, the one form verified against the 11-row audit matrix
     // (member-relations.component.ts:976 EntryLog, :1026-1031 Action/DataSaved/OID): the record's own OID,
     // never the AccessLogID, so the row is written rather than used to close a previous one.
-    if (postAsNewEntry) {
+    // AB#1778958: a Modify is its own row (closed as it is written, by AccessLogService), and the page's Access
+    // row is ended at the save time, so repeat saves no longer overwrite each other. A page that stays open then
+    // opens a fresh Access row. Open, Save, Save & Close -> Access, Modify, Access, Modify. A Create/Delete still
+    // closes the entry row when the page has one (a new record reads Create, as legacy); without one it is its
+    // own row too.
+    const consumesEntryRow =
+      (action === AccessLogAction.Create || action === AccessLogAction.Delete) &&
+      requestedAction !== AccessLogAction.Access &&
+      this.AccessLogID > 0 &&
+      !this.accessLogEntryClosed &&
+      !postAsNewEntry;
+    const isOwnRow =
+      postAsNewEntry ||
+      (!consumesEntryRow &&
+        requestedAction !== AccessLogAction.Access &&
+        (action === AccessLogAction.Create || action === AccessLogAction.Modify || action === AccessLogAction.Delete));
+    if (isOwnRow) {
       accessLog.EntryLog = true;
       accessLog.DataSaved = true;
       accessLog.OID = theData?.OID ?? null;
     }
+    const isSave =
+      requestedAction !== AccessLogAction.Access &&
+      requestedAction !== AccessLogAction.Cancel &&
+      (action === AccessLogAction.Create || action === AccessLogAction.Modify);
 
     /* Default AccessLog Configuration */
     accessLog.GenericID = theData?.EventNo;
@@ -1403,7 +1447,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         break;
       case MidasFunctions.RIND:
       case MidasFunctions.MIND:
-        accessLog.Action = action;
+        // AB#1778958: a close is an Access exit, never the client-only 'Cancel'
+        accessLog.Action = action === AccessLogAction.Cancel ? AccessLogAction.Access : action;
         accessLog.FunctionCode = functionCode;
         break;
       case MidasFunctions.RPTRK:
@@ -1497,12 +1542,37 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn) {
       //To check adding logs without Action and details
       if (accessLog.Action !== null && (accessLog.PatientOID !== undefined || accessLog.PatientOID !== null)) {
-        this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
+        // AB#1778958: a save ends the page's current Access row at the save time (Access / Data Saved No); the
+        // save itself is its own row below, and the page then opens a fresh Access row if it stays open.
+        if (isSave && isOwnRow && this.AccessLogID > 0 && !this.accessLogEntryClosed) {
+          this.accessLogEntryClosed = true;
+          this.accesslogService
+            .addAuditLog({
+              ...accessLog,
+              Action: AccessLogAction.Access,
+              DataSaved: false,
+              EntryLog: false,
+              OID: this.AccessLogID,
+            })
+            .subscribe({ error: (err) => console.error('Error adding audit log', err) });
+        }
+        if (consumesEntryRow || (requestedAction === AccessLogAction.Cancel && this.AccessLogID > 0)) {
+          this.accessLogEntryClosed = true;
+        }
+        if (isSave) {
+          this.accessLogReopenData = theData;
+          if (!this.accessLogReopenOnSuccess) {
+            this.scheduleAccessRowReopen();
+          }
+        }
+        // AB#1778958: not on subSink - a page closing right after (Save & Close, Cancel) unsubscribed it and
+        // cancelled the post in flight (CF-034), leaving the row without a Date/Time Out.
+        this.accesslogService.addAuditLog(accessLog).subscribe(
           (response) => {
             //To create new entry log, we require new access logID
-            // A postAsNewEntry save row is not this page's entry log, so it must not become the
+            // Only the page's open is its entry log - a save's own row is not, so it must not become the
             // AccessLogID that later exit posts close against.
-            if (!this.AccessLogID && !postAsNewEntry) {
+            if (!this.AccessLogID && requestedAction !== AccessLogAction.Cancel && !isOwnRow && !consumesEntryRow) {
               this.AccessLogID = response;
             }
           },
@@ -1531,7 +1601,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected logAccessOnSave(theData: T): AccessLogAction {
     const isNewRecord = (theData?.OID ?? 0) === 0 && this.formState === undefined;
     const action = isNewRecord ? AccessLogAction.Create : AccessLogAction.Modify;
-    this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
+    this.accessLogReopenOnSuccess = true;
+    try {
+      this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
+    } finally {
+      this.accessLogReopenOnSuccess = false;
+    }
     return action;
   }
 
@@ -1553,6 +1628,22 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (action === AccessLogAction.Create) {
       this.formState = AccessLogAction.Modify;
     }
+    // AB#1778958: the save succeeded - if the page stays open it gets a fresh Access row
+    this.scheduleAccessRowReopen();
+  }
+
+  /** scheduleAccessRowReopen - after a save, opens the page's fresh Access row (AB#1778958).
+   * One tick later, so a Save & Close - which calls cleanupPage straight after the save - opens none.
+   * No-op while the current row is still open (a second save path in the same tick). */
+  private scheduleAccessRowReopen(): void {
+    setTimeout(() => {
+      if (this.pageCleanup || !this.accessLogEntryClosed || !this.accessLogReopenData) {
+        return;
+      }
+      this.AccessLogID = 0;
+      this.accessLogEntryClosed = false;
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.accessLogReopenData);
+    });
   }
 
   /** postAccessLogUpdate - a lightweight follow-up post used only after logAccessOnSave already posted a
@@ -1563,15 +1654,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param oid the OID returned by the save, or null to leave the existing OID untouched
    */
   protected postAccessLogUpdate(action: AccessLogAction, oid: number = null): void {
-    this.accessLog.Action = action;
-    if (oid !== null) {
-      this.accessLog.OID = oid;
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
     }
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
-      if (!this.AccessLogID) {
-        this.AccessLogID = response;
-      }
-    });
+    // AB#1778958: its own finished row (closed by AccessLogService as it is written). It was posted as an exit
+    // with the RECORD's OID - closing an unrelated ^MPLOG row - and its id became the page's AccessLogID.
+    this.accesslogService
+      .addAuditLog({
+        ...this.accessLog,
+        Action: action,
+        OID: oid ?? this.accessLog.OID,
+        EntryLog: true,
+        DataSaved: true,
+      })
+      .subscribe({ error: (err) => console.error('Error adding audit log', err) });
   }
 
   /** closeAccessLog - called from unsubscribeHandler -
@@ -1579,10 +1675,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param fromCloseEvent used when browser is being closed
    */
   closeAccessLog(fromCloseEvent?: boolean) {
+    // AB#1778958: the page is going away - a fresh Access row still scheduled after a save must not open
+    this.accessLogReopenData = null;
     if (!this.AccessLogSaved || fromCloseEvent) {
       this.closeEvent = 'Destroy';
       this.AccessLogSaved = true;
-      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.functionCode, this.theData);
+      // AB#1778958: not on pagehide (fromCloseEvent) - a refresh restores the pill with this row and closes it
+      // later, and a second exit on the same row would leave a stray row in the report
+      if (!fromCloseEvent) {
+        this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.functionCode, this.theData);
+      }
     }
     return;
   }

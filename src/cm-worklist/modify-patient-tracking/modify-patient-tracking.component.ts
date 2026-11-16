@@ -651,6 +651,8 @@ export class ModifyPatientTrackingComponent
 
     const rule: DictTerm = this.theForm.get('Rule')?.value;
     const lockID: number = this.theData?.LockID ?? 0;
+    // AB#1778958: a save after a dirty close left closeEvent 'Cancel', which turned the Modify log into a close
+    this.closeEvent = 'Save';
     this.saveClicked = true;
     this.cleanUpForm();
 

@@ -163,14 +163,24 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    * @param accessLog - accesslog to work with
    */
   accessLogAdd(action: AccessLogAction, accessLog: AccessLog, functionCode: MidasFunctions, theData?) {
+    // AB#1778958: a close exits the modal's row once; with no row there is nothing to close
+    const isExit = action === AccessLogAction.Cancel;
+    if (isExit && !(this.accessLogID > 0)) {
+      return;
+    }
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
+    if (isExit) {
+      this.accessLogID = 0;
+    }
     accessLog.GenericID = '0';
     accessLog.EncounterOID = theData?.OID;
     accessLog.FunctionCode = functionCode;
     accessLog.FocusName = theData?.Name;
     this.accessLogService.addAuditLog(accessLog).subscribe(
       (response) => {
-        this.accessLogID = response;
+        if (!isExit && !this.accessLogID) {
+          this.accessLogID = response;
+        }
       },
       (err) => console.log(err)
     );
@@ -340,7 +350,9 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
         OID: formId,
         Name: event.Name,
       };
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode, theData);
+      // AB#1778958: picking a definition closes the modal's row (the definition page opens its own); this posted
+      // a second entry row that nothing ever closed
+      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.cmFunction?.FunctionCode, theData);
       this.modalRef.hide();
       this.nv.navigate(
         this.cmFunction.FunctionCode,
@@ -482,7 +494,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     this.userFocusPermissions = `${this.userFocusPermissions}^${user.OID}`;
   }
   closeAccessLog() {
-    this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode);
+    // AB#1778958: a close is an exit of the modal's row - posting Access here opened a new row that was never closed
+    this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.cmFunction?.FunctionCode);
   }
   ngOnDestroy(): void {
     this.closeAccessLog();

@@ -972,6 +972,8 @@ export class MedicalRecordsComponent
     this.stampPatientIdentity();
     this.accessLog.Action = action;
     this.accessLog.DataSaved = true;
+    // AB#1778958: its own finished row (AccessLogService closes it as it is written) - never an exit against the record OID
+    this.accessLog.EntryLog = true;
     this.accessLog.OID = this.recordOID() || null;
     this.accessLog.PatientOID = this.medicalRecords?.PatientOID;
     this.accessLog.EncounterOID = this.medicalRecords?.EncounterOID;

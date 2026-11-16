@@ -2436,6 +2436,8 @@ export class FormDefinitionComponent
     if (
       !this.pageCleanup ||
       this.accessExitPosted ||
+      // AB#1778958: the base class's cleanupPage already closed the entry row
+      this.accessLogEntryClosed ||
       !this.AccessLogID ||
       !this.authenticationService?.isUserLoggedIn()
     ) {
@@ -2488,15 +2490,9 @@ export class FormDefinitionComponent
       FocusName: this.theData?.Name,
       Application: AccessLogApplication.Web,
     };
+    // AB#1778958: AccessLogService closes a row written as a finished action (EntryLog + DataSaved) itself
     this.accesslogService
       .addAuditLog(entryLog)
-      .pipe(
-        switchMap((entryLogID: number) =>
-          entryLogID > 0
-            ? this.accesslogService.addAuditLog({ ...entryLog, EntryLog: false, OID: entryLogID })
-            : EMPTY
-        )
-      )
       .subscribe({ error: (err) => console.error('Error adding audit log', err) });
   }
 
@@ -3960,7 +3956,8 @@ export class FormDefinitionComponent
     // legacy's `mobjFocDefn.Name` carries at this point.
     this.accessLog.FocusName = `${this.name} ** Deleted **`;
     this.accessLog.Application = AccessLogApplication.Web;
-    this.subSink.sink = this.accesslogService.addNoActionAuditLog(this.accessLog).subscribe({
+    // AB#1778958: not on subSink - the delete closes the pill, whose teardown cancelled the post (and its exit)
+    this.accesslogService.addNoActionAuditLog(this.accessLog).subscribe({
       error: (err) => console.error('Error adding audit log', err),
     });
   }

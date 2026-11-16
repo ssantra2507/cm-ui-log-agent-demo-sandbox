@@ -276,7 +276,7 @@ export class WorklistComponent
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
     this.closeEvent = 'CloseBrowser';
-    this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
+    // AB#1778958: no exit on pagehide - a refresh restores the pill with this row, which closes it later
   }
 
   /** Constructor for current instance
@@ -2627,10 +2627,20 @@ export class WorklistComponent
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
     accessLog.GenericID = '0';
     accessLog.FunctionCode = 'STW';
+    if (action === AccessLogAction.Modify) {
+      // AB#1778958: a save is its own finished row (AccessLogService closes it as it is written); it was an exit
+      // that consumed the page's Access row, whose id the response then replaced
+      accessLog.EntryLog = true;
+      accessLog.DataSaved = true;
+      accessLog.OID = null;
+    }
 
-    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe(
+    // AB#1778958: not on subSink - the close is posted as the page is torn down
+    this.accessLogService.addAuditLog(accessLog).subscribe(
       (response) => {
-        this.accessLogID = response;
+        if (action === AccessLogAction.Access && !this.accessLogID) {
+          this.accessLogID = response;
+        }
       },
       (err) => console.log(err)
     );

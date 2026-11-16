@@ -1041,7 +1041,8 @@ export class MemberRelationsComponent
     this.accessLog.Action = action;
     this.accessLog.DataSaved = true;
     this.accessLog.OID = this.theData?.OID ?? null;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
+    // AB#1778958: not on subSink - Save & Close's teardown cancelled it before AccessLogService could close the row
+    this.accesslogService.addAuditLog(this.accessLog).subscribe();
   }
 
   /** Secure comments arrive prefixed with charCode 4; that marker must not be persisted. */
