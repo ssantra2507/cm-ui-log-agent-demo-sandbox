@@ -443,6 +443,39 @@ describe('SmartrackConditionBuilderComponent', () => {
       expect(component.canAddCondition()).toBeFalse();
     });
 
+    describe('reveals the new row (AB#1801061)', () => {
+      const spyOnReveal = (): jasmine.Spy => {
+        const tree = fixture.debugElement.query((de) => de.componentInstance instanceof LogicTreeComponent)
+          .componentInstance as LogicTreeComponent;
+        return spyOn(tree, 'reveal');
+      };
+
+      it('scrolls to the added condition once it has rendered', async () => {
+        await create([dictRow(1, 'Unit')]);
+        const reveal = spyOnReveal();
+        component.addCondition();
+        expect(reveal).not.toHaveBeenCalled();
+        await settle();
+        expect(reveal).toHaveBeenCalledOnceWith(1);
+      });
+
+      it('scrolls to the added group once it has rendered', async () => {
+        await create([dictRow(1, 'Unit'), dictRow(2, 'Room')]);
+        const reveal = spyOnReveal();
+        component.addGroup();
+        await settle();
+        expect(reveal).toHaveBeenCalledOnceWith(rootConditions().length - 1);
+      });
+
+      it('does not scroll when the add is refused', async () => {
+        await create([dictRow(1, 'Unit')], { readOnly: true });
+        const reveal = spyOnReveal();
+        component.addCondition();
+        await settle();
+        expect(reveal).not.toHaveBeenCalled();
+      });
+    });
+
     const noValueRows = (): SmarTrackRulesQualifyingConditions[] => [
       { Variable: { OID: 3, Name: 'Notes' }, ConditionType: SmarTrackVariableType.FreeText, LogicalOperator: AND },
       {
