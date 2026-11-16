@@ -165,6 +165,8 @@ export class CertificationComponent
   public saveBtnDisabledStatus: boolean;
   private saveAndCloseStatus: boolean = false;
   public showSwitchPayerList: boolean = false;
+  public isPayerDetailsTabActive: boolean = false;
+  public isCertEditActive: boolean = false;
   public payerList = [];
   public isDOMReady = new BehaviorSubject<boolean>(false);
   /** This value is for selecting payer from existing list. */
@@ -1471,6 +1473,7 @@ export class CertificationComponent
 
   public selectedTabWithInfo(event) {
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
+    this.isPayerDetailsTabActive = event?.detail?.name === 'Payer details';
   }
   validateForm(event) {
     this.documentGenerateSelected = event;
