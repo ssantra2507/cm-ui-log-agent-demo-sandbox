@@ -179,7 +179,7 @@ export const INDICATOR_LIST_COLUMNS: ListingColumn[] = [
     header: 'Monitoring',
     type: 'text',
     width: '9%',
-    sortable: false,
+    dataType: 'string',
     // A Rate has no monitor level in legacy (`cboMonitor` is Count-only, `:1344`), so the server sends blank.
     value: (row: unknown) => `${(row as IndicatorListRow)?.Monitoring ?? ''}`.trim() || '—',
   },
@@ -188,7 +188,10 @@ export const INDICATOR_LIST_COLUMNS: ListingColumn[] = [
     header: 'Status',
     type: 'status-tag',
     width: '9%',
-    sortable: false,
+    dataType: 'string',
+    // The trimmed text is both the tag and the sort key, so a padded status sorts as it reads; a blank stays '' (the
+    // cell shows emptyText) and sorts with the other blanks.
+    value: (row: unknown) => `${(row as IndicatorListRow)?.Status ?? ''}`.trim(),
     tagSeverity: (value: unknown) => statusSeverity(value),
     // Rate and Manual Entry carry no Active flag, so the server sends a blank Status — show a dash like Monitoring.
     emptyText: '—',
