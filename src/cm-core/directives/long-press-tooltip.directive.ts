@@ -6,6 +6,7 @@ import {
   HostListener,
   Input,
   NgZone,
+  OnDestroy,
   Output,
   Renderer2,
 } from '@angular/core';
@@ -13,7 +14,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Directive({
   standalone: false, selector: '[appLongPress]' })
-export class LongPressDirective implements AfterViewInit {
+export class LongPressDirective implements AfterViewInit, OnDestroy {
   @Output() longPress = new EventEmitter();
   @Output() clickOutside = new EventEmitter();
   @Output() hideTooltip = new EventEmitter();
@@ -22,6 +23,11 @@ export class LongPressDirective implements AfterViewInit {
   @Input() isTextControl?: boolean = false;
 
   private _timeout: ReturnType<typeof setTimeout>;
+  private _titleTimeout: ReturnType<typeof setTimeout>;
+  /** Teardown functions returned by `renderer.listen` on `document` / `window`. Unlike template and
+   *  `@HostListener` bindings, Angular does not remove these when the directive is destroyed, and the global
+   *  target then keeps the directive - and through it the whole host view - alive (AB#1799473). */
+  private readonly unlisteners: (() => void)[] = [];
   constructor(
     private elementRef: ElementRef,
     private utils: Utilities,
@@ -31,23 +37,27 @@ export class LongPressDirective implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.zone.runOutsideAngular(() => {
-      this.renderer.listen(document, 'click', (event) => {
-        if (!this.elementRef?.nativeElement?.contains(event.target)) {
-          this.clickOutside.emit();
+      this.unlisteners.push(
+        this.renderer.listen(document, 'click', (event) => {
+          if (!this.elementRef?.nativeElement?.contains(event.target)) {
+            this.clickOutside.emit();
+            this.hideTooltip.emit();
+          }
+        })
+      );
+      this.unlisteners.push(
+        this.renderer.listen(window, 'resize', () => {
+          this.utils.setBsTooltipVisibility(true);
           this.hideTooltip.emit();
-        }
-      });
-      this.renderer.listen(window, 'resize', () => {
-        this.utils.setBsTooltipVisibility(true);
-        this.hideTooltip.emit();
-      });
+        })
+      );
       this.elementRef?.nativeElement?.addEventListener('mouseenter', () => {
         this.utils.setBsTooltipVisibility(true);
       });
       this.elementRef?.nativeElement?.addEventListener('mouseleave', () => {
         this.utils.setBsTooltipVisibility(true);
       });
-      setTimeout(() => {
+      this._titleTimeout = setTimeout(() => {
         const element = this.elementRef.nativeElement;
         if (element.offsetWidth < element.scrollWidth) {
           element.title = element.innerText;
@@ -56,6 +66,13 @@ export class LongPressDirective implements AfterViewInit {
         }
       }, 1000);
     });
+  }
+
+  ngOnDestroy(): void {
+    this.unlisteners.forEach((unlisten) => unlisten());
+    this.unlisteners.length = 0;
+    clearTimeout(this._timeout);
+    clearTimeout(this._titleTimeout);
   }
 
   // listen to touch event and emit event after 1000 ms, for ipad

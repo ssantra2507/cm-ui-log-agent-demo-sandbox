@@ -978,6 +978,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.unsubscribeHandler();
     this.subSink.unsubscribe();
     this.resetSubSink.unsubscribe();
+    // This override does not call super.ngOnDestroy(), so release OpenComponent's constructor-time
+    // subscriptions (`showRules$`) explicitly (AB#1799473).
+    this.unsubscribeBaseSubscriptions();
   }
 
   /** setActiveTab - Used to set the previously visited tab  to active */

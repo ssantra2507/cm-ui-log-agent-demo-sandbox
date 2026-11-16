@@ -62,6 +62,11 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
 
   public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
 
+  /** Set in ngOnDestroy. `ngOnInit` subscribes to a root subject after an `await`; if Home was destroyed
+   *  while that await was pending, `subSink` has already been released and a late subscription would never
+   *  be torn down (AB#1799473). */
+  private destroyed = false;
+
   /** Variable for Clients Only URL */
   private clientOnlyURL: string;
 
@@ -101,7 +106,9 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   /** Initialize Home Page */
   async ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
-    this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
+    this.subSink.sink = this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) =>
+      this.setHomePageUpdate(response)
+    );
 
     /** Initialize dashboard data */
     this.dashboardService.setDashboardData();
@@ -124,9 +131,11 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     this.ptService.clearLastPatient(); // clear the last patient so that when we're on the home page the patient lookup doesn't show a current patient.
     this.homeService.loadRSSContents(this.midasUser?.Preferences?.Feed?.URL);
     this.homeService.setHomePageDetails(this.midasUser?.Preferences?.DefaultReviewer);
-    this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds) => {
-      this.accessRSSList.next(latestRSSFeeds);
-    });
+    if (!this.destroyed) {
+      this.subSink.sink = this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds) => {
+        this.accessRSSList.next(latestRSSFeeds);
+      });
+    }
 
     if (this.authenticationService.loggingOut) {
       this.authenticationService.logout();
@@ -139,10 +148,14 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
 
   /** Destroy method clears anything that needs to go away when the page closes */
   ngOnDestroy() {
+    this.destroyed = true;
     if (this.bsModalRef) {
       this.bsModalRef.hide();
     }
     this.dashboardService.isLoaded = false;
+    // Releases `subSink` (incl. the root `holdLatestRSSFeeds` subscription) and the base-class
+    // subscriptions - previously never torn down, so every return to Home pinned the old instance (AB#1799473).
+    super.ngOnDestroy();
   }
 
   /** Get User Preferences
